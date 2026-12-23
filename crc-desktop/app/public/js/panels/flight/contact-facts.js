@@ -1,11 +1,11 @@
 'use strict';
 
 // What a strip gives the scope (STATE-MODEL-PLAN-S3 Task 11): the assigned values, code, remarks and colour for the data
-// block of its contact, which contact is the selected strip's, and the way its flight goes. The scope reads it
+// block of its contact, which contact is the selected strip's, and where its flight goes. The scope reads it
 // (geojson.js, atc-scope.js); the text of the block is track-label.js's.
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { routeText } from './fact-text.js';
+import { factText, routeText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
 import { scopeMarkOf } from './strip-marks.js';
@@ -36,11 +36,17 @@ export function hatOf(record) {
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {
-  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '' };
+  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', speedText: '' };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
   return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
-    flightMark: scopeMarkOf(record.facts) };
+    flightMark: scopeMarkOf(record.facts), speedText: factText('speed', record) };
 }
+
+/** The flight's destination, or ''. */
+export const destinationOf = (record) => record.facts.clearance.values.destination ?? record.filed?.destination ?? '';
+
+/** `outbound`, `inbound` or `transit`: the strip section the server has the flight in for this controller; '' without one. */
+export const flowOf = (record) => (record && sectionAt(record.id, hatOf(record))?.section) || '';
 
 /** The flight's last point-out request when it was refused, or null: a refused request is only in the history. */
 function refusedPointOut(id) {

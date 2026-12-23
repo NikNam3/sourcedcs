@@ -1,13 +1,13 @@
 'use strict';
 import { registerAirspaceLayers } from './airspace-layer.js';
+import { registerRadarLayers } from './maps/radar-layers.js';
 import { registerPublishedPointLayers } from './published-points-layer.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
-import { map } from './map-handle.js';
 
 // The scope's base overlay sources and layers (DESK-SPLIT, split out of map-setup.js's initMap): elevation contours, radar debug,
 // range rings, drawings, text marks, filed route, navpoints, the selection and correlation rings, conflict alert, airports, bullseye,
-// trails, PPL, datalink locks, approach vector, centerline, carrier final line and the measure line. Run once, from the map's 'load'.
-export function addOverlayLayers() {
+// trails, PPL, datalink locks, approach vector, centerline, carrier final line and the measure line. Run once per map, from its 'load'.
+export function addOverlayLayers(map) {
   // ── Elevation contour overlay (traced from the theater's DCS height grid) ───
   // Toggleable via Settings → General → Map Overlays. Lines-only overlay —
   // no colored terrain fill — so it reads as reference hachures under the
@@ -92,7 +92,7 @@ export function addOverlayLayers() {
   });
 
   // ── The published points: below everything with a text, so no name of theirs takes the place of a mission's or an airspace's ──
-  registerPublishedPointLayers();
+  registerPublishedPointLayers(map);
 
   // ── DCS mission-editor text marks (TextBox drawings) ───────────────────
   map.addSource('text-marks', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -115,7 +115,8 @@ export function addOverlayLayers() {
   });
 
   // ── Airspace outlines: below the tracks, above the drawings ──
-  registerAirspaceLayers();
+  registerAirspaceLayers(map);
+  registerRadarLayers(map);
 
   // ── The selected strip's route (route-line.js) ───────────────────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -126,6 +127,11 @@ export function addOverlayLayers() {
       'line-width':     1.5,
       'line-opacity':   0.85,
     },
+  });
+  map.addLayer({ // the times over the fixes, while one is picked from an opened label (maps/route-times.js)
+    id: 'filed-route-times', type: 'symbol', source: 'filed-route', filter: ['has', 'label'],
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Roboto Mono Regular', 'Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': '#e6e6e6', 'text-halo-color': '#000000', 'text-halo-width': 1 },
   });
 
   // ── Nav/waypoints ─────────────────────────────────────────────────────

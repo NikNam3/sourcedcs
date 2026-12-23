@@ -770,6 +770,33 @@ nobody is controlling.
    published ones; the mission's place is used.
 7. **Remove the copies**: `rm /tmp/points-tr.json` and `docker compose exec -u root sot rm -f /tmp/points-tr.json`.
 
+## The charts (ADR 0202): once after the first deploy, then at a new AIRAC cycle
+
+The TMAs, control zones, airways, navaids and special areas of AIP Türkiye. Until the first import the maps have none. The data never goes into the
+repo. Send it when nobody is controlling.
+
+1. **Download** ENR 2.1, 3.1, 3.2, 4.1, 5.1, 5.5 and AD 2 of each airfield from the AIP Türkiye website, and turn each into text:
+   `pdftotext -layout <pdf> ~/aip/text/enr2_1.txt` (`enr3_1`, … and `ad/<ICAO>.txt`).
+2. **Read them**, in the repo root:
+   ```bash
+   python3 -I tools/aip_charts/read.py ~/aip/text ~/aip/out --theater Syria --box 29.5,34.3,41.5,40.6 --cycle <AIRAC date> \
+     --owned "LTAG CTR" --owned "Adana MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP \
+     --controller LTAITA=S7L --controller LTD-8=S9L --controller LTD-30=S9L --controller LTD-33=S16L
+   ```
+   `--owned` is what a Position's airspace in the SOT draws already; `--controller` names who makes the areas of that code hot: Incirlik's approach round Adana, elsewhere the
+   low Center sector the area lies in (human, 2026-12-23). It prints every
+   entry it left out with the reason. Compare a few outlines with the PDF.
+3. **Copy** `charts.json`, `navaids.json` and `areas.json` into the sot container, as in "The published points".
+4. **Compare**, then the same commands with `--go`:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-charts.ts /tmp/charts.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts /tmp/navaids.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-outlines.ts --file /tmp/areas.json
+   ```
+   An area that is stored already stops the last one: `--replace <code>` for each that changed.
+5. **Check**: sign on in CRC again; a Center map has the TMAs and navaids, and the airways with SETTINGS, MAPS, Airways.
+6. **Remove the copies** from the server and the container.
+
 ## The traffic (crc-sync ADR 0194): switching the overflights on
 
 Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are

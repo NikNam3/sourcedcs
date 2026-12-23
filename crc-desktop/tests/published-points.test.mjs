@@ -15,10 +15,10 @@ test('the points of the last frame are kept; none before the first', () => {
   assert.deepEqual(publishedPoints(), []);
 });
 
-test('a feature carries its name and whether it is on a boundary', () => {
-  assert.deepEqual(publishedPointsGeoJson([QQAAA, { name: 'QQBBB', lat: 36, lon: 34, boundary: false }]), { type: 'FeatureCollection', features: [
-    { type: 'Feature', geometry: { type: 'Point', coordinates: [35.25, 37.5] }, properties: { name: 'QQAAA', boundary: true } },
-    { type: 'Feature', geometry: { type: 'Point', coordinates: [34, 36] }, properties: { name: 'QQBBB', boundary: false } },
+test('a feature carries its name, whether it is on a boundary, and what kind of navaid it is', () => {
+  assert.deepEqual(publishedPointsGeoJson([QQAAA, { name: 'QQB', lat: 36, lon: 34, boundary: false, navaid: 'VOR/DME' }]), { type: 'FeatureCollection', features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [35.25, 37.5] }, properties: { name: 'QQAAA', boundary: true, navaid: '' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [34, 36] }, properties: { name: 'QQB', boundary: false, navaid: 'VOR/DME', tip: 'QQB VOR/DME' } },
   ] });
 });
 

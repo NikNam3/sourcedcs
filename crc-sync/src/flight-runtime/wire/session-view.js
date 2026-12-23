@@ -7,7 +7,8 @@
 //             record carries the plan link's `filed` block and `planNote` (Task 11; ADR 0175 §4), and `altMark`, ERAM's
 //             field B character between the assigned altitude and the bound track's Mode C (altitude-mark.js; S4 Task 8),
 //             and, to a session one of whose hats holds its control, `probe` (the airspace probe's `{ airspace, minutes }`,
-//             probe-view.js; S4 Task 17) or null
+//             probe-view.js; S4 Task 17) or null. `ahead` is its next fix and whose airspace comes next
+//             (ahead-view.js), null with no track
 //   places    every place of the fields of the hats' Facilities (Q9; directory fieldsOfFacility): the field, its
 //             runways and their ends
 //   relations every relation in force (its module still has an end step for it, as end.js and visibility.js read it)
@@ -74,7 +75,7 @@ function seersOf(world, hats, marks, directory, ctx) {
 /**
  * @param {{ world, hats: string[], marks: object, lookups, now: number, directory, planLink }} q `marks` is
  *   store.views(); `planLink` answers filedOf(flightId) and planNoteOf(flightId); `probeOf(world, flightId)` the airspace
- *   probe (optional: none, no probe)
+ *   probe, `aheadOf(world, flightId)` where it goes next (both optional: null)
  * @returns {object} View: `{ hats, records, places, relations, requests` (each Map id -> { obj, json }) `, views, sections,
  *   options, subjects` (the shown flight and place ids) `}`
  */
@@ -85,7 +86,7 @@ function sessionView(q) {
   const flights = [...seers.keys()].map(id => world.flights[id]);
   const probeOf = (f) => (q.probeOf && hats.includes(f.facts.control?.values?.holder) ? q.probeOf(world, f.id) : null);
   const records = tableOf(flights.map(f => ({ ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id),
-    altMark: altitudeMark(f, q.lookups.track(f.id)), probe: probeOf(f) })));
+    altMark: altitudeMark(f, q.lookups.track(f.id)), probe: probeOf(f), ahead: q.aheadOf ? q.aheadOf(world, f.id) : null })));
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
   const places = tableOf([...new Map(fieldIds.flatMap(f => placesOfField(world, directory, f)).map(p => [p.id, p])).values()]);

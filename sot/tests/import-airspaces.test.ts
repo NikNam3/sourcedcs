@@ -152,6 +152,7 @@ test('the import stores every area with its code, limits and using Position', ()
         ],
       },
       boundaryExempt: false,
+      permanent: false,
       workingFrequencyMhz: null,
       origin: { from: 'HAND', id: null },
       handSet: [],

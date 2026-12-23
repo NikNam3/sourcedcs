@@ -71,8 +71,8 @@
   "positionRadars": {
     "OPS": [],
     "CD": [],
-    "GC": [],
-    "LC": [{ "kind": "airport", "airport": "LTAG" }],
+    "GC": [{ "kind": "surface", "airport": "LTAG" }],
+    "LC": [{ "kind": "airport", "airport": "LTAG" }, { "kind": "surface", "airport": "LTAG" }],
     "AP": [{ "kind": "approach", "airport": "LTAG" }, { "kind": "airport", "airport": "LTAG" }],
     "PAR": [{ "kind": "approach", "airport": "LTAG" }]
   },

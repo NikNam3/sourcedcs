@@ -30,7 +30,7 @@ It is a cheap, fast, offline check — no Electron download. They will not catch
 
 `npm run try-out` starts its own SOT, crc-sync, fake DCS and fake SRS (`e2e/tools/try-out/`), with three filed departures, two
 arrivals, aircraft that do what their strip says, one of each kind of airspace with two bookings, and a played Center, and opens a controller window: no DCS, no login.
-`npm run try-out -- BOB` opens one more controller's window on the same servers, `--no-window` starts the servers alone. Ctrl-C ends it.
+`npm run try-out -- BOB` opens one more controller's window on the same servers, `--no-window` starts the servers alone, `--center` leaves the Center (`S15L`) to you, `--data=<directory>` takes published charts in place of the invented ones. Ctrl-C ends it.
 
 ## Client modules
 
@@ -45,7 +45,7 @@ in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app
 
 - **The import graph has no cycle.** `tests/module-graph.test.mjs` bounds the largest strongly connected component at
   `LARGEST_CYCLE_MAX = 0` (59 of 106 modules before phase 3); never raise it. Shared state lives in **leaf modules**, which
-  import nothing from the app: `settings.js`, `map-handle.js` (the map, drag, measure), `picture.js` (tracks, coverage,
+  import nothing from the app: `settings.js`, `maps/views.js` (the open maps, up to 8, each with its drag and measure; there is no "the map" to import, `docs/adr/0199`), `picture.js` (tracks, coverage,
   mission data), `view-state.js`, `scope-constants.js`, `format.js`, `html-escape.js`, `dock-handle.js`, `map-style.js`, and under
   `panels/efsp/` `facility-topology.js`, `sync-cursor.js`, `efsp-change-bus.js`, `efsp-message-registry.js`.
   No module imports `app.js` for state (only `main.js` imports `startApp`); `app.js` owns the socket and writes the leaves.

@@ -21,7 +21,6 @@ import { settings } from './settings.js';
 export const latestFromServer = new Map(); // id → track (as delivered, incl. illuminatedAt)
 export const tracks           = new Map(); // id → track (displayed)
 export const history          = new Map(); // id → [{lat, lon, altFt, timestamp}, ...] — altFt null when no sensor gives one
-export const labelOffsets     = new Map(); // id → [dLat, dLon] relative to track
 
 // When the server says each contact was last illuminated. Replaces the local
 // `lastSweepMs` the deleted sweep loop used to write, and is the one clock the

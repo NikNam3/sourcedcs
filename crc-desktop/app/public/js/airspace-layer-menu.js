@@ -9,7 +9,7 @@
 
 export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines', 'points'];
 export const LAYER_LABELS = { outlines: 'Outlines', labels: 'Labels', corridors: 'Route corridors', centrelines: 'Route centrelines', points: 'Points' };
-export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION'];
+export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'DANGER', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION'];
 export const MENU_STATES = ['HOT', 'COLD'];
 
 export function defaultMenu() {

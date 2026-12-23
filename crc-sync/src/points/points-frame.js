@@ -6,7 +6,7 @@
 const TYPE = 'published-points';
 const FRAME_TYPES = Object.freeze([TYPE]);
 
-const pointOf = ([name, { lat, lon, boundary }]) => ({ name, lat, lon, boundary });
+const pointOf = ([name, { lat, lon, boundary, navaid }]) => ({ name, lat, lon, boundary, navaid });
 const byName = (a, b) => (a.name < b.name ? -1 : 1);
 
 /** @param {{ published: Map }|null} index airspace/geometry/point-index.js's, null without a mission */

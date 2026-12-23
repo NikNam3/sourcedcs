@@ -125,9 +125,9 @@ function stubMap() {
 
 test('the map follows the snapshot table and sign-on/off live, and greys the surface on black, restoring the theme after', async () => {
   const g = freshGraph();
-  const handle = await g.import('map-handle.js');
+  const views = await g.import('maps/views.js');
   const m = stubMap();
-  handle._setMap(m); handle._setMapReady(true);
+  const view = views.createView({ id: 'map', container: null, map: m }); view.ready = true; views.addView(view);
   const style = await g.import('map-style.js');
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
@@ -164,5 +164,5 @@ test('the map follows the snapshot table and sign-on/off live, and greys the sur
   // signing off hides it
   signOn('FAC6', []);
   assert.deepEqual(vis(), all('none'), 'signed off');
-  handle._setMapReady(false); handle._setMap(undefined);
+  views.removeView(view);
 });

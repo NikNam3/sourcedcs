@@ -1,5 +1,5 @@
 'use strict';
-import { map, mapReady } from './map-handle.js';
+import { readyViews, setSourceData } from './maps/views.js';
 import { settings } from './settings.js';
 import { terrainGrid, onTerrainGrid } from './terrain-grid.js';
 
@@ -135,9 +135,8 @@ function elevEmptyFC() {
 }
 
 export function clearElevationContours() {
-  if (!mapReady) return;
-  map.getSource('elevation-contours').setData(elevEmptyFC());
-  map.getSource('elevation-contour-labels').setData(elevEmptyFC());
+  setSourceData('elevation-contours', elevEmptyFC());
+  setSourceData('elevation-contour-labels', elevEmptyFC());
 }
 
 /** The blocks covering a lon/lat box at a stride, or null when more than ELEV_MAX_BLOCKS (too far out). */
@@ -155,11 +154,14 @@ export function elevBlocksFor(g, stride, west, south, east, north) {
   return out;
 }
 
-export async function updateElevationContours() {
-  if (!mapReady || !settings.showElevation) return;
+export function updateElevationContours() {
+  if (!settings.showElevation) return;
   const g = terrainGrid();
   if (!g) { clearElevationContours(); return; }
+  for (const view of readyViews()) elevDraw(view.map, g);
+}
 
+function elevDraw(map, g) {
   const zoom = map.getZoom();
   const intervalFt = elevIntervalForZoom(zoom);
   const bounds = map.getBounds();
@@ -183,9 +185,11 @@ function elevScheduleUpdate() {
   elevUpdateTimer = setTimeout(updateElevationContours, 300);
 }
 
-export function initElevationContours() {
+/** A map's contours follow its view (map-setup.js, at load). */
+export function initElevationContours(map) {
   map.on('moveend', elevScheduleUpdate);
-  // A new grid (another theater, or the first load) invalidates every traced block.
-  onTerrainGrid(() => { elevBlockCache.clear(); elevScheduleUpdate(); });
-  if (settings.showElevation) updateElevationContours();
+  updateElevationContours();
 }
+
+// A new grid (another theater, or the first load) invalidates every traced block.
+onTerrainGrid(() => { elevBlockCache.clear(); elevScheduleUpdate(); });

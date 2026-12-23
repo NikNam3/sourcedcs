@@ -12,7 +12,7 @@ const shown = (menu, theater = T) => areas.filter(a => m.decide(a, m.stateOf(a, 
 const D = m.defaultMenu();
 
 test('the kinds and the two states', () => {
-  assert.deepEqual(m.MENU_KINDS, ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION']);
+  assert.deepEqual(m.MENU_KINDS, ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'DANGER', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION']);
   assert.deepEqual(m.MENU_STATES, ['HOT', 'COLD']);
   assert.deepEqual(Object.fromEntries(areas.map(a => [a.id, m.stateOf(a, rows)])), { 'A-211': null, BULL: 'COLD', 'IR-107': null, 'LTAG-CZ': null, 'LTAG-RAPCON': null,
     'LTAN-B': null, MOAE: 'HOT', MOAN: 'COLD', 'P-7': 'HOT', 'R-101': 'COLD', 'SYRIA-CENTER': null, 'W-12': 'COLD' });

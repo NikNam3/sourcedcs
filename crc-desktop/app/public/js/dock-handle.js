@@ -12,9 +12,8 @@
 // files and the static HTML and hoping none of the copies drift apart (this
 // exact drift is what prompted consolidating it: the topbar button's label
 // used to be hardcoded in index.html separately from the panel's own title
-// here in dock.js). `map` has no entry — it uses dockview's own default
-// (the tab shows its id) via createNoCloseTab, and nothing has asked for
-// that to change.
+// here in dock.js). The maps have no entry: they
+// are numbered (maps/saved-maps.js mapTitle).
 export const PANEL_TITLES = {
   track:    'TRACK INFO',
   radars:   'PANELS',
@@ -41,4 +40,9 @@ export function ensureTrackPanel(...args) { return act('ensureTrackPanel')(...ar
 export function isDockPanelOpen(...args) { return act('isDockPanelOpen')(...args); }
 export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args); }
 export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
+export function openMaps(...args) { return act('openMaps')(...args); }
+export function addMap(...args) { return act('addMap')(...args); }
+export function mapRows(...args) { return act('mapRows')(...args); }
+export function showMap(...args) { return act('showMap')(...args); }
+export function closeMap(...args) { return act('closeMap')(...args); }
 export function setPanelPinned(...args) { return act('setPanelPinned')(...args); }

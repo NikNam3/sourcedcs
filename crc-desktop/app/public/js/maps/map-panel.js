@@ -1,0 +1,58 @@
+'use strict';
+
+// A map as a dock panel: its element, its MapLibre map (made at the first layout, when the element has a size) and its end when the
+// panel is closed. The place it shows is kept in the panel's parameters, which the dock layout saves.
+
+import { openMapView } from '../map-setup.js';
+import { groundPlace } from './ground-map.js';
+import { onMapSettings, sharedShow } from './map-settings.js';
+import { cleanShow, cleanType } from './map-types.js';
+import { cleanPlace } from './saved-maps.js';
+
+let lastPlace = null; // where a new map opens: the place a map was last moved to
+
+/** The empty scope says why it is empty; shown on every map while no radar is held (topbar.js updateNoAwacsUI, overlays.css). */
+function noCoverageNote() {
+  const note = document.createElement('div'); note.className = 'no-coverage';
+  const text = document.createElement('div'); text.className = 'no-coverage-text';
+  text.textContent = 'NO RADAR COVERAGE — HOLD A RADAR POSITION';
+  note.append(text);
+  return note;
+}
+
+/**
+ * The dockview content renderer of one map panel. Its parameters, saved with the layout: `type`, `field` (a Ground map's airfield), `place` and `show` (what its switches
+ * say; map-types.js). A layout from before there were types has none, and is the tactical map it was.
+ */
+export function createMapPanel(id) {
+  const element = document.createElement('div');
+  element.className = 'map-panel';
+  const container = document.createElement('div');
+  container.className = 'map-container';
+  container.append(noCoverageNote());
+  element.append(container);
+  let view = null, api = null, place = null, type = null, field = null, show = null, fresh = false;
+  const save = () => api.updateParameters({ type, show });
+
+  const stopSettings = onMapSettings((changed) => { if (changed === type) { Object.assign(show, sharedShow(type)); view?.refresh(); } });
+
+  return {
+    element,
+    init(panel) {
+      api = panel.api;
+      type = cleanType(panel.params?.type);
+      field = panel.params?.field ?? null;
+      show = { ...panel.params?.show, ...cleanShow(type, panel.params?.show), ...sharedShow(type) };
+      const saved = cleanPlace(panel.params?.place);
+      fresh = !saved;
+      place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
+    },
+    // MapLibre measures its container when it is made, and init() may come before dockview has attached the element.
+    layout(width, height) {
+      if (view) { view.resize(); return; }
+      if (!(width > 0 && height > 0)) return;
+      view = openMapView({ id, container, type, field, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+    },
+    dispose() { stopSettings(); view?.close(); view = null; },
+  };
+}

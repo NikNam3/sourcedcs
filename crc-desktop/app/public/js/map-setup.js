@@ -14,10 +14,16 @@ import { addRunwayAlertLayer } from './alerts-layer.js';
 import { addAtpaLayer } from './atpa-layer.js';
 import { maptilerKey, onMaptilerKey, transformMaptilerRequest } from './maptiler-key.js';
 import { createBasemapFallback } from './basemap-fallback.js';
-import { _setMap, _setMapReady, map, mapReady } from './map-handle.js';
-import { applyScale } from './geojson.js';
+import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
+import { addView, createView, removeView, setSourceData, useView } from './maps/views.js';
+import { wireBorderTooltip } from './maps/border-tooltip.js';
+import { serveCenterSymbols } from './maps/center-symbols.js';
+import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
+import { hasLists, isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
+import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
-import { LABEL_DRAG_THRESHOLD_PX } from './label-drag-gate.js';
+import { DRAG_PX } from './maps/label-machine.js';
 
 // ── Map initialisation ────────────────────────────────────────────────────
 // Sets up all MapLibre sources, layers, and event handlers.
@@ -30,85 +36,115 @@ import { LABEL_DRAG_THRESHOLD_PX } from './label-drag-gate.js';
 // The basemap note (U-GLYPHS 1b). No key, a refused or exhausted one, or MapTiler down: the basemap source switches to
 // the keyless fallback (basemap-fallback.js) and a quiet grey note says so; with the fallback down too the map stays usable
 // on the style's Background layer (the scope, strips and every panel do not depend on tiles). Dark cockpit: grey, no colour.
-let basemapNotice = null;
 const NOTICE_TEXT = { fallback: 'FALLBACK BASEMAP', none: 'NO BASEMAP' };
-function showBasemapNotice(container, state) {
-  const text = NOTICE_TEXT[state];
-  if (!text) { clearBasemapNotice(); return; }
-  if (!basemapNotice) {
-    basemapNotice = document.createElement('div');
-    basemapNotice.id = 'basemap-notice';
-    basemapNotice.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:2px 6px;font:10px monospace;letter-spacing:.06em;'
-      + 'color:#8a8a8a;background:rgba(0,0,0,.55);border:1px solid #333;pointer-events:none';
-    container.appendChild(basemapNotice);
-  }
-  basemapNotice.textContent = text;
-}
-function clearBasemapNotice() {
-  if (basemapNotice) basemapNotice.remove();
-  basemapNotice = null;
+function createBasemapNotice(container) {
+  const note = document.createElement('div');
+  note.className = 'basemap-notice'; note.hidden = true;
+  container.appendChild(note);
+  return (state) => { note.textContent = NOTICE_TEXT[state] ?? ''; note.hidden = !NOTICE_TEXT[state]; };
 }
 
-let basemap = null;
-/** 'maptiler', 'fallback' or 'none' (for the specs and the log). */
-export function basemapState() { return basemap ? basemap.state : 'maptiler'; }
+const basemaps = new Map(); // view -> its fallback: each map asks for its own tiles
+/** 'maptiler', 'fallback' or 'none', of the first map (for the specs and the log). */
+export function basemapState() { return [...basemaps.values()][0]?.state ?? 'maptiler'; }
+onMaptilerKey(() => { for (const b of basemaps.values()) b.onKey(); });
 
-export function initMap(container) {
-  _setMap(new maplibregl.Map({
+const DEFAULT_PLACE = { center: [35.4258, 37.0021], zoom: 7 };
+
+/** What the mission holds, on every map: at the mission's arrival and when a map opens. */
+export function drawMission() {
+  if (!missionData) return;
+  setSourceData('airports', buildAirports());
+  setSourceData('bullseye', buildBullseye());
+  setSourceData('navpoints', buildNavpoints());
+  setSourceData('drawings', buildDrawings());
+  setSourceData('text-marks', buildTextMarks());
+}
+
+/**
+ * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
+ * @param {{ id: string, container: HTMLElement, type: string, field: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
+ *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
+ *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
+ * @returns {{ resize: () => void, refresh: () => void, close: () => void }} `refresh`: a switch changed
+ */
+export function openMapView({ id, container, type, field = null, show, place, fresh = false, onPlace, save }) {
+  const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
     // The style carries no key: MapTiler requests get it here once crc-sync has handed it over (maptiler-key.js).
     // Glyphs come from the local server (app/server.js /fonts/), never MapTiler: a failed glyph range hides every track.
     transformRequest: (url) => (url.startsWith('/fonts/') ? { url: location.origin + url } : transformMaptilerRequest(url)),
-    center: [35.4258, 37.0021],
-    zoom: 7,
-    // A press that moves less than this is a click, more is a label drag (label-drag-gate.js). MapLibre's default (3 px)
+    ...(place ?? DEFAULT_PLACE),
+    // A press that moves less than this is a click, more is a label drag (maps/label-machine.js). MapLibre's default (3 px)
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
-    clickTolerance: LABEL_DRAG_THRESHOLD_PX,
-  }));
+    clickTolerance: DRAG_PX,
+  });
+  const view = createView({ id, container, map, type, field, show, save });
+  const radar = isRadarType(type);
+  const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
+  addView(view);
+  const undo = [];
 
-  basemap = createBasemapFallback({
+  const notice = createBasemapNotice(container);
+  const basemap = createBasemapFallback({
     getMap: () => map,
     getKey: maptilerKey,
     onChange: (state) => {
       if (state === 'fallback') console.warn('[map] MapTiler unavailable: fallback basemap until crc-sync supplies a working key');
       if (state === 'none') console.warn('[map] fallback basemap unavailable too: no basemap');
-      showBasemapNotice(container, state);
+      notice(state);
     },
   });
-  onMaptilerKey(() => { basemap.onKey(); });
+  basemaps.set(view, basemap);
   map.on('error', (e) => { basemap.onMapError(e); });
   // maplibre fires 'load' from a render frame, and a map whose only tiles errored draws nothing more, so the frame
-  // that would announce it never comes: nudge it until the map is ready (mapReady gates every overlay).
-  const nudge = setInterval(() => { if (mapReady) clearInterval(nudge); else map.triggerRepaint(); }, 400);
+  // that would announce it never comes: nudge it until the map is ready (view.ready gates every overlay).
+  const nudge = setInterval(() => { if (view.ready) clearInterval(nudge); else map.triggerRepaint(); }, 400);
 
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
 
   map.on('load', () => {
-    initIcons();
+    initIcons(map);
+    serveCenterSymbols(map);
 
-    addOverlayLayers();
-    addRunwayAlertLayer();
-    addAtpaLayer();
-    addTrackLayers();
-    addGestureLayers();
-    wireMapInteractions();
+    addOverlayLayers(map);
+    addRunwayAlertLayer(map);
+    addAtpaLayer(map);
+    addTrackLayers(map);
+    addGestureLayers(map);
+    if (isGroundType(type)) openGroundMap(view);
+    wireMapInteractions(view);
 
-    _setMapReady(true);
+    view.ready = true;
+    view.refresh = () => { if (view.ready && draw) { draw(view); updateMap(); } };
+    if (radar) useView(view); // the top bar shows the map just opened
     applyScale();
     applyMapTheme();
-    initElevationContours();
-    if (missionData) {
-      map.getSource('airports').setData(buildAirports());
-      map.getSource('bullseye').setData(buildBullseye());
-      map.getSource('navpoints').setData(buildNavpoints());
-      map.getSource('drawings').setData(buildDrawings());
-      map.getSource('text-marks').setData(buildTextMarks());
-    }
+    initElevationContours(map);
+    drawMission();
     refreshPublishedPoints();
-    mountAirspaceMenuButton();
-    mountScopeLists(map.getContainer());
+    if (radar) wireBorderTooltip(view);
+    if (radar && fresh) fitOwnAirspace(view);
+    if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
+    if (hasLists(type)) undo.push(mountScopeLists(container));
     refreshAirspaceLayers();
+    if (draw) view.refresh();
+    markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now
+    map.on('moveend', () => { const { lng, lat } = map.getCenter(); onPlace({ center: [lng, lat], zoom: map.getZoom() }); });
   });
+
+  return {
+    resize: () => map.resize(),
+    refresh: () => view.refresh(),
+    close() {
+      clearInterval(nudge);
+      removeView(view);
+      markEfspChanged('scope'); // the top bar's cells follow the map now in use
+      basemaps.delete(view);
+      for (const f of undo) f();
+      map.remove();
+    },
+  };
 }

@@ -6,7 +6,8 @@
 
 import { corridorRing, ringOf } from './airspace-shapes.js';
 import { decide, mountAirspaceLayerMenu, pruneOverrides, sanitizeMenu, stateOf } from './airspace-layer-menu.js';
-import { map, mapReady } from './map-handle.js';
+import { readyViews } from './maps/views.js';
+import { isTacticalType } from './maps/map-types.js';
 import { missionData } from './picture.js';
 import { saveSettings, settings } from './settings.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
@@ -79,11 +80,15 @@ export function buildAirspaceFeatures(areas, rows, menu, theater, { lightMode = 
 
 // ── the map ─────────────────────────────────────────────────────────────────────────────────────
 
-/** The menu as stored for this user (always a complete, valid one). */
-const currentMenu = () => sanitizeMenu(settings.airspaceMenu);
+/** A tactical map's own menu; one that has none yet starts with the menu last set on any map. */
+const menuOf = (view) => { view.show.airspaceMenu ??= sanitizeMenu(settings.airspaceMenu); return view.show.airspaceMenu; };
+const tacticalViews = () => readyViews().filter(v => isTacticalType(v.type));
 export const currentTheater = () => missionData?.theatre || '';
-/** A per-user display preference (localStorage via the settings store). */
-function applyMenu(menu) { settings.airspaceMenu = menu; saveSettings(); refreshAirspaceLayers(); }
+function applyMenu(view, menu) {
+  view.show.airspaceMenu = menu; view.save();
+  settings.airspaceMenu = menu; saveSettings();
+  refreshAirspaceLayers();
+}
 
 const EMPTY = collection([]);
 let _last = { outlines: EMPTY, centrelines: EMPTY, labels: EMPTY };
@@ -91,7 +96,7 @@ let _last = { outlines: EMPTY, centrelines: EMPTY, labels: EMPTY };
 export function lastAirspaceFeatures() { return _last; }
 
 /** One registration line in map-layers-overlays.js: the sources and layers, below the tracks. */
-export function registerAirspaceLayers() {
+export function registerAirspaceLayers(map) {
   map.addSource('airspace-outlines', { type: 'geojson', data: EMPTY, attribution: AIRSPACE_ATTRIBUTION });
   for (const id of ['airspace-centrelines', 'airspace-labels']) map.addSource(id, { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'airspace-outline-solid', type: 'line', source: 'airspace-outlines', filter: ['!', ['get', 'dashed']],
@@ -103,52 +108,51 @@ export function registerAirspaceLayers() {
   map.addLayer({ id: 'airspace-labels', type: 'symbol', source: 'airspace-labels',
     layout: { 'text-field': ['get', 'text'], 'text-font': ['Roboto Regular', 'Noto Sans Regular'], 'text-size': 10, 'text-justify': 'center', 'text-allow-overlap': false },
     paint: { 'text-color': ['get', 'colour'], 'text-halo-color': 'rgba(0,0,0,0.6)', 'text-halo-width': 1 } });
-  if (mapReady) refreshAirspaceLayers();
 }
 
 /** Redraw from the store and the menu. Cheap; runs on every airspace, menu and theater change. */
 export function refreshAirspaceLayers() {
   for (const m of _menus) m.refresh();
-  if (!mapReady || !map.getSource('airspace-outlines')) return;
   const areas = airspaceAreas();
   const theater = currentTheater();
-  let menu = currentMenu();
-  if (areas.length) { // the switch of an airspace that is gone is dropped
-    const pruned = pruneOverrides(menu, theater, areas.map(a => a.id));
-    if (pruned !== menu) { menu = pruned; settings.airspaceMenu = menu; saveSettings(); }
+  for (const view of tacticalViews()) {
+    // the switch of an airspace that is gone is dropped
+    if (areas.length) view.show.airspaceMenu = pruneOverrides(menuOf(view), theater, areas.map(a => a.id));
+    const menu = menuOf(view);
+    _last = buildAirspaceFeatures(areas, airspaceRows(), menu, theater, { lightMode: !!settings.lightMode });
+    for (const part of ['outlines', 'centrelines', 'labels']) view.map.getSource(`airspace-${part}`).setData(_last[part]);
+    showPublishedPoints(view, menu.layers.points);
   }
-  _last = buildAirspaceFeatures(areas, airspaceRows(), menu, theater, { lightMode: !!settings.lightMode });
-  for (const part of ['outlines', 'centrelines', 'labels']) map.getSource(`airspace-${part}`).setData(_last[part]);
-  showPublishedPoints(menu.layers.points);
 }
 onEfspChanged('airspace', refreshAirspaceLayers);
 
-// ── the menu, mounted in the settings panel and from a button on the map ────────────────────────
+// ── the menu, from a button on each tactical map ────────────────────────────────────────────────
 
-const _menus = [];
-function _mount(host) {
-  _menus.push(mountAirspaceLayerMenu(host, { getMenu: currentMenu, setMenu: applyMenu, getAreas: airspaceAreas, getRows: airspaceRows, getTheater: currentTheater }));
-}
-
-/** The GENERAL settings tab's section (index.html `#set-airspace-menu`). */
-export function mountAirspaceMenuInSettings() {
-  const host = document.getElementById('set-airspace-menu');
-  if (host) _mount(host);
+const _menus = new Set();
+function _mount(host, view) {
+  const menu = mountAirspaceLayerMenu(host, { getMenu: () => menuOf(view), setMenu: (m) => applyMenu(view, m), getAreas: airspaceAreas, getRows: airspaceRows, getTheater: currentTheater });
+  _menus.add(menu);
+  return menu;
 }
 
 const BUTTON_TEXT = { NONE: 'NO AIRSPACE DATA', OLD: 'Airspaces OLD' };
 
-/** The small "Airspaces" button on the map, which also says when there is no airspace data; it opens the same menu. */
-export function mountAirspaceMenuButton() {
-  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'airspace-menu-btn'; btn.className = 'airspace-menu-map-btn';
-  const pop = document.createElement('div'); pop.id = 'airspace-menu-pop'; pop.className = 'airspace-menu-pop'; pop.hidden = true;
+/** The small "Airspaces" button on a map, which also says when there is no airspace data; it opens the same menu. Returns its removal. */
+export function mountAirspaceMenuButton(view) {
+  const { container } = view;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'airspace-menu-map-btn';
+  const pop = document.createElement('div'); pop.className = 'airspace-menu-pop'; pop.hidden = true;
   const say = () => {
     btn.textContent = `${BUTTON_TEXT[airspaceState()] ?? 'Airspaces'} ${pop.hidden ? '▾' : '▴'}`;
     btn.setAttribute('aria-expanded', String(!pop.hidden));
   };
   btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; say(); });
   say();
-  onEfspChanged('airspace', say);
-  map.getContainer().append(btn, pop);
-  _mount(pop);
+  _buttons.add(say);
+  container.append(btn, pop);
+  const menu = _mount(pop, view);
+  return () => { _buttons.delete(say); _menus.delete(menu); };
 }
+
+const _buttons = new Set(); // each map's button text
+onEfspChanged('airspace', () => { for (const say of _buttons) say(); });

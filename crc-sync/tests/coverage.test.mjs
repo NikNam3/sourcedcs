@@ -190,6 +190,8 @@ test('an approach radar ignores an aircraft on the ground', () => {
   const missionData = { airports: [{ name: 'X', lat: 37, lon: 35, elev: 50 }] };
   const onRamp = aircraft(7, 37.001, 35.001, 60);
   assert.equal(sweepOnce(new CoverageEngine(), [APPROACH], [onRamp], missionData).size, 0);
+  const surface = { ...AIRFIELD, groundAircraftOnly: true };
+  assert.deepEqual([...sweepOnce(new CoverageEngine(), [surface], [onRamp, aircraft(8, 37.002, 35.002, 900)], missionData, 2000)], ['7'], 'the surface radar: not what flies over it');
   // The airfield surveillance radar, which has noGroundAircraft false, sees it.
   assert.deepEqual([...sweepOnce(new CoverageEngine(), [AIRFIELD], [onRamp], missionData, 2000)], ['7']);
 });

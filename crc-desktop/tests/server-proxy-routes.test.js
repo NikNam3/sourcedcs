@@ -39,6 +39,7 @@ const CASES = [
   ['GET', '/api/stereo-routes', null], // the stereo routes ride the snapshot (crc-sync DES-STEREO §6)
   ['GET', '/api/terrain/grid', '/api/terrain/grid'],
   ['GET', '/api/terrain/status', '/api/terrain/status'],
+  ['GET', '/api/charts', '/api/charts'],
   ['POST', '/api/terrain/grid', null],
   ['GET', '/api/terrain/grid?x=1', null],
   ['GET', '/api/refdata/v1/aircraft-types.json', '/api/refdata/v1/aircraft-types.json'],

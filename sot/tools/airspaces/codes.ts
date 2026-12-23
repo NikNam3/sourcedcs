@@ -10,7 +10,7 @@ export type Codes = ReadonlyMap<string, string | null>;
 export const NO_CODE = '?';
 
 /** What stands before a number that has no letters (`21`, a restricted area, is `R-21`); a type not here, itself. */
-const LETTERS: Readonly<Record<string, string>> = { RESTRICTED: 'R', PROHIBITED: 'P', WARNING: 'W' };
+const LETTERS: Readonly<Record<string, string>> = { RESTRICTED: 'R', PROHIBITED: 'P', WARNING: 'W', DANGER: 'D' };
 
 /** The published names of the areas prod holds (the maintainer, 2026-12-16): AIP Türkiye's Incirlik CTR and Adana MTMA. */
 const PUBLISHED: Readonly<Record<string, string>> = {

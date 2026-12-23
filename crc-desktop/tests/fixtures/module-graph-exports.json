@@ -1,6 +1,7 @@
 {
  "exports": {
   "airport-surface.js": [
+   "AERODROME_SOURCE",
    "AIRPORT_SURFACE_LAYERS",
    "airportSurfaceHeld",
    "airportSurfacePaint",
@@ -38,7 +39,6 @@
    "currentTheater",
    "lastAirspaceFeatures",
    "mountAirspaceMenuButton",
-   "mountAirspaceMenuInSettings",
    "refreshAirspaceLayers",
    "registerAirspaceLayers"
   ],
@@ -115,15 +115,28 @@
    "pointBasemap",
    "shouldFallBack"
   ],
+  "contact-state.js": [
+   "CONTACT_STATES",
+   "_resetContactStatesForTest",
+   "answeredAt",
+   "clickState",
+   "contactState",
+   "noteOwnership"
+  ],
   "dock-handle.js": [
    "PANEL_TITLES",
+   "addMap",
+   "closeMap",
    "dock",
    "ensureTrackPanel",
    "isDockPanelOpen",
    "isPanelPinned",
+   "mapRows",
+   "openMaps",
    "registerDockActions",
    "setDock",
    "setPanelPinned",
+   "showMap",
    "toggleDockPanel"
   ],
   "dock-layout-prune.js": [
@@ -171,12 +184,14 @@
    "buildRangeRing",
    "buildRefDot",
    "buildTextMarks",
+   "keepLabelDistance",
    "updateMap"
   ],
   "html-escape.js": [
    "escapeHtml"
   ],
   "icons.js": [
+   "createNavaidIcon",
    "createNavpointIcon",
    "initIcons",
    "updateIcons",
@@ -198,10 +213,6 @@
    "labelBoxPx",
    "labelNudgePx"
   ],
-  "label-drag-gate.js": [
-   "LABEL_DRAG_THRESHOLD_PX",
-   "createLabelDragGate"
-  ],
   "los.js": [
    "EFFECTIVE_EARTH_RADIUS_M",
    "LOS_SAMPLE_COUNT",
@@ -219,17 +230,6 @@
    "requestTrueFromMagnetic",
    "toMagneticDisplay"
   ],
-  "map-handle.js": [
-   "_drag",
-   "_measure",
-   "_setDrag",
-   "_setMap",
-   "_setMapReady",
-   "_setMeasure",
-   "map",
-   "mapReady",
-   "updateZoomLimits"
-  ],
   "map-interactions.js": [
    "wireMapInteractions"
   ],
@@ -246,13 +246,153 @@
   ],
   "map-setup.js": [
    "basemapState",
-   "initMap"
+   "drawMission",
+   "openMapView"
   ],
   "map-style.js": [
    "applyAirportSurface",
    "applyAtcBackground",
    "applyColors",
    "applyMapTheme"
+  ],
+  "maps/border-tooltip.js": [
+   "wireBorderTooltip"
+  ],
+  "maps/center-label.js": [
+   "centerBlockLines"
+  ],
+  "maps/center-symbols.js": [
+   "LABEL_BOX",
+   "centerSymbol",
+   "serveCenterSymbols"
+  ],
+  "maps/charts.js": [
+   "chartFeatures",
+   "loadCharts",
+   "onCharts"
+  ],
+  "maps/dock-maps.js": [
+   "createDockMaps"
+  ],
+  "maps/ground-layers.js": [
+   "paintGroundMap",
+   "registerGroundLayers",
+   "runwayLines"
+  ],
+  "maps/ground-map.js": [
+   "drawGroundMap",
+   "groundPlace",
+   "openGroundMap"
+  ],
+  "maps/ground-symbols.js": [
+   "groundBox",
+   "groundSymbol",
+   "serveGroundSymbols"
+  ],
+  "maps/ground-traffic.js": [
+   "TARGET_COLOUR",
+   "TRAIL_COLOURS",
+   "boxColour",
+   "groundBlockLines",
+   "groundHeading",
+   "groundShows"
+  ],
+  "maps/heading-turn.js": [
+   "turnToward"
+  ],
+  "maps/label-fields.js": [
+   "fieldAt",
+   "glyphWidths"
+  ],
+  "maps/label-gestures.js": [
+   "wireLabelGestures"
+  ],
+  "maps/label-machine.js": [
+   "DRAG_PX",
+   "IDLE",
+   "LABEL_STATES",
+   "litField",
+   "step"
+  ],
+  "maps/map-panel.js": [
+   "createMapPanel"
+  ],
+  "maps/map-settings.js": [
+   "onMapSettings",
+   "sharedShow"
+  ],
+  "maps/map-types.js": [
+   "FIRST_TYPE",
+   "MAP_TYPES",
+   "SWITCHES",
+   "cleanShow",
+   "cleanType",
+   "hasLists",
+   "hasSwitch",
+   "isGroundType",
+   "isRadarType",
+   "isTacticalType",
+   "opensLabels",
+   "stepped",
+   "typedLevel"
+  ],
+  "maps/position-maps.js": [
+   "mapsAfter",
+   "offeredMaps",
+   "rowMaps",
+   "sameMap"
+  ],
+  "maps/radar-charts.js": [
+   "airwayLines",
+   "chartOutlines",
+   "legInside"
+  ],
+  "maps/radar-colours.js": [
+   "RADAR_COLOURS"
+  ],
+  "maps/radar-features.js": [
+   "buildRadarAirspace"
+  ],
+  "maps/radar-layers.js": [
+   "RADAR_BORDER_LAYERS",
+   "RADAR_POINT_LAYERS",
+   "paintRadarMap",
+   "registerRadarLayers"
+  ],
+  "maps/radar-map.js": [
+   "drawRadarMap",
+   "fitOwnAirspace"
+  ],
+  "maps/route-times.js": [
+   "routeAheadOf",
+   "routeTimes",
+   "timePoints"
+  ],
+  "maps/saved-maps.js": [
+   "MAX_MAPS",
+   "cleanPlace",
+   "isMapId",
+   "mapLabel",
+   "mapTitle",
+   "migrateMapPanels",
+   "nextMapId"
+  ],
+  "maps/top-bar-cells.js": [
+   "mountMapCells"
+  ],
+  "maps/views.js": [
+   "addView",
+   "createView",
+   "forgetLabel",
+   "forgetLabels",
+   "lastUsedView",
+   "readyViews",
+   "removeView",
+   "setSourceData",
+   "useView"
+  ],
+  "maps/zoom-limits.js": [
+   "updateZoomLimits"
   ],
   "maptiler-key.js": [
    "_resetMaptilerKeyForTest",
@@ -456,7 +596,9 @@
    "facilityIds",
    "facilityOfPosition",
    "facilityTopology",
+   "groundOf",
    "hasTopology",
+   "mapsOf",
    "mayCreate",
    "mayFile",
    "positionsOf",
@@ -552,15 +694,23 @@
   "panels/flight/contact-facts.js": [
    "aroundOf",
    "contactFacts",
+   "destinationOf",
+   "flowOf",
    "hatOf",
    "selectedRoute",
    "selectedTrack"
+  ],
+  "panels/flight/contact-values.js": [
+   "editContactValue",
+   "mayEditContact",
+   "turnContact"
   ],
   "panels/flight/element.js": [
    "element"
   ],
   "panels/flight/fact-text.js": [
    "altFieldText",
+   "crossingTexts",
    "endName",
    "factText",
    "instructionText",
@@ -569,9 +719,11 @@
    "proposedText",
    "routeText",
    "routeWords",
+   "threes",
    "zulu"
   ],
   "panels/flight/field-editor.js": [
+   "factsOfField",
    "fieldEntry",
    "openFieldEditor"
   ],
@@ -607,6 +759,9 @@
    "sendUndo",
    "sendView",
    "settleFlightAnswer"
+  ],
+  "panels/flight/handoff-menu.js": [
+   "openHandoffMenu"
   ],
   "panels/flight/head-view.js": [
    "renderHead",
@@ -678,7 +833,11 @@
    "triggerText"
   ],
   "panels/flight/strip-menu.js": [
-   "openStripMenu"
+   "SEND",
+   "answers",
+   "beingSent",
+   "openStripMenu",
+   "readyWords"
   ],
   "panels/flight/strip-model.js": [
    "stripModel",
@@ -700,6 +859,11 @@
    "currentParts",
    "currentWords",
    "refreshWords"
+  ],
+  "panels/flight/value-list.js": [
+   "fixList",
+   "hasSteps",
+   "stepList"
   ],
   "panels/flight/word-notes.js": [
    "wordNote"
@@ -773,8 +937,7 @@
    "refreshRadarPanelData",
    "renderCoverageList",
    "renderPanelControls",
-   "setRadarListExpanded",
-   "updateRadarBadge"
+   "setRadarListExpanded"
   ],
   "panels/settings-panel.js": [
    "applyBullseyePick",
@@ -857,6 +1020,9 @@
   "panels/tools-panel.js": [
    "initToolsTab"
   ],
+  "panels/top-bar-flight.js": [
+   "initFlightCell"
+  ],
   "panels/topbar.js": [
    "$aptDisplay",
    "checkStale",
@@ -893,7 +1059,6 @@
    "getBullseye",
    "getLatestTrack",
    "history",
-   "labelOffsets",
    "lastSweepMs",
    "latestFromServer",
    "missionData",
@@ -913,7 +1078,9 @@
    "typesText"
   ],
   "published-points-layer.js": [
+   "NAVAID_LAYERS",
    "PUBLISHED_NAME_LAYERS",
+   "PUBLISHED_POINT_LAYERS",
    "refreshPublishedPoints",
    "registerPublishedPointLayers",
    "showPublishedPoints"
@@ -1216,7 +1383,8 @@
    "createVoiceProcessor"
   ],
   "route-line.js": [
-   "routeLine"
+   "routeLine",
+   "routePlaces"
   ],
   "scope-constants.js": [
    "COALITION_COLOR",

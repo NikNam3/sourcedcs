@@ -126,9 +126,7 @@ function _refreshIffState(t) {
 
 export function showTrackPanel(id) {
   _trackPanelId = String(id);
-  // Track Info is a normal closable panel now (see dock.js's REQUIRED_PANELS
-  // comment) — clicking a track is its reopen path, so get-or-create it
-  // rather than assuming it's already there.
+  // Track Info is a closable panel: clicking a track is its reopen path, so get-or-create it.
   if (dock) ensureTrackPanel().api.setActive();
   updateTrackPanel();
 }

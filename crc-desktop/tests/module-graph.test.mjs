@@ -214,7 +214,7 @@ test('module graph: no module reads another module\'s export without importing i
  * leaf, or a call that belongs on the change bus (efsp-change-bus.js). */
 const LARGEST_CYCLE_MAX = 0;
 const NEVER_IN_A_CYCLE = [
-  'settings.js', 'picture.js', 'map-handle.js', 'view-state.js', 'scope-constants.js', 'html-escape.js',
+  'settings.js', 'picture.js', 'maps/views.js', 'maps/saved-maps.js', 'view-state.js', 'scope-constants.js', 'html-escape.js',
   'geo.js', 'iff.js', 'icons.js', 'track-label.js', 'panels/efsp/efsp-change-bus.js', 'panels/efsp/efsp-message-registry.js',
   'panels/efsp/facility-topology.js', 'panels/airspace/airspace-store.js', 'panels/efsp/alerts-state.js',
   // The rule modules of the Strip UI (control-release-rules, carrier-state, runway-status-rules, strip-template, the PAR

@@ -22,13 +22,13 @@ test.afterAll(async () => {
 });
 
 /** The names drawn in `layers`, sorted, each as often as it is there. */
-const drawn = (page, layers) => page.evaluate((ids) => crc.mapHandle.map.queryRenderedFeatures({ layers: ids }).map(f => f.properties.name).sort(), layers);
+const drawn = (page, layers) => page.evaluate((ids) => crc.maps.lastUsedView().map.queryRenderedFeatures({ layers: ids }).map(f => f.properties.name).sort(), layers);
 const PUBLISHED = ['pubpt-icons', 'pubpt-names', 'pubpt-names-boundary'];
 const ICONS = ['navpt-icons', 'pubpt-icons'];
 
 async function open(page) {
   await openPanel(page);
-  await page.waitForFunction(() => crc.mapHandle.mapReady === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => !!crc.maps.lastUsedView(), null, { timeout: 20000 });
   await waitForTheater(page, expect);
   await expect.poll(() => drawn(page, ['navpt-icons']), { timeout: 20000 }).toEqual(['MANAZ']);
 }
@@ -37,14 +37,14 @@ test('the Points switch draws the published points, and a name the mission has t
   await open(page);
   expect(await drawn(page, PUBLISHED)).toEqual([]);
 
-  await page.locator('#airspace-menu-btn').click();
-  const points = page.locator('#airspace-menu-pop').getByRole('checkbox', { name: 'Points' });
+  await page.locator('.airspace-menu-map-btn').click();
+  const points = page.locator('.map-panel .airspace-menu-pop').getByRole('checkbox', { name: 'Points' });
   await expect(points).not.toBeChecked();
   await points.check();
   await expect.poll(() => drawn(page, ICONS)).toEqual(['MANAZ', 'QQAAA', 'QQBBB']);
   await expect.poll(() => drawn(page, ['pubpt-names', 'pubpt-names-boundary'])).toEqual(['QQAAA', 'QQBBB']);
-  await page.locator('#airspace-menu-btn').click();
-  await page.evaluate(() => crc.mapHandle.map.jumpTo({ zoom: 6.5 }));
+  await page.locator('.airspace-menu-map-btn').click();
+  await page.evaluate(() => crc.maps.lastUsedView().map.jumpTo({ zoom: 6.5 }));
   await expect.poll(() => drawn(page, ['pubpt-names', 'pubpt-names-boundary']), { message: 'further out only the boundary points have names' }).toEqual(['QQAAA']);
 
   await page.reload();

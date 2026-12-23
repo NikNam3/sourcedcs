@@ -23,6 +23,7 @@ export type ItemDef = {
   // Writes the domain row(s). It may throw a DomainRefusal (domain-refusal.ts) to refuse the change.
   apply(tx: Db, value: unknown, ctx: ApplyContext): Promise<ApplyOutcome>;
   read(db: Db): Promise<Answer<unknown>>; // the item's current answer
+  maxBodyBytes?: number; // the largest change it takes; express's 100 KB unless it says otherwise (routes/domains.ts)
 };
 
 export type Domain = { name: string; items: Readonly<Record<string, ItemDef>> };

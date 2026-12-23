@@ -175,3 +175,6 @@
     }
     .col-reset:hover { color: var(--ui-text-bright); }
 
+
+    .setting-heading { margin: 12px 0 4px; font-size: 10px; letter-spacing: 0.1em; color: var(--ui-text-dim); }
+    .setting-heading:first-child { margin-top: 0; }

@@ -25,10 +25,10 @@ function byName(points, nameOf) {
 function publishedOf(points, navPoints, fixes) {
   const published = new Map();
   const apart = [];
-  for (const { name, lat, lon, boundary } of points) {
+  for (const { name, lat, lon, boundary, navaid = null } of points) {
     const key = keyOf(name);
     const mission = navPoints.get(key);
-    if (!mission) { published.set(key, { lat, lon, ...fixes.get(key), boundary }); continue; }
+    if (!mission) { published.set(key, { lat, lon, ...fixes.get(key), boundary, navaid }); continue; }
     const nm = haversineM(mission.lat, mission.lon, lat, lon) / M_PER_NM;
     if (nm > APART_NM) apart.push({ name: key, nm });
   }
@@ -38,9 +38,9 @@ function publishedOf(points, navPoints, fixes) {
 /**
  * @param {{ waypoints?: object[], airports?: object[] }|null} missionData
  * @param {{ name: string, lat: number, lon: number }[]} routeFixes
- * @param {{ name: string, lat: number, lon: number, boundary: boolean }[]} [published] points/published-points.js's
+ * @param {{ name: string, lat: number, lon: number, boundary: boolean, navaid?: string|null }[]} [published] points/published-points.js's
  * @returns {{ navPoints: Map, airports: Map, routeFixes: Map, published: Map, apart: { name: string, nm: number }[] }}
- *   name -> `{ lat, lon }`, in `published` with `boundary`; `apart`: the mission's points more than 1 NM from the
+ *   name -> `{ lat, lon }`, in `published` with `boundary` and `navaid`; `apart`: the mission's points more than 1 NM from the
  *   published point of the name
  */
 function buildPointIndex(missionData, routeFixes, published = []) {

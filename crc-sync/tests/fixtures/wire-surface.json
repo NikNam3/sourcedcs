@@ -1,5 +1,5 @@
 {
-  "protocol": 13,
+  "protocol": 14,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -300,7 +300,8 @@
         "boundary",
         "lat",
         "lon",
-        "name"
+        "name",
+        "navaid"
       ]
     }
   }

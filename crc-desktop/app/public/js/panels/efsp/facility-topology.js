@@ -5,7 +5,8 @@
 // null, and nothing is offered. A leaf module: it imports nothing.
 //
 // An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
-// (the last four are the strip panel's: crc-sync facility/wire-topology.js), with the `airports` its Positions work
+// (the last four are the strip panel's: crc-sync facility/wire-topology.js), each with the `maps` it works on (`{ type, field?, at?, ends? }`,
+// the one that opens first), and with the `airports` its Positions work
 // (`{ field, positions }`) and `combines`: whether its Positions are sectors that must hang together.
 
 let _entries = [];
@@ -16,7 +17,7 @@ const _list = (v) => (Array.isArray(v) ? v : []);
 
 const _position = (p) => ({
   positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
-  sections: _list(p.sections), mayCreate: p.mayCreate === true, mayFile: p.mayFile === true, startsAirborne: p.startsAirborne === true,
+  sections: _list(p.sections), mayCreate: p.mayCreate === true, mayFile: p.mayFile === true, startsAirborne: p.startsAirborne === true, maps: _list(p.maps),
 });
 
 function _entry(raw) {
@@ -83,6 +84,15 @@ export function mayFile(positionId) { return _home.get(positionId)?.mayFile === 
 
 /** Does a strip made at this Position start in the air? */
 export function startsAirborne(positionId) { return _home.get(positionId)?.startsAirborne === true; }
+
+/** The maps a Position works on, the one that opens first ([] for a Position the directory does not name). */
+export function mapsOf(positionId) { return [...(_home.get(positionId)?.maps ?? [])]; }
+
+/** Where an airfield is and its runway ends, `{ at, ends }`, as a map of it was sent; null when no Position has one. */
+export function groundOf(field) {
+  for (const { maps } of _home.values()) { const map = maps.find(m => m.field === field); if (map) return { at: map.at ?? null, ends: _list(map.ends) }; }
+  return null;
+}
 
 /** The Positions of a Facility with this role, in the Facility's order (a list: several may share one). */
 export function positionsWithRole(facilityId, role) {

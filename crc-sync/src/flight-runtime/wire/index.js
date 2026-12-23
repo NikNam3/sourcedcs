@@ -94,7 +94,7 @@ function createFlightWire(deps) {
   function viewFor(hats) {
     const world = store.world();
     return sessionView({ world, hats, marks: store.views(), lookups: lookupsFor(world), now: clock.now(), directory, planLink,
-      probeOf: deps.probe ? deps.probe.probeOf : null });
+      probeOf: deps.probe ? deps.probe.probeOf : null, aheadOf: deps.ahead ? deps.ahead.aheadOf : null });
   }
 
   function snapshotFor(session) {

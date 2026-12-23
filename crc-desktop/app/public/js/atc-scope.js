@@ -1,15 +1,21 @@
 'use strict';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
-import { kinematics, projectPos } from './geo.js';
+import { kinematics, projectPos, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
-import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
+import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
+import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
+import { _resetContactStatesForTest, answeredAt, clickState, CONTACT_STATES, contactState, noteOwnership } from './contact-state.js';
 import { atpaBlockSeg } from './atpa-display.js';
 import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
-import { map, mapReady } from './map-handle.js';
+import { centerBlockLines } from './maps/center-label.js';
+import { groundBox } from './maps/ground-symbols.js';
+import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
+import { readyViews } from './maps/views.js';
+import { getScale } from './scope-constants.js';
 import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
@@ -29,10 +35,10 @@ import { settings } from './settings.js';
 //   nobody's, primary only      no block, `+`
 //
 // atc-relation.js works the relation out from the flight bound to the contact,
-// as far as this session sees it (one it does not see is nobody's). This file
-// holds the few pieces of LOCAL UI state STARS keeps per scope: what this
-// controller has acknowledged or clicked down. None of it
-// is synced; each scope acknowledges for itself, as on STARS. The text of a
+// as far as this session sees it (one it does not see is nobody's), and
+// contact-state.js the state the contact is in for this scope: its block, its
+// colour and what a click does. This file adds the alerts and what was
+// acknowledged of them, which is each scope's own too. The text of a
 // block is track-label.js's (atcBlockLines); geojson.js and map-setup.js draw
 // it.
 
@@ -57,6 +63,17 @@ export const ATC_PALETTES = {
     history: ['#1E50C8', '#4646AA', '#323282', '#28286E', '#1E1E5A'], historyOpacity: 1,
   },
 };
+// CENTER — the Center map (docs/adr/0200), EuroScope's: mine cyan, another's grey, what is offered to me orange. Cyan, because green
+//        means "another's" on a STARS scope.
+ATC_PALETTES.CENTER = {
+  name: 'CENTER', own: '#5fe3f2', other: '#9a9a9a', offer: '#f0a060', pointout: '#f0a060', alert: '#ff3c3c', sa: '#ffff00', caution: '#e0a83c',
+  target: 'rgba(0,0,0,0)', targetOpacity: 0, otherOpacity: 1, halo: 1, history: [], historyOpacity: 1,
+};
+// APPROACH — the Approach map: STARS on black, with the Center map's colours for whose flight it is (human), so a colour means one thing.
+ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, other: ATC_PALETTES.CENTER.other,
+  offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout };
+// GROUND — the Ground map (docs/adr/0201): white on the colour of a departure or an arrival.
+ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
 export const ATC_DIM_GRAY = '#8C8C8C';
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
@@ -76,28 +93,6 @@ const LINE0_ORDER = ['LA', 'ARV'];
 // ── Local UI state (per scope, never synced) ──────────────────────────────
 const _atcAcked = new Set();    // 'AL:<alert id>', 'EM:<trackId>:<tag>', 'UN:<point-out id>'
 const _atcFirstSeen = new Map(); // the same keys -> when this scope first drew the item (its flash runs from then)
-const _atcSeen = new Map();     // point-out id -> { state, from, changedAt } — its states as this scope saw them
-const _atcStage = new Map();    // 'HO:<flightId>' / 'PO:<point-out id>' -> click-down stage
-const _atcExpanded = new Set(); // trackIds whose PDB this controller opened into an FDB
-const _atcOwnerSeen = new Map(); // flightId -> { mine, transferredAt }
-
-/**
- * Records a point-out's state as this scope sees it, and when it last changed. A change this scope saw happen (PROPOSED
- * -> APPROVED) is what may blink; one that was already so when the scope first looked is old news and must not —
- * otherwise every reconnect would flash every point-out ever approved.
- */
-function _observe({ id, state }, now) {
-  const seen = _atcSeen.get(id);
-  if (!seen) { const first = { state, from: null, changedAt: null }; _atcSeen.set(id, first); return first; }
-  if (seen.state !== state) { seen.from = seen.state; seen.state = state; seen.changedAt = now; }
-  return seen;
-}
-
-/** When this scope saw the point-out leave PROPOSED, or null. */
-function _answeredAt(pointOut, now) {
-  const seen = _observe(pointOut, now);
-  return seen.from === 'PROPOSED' ? seen.changedAt : null;
-}
 
 /**
  * What the scope draws for one contact: its block kind and colour, its
@@ -144,44 +139,21 @@ export function atcView(t, rel, env) {
   if (t.iffOverride === 'hostile') line0.push({ text: 'SA', color: P.sa, blink: false }); // H47: steady
   const forced = !!em || alerts.length > 0 || env.flightMark === 'MF';
 
-  let kind; let color = P.other; let blinkBlock = false;
-  const l1Suffix = [];
+  const state = contactState(rel, hasSsr, now);
+  const { block, colour, flash = false, tag = '' } = CONTACT_STATES[state];
+  const kind = forced && block === 'PDB' ? 'FDB' : block; // a red or yellow item opens it
+  const color = P[colour] ?? P.own;
+  // Handed off by me and accepted: it blinks for a few seconds, and stays full until it is clicked down.
+  const blinkBlock = flash || (state === 'SENT' && now - rel.transferredAt < ATC_SENDER_BLINK_MS);
+  const l1Suffix = tag ? [{ text: tag }] : [];
   let recipient = '';
-  let posChar;
+  const posChar = rel.associated ? rel.ownerLetter || '*' : hasSsr ? '*' : '+';
 
-  if (!rel.associated) {
-    kind = hasSsr ? 'LDB' : 'NONE';
-    posChar = hasSsr ? '*' : '+';
-  } else {
-    posChar = rel.ownerLetter || '*';
-
-    // Point-out to me: flashing yellow while proposed; steady yellow once
-    // accepted, then a click to green, a click to a PDB (stages 1, 2, 3).
-    let poStage = null;
-    if (rel.poIn) {
-      const approvedAt = _answeredAt(rel.poIn, now);
-      if (rel.poIn.state === 'PROPOSED') poStage = 0;
-      else poStage = approvedAt != null ? (_atcStage.get(`PO:${rel.poIn.id}`) || 1) : 3;
-    }
-    // Handed off by me and accepted: blinks white for a few seconds, then
-    // stays a white FDB until clicked green, then a PDB (stages 0, 1, 2).
-    let hoStage = null;
-    if (rel.transferredAt != null) {
-      hoStage = _atcStage.get(`HO:${rel.flightId}`) || 0;
-      if (hoStage === 0 && now - rel.transferredAt < ATC_SENDER_BLINK_MS) blinkBlock = true;
-    }
-
-    if (rel.handoffIn) { kind = 'FDB'; color = P.own; blinkBlock = true; }
-    else if (poStage != null && poStage <= 1) { kind = 'FDB'; color = P.pointout; blinkBlock = poStage === 0; l1Suffix.push({ text: 'PO' }); }
-    else if (rel.mine) { kind = 'FDB'; color = P.own; }
-    else if (hoStage != null && hoStage <= 1) { kind = 'FDB'; color = hoStage === 0 ? P.own : P.other; }
-    else if (poStage === 2 || forced || _atcExpanded.has(id)) { kind = 'FDB'; color = P.other; }
-    else { kind = 'PDB'; color = P.other; }
-
+  if (rel.associated) {
     if (rel.handoffOut) recipient = rel.handoffOut.recipientLetter;
     if (rel.poOut) {
       const { id: poId, state, recipientLetter } = rel.poOut;
-      const at = _answeredAt(rel.poOut, now);
+      const at = answeredAt(rel.poOut, now);
       if (state === 'PROPOSED') l1Suffix.push({ text: `PO${recipientLetter}` });
       else if (state === 'APPROVED') {
         if (at != null && now - at < ATC_SENDER_BLINK_MS) l1Suffix.push({ text: 'PO', blink: true });
@@ -191,7 +163,7 @@ export function atcView(t, rel, env) {
 
   const fdb = kind === 'FDB';
   return {
-    kind, color, blinkBlock, line0, l1Suffix, recipient,
+    state, kind, color, blinkBlock, line0, l1Suffix, recipient,
     coast: !!env.coast && rel.associated,
     posChar,
     posColor: fdb ? color : P.other,
@@ -200,25 +172,7 @@ export function atcView(t, rel, env) {
   };
 }
 
-/**
- * Remembers whether each flight was mine, and stamps `rel.transferredAt` when this scope sees one stop being mine: an
- * accepted handoff or a move inside the Facility, which STARS shows with the sender's blink. One that was another's when
- * the scope first looked stays null. Impure on purpose (local UI state); atcRelation stays pure.
- */
-export function atcNoteOwnership(rel, now) {
-  rel.transferredAt = null;
-  if (!rel.associated) return rel;
-  const seen = _atcOwnerSeen.get(rel.flightId);
-  if (rel.mine) {
-    _atcOwnerSeen.set(rel.flightId, { mine: true, transferredAt: null });
-    _atcStage.delete(`HO:${rel.flightId}`);
-    return rel;
-  }
-  if (!seen) _atcOwnerSeen.set(rel.flightId, { mine: false, transferredAt: null });
-  else if (seen.mine) { seen.mine = false; seen.transferredAt = now; }
-  rel.transferredAt = _atcOwnerSeen.get(rel.flightId).transferredAt;
-  return rel;
-}
+export { noteOwnership as atcNoteOwnership };
 
 // ── The session and the background ────────────────────────────────────────
 
@@ -243,7 +197,7 @@ export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC
 function _flightOf(id, now) {
   const record = flightByTrack(String(id));
   const rel = atcRelation(record, aroundOf(record), new Set(flightHats()), getEfspPositionLetter);
-  return { record, rel: atcNoteOwnership(rel, now) };
+  return { record, rel: noteOwnership(rel, now) };
 }
 
 /** How long after its last return a correlated ATC contact starts to coast. */
@@ -259,14 +213,20 @@ export function atcCoastAfterMs() {
  * dead-reckoned position, for as long as the app keeps the contact at all
  * (its fade window).
  */
+/** Where the flight goes, for the Center map's label: its next fix and the Position whose airspace comes next are crc-sync's (`ahead`). */
+function goingTo(record) {
+  if (!record) return {};
+  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', crossings: crossingTexts(record) };
+}
+
 /** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */
 function receivedKey(t, assignedCode) {
   const code = assignedCode && t.label?.callsign ? receivedCodeText(t, assignedCode) : '';
   return code ? `RC:${t.id}:${code}` : null;
 }
 
-export function atcDisplay(id, t, now = Date.now()) {
-  const palette = atcPalette();
+/** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text */
+export function atcDisplay(id, t, now = Date.now(), palette = atcPalette()) {
   const { record, rel } = _flightOf(id, now);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
@@ -287,11 +247,19 @@ export function atcDisplay(id, t, now = Date.now()) {
   const rc = receivedKey(t, facts.assignedCode);
   const receivedFlash = rc && !_atcAcked.has(rc) ? palette.own : null;
   const atpa = atpaBlockSeg(forTrack.map(a => ({ ...a, suppressed: isAlertSuppressed(a) })), id, palette);
-  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, atpa, white: palette.own, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const info = { speedKt, ...facts, receivedFlash, atpa, white: palette.own };
+  const more = { ...info, ...goingTo(record), fpm: verticalFpm(hist) };
+  if (palette === ATC_PALETTES.CENTER) return { id, lat, lon, rel, view, palette, lines: centerBlockLines(t, view, more), openLines: centerBlockLines(t, view, more, true) };
+  if (palette === ATC_PALETTES.GROUND) {
+    const ground = { ...info, flow: flowOf(record) };
+    return { id, lat, lon, rel, view, palette, box: groundBox(boxColour(ground.flow)), lines: groundBlockLines(t, view, ground), openLines: groundBlockLines(t, view, ground, true) };
+  }
+  const lines = atcBlockLines(t, view, { ...info, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  if (palette === ATC_PALETTES.APPROACH) return { id, lat, lon, rel, view, palette, lines, openLines: centerBlockLines(t, view, more, true) };
   return { id, lat, lon, rel, view, palette, lines };
 }
 
-// ── Clicks on the target (the block's own click still opens the track panel) ──
+// ── Clicks on a contact, its target or its block alike (map-interactions.js) ──
 
 /**
  * A click on an ATC target, as STARS uses it: accept what is offered to me,
@@ -329,36 +297,24 @@ export function coastingTracks(now = Date.now()) {
 /** atcTargetClick's decision, with the effects passed in (testable). */
 export function atcApplyClick(t, rel, now, { alerts = [], flightMark = '', receivedKey: rc = null, accept = () => {} } = {}) {
   const id = String(t.id);
-  if (rel.handoffIn) { accept(rel.handoffIn); return 'ACCEPT_HANDOFF'; }
-  if (rel.poIn && rel.poIn.state === 'PROPOSED') { accept(rel.poIn.request); return 'ACCEPT_POINT_OUT'; }
+  const state = contactState(rel, (t.sources || []).includes('SSR'), now);
+  const offered = { OFFERED: rel.handoffIn, POINTED_OUT: rel.poIn?.request }[state];
+  if (offered) { accept(offered); return clickState(state, rel); }
 
   // vNAS / STARS: a click on the track acknowledges every red and yellow item of it at once (the tone, the flash).
   const em = atcEmergencyTag(t) || (flightMark === 'EM' ? 'EM' : '');
   const keys = [...(em ? [`EM:${id}:${em}`] : []), ...alerts.map(a => `AL:${a}`), ...(flightMark === 'MF' ? [`EM:${id}:MF`] : []), ...(rc ? [rc] : [])];
   const unacked = keys.filter(k => !_atcAcked.has(k));
   if (unacked.length) { for (const k of unacked) _atcAcked.add(k); return 'ACK_ALERT'; }
-  if (rel.poOut?.state === 'REFUSED' && _answeredAt(rel.poOut, now) != null && !_atcAcked.has(`UN:${rel.poOut.id}`)) {
+  if (rel.poOut?.state === 'REFUSED' && answeredAt(rel.poOut, now) != null && !_atcAcked.has(`UN:${rel.poOut.id}`)) {
     _atcAcked.add(`UN:${rel.poOut.id}`); return 'ACK_UNABLE';
   }
 
-  if (rel.transferredAt != null) {
-    const key = `HO:${rel.flightId}`;
-    const stage = _atcStage.get(key) || 0;
-    if (stage < 2) { _atcStage.set(key, stage + 1); return stage === 0 ? 'HANDOFF_GREEN' : 'HANDOFF_PDB'; }
-  }
-  if (rel.poIn?.state === 'APPROVED' && _answeredAt(rel.poIn, now) != null) {
-    const key = `PO:${rel.poIn.id}`;
-    const stage = _atcStage.get(key) || 1;
-    if (stage < 3) { _atcStage.set(key, stage + 1); return stage === 1 ? 'POINT_OUT_GREEN' : 'POINT_OUT_PDB'; }
-  }
-
-  if (_atcExpanded.has(id)) { _atcExpanded.delete(id); return 'COLLAPSE'; }
-  if (rel.associated && !rel.mine) { _atcExpanded.add(id); return 'EXPAND'; }
-  return 'NONE';
+  return clickState(state, rel);
 }
 
 export function _resetAtcScopeForTest() {
-  _atcAcked.clear(); _atcFirstSeen.clear(); _atcSeen.clear(); _atcStage.clear(); _atcExpanded.clear(); _atcOwnerSeen.clear();
+  _atcAcked.clear(); _atcFirstSeen.clear(); _resetContactStatesForTest();
 }
 
 // ── The redraw clock and the background ───────────────────────────────────
@@ -371,7 +327,7 @@ export function _resetAtcScopeForTest() {
 let _atcBlackApplied = null;
 
 export function atcTick() {
-  if (!mapReady) return;
+  if (!readyViews().length) return;
   const black = atcBlackScope();
   if (black !== _atcBlackApplied) {
     // Set after applying: restoring the theme marks the background dirty
@@ -381,11 +337,13 @@ export function atcTick() {
   }
   // The block follows the app's label scale (applyScale sets it on the
   // tactical label layer only).
-  if (typeof map !== 'undefined' && map.getLayer && map.getLayer('atc-labels') && map.getLayer('unit-labels')) {
+  for (const { map } of readyViews()) {
+    if (!map.getLayer('atc-labels') || !map.getLayer('unit-labels')) continue;
     const size = map.getLayoutProperty('unit-labels', 'text-size');
     if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
       map.setLayoutProperty('atc-labels', 'text-size', size);
       map.setLayoutProperty('atc-symbols', 'text-size', size);
+      map.setLayoutProperty('center-targets', 'icon-size', getScale());
     }
   }
   for (const t of tracks.values()) {

@@ -2,7 +2,7 @@
 
 // A click on a contact, as the strips take it (STATE-MODEL-PLAN-S3 Task 11): it gives a strip that waits for its target
 // (the menu's Bind) that target, else it selects the contact's strip and puts the cursor in the command line. Accepting
-// a handoff or a point-out by a click on the target is atc-scope.js's.
+// a handoff or a point-out by a click on the target is atc-scope.js's. The values of its opened label are contact-values.js's.
 
 import { bindingStrip, stopBinding } from './bind-pick.js';
 import { focusCommandLine } from './command-line-view.js';

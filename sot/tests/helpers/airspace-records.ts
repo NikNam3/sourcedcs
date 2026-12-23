@@ -26,6 +26,7 @@ export const MOAE: Area = {
   ceiling: { value: 250, unit: 'FL' },
   geometry: BOX,
   boundaryExempt: false,
+  permanent: false,
   workingFrequencyMhz: 251,
 };
 

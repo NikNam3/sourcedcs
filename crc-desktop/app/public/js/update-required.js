@@ -39,8 +39,8 @@ let state = null; // { frame, phase, percent, onRetry }
 let listening = false;
 
 const ID = 'crc-update-required';
-const BTN = 'padding:10px 26px;background:#132313;color:#39ff7a;border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;letter-spacing:2px;font-size:12px;';
-const BTN2 = 'padding:6px 16px;background:transparent;color:#5a7a5a;border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;';
+const BTN = 'padding:10px 26px;background:#2b353e;color:#d8e0e6;border:1px solid #4a5560;cursor:pointer;font-family:inherit;letter-spacing:2px;font-size:12px;';
+const BTN2 = 'padding:6px 16px;background:transparent;color:#8c9aa6;border:1px solid #4a5560;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;';
 
 function render() {
   if (!state) return;
@@ -48,7 +48,7 @@ function render() {
   if (!el) {
     el = document.createElement('div');
     el.id = ID;
-    el.style.cssText = 'position:fixed;inset:0;background:#0a0e0a;color:#8aab8a;' +
+    el.style.cssText = 'position:fixed;inset:0;background:#0a0e0a;color:#b8c4cd;' +
       'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;' +
       'z-index:99999;font-family:"Courier New",monospace;letter-spacing:1px;text-align:center;padding:24px;';
     document.body.appendChild(el);
@@ -58,12 +58,12 @@ function render() {
     serverProtocol: f.serverProtocol ?? null, hasUpdater: !!(window.crcUpdate && window.crcUpdate.checkNow),
     phase: state.phase, percent: state.percent, downloadUrl: f.downloadUrl,
   });
-  const link = v.showLink && /^https?:\/\//.test(f.downloadUrl || '') ? `<a id="crc-update-link" href="${escapeHtml(f.downloadUrl)}" target="_blank" rel="noopener" style="color:#39ff7a;font-size:11px;">${escapeHtml(f.downloadUrl)}</a>` : '';
+  const link = v.showLink && /^https?:\/\//.test(f.downloadUrl || '') ? `<a id="crc-update-link" href="${escapeHtml(f.downloadUrl)}" target="_blank" rel="noopener" style="color:#d8e0e6;font-size:11px;">${escapeHtml(f.downloadUrl)}</a>` : '';
   el.dataset.kind = v.kind;
   // CONNECTION SETTINGS: the server named there may be the wrong one (a newer CRC against an old server, a test server);
   // the settings open over this overlay, and saving them reloads.
   el.innerHTML =
-    '<div style="font-size:14px;letter-spacing:3px;color:#39ff7a;">CRC SYNC</div>' +
+    '<div style="font-size:14px;letter-spacing:3px;color:#d8e0e6;">CRC SYNC</div>' +
     '<div style="font-size:11px;letter-spacing:1.5px;" id="crc-update-text">' + escapeHtml(v.text) + '</div>' + link +
     (v.button === 'check' ? `<button id="crc-update-check" style="${BTN}">CHECK FOR UPDATE</button>` : '') +
     (v.button === 'restart' ? `<button id="crc-update-restart" style="${BTN}">RESTART TO UPDATE</button>` : '') +

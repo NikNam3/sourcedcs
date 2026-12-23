@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="./css/strips-panel.css"/>
   <link rel="stylesheet" href="./css/airspace.css"/>
   <link rel="stylesheet" href="./css/airspace-layer-menu.css"/>
+  <link rel="stylesheet" href="./css/maps.css"/>
   <link rel="stylesheet" href="./css/scope-lists.css"/>
   <link rel="stylesheet" href="./css/frequency-panel.css"/>
   <link rel="stylesheet" href="./css/par-panel.css"/>
@@ -112,42 +113,22 @@
 
 <!-- Top bar -->
 <div id="topbar">
-  <span id="topbar-title">CRC</span>
-  <span class="sep">|</span>
-  <div id="status-grpc">
-    <div class="dot disconnected" id="dot-grpc"></div>
-    <span id="lbl-grpc">GRPC</span>
-  </div>
-  <span class="sep">|</span>
-  <div id="status-srs">
-    <div class="dot disconnected" id="dot-srs"></div>
-    <span id="lbl-srs">SRS</span>
-  </div>
-  <span class="sep">|</span>
-  <div id="status-update" style="display:none">
-    <div class="dot" id="dot-update"></div>
-    <span id="lbl-update">UPDATE</span>
-  </div>
-  <span class="sep" id="update-sep" style="display:none">|</span>
-  <!-- Label text is set from dock.js's PANEL_TITLES (single source of truth
-       for panel names) rather than hardcoded here. -->
   <!-- The sign-on map (panels/sign-on/start.js): the one place a Position is taken. -->
-  <button id="btn-positions">POSITIONS <span></span></button>
-  <button id="btn-radars"><span id="btn-radars-label"></span> <span id="radar-count-badge">0</span></button>
-  <span class="sep">|</span>
-  <button id="btn-coalition">BLUE</button>
-  <span class="sep" id="apt-sep">|</span>
-  <span id="apt-display">APT: NONE</span>
-  <span class="sep" id="rwy-sep" style="display:none">|</span>
-  <div id="rwy-row" style="display:none; align-items:center; gap:5px; font-size:10px; letter-spacing:0.08em;">
-    <span style="color:var(--ui-text-dim)">RWY</span>
-    <input type="text" id="rwy-input" maxlength="3" placeholder="360"
-      style="width:46px; background:var(--ui-bg-input); border:1px solid var(--ui-border-2);
-             color:var(--ui-text-input); font-family:inherit; font-size:10px;
-             letter-spacing:0.06em; padding:2px 5px; outline:none; text-align:center;" />
-  </div>
-  <span id="zulu-clock" style="margin-left:auto; color:var(--ui-text-dim); letter-spacing:0.1em; font-size:10px;">00:00:00Z</span>
-  <button id="btn-patch-notes" title="Show the latest update's patch notes">WHAT'S NEW</button>
+  <button id="btn-positions" class="bar-cell"><i>POSITIONS</i> <span></span></button>
+  <span id="bar-flight" class="bar-cell" title="Selected flight"></span>
+  <span id="zulu-clock" class="bar-cell">00:00:00Z</span>
+  <button id="btn-radars" class="bar-cell"></button><!-- both named by dock.js from PANEL_TITLES -->
+  <button id="btn-settings" class="bar-cell"></button>
+  <div id="map-cells" hidden></div><!-- maps/top-bar-cells.js -->
+  <span class="bar-gap"></span>
+  <span id="apt-display" hidden></span>
+  <label id="rwy-row" class="bar-cell" style="display:none"><i>RWY</i>
+    <input type="text" id="rwy-input" maxlength="3" placeholder="360" /></label>
+  <div id="status-update" class="bar-cell" style="display:none"><div class="dot" id="dot-update"></div><span id="lbl-update">UPDATE</span></div>
+  <button id="btn-patch-notes" class="bar-cell" title="Show the latest update's patch notes">WHAT'S NEW</button>
+  <button id="btn-coalition" class="bar-cell">BLUE</button>
+  <div id="status-grpc" class="bar-cell" title="The link to DCS"><div class="dot disconnected" id="dot-grpc"></div><span id="lbl-grpc">DCS</span></div>
+  <div id="status-srs" class="bar-cell" title="The link to the radio server"><div class="dot disconnected" id="dot-srs"></div><span id="lbl-srs">SRS</span></div>
 </div>
 
 <!-- Stale data warning -->
@@ -159,12 +140,6 @@
   <div id="disc-msg">GRD DISCONNECTED</div>
 </div>
 
-<!-- No coverage overlay. Shown when the Positions this controller holds grant
-     no radar at all — including when they hold none. An empty scope is a real
-     state with a real cause, so it says the cause rather than going blank. -->
-<div id="no-awacs-overlay">
-  <div id="no-awacs-msg">NO RADAR COVERAGE — HOLD A RADAR POSITION</div>
-</div>
 
 <!-- The flight strips (panels/flight/strips-panel.js builds everything in it). -->
 <div id="strips-panel" class="dock-unmounted"></div>
@@ -349,10 +324,6 @@
       </div>
     </div>
 
-
-    <div class="hr"></div>
-    <div class="setting-label">Airspaces on the map</div>
-    <div class="setting-group" id="set-airspace-menu"></div>
 
   </div><!-- /stab-general -->
 

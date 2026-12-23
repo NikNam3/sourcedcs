@@ -33,12 +33,12 @@ const { readShipped, checkLayerKeys } = require('./tuning-file');
 const { validateDatalinkConfig, validateTransponderConfig } = require('./surveillance/sensor-config');
 const log = require('./log').logger('radars');
 
-// Field radars (airport, approach, a Center's long-range `enroute`, carrier approach) and the ship antenna height
+// Field radars (airport, surface, approach, a Center's long-range `enroute`, carrier approach) and the ship antenna height
 // are `fieldRadar` / `shipRadarHeightM` in config/sensor-specs.json (DATA-3, H88):
 // [SOURCE-DEFINED], DCS models none of it and no figure is any real facility's.
 const M_PER_NM = 1852;
 
-const RADAR_TYPES = ['airport', 'approach', 'enroute', 'awacs', 'fighter', 'carrier'];
+const RADAR_TYPES = ['airport', 'surface', 'approach', 'enroute', 'awacs', 'fighter', 'carrier'];
 
 // What each kind of radar can measure beyond a position (docs/adr/0059).
 //   height — a height-finding (3D) radar gives an altitude with no help
@@ -122,7 +122,7 @@ function loadSensorSpecs(specsPath, env = process.env) {
   return out;
 }
 
-const FIELD_RADAR_KINDS = ['airport', 'approach', 'enroute', 'carrierApproach'];
+const FIELD_RADAR_KINDS = ['airport', 'surface', 'approach', 'enroute', 'carrierApproach'];
 
 /** Throws naming the file and the key when a field radar figure or the ship antenna height is missing or not a sane number (DATA-3). */
 function validateFieldRadar(specs, file) {
@@ -181,6 +181,17 @@ function buildRadars({ missionData, tracks, radarSpecs, sites = [] }) {
       seesShips: false, noGroundAircraft: false,
       angleFromNose: 360, heading: 0,
       caps: capsFor('airport', null, specs), presentation: presentationFor('airport', specs),
+    });
+
+    // The surface radar (ASDE, docs/adr/0201): what stands and rolls on the field, nothing in the air.
+    radars.push({
+      id: `sfc:${apt.name}`, type: 'surface', label: `${aptLabel} SFC`,
+      airport: apt.name, airportIcao: apt.icao || null,
+      lat: apt.lat, lon: apt.lon, elevM: (apt.elev || 0) + specs.fieldRadar.surface.heightM,
+      rangeM: specs.fieldRadar.surface.rangeNm * M_PER_NM, sweepMs: specs.fieldRadar.surface.sweepMs,
+      seesShips: false, noGroundAircraft: false, groundAircraftOnly: true,
+      angleFromNose: 360, heading: 0,
+      caps: capsFor('surface', null, specs), presentation: presentationFor('surface', specs),
     });
 
     radars.push({

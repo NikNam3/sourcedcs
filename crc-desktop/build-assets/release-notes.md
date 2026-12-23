@@ -1,3 +1,13 @@
+### Changed in 2.9.0
+- **Several maps at once.** Every map is a panel you can close. Your Positions bring their own: Center, Approach, or the Ground map of your airport. Turn them on and off in **PANELS**
+- **New Center and Approach maps.** Center looks like EuroScope, Approach keeps the STARS symbols. Your own flights are cyan, flights offered to you orange
+- **Ground map** for GC, LC and the rest of the tower: runways, and the aircraft on the field turned the way they roll
+- **Airspace on the maps:** sectors, TMAs, control zones, airways, navaids, fixes, training and danger areas, once the server has them. Filled is hot, dashed is hot within the hour. Point at a border to read it
+- **Work a flight from its label** on Center and Approach. Point at it, then click a value: a list of levels or speeds, the next fixes with their times, the callsign to hand it off. **Drag the heading** to draw a new one; Esc gives it up
+- **A click does the same** on a target and on its label
+- **New top bar:** vectors in seconds (30, 60, 120, 240) and the levels shown. Everything else about a map is in SETTINGS → MAPS
+- This release changes the wire protocol: update CRC, an older version shows "Update required"
+
 ### Changed in 2.8.0
 - **Signing on is a map now.** With no Position signed on it stands in the scope's place: click a sector, a Center or an airport, then SIGN ON. FIND takes any Position by name (`LTAG LC`, `15`). Your last Positions are already picked. **POSITIONS** in the top bar opens it again
 - **Ankara works in its 21 real sectors,** each in its height layers. Take one, or several that touch; a click on a small box takes a single layer. Empty sectors work by themselves

@@ -9,6 +9,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../src/facility/directory.js');
 const { loadFacilities } = require('../src/facility/load.js');
+const { MAPS_OF } = require('../src/facility/position-maps.js');
+const { ROLE_NAMES } = require('../src/facility/roles.js');
 const { wireTopology } = require('../src/facility/wire-topology.js');
 const { ROLES } = require('../src/facility/roles.js');
 
@@ -186,6 +188,19 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');
+});
+
+test('the maps of a Position come with the topology, the one that opens first (docs/adr/0201)', () => {
+  const nowhere = path.join(import.meta.dirname, 'no-such-state');
+  const { directory } = loadFacilities({ env: { CRCSYNC_STATE_DIR: nowhere, CRCSYNC_EFSP_FACILITY_DIR: nowhere } });
+  const maps = Object.fromEntries(wireTopology(directory).flatMap(f => f.positions).map(p => [p.positionId, p.maps]));
+  assert.deepEqual(maps.LC.map(m => [m.type, m.field]), [['GROUND', 'LTAG'], ['APPROACH', undefined]]);
+  assert.ok(Math.abs(maps.GC[0].at.lat - 37.002) < 0.001 && Math.abs(maps.GC[0].at.lon - 35.426) < 0.001, 'the middle of the runway');
+  assert.deepEqual(maps.GC[0].ends.map(e => e.name), ['05', '23']);
+  assert.deepEqual(maps.AP, [{ type: 'APPROACH' }]);
+  for (const p of directory.positionsOf('ANKARA')) assert.deepEqual(maps[p], [{ type: 'CENTER' }]);
+  for (const [p, list] of Object.entries(maps)) assert.ok(list.length > 0, `${p} works on some map`);
+  assert.deepEqual(ROLE_NAMES.filter(r => !MAPS_OF[r]), [], 'every role has maps');
 });
 
 test("approachesOf: the end's published ones, and the PAR last (docs/adr/0192)", () => {

@@ -95,7 +95,7 @@ async function send(baseUrl: string, args: string[]): Promise<{ code: number; st
   }
 }
 
-test('start-up serves the sim, flight-plans, airspaces, bookings, theaters, airfields, weapons, units, weather, frequencies, routes and points', () => {
+test('start-up serves the sim, flight-plans, airspaces, bookings, theaters, airfields, weapons, units, weather, frequencies, routes, points and charts', () => {
   const names = servedRegistry({ name: 'sim', items: {} }, () => NOW).domains.map((domain) => domain.name);
   assert.deepEqual(names, [
     'sim',
@@ -110,6 +110,7 @@ test('start-up serves the sim, flight-plans, airspaces, bookings, theaters, airf
     'frequencies',
     'routes',
     'points',
+    'charts',
   ]);
 });
 

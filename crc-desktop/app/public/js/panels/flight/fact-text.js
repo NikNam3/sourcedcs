@@ -5,7 +5,7 @@
 // types (crc-sync src/flight/grammar/), so what stands on the strip is what was entered. The states and values are
 // crc-sync's src/flight/facts/. What is not the normal case and is no field of its own is in strip-marks.js.
 
-const threes = (n) => String(n).padStart(3, '0');
+export const threes = (n) => String(n).padStart(3, '0');
 /** A mission time as `hhmm` (UTC, the in-game Zulu). */
 export const zulu = (ms) => new Date(ms).toISOString().slice(11, 16).replace(':', '');
 /** `LTAG/05` as `05`: the strip's field is the controller's own or stands in the route line. */
@@ -57,8 +57,12 @@ function expectedAt(at) {
   return at.atTime ? `@${zulu(at.atTime)}` : `${at.afterDepartureMin}M`;
 }
 
+const crossingText = ({ alt: level, mode, fix }, gap = '') => `${threes(level)}${CROSSING[mode]}${gap}@${fix}`;
+/** The levels the flight is to cross fixes at, `120A@KEMER`. */
+export const crossingTexts = (record) => record.facts.vertical.values.crossings.map(c => crossingText(c));
+
 function verticalText({ state, values: v }) {
-  return words(VERTICAL[state](v), ...v.crossings.map(c => `${threes(c.alt)}${CROSSING[c.mode]} @${c.fix}`),
+  return words(VERTICAL[state](v), ...v.crossings.map(c => crossingText(c, ' ')),
     v.expectAlt && words('E', threes(v.expectAlt), expectedAt(v.expectAt)));
 }
 

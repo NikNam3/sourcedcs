@@ -29,6 +29,8 @@ const MARKER = 'not a Position id';
 // Words of another scheme that are spelled like a Facility id or a role (file -> the words, and why). A hit of one of
 // these words in its file is not a hit; any other word there still is. Each word must still occur in its file.
 const SCHEME_WORDS = {
+  'public/js/maps/map-types.js': [['CTR'], 'the label of the control zones switch (ICAO CTR), not the Center'],
+  'public/js/maps/radar-charts.js': [['CTR'], 'a chart\'s control zone (ICAO CTR), not the Center'],
   'src/radars.js': [['TACTICAL'], 'a radar kind\'s draw scheme (ATC or TACTICAL, ADR 0088), not the TACTICAL Facility'],
   'src/surveillance/presentation.js': [['TACTICAL'], 'the contact\'s draw scheme (ADR 0088), not the TACTICAL Facility'],
   'public/js/geojson.js': [['TACTICAL'], 'the contact\'s draw scheme on the map feature (ADR 0088)'],

@@ -14,20 +14,20 @@ test.describe.configure({ timeout: 60000 });
 
 const BASEMAP = 'maptiler_planet';
 const sourceUrl = (page) => page.evaluate((id) => {
-  const s = crc.mapHandle.map.getSource(id);
+  const s = crc.maps.lastUsedView().map.getSource(id);
   return { url: s.url || null, tiles: s._options.tiles || null, attribution: s.attribution || '' };
 }, BASEMAP);
-const notice = (page) => page.locator('#basemap-notice');
+const notice = (page) => page.locator('.basemap-notice');
 
 test('with no MapTiler key a track draws its symbol and its data block', async ({ page }) => {
   let maptilerFonts = 0;
   page.on('request', (r) => { if (/^https:\/\/api\.maptiler\.com\/fonts\//.test(r.url())) maptilerFonts += 1; });
   await openPanel(page, { signedOn: ['OPS'] });
-  await page.waitForFunction(() => crc.mapHandle.mapReady);
+  await page.waitForFunction(() => !!crc.maps.lastUsedView());
 
   // A contact at the centre of the scope, kept illuminated (the harness's empty picture would otherwise fade it).
   await page.evaluate(() => {
-    const c = crc.mapHandle.map.getCenter();
+    const c = crc.maps.lastUsedView().map.getCenter();
     const put = () => {
       const t = { id: 'ng1', domain: 'AIR', lon: c.lng, lat: c.lat, label: { callsign: null, source: null, trackNumber: 'T0042' },
         altitude: { ft: 18000, ref: 'QNH', source: 'MODE_C' }, ssr: null, illuminatedAt: Date.now() };
@@ -41,7 +41,7 @@ test('with no MapTiler key a track draws its symbol and its data block', async (
   });
 
   const rendered = () => page.evaluate(() => {
-    const map = crc.mapHandle.map;
+    const map = crc.maps.lastUsedView().map;
     const ids = (layers) => layers.filter((l) => map.getLayer(l));
     const symbol = map.queryRenderedFeatures({ layers: ids(['unit-squares', 'atc-symbols', 'atc-targets']) }).filter((f) => f.properties.id === 'ng1');
     const label = map.queryRenderedFeatures({ layers: ids(['unit-labels', 'atc-labels']) }).filter((f) => f.properties.id === 'ng1');
@@ -62,10 +62,10 @@ test('a glyph range the client does not ship answers empty and does not error th
   const glyphAnswers = [];
   page.on('response', (r) => { if (/\/fonts\/.+\/1280-1535\.pbf$/.test(r.url())) glyphAnswers.push(r.status()); });
   await openPanel(page, { signedOn: ['OPS'] });
-  await page.waitForFunction(() => crc.mapHandle.mapReady);
+  await page.waitForFunction(() => !!crc.maps.lastUsedView());
   // Hebrew (U+05D0..) is in no shipped range; Latin is. The label still draws, and its tile loads.
   await page.evaluate(() => {
-    const map = crc.mapHandle.map;
+    const map = crc.maps.lastUsedView().map;
     const c = map.getCenter();
     map.addSource('ng-unshipped', { type: 'geojson', data: { type: 'FeatureCollection', features: [
       { type: 'Feature', geometry: { type: 'Point', coordinates: [c.lng, c.lat] }, properties: { name: 'TAG \u05D0\u05D1' } }] } });
@@ -73,7 +73,7 @@ test('a glyph range the client does not ship answers empty and does not error th
       layout: { 'text-field': ['get', 'name'], 'text-font': ['Roboto Regular', 'Noto Sans Regular'] } });
   });
   const state = () => page.evaluate(() => {
-    const map = crc.mapHandle.map;
+    const map = crc.maps.lastUsedView().map;
     const cache = map.style.sourceCaches['ng-unshipped'];
     return { tiles: cache ? cache.getIds().map((id) => cache.getTileByID(id).state) : [],
       drawn: map.queryRenderedFeatures({ layers: ['ng-unshipped'] }).length };
@@ -105,7 +105,7 @@ test('the basemap falls back to OpenFreeMap without a key and returns to MapTile
   await page.route('**/api/client-config', (route) => route.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ maptilerKey: giveKey ? 'e2e-key' : null }) }));
   await openPanel(page, { signedOn: ['OPS'] });
-  await page.waitForFunction(() => crc.mapHandle.mapReady);
+  await page.waitForFunction(() => !!crc.maps.lastUsedView());
 
   await expect.poll(async () => (await sourceUrl(page)).url, { message: 'switched to the fallback TileJSON' }).toBe('https://tiles.openfreemap.org/planet');
   expect((await sourceUrl(page)).tiles).toBe(null);
@@ -123,7 +123,7 @@ test('the basemap falls back to OpenFreeMap without a key and returns to MapTile
   expect(await page.evaluate(() => crc.maptilerKey.loadMaptilerKey('e2e-token'))).toBe('e2e-key');
   await expect.poll(async () => (await sourceUrl(page)).tiles, { message: 'back on MapTiler' }).toEqual(['https://api.maptiler.com/tiles/v3/{z}/{x}/{y}.pbf']);
   expect((await sourceUrl(page)).url).toBe(null);
-  await expect(notice(page)).toHaveCount(0);
+  await expect(notice(page)).toBeHidden();
   await expect.poll(() => keyedTiles, { message: 'keyed MapTiler tiles are asked for' }).toBeGreaterThan(0);
   expect((await sourceUrl(page)).url, 'stale keyless 403s do not send it back').toBe(null);
   expect(await page.evaluate(() => crc.mapSetup.basemapState())).toBe('maptiler');

@@ -61,6 +61,7 @@ const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
+const { createCharts } = require('./charts/charts');
 const { createPublishedPoints } = require('./points/published-points');
 const { pointsFrame } = require('./points/points-frame');
 
@@ -121,7 +122,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints, charts] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -169,6 +170,7 @@ function createApp(deps = {}) {
   });
 
   // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
+  const charts = createCharts(); // drawn by the clients alone (docs/adr/0202)
   const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
 
   // What an altimeter reads at a true altitude (altimetry.js): Mode C, and how high a simulated aircraft is at its level.
@@ -249,7 +251,7 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, directory, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { grpcClient, theaterContext, terrainStore: radarPicture.terrainStore, serverResources,
+  mountApiRoutes(app, { grpcClient, theaterContext, terrainStore: radarPicture.terrainStore, charts, serverResources,
     runwayHeadingTrue: (end) => directory.endGeometry(end)?.headingTrue ?? null });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.

@@ -31,6 +31,7 @@ const { graceOver } = require('./store/release-revert.js');
 const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
+const { createAheadView } = require('./ahead-view.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
@@ -102,11 +103,12 @@ function createFlightRuntime(d) {
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
+  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
   const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, commands });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, commands });
 
   const identity = identityFeed(store);
   const adapters = {

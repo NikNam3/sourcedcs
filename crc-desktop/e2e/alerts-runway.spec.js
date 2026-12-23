@@ -36,14 +36,14 @@ test('the tower sees 05 OCC with an octagon per target; ACK silences it; an inhi
   await expect(box.locator('.scope-list-row-new')).toHaveCount(1);
   await box.locator('.scope-list-key', { hasText: 'ACK' }).click();
   await expect(box.locator('.scope-list-row-new')).toHaveCount(0);
-  const octagons = () => page.evaluate(() => crc.mapHandle.map.getSource('runway-alerts')._data.features.filter(f => f.properties.shape === 'OCTAGON').length);
+  const octagons = () => page.evaluate(() => crc.maps.lastUsedView().map.getSource('runway-alerts')._data.features.filter(f => f.properties.shape === 'OCTAGON').length);
   await expect.poll(octagons).toBe(2);
 
   await page.waitForFunction((id) => crc.picture.tracks.has(String(id)), ON_RWY.id);
   await page.evaluate((id) => crc.trackPanel.showTrackPanel(String(id)), ON_RWY.id);
   await page.locator('#tp-alerts .tp-runway-inhibit', { hasText: 'RWY INHIBIT' }).click();
   await expect.poll(() => runwayAlerts(page)).toEqual([]);
-  await expect.poll(() => page.evaluate(() => crc.mapHandle.map.getSource('runway-alerts')._data.features.map(f => f.properties.shape))).toEqual(['SQUARE']);
+  await expect.poll(() => page.evaluate(() => crc.maps.lastUsedView().map.getSource('runway-alerts')._data.features.map(f => f.properties.shape))).toEqual(['SQUARE']);
 });
 
 test('a controller who is not the tower has no runway box', async ({ browser, baseURL }) => {

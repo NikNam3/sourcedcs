@@ -19,14 +19,15 @@ function fakeToken(name = 'e2e-controller', seconds = 3600) {
 }
 
 /**
- * Opens the panel, authenticated and connected, with the given Positions held.
+ * Opens the panel, authenticated and connected, with the given Positions held, and one map of the type `map` in place of the ones the
+ * Positions brought (docs/adr/0201); `map: null` leaves those.
  *
  * The token is seeded through addInitScript so it is present BEFORE any script
  * on the page runs — set it afterwards and the first connection attempt has
  * already gone out unauthenticated, which fails in a way that looks like a
  * server problem.
  */
-async function openPanel(page, { signedOn = ['OPS'], facilityId = 'INCIRLIK', controller = 'e2e-controller' } = {}) {
+async function openPanel(page, { signedOn = ['OPS'], facilityId = 'INCIRLIK', controller = 'e2e-controller', map = 'TACTICAL' } = {}) {
   const consoleErrors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('pageerror', (err) => consoleErrors.push(String(err)));
@@ -49,6 +50,10 @@ async function openPanel(page, { signedOn = ['OPS'], facilityId = 'INCIRLIK', co
     ([f, h]) => { const a = crc.ws.getAckedPositions ? crc.ws.getAckedPositions(f) : []; return a.length === h.length && h.every(p => a.includes(p)); },
     [facilityId, signedOn],
   );
+  if (map) {
+    await page.waitForFunction(() => crc.topology.hasTopology() && crc.dock.openMaps().length > 0);
+    await page.evaluate((type) => { const old = crc.dock.openMaps(); old.forEach(m => crc.dock.closeMap(m.id)); crc.dock.addMap({ type }); }, map);
+  }
   return { consoleErrors };
 }
 

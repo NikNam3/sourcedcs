@@ -76,13 +76,13 @@ const QQAAA = { name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true };
 
 test('a name in both lists is the mission\'s point, and is not in `published`', () => {
   const index = buildPointIndex({ waypoints: [{ name: 'manaz', lat: 36, lon: 34 }] }, [], [{ ...QQAAA, name: 'MANAZ' }, QQAAA]);
-  assert.deepEqual([...index.published], [['QQAAA', { lat: 37.5, lon: 35.25, boundary: true }]]);
+  assert.deepEqual([...index.published], [['QQAAA', { lat: 37.5, lon: 35.25, boundary: true, navaid: null }]]);
   assert.deepEqual(fixAt(index, 'Manaz'), { lat: 36, lon: 34 });
 });
 
 test('a squadron route fix gives a published name its place', () => {
   const index = buildPointIndex(null, [{ name: 'qqaaa', lat: 36.72, lon: 33.45 }], [QQAAA]);
-  assert.deepEqual(index.published.get('QQAAA'), { lat: 36.72, lon: 33.45, boundary: true });
+  assert.deepEqual(index.published.get('QQAAA'), { lat: 36.72, lon: 33.45, boundary: true, navaid: null });
   assert.deepEqual(fixAt(index, 'QQAAA'), { lat: 36.72, lon: 33.45 });
 });
 

@@ -1,11 +1,10 @@
 'use strict';
 import { ATC_MAX_SEGMENTS } from './geojson.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
-import { map } from './map-handle.js';
 
 // The scope's track sources and layers (DESK-SPLIT, split out of map-setup.js's initMap): leader lines, track icons, the emergency
-// square, ATC targets, labels and ATC data blocks. Run once, from the map's 'load', after the overlays.
-export function addTrackLayers() {
+// square, ATC targets, labels and ATC data blocks. Run once per map, from its 'load', after the overlays.
+export function addTrackLayers(map) {
   // ── Leader lines ─────────────────────────────────────────────────────
   map.addSource('leaders', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
@@ -89,6 +88,14 @@ export function addTrackLayers() {
     paint: { 'text-color': ['get', 'posColor'], 'text-opacity': ['get', 'posOpacity'] },
   });
 
+  // ── The Center and Ground maps' targets (docs/adr/0200, 0201; maps/center-symbols.js, ground-symbols.js) ──
+  map.addLayer({
+    id: 'center-targets', type: 'symbol', source: 'units',
+    filter: ['all', ['==', ['get', 'scheme'], 'ATC'], ['!=', ['get', 'symbol'], '']],
+    layout: { 'icon-image': ['get', 'symbol'], 'icon-rotate': ['coalesce', ['get', 'rotate'], 0], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    paint: { 'icon-opacity': ['get', 'opacity'] },
+  });
+
   // ── Labels ───────────────────────────────────────────────────────────
   // text-offset is data-driven: default labels use TEXT_OFFSET_EM (em-based,
   // pixel-stable); dragged labels are placed at their geographic position
@@ -148,6 +155,7 @@ export function addTrackLayers() {
       'text-size': TEXT_SIZE_PX, 'text-anchor': 'center', 'text-justify': 'left',
       'text-offset': ['get', 'textOffset'],
       'text-allow-overlap': true, 'text-ignore-placement': true,
+      'icon-image': ['get', 'box'], 'icon-text-fit': 'both', 'icon-text-fit-padding': [3, 5, 3, 5], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     },
     paint: {
       'text-opacity': ['get', 'opacity'],

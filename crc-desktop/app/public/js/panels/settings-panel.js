@@ -8,9 +8,8 @@ import { initToolsTab } from './tools-panel.js';
 import { applyScale } from '../geojson.js';
 import { _setBullseyePickTarget, bullseyePickTarget } from '../view-state.js';
 import { history, missionData } from '../picture.js';
-import { map, mapReady } from '../map-handle.js';
+import { setSourceData } from '../maps/views.js';
 import { saveSettings, settings } from '../settings.js';
-import { mountAirspaceMenuInSettings } from '../airspace-layer.js';
 import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../settings-registry.js';
 
 // ── Settings panel: tab switching, per-tab wiring (map display, bullseye
@@ -70,8 +69,6 @@ export function initSettings() {
   els.textMarks.checked    = settings.textMarksEnabled;
   applyLightMode();
 
-  mountAirspaceMenuInSettings();
-
   const persist = (key, val) => { settings[key] = val; saveSettings(); markEfspChanged('map'); };
 
   els.pplEnabled.addEventListener('change', () => persist('pplEnabled',  els.pplEnabled.checked));
@@ -129,7 +126,7 @@ export function initSettings() {
     saveSettings();
     // Text marks are static (mission-derived), unlike the continuously
     // re-rendered per-tick layers persist() feeds — update the source directly.
-    if (missionData) map.getSource('text-marks').setData(buildTextMarks());
+    if (missionData) setSourceData('text-marks', buildTextMarks());
   });
 
   // ── Bullseye override ────────────────────────────────────────────────
@@ -155,6 +152,7 @@ function fieldRow(f) {
   row.className = 'setting-row';
   const label = document.createElement('span');
   label.textContent = f.label || f.key;
+  if (f.title) label.title = f.title;
   row.appendChild(label);
   let input;
   if (f.type === 'toggle') {
@@ -216,7 +214,10 @@ function renderRegisteredTabs(panel) {
     pane.style.display = 'none';
     const group = document.createElement('div');
     group.className = 'setting-group';
-    for (const f of t.fields) group.appendChild(fieldRow(f));
+    for (const f of t.fields) {
+      if (f.heading) { const h = document.createElement('div'); h.className = 'setting-heading'; h.textContent = f.heading; group.appendChild(h); }
+      group.appendChild(fieldRow(f));
+    }
     pane.appendChild(group);
     anchorPane.parentNode.insertBefore(pane, anchorPane);
   }
@@ -264,7 +265,7 @@ export function applyBullseyePick(side, lat, lon) {
   if ($lat) $lat.value  = lat.toFixed(4);
   if ($lon) $lon.value  = lon.toFixed(4);
   saveSettings();
-  if (mapReady) map.getSource('bullseye').setData(buildBullseye());
+  setSourceData('bullseye', buildBullseye());
   cancelBullseyePick();
 }
 
@@ -290,7 +291,7 @@ function initBullseyeSettings() {
 
     const refreshBullseye = () => {
       saveSettings();
-      if (mapReady) map.getSource('bullseye').setData(buildBullseye());
+      setSourceData('bullseye', buildBullseye());
     };
 
     $en.addEventListener('change', () => {
@@ -410,7 +411,7 @@ function initColorSettings() {
     $drawings.addEventListener('change', () => {
       settings.drawingsEnabled = $drawings.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('drawings').setData(buildDrawings());
+      if (missionData) setSourceData('drawings', buildDrawings());
     });
   }
   if ($airportSurface) {
@@ -436,7 +437,7 @@ function initColorSettings() {
     $navDecl.addEventListener('change', () => {
       settings.navDeclutter = $navDecl.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('navpoints').setData(buildNavpoints());
+      if (missionData) setSourceData('navpoints', buildNavpoints());
     });
   }
 
@@ -445,7 +446,7 @@ function initColorSettings() {
     $navDecl5.addEventListener('change', () => {
       settings.navDeclutter5 = $navDecl5.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('navpoints').setData(buildNavpoints());
+      if (missionData) setSourceData('navpoints', buildNavpoints());
     });
   }
 

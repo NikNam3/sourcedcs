@@ -3,7 +3,7 @@
 // gave one), or a refusal's status with { error, conflict? }. An item the registry does not hold is 404. Mounted behind
 // requireApp, which names the calling app in res.locals.app. Errors (a DatabaseError among them) go to the app's error handler.
 
-import express, { Router } from 'express';
+import express, { Router, type RequestHandler } from 'express';
 
 import { readActor } from '../auth/actor.ts';
 import { submitChange } from '../changes.ts';
@@ -12,12 +12,11 @@ import { topicOf, type DomainRegistry, type ItemDef } from '../domains/registry.
 import { isName } from '../names.ts';
 import type { Hub } from '../stream/hub.ts';
 
-type Found = { domain: string; item: string; def: ItemDef };
+type Found = { domain: string; item: string; def: ItemDef; readBody: RequestHandler };
 
 export function domainRoutes(db: Db, registry: DomainRegistry, hub: Hub): Router {
   const items = indexItems(registry);
   const router = Router();
-  router.use(express.json());
 
   router.get('/:domain/:item', async (req, res) => {
     const found = items.get(topicOf(req.params.domain, req.params.item));
@@ -29,12 +28,18 @@ export function domainRoutes(db: Db, registry: DomainRegistry, hub: Hub): Router
     res.status(200).json(await found.def.read(db));
   });
 
-  router.post('/:domain/:item', async (req, res) => {
+  // The body is read once the item is known: how large it may be is the item's.
+  router.post('/:domain/:item', (req, res, next) => {
     const found = items.get(topicOf(req.params.domain, req.params.item));
     if (found === undefined) {
       res.status(404).json({ error: 'unknown item' });
       return;
     }
+    res.locals['found'] = found;
+    found.readBody(req, res, next);
+  });
+  router.post('/:domain/:item', async (req, res) => {
+    const found = res.locals['found'] as Found;
     res.locals['item'] = topicOf(found.domain, found.item);
     const actor = readActor(req.get('x-sot-actor'));
     if ('error' in actor) {
@@ -42,7 +47,15 @@ export function domainRoutes(db: Db, registry: DomainRegistry, hub: Hub): Router
       return;
     }
     const app = res.locals['app'] as string;
-    const result = await submitChange(db, { ...found, app, actor, body: req.body as unknown, hub });
+    const result = await submitChange(db, {
+      domain: found.domain,
+      item: found.item,
+      def: found.def,
+      app,
+      actor,
+      body: req.body as unknown,
+      hub,
+    });
     // Every arm is its body plus the status: 200 { seq, result? }, or the error.
     const { status, ...body } = result;
     res.status(status).json(body);
@@ -64,7 +77,12 @@ function indexItems(registry: DomainRegistry): ReadonlyMap<string, Found> {
       if (!isName(item)) {
         throw new Error(`item name ${JSON.stringify(item)} in domain ${domain.name} is not a valid name`);
       }
-      items.set(topicOf(domain.name, item), { domain: domain.name, item, def });
+      items.set(topicOf(domain.name, item), {
+        domain: domain.name,
+        item,
+        def,
+        readBody: express.json(def.maxBodyBytes === undefined ? {} : { limit: def.maxBodyBytes }),
+      });
     }
   }
   return items;

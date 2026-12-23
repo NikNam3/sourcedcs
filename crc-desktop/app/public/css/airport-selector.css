@@ -64,32 +64,6 @@
     #apt-search::placeholder { color: var(--ui-text-dim); }
     #apt-search:focus { border-color: var(--ui-text-bright); }
 
-    /* Airport display button (only shown in airport view) */
-    #apt-sep, #apt-display { display: none; }
-    #apt-display {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: var(--ui-text-dim);
-      cursor: pointer;
-      user-select: none;
-    }
-    #apt-display.active { color: var(--ui-active); }
-    #apt-display:hover  { color: var(--ui-text-bright); }
-
-    #btn-radars, #btn-positions, #btn-coalition, #btn-patch-notes {
-      background: none;
-      border: 1px solid var(--ui-border-2);
-      color: var(--ui-text);
-      font-family: inherit;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      padding: 3px 8px;
-      cursor: pointer;
-    }
-    #btn-radars:hover, #btn-positions:hover, #btn-patch-notes:hover { border-color: var(--ui-text-bright); color: var(--ui-text-bright); }
-    #btn-patch-notes { display: none; }
-
-
     /* ── Airport weather panel ── */
     #apt-weather-panel {
       display: none;
@@ -143,4 +117,3 @@
       font-style: italic;
       padding: 2px 0;
     }
-

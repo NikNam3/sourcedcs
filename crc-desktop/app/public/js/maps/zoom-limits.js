@@ -1,26 +1,25 @@
 'use strict';
-import { getActiveRadars } from './picture.js';
+import { groundOf } from '../panels/efsp/facility-topology.js';
+import { getActiveRadars } from '../picture.js';
+import { isGroundType } from './map-types.js';
 
-// The MapLibre map and the two pointer-tool states that go with it. A leaf (DESK-GRAPH): `map-setup.js` creates the map and
-// hands it over through the setters; everything else reads `map` / `mapReady` from here instead of from `app.js`.
-// An imported binding is read-only, so the assignment lives behind the setters (ESM-1).
+const GROUND_MIN_ZOOM = 12;   // about 8 NM across: the airfield, its pattern, and the surface radar's 4 NM round it
+const GROUND_REACH_DEG = 0.1; // 6 NM
 
-export let mapReady         = false;
-export let map;
-export let _drag            = null;
-export let _measure         = null;
-
-export function _setMap(v) { map = v; }
-export function _setMapReady(v) { mapReady = v; }
-export function _setDrag(v) { _drag = v; }
-export function _setMeasure(v) { _measure = v; }
+/** A Ground map stays at its airfield. */
+function limitGround(map, at) {
+  map.setMinZoom(GROUND_MIN_ZOOM);
+  if (!at) return;
+  const lon = GROUND_REACH_DEG / Math.cos(at.lat * Math.PI / 180);
+  map.setMaxBounds([[at.lon - lon, at.lat - GROUND_REACH_DEG], [at.lon + lon, at.lat + GROUND_REACH_DEG]]);
+}
 
 // ── Zoom + pan limits ─────────────────────────────────────────────────────
 // Computes the bounding rectangle of all active radar coverage areas (each
 // radar treated as a square), then enforces that rectangle as the map bounds
 // and sets minZoom so the full coverage area is always visible.
-export function updateZoomLimits() {
-  if (!mapReady) return;
+export function updateZoomLimits({ map, type, field }) {
+  if (isGroundType(type)) { limitGround(map, groundOf(field)?.at); return; }
   const radars = getActiveRadars();
 
   if (radars.length === 0) {

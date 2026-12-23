@@ -34,8 +34,8 @@
 //
 // Ground vehicles are never presented (docs/adr/0121, amending 0066): every
 // radar we model is an air-surveillance radar, and a real one drops surface
-// vehicle returns in its clutter/MTI processing; surface movement is the
-// ASDE's job, which we do not model. Aircraft on the ground are unaffected.
+// vehicle returns in its clutter/MTI processing, and the surface radar (ADR 0201)
+// is modelled for aircraft only. Aircraft on the ground are unaffected.
 
 const { checkOnGround } = require('../geo');
 const { indicatedAltFt } = require('../altimetry');

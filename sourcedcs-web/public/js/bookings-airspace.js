@@ -9,11 +9,11 @@
   var Limits = inNode ? require('./airspace-limits.js') : root.AirspaceLimits;
 
   /* The types a controller makes hot by a booking, as in the SOT (airspaces/area.ts). */
-  var BOOKABLE_TYPES = ['MOA', 'RESTRICTED', 'WARNING', 'ATCAA'];
+  var BOOKABLE_TYPES = ['MOA', 'RESTRICTED', 'WARNING', 'DANGER', 'ATCAA'];
 
   /* `airspaces` are the rows of GET /api/airspaces, {key, record, version}. */
   function bookable(airspaces) {
-    return airspaces.filter(function (a) { return a.record.kind === 'AREA' && BOOKABLE_TYPES.indexOf(a.record.type) !== -1; });
+    return airspaces.filter(function (a) { return a.record.kind === 'AREA' && BOOKABLE_TYPES.indexOf(a.record.type) !== -1 && !a.record.permanent; });
   }
 
   function keyOf(ref) { return ref.theater + '/' + ref.airspaceId; }
