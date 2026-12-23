@@ -164,3 +164,9 @@ two maps with one selection; close and reopen; a layout saved before the update.
 
 A published R or D area that is always active is only outlined and gives no warning unless somebody books it; prohibited areas do warn.
 Should permanent R and D areas warn too? Recommendation: yes, as a "permanent" mark on the area. Answer (human, 2026-12-23): no, this round is only the UI; they are drawn and nothing more.
+
+**For later (human, 2026-12-23: "we might want to look at that later"): strip warnings for published areas.**
+- Should R and D areas that are active at all times warn on the strip, as hot and prohibited areas do? Nobody can let a flight into one today
+  (no using or controlling Position), so an allowed flight would keep the warning.
+- A prohibited area warns at every altitude, not only between its limits (`crc-sync/src/alerts/airspace-probe.js` `activeAt`). With the real data
+  `LTP-6` (Ankara, surface to 5,000 ft) would warn a flight at FL350.
