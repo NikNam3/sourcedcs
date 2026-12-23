@@ -82,12 +82,21 @@ test('a mission time hhmm is filed as its real instant', async () => {
   assert.equal(sot.sent[0][2].plan.depTime, '1910');
 });
 
-test('a Position the file list lacks may not file: MAY_NOT_FILE, nothing sent', async () => {
+/** Runs `fn` with an Incirlik file whose `file` list is `list`. */
+async function withFileList(list, fn) {
+  const shipped = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
+  const copy = path.join(process.env.CRCSYNC_EFSP_FACILITY_DIR, 'efsp-facility-incirlik.json');
+  fs.mkdirSync(process.env.CRCSYNC_EFSP_FACILITY_DIR, { recursive: true });
+  fs.writeFileSync(copy, JSON.stringify({ ...shipped, file: list }));
+  try { await fn(); } finally { fs.rmSync(copy); }
+}
+
+test('a Position the file list lacks may not file: MAY_NOT_FILE, nothing sent', () => withFileList(['OPS'], async () => {
   const { efsp, c, sot } = await fresh();
   const ack = await ackOf(file(efsp, c.CD, 'CD'));
   assert.deepEqual([ack.ok, ack.reason], [false, 'MAY_NOT_FILE']);
   assert.deepEqual(sot.sent, []);
-});
+}));
 
 test('a Position the session does not hold or cover: NOT_HOLDING_POSITION', async () => {
   const { efsp, c, sot } = await fresh(undefined, { staffed: { GC: 'INCIRLIK' } });
@@ -96,18 +105,11 @@ test('a Position the session does not hold or cover: NOT_HOLDING_POSITION', asyn
   assert.deepEqual(sot.sent, []);
 });
 
-test('a controller covering a Position that may file (consolidation, nobody Primary there) files from it, as the strips let them act there', async () => {
-  // OPS works no strips, so nobody covers it (facility/schema.js); a filing Position with strips can be covered.
-  const shipped = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
-  const copy = path.join(process.env.CRCSYNC_EFSP_FACILITY_DIR, 'efsp-facility-incirlik.json');
-  fs.mkdirSync(process.env.CRCSYNC_EFSP_FACILITY_DIR, { recursive: true });
-  fs.writeFileSync(copy, JSON.stringify({ ...shipped, file: [...shipped.file, 'CD'] }));
-  try {
-    const { efsp, c, sot } = await fresh(undefined, { staffed: { GC: 'INCIRLIK' } });
-    const ack = await ackOf(file(efsp, c.GC, 'CD'));
-    assert.equal(ack.ok, true, JSON.stringify(ack));
-    assert.equal(sot.sent.length, 1);
-  } finally { fs.rmSync(copy); }
+test('a controller covering a Position (consolidation, nobody Primary there) files from it, as the strips let them act there', async () => {
+  const { efsp, c, sot } = await fresh(undefined, { staffed: { GC: 'INCIRLIK' } });
+  const ack = await ackOf(file(efsp, c.GC, 'CD'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.equal(sot.sent.length, 1);
 });
 
 test('an unknown stereo is UNKNOWN_STEREO, an inactive one STEREO_INACTIVE, each named', async () => {

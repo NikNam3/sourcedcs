@@ -682,7 +682,7 @@ recreate: a `state/efsp-stereo-routes.json` in the `crc-sync-state` volume stops
    docker compose run --rm --no-deps --entrypoint sh crc-sync -c 'rm -f /app/state/efsp-stereo-routes.json'
    ```
    Unset `CRCSYNC_EFSP_STEREO_ROUTES_PATH` in `infra/.env` if it is there: set, it too stops the start-up.
-3. **Every Incirlik facility copy in `state/` needs the `file` key** (`"file": ["OPS"]` beside `create`): a copy
+3. **Every Incirlik facility copy in `state/` needs the `file` key** (the Positions that may file a plan, beside `create`; shipped: every one): a copy
    without it stops start-up, naming the file. The shipped file has it.
 4. **Check**: in CRC, signed on at OPS, FILE in the STRIPS head offers the four; a filing shows in the website's
    flight plan list, and at CD 45 minutes before its time.
