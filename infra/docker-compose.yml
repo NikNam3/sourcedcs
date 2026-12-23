@@ -311,7 +311,7 @@ services:
       # match the sot service's SOT_KEY_CRC_SYNC; unset, crc-sync runs without the SOT and shows the wall clock.
       - CRCSYNC_SOT_URL=http://sot:3100
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
-      # The simulated pilots' text to speech (piper below, crc-sync docs/adr/0196). Empty in infra/.env: they are silent.
+      # The simulated pilots' and the ATIS's text to speech (piper below, crc-sync docs/adr/0196, 0189). Empty in infra/.env: both are silent.
       - CRCSYNC_PIPER_URL=${CRCSYNC_PIPER_URL-http://piper:5000}
     # Plain depends_on (started, not service_healthy): an unhealthy SOT must not fail a deploy (see sot below).
     # Not on piper: crc-sync starts and runs without it.
@@ -473,7 +473,7 @@ services:
       - web
   # PIPER (the simulated pilots' text to speech, crc-sync docs/adr/0196)
   # Only crc-sync reaches it, on a network of their own without a way out. No state, no key, no port. It may be down:
-  # the pilots are silent then. The low CPU weight lets everything else on the server go first.
+  # the pilots and the ATIS are silent then. The low CPU weight lets everything else on the server go first.
   # ─────────────────────────────────────────
   piper:
     image: ghcr.io/niknam3/sourcedcs/piper:${TAG:-latest}

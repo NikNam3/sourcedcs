@@ -10,10 +10,7 @@
 const { createConnectionPool } = require('../radio/srs/connection-pool');
 const { notReadyReason } = require('../radio/srs/srs-connection');
 const { channelOf, segmentKey, RELAY_UNIT_ID } = require('../radio/relay-decision');
-
-const FRAME_MS = 40;
-/** Later than this the rest of a call moves back; sent all at once, the late frames would play over each other. */
-const MAX_LATE_MS = 80;
+const { playFrames } = require('../radio/play-frames');
 
 /**
  * @param {object} d
@@ -24,7 +21,7 @@ const MAX_LATE_MS = 80;
 function createPilotRadio({ createConnection, wallClock, timers = { setTimeout, clearTimeout } }) {
   const quietSince = new Map(); // channel -> since when it is quiet and listened to
   let packetNumber = 0;
-  let onAir = null; // { channel, timer } while a call goes out
+  let onAir = null; // { channel, play } while a call goes out
 
   function onPacket(packet) {
     packet.frequencies.forEach((hz, i) => {
@@ -60,27 +57,19 @@ function createPilotRadio({ createConnection, wallClock, timers = { setTimeout, 
     isOnAir: () => onAir !== null,
     /** Sends the Opus frames in real time. A connection lost meanwhile ends the call there. */
     transmit(channel, frames) {
-      let start = wallClock.now();
-      let next = 0;
-      const step = () => {
-        onAir = null;
-        const lateMs = wallClock.now() - (start + next * FRAME_MS);
-        if (lateMs > MAX_LATE_MS) start += lateMs;
-        while (next < frames.length && start + next * FRAME_MS <= wallClock.now()) if (!frame(channel, frames[next++])) return;
-        if (quietSince.has(channel)) quietSince.set(channel, wallClock.now());
-        // the last frame is heard for its 40 ms before another call may start
-        if (wallClock.now() < start + frames.length * FRAME_MS) {
-          onAir = { channel, timer: timers.setTimeout(step, start + next * FRAME_MS - wallClock.now()) };
-        }
-      };
-      step();
+      const heardNow = () => { if (quietSince.has(channel)) quietSince.set(channel, wallClock.now()); };
+      onAir = { channel, play: null };
+      const play = playFrames({ frames, wallClock, timers,
+        send: (audio) => { const isSent = frame(channel, audio); if (isSent) heardNow(); return isSent; },
+        onDone: (isWhole) => { onAir = null; if (isWhole) heardNow(); } });
+      if (onAir) onAir.play = play;
     },
     stop() {
-      if (onAir) timers.clearTimeout(onAir.timer);
+      if (onAir) onAir.play.stop();
       onAir = null;
       pool.stop();
     },
   };
 }
 
-module.exports = { createPilotRadio, FRAME_MS };
+module.exports = { createPilotRadio };

@@ -3,8 +3,8 @@
 // keepalive, reconnect with backoff. A port of lxsrs_v2 client.py's connect/_send/_tcp_loop.
 //
 // What is sent, and when (client.py, the SRS source's TCPClientHandler.cs, and S-RADIO-1 RQ4):
-//  - on connect, SYNC with the whole client: GUID, name, coalition, the radios, position (always 0/0/0: a ground
-//    controller has none), then a RADIO_UPDATE. The GUID is the caller's, one per app run, so a reconnect is the same
+//  - on connect, SYNC with the whole client: GUID, name, coalition, the radios, position (0/0/0 unless given: a
+//    ground controller has none), then a RADIO_UPDATE. The GUID is the caller's, one per app run, so a reconnect is the same
 //    client to the server;
 //  - RADIO_UPDATE when the radios or the selected slot change (only when the message differs from the last one sent);
 //  - PING every PING_INTERVAL_MS. lxsrs_v2 never sent one and the SRS server ignores it; it is kept because the
@@ -26,6 +26,7 @@ const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
  * @param {string} o.host @param {number} o.port @param {string} o.guid @param {number} [o.coalition]
  * @param {() => string} o.getName the name in the SRS client list now; the server takes a new one from a RADIO_UPDATE
  * @param {() => object} o.getRadioInfo the current RadioInfo (sync-message radioInfoDict)
+ * @param {{lat:number, lng:number, alt:number}} [o.position] where it is, for the receivers' line of sight and range
  * @param {(s:{connected:boolean, versionMismatch:boolean, error:string|null}) => void} [o.onState]
  * @param {(m:object) => void} [o.onMessage] every decoded message, for whoever wants the client list
  * @param {{createConnection:Function}} [o.net]
@@ -43,7 +44,7 @@ function createSyncLink(o) {
 
   const emit = () => { if (o.onState) o.onState({ ...state }); };
   const line = (type) => encodeSyncMessage(type, clientDict({
-    guid: o.guid, name: o.getName(), coalition: o.coalition || 0, radioInfo: o.getRadioInfo(),
+    guid: o.guid, name: o.getName(), coalition: o.coalition || 0, radioInfo: o.getRadioInfo(), position: o.position,
   }), SRS_VERSION);
   const send = (buf) => { if (socket && state.connected) socket.write(buf); };
 

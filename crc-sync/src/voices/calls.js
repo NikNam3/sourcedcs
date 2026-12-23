@@ -22,7 +22,7 @@ const { createInputWarnings } = require('../flight-runtime/world-inputs.js');
 const { QUIET, isSame, readbackOf, checkInOf } = require('./phrases.js');
 
 const SECOND_MS = 1000;
-/** Longer than the text to speech may take (piper.js TIMEOUT_MS), so that a sound is ready before its text changes. */
+/** Longer than the text to speech may take (speech/piper.js TIMEOUT_MS), so that a sound is ready before its text changes. */
 const SEEN_MS = 30_000;
 
 /** The flights an item changed, each with its facts' `{ fact, from, to }`. */

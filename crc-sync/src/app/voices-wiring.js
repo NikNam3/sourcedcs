@@ -5,20 +5,13 @@
 
 const SrsClient = require('../srs-client');
 const { createRelaySrsClient, srsCoalitionOf } = require('../radio/relay-srs-client');
+const { piperUrlOf } = require('../speech/piper');
 const { createVoices } = require('../voices/index.js');
 const { loadVoiceSettings } = require('../voices/settings.js');
 
 const TICK_MS = 250;
 /** The pilots' name in the SRS client list. */
 const PILOTS_NAME = 'CRC PILOTS';
-
-/** The URL, null when unset; one that is none stops start-up. */
-function piperUrlOf(env) {
-  const url = env.CRCSYNC_PIPER_URL?.trim();
-  if (!url) return null;
-  if (!URL.canParse(url)) throw new Error('CRCSYNC_PIPER_URL is not a URL');
-  return url;
-}
 
 /**
  * @param {object} d
