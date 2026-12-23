@@ -1,11 +1,25 @@
 'use strict';
+import { groundOf } from '../panels/efsp/facility-topology.js';
 import { getActiveRadars } from '../picture.js';
+import { isGroundType } from './map-types.js';
+
+const GROUND_MIN_ZOOM = 12;   // about 8 NM across: the airfield, its pattern, and the surface radar's 4 NM round it
+const GROUND_REACH_DEG = 0.1; // 6 NM
+
+/** A Ground map stays at its airfield. */
+function limitGround(map, at) {
+  map.setMinZoom(GROUND_MIN_ZOOM);
+  if (!at) return;
+  const lon = GROUND_REACH_DEG / Math.cos(at.lat * Math.PI / 180);
+  map.setMaxBounds([[at.lon - lon, at.lat - GROUND_REACH_DEG], [at.lon + lon, at.lat + GROUND_REACH_DEG]]);
+}
 
 // ── Zoom + pan limits ─────────────────────────────────────────────────────
 // Computes the bounding rectangle of all active radar coverage areas (each
 // radar treated as a square), then enforces that rectangle as the map bounds
 // and sets minZoom so the full coverage area is always visible.
-export function updateZoomLimits({ map }) {
+export function updateZoomLimits({ map, type, field }) {
+  if (isGroundType(type)) { limitGround(map, groundOf(field)?.at); return; }
   const radars = getActiveRadars();
 
   if (radars.length === 0) {

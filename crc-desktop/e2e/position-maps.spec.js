@@ -56,6 +56,10 @@ test('Ground sees the aircraft on the field, turned the way they roll, and none 
     const centre = await page.evaluate(() => { const c = crc.maps.readyViews()[0].map.getCenter(); return [c.lat, c.lng].map(v => Math.round(v * 100) / 100); });
     expect(centre, 'it opens on the airfield').toEqual([37, 35.43]);
     await page.screenshot({ path: test.info().outputPath('ground.png') });
+    const far = await page.evaluate(() => { const { map } = crc.maps.readyViews()[0]; map.jumpTo({ center: [30, 40], zoom: 3 }); const c = map.getCenter(); return [map.getZoom(), Math.abs(c.lat - 37), Math.abs(c.lng - 35.43)]; });
+    expect(far[0], 'it cannot be zoomed out far').toBeGreaterThanOrEqual(12);
+    expect(Math.max(far[1], far[2]), 'nor moved away from the airfield').toBeLessThan(0.15);
+    await page.screenshot({ path: test.info().outputPath('ground-far.png') });
     expect(consoleErrors.filter(e => /TypeError|ReferenceError|is not a|undefined|layers?\./.test(e))).toEqual([]);
   } finally { clearInterval(rolling); }
 });
