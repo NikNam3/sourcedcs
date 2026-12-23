@@ -335,17 +335,18 @@
    "sharedShow"
   ],
   "maps/map-types.js": [
-   "FIRST_TYPE",
    "MAP_TYPES",
+   "MAX_LEVEL",
+   "FIRST_TYPE",
    "SWITCHES",
    "cleanShow",
    "cleanType",
-   "hasLists",
    "hasSwitch",
    "isFacilityType",
    "isGroundType",
    "isRadarType",
    "isTacticalType",
+   "listsOf",
    "opensLabels",
    "stepped",
    "typedLevel"
@@ -1473,6 +1474,7 @@
    "mountScopeLists"
   ],
   "scope-lists/list-frame.js": [
+   "boxDrawn",
    "clampPlace",
    "listShown",
    "mountListFrame",

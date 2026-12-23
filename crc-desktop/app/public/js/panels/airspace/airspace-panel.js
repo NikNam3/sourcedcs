@@ -22,6 +22,7 @@ export function initAirspacePanel(host) {
   let edit = null;                 // { key, row, field, input }: the field being typed in, and its row as it was when opened
   let said = null;                 // { key, text }: the last refusal, under its row
   const underWay = new Set();      // keys of the rows whose change has no answer yet
+  const nothing = { noData: element('div', 'air-none', 'NO AIRSPACE DATA'), noRows: element('div', 'air-none', 'NONE HOT OR BOOKED') };
   let drawn = new Map();           // key -> { from, el }: what each row was drawn from
 
   /** @param {object} [typed] the edit the change came from */
@@ -64,7 +65,8 @@ export function initAirspacePanel(host) {
 
   function putRows() {
     drawn = new Map(airspaceRows().map(r => [r.key, drawRow(r)]));
-    const els = airspaceState() === 'NONE' ? [element('div', 'air-none', 'NO AIRSPACE DATA')] : [...drawn.values()].map(d => d.el);
+    const els = [...drawn.values()].map(d => d.el);
+    if (els.length === 0 && airspaceState()) els.push(nothing[airspaceState() === 'NONE' ? 'noData' : 'noRows']);
     if (els.length !== list.children.length || els.some((el, i) => el !== list.children[i])) list.replaceChildren(...els);
   }
 

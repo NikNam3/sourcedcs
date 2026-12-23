@@ -19,10 +19,11 @@ export function alertListRows(alerts) {
 
 export function alertListTitle(laOff) { return laOff ? 'LA/CA/MCI  LA OFF' : 'LA/CA/MCI'; }
 
-export function mountAlertList(container) {
-  return mountListFrame(container, {
+export function mountAlertList(view) {
+  return mountListFrame(view, {
     key: 'alerts', fallback: { x: 8, y: 48 },
     title: () => alertListTitle(lowAltitudeOff()),
+    keepsEmpty: lowAltitudeOff, // LA OFF is news without an alert
     rows: () => alertListRows(alertsOfKind(...KINDS)),
   });
 }

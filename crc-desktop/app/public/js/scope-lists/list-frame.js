@@ -1,11 +1,9 @@
 'use strict';
 
 // The frame of a STARS system list on the scope (STATE-MODEL-PLAN-S4-ALERTS Task 7): a small box on the map with a
-// title line and its rows, dragged by the title, its place and whether it shows kept per user in
-// `settings.scopeLists[key]` (never synced). An empty list shows its title only, as on the TCW.
-
-import { settings, saveSettings } from '../settings.js';
-import { windowOf } from '../windows.js';
+// title line and its rows, dragged by the title. Its place and whether it shows belong to its map (`view.show.lists[key]`,
+// saved with the map's panel), so two open maps never move each other's. A list that hides while empty shows its title
+// while the Lists menu is open, to be placed. Imports nothing.
 
 /** The place inside the map: `place` clamped so the whole frame stays visible, else `fallback`. */
 export function clampPlace(place, mapSize, frameSize, fallback = { x: 8, y: 8 }) {
@@ -16,24 +14,32 @@ export function clampPlace(place, mapSize, frameSize, fallback = { x: 8, y: 8 })
   };
 }
 
-const stored = (key) => (settings.scopeLists && settings.scopeLists[key]) || {};
-function store(key, over) {
-  settings.scopeLists = { ...(settings.scopeLists || {}), [key]: { ...stored(key), ...over } };
-  saveSettings();
+const stored = (view, key) => view.show.lists?.[key] ?? {};
+function store(view, key, over) {
+  view.show.lists = { ...view.show.lists, [key]: { ...stored(view, key), ...over } };
+  view.save();
 }
 
-/** Whether the list shows (on by default). */
-export function listShown(key) { return stored(key).on !== false; }
-export function setListShown(key, on) { store(key, { on: !!on }); }
+/** Whether the list shows on this map (on by default). */
+export function listShown(view, key) { return stored(view, key).on !== false; }
+export function setListShown(view, key, on) { store(view, key, { on: !!on }); }
+
+/** Is the box drawn? `keepsEmpty`: it stands without rows too; `placing`: the Lists menu is open. */
+export function boxDrawn({ present, shown, rowCount, keepsEmpty, placing }) {
+  return present && shown && (rowCount > 0 || keepsEmpty || placing);
+}
 
 /**
- * @param {HTMLElement} container the map's container
+ * @param {{ container: HTMLElement, show: object, save: () => void }} view the map (maps/views.js)
  * @param {{ key:string, title:() => string, rows:() => {text:string, cls?:string}[], fallback:{x:number,y:number},
- *   buttons?: () => {label:string, title:string, onClick:() => void}[], present?: () => boolean }} spec `present`: the
- *   list exists for this controller at all (the runway box only at a tower); `buttons` sit on the title line
- * @returns {{ refresh: () => void }}
+ *   buttons?: () => {label:string, title:string, onClick:() => void}[], present?: () => boolean, keepsEmpty?: () => boolean }} spec
+ *   `present`: the list exists for this controller at all (the runway box only at a tower); `buttons` sit on the title line;
+ *   `keepsEmpty`: its title says something without a row
+ * @returns {{ refresh: (placing?: boolean) => void }}
  */
-export function mountListFrame(container, { key, title, rows, fallback, buttons = () => [], present = () => true }) {
+export function mountListFrame(view, { key, title, rows, fallback, buttons = () => [], present = () => true, keepsEmpty = () => false }) {
+  const { container } = view;
+  let placing = false;
   const box = document.createElement('div'); box.className = 'scope-list'; box.dataset.list = key;
   const bar = document.createElement('div'); bar.className = 'scope-list-bar';
   const head = document.createElement('div'); head.className = 'scope-list-title';
@@ -44,24 +50,26 @@ export function mountListFrame(container, { key, title, rows, fallback, buttons 
   container.appendChild(box);
 
   const place = () => {
-    const p = clampPlace(stored(key).place, { width: container.clientWidth, height: container.clientHeight },
+    const p = clampPlace(stored(view, key).place, { width: container.clientWidth, height: container.clientHeight },
       { width: box.offsetWidth, height: box.offsetHeight }, fallback);
     box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;
   };
   head.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
-    const win = windowOf(head); // the map may be in a window of its own
     const start = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop };
     const move = (m) => { box.style.left = `${m.clientX - start.x}px`; box.style.top = `${m.clientY - start.y}px`; };
     const up = () => {
-      win.removeEventListener('pointermove', move); win.removeEventListener('pointerup', up);
-      store(key, { place: { x: box.offsetLeft, y: box.offsetTop } }); place();
+      head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up);
+      store(view, key, { place: { x: box.offsetLeft, y: box.offsetTop } }); place();
     };
-    win.addEventListener('pointermove', move); win.addEventListener('pointerup', up);
+    head.setPointerCapture(e.pointerId); // the drag stays with the title, also in a window of its own
+    head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
   });
 
-  function refresh() {
-    box.hidden = !present() || !listShown(key);
+  function refresh(nowPlacing = placing) {
+    placing = nowPlacing;
+    const now = rows();
+    box.hidden = !boxDrawn({ present: present(), shown: listShown(view, key), rowCount: now.length, keepsEmpty: keepsEmpty(), placing });
     if (box.hidden) return;
     head.textContent = title();
     keys.replaceChildren(...buttons().map(b => {
@@ -69,7 +77,7 @@ export function mountListFrame(container, { key, title, rows, fallback, buttons 
       k.addEventListener('click', (e) => { e.stopPropagation(); b.onClick(); refresh(); });
       return k;
     }));
-    body.replaceChildren(...rows().map(r => { const d = document.createElement('div'); d.className = `scope-list-row${r.cls ? ` ${r.cls}` : ''}`; d.textContent = r.text; return d; }));
+    body.replaceChildren(...now.map(r => { const d = document.createElement('div'); d.className = `scope-list-row${r.cls ? ` ${r.cls}` : ''}`; d.textContent = r.text; return d; }));
     place();
   }
   refresh();

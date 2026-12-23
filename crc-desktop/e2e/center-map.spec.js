@@ -57,14 +57,15 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   expect(c.units.every(u => u.disc === false && u.symbol.startsWith('center/'))).toBe(true);
   expect((await seen(page, 'TACTICAL')).units.every(u => u.symbol === '')).toBe(true);
 
-  await expect(page.locator('.scope-lists-btn'), 'the STARS lists are not on a Center map').toHaveCount(1);
+  await expect(page.locator('.scope-lists-btn'), 'each radar map has its lists').toHaveCount(2);
+  await expect(page.locator('[data-map-type="CENTER"] .scope-list[data-list="runway"]'), 'no runway box at a Center').toHaveCount(0);
 
   // the top bar's cells are the Center map's: the last one opened, until another is clicked
   const high = page.locator('[data-level="high"]');
   await high.fill('050'); await high.press('Enter');
   await expect.poll(async () => (await seen(page, 'CENTER')).units.length, 'above FL050 and not mine: gone, on this map only').toBe(1);
   expect((await seen(page, 'TACTICAL')).units.length).toBe(2);
-  await high.fill('600'); await high.press('Enter');
+  await high.fill('660'); await high.press('Enter');
   await expect(page.locator('#bar-vector')).toContainText('60 s');
   await page.locator('#bar-vector').click();
   await expect(page.locator('#bar-vector')).toContainText('120 s');

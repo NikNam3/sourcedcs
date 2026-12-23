@@ -4,8 +4,8 @@
 // A colour says what kind of line it is, never how important. A leaf.
 
 export const RADAR_COLOURS = {
-  own: '#0a0b0a',      // my airspace
-  outside: '#141b1a',  // everything else
+  own: '#000000',      // my airspace
+  outside: '#000000',  // everything else: full black too (human, 2026-12-23)
   sector: '#6c706e',   // sectors, and dashed the control zones
   tma: '#4b5730',
   area: '#5e4559',     // prohibited, restricted, danger and training areas

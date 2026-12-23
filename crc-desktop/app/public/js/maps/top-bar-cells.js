@@ -5,7 +5,7 @@
 
 import { airspaceState } from '../panels/airspace/airspace-store.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
-import { isRadarType, stepped, SWITCHES, typedLevel } from './map-types.js';
+import { isRadarType, stepped, SWITCHES, typedLevel, MAX_LEVEL } from './map-types.js';
 import { lastUsedView } from './views.js';
 
 const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
@@ -53,7 +53,7 @@ export function mountMapCells(host) {
     host.hidden = !view;
     if (!view) return;
     vector.draw(view.show); low.draw(view.show, force); high.draw(view.show, force);
-    levels.classList.toggle('filtering', view.show.low > 0 || view.show.high < 600);
+    levels.classList.toggle('filtering', view.show.low > 0 || view.show.high < MAX_LEVEL);
     note.textContent = STATE_TEXT[airspaceState()] ?? ''; note.hidden = !note.textContent;
   }
   onEfspChanged(['scope', 'airspace'], () => draw());

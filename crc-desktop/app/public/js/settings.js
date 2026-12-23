@@ -26,7 +26,6 @@ const DEFAULTS = {
   // disabled until the end of the EFSP work (decision H6). The code path in
   // geojson.js's getDeclutteredIds() is kept — REVISIT then.
   declutter:       false,
-  scopeLists:      null,   // the STARS lists on the scope (scope-lists/): { alerts|coast: { on, place } }. Per user, never synced
   airspaceMenu:    null,   // the airspace layer menu's choices (airspace-layer-menu.js); null = its default. Per user, never synced
   showDatalinkLocks: true, // draw the datalink's radar-lock lines (geojson.js's buildDatalinkLines)
   conflictAlertPaths: true, // T30: draw a conflict alert's predicted paths and closest-point line (geojson.js's buildConflictAlertOverlay); the CA in the data block stays either way

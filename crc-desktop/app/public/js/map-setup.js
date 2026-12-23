@@ -19,7 +19,7 @@ import { addView, createView, removeView, setSourceData, useView } from './maps/
 import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
 import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
-import { hasLists, isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { isGroundType, isRadarType, isTacticalType, listsOf } from './maps/map-types.js';
 import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
 import { applyScale, updateMap } from './geojson.js';
@@ -133,7 +133,7 @@ export function openMapView({ id, container, type, field = null, facility = null
     if (radar) wireBorderTooltip(view);
     if (radar && fresh) fitOwnAirspace(view);
     if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
-    if (hasLists(type)) undo.push(mountScopeLists(container));
+    if (listsOf(type).length > 0) undo.push(mountScopeLists(view));
     refreshAirspaceLayers();
     if (draw) view.refresh();
     updateZoomLimits(view);

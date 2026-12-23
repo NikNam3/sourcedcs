@@ -63,7 +63,7 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--ui-scroll-thumb-hover); }
 
     body {
-      background: #0d0d0d;
+      background: #000;
       font-family: 'Courier New', monospace;
       color: var(--ui-text);
       overflow: hidden;

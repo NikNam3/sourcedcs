@@ -18,6 +18,7 @@ import { everyDocument, focusAcross } from '../windows.js';
  */
 export function createDockMaps(dock, { sideColumn, onFirst }) {
   const panels = () => dock.api.panels.filter(p => isMapId(p.id));
+  const idsHere = () => panels().filter(inMainWindow).map(p => p.id);
   const openIds = () => panels().map(p => p.id);
   const opened = () => panels().map(({ id, params }) => ({ id, ...cleanMap(params) }));
   let held = [];
