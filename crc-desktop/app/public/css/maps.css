@@ -4,9 +4,5 @@
 .map-tip { position: absolute; z-index: 23; pointer-events: none; white-space: pre; font: 11px/14px monospace; color: #c9cecc; background: #1c2228e8; padding: 2px 5px; }
 .map-tip[hidden] { display: none; }
 
-/* The open maps in the PANELS panel. */
-.panel-maps { margin: 14px 0 0; }
-.panel-maps-add { display: flex; gap: 4px; margin-top: 6px; }
-.panel-maps-add button { flex: 1; padding: 5px 2px; background: none; border: 1px solid var(--ui-border-2); color: var(--ui-text-bright); font: inherit; font-size: 10px; cursor: pointer; }
-.panel-maps-add button:hover:not(:disabled) { background: var(--ui-hover-bg); color: var(--ui-text-hi); }
-.panel-maps-add button:disabled { opacity: .4; cursor: default; }
+/* The maps' rows in the PANELS panel. */
+.panel-maps-title { margin: 14px 0 0; }

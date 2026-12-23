@@ -5,8 +5,9 @@
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
-import { mapsAfter, offeredMaps } from './position-maps.js';
-import { isMapId, mapTitle, MAX_MAPS, nextMapId } from './saved-maps.js';
+import { mapsAfter, rowMaps, sameMap } from './position-maps.js';
+import { cleanType } from './map-types.js';
+import { isMapId, mapLabel, mapTitle, MAX_MAPS, nextMapId } from './saved-maps.js';
 import { lastUsedView } from './views.js';
 
 /**
@@ -17,8 +18,9 @@ import { lastUsedView } from './views.js';
 export function createDockMaps(dock, { sideColumn, onFirst }) {
   const panels = () => dock.api.panels.filter(p => isMapId(p.id));
   const openIds = () => panels().map(p => p.id);
-  const asMap = ({ id, params }) => ({ id, type: params?.type, field: params?.field });
+  const asMap = ({ id, params }) => ({ id, type: cleanType(params?.type), field: params?.field });
   let held = [];
+  let rows = [];
 
   /** Right of the newest map, else right of a side column, else above the radio. */
   function position() {
@@ -55,16 +57,27 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
   }
   onEfspChanged(['positions', 'snapshot'], follow);
 
+  const idsOf = (map) => panels().map(asMap).filter(o => sameMap(o, map)).map(o => o.id);
+  function show(map, on) {
+    const ids = idsOf(map);
+    if (!on) ids.forEach(close);
+    else if (!ids.length) add(map);
+  }
+
   return {
-    add, close,
+    add, close, show,
     /** A place at the side of the map last worked on; with no map open, at that side of the whole grid. */
     beside(direction) {
       const used = lastUsedView()?.id;
       const map = used && dock.api.getPanel(used) ? used : openIds()[0];
       return map ? { referencePanel: map, direction } : { direction };
     },
-    /** What the PANELS panel lists: the open maps, those the Positions held may open, and whether another fits. */
-    list: () => ({ maps: panels().map(({ id, title }) => ({ id, title })), full: openIds().length >= MAX_MAPS,
-      offered: offeredMaps(getSignedOnPositions()) }),
+    list: () => panels().map(({ id, title }) => ({ id, title })),
+    /** The PANELS panel's rows, open or not; `full`: it cannot be opened, there are too many. */
+    rows() {
+      rows = rowMaps(rows, getSignedOnPositions(), panels().map(asMap));
+      const full = openIds().length >= MAX_MAPS;
+      return rows.map(map => { const open = idsOf(map).length > 0; return { map, label: mapLabel(map), open, full: full && !open }; });
+    },
   };
 }

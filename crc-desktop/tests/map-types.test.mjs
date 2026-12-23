@@ -12,7 +12,7 @@ import { centerBlockLines } from '../app/public/js/maps/center-label.js';
 import { fieldAt } from '../app/public/js/maps/label-fields.js';
 import { groundBlockLines, groundHeading, groundShows } from '../app/public/js/maps/ground-traffic.js';
 import { runwayLines } from '../app/public/js/maps/ground-layers.js';
-import { mapsAfter, offeredMaps } from '../app/public/js/maps/position-maps.js';
+import { mapsAfter, offeredMaps, rowMaps } from '../app/public/js/maps/position-maps.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { airspaceFrames, booked, LOW } from './helpers/airspace-frames.mjs';
@@ -120,6 +120,15 @@ test('the maps offered are those the held Positions work on, each once', () => {
   assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH']);
   assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH']);
   assert.deepEqual(offeredMaps([]), []);
+});
+
+test('the PANELS panel has a row for each map offered, open or not, and keeps the rows while no Position is held', () => {
+  setFacilityTopology(shippedTopology());
+  const ground = { id: 'map', type: 'GROUND', field: 'LTAG' };
+  const rows = rowMaps([], ['LC'], [ground, { ...ground, id: 'map-2' }]);
+  assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH']);
+  assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH']);
+  assert.deepEqual(types(rowMaps(rows, ['S15L'], [])), ['CENTER']);
 });
 
 test('a Position just taken opens its first map, a map nobody here works on goes, and without a Position nothing changes', () => {

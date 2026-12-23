@@ -10,17 +10,26 @@ const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
 const dcs = useFakeDcs(test, { units: true });
 test.setTimeout(60000);
 
-const maps = (page) => page.evaluate(() => crc.dock.openMaps().maps.map(m => m.title).sort());
+const maps = (page) => page.evaluate(() => crc.dock.openMaps().map(m => m.title).sort());
 const take = (page, facility, positions) => page.evaluate(([f, p]) => crc.ws.sendEfspSetPositions(f, p), [facility, positions]);
 
 test('a Position brings its map, losing it takes the map away, and only the maps of the Positions held are offered', async ({ page }) => {
   await openPanel(page, { signedOn: ['LC'], map: null });
   await expect.poll(() => maps(page)).toEqual(['GROUND LTAG']);
   await page.locator('#btn-radars').click();
-  const offered = page.locator('.panel-maps-add button');
-  await expect(offered).toHaveText(['+ GROUND LTAG', '+ APPROACH']);
+  const rows = page.locator('.panel-maps-title ~ .panel-ctrl-row');
+  await expect(rows).toHaveText(['GROUND LTAG', 'APPROACH']);
   await expect(page.locator('#topbar')).not.toContainText('+ MAP');
-  await offered.nth(1).click();
+  const slider = (name) => page.locator(`[data-panel="${name}"] .toggle-slider`), isOn = (name) => page.locator(`[data-panel="${name}"] input`);
+  await expect(isOn('APPROACH')).not.toBeChecked();
+  await slider('APPROACH').click();
+  await expect.poll(() => maps(page)).toEqual(['APPROACH', 'GROUND LTAG']);
+  await slider('GROUND LTAG').click();
+  await expect.poll(() => maps(page)).toEqual(['APPROACH']);
+  await expect(rows, 'a slider turned off keeps its row').toHaveText(['GROUND LTAG', 'APPROACH']);
+  await expect(isOn('GROUND LTAG')).not.toBeChecked();
+  await page.locator('#radars-panel').screenshot({ path: test.info().outputPath('panels.png') });
+  await slider('GROUND LTAG').click();
   await expect.poll(() => maps(page)).toEqual(['APPROACH', 'GROUND LTAG']);
 
   await take(page, 'ANKARA', ['S15L']);

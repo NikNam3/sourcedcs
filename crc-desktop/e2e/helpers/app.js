@@ -51,8 +51,8 @@ async function openPanel(page, { signedOn = ['OPS'], facilityId = 'INCIRLIK', co
     [facilityId, signedOn],
   );
   if (map) {
-    await page.waitForFunction(() => crc.topology.hasTopology() && crc.dock.openMaps().maps.length > 0);
-    await page.evaluate((type) => { const old = crc.dock.openMaps().maps; old.forEach(m => crc.dock.closeMap(m.id)); crc.dock.addMap({ type }); }, map);
+    await page.waitForFunction(() => crc.topology.hasTopology() && crc.dock.openMaps().length > 0);
+    await page.evaluate((type) => { const old = crc.dock.openMaps(); old.forEach(m => crc.dock.closeMap(m.id)); crc.dock.addMap({ type }); }, map);
   }
   return { consoleErrors };
 }

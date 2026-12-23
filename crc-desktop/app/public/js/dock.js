@@ -17,7 +17,8 @@ import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
-  openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id) });
+  openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id),
+  mapRows: () => _maps.rows(), showMap: (map, on) => _maps.show(map, on) });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
 // Owns the dockview grid. Every panel is closable. The maps open with the Positions held and in the PANELS panel (maps/dock-maps.js), Track Info by a click on
@@ -379,7 +380,7 @@ let _sideSizes = _loadJSON(SIDE_SIZE_KEY);     // 'left'/'right'/'bottom' -> {wi
 function captureOpenPanelPlacements() {
   let floatsChanged = false;
   let sidesChanged = false;
-  const besideAMap = _maps.list().maps.length > 0; // without one the sides fill the window: no size anyone chose
+  const besideAMap = _maps.list().length > 0; // without one the sides fill the window: no size anyone chose
   for (const id of PLACEMENT_TRACKED_IDS) {
     const panel = dock.api.getPanel(id);
     if (!panel) continue;

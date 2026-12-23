@@ -148,11 +148,12 @@ const FT_PER_M = 3.28084;
 /** The elevation of the airfield a Ground map shows, in feet. */
 const _elevationOf = (view) => (missionData?.airports?.find(a => a.icao === view.field)?.elev ?? 0) * FT_PER_M;
 
-/** A Center map shows nothing on the ground, a Ground map nothing high; and a radar map's level filter. Mine, what is offered to me, an alert, an emergency, an ident and an unknown level always show. */
+/** A radar map shows nothing on the ground, a Ground map nothing high; and a radar map's level filter. Mine, what is offered to me, an alert, an emergency, an ident and an unknown level always show. */
 function _isFilteredOut(view, id, t) {
   if (view && isGroundType(view.type)) return !groundShows(t, _elevationOf(view));
-  if (view?.type === 'CENTER' && t.onGround) return selectedTrack() !== String(id);
-  if (!view || !isRadarType(view.type) || !_isAtc(t)) return false;
+  if (!view || !isRadarType(view.type)) return false;
+  if (t.onGround) return selectedTrack() !== String(id);
+  if (!_isAtc(t)) return false;
   if (t.altitude?.source !== 'MODE_C') return false;
   const level = t.altitude.ft / 100;
   if (level >= view.show.low && level <= view.show.high) return false;

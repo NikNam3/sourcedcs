@@ -9,7 +9,8 @@
    (`src/facility/position-maps.js`, one table by role, sent as `maps` in the Facility directory), because the client names no role: Center the
    CENTER map; Approach and PAR the APPROACH map; Local the field's GROUND map and APPROACH; Ground, Clearance Delivery and Operations the GROUND
    map; a tactical Position the TACTICAL map. The first in a Position's list opens when it is taken; a map no held Position works on closes when the
-   Positions change. A map closed by hand stays closed. With no Position nothing changes. Only the PANELS panel opens a map.
+   Positions change. A map closed by hand stays closed. With no Position nothing changes. Only the PANELS panel opens a map:
+   a row with a slider for each map the Positions work on, open or not (human, 2026-12-23).
    *Consequence:* no shipped Facility has a tactical Position (H204), so today nobody is offered the TACTICAL map or what only it has.
 2. **The Ground map** is one airfield as EuroScope's surface radar shows it: pavement black on grey, no lines but the taxiways' centres, yellow
    aircraft turned the way they roll, a cyan trail, the label on blue for a departure and brown for an arrival. Contacts more than 2,500 ft above

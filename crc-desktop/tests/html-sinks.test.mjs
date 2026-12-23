@@ -145,7 +145,7 @@ test('every innerHTML/outerHTML/insertAdjacentHTML in the client escapes what it
       for (const part of unsafeParts(s.rhs, allowed)) bad.push(`${rel}:${s.line}  ${part.replace(/\s+/g, ' ').slice(0, 80)}`);
     }
   }
-  assert.ok(seen >= 10, `the scan found ${seen} sinks; the scanner is broken`);
+  assert.ok(seen >= 8, `the scan found ${seen} sinks; the scanner is broken`);
   assert.deepEqual(bad, [], `unescaped interpolation into innerHTML (use textContent or escapeHtml from js/html-escape.js):\n${bad.join('\n')}`);
 });
 

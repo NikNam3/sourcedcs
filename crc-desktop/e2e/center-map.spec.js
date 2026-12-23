@@ -142,9 +142,10 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
 
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) ?? '', LAYOUT_KEY), { timeout: 8000 }).toMatch(/"type":"CENTER".*"vector":120/);
   await page.locator('#btn-radars').click();
-  await expect(page.locator('.panel-maps [data-map]')).toHaveCount(3);
+  const isOpen = (name) => page.locator(`[data-panel="${name}"] input`);
+  for (const name of ['TACTICAL', 'CENTER', 'APPROACH']) await expect(isOpen(name)).toBeChecked();
   await page.screenshot({ path: test.info().outputPath('panels.png') });
-  await page.locator('[data-map="map-3"] input').evaluate(n => n.click());
-  await expect(page.locator('.panel-maps [data-map]')).toHaveCount(2);
+  await page.locator('[data-panel="APPROACH"] .toggle-slider').click();
+  await expect.poll(() => page.evaluate(() => crc.dock.openMaps().length)).toBe(2);
   expect(errors).toEqual([]);
 });

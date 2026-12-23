@@ -1,7 +1,6 @@
 'use strict';
 import { NM_M } from '../geo.js';
-import { PANEL_TITLES, addMap, closeMap, isDockPanelOpen, isPanelPinned, openMaps, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
-import { mapLabel } from '../maps/saved-maps.js';
+import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, mapRows, setPanelPinned, showMap, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -146,98 +145,47 @@ export function renderCoverageList() {
 }
 
 
-// The panels this radar list can drive open/closed. Every row is rendered
-// identically (label + slider + pin) regardless of whether anything else
-// (a radar, for Airport — see dock.js's RADAR_TYPE_TO_PANEL) also drives
-// that panel's open/closed state; the slider always reflects live dock
-// state either way, so a separate radar-only status readout would just be
-// a second way of displaying the same bit. Labels read from dock.js's
-// PANEL_TITLES (the single source of truth for panel names) — a function,
-// not a top-level const, because dock.js loads after this file and
-// PANEL_TITLES wouldn't exist yet if this array were built at parse time
-// instead of when a panel actually needs rendering.
-function panelControlRows() {
-  return [
-    { id: 'settings', label: PANEL_TITLES.settings },
-    { id: 'strips',   label: PANEL_TITLES.strips },
-    { id: 'airport',  label: PANEL_TITLES.airport },
-    { id: 'radio2',   label: PANEL_TITLES.radio2 },
-    { id: 'airspace', label: PANEL_TITLES.airspace },
-    { id: 'frequencies', label: PANEL_TITLES.frequencies },
-    { id: 'par',      label: PANEL_TITLES.par },
-  ];
+const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par'];
+const PINNABLE = 'airport'; // the one panel the coverage opens and closes by itself (dock.js notifyCoverageChanged)
+
+/** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. */
+function openRow(name, { open, full = false, set, pin = null }) {
+  const row = document.createElement('div'); row.className = 'panel-ctrl-row'; row.dataset.panel = name;
+  const label = document.createElement('span'); label.className = 'panel-ctrl-label'; label.textContent = name;
+  const toggle = document.createElement('label'); toggle.className = 'toggle';
+  const on = document.createElement('input'); on.type = 'checkbox'; on.checked = open; on.disabled = full;
+  const slider = document.createElement('span'); slider.className = 'toggle-slider';
+  const change = (to) => { set(to); renderPanelControls(); };
+  label.addEventListener('click', () => { if (!full) change(!open); });
+  on.addEventListener('change', () => change(on.checked));
+  toggle.append(on, slider);
+  row.append(label, ...(pin ? [pin] : []), toggle);
+  return row;
 }
 
-/** The open maps, each with its switch, and a button for each that the held Positions work on. */
-function mapRows() {
-  const { maps, full, offered } = openMaps();
-  const box = document.createElement('div'); box.className = 'panel-maps';
-  const title = document.createElement('div'); title.className = 'radar-panel-title'; title.textContent = 'Maps';
-  box.append(title);
-  for (const { id, title: name } of maps) {
-    const row = document.createElement('div'); row.className = 'panel-ctrl-row'; row.dataset.map = id;
-    const label = document.createElement('span'); label.className = 'panel-ctrl-label'; label.textContent = name;
-    const toggle = document.createElement('label'); toggle.className = 'toggle';
-    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = true;
-    on.addEventListener('change', () => closeMap(id));
-    const slider = document.createElement('span'); slider.className = 'toggle-slider';
-    toggle.append(on, slider); row.append(label, toggle); box.append(row);
-  }
-  const add = document.createElement('div'); add.className = 'panel-maps-add';
-  for (const map of offered) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = `+ ${mapLabel(map)}`; b.disabled = full;
-    b.addEventListener('click', () => addMap(map));
-    add.append(b);
-  }
-  box.append(add);
-  return box;
+function pinButton(id) {
+  const pin = document.createElement('button'); pin.type = 'button'; pin.textContent = 'PIN';
+  pin.className = 'panel-pin-btn' + (isPanelPinned(id) ? ' pinned' : '');
+  pin.title = 'Keep open regardless of radar state';
+  pin.addEventListener('click', () => { setPanelPinned(id, !isPanelPinned(id)); renderPanelControls(); });
+  return pin;
 }
+
+let drawn = '';
 
 export function renderPanelControls() {
-  const $panels = document.getElementById('panel-controls');
-  if (!$panels) return;
-  $panels.innerHTML = '';
-
-  for (const { id, label } of panelControlRows()) {
-    const $row = document.createElement('div');
-    $row.className = 'panel-ctrl-row';
-
-    const $label = document.createElement('span');
-    $label.className = 'panel-ctrl-label';
-    $label.textContent = label;
-    $label.addEventListener('click', () => {
-      toggleDockPanel(id, !isDockPanelOpen(id));
-      renderPanelControls();
-    });
-    $row.appendChild($label);
-
-    const $toggle = document.createElement('label');
-    $toggle.className = 'toggle';
-    const $cb = document.createElement('input');
-    $cb.type = 'checkbox';
-    $cb.checked = isDockPanelOpen(id);
-    $cb.addEventListener('click', e => e.stopPropagation());
-    $cb.addEventListener('change', () => toggleDockPanel(id, $cb.checked));
-    const $slider = document.createElement('span');
-    $slider.className = 'toggle-slider';
-    $toggle.appendChild($cb);
-    $toggle.appendChild($slider);
-    $row.appendChild($toggle);
-
-    const $pin = document.createElement('button');
-    $pin.className = 'panel-pin-btn' + (isPanelPinned(id) ? ' pinned' : '');
-    $pin.textContent = 'PIN';
-    $pin.title = 'Keep open regardless of radar state';
-    $pin.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setPanelPinned(id, !isPanelPinned(id));
-      renderPanelControls();
-    });
-    $row.appendChild($pin);
-
-    $panels.appendChild($row);
-  }
-  $panels.appendChild(mapRows());
+  const box = document.getElementById('panel-controls');
+  if (!box) return;
+  const maps = mapRows();
+  // Asked at every layout change: rows made anew under the pointer would lose a click.
+  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), isPanelPinned(id)]), maps]);
+  if (now === drawn) return;
+  drawn = now;
+  const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps';
+  box.replaceChildren(
+    ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), pin: id === PINNABLE ? pinButton(id) : null })),
+    ...(maps.length ? [title] : []),
+    ...maps.map(({ map, label, open, full }) => openRow(label, { open, full, set: (on) => showMap(map, on) })));
 }
 
 // Now a normal dockview panel, reached via the topbar Panels-control button

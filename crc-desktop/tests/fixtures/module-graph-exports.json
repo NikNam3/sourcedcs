@@ -123,10 +123,12 @@
    "ensureTrackPanel",
    "isDockPanelOpen",
    "isPanelPinned",
+   "mapRows",
    "openMaps",
    "registerDockActions",
    "setDock",
    "setPanelPinned",
+   "showMap",
    "toggleDockPanel"
   ],
   "dock-layout-prune.js": [
@@ -320,6 +322,7 @@
   "maps/position-maps.js": [
    "mapsAfter",
    "offeredMaps",
+   "rowMaps",
    "sameMap"
   ],
   "maps/radar-charts.js": [

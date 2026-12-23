@@ -87,7 +87,7 @@ const signOn = async (page, facilityId, list) => {
 async function hold(page, facility, positions) {
   await signOn(page, facility, positions);
   await expect.poll(() => page.evaluate(() => {
-    const { maps } = crc.dock.openMaps();
+    const maps = crc.dock.openMaps();
     const tactical = (m) => m.title.startsWith('MAP');
     if (!maps.some(tactical)) crc.dock.addMap({ type: 'TACTICAL' });
     maps.filter(m => !tactical(m)).forEach(m => crc.dock.closeMap(m.id));

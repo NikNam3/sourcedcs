@@ -92,5 +92,5 @@ test('at most eight maps, and opening and closing one thirty times leaves nothin
   expect(await page.locator('.map-panel').count()).toBe(1);
   for (let n = 2; n <= 8; n++) { await add(page); await expect(page.locator('.map-panel')).toHaveCount(n); }
   await page.locator('#btn-radars').click();
-  await expect(page.locator('.panel-maps-add button', { hasText: 'GROUND LTAG' })).toBeDisabled();
+  await expect(page.locator('[data-panel="GROUND LTAG"] input')).toBeDisabled();
 });

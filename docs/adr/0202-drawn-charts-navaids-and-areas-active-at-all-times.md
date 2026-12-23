@@ -21,7 +21,7 @@ the navaids and the prohibited, restricted and danger areas; and a traced airfie
    no warning on a strip (human, 2026-12-23: this round is the UI's).
 4. **On the maps**: TMAs and control zones like those of the airspaces; airways are one faint net, `Off`, `Low` or `High` (off by default: they were what crowded
    the mockup), a leg shared by several drawn once, and on a Center map cut to the controller's own airspace. Their names are in the tooltip, or
-   on the map with the Names switch. A Center map has no aircraft on the ground.
+   on the map with the Names switch. A Center or Approach map has no aircraft on the ground.
 5. **No published data in the repo** (0193 §6). `tools/aip_charts/read.py` reads AIP Türkiye's text to files outside it. An outline that follows
    something the text does not print (an FIR boundary), or has two sets of limits, is left out and named, never guessed.
 

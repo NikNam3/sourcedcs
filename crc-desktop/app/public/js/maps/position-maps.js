@@ -14,6 +14,14 @@ const once = (list) => list.filter((m, i) => list.findIndex(o => sameMap(o, m)) 
 export const offeredMaps = (positions) => once(positions.flatMap(mapsOf));
 
 /**
+ * The rows of the PANELS panel: one per map the held Positions work on, and per other map that is open. With no Position held, those that
+ * were there before stay, so a map closed by its row can be opened by it again.
+ * @param {object[]} before the rows until now @returns {{ type: string, field?: string }[]}
+ */
+export const rowMaps = (before, positions, open) => once([...(positions.length ? offeredMaps(positions) : before), ...open])
+  .map(({ type, field }) => ({ type, ...(field && { field }) }));
+
+/**
  * @param {string[]} before the Positions held until now @param {string[]} now
  * @param {{ id: string, type: string, field?: string }[]} open the maps that are open
  * @returns {{ open: { type: string, field?: string }[], close: string[] }} the first map of each Position just taken, unless it is open; and
