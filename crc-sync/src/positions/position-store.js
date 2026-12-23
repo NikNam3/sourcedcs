@@ -66,6 +66,12 @@ class PositionStore {
     return s && s.primary ? s.primary.controllerId : null;
   }
 
+  /** The Primary who has to be asked for the Position, or null: one inside the sign-on grace holds nobody out (_signOn). */
+  heldBy(positionId) {
+    const id = this.primaryOf(positionId);
+    return id !== null && this._isAbsent(id) ? null : id;
+  }
+
   observersOf(positionId) {
     const s = this._state.get(positionId);
     return s ? [...s.observers] : [];
@@ -231,6 +237,27 @@ class PositionStore {
     } else {
       s.observers = s.observers.filter(o => o.controllerId !== controllerId);
     }
+  }
+
+  /**
+   * `from` gives `positions` to `to`: Primary to Primary in one step, so nobody else is asked and the Position is never empty.
+   * Where `from` is only an Observer they just leave.
+   */
+  give(positions, from, to, toName) {
+    const theirs = this._sessions.get(to) ?? new Set();
+    for (const id of positions) {
+      const s = this._state.get(id);
+      if (s.primary?.controllerId === from) {
+        s.primary = { controllerId: to, controllerName: toName, since: this._clock.now() };
+        s.observers = s.observers.filter(o => o.controllerId !== to);
+        theirs.add(id);
+      } else {
+        s.observers = s.observers.filter(o => o.controllerId !== from);
+      }
+      this._sessions.get(from)?.delete(id);
+    }
+    if (this._sessions.get(from)?.size === 0) this._sessions.delete(from);
+    if (theirs.size) this._sessions.set(to, theirs);
   }
 
   /** Abrupt disconnect — signs the controller off every Position they were signed on at, auto-promoting where possible (guide §4.8.6 rule 1). */

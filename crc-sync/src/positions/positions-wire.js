@@ -5,10 +5,12 @@
 // whose grace ran out is signed off every Facility. Either way the staffing moved: the caller's `onStaffingChanged` runs
 // (the flight store's H189 revert under the H190 grace, P5) and every Facility's Positions go out again (a sign-on at
 // one can change who covers another's, docs/adr/0132 §5). There is no default Facility (docs/adr/0172): the message
-// names its own, and every Position it signs on must be that Facility's.
+// names its own, and every Position it signs on must be that Facility's. Sectors held together must hang together
+// (position-ask.js connectionRefusal; `NOT_ADJACENT`). `ctx.asks` are the open asks for held Positions.
 
 const { positionsFrame, positionsAck } = require('../efsp/frames');
 const { no } = require('../wire/refusals');
+const { connectionRefusal } = require('./position-ask');
 
 /**
  * Every Position entry of a Facility as the wire carries it: the store's own (Primary, Observers, frequencies), its
@@ -21,6 +23,14 @@ function positionsOf(ctx, facilityId) {
 /** Every Facility's Positions, in the Facilities' order. */
 function allPositions(ctx) {
   return ctx.directory.facilityIds().flatMap(f => positionsOf(ctx, f));
+}
+
+/** What a controller is signed on to, one ack per Facility: sent when Positions were given to or by them. */
+function signedOnFrames(ctx, controllerId) {
+  return ctx.directory.facilityIds().map((f) => {
+    const store = ctx.positionStoreFor(f);
+    return positionsAck(f, { signedOn: store.signedOnBy(controllerId), monitoring: store.frequenciesHeldBy(controllerId) });
+  });
 }
 
 /** One efsp-positions frame per Facility. */
@@ -41,6 +51,9 @@ function setPositions(ctx, session, msg) {
   if (foreign.length) {
     return refuse('FACILITY_MISMATCH', foreign.map(id => `${id} is a Position of ${ctx.directory.facilityOf(id)}, not ${facilityId}`).join('; '));
   }
+  const apart = connectionRefusal(ctx.directory, facilityId, asked);
+  if (apart) return refuse(apart.refusal, apart.detail);
+  if (!asked.length) ctx.asks.leave(session.controllerId, facilityId);
   const { signedOn } = positionStore.setSignedOnPositions(session.controllerId, session.who, asked);
   positionStore.drainTakenOver(); // a takeover is a sign-off of that Position: the staffing change below covers it
   ctx.onStaffingChanged();
@@ -52,6 +65,7 @@ function setPositions(ctx, session, msg) {
 
 /** A controller's connection is gone and its grace ran out: signed off every Position at every Facility (§4.8.6). */
 function signOff(ctx, controllerId) {
+  ctx.asks.leave(controllerId);
   let vacated = 0;
   for (const facilityId of ctx.directory.facilityIds()) {
     const store = ctx.positionStoreFor(facilityId);
@@ -62,4 +76,4 @@ function signOff(ctx, controllerId) {
   return { broadcasts: positionsFrames(ctx) };
 }
 
-module.exports = { positionsOf, allPositions, positionsFrames, setPositions, signOff };
+module.exports = { positionsOf, allPositions, positionsFrames, signedOnFrames, setPositions, signOff };

@@ -44,6 +44,7 @@ function messageTypes() {
   const hub = read(path.join(SRC, 'ws-hub.js'));
   const keptWire = read(path.join(EFSP, 'wire.js'));
   const answerWires = [require(path.join(FREQUENCIES, 'frequency-wire.js')), require(path.join(PLANS, 'plan-file-wire.js'))];
+  const askWire = require(path.join(SRC, 'positions', 'position-ask-wire.js'));
   const flightMessages = require(path.join(FLIGHT_WIRE, 'messages.js'));
   const flightFrames = require(path.join(FLIGHT_WIRE, 'frames.js'));
   const airspaceMessages = require(path.join(AIRSPACE, 'messages.js'));
@@ -52,7 +53,7 @@ function messageTypes() {
 
   const clientToServer = uniq([
     ...grab(dispatch, /msg\.type === '(efsp-[a-z-]+)'/g),
-    ...answerWires.map(w => w.MESSAGE),
+    ...answerWires.map(w => w.MESSAGE), ...Object.values(askWire.MESSAGES),
     ...grab(onMessage, /case '([A-Za-z-]+)'/g),
     ...grab(onMessage, /msg\.type === '([A-Za-z-]+)'/g),
     ...flightMessages.MESSAGE_TYPES, airspaceMessages.CHANGE,
@@ -67,6 +68,8 @@ function messageTypes() {
     for (const t of grab(read(f), /answerFrame\('((?:efsp|radio)-[a-z-]+)'/g)) outbound.add(t);
   }
   for (const w of answerWires) { outbound.delete(w.MESSAGE); outbound.add(w.ACK); }
+  for (const t of Object.values(askWire.MESSAGES)) outbound.delete(t);
+  for (const t of askWire.ACKS) outbound.add(t);
   const parWire = require(path.join(PAR, 'wire.js'));
   const pointsFrames = require(path.join(POINTS, 'points-frame.js'));
   for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES, ...pointsFrames.FRAME_TYPES]) outbound.add(t);
