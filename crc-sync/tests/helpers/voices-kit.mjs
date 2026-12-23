@@ -9,7 +9,7 @@ const { createVoices } = require('../../src/voices/index.js');
 const { loadVoiceSettings } = require('../../src/voices/settings.js');
 
 /** West and Mid have a VHF and a UHF frequency, East only UHF, North none. */
-export const FREQUENCIES = Object.freeze({ CTR_WEST: [120.3, 251.0], CTR_MID: [132.85, 305.5], CTR_EAST: [277.8], CTR_NORTH: [] });
+export const FREQUENCIES = Object.freeze({ CTR_WEST: [120.3, 251.0], CTR_MID: [132.85, 305.5], CTR_EAST: [277.8], CTR_NORTH: [], SEC_A: [133.0], SEC_B: [133.025], SEC_C: [133.05] });
 const FRAMES = [Buffer.from([1]), Buffer.from([2, 2]), Buffer.from([3])];
 
 /** The container's answer: each frame behind its length. */
@@ -34,7 +34,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
     return c;
   }
 
-  const settings = { ...loadVoiceSettings({ env: k.env }), readbackS: [2, 2], checkInS: [5, 5], facilities: { C_WEST: 'West', C_MID: 'Mid', C_EAST: 'East', C_NORTH: 'North' } };
+  const settings = { ...loadVoiceSettings({ env: k.env }), readbackS: [2, 2], checkInS: [5, 5], facilities: { C_WEST: 'West', C_MID: 'Mid', C_EAST: 'East', C_NORTH: 'North', C_ACC: 'Acc' } };
   const voices = createVoices({
     piper: { url: 'http://piper.test', fetch: async (_url, { body }) => {
       asked.push(JSON.parse(body));
@@ -43,7 +43,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
       return new Response(bodyOf(piper.frames));
     } },
     settings, flight: k.flight, whoWorks: k.whoWorks,
-    positionFrequencies: (facilityId) => ({ [k.directory.positionsOf(facilityId)[0]]: frequencies[k.directory.positionsOf(facilityId)[0]].map(mhz => ({ label: '', mhz })) }),
+    positionFrequencies: (facilityId) => Object.fromEntries(k.directory.positionsOf(facilityId).map(p => [p, frequencies[p].map(mhz => ({ label: '', mhz }))])),
     transitionAltFt: () => 10_000, createConnection: createConnection ?? fakeConnection, clock: k.clock, wallClock: k.wallClock, random: () => 0,
     timers: { setTimeout: (fn, ms) => { const x = { fn, at: k.t.wall + ms }; timers.push(x); return x; }, clearTimeout: (x) => { timers.splice(timers.indexOf(x), 1); } },
     log: k.log });

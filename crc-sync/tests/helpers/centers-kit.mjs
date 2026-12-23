@@ -2,6 +2,8 @@
 // src/traffic/). Four Centers cut the sky by longitude, from the ground up: WEST 26-30, MID 30-34, EAST 34-38, all between
 // 30 and 37 north, and NORTH above them (26-38, 37-40). Outside is nobody's. One degree of longitude at 35 north is 49 NM,
 // about 6 minutes at 480 kt.
+// With `sectors` there is a fifth Facility south of them (24-30), C_ACC, of three sectors in a row that combine: SEC_A 26-30,
+// SEC_B 30-34, SEC_C 34-38.
 // `centersKit()` is the runtime on a temp state directory with clocks the test moves; `dir` starts it again on the same
 // files. `flyingKit()` adds pilots and the automatic controller: `fly()` makes a strip and its aircraft, `run(s)` lets a
 // number of seconds pass, `acts` lists what the automatic controller did, `[position, what]`.
@@ -32,17 +34,28 @@ const BOXES = [
   ['EAST', 30, 37, 34, 38],
   ['NORTH', 37, 40, 26, 38],
 ];
+const SECTORS = [
+  ['A', 24, 30, 26, 30],
+  ['B', 24, 30, 30, 34],
+  ['C', 24, 30, 34, 38],
+];
+const COMBINES = { SEC_A: ['SEC_B'], SEC_B: ['SEC_A', 'SEC_C'], SEC_C: ['SEC_B'] };
 export const CENTERS = BOXES.map(([name]) => `CTR_${name}`);
 
 /** The Center whose airspace holds the point, or null. */
 export const centerAt = ({ lat, lon }) => {
-  const box = BOXES.find(([, s, n, w, e]) => lat >= s && lat < n && lon >= w && lon < e);
+  const holds = ([, s, n, w, e]) => lat >= s && lat < n && lon >= w && lon < e;
+  const box = BOXES.find(holds);
   return box ? `CTR_${box[0]}` : null;
+};
+const sectorAt = ({ lat, lon }) => {
+  const box = SECTORS.find(([, s, n, w, e]) => lat >= s && lat < n && lon >= w && lon < e);
+  return box ? `SEC_${box[0]}` : null;
 };
 
 export const POINTS = Object.freeze([
   ['WESTA', 35, 28], ['WESTB', 35, 29.9], ['WTURN', 36.5, 28.9], ['MIDAA', 35, 32], ['MIDBB', 35, 33.9],
-  ['EASTA', 35, 36], ['OUTER', 35, 39],
+  ['EASTA', 35, 36], ['OUTER', 35, 39], ['SECAA', 27, 28], ['SECBB', 27, 32], ['SECCC', 27, 36],
 ].map(([name, lat, lon]) => Object.freeze({ name, lat, lon, boundary: false, entry: null, exit: null })));
 
 /** The facility file of an invented Center, as createDirectory takes it. */
@@ -54,6 +67,17 @@ const fileOf = (name, i) => {
     consolidation: {}, positionClasses: { [pos]: 'CIVIL_ATC' }, positionLetters: { [pos]: name[0] }, positionRadars: { [pos]: [] },
     frequencyOwners: [], positionServices: { [pos]: [] }, planFields: [] } };
 };
+
+/** The facility file of the three sectors. */
+function sectorsFile() {
+  const positions = SECTORS.map(([name]) => `SEC_${name}`);
+  const each = (v) => Object.fromEntries(positions.map(p => [p, v]));
+  const { config } = fileOf('ACC', BOXES.length);
+  return { config: { ...config, positions, positionRoles: each('CTR'), sections: each(['inbound', 'outbound', 'transit']), create: positions,
+    outbound: each({ released: true, frequency: 'contact' }), inbound: each({ controlAt: 'CHECK_IN' }), combinesWith: COMBINES,
+    positionClasses: each('CIVIL_ATC'), positionLetters: Object.fromEntries(SECTORS.map(([name]) => [`SEC_${name}`, name])),
+    positionRadars: each([]), positionServices: each([]) } };
+}
 
 /** The facility files' contents, one per Center. */
 export const facilityFiles = () => BOXES.map(([name], i) => fileOf(name, i).config);
@@ -67,20 +91,20 @@ export const airspaceRecords = () => BOXES.map(([name, s, n, w, e]) => {
 });
 
 /** The one airspace reader's answers over the boxes. */
-const AIRSPACES = Object.freeze({
+const airspacesOf = (positionAt) => ({
   state: () => 'OK', version: () => 'boxes', all: () => [], get: () => null, running: () => [], coming: () => [], booking: () => null,
   isInside: () => null, inSurfaceArea: () => false, routeFixes: () => [], ownersAround: () => [],
   jurisdictionAt(p) {
-    const pos = centerAt(p);
+    const pos = positionAt(p);
     return pos && { airspaceId: pos, name: pos, positionIds: [pos], airspaceClass: null };
   },
 });
 
-export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS } = {}) {
+export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false } = {}) {
   const t = { now, wall };
   const logs = [];
   const log = { warn: (m, d) => logs.push([m, d]), error: (m, d) => logs.push([m, d]), info: (m, d) => logs.push([m, d]) };
-  const directory = createDirectory(BOXES.map(([name], i) => fileOf(name, i)));
+  const directory = createDirectory([...BOXES.map(([name], i) => fileOf(name, i)), ...(sectors ? [sectorsFile()] : [])]);
   const wallClock = { now: () => t.wall };
   const clock = { now: () => t.now, source: 'SOT' };
   const positionStores = new Map(directory.facilityIds().map(f => [f, new PositionStore(directory.positionsOf(f))]));
@@ -90,7 +114,7 @@ export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'center
   const mission = { current: { airports: [], waypoints: [] } };
   const published = { points };
   const env = { CRCSYNC_STATE_DIR: dir };
-  const flight = createFlightRuntime({ env, directory, kept: { positionStores, codeAllocator }, airspaces: AIRSPACES,
+  const flight = createFlightRuntime({ env, directory, kept: { positionStores, codeAllocator }, airspaces: airspacesOf(p => centerAt(p) ?? (sectors ? sectorAt(p) : null)),
     publishedPoints: { version: () => published.points.length, all: () => published.points }, trackStore,
     transponders: { transponderOf: (tr) => { const code = tr.simulated ? tr.squawk : playerCodes.get(tr.id); return code ? { code } : null; } },
     convergenceAt: () => 0, pressureAltFt: (altM) => altM * FT_PER_M, missionData: () => mission.current, clock, wallClock,
@@ -99,8 +123,10 @@ export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'center
   const whoWorks = createWhoWorks({ staffed: flight.staffing.staffed, coverOf: flight.lookupsFor.cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => t.wall >= startedWall + GRACE_MS });
   const signedOn = (pos, on) => positionStores.get(directory.facilityOf(pos)).setSignedOnPositions(`user ${pos}`, `user ${pos}`, on ? [pos] : []);
+  /** One controller at every Position of `posns`; those they had before and are not named are signed off. */
+  const work = (controller, ...posns) => positionStores.forEach((store, f) => store.setSignedOnPositions(controller, controller, posns.filter(p => directory.facilityOf(p) === f)));
   return {
-    dir, env, t, logs, log, clock, wallClock, directory, positionStores, trackStore, playerCodes, mission, published, flight, whoWorks,
+    work, dir, env, t, logs, log, clock, wallClock, directory, positionStores, trackStore, playerCodes, mission, published, flight, whoWorks,
     pointOf: (name) => fixAt(flight.pointIndex(), name),
     signOn: (...posns) => posns.forEach(p => signedOn(p, true)),
     signOff: (...posns) => posns.forEach(p => signedOn(p, false)),
@@ -155,6 +181,7 @@ export function flyingKit(options) {
       k.trackStore.update(track);
     }
     k.flight.feed.tick();
+    k.flight.tickers.find(x => x.name === 'own-sectors')?.tick();
     automation.tick();
   }
 
