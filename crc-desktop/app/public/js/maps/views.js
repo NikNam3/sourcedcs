@@ -10,10 +10,10 @@ const views = new Set();
 let used = null;
 
 /** A view is drawn on from the moment `ready` is true (its style and layers are loaded). */
-export function createView({ id, container, map, field = null, type = 'TACTICAL', show = {}, save = () => {} }) {
+export function createView({ id, container, map, field = null, facility = null, type = 'TACTICAL', show = {}, save = () => {} }) {
   return {
     id, container, map, ready: false,
-    type, field, show,              // map-types.js: its type, the airfield of a Ground map, and what its switches say
+    type, field, facility, show,    // map-types.js: its type, the airfield of a Ground map, the Facility of an Approach map, and what its switches say
     save,                    // keeps `show` with the panel, after a change
     refresh: () => {},       // draws the map again after `show` changed (map-setup.js)
     label: IDLE,             // what the pointer does with a label (label-machine.js)

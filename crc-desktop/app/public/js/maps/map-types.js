@@ -33,7 +33,7 @@ const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, a
 export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', defaults: {} },
   CENTER: { label: 'CENTER', radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  APPROACH: { label: 'APPROACH', radar: true, perFacility: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
   GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
@@ -43,6 +43,8 @@ export const cleanType = (raw) => (Object.hasOwn(MAP_TYPES, raw) ? raw : FIRST_T
 export const isRadarType = (type) => MAP_TYPES[type].radar === true;
 /** The map as it was: its background follows the theme. The other types draw their own. */
 export const isTacticalType = (type) => type === FIRST_TYPE;
+/** One map per Facility: two approach controls held at once are two maps, each round its own radars. */
+export const isFacilityType = (type) => MAP_TYPES[type].perFacility === true;
 export const isGroundType = (type) => type === 'GROUND';
 /** Does the pointer on a contact open its label? */
 export const opensLabels = (type) => MAP_TYPES[type].opens === true;
