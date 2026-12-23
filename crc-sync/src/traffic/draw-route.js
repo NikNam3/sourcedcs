@@ -7,22 +7,25 @@
 //   - an end with another Center next to it gets a fix out there: only the Turkish points are published, so those are the
 //     made-up ones (sot/tools/points/made-up.json). An end at the outer edge or beyond it needs none
 //   - no turn is TURN_DEG or more; the fixes between lie within WAY_DEG of the way to the exit
-//   - it crosses two Centers or more without a gap, none twice and none for less than MIN_CROSSED_NM, the asked one for
-//     MIN_INSIDE_NM: a corner cut would be two handoffs within a minute
+//   - it crosses two Positions or more without a gap, sectors of one Facility or of several, none for less than MIN_SECTOR_NM;
+//     no Facility twice and none for less than MIN_CROSSED_NM: a corner cut would be two handoffs within a minute
+//   - the Positions aimed at (room.js aimOf) have it for MIN_INSIDE_NM together
 //   - it starts where the way there, its first leg lengthened backwards, comes into the Centers' airspace: the fixes
 //     behind that place are left out
 // Asking whose airspace a place is in is the slow part (one try walks some hundred places), so a caller on a timer sorts the
-// points once and tries one route at a time.
+// points once and tries one route at a time: drawWay the fixes, then routeOver what they cross at the flight's level, which
+// decides the layer of the sectors.
 
 const { bearingDeg, haversineM, projectPos } = require('../geo.js');
 const { legsOver } = require('../flight/along.js');
-const { stretches } = require('./stretches.js');
+const { stretches, byFacility } = require('./stretches.js');
 
 const M_PER_NM = 1852;
 const TRIES = 200;
 const MIN_ACROSS_NM = 150;
 const MIN_INSIDE_NM = 50;
 const MIN_CROSSED_NM = 20;
+const MIN_SECTOR_NM = 10;
 const MIN_LEG_NM = 20;
 const MAX_OUTER_NM = 300;
 const MAX_BETWEEN = 3;
@@ -31,7 +34,7 @@ const WAY_DEG = 30;
 const NEXT_TO_NM = 5;
 const PASSED_NM = 5;
 const LONGEST_NM = 1500;
-/** Where whose airspace it is gets looked at: every Center is there at cruise. */
+/** Where whose airspace a point is in gets looked at: every Center is there at cruise. */
 const CRUISE_FT = 33000;
 
 const nmTo = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / M_PER_NM;
@@ -74,8 +77,12 @@ function between(random, from, to, candidates) {
   return out;
 }
 
-/** The fixes of one try, or null. */
-function fixesOf(random, { entries, exits, outer, between: middle }) {
+/**
+ * The fixes of one try.
+ * @param {() => number} random @param {object} sorted sortPoints'
+ * @returns {{ fixes: object[], level: 'ODD'|'EVEN'|'ANY' }|null}
+ */
+function drawWay(random, { entries, exits, outer, between: middle }) {
   const entry = pick(random, entries);
   const exit = pick(random, exits.filter(p => nmTo(entry, p) >= MIN_ACROSS_NM && agree(entry.entry, p.exit)));
   if (!exit) return null;
@@ -90,11 +97,11 @@ function fixesOf(random, { entries, exits, outer, between: middle }) {
 }
 
 /** Where the first leg, lengthened backwards, comes into the Centers' airspace; the first fix itself when it lies outside. */
-function startOf(fixes, ownersAt) {
+function startOf(fixes, altFt, ownersAt) {
   const [first, second] = fixes;
   const back = (course(first, second) + 180) % 360;
   let nm = 0;
-  for (const s of stretches(legsOver(first, [], back), CRUISE_FT, ownersAt, LONGEST_NM)) {
+  for (const s of stretches(legsOver(first, [], back), altFt, ownersAt, LONGEST_NM)) {
     if (s.facilityId === null) break;
     nm = s.toNm;
   }
@@ -102,17 +109,22 @@ function startOf(fixes, ownersAt) {
   return { lat, lon };
 }
 
-/** The Centers the way crosses one after the other, `through` among them; null when it does not do what a route has to. */
-function crossing(legs, ownersAt, through) {
-  let centers = [];
-  for (const s of stretches(legs, CRUISE_FT, ownersAt, LONGEST_NM)) {
-    const crossed = s.toNm - s.fromNm;
+const lengthOf = (list) => list.reduce((sum, s) => sum + s.toNm - s.fromNm, 0);
+
+/** The sectors the way crosses one after the other, aimed ones among them; null when it does not do what a route has to. */
+function crossing(legs, altFt, ownersAt, aimed) {
+  let crossed = [];
+  for (const s of stretches(legs, altFt, ownersAt, LONGEST_NM)) {
     if (s.facilityId === null) {
-      if (centers.length >= 2 && centers.some(c => c.facilityId === through)) return centers;
-      centers = [];
-    } else if (crossed < (s.facilityId === through ? MIN_INSIDE_NM : MIN_CROSSED_NM) || centers.some(c => c.facilityId === s.facilityId)) {
-      return null;
-    } else centers.push(s);
+      if (crossed.length >= 2 && lengthOf(crossed.filter(c => c.ownerPositionIds.some(aimed))) >= MIN_INSIDE_NM) {
+        return byFacility(crossed).every(c => lengthOf([c]) >= MIN_CROSSED_NM) ? crossed : null;
+      }
+      crossed = [];
+      continue;
+    }
+    const isBack = crossed.length > 0 && crossed.at(-1).facilityId !== s.facilityId && crossed.some(c => c.facilityId === s.facilityId);
+    if (isBack || lengthOf([s]) < MIN_SECTOR_NM) return null;
+    crossed.push(s);
   }
   return null;
 }
@@ -125,41 +137,45 @@ function placeAt(legs, nm) {
 }
 
 /**
- * One try.
- * @param {() => number} random @param {object} sorted sortPoints' @param {Function} ownersAt @param {string} through
- * @returns {object|null} drawRoute's route, or null
+ * What a flight over the fixes crosses, or null when it is not what a route has to be.
+ * @param {object[]} fixes drawWay's @param {number} altFt the flight's level
+ * @param {Function} ownersAt @param {(pos: string) => boolean} aimed the Positions it has to lead through
+ * @returns {object|null} drawRoute's route without `level`
  */
-function tryRoute(random, sorted, ownersAt, through) {
-  const drawn = fixesOf(random, sorted);
-  if (!drawn) return null;
-  const legs = legsOver(startOf(drawn.fixes, ownersAt), drawn.fixes);
-  const centers = crossing(legs, ownersAt, through);
-  if (!centers) return null;
-  const startNm = centers[0].fromNm;
+function routeOver(fixes, altFt, ownersAt, aimed) {
+  const legs = legsOver(startOf(fixes, altFt, ownersAt), fixes);
+  const sectors = crossing(legs, altFt, ownersAt, aimed);
+  if (!sectors) return null;
+  const startNm = sectors[0].fromNm;
   const ahead = legs.filter(l => l.to !== null && l.toNm > startNm + PASSED_NM);
   if (!ahead.length) return null;
   const start = placeAt(legs, startNm);
-  return { start, startHdg: course(start, ahead[0].to), fixes: ahead.map(l => l.to.name), level: drawn.level,
-    centers: centers.map(c => ({ ...c, fromNm: c.fromNm - startNm, toNm: c.toNm - startNm })) };
+  const fromStart = sectors.map(c => ({ ...c, fromNm: c.fromNm - startNm, toNm: c.toNm - startNm }));
+  return { start, startHdg: course(start, ahead[0].to), fixes: ahead.map(l => l.to.name), sectors: fromStart, centers: byFacility(fromStart) };
 }
 
 /**
+ * A route at cruise.
  * @param {object} d
  * @param {() => number} d.random [0, 1)
  * @param {Array<{ name, lat, lon, entry: 'ODD'|'EVEN'|'ANY'|null, exit }>} d.points points/published-points.js all()
  * @param {(point: { lat, lon, altFt }) => Array<{ facilityId, ownerPositionIds }>} d.ownersAt whose airspace a place is in
  * @param {string} d.through the Facility id of the Center to cross
+ * @param {(pos: string) => boolean} [d.aimed] the Positions of it to lead through, all of them when left out
  * @returns {{ start: { lat, lon }, startHdg: number, fixes: string[], level: 'ODD'|'EVEN'|'ANY',
- *   centers: Array<{ facilityId, ownerPositionIds, fromNm, toNm }> }|null} `centers` in the order they are crossed, in NM from
- *   the start; null when TRIES tries gave no route
+ *   sectors: Array<{ facilityId, ownerPositionIds, fromNm, toNm }>, centers: object[] }|null} `sectors` in the order they are
+ *   crossed, in NM from the start, `centers` the same by Facility; null when TRIES tries gave no route
  */
-function drawRoute({ random, points, ownersAt, through }) {
+function drawRoute({ random, points, ownersAt, through, aimed = null }) {
   const sorted = sortPoints(points, ownersAt, through);
+  const inside = new Set();
+  const noted = (p) => { const met = ownersAt(p); for (const a of met) if (a.facilityId === through) a.ownerPositionIds.forEach(o => inside.add(o)); return met; };
   for (let i = 0; sorted && i < TRIES; i++) {
-    const route = tryRoute(random, sorted, ownersAt, through);
-    if (route) return route;
+    const way = drawWay(random, sorted);
+    const route = way && routeOver(way.fixes, CRUISE_FT, noted, aimed ?? (pos => inside.has(pos)));
+    if (route) return { ...route, level: way.level };
   }
   return null;
 }
 
-module.exports = { sortPoints, tryRoute, drawRoute };
+module.exports = { sortPoints, drawWay, routeOver, drawRoute };

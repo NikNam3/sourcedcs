@@ -48,7 +48,8 @@ export const centerAt = ({ lat, lon }) => {
   const box = BOXES.find(holds);
   return box ? `CTR_${box[0]}` : null;
 };
-const sectorAt = ({ lat, lon }) => {
+/** The sector of C_ACC whose airspace holds the point, or null. */
+export const sectorAt = ({ lat, lon }) => {
   const box = SECTORS.find(([, s, n, w, e]) => lat >= s && lat < n && lon >= w && lon < e);
   return box ? `SEC_${box[0]}` : null;
 };

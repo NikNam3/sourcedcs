@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { centersKit, centerAt } from './centers-kit.mjs';
+import { centersKit, centerAt, sectorAt } from './centers-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { createTrafficWiring } = require('../../src/app/traffic-wiring.js');
@@ -23,6 +23,19 @@ export const TRAFFIC_POINTS = Object.freeze([
   plain('NORTP', 38.6, 30), plain('NORTQ', 38.5, 34),
 ].map(p => Object.freeze(p)));
 
+/** The routes over the three sectors of C_ACC: in and out over the outer edges west and east of it, or by the Centers north of it. */
+export const SECTOR_POINTS = Object.freeze([
+  edge('SWEDG', 27, 26, 'ODD', 'EVEN'), edge('SWEDH', 28.5, 26, 'ODD', 'EVEN'), edge('SEEDG', 27, 38, 'EVEN', 'ODD'), edge('SEEDH', 25.5, 38, 'EVEN', 'ODD'),
+  edge('SNEDA', 30, 28, 'ANY', 'ANY'), edge('SNEDB', 30, 36, 'ANY', 'ANY'),
+  plain('SECPA', 27, 28.5), plain('SECPB', 26.5, 32), plain('SECPC', 27.5, 35), plain('NOUTA', 32, 28), plain('NOUTB', 32, 36),
+].map(p => Object.freeze(p)));
+
+/** lookupsFor.areas.areaAt over the invented Centers and the three sectors. */
+export const sectorsOwnersAt = (point) => {
+  const pos = sectorAt(point);
+  return pos === null ? ownersAt(point) : [{ facilityId: 'C_ACC', ownerPositionIds: [pos] }];
+};
+
 /** lookupsFor.areas.areaAt over the invented Centers. */
 export function ownersAt(point) {
   const pos = centerAt(point);
@@ -40,10 +53,10 @@ export function seeded(seed) {
   };
 }
 
-/** The kit with the traffic running; `made(id)` is told of every new flight the moment it is made. */
+/** The kit with the traffic running, over C_MID or with `sectors` over C_ACC; `made(id)` is told of every new flight the moment it is made. */
 export function trafficKit({ flights = 6, seed = 1, made = () => {}, ...options } = {}) {
-  const k = centersKit({ points: TRAFFIC_POINTS, ...options });
-  fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights, inside: INSIDE }));
+  const k = centersKit({ points: options.sectors ? SECTOR_POINTS : TRAFFIC_POINTS, ...options });
+  fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights, inside: options.sectors ? 'C_ACC' : INSIDE }));
   const traffic = createTrafficWiring({ env: k.env, flight: k.flight, trackStore: k.trackStore, airspaces: { state: () => 'OK' },
     publishedPoints: { all: () => k.published.points }, theaterContext: { variationAt: () => 0, convergenceAt: () => 0, entry: () => null },
     grpcClient: {}, weather: () => null, pressureAltFt: (altM) => altM / 0.3048, missionClock: k.clock, wallClock: k.wallClock, signOnGraceMs: 15_000, random: seeded(seed), log: k.log });
