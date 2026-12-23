@@ -65,7 +65,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   await high.fill('050'); await high.press('Enter');
   await expect.poll(async () => (await seen(page, 'CENTER')).units.length, 'above FL050 and not mine: gone, on this map only').toBe(1);
   expect((await seen(page, 'TACTICAL')).units.length).toBe(2);
-  await high.fill('600'); await high.press('Enter');
+  await high.fill('660'); await high.press('Enter');
   await expect(page.locator('#bar-vector')).toContainText('60 s');
   await page.locator('#bar-vector').click();
   await expect(page.locator('#bar-vector')).toContainText('120 s');

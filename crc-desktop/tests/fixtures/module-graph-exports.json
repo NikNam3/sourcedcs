@@ -322,8 +322,9 @@
    "sharedShow"
   ],
   "maps/map-types.js": [
-   "FIRST_TYPE",
    "MAP_TYPES",
+   "MAX_LEVEL",
+   "FIRST_TYPE",
    "SWITCHES",
    "cleanShow",
    "cleanType",

@@ -161,3 +161,10 @@ test('one strip per runway, between the ends that belong together', () => {
   assert.deepEqual(runwayLines([end('18L', 1), end('18R', 2), end('36L', 3), end('36R', 4)]), [[[35, 1], [35, 4]], [[35, 2], [35, 3]]]);
   assert.deepEqual(runwayLines([end('05', 1)]), []);
 });
+
+test('levels reach FL660; a map saved when FL600 was the top has no upper limit', () => {
+  assert.equal(typedLevel('660'), 660);
+  assert.equal(typedLevel('661'), null);
+  assert.equal(cleanShow('CENTER', { high: 600 }).high, 660);
+  assert.equal(cleanShow('CENTER', { high: 590 }).high, 590);
+});

@@ -4,7 +4,8 @@
 // it has and what they start as. The server still says per contact whether it is an ATC or a tactical one (`scheme`); a type only
 // chooses how an ATC contact and the background look. A further type is an entry here. Pure, and a leaf.
 
-const MAX_LEVEL = 600; // hundreds of feet
+export const MAX_LEVEL = 660; // hundreds of feet: no upper limit
+const OLD_MAX_LEVEL = 600;    // what `no upper limit` was in maps saved by v2.9.0
 const ON_OFF = [false, true];
 const AIRWAYS = ['Off', 'Low', 'High'];
 
@@ -56,7 +57,7 @@ const allowed = (s, v) => (s.level ? isLevel(v) : s.values.includes(v));
 
 /** A map's switches read back from storage: what is missing or not a value of the switch is `defaults`'. */
 export function cleanShow(type, raw, defaults = MAP_TYPES[type].defaults) {
-  return Object.fromEntries(SWITCHES.filter(s => hasSwitch(type, s.key)).map(s => [s.key, allowed(s, raw?.[s.key]) ? raw[s.key] : defaults[s.key]]));
+  return Object.fromEntries(SWITCHES.filter(s => hasSwitch(type, s.key)).map(s => [s.key, allowed(s, raw?.[s.key]) && !(s.key === 'high' && raw.high === OLD_MAX_LEVEL) ? raw[s.key] : defaults[s.key]]));
 }
 
 /** The value a click steps to, or a right click back to. */
