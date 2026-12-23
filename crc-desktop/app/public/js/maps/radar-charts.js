@@ -15,10 +15,10 @@ const middleOf = (ring) => [0, 1].map(i => (Math.min(...ring.map(p => p[i])) + M
  * @param {{ tma: boolean, ctr: boolean, names: boolean }} show
  */
 export function chartOutlines(features, show) {
-  const see = { TMA: show.tma, CTR: show.ctr }, lines = [], names = [];
+  const lines = [], names = [];
   for (const { properties: { type, name, limits }, geometry: { coordinates: [ring] } } of features) {
-    if (!see[type]) continue;
     const zone = type === 'CTR';
+    if (!(zone ? show.ctr : show.tma)) continue;
     lines.push(line(ring, { id: name, colour: zone ? RADAR_COLOURS.sector : RADAR_COLOURS.tma, dashed: zone, hot: false, tip: [name, limits].filter(Boolean).join('\n') }));
     if (show.names && name) names.push({ type: 'Feature', properties: { id: name, text: name, colour: RADAR_COLOURS.text }, geometry: { type: 'Point', coordinates: middleOf(ring) } });
   }
