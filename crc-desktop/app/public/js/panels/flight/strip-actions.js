@@ -6,8 +6,8 @@
 
 import { flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
 import { headOf, normal } from './command-line-model.js';
-import { endName } from './fact-text.js';
 import { refusalWords } from './refusal-words.js';
+import { runwayName } from './runway-names.js';
 import { sayOnStripLine } from './strip-line.js';
 import { sendAnswer, sendEntry, sendUndo } from './flight-ws.js';
 
@@ -18,7 +18,7 @@ const _granting = new Set(); // request ids
 
 /** `VIPER11 TO 05: not released` on the panel's line, of several actions the one refused, or the line cleared. */
 export function showOutcome(subjectId, what, ack) {
-  const name = flightRecord(subjectId)?.callsign ?? endName(subjectId);
+  const name = flightRecord(subjectId)?.callsign ?? runwayName(subjectId);
   if (ack.ok) sayOnStripLine(ack.note ? `${[name, what].filter(Boolean).join(' ')}: ${ack.note}` : '');
   else sayOnStripLine(`${[name, ack.refusal.action ?? what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
   return ack;

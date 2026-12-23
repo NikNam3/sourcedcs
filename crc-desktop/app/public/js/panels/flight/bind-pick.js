@@ -4,7 +4,8 @@
 // click on a target takes it (atc-scope.js), Esc lets it go. Over as soon as the strip has a target or is gone.
 
 import { ORDER, markEfspChanged, onEfspChanged } from '../efsp/efsp-change-bus.js';
-import { flightRecord, sectionAt } from './flight-store.js';
+import { flightRecord } from './flight-store.js';
+import { hatInBay } from './strip-bays.js';
 
 let _strip = null; // { id, hat }
 
@@ -22,5 +23,7 @@ export function stopBinding() {
 }
 
 onEfspChanged(['flights', 'snapshot'], () => {
-  if (_strip && (!sectionAt(_strip.id, _strip.hat) || flightRecord(_strip.id).bindings.track !== undefined)) stopBinding();
+  if (!_strip) return;
+  const hat = hatInBay(_strip.id, _strip.hat);
+  if (hat === null || flightRecord(_strip.id).bindings.track !== undefined) stopBinding(); else _strip.hat = hat;
 }, { order: ORDER.RESOLVE });

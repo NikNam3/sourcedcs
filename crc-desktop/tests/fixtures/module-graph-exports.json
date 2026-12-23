@@ -669,6 +669,9 @@
    "setStereoRoutes",
    "stereoRoutes"
   ],
+  "panels/flight/agency-pick.js": [
+   "createAgencyPick"
+  ],
   "panels/flight/bind-pick.js": [
    "bindingStrip",
    "startBinding",
@@ -796,6 +799,12 @@
   "panels/flight/runway-menu.js": [
    "openRunwayMenu"
   ],
+  "panels/flight/runway-names.js": [
+   "fieldOfRunway",
+   "runwayName",
+   "severalFields",
+   "typedRunway"
+  ],
   "panels/flight/section-view.js": [
    "createSectionView"
   ],
@@ -816,6 +825,13 @@
    "undo",
    "versionsNow"
   ],
+  "panels/flight/strip-bays.js": [
+   "bayHats",
+   "baysOf",
+   "hatInBay",
+   "shownBays",
+   "stripHat"
+  ],
   "panels/flight/strip-drag.js": [
    "createStripDrag",
    "movedOrders"
@@ -830,6 +846,7 @@
    "requestButton",
    "runwayChip",
    "scopeMarkOf",
+   "sectorTip",
    "sentHere",
    "triggerText"
   ],

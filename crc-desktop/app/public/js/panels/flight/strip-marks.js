@@ -33,6 +33,12 @@ const PLAN_NOTE = {
   CANCELLED: mark('PLAN CXLD', 'attn', 'the filed plan was cancelled'),
 };
 
+/** Of a flight in a bay of several sectors: whose it is, and whose frequency it is on when that is another's. */
+export function sectorTip({ facts: { frequency } }, hat) {
+  const on = frequency.values.position;
+  return on && on !== hat ? `${hat}, on the frequency of ${on}` : hat;
+}
+
 /** When control moves, as the controller typed or the facility file says it; '' for at the accept. */
 export function triggerText(trigger) {
   if (!trigger) return '';
@@ -43,18 +49,18 @@ export function triggerText(trigger) {
   return `${trigger.onFinalNm} NM FINAL`;
 }
 
-function controlMark({ state, values: v }, hat, askedHere) {
+function controlMark({ state, values: v }, hats, askedHere) {
   if (state === 'NONE') return mark('NOBODY', 'attn', 'nobody holds control');
   if (state === 'TRANSFER_AGREED') {
     const to = v.receiving.position ?? v.receiving.outside;
     return quiet([v.holder, '▸', to, triggerText(v.trigger)].filter(Boolean).join(' '), 'handoff accepted, control not moved yet');
   }
-  return v.holder === hat || askedHere ? null : quiet(v.holder, 'holds control');
+  return hats.includes(v.holder) || askedHere ? null : quiet(v.holder, 'holds control');
 }
 
-function frequencyMark({ state, values: v }, hat) {
+function frequencyMark({ state, values: v }, hats) {
   if (state === 'LOST') return mark('NO COMMS', 'bad', 'no radio contact');
-  return state === 'SENT' && v.position !== hat ? quiet(`→ ${v.position ?? v.outside}`, 'sent there, not called in yet') : null;
+  return state === 'SENT' && !hats.includes(v.position) ? quiet(`→ ${v.position ?? v.outside}`, 'sent there, not called in yet') : null;
 }
 
 function patternMarks({ state, values: v }) {
@@ -67,7 +73,7 @@ function patternMarks({ state, values: v }) {
   ];
 }
 
-/** A request this hat made or sees, waiting at another Position. */
+/** A request one of these hats made or sees, waiting at another Position. */
 function askedMark(r) {
   const what = r.fact === 'control' ? ['▸', 'handoff offered, not accepted yet']
     : r.relation?.kind === 'pointOut' ? ['PO?', 'point out, not answered yet']
@@ -96,7 +102,7 @@ function relationMark(r, flightId, nameOf) {
 
 /**
  * @param {object} record a flight
- * @param {string} hat the Position this strip is drawn for
+ * @param {string[]} hats the Positions of the bay this strip is drawn in
  * @param {{ requests: object[], relations: object[], nameOf: (flightId: string) => string|null }} around the strip's open
  *   requests and relations; `nameOf` answers null for a flight this session does not see
  * @returns {{ text: string, tone: 'quiet'|'attn'|'bad', tip: string }[]}
@@ -104,16 +110,16 @@ function relationMark(r, flightId, nameOf) {
 /** ERAM's airspace probe (crc-sync alerts/airspace-probe.js; 9-3-2): `R2501 4 MIN`, amber, on the holder's strip. */
 const probeMark = (p) => (p ? mark(`${p.airspace} ${p.minutes} MIN`, 'attn', 'active airspace ahead, no permission (9-3-2)') : null);
 
-export function marksOf(record, hat, { requests, relations, nameOf }) {
+export function marksOf(record, hats, { requests, relations, nameOf }) {
   const F = record.facts;
   return [
     EMERGENCY[F.emergency.state],
-    frequencyMark({ state: F.frequency.state, values: F.frequency.values }, hat),
+    frequencyMark({ state: F.frequency.state, values: F.frequency.values }, hats),
     RADAR[F.radarId.state],
     PLAN_NOTE[record.planNote],
     probeMark(record.probe),
-    controlMark(F.control, hat, requests.some(r => r.to === hat && r.fact === 'control')),
-    ...requests.filter(r => r.to !== hat).map(askedMark),
+    controlMark(F.control, hats, requests.some(r => hats.includes(r.to) && r.fact === 'control')),
+    ...requests.filter(r => !hats.includes(r.to)).map(askedMark),
     F.plan.state === 'AWAITING_CANCEL' && quiet('IFR OPEN', 'landed, the IFR plan is not cancelled yet'),
     SERVICE[F.vfrService.state],
     F.vfrService.values.remainOutside && quiet('ROS', 'told to remain outside'),
@@ -125,8 +131,11 @@ export function marksOf(record, hat, { requests, relations, nameOf }) {
 /** A field that waits: held for release, or the void time passed. */
 export const fieldTone = (fact, record) => (fact === 'clearance' && ['HOLD_FOR_RELEASE', 'VOID_PASSED'].includes(record.facts.clearance.state) ? 'attn' : '');
 
-/** The flight was sent to this hat's frequency and has not called in yet. */
-export const sentHere = (record, hat) => record.facts.frequency.state === 'SENT' && record.facts.frequency.values.position === hat;
+/** The one of these hats whose frequency the flight was sent to and has not called in on yet, or null. */
+export function sentHere(record, hats) {
+  const { state, values } = record.facts.frequency;
+  return state === 'SENT' && hats.includes(values.position) ? values.position : null;
+}
 
 const RUNWAY = { CLOSED: 'CLSD', SUSPENDED_WORKS: 'WORKS', SUSPENDED_INSPECTION: 'INSP' };
 // The runway in use (crc-sync facts/place/runway-use.js): ▶ marks an end in use, then how, when not both ways.

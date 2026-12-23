@@ -5,7 +5,8 @@
 
 import { focusCommandLine } from './command-line-view.js';
 import { element } from './element.js';
-import { openRequestsFor, sectionAt } from './flight-store.js';
+import { openRequestsFor } from './flight-store.js';
+import { hatInBay } from './strip-bays.js';
 import { closePopup, openPopup } from './popup.js';
 import { choiceButton } from './popup-parts.js';
 import { refusalWords } from './refusal-words.js';
@@ -44,5 +45,5 @@ export function openHandoffMenu({ id, hat }, anchor, { facts, asked, first, stay
     box.replaceChildren(...(buttons.length ? buttons : [element('div', 'strips-nothing', '---')]));
   };
   draw();
-  const own = openPopup(anchor, [box, said], { onClose: () => { onClose(); focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null && stays(), redraw: draw });
+  const own = openPopup(anchor, [box, said], { onClose: () => { onClose(); focusCommandLine(); }, stays: () => hatInBay(id, hat) !== null && stays(), redraw: draw });
 }

@@ -24,7 +24,7 @@ function flight(facts = {}, over = {}) {
   for (const [name, [state, values = {}]] of Object.entries(all)) f.facts[name] = { state, values: { ...f.facts[name].values, ...values }, version: 1 };
   return { ...f, filed: null, planNote: null, ...over };
 }
-const marks = (f, hat = 'LC', over = {}) => marksOf(f, hat, { requests: [], relations: [], nameOf: (id) => ({ f2: 'COLT21' })[id] ?? null, ...over });
+const marks = (f, hat = 'LC', over = {}) => marksOf(f, [hat].flat(), { requests: [], relations: [], nameOf: (id) => ({ f2: 'COLT21' })[id] ?? null, ...over });
 const said = (f, ...rest) => marks(f, ...rest).map(m => `${m.text}${m.tone === 'quiet' ? '' : ` (${m.tone})`}`).join(', ');
 
 const APP = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
