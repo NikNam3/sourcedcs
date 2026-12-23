@@ -26,9 +26,9 @@ test('a map from before there were types stays the tactical one, and nonsense in
   assert.deepEqual(cleanShow('CENTER', null), MAP_TYPES.CENTER.defaults);
 });
 
-test('a switch steps round both ways, and a level is three digits up to FL600', () => {
+test('a switch steps round both ways, and a level is three digits up to FL660', () => {
   assert.deepEqual([stepped('vector', 240), stepped('vector', 0, -1), stepped('vector', 30), stepped('names', false)], [0, 240, 60, true]);
-  assert.deepEqual(['90', '090', '601', '-5', '', 'FL9'].map(typedLevel), [90, 90, null, null, null, null]);
+  assert.deepEqual(['90', '090', '661', '-5', '', 'FL9'].map(typedLevel), [90, 90, null, null, null, null]);
 });
 
 test('a map setting holds for its type alone, tells the open maps, and leaves what a map keeps itself', () => {
