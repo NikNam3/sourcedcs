@@ -39,7 +39,7 @@ test('the shipped files load: owners, services and the SFA pool by service prefi
   assert.deepEqual(fc.kept('INCIRLIK').frequencyOwners, ['LTAG']);
   assert.deepEqual(fc.kept('ANKARA').frequencyOwners, ['LTAA']);
   assert.deepEqual(fc.kept('INCIRLIK').positionServices.GC, ['LTAG/GND']);
-  assert.deepEqual(fc.kept('ANKARA').positionServices.CTR, ['LTAA/CTR']);
+  assert.deepEqual(fc.kept('ANKARA').positionServices.CTR, ['LTAA/CTR', 'LTAA/CTR-VHF']);
   assert.equal(fc.kept('INCIRLIK').singleFrequencyApproach.pool.servicePrefix, 'LTAG/SFA-');
   assert.equal(fc.kept('INCIRLIK').positionFrequencies, undefined);
 });

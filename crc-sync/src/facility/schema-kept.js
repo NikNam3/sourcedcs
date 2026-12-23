@@ -10,6 +10,9 @@
 //    every Position has one.
 //  positionRadars (required): the radars each Position works through, as selectors (docs/adr/0042, 0043); shape only,
 //    an airfield the theater lacks only warns where the selectors resolve.
+//  radarSites (optional): the Facility's long-range radars, `[{ id, name, lat, lon, elevM }]`, approximate places on or off
+//    the map; the selector `{ kind: 'enroute' }` is the Position's own Facility's sites. An id is one site's across the files
+//    (checks.js).
 //  airportSurfacePositions (optional): the Positions whose scope draws the airport surface (H162). Since Q16 it must be
 //    exactly the fields' surface owners (absent = none), until stage 4 drops it.
 //  frequencyOwners, positionServices (optional): who works which station frequency (docs/adr/0171); the values are the
@@ -22,7 +25,7 @@
 //    field of the file (Q21, directory.planFieldsOf).
 
 const REQUIRED = Object.freeze({ positionClasses: 'object', positionLetters: 'object', positionRadars: 'object' });
-const OPTIONAL = Object.freeze(['airportSurfacePositions', 'frequencyOwners', 'positionServices', 'singleFrequencyApproach',
+const OPTIONAL = Object.freeze(['radarSites', 'airportSurfacePositions', 'frequencyOwners', 'positionServices', 'singleFrequencyApproach',
   'modeCIntruder', 'planFields', 'planPostLeadMin', 'planPurgeMin']);
 
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -47,7 +50,7 @@ function checkClassesAndLetters(c) {
 }
 
 // `datalink` is not a radar: it grants the datalink feed (docs/adr/0059).
-const RADAR_KINDS = new Set(['airport', 'approach', 'awacs', 'fighter', 'carrier', 'datalink']);
+const RADAR_KINDS = new Set(['airport', 'approach', 'enroute', 'awacs', 'fighter', 'carrier', 'datalink']);
 
 /** A radar selector's problem, or null (copied from facility-schema.js validateRadarSelector). */
 function radarSelectorProblem(s) {
@@ -59,7 +62,7 @@ function radarSelectorProblem(s) {
     return 'radar ("search" or "approach") applies to a carrier selector only';
   }
   if (s.hull !== undefined && (s.kind !== 'carrier' || typeof s.hull !== 'string')) return 'hull (a hull id string) applies to a carrier selector only';
-  if (s.airport && ['awacs', 'fighter', 'datalink'].includes(s.kind)) return `${s.kind} cannot match an airport selector`;
+  if (s.airport && ['enroute', 'awacs', 'fighter', 'datalink'].includes(s.kind)) return `${s.kind} cannot match an airport selector`;
   return null;
 }
 
@@ -71,6 +74,33 @@ function checkRadars(c) {
       const problem = radarSelectorProblem(s);
       if (problem) return `positionRadars.${positionId}: ${problem}`;
     }
+  }
+  return null;
+}
+
+const SITE_ID = /^[A-Z0-9][A-Z0-9-]{1,15}$/;
+const within = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+/** What each key of a radar site is. */
+const SITE_KEYS = Object.freeze({
+  id: [(v) => typeof v === 'string' && SITE_ID.test(v), '2 to 16 characters of A-Z, 0-9, -'],
+  name: [(v) => typeof v === 'string' && v.trim() !== '', 'text'],
+  lat: [(v) => within(v, -90, 90), 'degrees from -90 to 90'],
+  lon: [(v) => within(v, -180, 180), 'degrees from -180 to 180'],
+  elevM: [(v) => within(v, -500, 9000), 'metres from -500 to 9000'],
+});
+
+function checkRadarSites(sites) {
+  if (sites === undefined) return null;
+  if (!Array.isArray(sites)) return 'radarSites: must be a list of { id, name, lat, lon, elevM }';
+  const seen = new Set();
+  for (const [i, site] of sites.entries()) {
+    const at = `radarSites[${i}]`;
+    if (!isPlainObject(site)) return `${at}: must be { id, name, lat, lon, elevM }`;
+    const stray = Object.keys(site).find(k => !own(SITE_KEYS, k));
+    if (stray) return `${at}: unknown key ${stray}`;
+    for (const [key, [fits, what]] of Object.entries(SITE_KEYS)) if (!fits(site[key])) return `${at}.${key}: must be ${what}`;
+    if (seen.has(site.id)) return `${at}.id: ${site.id} is named twice`;
+    seen.add(site.id);
   }
   return null;
 }
@@ -206,7 +236,7 @@ function planFieldsOf(c) {
  * @returns {string|null}
  */
 function checkKept(c, { surfaceOwners }) {
-  return checkClassesAndLetters(c) || checkRadars(c) || checkSurfacePositions(c, surfaceOwners) || checkFrequencies(c)
+  return checkClassesAndLetters(c) || checkRadars(c) || checkRadarSites(c.radarSites) || checkSurfacePositions(c, surfaceOwners) || checkFrequencies(c)
     || checkModeCIntruder(c.modeCIntruder, c.positions) || checkPlanKeys(c);
 }
 

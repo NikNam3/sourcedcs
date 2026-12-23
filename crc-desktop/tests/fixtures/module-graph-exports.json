@@ -836,6 +836,18 @@
    "createPttController",
    "typesText"
   ],
+  "published-points-layer.js": [
+   "PUBLISHED_NAME_LAYERS",
+   "refreshPublishedPoints",
+   "registerPublishedPointLayers",
+   "showPublishedPoints"
+  ],
+  "published-points.js": [
+   "oncePerName",
+   "publishedPoints",
+   "publishedPointsGeoJson",
+   "setPublishedPoints"
+  ],
   "radio/bands.js": [
    "BANDS",
    "bandOf"
@@ -871,8 +883,6 @@
    "AUTO_GROUP_NAME",
    "GROUP_NAME_MAX",
    "INTERCOM_CONFLICT",
-   "NO_SLOT_CONFLICT",
-   "SRS_SLOTS",
    "assignLinkGroups",
    "createGroup",
    "deleteGroup",
@@ -1063,7 +1073,6 @@
    "GUARDS",
    "INTERCOM_RADIO_ID",
    "MODULATIONS",
-   "assignSlots",
    "buildRadioSet",
    "guardRadioId",
    "guardRadios",
@@ -1074,8 +1083,7 @@
    "positionRadios",
    "positionRowsOf",
    "positionsWithoutRow",
-   "rowsWithoutRadio",
-   "slotKeyOf"
+   "rowsWithoutRadio"
   ],
   "radio/radio-setup.js": [
    "buildRadioSetup"

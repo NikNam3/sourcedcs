@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRadioSet, intercomRadios, INTERCOM_RADIO_ID } from '../app/public/js/radio/radio-set.js';
-import { AUTO_GROUP_ID, INTERCOM_CONFLICT, NO_SLOT_CONFLICT, moveRadio, resolvePttTarget, transmitRadioIds } from '../app/public/js/radio/link-groups.js';
+import { AUTO_GROUP_ID, INTERCOM_CONFLICT, moveRadio, resolvePttTarget, transmitRadioIds } from '../app/public/js/radio/link-groups.js';
 import * as P from '../app/public/js/radio/radio-prefs.js';
 import { intercomUnitOptions } from '../app/public/js/radio/intercom-unit-select.js';
 
@@ -38,17 +38,6 @@ test('PTT on the intercom keys the intercom alone; it may be the target', () => 
   const set = buildRadioSet({ staffed: [{ facilityId: 'F', positionId: 'P1' }], rows, intercom: { unitId: 7 } });
   assert.deepEqual(transmitRadioIds(set, 'INTERCOM'), ['INTERCOM']);
   assert.equal(resolvePttTarget(set, 'INTERCOM'), 'INTERCOM');
-});
-
-test('the intercom takes its own SRS slot, right after the guards', () => {
-  const rows = Array.from({ length: 5 }, (_, i) => [
-    { facilityId: 'F', kind: 'SERVICE', key: `OWN/Q${i}-U`, owner: 'OWN', service: 'U', mhz: 250 + i, positions: [`Q${i}`], state: 'OK' },
-    { facilityId: 'F', kind: 'SERVICE', key: `OWN/Q${i}-V`, owner: 'OWN', service: 'V', mhz: 120 + i, positions: [`Q${i}`], state: 'OK' },
-  ]).flat();
-  const staffed = rows.filter((_, i) => i % 2 === 0).map(r => ({ facilityId: 'F', positionId: r.positions[0] }));
-  const set = buildRadioSet({ staffed, rows, intercom: { unitId: null } });
-  assert.equal(intercomOf(set).conflict, null);
-  assert.equal(set.radios.find(r => r.id === 'POSITION:Q4:UHF').conflict, NO_SLOT_CONFLICT); // 2 guards + IC + 8
 });
 
 test('prefs: one intercom, its unit (a positive integer, else shared), removed with its audio and target', () => {

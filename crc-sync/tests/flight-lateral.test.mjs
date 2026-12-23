@@ -94,6 +94,7 @@ test('lateral transitions', (t) => factTable(t, lateral, [
   // resume
   ['P/CG RESUME OWN NAVIGATION', ['VECTORED', L({ route: R, heading: 90 })], 'resume', {}, ['ROUTE', { route: R, heading: null, instruction: null }]],
   ['P/CG RESUME OWN NAVIGATION (from DIRECT)', ['DIRECT', L({ route: R, fix: 'ADANA' })], 'resume', {}, ['ROUTE', { route: R, fix: null }]],
+  ['P/CG RESUME OWN NAVIGATION (a hold ends with a new clearance)', ['HOLDING', L({ route: R, hold: { fix: 'ADANA', dir: null, legNm: null, legMin: null, turns: 'R', efc: null, noDelay: true, via: null } })], 'resume', {}, 'IN_A_HOLD'],
   ['P/CG RESUME OWN NAVIGATION (already on the route)', ['ROUTE', L({ route: R })], 'resume', {}, 'BAD_TRANSITION'],
   // hold
   ['4-6-1, 4-6-4, TBL 2-3-11 H', ['ROUTE', L({ route: R })], 'hold', { fix: 'TARSU', turns: 'R', efc: 1000 },

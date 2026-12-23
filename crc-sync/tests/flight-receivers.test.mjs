@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { fixtureLookups } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
-const { crossFacilityRoutes, PROJECT_NM } = require('../src/flight/receivers.js');
+const { crossFacilityRoutes, nextOwners, PROJECT_NM } = require('../src/flight/receivers.js');
 const { pickRoute } = require('../src/flight/route-pick.js');
 const { createDirectory } = require('../src/facility/directory.js');
 
@@ -146,4 +146,14 @@ test('flow: inbound when the destination is one of the receiving Facility\'s fie
     'Center → AP for an LTAG arrival');
   assert.deepEqual(routesFrom({ ...center, destinationField: 'LTAN' }).map(r => r.flow), ['outbound'], 'an overflight to Konya');
   assert.deepEqual(routesFrom({ ...center, destinationField: null }).map(r => r.flow), ['outbound'], 'destination unknown');
+});
+
+test('nextOwners along a bent route names the Center on the route, not the one straight ahead', () => {
+  const north = { lo: lonAt(-10), hi: lonAt(10), facilityId: 'NORTH', ownerPositionIds: ['N_CTR'] };
+  const areas = { areaAt: ({ lat, lon }) => (lat > LAT + 0.3 ? [north] : areasOf(RAPCON, CENTER).areaAt({ lat, lon }))
+    .map(({ facilityId, ownerPositionIds }) => ({ facilityId, ownerPositionIds })) };
+  assert.deepEqual(nextOwners([0, 10, 20, 30].map(nm => ({ lat: LAT, lon: lonAt(nm), altFt: 20000 })), 'INCIRLIK', areas),
+    [{ to: 'CTR', facilityId: 'CENTER' }], 'straight ahead');
+  const bent = [[0, 0], [5, 0], [5, 0.2], [5, 0.4], [30, 0.4]].map(([nm, dLat]) => ({ lat: LAT + dLat, lon: lonAt(nm), altFt: 20000 }));
+  assert.deepEqual(nextOwners(bent, 'INCIRLIK', areas), [{ to: 'N_CTR', facilityId: 'NORTH' }]);
 });

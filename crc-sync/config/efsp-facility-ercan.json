@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "ERC": "CIVIL_ATC" },
   "positionLetters": { "ERC": "E" },
-  "positionRadars": { "ERC": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "ERC": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LCEN-1", "name": "ERCAN NORTH", "lat": 35.3, "lon": 33.4, "elevM": 700 }
+  ],
   "frequencyOwners": ["ERCAN"],
   "positionServices": { "ERC": ["ERCAN/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

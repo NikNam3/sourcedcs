@@ -1,16 +1,19 @@
 'use strict';
 
 /* One pilot of the try-out: does what the flight record says it was told, a second at a time. Pure but for `ac`, the
-   aircraft it moves: { lat, lon, altFt, hdg (true), kt, missed }. */
+   aircraft it moves: { lat, lon, altFt, hdg (true), kt, missed, flown }. In the air it flies as crc-sync's own traffic does
+   (crc-sync/src/traffic/fly.js, what the strip says from flight/cleared-path.js); taxi, takeoff and approach are here. */
 
-const { ahead, norm, to, turn } = require('./geo');
+const { clearedPath, flownOn } = require('../../../../crc-sync/src/flight/cleared-path');
+const { step: flyPath, steer } = require('../../../../crc-sync/src/traffic/fly');
+const { ahead, to, turn } = require('./geo');
 const { ends, ramp, FIELD_FT, FAF_NM } = require('./field');
 
 const TAXI_KT = 25;
 const ROTATE_KT = 150;
 const APPROACH_KT = 160;
-const TURN_DEG_S = 3;
-const CLIMB_FT_S = 60;
+const CLIMB_FT_S = 60; // a fighter's
+const RATES = { upFtPerS: () => CLIMB_FT_S, downFtPerS: () => CLIMB_FT_S, ktPerS: 4, degPerS: () => 3, minKt: 100, maxMach: 1.5 };
 const GLIDE_FT_NM = 318;
 const JOIN_NM = 5;   // final is joined no closer in than this
 const DECIDE_NM = 1; // no landing clearance by here: go around
@@ -57,27 +60,22 @@ function approach(ac, end, cleared, dt) {
   fly(ac, { deg: at.deg, altFt: FIELD_FT + at.nm * GLIDE_FT_NM, kt: APPROACH_KT }, dt);
 }
 
+/** `next`, an aircraft of fly.js, into the try-out's `ac`. */
+const become = (ac, next) => { Object.assign(ac, { lat: next.lat, lon: next.lon, hdg: next.hdg, kt: next.kt, altFt: next.levelFt }); };
+
 function fly(ac, { deg, altFt, kt }, dt) {
-  ac.hdg = norm(ac.hdg + near(0, turn(ac.hdg, deg), TURN_DEG_S * dt));
-  ac.altFt = near(ac.altFt, altFt, CLIMB_FT_S * dt);
-  ac.kt = near(ac.kt, kt, 4 * dt);
-  move(ac, dt);
+  become(ac, steer({ ...ac, levelFt: ac.altFt }, { course: deg, altFt, kt }, dt, RATES));
 }
 
-/** Where it is cleared to go, as a true heading. */
-function course(ac, lateral, points) {
-  const v = lateral?.values ?? {};
-  if (lateral?.state === 'VECTORED' && Number.isFinite(v.heading)) return norm(v.heading + MAG_VAR);
-  const route = (v.route ?? []).filter(f => points[f]);
-  while (route.length > 1 && ac.passed?.includes(route[0])) route.shift();
-  const fix = points[v.fix] ? v.fix : points[v.hold?.fix] ? v.hold.fix : route[0];
-  if (!fix) return ac.hdg;
-  const { nm, deg } = to(ac, points[fix]);
-  if (nm < 1.5) (ac.passed ??= []).push(fix);
-  return lateral.state === 'HOLDING' && nm < 4 ? norm(ac.hdg + 60) : deg;
+/** En route: what the strip says, climbing to 5,000 ft until it says an altitude. */
+function flyStrip(ac, facts, points, dt) {
+  const pointOf = (name) => points[name] ?? null;
+  ac.flown = flownOn(facts, ac.flown, ac, pointOf);
+  const path = clearedPath(facts, ac.flown, pointOf);
+  const altFt = ac.missed ? 2500 : path.altFt ?? Math.max(5000, ac.altFt);
+  become(ac, flyPath({ ...ac, levelFt: ac.altFt, cruiseKt: ac.altFt < 10000 ? 300 : 420 }, { ...path, altFt },
+    { pointOf, magVarAt: () => MAG_VAR, rates: RATES }, dt));
 }
-
-const assignedFt = (vertical) => { const v = vertical?.values; const alt = v?.alt ?? v?.hi ?? null; return alt === null ? null : alt * 100; };
 
 /**
  * @param {object} ac
@@ -106,8 +104,7 @@ function step(ac, facts, points, dt) {
   const end = ends[lateral?.values?.approach?.runwayEnd ?? (cleared ? v.runwayEnd : null)];
   if (ac.down) { approach(ac, end ?? ends[v.runwayEnd] ?? { course: ac.hdg }, true, dt); return; }
   if (end && !ac.missed && (lateral?.state === 'APPROACH_CLEARED' || cleared)) { approach(ac, end, cleared, dt); return; }
-  fly(ac, { deg: course(ac, lateral, points), altFt: ac.missed ? 2500 : assignedFt(facts?.vertical) ?? (ac.altFt < 5000 ? 5000 : ac.altFt),
-    kt: facts?.speed?.values?.kt ?? (ac.altFt < 10000 ? 300 : 420) }, dt);
+  flyStrip(ac, facts, points, dt);
 }
 
 module.exports = { step };

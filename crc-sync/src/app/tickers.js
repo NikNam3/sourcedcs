@@ -20,15 +20,16 @@ const COVERAGE_TICK_MS = 250;
  *   flight-plans, src/flight-runtime/index.js), `atisTicker` (the runway in use from the wind, the automatic ATIS and the
  *   airport-state message, app/atis-wiring.js), `reportsTicker` (app/reports-wiring.js), `missionState` (`{ lastMissionData }`, kept by
  *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock),
- *   `par` (app/par-wiring.js: `{ sampler, sampleMs }`, docs/adr/0190)
+ *   `par` (app/par-wiring.js: `{ sampler, sampleMs }`, docs/adr/0190), `trafficTickers` (app/traffic-wiring.js, docs/adr/0194)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, flightTickers, atisTicker, reportsTicker, clockPolled = () => false, par }) {
+function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, flightTickers, atisTicker, reportsTicker, clockPolled = () => false, par, trafficTickers }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
   if (!atisTicker) throw new Error('buildTickers needs the ATIS ticker (app/atis-wiring.js)');
   if (!reportsTicker) throw new Error('buildTickers needs the weather reports\' ticker (app/reports-wiring.js)');
   if (!par) throw new Error('buildTickers needs the PAR (app/par-wiring.js)');
+  if (!Array.isArray(trafficTickers)) throw new Error('buildTickers needs the traffic\'s tickers (app/traffic-wiring.js)');
   const { alerts, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
@@ -83,6 +84,8 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
     { name: 'conflict-alert', periodMs: 1000, tick: () => { if (alerts.tick(wallClock.now())) broadcastEfspAlerts(); } },
+    // The overflights: the aircraft, the automatic Center and the new flights, each on its own (docs/adr/0194).
+    ...trafficTickers,
   ];
 }
 

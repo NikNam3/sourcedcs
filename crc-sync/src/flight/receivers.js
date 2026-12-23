@@ -16,26 +16,30 @@
 // `destinationField` (clearance limit, else plan destination; null when unknown) is one of the receiving Facility's
 // fields (`fieldsOfFacility`), else `outbound` (DES §6.4: "along the route (outbound) or around the destination
 // (inbound)"; supervisor ruling on the Task 7 report, concern 2).
+//
+// The search itself (`nextOwners`) takes the points: the course here, the route for the automatic Center
+// (src/automation/way-ahead.js).
 
-const { projectPos } = require('../geo.js');
+const { legsOver, pointsAlong } = require('./along.js');
 
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
 const STEP_NM = 1;
-const NM_M = 1852;
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** The point `nm` along the great circle from `{ lat, lon }` on true course `courseDeg`. */
-function along({ lat, lon }, courseDeg, nm) {
-  const [lat2, lon2] = projectPos(lat, lon, courseDeg, nm * NM_M);
-  return { lat: lat2, lon: lon2 };
+/** The points ahead of `track` on its course, one at a time (see the head). */
+function* courseAhead(track) {
+  for (const { lat, lon } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, PROJECT_NM)) yield { lat, lon, altFt: track.altFt };
 }
 
-/** The owners of the first foreign area along the course, `{ to, facilityId }` (reader's order, each once), or []. */
-function nextOwners(track, fromFacility, areas) {
-  for (let nm = 0; nm <= PROJECT_NM; nm += STEP_NM) {
-    const point = { ...along(track, track.courseDeg, nm), altFt: track.altFt };
+/**
+ * The owners of the first foreign area `points` meet, `{ to, facilityId }` (reader's order, each once), or [].
+ * @param {Iterable<{ lat, lon, altFt }>} points in the order they are flown; none is asked for past the first foreign area
+ * @param {string} fromFacility @param {{ areaAt }} areas
+ */
+function nextOwners(points, fromFacility, areas) {
+  for (const point of points) {
     const foreign = (areas.areaAt(point) ?? []).filter(a => a.facilityId !== fromFacility);
     if (!foreign.length) continue;
     const seen = new Map();
@@ -57,11 +61,11 @@ function crossFacilityRoutes({ from, fromFacility, track, areas, outboundOf, inb
   const out = outboundOf(from);
   if (!out || !track || ![track.lat, track.lon, track.courseDeg].every(finite)) return [];
   const flowTo = (facilityId) => (destinationField !== null && fieldsOfFacility(facilityId).includes(destinationField) ? 'inbound' : 'outbound');
-  return nextOwners(track, fromFacility, areas).flatMap(({ to, facilityId }) => {
+  return nextOwners(courseAhead(track), fromFacility, areas).flatMap(({ to, facilityId }) => {
     const inbound = inboundOf(to);
     return inbound ? [{ from, to, flow: flowTo(facilityId), frequency: out.frequency, released: out.released,
       controlAt: structuredClone(inbound.controlAt) }] : [];
   });
 }
 
-module.exports = { PROJECT_NM, crossFacilityRoutes };
+module.exports = { PROJECT_NM, STEP_NM, nextOwners, crossFacilityRoutes };

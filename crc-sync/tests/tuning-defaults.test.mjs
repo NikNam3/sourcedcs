@@ -22,6 +22,7 @@ const CASES = [
   ['surveillance hints', "require('./src/surveillance/hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
   ['PAR', "require('./src/par/tuning').loadParTuning()", 'par.json'],
   ['sensor specs', "require('./src/radars').loadSensorSpecs()", 'sensor-specs.json'],
+  ['traffic', "require('./src/traffic/settings').loadTrafficSettings({ env: process.env, facilityIds: [] })", 'traffic.json'],
   ['server resources', "require('./src/server-resources').loadServerResourcesConfig()", 'server-resources.json'],
 ];
 

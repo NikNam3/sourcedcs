@@ -5,16 +5,16 @@
 //
 // THE WHOLE RULE: an airspace shows when its layer is on and, if it has a switch of its own, that says so; otherwise when its kind is
 // on and, where it can be hot or cold, its state. By default everything is on but the classes (they would crowd the scope) and the
-// centrelines. A per-user display preference (`settings.airspaceMenu`), the own switches keyed by theater. Never on the wire.
+// centrelines. The published points are a layer here too (published-points-layer.js) and touch no airspace. A per-user display preference (`settings.airspaceMenu`), the own switches keyed by theater. Never on the wire.
 
-export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines'];
-export const LAYER_LABELS = { outlines: 'Outlines', labels: 'Labels', corridors: 'Route corridors', centrelines: 'Route centrelines' };
+export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines', 'points'];
+export const LAYER_LABELS = { outlines: 'Outlines', labels: 'Labels', corridors: 'Route corridors', centrelines: 'Route centrelines', points: 'Points' };
 export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION'];
 export const MENU_STATES = ['HOT', 'COLD'];
 
 export function defaultMenu() {
   return {
-    layers: { outlines: true, labels: true, corridors: true, centrelines: false },
+    layers: { outlines: true, labels: true, corridors: true, centrelines: false, points: false },
     kinds: Object.fromEntries(MENU_KINDS.map(k => [k, k !== 'JURISDICTION'])),
     states: Object.fromEntries(MENU_STATES.map(s => [s, true])),
     overrides: {}, // theater -> { airspaceId: 'on' | 'off' }
@@ -132,7 +132,7 @@ export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAreas, getRo
     const reset = _el('button', 'aslm-reset', 'Reset'); reset.type = 'button';
     reset.disabled = isDefaultMenu(menu);
     reset.addEventListener('click', () => change(resetMenu()));
-    bar.append(_el('span', 'aslm-title', 'AIRSPACES ON THE MAP'), reset);
+    bar.append(_el('span', 'aslm-title', 'ON THE MAP'), reset);
     return bar;
   }
 

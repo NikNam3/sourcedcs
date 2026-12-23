@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "IST": "CIVIL_ATC" },
   "positionLetters": { "IST": "I" },
-  "positionRadars": { "IST": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "IST": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LTBB-1", "name": "ISTANBUL SOUTH", "lat": 37.2, "lon": 28.4, "elevM": 700 }
+  ],
   "frequencyOwners": ["LTBB"],
   "positionServices": { "IST": ["LTBB/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

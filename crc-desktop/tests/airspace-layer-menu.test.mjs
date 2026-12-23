@@ -65,3 +65,20 @@ test('the list is by kind, then code; the search finds code and name', () => {
   assert.deepEqual(groups[0].areas.map(a => a.id), ['MOAE', 'MOAN']);
   assert.deepEqual(m.checklistGroups(areas, 'east').flatMap(g => g.areas.map(a => a.id)), ['MOAE']);
 });
+
+test('Points is a layer, off by default', () => {
+  assert.equal(m.MENU_LAYERS.at(-1), 'points');
+  assert.equal(m.LAYER_LABELS.points, 'Points');
+  assert.equal(D.layers.points, false);
+});
+
+test('a menu stored before Points existed has it off', () => {
+  const stored = JSON.parse(JSON.stringify(m.setLayer(D, 'centrelines', true)));
+  delete stored.layers.points;
+  assert.deepEqual(m.sanitizeMenu(stored).layers, { ...D.layers, centrelines: true });
+  assert.equal(m.sanitizeMenu(m.setLayer(D, 'points', true)).layers.points, true);
+});
+
+test('Points shows or hides no airspace', () => {
+  assert.deepEqual(shown(m.setLayer(D, 'points', true)), shown(D));
+});

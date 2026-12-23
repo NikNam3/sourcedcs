@@ -14,13 +14,13 @@
 // session may send groups: a group can hold guards and manual radios, which no Position gates.
 
 const { isChannelKey } = require('./link-networks');
+const { MAX_CHANNELS } = require('./srs/connection-pool');
 const { linkGroupsAck } = require('../efsp/frames');
 const { refused } = require('../wire/refusals');
 
 const LINK_GROUPS = 'radio-link-groups';
-/** Per session: a controller's panel has a handful of groups; an SRS client has 11 radios. */
+/** Per session: a controller's panel has a handful of groups; a group has at most the channels the relay can tune. */
 const MAX_GROUPS = 16;
-const MAX_CHANNELS = 11;
 
 /** Null when `groups` is a valid list, else why not. */
 function groupsProblem(groups) {

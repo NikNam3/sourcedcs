@@ -1,3 +1,11 @@
+### Changed in 2.7.0
+- **More than ten radios:** CRC opens further SRS connections by itself, so you can listen to and link as many frequencies as your Positions need
+- **Radio sound no longer talks over itself** after a hiccup in the connection: the late part now follows what is already playing
+- **Published points on the map:** Airspaces → Points shows the points of the Turkish AIP once the server has them, each drawn only once
+- **Ankara has a VHF frequency** beside its UHF one, 119.425
+- **RON in a hold** now says what ends a hold: a fix, a route or a heading
+- **Ready for the simulated overflights:** airliners and military transports that cross the Centers and talk on the radio. They are switched on later on the server; install the Civil Aircraft Mod for DCS to see the airliners
+
 ### Changed in 2.6.0
 - **New flight strips.** The Bays and Racks are gone. **STRIPS** lists your flights as OUTBOUND, INBOUND and TRANSIT; a strip moves by itself as the flight goes on, and a blue button shows when somebody asks you for something. Every flight starts fresh with this version
 - **The command line:** click a strip or its aircraft, type what you told the pilot, press Enter: `L090 060 S210`. Suggestions show what is valid now, Space on an empty line takes the next thing that waits for you, Ctrl+Z takes the last line back. Everything also works with the mouse: click a field

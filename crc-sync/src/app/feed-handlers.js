@@ -1,8 +1,8 @@
 'use strict';
 
 // What createApp's start() attaches to the DCS-gRPC and SRS clients' events, in this order, and stop() detaches again: unit
-// telemetry into the TrackStore, the mission load (clearing the picture, then handing the load to the mission picture),
-// status and weather. The game clock, the mission session and the theater are not here: app/sim-wiring.js follows the SOT,
+// telemetry into the TrackStore (but for the traffic's own aircraft, which app/traffic-wiring.js takes), the mission load
+// (clearing the picture, then handing the load to the mission picture), status and weather. The game clock, the mission session and the theater are not here: app/sim-wiring.js follows the SOT,
 // and what belonged to the old theater is re-derived when the mission picture is ready (app/sim-wiring.js).
 
 const { wireCollabSession } = require('../collab-wiring');
@@ -10,9 +10,10 @@ const { wireCollabSession } = require('../collab-wiring');
 /**
  * @param {object} d
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
+ * @param {{takesUnit: Function, unitGone: Function, missionLoaded: Function}} d.traffic app/traffic-wiring.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -21,13 +22,18 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
 
   function attach() {
     on(grpcClient, 'unit', (unitData) => {
-      trackStore.update(unitData);
+      if (!traffic.takesUnit(unitData)) trackStore.update(unitData);
     });
-    on(grpcClient, 'gone', (id) => { trackStore.remove(id); transponders.release(id); });
+    on(grpcClient, 'gone', (id) => {
+      if (traffic.unitGone(id)) return;
+      trackStore.remove(id);
+      transponders.release(id);
+    });
 
     on(grpcClient, 'mission-load', (missionData) => {
       trackStore.clear();
       surveillance.clear();
+      traffic.missionLoaded();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission
       // session keeps the same unit ids (docs/adr/0094); a roll clears it (collab-wiring.js).
       // Every radar id, sweep phase and line-of-sight answer belonged to the

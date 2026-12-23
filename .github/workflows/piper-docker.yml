@@ -1,0 +1,101 @@
+name: Build and Push piper Docker Image
+
+# test: the requests over a fake voice, the sound on made-up tones, then the image built and asked for one call, on every push touching piper/.
+# build-and-push: only on main, dev and v* tags, like the other docker-image services; deploy.yml listens to this
+# workflow's name.
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+    paths:
+      - 'piper/**'
+      - '.github/workflows/piper-docker.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/piper
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Tests
+        run: |
+          pip install "$(grep '^numpy==' piper/requirements.txt)"
+          python piper/tests/test_server.py
+          python piper/tests/test_sound.py
+
+      - name: The image speaks
+        run: |
+          docker build -t piper-test piper
+          docker run -d --name piper-test --memory 512m --read-only -p 127.0.0.1:5000:5000 piper-test
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:5000/healthz
+          for model in en_US-l2arctic-medium en_US-libritts_r-medium; do
+            curl -sf -o frames http://127.0.0.1:5000/speak -H 'content-type: application/json' \
+              -d "{\"text\": \"Climb and maintain flight level three seven zero.\", \"model\": \"$model\", \"speaker\": 1, \"speed\": 1, \"sound\": \"hard\"}"
+            test "$(stat -c %s frames)" -gt 5000
+          done
+
+  build-and-push:
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # R3-37: a v* release tag must be on main.
+      - name: Refuse a tag whose commit is not on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error title=Release refused::${GITHUB_REF_NAME} (${GITHUB_SHA}) is not on main. Merge to main first, then tag from main."
+            exit 1
+          }
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./piper
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

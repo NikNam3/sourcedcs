@@ -16,8 +16,8 @@ async function serve(opts) {
   const route = attachSrsRoute(server, {
     port, srsHost: 'srs', srsPort: 5002, log() {}, ...opts,
     createSession(o) {
-      hooks = o; calls.push(['create', o.name, o.guid]);
-      return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]),
+      hooks = o; calls.push(['create', o.name, o.guids.app]);
+      return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]), setName: (n) => calls.push(['name', n]),
         ptt: (d, ids) => calls.push(['ptt', d, ids]), txFrame: (b) => calls.push(['tx', [...b]]) };
     },
   });
@@ -57,7 +57,7 @@ test('hello starts a session; radios, ptt and binary frames reach it; rx and sta
   ws.send(JSON.stringify({ type: 'hello', name: '  VIPER CTL ' }));
   await until(() => s.calls.some(c => c[0] === 'start'));
   assert.deepEqual(s.calls[0].slice(0, 2), ['create', 'VIPER CTL']);
-  assert.equal(s.calls[0][2], s.route.guid);
+  assert.equal(s.calls[0][2], s.route.guids.app);
   ws.send(JSON.stringify({ type: 'radios', radios: [{ id: 'A', mhz: 251 }] }));
   ws.send(JSON.stringify({ type: 'ptt', down: true, radioIds: ['A'] }));
   ws.send(Buffer.from(encodeFrame({}, new Uint8Array([4, 5]))));
@@ -70,6 +70,22 @@ test('hello starts a session; radios, ptt and binary frames reach it; rx and sta
   assert.deepEqual(msgs[1].header, { radioIds: ['A'] });
   ws.close();
   await until(() => s.calls.some(c => c[0] === 'stop'));
+  s.close();
+});
+
+test('the route cleans the name as in hello', async () => {
+  const s = await serve();
+  const { ws } = await open(s.port);
+  const say = (msg) => ws.send(JSON.stringify(msg));
+  say({ type: 'name', name: 'too early' });
+  say({ type: 'hello', name: 'CRC' });
+  say({ type: 'name', name: '  CRC LC+GC ' });
+  say({ type: 'name', name: 'x'.repeat(80) });
+  say({ type: 'name', name: ' ' });
+  await until(() => s.calls.filter(c => c[0] === 'name').length === 3);
+  assert.deepEqual(s.calls.filter(c => c[0] === 'name').map(c => c[1]), ['CRC LC+GC', 'x'.repeat(64), 'CRC']);
+  assert.equal(s.calls.filter(c => c[0] === 'create').length, 1);
+  ws.close();
   s.close();
 });
 

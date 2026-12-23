@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "NIC": "CIVIL_ATC" },
   "positionLetters": { "NIC": "N" },
-  "positionRadars": { "NIC": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "NIC": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LCCC-1", "name": "NICOSIA WEST", "lat": 34.95, "lon": 32.85, "elevM": 1600 }
+  ],
   "frequencyOwners": ["LCCC"],
   "positionServices": { "NIC": ["LCCC/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

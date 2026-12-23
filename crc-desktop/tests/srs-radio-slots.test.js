@@ -2,13 +2,12 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildSlots, matchRadioIds, txChannels, selectedSlot, mhzToHz } = require('../app/srs/radio-slots');
+const { buildSlots, slotsOf, matchRadioIds, txChannels, selectedSlot, mhzToHz } = require('../app/srs/radio-slots');
 
 const R = (id, mhz, extra = {}) => ({ id, mhz, modulation: 'AM', label: id, ...extra });
 
 test('radios on one frequency and modulation share a slot; slots keep the order sent', () => {
-  const { slots, invalid, error } = buildSlots([R('GUARD:UHF', 243), R('A', 251), R('M', 243), R('F', 243, { modulation: 'FM' }), R('A', 300)]);
-  assert.equal(error, null);
+  const { slots, invalid } = buildSlots([R('GUARD:UHF', 243), R('A', 251), R('M', 243), R('F', 243, { modulation: 'FM' }), R('A', 300)]);
   assert.deepEqual(slots.map(s => s.radioIds), [['GUARD:UHF', 'M'], ['A'], ['F']]);
   assert.deepEqual(invalid, []);
 });
@@ -27,15 +26,17 @@ test('the intercom takes slot 0 at 100 Hz; a second one is invalid; it never rid
   assert.deepEqual(matchRadioIds(slots, [100], [2], [0]), ['IC']);
 });
 
-test('past eleven distinct channels the first eleven are tuned and the rest reported', () => {
-  // Twelve radios, two of them on 243: eleven channels, which fit.
-  const eleven = buildSlots(Array.from({ length: 12 }, (_, i) => R(`M${i}`, i < 2 ? 243 : 250 + i)));
-  assert.equal(eleven.slots.length, 11);
-  assert.equal(eleven.error, null);
-  const twelve = buildSlots(Array.from({ length: 13 }, (_, i) => R(`M${i}`, 250 + i)));
-  assert.equal(twelve.slots.length, 11);
-  assert.deepEqual(twelve.overflow, ['M11', 'M12']);
-  assert.match(twelve.error, /11 radio slots; not tuned: M11, M12/);
+test('every distinct channel has a slot with a key of its own, however many there are', () => {
+  const { slots } = buildSlots(Array.from({ length: 31 }, (_, i) => R(`M${i}`, i < 2 ? 243 : 250 + i)));
+  assert.equal(slots.length, 30);
+  assert.equal(new Set(slots.map(s => s.key)).size, 30);
+});
+
+test('the slots of one connection are those of its keys, in their order, the intercom first', () => {
+  const { slots } = buildSlots([R('A', 251), R('B', 122.1), R('IC', 0, { modulation: 'INTERCOM' }), R('C', 305.5)]);
+  const key = (id) => slots.find(s => s.radioIds[0] === id).key;
+  assert.deepEqual(slotsOf(slots, [key('C'), key('IC'), key('A'), 'gone']).map(s => s.radioIds[0]), ['IC', 'C', 'A']);
+  assert.deepEqual(slotsOf(slots, []), []);
 });
 
 test('MHz to Hz rounds away float noise and tunes a channel name literally', () => {

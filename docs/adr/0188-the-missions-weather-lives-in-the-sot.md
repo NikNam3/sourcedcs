@@ -20,6 +20,8 @@ clients could tell pilots two different things.
 - `sim/weather/mission-weather.ts` turns it into SI units: the ground wind (true, from) and its turbulence, the
   visibility, the fog, the dust, the clouds (a preset name and its base, or the older base, thickness, density and
   precipitation), the sea-level temperature and the QNH.
+- **Amended 2026-12-22** (ADRs 0192, 0197): `aloft`, the mission's winds at 2,000 and 8,000 m (true, from), for the reports and
+  the simulated traffic.
 - Every field it reads is required. A mission without one answers NONE, `WEATHER_UNREADABLE`, and the log names the field.
 - It is stored with the mission it belongs to (`weather-store.ts`), so a load of another mission never answers the old weather.
 - The answer is `OK` with the weather and its resolved sky, or `NONE` with `NO_MISSION`, `NO_WEATHER` or `WEATHER_UNREADABLE`.

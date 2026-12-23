@@ -11,6 +11,7 @@ import { missionData } from './picture.js';
 import { saveSettings, settings } from './settings.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { airspaceAreas, airspaceRows, airspaceState } from './panels/airspace/airspace-store.js';
+import { showPublishedPoints } from './published-points-layer.js';
 
 /** The Centers' areas come from openAIP (DES-OPENAIP §6: openAIP asks for a link to it wherever its data shows). */
 const AIRSPACE_ATTRIBUTION = 'Airspace <a href="https://www.openaip.net" target="_blank">&copy; openAIP</a>';
@@ -118,6 +119,7 @@ export function refreshAirspaceLayers() {
   }
   _last = buildAirspaceFeatures(areas, airspaceRows(), menu, theater, { lightMode: !!settings.lightMode });
   for (const part of ['outlines', 'centrelines', 'labels']) map.getSource(`airspace-${part}`).setData(_last[part]);
+  showPublishedPoints(menu.layers.points);
 }
 onEfspChanged('airspace', refreshAirspaceLayers);
 

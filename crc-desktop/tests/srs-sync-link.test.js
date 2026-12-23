@@ -25,7 +25,7 @@ function link(f, radios = [{ hz: 251e6, modulation: 0, name: 'a' }]) {
   const states = [];
   const cur = { radios, now: 0 };
   const l = createSyncLink({
-    host: 'srs.example', port: 5002, guid: '0123456789abcdefghijkl', name: 'CRC', coalition: 2,
+    host: 'srs.example', port: 5002, guid: '0123456789abcdefghijkl', getName: () => 'CRC', coalition: 2,
     getRadioInfo: () => radioInfoDict({ radios: cur.radios, unit: 'CRC', unitId: 1, selected: 0 }),
     onState: (s) => states.push(s), net: f.net, timers: f.timersApi, now: () => cur.now,
   });
@@ -93,7 +93,7 @@ test('VERSION_MISMATCH is reported and not retried', () => {
 
 test('messages split across chunks are reassembled; a bad line is dropped', () => {
   const f = fakes(); const got = [];
-  const l = createSyncLink({ host: 'h', port: 1, guid: 'g'.repeat(22), name: 'n', getRadioInfo: () => null,
+  const l = createSyncLink({ host: 'h', port: 1, guid: 'g'.repeat(22), getName: () => 'n', getRadioInfo: () => null,
     onMessage: (m) => got.push(m.MsgType), net: f.net, timers: f.timersApi });
   l.start(); const s = f.sockets[0]; s.emit('connect');
   s.emit('data', Buffer.from('{"MsgType":0}\nnot json\n{"MsgT'));

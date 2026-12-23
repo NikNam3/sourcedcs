@@ -35,6 +35,7 @@
 const { refuse } = require('../../flight/refusal.js');
 const { handles, checkMessage } = require('./messages.js');
 const { HANDLERS } = require('./handle.js');
+const { createCommands } = require('../commands.js');
 const { ackFrame, snapshotFrame, deltaFrame, suggestionsFrame, changeFrame, changeOf } = require('./frames.js');
 const { sessionView, recentItems, deltaItems } = require('./session-view.js');
 const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
@@ -68,12 +69,13 @@ const isText = (x) => typeof x === 'string' && x.length > 0;
  *   lookupsFor: (world) => Lookups, clock: { now() }, wallClock: { now() }, feed: { bindByHand } }} deps `clock` is
  *   mission time (ADR 0079), `wallClock` the replay cache's retry window (replay.js);
  *   `planLink.adopt({ hat, create }) -> create` gives a controller's create its planRef (Task 11); `feed.bindByHand
- *   (flightId, trackId) -> true | Refusal` is the world feed's hand binding (Task 10, questions.md Q37)
+ *   (flightId, trackId) -> true | Refusal` is the world feed's hand binding (Task 10, questions.md Q37). `commands`
+ *   (commands.js) is the runtime's one set; without it the wire makes its own over the same deps
  */
 function createFlightWire(deps) {
   checkDeps(deps);
   const { store, staffing, directory, planLink, lookupsFor, clock } = deps;
-  const env = { store, directory, planLink, codes: deps.codes, lookupsFor, clock, feed: deps.feed };
+  const commands = deps.commands ?? createCommands(deps);
   const bases = new WeakMap();
   const replays = createReplayCache({ wallClock: deps.wallClock });
   const sinks = new Set();
@@ -156,7 +158,7 @@ function createFlightWire(deps) {
     const replayed = replays.get(session.controllerId, cmid);
     if (replayed) return { ack: ackFrame(cmid, replayed), frames: [] };   // applied once already (ADR 0081)
     captured = [];
-    const outcome = HANDLERS[m.type](env, m, hats);
+    const outcome = HANDLERS[m.type](commands, m, hats);
     const answer = outcome.ok ? outcome : { ok: false, refusal: scopeRefusal(outcome.refusal, scopeOf(m, hats)) };
     const frames = captured;
     captured = null;

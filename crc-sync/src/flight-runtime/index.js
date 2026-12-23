@@ -8,8 +8,10 @@
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
+//   commands    the one way to type on a strip (commands.js): the wire's, the automatic controller's, the traffic's
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
+//   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
 //   tickers     flight-recheck (the feed, then the wire's 1 Hz check) and flight-plans (the plan link)
 // The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
 // allocator restored by the kept stores first (Q35; efsp/index.js), the wire's world feed (Q37).
@@ -23,12 +25,13 @@ const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
 const { createShipTest } = require('./plans/ship-departure.js');
 const { createPlanLink } = require('./plans/plan-link.js');
+const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
-const { buildPointIndex } = require('../airspace/geometry/point-index.js');
+const { createPointIndex } = require('../points/current-index.js');
 const { loadHintsConfig, CONFIG_NAME } = require('../surveillance/hints-config');
 const { readPath, dirs } = require('../state-paths');
 const fs = require('fs');
@@ -59,27 +62,13 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
   return createPlanRouting(directory, { fieldOwner, fromShip, log });
 }
 
-/** The point index (airspace/geometry/point-index.js) of the loaded mission and the routes' fixes, rebuilt when either moves. */
-function pointIndexOf(missionData, airspaces) {
-  let key = null;
-  let index = null;
-  return () => {
-    const md = missionData();
-    if (!md) return null;
-    if (!key || key.md !== md || key.version !== airspaces.version()) {
-      key = { md, version: airspaces.version() };
-      index = buildPointIndex(md, airspaces.routeFixes());
-    }
-    return index;
-  };
-}
-
 /**
  * @param {object} d
  * @param {NodeJS.ProcessEnv} d.env
  * @param {object} d.directory the facility directory (src/facility/load.js)
  * @param {object} d.kept the kept EFSP stores (src/efsp/index.js): positionStores, codeAllocator
  * @param {object} d.airspaces the one airspace reader (src/airspace/areas.js)
+ * @param {object} d.publishedPoints the SOT's published points (points/published-points.js)
  * @param {object} d.trackStore src/tracks.js
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
@@ -93,7 +82,7 @@ function pointIndexOf(missionData, airspaces) {
 function createFlightRuntime(d) {
   const { env, directory, kept, airspaces, trackStore, clock, wallClock, log } = d;
   const codes = kept.codeAllocator;
-  const pointIndex = pointIndexOf(d.missionData, airspaces);
+  const pointIndex = createPointIndex({ missionData: d.missionData, airspaces, published: d.publishedPoints, log });
   const phaseConfig = loadHintsConfig(readPath(CONFIG_NAME, env.CRCSYNC_EFSP_SURVEILLANCE_HINTS_PATH, env)).airborne;
   const trackView = createTrackView({ directory, missionData: d.missionData, pointIndex, airspaces, phaseConfig,
     transponders: d.transponders, convergenceAt: d.convergenceAt, pressureAltFt: d.pressureAltFt, now: () => clock.now() });
@@ -110,7 +99,8 @@ function createFlightRuntime(d) {
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe });
+  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, commands });
 
   const identity = identityFeed(store);
   const adapters = {
@@ -123,7 +113,7 @@ function createFlightRuntime(d) {
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, wire, adapters, tickers };
+  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };

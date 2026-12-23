@@ -17,6 +17,8 @@ import {
   setSelectedRef, setSrsStatus
 } from './view-state.js';
 import { refreshAirspaceLayers } from './airspace-layer.js';
+import { setPublishedPoints } from './published-points.js';
+import { refreshPublishedPoints } from './published-points-layer.js';
 import { applyTheaterFacts } from './magnetic.js';
 import { getUserCoalition, loadUserCoalition, toggleUserCoalition } from './iff.js';
 import { trackEmergency, trackIsIdent } from './track-label.js';
@@ -343,6 +345,12 @@ async function connect() {
         markEfspChanged('airport');
         break;
       }
+      case 'published-points':
+        // The AIRAC cycle's points the mission has no point of (crc-sync docs/adr/0193): after every init and on a change.
+        setPublishedPoints(msg.points);
+        refreshPublishedPoints();
+        updateMap();
+        break;
       case 'theater':
         // The map's fixed facts (crc-sync's theater-context.js, docs/adr/
         // 0085): transition altitude and the magnetic variation grid every

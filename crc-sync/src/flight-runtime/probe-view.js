@@ -8,6 +8,7 @@
 
 const { probe } = require('../alerts/airspace-probe.js');
 const { entriesOf } = require('../flight/airspace-reads.js');
+const { assignedAltFt, directFix } = require('../flight/cleared-path.js');
 const { fixAt } = require('./track-geometry.js');
 const { bearingDeg } = require('./nav.js');
 
@@ -31,9 +32,8 @@ function createProbeView({ areas, pointIndex, lookupsFor, clock, config }) {
     const lookups = lookupsFor(world);
     const t = f && lookups.track(flightId);
     if (!t) return null;
-    const v = f.facts.vertical?.values ?? {};
-    const altFt = Number.isInteger(v.alt) ? v.alt * 100 : Number.isInteger(v.hi) ? v.hi * 100 : t.modeCFt;
-    const fix = f.facts.lateral?.state === 'DIRECT' ? fixAt(pointIndex(), f.facts.lateral.values.fix) : null;
+    const altFt = assignedAltFt(f.facts) ?? t.modeCFt;
+    const fix = fixAt(pointIndex(), directFix(f.facts));
     const courseTrue = fix ? bearingDeg(t, fix) : t.courseDeg;
     const known = areas.all().map(a => lookups.airspace(a.airspaceId)).filter(Boolean);
     const entered = new Set(entriesOf(world, flightId).map(e => e.airspaceId));

@@ -47,7 +47,7 @@ const viewOf = (directory, airspaces) => createTrackView({ directory, missionDat
   pointIndex: () => null, airspaces, phaseConfig: { minGroundSpeedKt: 50, minAglFt: 200 },
   transponders: { transponderOf: () => null }, convergenceAt: () => 0, pressureAltFt: () => null, now: () => 0 });
 const INDEX = { navPoints: new Map([['TARSU', { lat: 37.1, lon: 35.6 }]]), airports: new Map([['LTAG', THR05]]),
-  routeFixes: new Map([['KEMER', { lat: 37.3, lon: 35.9 }]]) };
+  routeFixes: new Map([['KEMER', { lat: 37.3, lon: 35.9 }]]), published: new Map() };
 
 /** Lookups bound to `world`, `over` replacing any dep; `over.fed` the tracks Task 10's feed has passed to the view. */
 function lookupsOf(world = emptyWorld(), over = {}) {

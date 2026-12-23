@@ -44,7 +44,7 @@ function channelOf(key) {
 /**
  * @param {object} packet a decoded voice packet (srs/voice-packet.js)
  * @param {object} ctx
- * @param {Set<string>} ctx.ownGuids the GUIDs of every relay connection
+ * @param {{has:(guid:string) => boolean}} ctx.ownGuids the GUIDs of every relay connection
  * @param {string} ctx.sendGuid the GUID the relayed packet goes out with (the connection that sends it)
  * @param {Array<{channels:string[]}>} ctx.networks link-networks.js buildNetworks
  * @param {Map<string, number>} ctx.index link-networks.js indexNetworks(networks)

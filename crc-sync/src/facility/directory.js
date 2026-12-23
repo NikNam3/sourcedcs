@@ -22,7 +22,8 @@
 //  as today's modules read them) · calmWindEnd(field) (the end named by facility directive, 3-5-1 a, or null) ·
 //  atisObservationMin(field) (the routine observation interval, 60 when the file names none; null: not a field)
 // The radar picture's and the alerts' (the kept keys): positionClassOf(pos) (guide §4.1's class, null: none) ·
-//  radarSelectorsOf(pos) (docs/adr/0043; [] for a Position with no scope) · modeCIntruderOf(facilityId) (docs/adr/0118, the
+//  radarSelectorsOf(pos) (docs/adr/0043; [] for a Position with no scope) · radarSites() (every Facility's long-range
+//  radars, `{ facilityId, id, name, lat, lon, elevM }`) · modeCIntruderOf(facilityId) (docs/adr/0118, the
 //  terminal default where the file names none) · positionLetters() / airportSurfacePositions() (every Facility's, by id:
 //  the EFSP snapshot, docs/adr/0088, H162)
 // The station frequencies' (docs/adr/0171; the values are the SOT's, frequencies/service-frequencies.js): frequencyOwnersOf(facilityId)
@@ -149,6 +150,7 @@ function createDirectory(files) {
     kept,
     positionClassOf: (pos) => (isPosition(pos) ? configOf(pos).positionClasses?.[pos] ?? null : null),
     radarSelectorsOf: (pos) => (isPosition(pos) ? copy(configOf(pos).positionRadars?.[pos]) ?? [] : []),
+    radarSites: () => configs.flatMap(c => (c.radarSites ?? []).map(s => ({ facilityId: c.facility, ...s }))),
     modeCIntruderOf,
     positionLetters: () => perFacility('positionLetters', () => ({})),
     airportSurfacePositions: () => perFacility('airportSurfacePositions', () => []),

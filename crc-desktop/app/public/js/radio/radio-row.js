@@ -4,12 +4,12 @@
 // RX/TX lit from the engine, volume, pan, mute, the link menu, and for a manual radio retune and remove. The
 // intercom (H183) has its unit picker instead of the link menu, and a remove. Dark cockpit:
 // grey throughout; RX and TX light while they happen; a conflict is amber because it is a problem; a receive-only
-// radio says RX ONLY in grey, and so does a radio with no SRS slot (S-RADIO-1 RQ13).
+// radio says RX ONLY in grey.
 
 import { el } from './radio-dom.js';
 import { radioBandText, radioFrequencyText } from './radio-panel-model.js';
 import { VOLUME_MAX, VOLUME_MIN, PAN_MAX, PAN_MIN } from './radio-prefs.js';
-import { NO_SLOT_CONFLICT, mayTransmit } from './link-groups.js';
+import { mayTransmit } from './link-groups.js';
 import { buildIntercomUnitSelect } from './intercom-unit-select.js';
 
 function slider(className, min, max, step, value, title) {
@@ -103,8 +103,7 @@ export function buildRadioRow(radio, ctx) {
 
   const notes = [];
   if (radio.receiveOnly) notes.push(el('span', 'radio-note', 'RX ONLY (Observer)'));
-  // RQ13: a radio left without an SRS slot is noted in grey; a frequency refused by a second group is amber.
-  if (radio.conflict) notes.push(el('span', radio.conflict === NO_SLOT_CONFLICT ? 'radio-note' : 'radio-note radio-conflict', radio.conflict));
+  if (radio.conflict) notes.push(el('span', 'radio-note radio-conflict', radio.conflict));
   if (ctx.editError) notes.push(el('span', 'radio-note radio-conflict', ctx.editError));
   if (notes.length) {
     const n = el('div', 'radio-row-notes');

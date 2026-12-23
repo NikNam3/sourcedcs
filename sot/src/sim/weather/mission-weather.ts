@@ -7,6 +7,7 @@
 // field means is DCS's mission format (ADR 0188):
 //   wind.atGround.dir      the direction the wind blows TO, so it comes FROM dir + 180 (windFrom below); checked by
 //                          hand on the server 2026-12-21 (dir 300 seen from 120)
+//   wind.at2000, at8000    the winds aloft, at 2,000 and 8,000 m above the sea, `dir` as at the ground
 //   groundTurbulence       m/s added to the wind for its peak (still on the hand-check list)
 //   fog2 (mode 4)          the mission editor's manual fog: a timeline of keys, each `time` seconds after the mission's
 //                          start (start_time), with its visibility and thickness in metres; DCS slides between them

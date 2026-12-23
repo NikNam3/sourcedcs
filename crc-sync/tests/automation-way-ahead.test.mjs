@@ -1,0 +1,65 @@
+// Where the route leads (src/automation/way-ahead.js), on two invented Facilities either side of 30 east.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { wayAhead, wayOf } = require('../src/automation/way-ahead.js');
+
+const FIXES = { HERE: { lat: 35, lon: 29 }, NEAR: { lat: 35, lon: 29.8 }, THERE: { lat: 35, lon: 31 }, SOUTH: { lat: 34, lon: 29.2 } };
+const pointOf = (name) => FIXES[name] ?? null;
+const areasWith = (east) => ({ areaAt: ({ lon }) => (lon < 30 ? [{ facilityId: 'A', ownerPositionIds: ['A_CTR'] }] : east) });
+const areas = areasWith([{ facilityId: 'B', ownerPositionIds: ['B_CTR'] }]);
+const track = (over = {}) => ({ lat: 35, lon: 29, altFt: 35000, courseDeg: 90, groundSpeedKt: 480, flown: null, ...over });
+const NM_PER_DEG = 60 * Math.cos(35 * Math.PI / 180);
+const close = (got, want, by) => assert.ok(Math.abs(got - want) <= by, `${got} is not ${want} ± ${by}`);
+
+test('the next Center on the route, how far it is, and the last fix before it', () => {
+  const way = wayAhead({ track: track(), fixes: ['NEAR', 'THERE'], pointOf, areas, fromFacility: 'A' });
+  assert.equal(way.next, 'B_CTR');
+  close(way.boundaryNm, NM_PER_DEG, 1.5);
+  assert.equal(way.lastFix, 'NEAR');
+  close(way.minutesToLastFix, 0.8 * NM_PER_DEG / 8, 0.1);
+  assert.equal(way.side, 'W', 'flown in on 090: held on the west side');
+});
+
+test('the route counts, not the nose; beyond 60 NM there is nobody', () => {
+  const south = wayAhead({ track: track({ courseDeg: 180 }), fixes: ['THERE'], pointOf, areas, fromFacility: 'A' });
+  assert.equal(south.next, 'B_CTR');
+  assert.equal(south.lastFix, 'THERE', 'no fix on this side: the next one it meets');
+  const nobody = { next: null, boundaryNm: null, lastFix: null, minutesToLastFix: null, side: null };
+  assert.deepStrictEqual(wayAhead({ track: track({ lon: 28.7 }), fixes: ['THERE'], pointOf, areas, fromFacility: 'A' }), nobody);
+  assert.deepStrictEqual(wayAhead({ track: track(), fixes: ['SOUTH'], pointOf, areas, fromFacility: 'A' }), nobody);
+});
+
+test('after its last fix a flight flies straight on; two owners are nobody\'s first match', () => {
+  const on = wayAhead({ track: track(), fixes: [], pointOf, areas, fromFacility: 'A' });
+  assert.deepStrictEqual([on.next, on.lastFix, on.minutesToLastFix], ['B_CTR', null, null]);
+  const two = areasWith([{ facilityId: 'B', ownerPositionIds: ['B_CTR', 'B_APP'] }]);
+  assert.equal(wayAhead({ track: track(), fixes: ['THERE'], pointOf, areas: two, fromFacility: 'A' }).next, null);
+});
+
+test('taken over early: the Center it came from is not ahead of it, the one after its own is', () => {
+  const three = { areaAt: ({ lon }) => [{ facilityId: lon < 30 ? 'A' : lon < 30.7 ? 'B' : 'C', ownerPositionIds: [lon < 30 ? 'A_CTR' : lon < 30.7 ? 'B_CTR' : 'C_CTR'] }] };
+  const inA = (lon) => wayAhead({ track: track({ lon }), fixes: ['THERE'], pointOf, areas: three, fromFacility: 'B' });
+  assert.equal(inA(29).next, null, 'C is more than 60 NM away');
+  const nearer = inA(29.6);
+  assert.equal(nearer.next, 'C_CTR');
+  close(nearer.boundaryNm, 1.1 * NM_PER_DEG, 1.5);
+  const away = wayAhead({ track: track({ courseDeg: 270 }), fixes: [], pointOf, areas: three, fromFacility: 'B' });
+  assert.equal(away.next, 'A_CTR', 'one that never comes in goes back');
+  const beyond = wayAhead({ track: track({ lon: 30.8 }), fixes: ['THERE'], pointOf, areas: three, fromFacility: 'B' });
+  assert.equal(beyond.next, 'C_CTR', 'one already out of it goes on');
+});
+
+test('in a hold the way is looked at from its fix, inbound, wherever the flight is in it', () => {
+  const lateral = (state, over) => ({ lateral: { state, values: { route: ['HERE', 'NEAR', 'THERE'], heading: null, fix: null, hold: null, ...over } } });
+  const hold = { fix: 'NEAR', dir: 'W', legNm: 10, legMin: null, turns: 'R', efc: 0, noDelay: false, via: null };
+  const outbound = track({ lon: 29.6, courseDeg: 270 });
+  const way = wayOf({ facts: lateral('HOLDING', { hold }), track: outbound, pointOf, areas, fromFacility: 'A' });
+  assert.equal(way.next, 'B_CTR');
+  close(way.boundaryNm, 0.2 * NM_PER_DEG, 1.5);
+  assert.deepStrictEqual(way.rest, ['NEAR', 'THERE'], 'and on over the fix it holds at');
+  const vectored = wayOf({ facts: lateral('VECTORED', { heading: 180 }), track: track({ courseDeg: 180, flown: { version: null, behind: ['HERE'], fix: false } }), pointOf, areas, fromFacility: 'A' });
+  assert.deepStrictEqual([vectored.next, vectored.rest], ['B_CTR', ['NEAR', 'THERE']], 'on a heading: the route it goes back to');
+});

@@ -8,8 +8,10 @@
 // per track update (Task 10): it takes a sample and builds the view, which `viewOf(trackId)` then answers until the next
 // update, so two lookups in one item see the same turn. `forget(trackId)` drops a track that left the picture.
 //
-// Track = { trackId, lat, lon, altFt, aglFt, airborne, groundSpeedKt, courseDeg, code, turning, inClassA, inSurfaceArea,
+// Track = { trackId, simulated, flown, lat, lon, altFt, aglFt, airborne, groundSpeedKt, courseDeg, code, turning, inClassA, inSurfaceArea,
 //           highAltApproach, belowMissedAlt, finalNm(end), fafNm(end), onRunway(), passed(fix) }
+//   simulated      true for an aircraft of src/traffic/, false for DCS's
+//   flown          what a simulated aircraft has flown over (flight/cleared-path.js), null for DCS's
 //   altFt          from `alt` (metres MSL)
 //   aglFt          above the nearest field within its footprint (airborne.js footprintElevationM); beyond, null
 //   airborne       airborne.js instantPhase: AIRBORNE true, ON_GROUND false, UNKNOWN null
@@ -87,6 +89,8 @@ function createTrackView(deps) {
     const modeC = xpdr && finite(track.alt) ? pressureAltFt(track.alt) : null;
     return {
       trackId: track.id,
+      simulated: track.simulated === true,
+      flown: track.flown ?? null,
       lat: track.lat,
       lon: track.lon,
       altFt,

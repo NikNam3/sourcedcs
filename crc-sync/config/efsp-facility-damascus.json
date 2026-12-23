@@ -13,7 +13,11 @@
   "consolidation": {},
   "positionClasses": { "DAM": "CIVIL_ATC" },
   "positionLetters": { "DAM": "S" },
-  "positionRadars": { "DAM": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "DAM": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "OSTT-1", "name": "DAMASCUS WEST", "lat": 33.6, "lon": 36.4, "elevM": 900 },
+    { "id": "OSTT-2", "name": "DAMASCUS EAST", "lat": 35.4, "lon": 40.1, "elevM": 250 }
+  ],
   "frequencyOwners": ["OSTT"],
   "positionServices": { "DAM": ["OSTT/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

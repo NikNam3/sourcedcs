@@ -9,6 +9,7 @@
 //   app/http-routes.js    the HTTP routes             app/radar-picture.js  radars, coverage, surveillance
 //   app/monitors.js       the monitors + efsp-alerts  app/tickers.js        every timer, by name
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        the mission reset of the flight world
+//   app/traffic-wiring.js the overflights: their aircraft, the automatic Center, the new flights (ADR 0194)
 //   app/atis-wiring.js    the mission's weather, the runway in use from the wind and the automatic ATIS (ADR 0188, 0189)
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
 //   app/sot-collections.js the SOT collections (DD1801 flight plans) the plan link and routes read
@@ -53,11 +54,15 @@ const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
 const { buildReports } = require('./app/reports-wiring');
 const { createParWiring } = require('./app/par-wiring');
+const { createTrafficWiring } = require('./app/traffic-wiring');
+const { createVoicesWiring } = require('./app/voices-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
+const { createPublishedPoints } = require('./points/published-points');
+const { pointsFrame } = require('./points/points-frame');
 
 const FT_PER_M = 3.28084;
 
@@ -68,10 +73,12 @@ const FT_PER_M = 3.28084;
  * @param {object} [deps.srsClient] the SRS client (default: a new, unconnected SrsClient)
  * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: one on the SOT's airfields answer)
  * @param {object} [deps.references] the theaters and airfields reader, src/reference-reader.js's shape (default: one on the SOT)
+ * @param {Function} [deps.pilotConnection] the simulated pilots' SRS connection factory (app/voices-wiring.js; docs/adr/0196)
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
  * @param {{now:()=>number}} [deps.wallClock] the wall clock (default WALL_CLOCK, real time); tests only
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
  *   (app/sim-wiring.js). An injected clock (a test's) is not polled
+ * @param {() => number} [deps.random] the traffic's random numbers (default Math.random); tests only
  * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js), null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC.
  *   Built here, not on start(): the plan link sends with it (Task 11), the followers start with it
  *
@@ -82,7 +89,7 @@ const FT_PER_M = 3.28084;
  *   read: `beacon(track)` the code it squawks (default the transponder model), `callsign(track)` its label in an alert
  *   (default the identity model), `gridToMagnetic(deg, lat, lon)` (default the theater's)
  *
- * @returns {{ http, server, wsHub, efsp, airspace, flight, monitors, tickers, serverResources, start: Function, stop: Function }}
+ * @returns {{ http, server, wsHub, efsp, airspace, flight, traffic, monitors, tickers, serverResources, start: Function, stop: Function }}
  *   `flight` is the flight runtime (src/flight-runtime/index.js), `efsp` the kept stores (src/efsp/index.js).
  *   `http` is the express app, `server` the http.Server (never listening: server.js calls listen); `tickers` is
  *   [{ name, periodMs, tick }], installed by start() and cleared by stop().
@@ -114,7 +121,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -160,11 +167,17 @@ function createApp(deps = {}) {
     groundFt: (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; },
   });
 
+  // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
+  const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
+
+  // What an altimeter reads at a true altitude (altimetry.js): Mode C, and how high a simulated aircraft is at its level.
+  const pressureAltFt = (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt());
+
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────
   const flight = createFlightRuntime({
-    env, directory, kept: efsp, airspaces: airspace.areas, trackStore, transponders: surveillance.transponders,
+    env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
-    pressureAltFt: (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()),
+    pressureAltFt,
     missionData: () => hubLink.get().getMissionData(),
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
@@ -187,7 +200,7 @@ function createApp(deps = {}) {
     store: flight.store, hatsOf, clock: missionClock, wallClock, sot, log: require('./log').logger('airspace') });
   const airspaceWire = createAirspaceWire({ areas: airspace.areas, changes: airspaceChanges, hatsOf, world: () => flight.store.world(),
     pointOf: (flightId) => flight.lookupsFor(flight.store.world()).track(flightId), clock: missionClock, wallClock });
-  airspace.areas.onChange(() => hubLink.get().sendAirspace());
+  airspace.areas.onChange(() => { hubLink.get().sendAirspace(); hubLink.get().sendPublishedPoints(); }); // a squadron route's fix places a published point
 
   // ── What the process itself costs (docs/adr/0141): CPU, memory, event-loop delay, each ticker's run time ─────────────
   const serverResources = createServerResources({
@@ -212,10 +225,18 @@ function createApp(deps = {}) {
   const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock,
     observationOf: atis.observationOf });
 
+  // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
+  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
+    grpcClient, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
+    random: deps.random, log: require('./log').logger('traffic') });
+  // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
+  const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, ownCoalition,
+    missionClock, wallClock, random: deps.random, createConnection: deps.pilotConnection, log: require('./log').logger('voices') });
+
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
-    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, pendingSignOffs,
+    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, publishedPoints: () => pointsFrame(flight.pointIndex()), pendingSignOffs,
     timeTick: serverResources.time,
     alerts: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert
     radioRelay: createRadioRelayWire({ service: relayService }), // docs/adr/0160: the link groups the relay works from
@@ -238,11 +259,11 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    flightTickers: flight.tickers, atisTicker: atis.ticker, reportsTicker: reports.ticker, clockPolled: () => sim.polling(), par,
+    flightTickers: flight.tickers, atisTicker: atis.ticker, reportsTicker: reports.ticker, clockPolled: () => sim.polling(), par, trafficTickers: [...traffic.tickers, ...voices.tickers],
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
-    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic,
   });
 
   const sim = createSimWiring({ env, sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });
@@ -268,10 +289,12 @@ function createApp(deps = {}) {
     feed.detach();
     wsHub.stop();
     relayService.stop();
+    voices.stop();
+    traffic.stop();
   }
 
   return {
-    http: app, server, wsHub, efsp, airspace, flight, tickers, serverResources, relayService, start, stop,
+    http: app, server, wsHub, efsp, airspace, flight, traffic, tickers, serverResources, relayService, start, stop,
     monitors: { alerts: monitors.alerts },
     // The stores and models the tests read and drive directly.
     trackStore, collabStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,

@@ -1,0 +1,142 @@
+'use strict';
+
+// What a pilot says (docs/adr/0196). Pure: the text is worked out from the strip's facts when it is wanted, so it is never
+// older than the strip.
+//   readbackOf   the difference between the facts the pilot last heard and the facts now, in the order a controller gives them:
+//                clearance, route or heading, altitude, speed, code, frequency; then the identification (AIM 4-4-7 b). A change
+//                that was undone is no difference and is not said.
+//   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
+//                DESCENDING TO (altitude)"
+// The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
+// (speed), 5-2-1 (code), 2-1-17 (frequency). What has no words here is named in `wordless`, never made up: approaches, climb-outs,
+// VFR-on-top, "descend via" (the strip does not name the arrival), an expected altitude taken back.
+//
+//   Ctx { transitionAltFt, altFt: number|null, callsign: string, nameOf(pos): string, mhzOf(pos): number|null }
+
+const { sameValues } = require('../flight/facts/values-check.js');
+const W = require('./words.js');
+
+/** Facts whose changes nobody says to a pilot, or that ask for no answer. */
+const QUIET = Object.freeze(['control', 'separation', 'radarId', 'plan', 'emergency']);
+const DIRECTIONS = Object.freeze({ N: 'NORTH', NE: 'NORTHEAST', E: 'EAST', SE: 'SOUTHEAST', S: 'SOUTH', SW: 'SOUTHWEST', W: 'WEST', NW: 'NORTHWEST' });
+const MODES = Object.freeze({ AT: 'AT', AT_OR_ABOVE: 'AT OR ABOVE', AT_OR_BELOW: 'AT OR BELOW' });
+const TURNS = Object.freeze({ L: 'TURN LEFT HEADING', R: 'TURN RIGHT HEADING' });
+const NEAR_HUNDREDS = 2;
+
+const known = (x) => x !== null && x !== undefined;
+
+/** "AT KEMER", "AT ONE NINER TWO ZERO", "AT FLIGHT LEVEL TWO FIVE ZERO", or nothing. */
+function when(at, ctx) {
+  if (!known(at)) return '';
+  if (known(at.atFix)) return ` AT ${W.spokenName(at.atFix)}`;
+  if (known(at.atTime)) return ` AT ${W.spokenTime(at.atTime)}`;
+  if (known(at.atAltFt)) return ` AT ${W.spokenAltitude(Math.round(at.atAltFt / 100), ctx.transitionAltFt)}`;
+  return ` ${W.spokenNumber(at.afterDepartureMin)} MINUTES AFTER DEPARTURE`;
+}
+
+function clearanceWords(before, { values: v }, said) {
+  if (!sameValues(before?.values?.code ?? null, v.code) && known(v.code)) said.code.push(`SQUAWK ${W.spokenName(v.code)}`);
+  const to = known(v.limit) ? [`TO ${W.spokenName(v.limit)}`] : [];
+  if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route)) {
+    if (to.length && v.limit !== before.values.limit) said.route.push(`CLEARED ${to[0]}`);
+    return;
+  }
+  const over = v.asFiled ? ['AS FILED'] : known(v.route) ? [`VIA ${v.route.map(W.spokenName).join(', ')}`] : [];
+  if (to.length + over.length) said.route.push(`CLEARED ${[...to, ...over].join(' ')}`);
+}
+
+function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
+  const leg = known(legNm) ? `${W.spokenNumber(legNm)} MILE LEG` : known(legMin) ? `${W.spokenNumber(legMin)} MINUTE LEG` : null;
+  return [`HOLD${dir ? ` ${DIRECTIONS[dir]}` : ''} AT ${W.spokenName(fix)}`, leg, turns === 'L' ? 'LEFT TURNS' : null,
+    noDelay ? 'NO DELAY EXPECTED' : known(efc) ? `EXPECT FURTHER CLEARANCE ${W.spokenTime(efc)}` : null].filter(Boolean).join(', ');
+}
+
+function lateralWords(before, { state, values: v }, said) {
+  const kind = v.instruction?.kind ?? null;
+  if (kind === 'direct') said.route.push(`CLEARED DIRECT ${W.spokenName(v.instruction.fix)}`);
+  else if (kind === 'heading') said.route.push(`${TURNS[v.instruction.turn] ?? 'FLY HEADING'} ${W.spokenHeading(v.heading)}`);
+  else if (kind === 'runwayHeading') said.route.push('FLY RUNWAY HEADING');
+  else if (kind === 'hold') said.route.push(holdWords(v.hold));
+  else if (kind !== null || state !== 'ROUTE') said.wordless.push(`lateral ${kind ?? state}`);
+  else if (before && ['VECTORED', 'DIRECT'].includes(before.state) && sameValues(before.values.route, v.route)) said.route.push('RESUME OWN NAVIGATION');
+  else if (!said.route.length && v.route.length) said.route.push(`CLEARED VIA ${v.route.map(W.spokenName).join(', ')}`);
+}
+
+/** CLIMB, DESCEND or neither, from where the aircraft is. */
+function direction(to, { altFt }) {
+  const by = altFt === null ? 0 : to - altFt / 100;
+  if (Math.abs(by) <= NEAR_HUNDREDS) return null;
+  return by > 0 ? 'CLIMB' : 'DESCEND';
+}
+
+const ASSIGNED = Object.freeze({
+  ASSIGNED: (v, say, ctx) => [direction(v.alt, ctx), `MAINTAIN ${say(v.alt)}`].filter(Boolean).join(' AND '),
+  BLOCK: (v, say) => `MAINTAIN BLOCK ${say(v.lo)} THROUGH ${say(v.hi)}`,
+  CRUISE: (v, say) => `CRUISE ${say(v.alt)}`,
+  CLIMB_VIA: (v, say) => `CLIMB VIA SID${known(v.alt) ? ` EXCEPT MAINTAIN ${say(v.alt)}` : ''}`,
+  PILOT_DISCRETION: (v, say, ctx) => `${direction(v.alt, ctx) ? `${direction(v.alt, ctx)} AT PILOT'S DISCRETION, ` : ''}MAINTAIN ${say(v.alt)}`,
+});
+
+function verticalWords(before, { state, values: v }, said, ctx) {
+  const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
+  const was = before?.values ?? {};
+  const isAssigned = !before || state !== before.state || ['alt', 'lo', 'hi'].some(k => v[k] !== was[k]);
+  if (isAssigned && !ASSIGNED[state]) said.wordless.push(`vertical ${state}`);
+  else if (isAssigned && (known(v.alt) || known(v.lo) || state === 'CLIMB_VIA')) said.altitude.push(ASSIGNED[state](v, say, ctx));
+  for (const c of v.crossings) {
+    if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`CROSS ${W.spokenName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
+  }
+  if (v.expectAlt === (was.expectAlt ?? null) && sameValues(v.expectAt, was.expectAt ?? null)) return;
+  if (known(v.expectAlt)) said.altitude.push(`EXPECT ${say(v.expectAlt)}${when(v.expectAt, ctx)}`);
+  else if (!isAssigned) said.wordless.push('vertical, nothing expected any more');
+}
+
+function speedWords(before, { state, values: v }, said, _ctx, now) {
+  if (state === 'ASSIGNED') {
+    said.speed.push(v.mod === '-' ? `DO NOT EXCEED ${W.spokenSpeed(v)}` : `MAINTAIN ${W.spokenSpeed(v)}${v.mod === '+' ? ' OR GREATER' : ''}`);
+  } else if (before?.state === 'ASSIGNED' && !['CLIMB_VIA', 'DESCEND_VIA'].includes(now.vertical.state) && now.lateral.state !== 'APPROACH_CLEARED') {
+    said.speed.push('RESUME NORMAL SPEED'); // those cancel a speed by themselves (5-7-1 e)
+  }
+}
+
+function frequencyWords(before, { state, values: v }, said, ctx) {
+  if (before && sameValues(before.values, v)) return; // the call confirmed, no new frequency
+  if (!['SENT', 'ON_FREQUENCY'].includes(state) || (!known(v.position) && !known(v.outside))) return;
+  if (v.mode === 'STAYS') { said.wordless.push('frequency STAYS'); return; }
+  const mhz = known(v.position) ? ctx.mhzOf(v.position) : null;
+  said.frequency.push([`${v.mode === 'MONITOR' ? 'MONITOR' : 'CONTACT'} ${known(v.position) ? ctx.nameOf(v.position) : W.spokenName(v.outside)}`,
+    known(mhz) ? W.spokenFrequency(mhz) : null].filter(Boolean).join(', ') + when(v.at, ctx));
+}
+
+const WORDS = Object.freeze({ clearance: clearanceWords, lateral: lateralWords, vertical: verticalWords, speed: speedWords, frequency: frequencyWords });
+
+const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameValues(was.values, fact.values);
+
+/**
+ * @param {Record<string, { state, values }|null>} before the facts instructed, as the pilot last heard them; null for one that
+ *   was given again as it was, which is then said whole
+ * @param {Record<string, { state, values }>} now the strip's facts
+ * @param {object} ctx see the head
+ * @returns {{ text: string|null, wordless: string[] }} no text: nothing (more) to say
+ */
+function readbackOf(before, now, ctx) {
+  const said = { route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [] };
+  const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
+  for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now);
+  said.wordless.push(...changed.filter(fact => !WORDS[fact]));
+  const parts = [...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
+  return { text: parts.length ? W.asSentence([...parts, ctx.callsign].join(', ')) : null, wordless: said.wordless };
+}
+
+/** @returns {string|null} the first call on a new frequency; null while the aircraft's altitude is not known */
+function checkInOf(pos, { vertical }, ctx) {
+  if (ctx.altFt === null) return null;
+  const exact = Math.round(ctx.altFt / 100);
+  const to = vertical.values.alt;
+  const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
+  const way = known(to) ? direction(to, ctx) : null;
+  const level = way ? `LEAVING ${say(exact)}, ${way}ING TO ${say(to)}` : `LEVEL ${say(known(to) ? to : exact)}`;
+  return W.asSentence([ctx.nameOf(pos), ctx.callsign, level].join(', '));
+}
+
+module.exports = { QUIET, isSame, readbackOf, checkInOf };

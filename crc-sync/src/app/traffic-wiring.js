@@ -1,0 +1,85 @@
+'use strict';
+
+// The overflights (docs/adr/0194), put together for createApp: the aircraft (src/traffic/fleet.js), the automatic Center
+// (src/automation/) and the new flights (src/traffic/spawner.js). They meet only in the flight store and the track store,
+// each on a ticker of its own, so their order does not matter. With `dcsGroups` set, DCS flies the aircraft inside its map
+// (docs/adr/0197): its reports of them come here (takesUnit, unitGone), not into the track store.
+
+const { createWhoWorks } = require('../flight-runtime/who-works.js');
+const { graceOver } = require('../flight-runtime/store/release-revert.js');
+const { fixAt } = require('../flight-runtime/track-geometry.js');
+const { createAutomation } = require('../automation/index.js');
+const { loadTrafficSettings } = require('../traffic/settings.js');
+const { createFleetFile } = require('../traffic/fleet-file.js');
+const { createFleet } = require('../traffic/fleet.js');
+const { insideCentersOf } = require('../traffic/edge.js');
+const { insideMapNm } = require('../traffic/map-edge.js');
+const { createDcsAircraft } = require('../traffic/dcs-aircraft.js');
+const { createDcsPilot } = require('../traffic/dcs-pilot.js');
+const { altMFor } = require('../traffic/as-track.js');
+const { windAt } = require('../wind.js');
+const { createSpawner } = require('../traffic/spawner.js');
+
+const TICK_MS = 1000;
+const M_PER_FT = 0.3048;
+
+/**
+ * @param {object} d
+ * @param {object} d.env
+ * @param {object} d.flight the flight runtime (flight-runtime/index.js)
+ * @param {object} d.trackStore src/tracks.js
+ * @param {{ state() }} d.airspaces the one airspace reader (src/airspace/areas.js)
+ * @param {{ all() }} d.publishedPoints points/published-points.js
+ * @param {{ variationAt, convergenceAt, entry }} d.theaterContext
+ * @param {{ evalLua(lua), linkState }} d.grpcClient @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
+ * @param {(altM) => number|null} d.pressureAltFt the altimeter, as the flight runtime has it
+ * @param {{ now() }} d.missionClock @param {{ now() }} d.wallClock
+ * @param {number} d.signOnGraceMs
+ * @param {() => number} [d.random]
+ * @param {{ info, warn, error }} d.log
+ * @returns {{ tickers: object[], whoWorks: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
+ *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
+ */
+function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
+  wallClock, signOnGraceMs, random = Math.random, log }) {
+  const { store, commands, lookupsFor, directory, planLink, staffing } = flight;
+  const { areas, cover } = lookupsFor;
+  const startedWall = wallClock.now();
+  const whoWorks = createWhoWorks({ staffed: staffing.staffed, coverOf: cover.coverOf, roleOf: directory.roleOf,
+    startGraceOver: () => graceOver(wallClock.now(), startedWall, signOnGraceMs) });
+  const geometry = {
+    ready: () => flight.pointIndex() !== null && airspaces.state() !== 'NONE' && pressureAltFt(0) !== null,
+    pointOf: (name) => fixAt(flight.pointIndex(), name),
+    magVarAt: (lat, lon) => theaterContext.variationAt(lat, lon),
+    convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
+    pressureAltFt,
+    altMFor: (levelFt) => altMFor(levelFt, pressureAltFt),
+    windOver: (levelFt) => windAt(weather(), levelFt * M_PER_FT),
+    insideCenters: insideCentersOf(areas),
+    insideMapNm: (place) => insideMapNm(theaterContext.entry(), place),
+  };
+  const settings = loadTrafficSettings({ env, facilityIds: directory.facilityIds() });
+  const linkUp = () => grpcClient.linkState === 'connected';
+  const dcsAircraft = settings.dcsGroups === null ? null
+    : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
+  const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
+  const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
+  const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
+    lostS: fleet.lostS, clock: missionClock, log });
+  const spawner = createSpawner({ settings, commands, store, lookupsFor, fleet,
+    trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
+  return {
+    whoWorks,
+    tickers: [
+      { name: 'traffic-fleet', periodMs: TICK_MS, tick: () => fleet.tick() },
+      { name: 'automation', periodMs: TICK_MS, tick: () => automation.tick() },
+      { name: 'traffic-new', periodMs: TICK_MS, tick: () => spawner.tick() },
+    ],
+    takesUnit: (unit) => dcsAircraft?.takes(unit) ?? false,
+    unitGone: (unitId) => dcsAircraft?.gone(unitId) ?? false,
+    missionLoaded: () => dcs?.missionLoaded(),
+    stop: () => fleet.stop(),
+  };
+}
+
+module.exports = { createTrafficWiring };

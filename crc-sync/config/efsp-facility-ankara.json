@@ -13,9 +13,13 @@
   "consolidation": {},
   "positionClasses": { "CTR": "CIVIL_ATC" },
   "positionLetters": { "CTR": "C" },
-  "positionRadars": { "CTR": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "CTR": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LTAA-1", "name": "ANKARA SOUTH", "lat": 37.9, "lon": 32.5, "elevM": 1100 },
+    { "id": "LTAA-2", "name": "ANKARA EAST", "lat": 37.9, "lon": 40.2, "elevM": 700 }
+  ],
   "frequencyOwners": ["LTAA"],
-  "positionServices": { "CTR": ["LTAA/CTR"] },
+  "positionServices": { "CTR": ["LTAA/CTR", "LTAA/CTR-VHF"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] },
   "planFields": ["*"]
 }

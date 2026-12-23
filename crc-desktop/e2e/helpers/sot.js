@@ -28,6 +28,12 @@ async function seedSot(domain, item, body) {
   return sent.result;
 }
 
+/** Sends one change as app admin, for the items only the human changes (points.published). Throws when the SOT refuses it. */
+async function seedSotAsAdmin(domain, item, body) {
+  const sent = await admin.send(domain, item, body, { sub: 'e2e-harness', name: 'E2E HARNESS' });
+  if (!sent.ok) throw new Error(`seedSotAsAdmin ${domain}.${item}: ${sent.status} ${sent.error}${sent.detail ? ` (${sent.detail})` : ''}`);
+}
+
 /** Books an area as the website does, times in seconds from now (helpers/airspaces.js). @returns {Promise<{ id: number }>} */
 const bookAirspace = (airspaceId, slot) => seedSot('bookings', 'airspace', bookingOp(airspaceId, slot));
 
@@ -73,4 +79,4 @@ function importedFrequencyText(positionId, label, facilityId = 'INCIRLIK') {
   return `${label} ${row.mhz.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0')}`;
 }
 
-module.exports = { seedSot, bookAirspace, clearBookings, withSotAway, restoreFrequencies, importedFrequencyText };
+module.exports = { seedSot, seedSotAsAdmin, bookAirspace, clearBookings, withSotAway, restoreFrequencies, importedFrequencyText };

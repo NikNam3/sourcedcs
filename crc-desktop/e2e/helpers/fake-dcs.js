@@ -27,6 +27,9 @@ const fakeDcsPort = (syncPort) => syncPort + 200;
 const isFingerprintLua = (lua) => /^return net\.lua2json\(\{ sortie = env\.mission\.sortie,/.test(String(lua));
 // crc-sync's nav point query (grpc-client.js _getNavpoints), the blue coalition's; asked only of a fake with `navPoints`.
 const isBlueNavPointLua = (lua) => /env\.mission\.coalition\.blue\.nav_points/.test(String(lua));
+// The Lua crc-sync's traffic sends (crc-sync/src/traffic/dcs-lua.js) is flown by its own tests' fake, with `aircraft: true`.
+const TRAFFIC_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-aircraft.js');
+const STEP_S = 1;
 const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 0 };
 
 /**
@@ -36,8 +39,10 @@ const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_t
  * the wall clock. `navPoints` ([{name, lat, lon}]) are the mission's fixes; none by default. A unit's `player` is the name
  * SRS knows its pilot by; without one it is an AI aircraft. `weather` is the mission's `env.mission.weather` (as
  * sot/tests/helpers/mission-weather.ts's RAW); unset, the load has none and the SOT's sim.weather answers NONE.
+ * `aircraft: true` (with the units) lets crc-sync's traffic make, steer and remove aircraft, and flies them once a second.
  */
-async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null, weather = null } = {}) {
+async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null, weather = null, aircraft = false } = {}) {
+  const traffic = aircraft ? require(TRAFFIC_FAKE).createFakeAircraft() : null;
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
   const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, '..', 'dcs-grpc-protos');
@@ -62,7 +67,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
   server.addService(mission.service, {
     GetScenarioCurrentTime: (_call, cb) => cb(null, { datetime: time || new Date().toISOString() }),
     StreamEvents: (call) => track(events, call),
-    ...(units ? {
+    ...(units || traffic ? {
       StreamUnits: (call) => {
         track(streams, call);
         for (const msg of live.values()) call.write(msg);
@@ -73,9 +78,9 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     // Double-encoded, as DCS-gRPC answers net.lua2json.
     Eval: (call, cb) => {
       const answer = isFingerprintLua(call.request.lua) ? { ...FIELDS, ...(weather ? { weather } : {}) }
-        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : null;
+        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : traffic?.evalLua(call.request.lua) ?? null;
       if (answer) cb(null, { json: JSON.stringify(JSON.stringify(answer)) });
-      else cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT load and its nav points' });
+      else cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT load, its nav points and the traffic\'s Lua' });
     },
   });
   server.addService(world.service, {
@@ -86,22 +91,37 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     }] }),
   });
   await new Promise((resolve, reject) => server.bindAsync(`127.0.0.1:${port}`, grpc.ServerCredentials.createInsecure(), (err) => (err ? reject(err) : resolve())));
-  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, speed = 150, player = null }) => {
+  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, course = heading, speed = 150, player = null }) => {
     const msg = { time: 0, unit: {
       id, name, callsign, coalition: 'COALITION_BLUE', type, ...(player ? { player_name: player } : {}),
       position: { lat, lon, alt: altM, u: 0, v: 0 },
       orientation: { heading, yaw: heading, pitch: 0, roll: 0 },
-      velocity: { heading, speed, velocity: { x: 0, y: 0, z: 0 } },
+      velocity: { heading: course, speed, velocity: { x: 0, y: 0, z: 0 } },
       group: { id, name: `G-${name}`, coalition: 'COALITION_BLUE', category: 'GROUP_CATEGORY_AIRPLANE' },
       number_in_group: 1,
     } };
     live.set(id, msg);
     for (const call of streams) call.write(msg);
   };
+  const removeUnit = (id) => {
+    const name = live.get(id)?.unit.name;
+    if (!live.delete(id)) return;
+    for (const call of streams) call.write({ time: 0, gone: { id, name } });
+  };
+  const flown = new Set(); // the traffic's units DCS reported last
+  const flying = traffic && setInterval(() => {
+    const now = traffic.step(STEP_S);
+    for (const id of flown) if (!now.some(a => a.id === id)) { removeUnit(id); flown.delete(id); }
+    for (const a of now) { flown.add(a.id); setUnit({ ...a, altM: a.alt, speed: a.groundSpeed }); }
+  }, STEP_S * 1000);
   return {
     setUnit,
+    removeUnit,
+    /** crc-sync's traffic in this DCS (fake-dcs-aircraft.js), null without `aircraft`. */
+    traffic,
     streams: () => streams.size,
     stop: () => new Promise((resolve) => {
+      clearInterval(flying);
       for (const call of [...streams, ...events]) { try { call.end(); } catch (_) { /* gone */ } }
       server.tryShutdown(() => resolve());
     }),

@@ -46,11 +46,12 @@ function onRunway(directory, pos, directionDeg) {
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** The fix's position in the point index: a mission nav point, else a ROUTE fix (airspace/geometry/point-index.js). */
+/** The fix's position in the point index: a mission nav point, else a ROUTE fix, else a published point
+ *  (airspace/geometry/point-index.js). */
 function fixAt(index, name) {
   if (!index || typeof name !== 'string') return null;
   const k = name.trim().toUpperCase();
-  return index.navPoints.get(k) ?? index.routeFixes.get(k) ?? null;
+  return index.navPoints.get(k) ?? index.routeFixes.get(k) ?? index.published.get(k) ?? null;
 }
 
 /** @returns {boolean} the track has passed `fix` (see the head) */

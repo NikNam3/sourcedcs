@@ -1,5 +1,5 @@
 {
-  "protocol": 11,
+  "protocol": 12,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -50,6 +50,7 @@
       "game-time",
       "init",
       "par-picture",
+      "published-points",
       "radio-link-groups-ack",
       "radio-relay-status",
       "snapshot",
@@ -280,6 +281,19 @@
         "plotAgeMs",
         "positionId",
         "trail"
+      ]
+    },
+    "publishedPoints": {
+      "frame": [
+        "points",
+        "type",
+        "version"
+      ],
+      "point": [
+        "boundary",
+        "lat",
+        "lon",
+        "name"
       ]
     }
   }

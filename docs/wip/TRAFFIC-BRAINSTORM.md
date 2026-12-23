@@ -7,6 +7,20 @@ and are unchanged. §2b adds the later rulings that bind traffic. §3 to §6 are
 Strips, Board states and hat offers, which the state model removed. This is not a design. What Claude proposes is kept
 apart from what the human ruled, and is unconfirmed unless a ruling is cited.
 
+**Decided 2026-12-22** (`docs/superpowers/specs/2026-12-22-center-overflights-design.md`, ADR 0194), where §3 to §6 say otherwise or
+leave it open:
+- The first piece is the Center overflights. Step 1, simulated only, is built on branch `traffic` and ships switched off.
+- The traffic lives inside crc-sync, and the automatic station too: §3.5 (a), not the scripted session (b). It needs no
+  exception in `may()`: it types through the same commands as a client. A person who signs on has the Position at once.
+- It works a Center nobody human works, and for simulated flights only: a player offered to an empty Center still waits.
+- Simulated aircraft are in the one track store, marked `simulated`, and squawk their strip's code (§3.1, §4).
+- Beyond the map the Centers have long-range radars, and with no terrain grid nothing masks them (§3.7).
+- A flight that leaves the Centers' airspace ends `LEFT_AREA`, not NO_PARTY (§5). They go on over a crc-sync restart; a
+  mission reset ends them (§4).
+- AI flights file no plan: the first Center makes the strip (§6). About six inside Ankara, one in five military.
+- Next: DCS aircraft inside the map, a second SRS connection, voices, each with a plan of its own. The civil mod, the ground
+  ops and Konya and Akrotiri stay open.
+
 ## 1. Why
 
 The DCS server can now run longer than 6 hours, so there is only one restart a day. That makes traffic that lives

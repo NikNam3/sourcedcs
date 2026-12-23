@@ -1,6 +1,6 @@
 // The browser-facing parts of the built-in radio (app/public/js/radio/), driven with fakes for WebCodecs, Web Audio and
 // WebSocket. Real audio is checked by hand on a real SRS server (docs/wip/RADIO-CORE.md, manual test).
-import './helpers/client-env.mjs';
+import { permissive } from './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -203,6 +203,30 @@ test('the /srs socket parses text and frames, says hello on every open, and reco
   assert.equal(got.open, 2);
   s.close();
   assert.equal(waits.length, 1, 'closed on purpose: no reconnect');
+});
+
+test('setIdentity on an open socket sends the name and does not reconnect; a later reconnect says hello with it', async () => {
+  const engine = await import('../app/public/js/radio/radio-engine.js');
+  const made = [], waits = [];
+  class WebSocket { constructor() { this.readyState = 0; this.out = []; made.push(this); } send(d) { this.out.push(JSON.parse(d)); } }
+  const open = (ws) => { ws.readyState = 1; ws.onopen(); };
+  const fakes = { WebSocket, AudioContext: class { constructor() { return permissive(); } }, setInterval: () => 0, setTimeout: (fn) => { waits.push(fn); return 0; } };
+  const real = Object.fromEntries(Object.keys(fakes).map(k => [k, globalThis[k]]));
+  Object.assign(globalThis, fakes);
+  try {
+    engine.setIdentity({ name: 'CRC LC' });
+    assert.equal(made.length, 0, 'nothing starts for a name');
+    engine.setRadios([]);
+    open(made[0]);
+    assert.deepEqual(made[0].out[0], { type: 'hello', name: 'CRC LC' });
+    engine.setIdentity({ name: 'CRC LC+GC' });
+    assert.deepEqual(made[0].out.at(-1), { type: 'name', name: 'CRC LC+GC' });
+    assert.equal(made.length, 1);
+    made[0].readyState = 3; made[0].onclose();
+    waits.at(-1)();
+    open(made[1]);
+    assert.deepEqual(made[1].out[0], { type: 'hello', name: 'CRC LC+GC' });
+  } finally { Object.assign(globalThis, real); }
 });
 
 test('engine state: listeners get the whole state once per real change', () => {

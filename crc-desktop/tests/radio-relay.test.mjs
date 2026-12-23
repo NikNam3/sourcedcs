@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { channelKey, relayGroupsOf, relayingGroupIds, relayDownNote } from '../app/public/js/radio/relay-groups.js';
+import { buildRadioSet } from '../app/public/js/radio/radio-set.js';
 import { sendLinkGroups, getRelayStatus, initRelayFeed, _resetRelayFeedForTest, LINK_GROUPS_TYPE } from '../app/public/js/radio/relay-feed.js';
 import { createRelaySync } from '../app/public/js/radio/radio-relay-sync.js';
 import { setSendToSync, setIsSyncOpen, _setSyncSocket } from '../app/public/js/sync.js';
@@ -13,6 +14,7 @@ import { dispatchEfspMessage } from '../app/public/js/panels/efsp/efsp-message-r
 const require = createRequire(import.meta.url);
 const { isChannelKey } = require('../../crc-sync/src/radio/link-networks.js');
 const { segmentKey } = require('../../crc-sync/src/radio/relay-decision.js');
+const { groupsProblem } = require('../../crc-sync/src/radio/relay-wire.js');
 
 const radio = (id, mhz, groupId, extra = {}) => ({ id, mhz, modulation: 'AM', groupId, ...extra });
 const SET = {
@@ -41,6 +43,15 @@ test('the groups as channel keys: one per frequency, a group needs two, the inte
 test('a channel an Observer radio has is left out', () => {
   const set = { ...SET, radios: [...SET.radios, radio('POSITION:P9:UHF', 122.1, null, { receiveOnly: true })] };
   assert.deepEqual(relayGroupsOf(set).map(g => g.id), ['G1'], 'AUTO is left with one channel');
+});
+
+test('the link groups sent to crc-sync have all twelve channels, and crc-sync takes them', () => {
+  const rows = Array.from({ length: 6 }, (_, i) => [250 + i, 122 + i].map((mhz, b) => ({
+    facilityId: 'F', kind: 'SERVICE', key: `OWN/Q${i}-${b}`, owner: 'OWN', service: `S${b}`, mhz, positions: [`Q${i}`], state: 'OK' }))).flat();
+  const staffed = Array.from({ length: 6 }, (_, i) => ({ facilityId: 'F', positionId: `Q${i}` }));
+  const groups = relayGroupsOf(buildRadioSet({ staffed, rows }));
+  assert.deepEqual(groups.map(g => [g.id, g.channels.length]), [['AUTO', 12]]);
+  assert.equal(groupsProblem(groups), null);
 });
 
 test('RELAYING and the amber line follow the status', () => {

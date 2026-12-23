@@ -13,6 +13,7 @@
 //     of the unit. [SOURCE-DEFINED] (docs/adr/0059): DCS gives an AI aircraft
 //     no transponder, so the block and which coalitions get a code are ours. Only for the coalitions sensor-specs.json names
 //     (`transponder.syntheticFor`) — hostile AI flies with it off.
+//   - A simulated aircraft (src/traffic/): the code of its flight's strip, which its track carries.
 //
 // Mode C is implied whenever the transponder is on. We have no real Mode C:
 // the altitude itself is computed from DCS truth (presentation.js), and this
@@ -89,6 +90,8 @@ class Transponders {
    */
   transponderOf(track) {
     if (!track || (track.category !== 1 && track.category !== 2)) return null;
+
+    if (track.simulated === true) return track.squawk ? { code: track.squawk, ident: false, emergency: EMERGENCIES[track.squawk] || null } : null;
 
     if (track.player) {
       const entry = this._srs ? this._srs.getTransponder(track.player) : null;

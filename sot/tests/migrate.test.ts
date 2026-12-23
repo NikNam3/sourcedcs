@@ -23,6 +23,7 @@ test('migrate applies the shipped migrations once, core first, and the epoch is 
       'flight-plans/0001_flight_plans.sql',
       'flight-plans/0002_open_plan_callsign.sql',
       'frequencies/0001_frequencies.sql',
+      'points/0001_points_published.sql',
       'routes/0001_routes_stereo.sql',
       'sim/0001_sim.sql',
       'sim/0002_weather.sql',

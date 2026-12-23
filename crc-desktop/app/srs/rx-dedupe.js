@@ -1,21 +1,25 @@
 'use strict';
-// One copy of each transmission's packet reaches the renderer (docs/adr/0160). crc-sync's relay re-sends a pilot on the
-// other frequencies of the pilot's network, keeping the pilot's `originalGuid` and packet number; a controller tuned to
-// two of them gets the pilot's packet and the relay's copy, and without this would hear the pilot twice, a moment
-// apart. The first to arrive plays; a later packet of the same original and number within KEEP_MS is dropped.
+// One copy of each packet gets through (docs/adr/0160, 0195). The first to arrive counts; a later one with the same key
+// within KEEP_MS is dropped. Two owners, two keys:
+//  - crc-desktop's session: `originalGuid` and packet number (the default). A controller gets a pilot's packet, the
+//    relay's copy of it on another frequency of the network, and either of them once per SRS connection tuned to it;
+//  - crc-sync's relay: the sender's `guid` and packet number, since it only has to see through its own connections.
 // Times come from the caller's wall clock (housekeeping, lane rule 5).
 
 const KEEP_MS = 2_000;
 
-/** @param {{keepMs?:number}} [o] */
+const byOriginal = (p) => `${p.originalGuid}|${p.packetNumber}`;
+
+/** @param {{keepMs?:number, keyOf?:(packet:object) => string}} [o] */
 function createRxDedupe(o = {}) {
   const keepMs = o.keepMs ?? KEEP_MS;
-  const seen = new Map(); // `${originalGuid}|${packetNumber}` -> at
+  const keyOf = o.keyOf || byOriginal;
+  const seen = new Map(); // key -> at
 
   return {
     /** @returns {boolean} true for the first copy */
     first(packet, now) {
-      const key = `${packet.originalGuid}|${packet.packetNumber}`;
+      const key = keyOf(packet);
       const at = seen.get(key);
       if (at !== undefined && now - at <= keepMs) return false;
       seen.set(key, now);

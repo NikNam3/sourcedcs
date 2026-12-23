@@ -694,6 +694,112 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
   `no mission time`, `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 
+## The published points (ADR 0193): once after the first deploy, then at a new AIRAC cycle
+
+The waypoints of AIP Türkiye are SOT records (`points.published`). Until the first import there are none, and routes know only
+the mission's points, as before. The data never goes into the repo: keep the PDF and the JSON file outside it. Send a cycle when
+nobody is controlling.
+
+1. **Download ENR 4.4** (the English PDF) of the cycle in force from the AIP Türkiye website.
+2. **Read it**, on your machine, in the repo root:
+   ```bash
+   nix develop -c python3 -I tools/airac_points/read.py ~/aip/LT_ENR_4_4_en.pdf ~/aip/points-tr.json
+   ```
+   It prints the number of points, how many are on a boundary, and the cycle: check the cycle against the PDF. A row it cannot
+   read stops it, naming the row (exit 1, no file written): the document has a form the reader does not know yet, and
+   `rows.py` must learn it.
+3. **Copy the file into the sot container**:
+   ```bash
+   scp ~/aip/points-tr.json sdcs-prod:/tmp/points-tr.json
+   ssh sdcs-prod
+   cd /opt/sourcedcs/infra
+   docker compose cp /tmp/points-tr.json sot:/tmp/points-tr.json
+   ```
+4. **Compare.** This sends nothing:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts /tmp/points-tr.json
+   ```
+   It lists every point added, moved (with the distance), changed and removed, then the totals. `<name> held by <source>` is a
+   point another source has already: it stays as it is. A file that removes more than a fifth of the points stops with exit 2:
+   look for a broken read first; `--allow-removals` lets it through.
+5. **Send it**: the same command with `--go`. It ends with `sent <n> changes`. At the SOT's first refusal it stops (exit 1); run
+   it again for the rest.
+6. **Check**: in CRC, Airspaces, tick Points: the points are on the map.
+   `docker compose logs crc-sync | grep "published point"` names the mission's points that are more than 1 NM from the
+   published ones; the mission's place is used.
+7. **Remove the copies**: `rm /tmp/points-tr.json` and `docker compose exec -u root sot rm -f /tmp/points-tr.json`.
+
+## The traffic (crc-sync ADR 0194): switching the overflights on
+
+Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are
+on the scope only; to have them in DCS too, see the end of this section.
+
+1. **The points.** The published points must be in the SOT (above). Then add the made-up ones for the neighbours' airspace; the
+   file is in the image. Look first, then send:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts tools/points/made-up.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts tools/points/made-up.json --go
+   ```
+   They have the source `MADE-UP`, so a new AIRAC cycle never touches them. A real list of a neighbour's points replaces them one
+   day: delete them then, with `tools/send.ts`.
+2. **Facility copies.** The Centers see at cruise through the `radarSites` of the shipped facility files and the selector
+   `{ "kind": "enroute" }` in `positionRadars`. A copy `state/efsp-facility-<name>.json` replaces the shipped file whole: add
+   both to it, or delete the copy.
+   **Ankara's VHF.** Airliners call on VHF, and Ankara's own (`LTAA/CTR-VHF`) is a record of its own beside the UHF one. Put it once:
+   `docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LTAA/CTR-VHF","record":{"mhz":119.425},"expect":"absent"}'`
+3. **The setting.** Write `/app/state/traffic.json` in the `crc-sync-state` volume with what differs from `config/traffic.json`,
+   for example `{ "flights": 6 }`, and `docker compose restart crc-sync`. `flights` is about how many are inside the Facility
+   `inside` at once. An unknown key, a value that cannot be flown or an `inside` that is no Facility stops start-up, naming it.
+4. **Check.** The first flight comes after about a minute, the number after about half an hour. `docker compose logs crc-sync | grep "no traffic"`
+   says why there is none: no mission, no airspace, no transition altitude, or no route from the points.
+   `automatic controller refused` is a word the automatic Center typed that was refused: once per flight and reason.
+
+**Off again**: `"flights": 0` (or delete the file) and restart. Flights in the air go on to the edge and end there. To have them
+gone at once, stop crc-sync, delete `state/traffic-flights.json` too, start it, and drop the strips that are left by hand.
+
+`state/traffic-flights.json` is where the aircraft are and what they have flown over. It is strict like the other state files: a broken one stops start-up,
+naming it. Delete it then; the strips left without an aircraft are dropped by hand.
+
+### The overflights as aircraft in DCS (ADR 0197)
+
+Inside the map (`terrainExtent` of the theater's SOT record) DCS can fly them, so that players see them.
+
+1. **The mod.** The DCS server needs the Civil Aircraft Mod. A player without it can join and sees another aircraft in its place.
+2. **The setting.** Add `"dcsGroups": "CRC"` to `state/traffic.json` and restart crc-sync. The groups are then named `CRC-<id>`.
+   **Every crc-sync on the same DCS server needs a name of its own**: one removes groups of its name it does not know. A local
+   test stack never takes the production name.
+3. **Check.** `docker compose logs crc-sync | grep "traffic flight"`: `is in DCS`, `left DCS`, `was lost in DCS` (shot down: its
+   controller drops the strip, the automatic Center after 5 minutes). `did not appear in DCS` means the spawn failed; `DCS did not do it` before it says
+   why. Usually the type is unknown there: the mod is missing or was renamed (`dcsType` in `config/traffic.json`). The flight goes
+   on simulated and is tried again.
+
+**Simulated only again**: first set `flights` to 0 and leave `dcsGroups` until the last flight has left, then set `dcsGroups` to
+null. With the name gone, crc-sync no longer knows aircraft left in DCS: they stay until the mission restarts.
+
+## The pilots' voices (crc-sync ADR 0196): before the first deploy
+
+The simulated pilots talk on SRS where a human works a Position. `piper/` makes the speech; without traffic nobody talks.
+
+1. **The image first.** As with `sot`, it must exist and its GHCR package must be public before a deploy pulls it, or the whole
+   deploy fails. Merge, wait for `piper-docker.yml` to push `ghcr.io/niknam3/sourcedcs/piper`, do not approve the deploy yet. On
+   GitHub: Packages, `sourcedcs/piper`, **Package settings**, **Change visibility**, Public. Then approve the newest Deploy.
+2. **Room.** The image is about 790 MB on the disk; the container is held to 512 MB of memory and uses about 300. `free -m` and
+   `df -h` first.
+3. **Frequencies.** Civil pilots talk on the Position's VHF frequency, military ones on UHF, both on the only one there is. Each
+   Center needs its VHF frequency in the FREQUENCIES panel, or airliners talk on UHF. A Position with none has silent pilots
+   (`no frequency for the pilots`).
+4. **Check.** `docker inspect --format '{{.State.Health.Status}}' piper` is `healthy`. Sign on at a Center with traffic: `CRC PILOTS`
+   is in the SRS client list, a flight sent to you calls, and a typed altitude is read back a few seconds later. With two
+   linked frequencies the call is on both, once.
+
+**Off:** `CRCSYNC_PIPER_URL=` (empty) in `infra/.env`, then re-run the Deploy workflow. **Settings:** `/app/state/voices.json` in the
+`crc-sync-state` volume with what differs from `config/voices.json` (for example `{ "military": { "speed": 1.4 } }`), then
+`docker compose restart crc-sync`. An unknown key or a value that cannot be used stops start-up, naming it. A new airline in
+`traffic.json` needs its spoken name under `telephony`, or its letters are spelled.
+
+**Silent?** `docker compose logs crc-sync | grep voices`: `no text to speech` (piper down), `no gap on the frequency, or no SRS`,
+`no frequency for the pilots`, `no words for an instruction`. Each is logged once, until it works again.
+
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release
 
 `config/par.json` lost `defaultGlideslopeDeg` (the glidepath angle is each runway end's `par` in the facility file), and
@@ -806,7 +912,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     for a sender, `{ "<pos>": { controlAt } }` for a receiver. No file names another Facility: the receiver is the owner
     (with an `inbound` half) of the next jurisdiction area along the track (the areas are in the SOT, ADR 0182).
   - `consolidation`: who is offered an unstaffed Position's hat, in order, **this file's Positions only**.
-  - `positionClasses`, `positionLetters`, `positionRadars`; optional `airportSurfacePositions` (must equal the union of
+  - `positionClasses`, `positionLetters`, `positionRadars`; optional `radarSites` (the Center's long-range radars, `{ id, name, lat, lon, elevM }`), `airportSurfacePositions` (must equal the union of
     the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
     `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
@@ -866,6 +972,15 @@ purges until the SOT answers.
   `cv-prifly-charlie` and added the `SIGNAL_CHARLIE` state.
 - After the release, controllers add their Positions' VHF frequencies in the FREQUENCIES panel (H183); a Position
   with none gets UHF only.
+
+## More than eleven radios (ADR 0195): before the release
+
+- **Deploy crc-sync first, then tag crc-desktop.** The protocol number does not change, so the deploy gate does not see it: an
+  older crc-sync refuses the link groups of a controller with more than eleven linked channels, and nobody is relayed for them.
+- One controller can now be several clients in the SRS list: `CRC LC+GC`, `CRC LC+GC 2`. That is no stuck connection.
+- Check on the SRS server, with a crc-desktop of 14 radios and a stock SRS client tuned to one frequency of each connection:
+  it hears the controller once, on both; it reads the name; the intercom works both ways; going from 14 radios to 9 while it
+  talks loses no word; linked frequencies are relayed as before; staffing a Position during a call does not cut it.
 
 ## 2026-10 — crc-sync / crc-desktop vocabulary and structure release: before the deploy
 

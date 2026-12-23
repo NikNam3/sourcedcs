@@ -1,0 +1,100 @@
+'use strict';
+
+// The automatic controllers (docs/superpowers/specs/2026-12-22-center-overflights-design.md §4): once a second, for every
+// traffic flight, the first duty that is due at a Position nobody human works, typed or answered through the same commands a
+// controller's client uses (flight-runtime/commands.js). It decides from the strips, their requests and the tracks alone, and
+// from the traffic's word that an aircraft is lost: a missing track does not say why it is missing. It keeps nothing but which
+// refusals it has logged. One act per flight and tick: whoever answers sees each step.
+//   - only a flight whose track is simulated: a player's flight offered to an empty Center waits, nobody there hears a player;
+//     or one the traffic says is lost, which has no track any more
+//   - the Positions that may act on it, in this order: the ones it is offered to, the one it was sent to, its holder
+//   - what a duty needs from the way ahead is worked out when it asks: that walk is the slow part
+//   - a refused act is logged once per flight and refusal, and tried again on the next tick
+// Its duties are one small pure module per role (center-duties.js); a role of who-works.js without one stops start-up.
+
+const { ROLES } = require('../facility/roles.js');
+const { AUTOMATIC_ROLES } = require('../flight-runtime/who-works.js');
+const { createInputWarnings } = require('../flight-runtime/world-inputs.js');
+const { destinationFieldOf } = require('../flight/world-reads.js');
+const { isOpen, compareIds } = require('../flight/requests.js');
+const { centerDuty } = require('./center-duties.js');
+const { wayOf } = require('./way-ahead.js');
+
+const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
+
+/**
+ * @param {object} d
+ * @param {(pos) => 'HUMAN'|'AUTOMATIC'|'NOBODY'} d.whoWorks flight-runtime/who-works.js
+ * @param {{ enter, answer, end }} d.commands flight-runtime/commands.js
+ * @param {(world) => object} d.lookupsFor flight-runtime/lookups.js
+ * @param {{ world(), items(subjectId) }} d.store the flight store
+ * @param {(name) => { lat, lon }|null} d.pointOf
+ * @param {{ areaAt(point) }} d.areas lookupsFor.areas
+ * @param {(flightId) => number|null} d.lostS the seconds since the flight's aircraft was lost, null when it is not (traffic/fleet.js)
+ * @param {{ now(): number }} d.clock the mission clock
+ * @param {{ warn }} d.log
+ * @param {object} [d.duties] role -> its duty function
+ * @returns {{ tick(): void }}
+ */
+function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, lostS, clock, log, duties = DUTIES }) {
+  for (const role of AUTOMATIC_ROLES) if (typeof duties[role] !== 'function') throw new Error(`src/automation: role ${role} is automatic and has no duties`);
+  const warnings = createInputWarnings();
+
+  /** The requests by the flight they are about, oldest first. */
+  function requestsBySubject(world) {
+    const by = new Map();
+    for (const r of Object.values(world.requests)) by.set(r.subjectId, [...(by.get(r.subjectId) ?? []), r]);
+    for (const list of by.values()) list.sort((a, b) => compareIds(a.id, b.id));
+    return by;
+  }
+
+  /** Who may have something to do for the flight, in order, each once. */
+  function actorsOf(flight, requests) {
+    const { control, frequency } = flight.facts;
+    const offered = requests.filter(r => r.fact === 'control' && isOpen(r)).map(r => r.to);
+    return [...new Set([...offered, frequency.values.position, control.values.holder])].filter(p => p !== null);
+  }
+
+  /** The first act due for the flight, `{ pos, act }`, or null. */
+  function dueFor(flight, requests, track, world, lookups) {
+    for (const pos of actorsOf(flight, requests)) {
+      if (whoWorks(pos) !== 'AUTOMATIC') continue;
+      const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id), lostS: lostS(flight.id),
+        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, fromFacility: lookups.facilityOf(pos) }),
+        offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
+        now: clock.now() });
+      if (act) return { pos, act };
+    }
+    return null;
+  }
+
+  function perform(flight, { pos, act }) {
+    const by = { hat: pos, sessionHats: [pos] };
+    const out = act.end ? commands.end({ ...by, subjectId: flight.id })
+      : act.enter !== undefined ? commands.enter({ ...by, subjectId: flight.id, text: act.enter })
+        : commands.answer({ ...by, requestId: act.requestId, answer: act.answer });
+    if (out.ok) warnings.passed(flight.id);
+    else if (warnings.first(flight.id, out.refusal.refusal)) {
+      log.warn('automatic controller refused', { position: pos, callsign: flight.callsign, act: act.end ? 'end' : act.enter ?? act.answer,
+        refusal: out.refusal.refusal, detail: out.refusal.detail });
+    }
+  }
+
+  function tick() {
+    const flights = Object.values(store.world().flights).filter(f => f.life.state === 'ACTIVE');
+    warnings.keepOnly(flights.map(f => f.id));
+    const requests = requestsBySubject(store.world()); // an act changes only the requests about its own flight
+    for (const flight of flights) {
+      const world = store.world();
+      const lookups = lookupsFor(world);
+      const track = lookups.track(flight.id);
+      const isTraffics = track?.simulated || lostS(flight.id) !== null;
+      const due = isTraffics ? dueFor(flight, requests.get(flight.id) ?? [], track, world, lookups) : null;
+      if (due) perform(flight, due);
+    }
+  }
+
+  return { tick };
+}
+
+module.exports = { createAutomation };
