@@ -327,6 +327,7 @@ async function connect() {
           localStorage.setItem('crc-desktop-mission-id', msg.missionId);
         }
         setMissionData(msg);
+        markEfspChanged('mission');
         if (mapReady) {
           map.getSource('airports').setData(buildAirports());
           map.getSource('bullseye').setData(buildBullseye());

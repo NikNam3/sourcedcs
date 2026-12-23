@@ -1,5 +1,6 @@
 'use strict';
 import { initMap } from './map-setup.js';
+import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
@@ -629,6 +630,7 @@ function createMapPanel() {
       if (!_mapPanelStarted) {
         _mapPanelStarted = true;
         initMap(_mapPanelElement);
+        initSignOn(_mapPanelElement);
         return;
       }
       if (typeof map !== 'undefined' && map && typeof map.resize === 'function') {

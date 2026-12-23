@@ -79,6 +79,7 @@ const WORDS = {
   NOT_HOLDING_POSITION: always('you do not work that position'),
   PERMISSION_DENIED: (r) => r.detail ?? 'your position may not',
   FREQUENCY_IN_USE: (r) => r.detail ?? 'a flight is on that frequency',
+  NOT_ADJACENT: always('those sectors do not touch'),
   FACILITY_MISMATCH: always('another facility\'s'),
   MAY_NOT_FILE: always('your position files no plans'),
   UNKNOWN_STEREO: naming('no such stereo route'),

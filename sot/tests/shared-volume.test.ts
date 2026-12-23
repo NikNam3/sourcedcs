@@ -84,3 +84,40 @@ test('a ceiling above ground counts as unlimited, so the area above must exclude
   assert.deepEqual(findSharedVolume([low, high]), ['HIGH', 'LOW']);
   assert.equal(findSharedVolume([low, { ...high, excludes: ['LOW'] }]), null);
 });
+
+test('eighty detailed areas side by side are judged in a moment, and one that reaches over is found', () => {
+  const EDGE = 30; // points a side
+  const square = (row: number, col: number, wider = 0): Jurisdiction => {
+    const [south, west, size] = [30 + row, 30 + col, 1 + wider];
+    const along = Array.from({ length: EDGE }, (_, i) => (i * size) / EDGE);
+    const points: Point[] = [
+      ...along.map((d): Point => [south, west + d]),
+      ...along.map((d): Point => [south + d, west + size]),
+      ...along.map((d): Point => [south + size, west + size - d]),
+      ...along.map((d): Point => [south + size - d, west]),
+    ];
+    return box(points, { airspaceId: `Q-${String(row)}${String(col)}` });
+  };
+  const grid = Array.from({ length: 81 }, (_, i) => square(Math.floor(i / 9), i % 9));
+  const start = performance.now();
+  assert.equal(findSharedVolume(grid), null);
+  assert.ok(
+    performance.now() - start < 15_000,
+    'it was 50 s before only what two outlines have in common was looked at',
+  );
+  assert.deepEqual(findSharedVolume([...grid.slice(1), square(0, 0, 0.001)]), ['Q-00', 'Q-01']);
+});
+
+test('after a change only the pairs it can touch are judged: its own, and those of the areas it is cut out of', () => {
+  const west = box(WIDE, { airspaceId: 'WEST', excludes: ['HOLE'] });
+  const hole = (east: number) =>
+    box([[36, 35], [36, east], [37, east], [37, 35]], { airspaceId: 'HOLE' }); // prettier-ignore
+  const inHole = box([[36.2, 35.7], [36.2, 35.9], [36.4, 35.9], [36.4, 35.7]], { airspaceId: 'IN-HOLE', excludes: ['HOLE'] }); // prettier-ignore
+  assert.equal(findSharedVolume([west, hole(36), inHole], 'HOLE'), null);
+  assert.deepEqual(findSharedVolume([west, hole(35.8), inHole], 'HOLE'), ['IN-HOLE', 'WEST'], 'the hole got smaller');
+  assert.deepEqual(findSharedVolume([west, hole(35.8), inHole], 'IN-HOLE'), ['IN-HOLE', 'WEST']);
+  const [one, two] = ['ONE', 'TWO'].map((airspaceId) => box(WIDE, { airspaceId }));
+  const far = box([[10, 10], [10, 11], [11, 11]], { airspaceId: 'FAR' }); // prettier-ignore
+  assert.ok(one !== undefined && two !== undefined);
+  assert.equal(findSharedVolume([one, two, far], 'FAR'), null, 'a pair that has nothing to do with it');
+});

@@ -62,12 +62,11 @@ function rowTexts(list) {
   return list.children.map(row => row.children.map(c => c.textContent).join('|') || row.textContent);
 }
 
-test('a controller holding nothing is told to select a Position, not shown an empty box', async () => {
+test('a controller holding nothing is told there is no coverage, not shown an empty box', async () => {
   const { sandbox, list } = await load({ radars: [], signedOnPositions: [] });
   sandbox.renderCoverageList();
   assert.equal(list.children.length, 1);
   assert.match(list.children[0].textContent, /No radar coverage/);
-  assert.match(list.children[0].textContent, /ACTING AS/i);
 });
 
 test('a controller holding only scopeless Positions is told which ones work no scope', async () => {
@@ -240,10 +239,10 @@ test('radarListSummary, the summary text alone', async () => {
   assert.equal(sandbox.radarListSummary([], true), 'RADARS · 0');
 });
 
-test('ACTING AS comes before the radar list in the panel markup, so the list never pushes it down', async () => {
+test('the panel switches come before the radar list in the markup, so the list never pushes them down', async () => {
   const fs = await import('node:fs');
   const html = fs.readFileSync(new URL('../app/public/index.html', import.meta.url), 'utf8');
   const panel = html.slice(html.indexOf('<div id="radars-panel"'), html.indexOf('<div id="los-profile-panel"'));
-  assert.ok(panel.indexOf('id="efsp-position-controls"') < panel.indexOf('id="radar-list-header"'));
+  assert.ok(panel.indexOf('id="panel-controls"') < panel.indexOf('id="radar-list-header"'));
   assert.ok(panel.indexOf('id="radar-list-header"') < panel.indexOf('id="radar-active-list"'));
 });

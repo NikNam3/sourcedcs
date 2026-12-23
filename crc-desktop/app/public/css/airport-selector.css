@@ -76,7 +76,7 @@
     #apt-display.active { color: var(--ui-active); }
     #apt-display:hover  { color: var(--ui-text-bright); }
 
-    #btn-radars, #btn-coalition, #btn-patch-notes {
+    #btn-radars, #btn-positions, #btn-coalition, #btn-patch-notes {
       background: none;
       border: 1px solid var(--ui-border-2);
       color: var(--ui-text);
@@ -86,7 +86,7 @@
       padding: 3px 8px;
       cursor: pointer;
     }
-    #btn-radars:hover, #btn-patch-notes:hover { border-color: var(--ui-text-bright); color: var(--ui-text-bright); }
+    #btn-radars:hover, #btn-positions:hover, #btn-patch-notes:hover { border-color: var(--ui-text-bright); color: var(--ui-text-bright); }
     #btn-patch-notes { display: none; }
 
 

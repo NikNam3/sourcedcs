@@ -85,9 +85,9 @@ const signOn = async (page, facilityId, list) => {
 };
 const paintOf = (page, id, prop) => page.evaluate(([i, p]) => crc.mapHandle.map.getPaintProperty(i, p), [id, prop]);
 
-test('Airport surface follows GC/LC held, also on the black scope in grey; only AP and CTR held hide it (H162)', async ({ page }) => {
+test('Airport surface follows GC/LC held, also on the black scope in grey; only AP and a Center sector held hide it (H162)', async ({ page }) => {
   await boot(page, ['GC', 'AP']);
-  await signOn(page, 'ANKARA', ['CTR']);
+  await signOn(page, 'ANKARA', ['S15L']);
   const vis = () => page.evaluate((ids) => ids.map(id => crc.mapHandle.map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
   const black = () => page.evaluate(() => crc.mapHandle.map.getPaintProperty('Background', 'background-color') === '#000000');
   await page.evaluate(() => { crc.settings.settings.atcMapBackground = false; });
@@ -99,7 +99,7 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
   expect(await paintOf(page, 'Taxiway', 'line-color')).toBe('#5A5A5A');
   expect(await paintOf(page, 'Taxiway labels', 'text-color')).toBe('#8C8C8C');
 
-  // GC signed off: only AP and CTR held, the surface goes
+  // GC signed off: only AP and a Center sector held, the surface goes
   await signOn(page, 'INCIRLIK', ['AP']);
   await atcOnly(page);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));

@@ -7,21 +7,23 @@
 //   - every EVERY_MS of mission time it looks for one flight, one try a tick and TRIES at most: a try takes long
 //     (draw-route.js)
 //   - its first Center is one an automatic controller works; NEAR_NM around its place nobody is at its level
-//   - no flight goes where flights hold, and none that would make more than one over `settings.flights` in the Center: with one
-//     over allowed their mean is about the number asked for
+//   - the number counts where humans work (room.js aimOf): the sectors of the Center they have, and every new flight leads through
+//     one of them; the whole Center while nobody works any
+//   - no flight goes where flights hold, and none that would make more than one over `settings.flights` there: with one over
+//     allowed their mean is about the number asked for
 //   - a flight lost in DCS has no track and counts no more, whoever still holds its strip
 //   - with no mission, no airspace or no points there is no traffic; that is logged once until a flight was made again
 
 const { haversineM } = require('../geo.js');
 const { callsignOf, callsignHolder } = require('../flight/engine/callsigns.js');
 const { wakeCategoryForType } = require('../aircraft/aircraft-data');
-const { sortPoints, tryRoute } = require('./draw-route.js');
+const { sortPoints, drawWay, routeOver } = require('./draw-route.js');
 const { drawFlight } = require('./draw-flight.js');
-const { aheadOf, heldFor, mostDuring } = require('./room.js');
+const { aheadOf, heldFor, aimOf, mostDuring } = require('./room.js');
 
 const M_PER_NM = 1852;
 const EVERY_MS = 60_000;
-const TRIES = 20;
+const TRIES = 40;
 const NEAR_NM = 15;
 const LEVEL_FT = 1000;
 
@@ -31,6 +33,7 @@ const LEVEL_FT = 1000;
  * @param {{ create, enter, end }} d.commands flight-runtime/commands.js
  * @param {{ world() }} d.store the flight store
  * @param {(world) => object} d.lookupsFor flight-runtime/lookups.js, with `areas`
+ * @param {{ positionsOf(facilityId): string[] }} d.directory the facility directory
  * @param {{ add(aircraft) }} d.fleet fleet.js
  * @param {{ getAll() }} d.trackStore src/tracks.js
  * @param {(pos) => 'HUMAN'|'AUTOMATIC'|'NOBODY'} d.whoWorks flight-runtime/who-works.js
@@ -42,7 +45,7 @@ const LEVEL_FT = 1000;
  * @param {{ warn }} d.log
  * @returns {{ tick(): void }}
  */
-function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStore, whoWorks, hasOpenPlan, points, geometry, clock, random, log }) {
+function createSpawner({ settings, commands, store, lookupsFor, directory, fleet, trackStore, whoWorks, hasOpenPlan, points, geometry, clock, random, log }) {
   const ownersAt = lookupsFor.areas.areaAt;
   let nextAt = null;
   let looking = null; // { sorted, tries, since } while it looks for a flight
@@ -54,7 +57,7 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
   const isClear = (start, levelFt) => trackStore.getAll().every(t => haversineM(start.lat, start.lon, t.lat, t.lon) >= NEAR_NM * M_PER_NM
     || Math.abs((geometry.pressureAltFt(t.alt) ?? levelFt) - levelFt) >= LEVEL_FT);
 
-  /** The simulated flights: what each will cross, and the Center it holds for. */
+  /** The simulated flights: what each will cross, and the Position it holds for. */
   function flightsNow() {
     const world = store.world();
     const lookups = lookupsFor(world);
@@ -62,15 +65,17 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
       const track = lookups.track(id);
       if (!track?.simulated) return [];
       const ahead = aheadOf({ facts, track, pointOf: geometry.pointOf, ownersAt });
-      return [{ ahead, heldFor: heldFor({ facts, ahead, facilityOf: lookups.facilityOf }) }];
+      return [{ ahead, heldFor: heldFor({ facts, ahead }) }];
     });
   }
 
-  function hasRoom(route, cruiseKt) {
+  function hasRoom(route, cruiseKt, aimed) {
     const flights = flightsNow();
-    if (route.centers.some(c => flights.some(f => f.heldFor === c.facilityId))) return false;
-    const { fromNm, toNm } = route.centers.find(c => c.facilityId === settings.inside);
-    const spans = flights.flatMap(f => f.ahead.filter(s => s.facilityId === settings.inside));
+    if (route.sectors.some(s => flights.some(f => s.ownerPositionIds.includes(f.heldFor)))) return false;
+    const isAimed = (s) => s.ownerPositionIds.some(aimed);
+    const crossed = route.sectors.filter(isAimed);
+    const [{ fromNm }, { toNm }] = [crossed[0], crossed.at(-1)];
+    const spans = flights.flatMap(f => f.ahead.filter(isAimed));
     return mostDuring(spans, { fromS: fromNm / cruiseKt * 3600, toS: toNm / cruiseKt * 3600 }) <= settings.flights;
   }
 
@@ -93,12 +98,17 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
     return made.flightId;
   }
 
-  /** @returns {boolean} whether a flight on the route is in the air now */
-  function appear(route) {
-    const owners = route.centers[0].ownerPositionIds;
+  /** @returns {boolean} whether a flight over the way's fixes is in the air now */
+  function appear(way) {
+    const flight = drawFlight({ random, settings, route: way, taken: isTaken });
+    if (!flight) return false;
+    const aim = aimOf({ facilityId: settings.inside, directory, whoWorks });
+    const aimed = (pos) => aim.includes(pos);
+    const route = routeOver(way.fixes, flight.level * 100, ownersAt, aimed);
+    if (!route) return false;
+    const owners = route.sectors[0].ownerPositionIds;
     if (owners.length !== 1 || whoWorks(owners[0]) !== 'AUTOMATIC') return false;
-    const flight = drawFlight({ random, settings, route, taken: isTaken });
-    if (!flight || !isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt)) return false;
+    if (!isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt, aimed)) return false;
     const flightId = stripAt(owners[0], flight, route);
     if (flightId === null) return false;
     fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt,
@@ -119,9 +129,9 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
 
   function look(now) {
     looking ??= { sorted: sortedNow(), tries: 0, since: now };
-    const route = looking.sorted && tryRoute(random, looking.sorted, ownersAt, settings.inside);
+    const way = looking.sorted && drawWay(random, looking.sorted);
     looking.tries += 1;
-    const made = route !== null && appear(route);
+    const made = way !== null && appear(way);
     if (made) told = false;
     if (made || !looking.sorted || looking.tries === TRIES) {
       nextAt = (made ? now : looking.since) + EVERY_MS;

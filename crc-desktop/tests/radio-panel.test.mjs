@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { noteCoveragePositions, noteEfspPositionsAck } from '../app/public/js/panels/efsp/efsp-ws.js';
 import { replaceFrequencyRows } from '../app/public/js/panels/efsp/frequency-state.js';
 import { markEfspChanged } from '../app/public/js/panels/efsp/efsp-change-bus.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { initRadioPanel } from '../app/public/js/radio/radio-panel.js';
 import { getRadioPrefs } from '../app/public/js/radio/radio-prefs.js';
 import * as fakeEngine from './helpers/fake-radio-engine.mjs';
@@ -158,4 +159,22 @@ test('the intercom: on by default; removed, + INTERCOM adds it back unlinked wit
   fire(within(rowOf('INTERCOM'), 'radio-remove'), 'click');
   assert.equal(rowOf('INTERCOM'), undefined);
   assert.equal(_stubInspect().intercomUnit, null);
+});
+
+test('two sectors fold into one row; a click opens it, reception lights it', () => {
+  setFacilityTopology([{ facilityId: 'ACC', combinesWith: { A1: ['A2'], A2: ['A1'] }, positions: ['A1', 'A2'].map(positionId => ({ positionId, role: 'CTR' })) }]);
+  replaceFrequencyRows(['A1', 'A2'].map((p, i) => ({ facilityId: 'ACC', kind: 'SERVICE', key: `ACC/${p}`, owner: 'ACC', service: p, mhz: 130 + i, positions: [p], state: 'OK' })));
+  noteEfspPositionsAck({ facilityId: 'ACC', signedOn: ['A1', 'A2'] });
+  markEfspChanged('positions');
+  assert.equal(rowOf('POSITION:A1:VHF'), undefined);
+  const fold = byClass('radio-fold')[0];
+  assert.match(within(fold, 'radio-label').textContent, /ACC.*2/);
+  assert.ok(_stubInspect().radios.some(r => r.id === 'POSITION:A1:VHF'), 'tuned');
+  _stubReceive(['POSITION:A2:VHF']);
+  assert.equal(byClass('radio-fold')[0].classList.contains('radio-row-rx'), true);
+  _stubReceive([]);
+  fire(within(byClass('radio-fold')[0], 'radio-fold-toggle'), 'click');
+  assert.ok(rowOf('POSITION:A1:VHF') && rowOf('POSITION:A2:VHF'));
+  fire(within(byClass('radio-fold')[0], 'radio-fold-toggle'), 'click');
+  assert.equal(rowOf('POSITION:A1:VHF'), undefined);
 });

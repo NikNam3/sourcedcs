@@ -17,6 +17,9 @@
 export const EFSP_TOPICS = Object.freeze({
   snapshot: 'an EFSP snapshot arrived (connect, reconnect)',
   positions: 'the signed-on Positions changed',
+  asks: 'the open asks for held Positions changed',
+  signOn: 'what is picked on the sign-on map changed, or whether it is open',
+  mission: 'the mission data arrived',
   flights: 'the flights this session is shown changed',
   selection: 'another strip is selected, or none',
   stripWords: 'the words valid for the selected strip arrived',

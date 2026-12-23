@@ -1,3 +1,11 @@
+### Changed in 2.8.0
+- **Signing on is a map now.** With no Position signed on it stands in the scope's place: click a sector, a Center or an airport, then SIGN ON. FIND takes any Position by name (`LTAG LC`, `15`). Your last Positions are already picked. **POSITIONS** in the top bar opens it again
+- **Ankara works in its 21 real sectors,** each in its height layers. Take one, or several that touch; a click on a small box takes a single layer. Empty sectors work by themselves
+- **Ask for a Position somebody holds:** click it and press ASK. They see who asks and choose GIVE or KEEP. OBS signs you on as Observer, as before
+- **Each sector has its own VHF frequency.** The radios of several sectors fold into one row; 119.425 and 380.250 are sector 15's
+- **Every Center's airspace in full:** Ankara no longer ends in a straight line in the north. Istanbul's airspace is worked by Ankara's sectors
+- This release changes the wire protocol: update CRC, an older version shows "Update required"
+
 ### Changed in 2.7.0
 - **More than ten radios:** CRC opens further SRS connections by itself, so you can listen to and link as many frequencies as your Positions need
 - **Radio sound no longer talks over itself** after a hiccup in the connection: the late part now follows what is already playing

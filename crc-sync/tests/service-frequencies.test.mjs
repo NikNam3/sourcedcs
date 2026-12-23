@@ -37,7 +37,7 @@ test('rows group by Facility in positionServices order', () => {
   assert.deepEqual(gnd, { facilityId: 'INCIRLIK', kind: 'SERVICE', key: 'LTAG/GND', owner: 'LTAG', service: 'GND', mhz: 275.8, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test', positions: ['GC'], state: 'OK' });
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/ATIS').positions, [], 'a service no Position names has no Positions');
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/SFA-2'), { facilityId: 'INCIRLIK', kind: 'SFA', key: 'LTAG/SFA-2', owner: 'LTAG', service: 'SFA-2', mhz: 233.1, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test', positions: [], rackId: 'freq-2', use: 'ROTATION', state: 'OK' });
-  assert.deepEqual(sf.rowsFor('ANKARA').map(r => [r.key, r.positions]), [['LTAA/CTR', ['CTR']]]);
+  assert.deepEqual(sf.rowsFor('ANKARA').map(r => [r.key, r.positions]), [['LTAA/CTR', ['S15L']]]);
   assert.deepEqual(sf.getAll().map(r => r.facilityId), [...Array(10).fill('INCIRLIK'), 'ANKARA', null, null], 'Facility file order, OTHER last');
   assert.deepEqual(sf.recordOf('LTAA/CTR'), { mhz: 254.6, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test' });
   assert.equal(sf.recordOf('LTAA/NONE'), null);
@@ -55,7 +55,7 @@ test('the overlay: a Position\'s frequencies are its services\' records, a key w
   sf.noteAnswer(frequencyAnswer(ALL));
   const p = sf.positionFrequencies('INCIRLIK');
   assert.deepEqual(p, { GC: [{ label: 'GND', mhz: 275.8 }], LC: [{ label: 'TWR', mhz: 251 }], AP: [{ label: 'RAPCON', mhz: 289.4 }], CD: [{ label: 'CD', mhz: 251.65 }] });
-  assert.deepEqual(sf.positionFrequencies('ANKARA'), { CTR: [{ label: 'CTR', mhz: 254.6 }] });
+  assert.deepEqual(sf.positionFrequencies('ANKARA'), { S15L: [{ label: 'CTR', mhz: 254.6 }] });
 });
 
 test('LTAG/SFA-9 is a SPARE Rack freq-9', () => {

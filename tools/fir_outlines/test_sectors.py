@@ -1,0 +1,144 @@
+"""Ankara's sectors: reading the AIP's text, closing outlines along the FIR, who touches whom, the frequencies, and what the
+generated Facility file says. Run: see build.py's head, `-m unittest discover -s tools/fir_outlines`."""
+
+import json
+import os
+import unittest
+
+import shapely
+from shapely.geometry import box
+
+import geo
+from facility_file import facility_of
+from frequencies import allot
+from records import records_of
+from sectors import Layer, neighbours, outlines, read_sectors, split
+from spec import Band, Fir
+
+TEXT = """
+  Ankara ACC SECTOR 1 LOWER (7)  119.3  (5) Based on the determination of FPL's
+400000N-0300000E, 400000N-0320000E  Ankara Control  132.4
+ile FIR hattını takip eder. / and along FIR BDRY.  (TU-EN)  peak hours.
+  FL355  H24  264.7
+  SFC  121.5 (8)  243.0 (8)
+  Ankara ACC SECTOR 1 MIDDLE (7)  119.3  FL325, FL345, FL355,
+400000N-0300000E, 400000N-0320000E  132.4
+ile FIR hattını takip eder. / and along FIR BDRY.
+  FL375  264.7
+  FL355
+  Ankara ACC SECTOR 1 UPPER (7)  119.3
+400000N-0300000E, 400000N-0320000E
+ile FIR hattını takip eder. / and along FIR BDRY.
+  UNL  H24  FL365
+  FL375
+ENR 2.1.2 something else 111.1
+"""
+CONFIG = os.path.join(os.path.dirname(__file__), "../../crc-sync/config/efsp-facility-ankara.json")
+
+
+class Reading(unittest.TestCase):
+    def test_layers_points_and_frequencies(self):
+        s = read_sectors(TEXT)
+        self.assertEqual(list(s), [(1, "L"), (1, "M"), (1, "U")])
+        low = s[1, "L"]
+        self.assertEqual((low.floor, low.ceiling), (None, 355))
+        self.assertEqual((s[1, "M"].floor, s[1, "M"].ceiling), (355, 375))
+        self.assertEqual((s[1, "U"].floor, s[1, "U"].ceiling), (375, None))
+        self.assertEqual(low.points, ((40.0, 30.0), (40.0, 32.0)))
+        self.assertTrue(low.along_fir)
+        self.assertEqual(low.mhz, (119.3, 132.4, 264.7))
+
+    def test_layers_that_do_not_meet_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "sector 1"):
+            read_sectors(TEXT.replace("  UNL  H24  FL365\n  FL375", "  UNL  H24\n  FL365"))
+
+
+class Shapes(unittest.TestCase):
+    def test_an_open_outline_is_closed_along_the_fir(self):
+        area = geo.lonlat_polygon([(38, 30), (42, 30), (42, 32), (38, 32)])
+        north = outlines({(1, "L"): Layer(((40.0, 30.0), (40.0, 32.0)), None, 355, True, ()),
+                          (2, "L"): Layer(((38.0, 30.0), (40.0, 30.0), (40.0, 32.0), (38.0, 32.0)), None, 355, False, ())}, area)
+        self.assertAlmostEqual(north[1].area / area.area, 0.5, delta=0.03)
+        parts = split(area, north)
+        self.assertEqual(set(parts), {1, 2})
+        self.assertAlmostEqual(sum(p.area for p in parts.values()), area.area, delta=1)
+        self.assertLess((parts[1] & parts[2]).area, 1)
+
+    def test_neighbours(self):
+        km = 1000
+        shapes = {1: box(0, 0, 50 * km, 50 * km), 2: box(50 * km, 0, 100 * km, 50 * km),
+                  3: box(50 * km, 50 * km, 100 * km, 100 * km),          # meets 1 in a corner
+                  4: box(100 * km, 45 * km, 150 * km, 95 * km)}          # 5 km (2.7 NM) with 2
+        two, three = {"L": (None, 325), "U": (325, None)}, {"L": (None, 355), "M": (355, 375), "U": (375, None)}
+        n = neighbours(shapes, {1: two, 2: three, 3: two, 4: two})
+        self.assertEqual(n["S1L"], ["S1U", "S2L"])
+        self.assertEqual(n["S1U"], ["S1L", "S2L", "S2M", "S2U"])
+        self.assertEqual(n["S2M"], ["S1U", "S2L", "S2U", "S3U"])
+        self.assertNotIn("S1L", n["S3L"])
+        self.assertEqual(n["S4L"], ["S3L", "S4U"])
+
+
+class Excludes(unittest.TestCase):
+    def test_every_lowest_area_that_a_cut_out_area_reaches_leaves_it_out(self):
+        bands = {"L": (Band(None, (305, "FL"), "E"), Band((305, "FL"), (325, "FL"), "C"))}
+        firs = [Fir(f"T-{n}", "T", f"S{n}", "ANKARA", classes=bands["L"], outline=f"S{n}", unit=f"T {n}") for n in (1, 2, 3)]
+        west, cut = geo.lonlat_polygon([(36, 33), (38, 33), (38, 34.6), (36, 34.6)]), geo.lonlat_polygon([(36, 34.6), (38, 34.6), (38, 37), (36, 37)])
+        far = geo.lonlat_polygon([(36, 29), (38, 29), (38, 33), (36, 33)])
+        got = {r["record"]["airspaceId"]: r["record"]["excludes"] for r in records_of(firs, {"S1": west, "S2": cut, "S3": far}, {}, "Syria")}
+        self.assertEqual(got, {"T-1-E": ["ADANA-MTMA"], "T-1-C": [], "T-2-E": ["ADANA-MTMA", "INCIRLIK-CTR"], "T-2-C": [], "T-3-E": [], "T-3-C": []})
+
+
+class Frequencies(unittest.TestCase):
+    def test_own_list_first_then_local(self):
+        layers = {(n, tag): Layer((), None, None, False, (119.3, 125.0, 264.7)) for tag in "LU" for n in (1, 2)}
+        got = allot(layers, keep={"S1L": (380.25, 119.425)}, taken={119.3, 133.0})
+        self.assertEqual(got["S1L"], {"vhf": 119.425, "uhf": 380.25, "local": False})
+        self.assertEqual(got["S2L"], {"vhf": 125.0, "uhf": 264.7, "local": False})
+        self.assertEqual(got["S1U"], {"vhf": 133.025, "uhf": None, "local": True})
+        self.assertEqual(got["S2U"]["vhf"], 133.05)
+
+
+class Facility(unittest.TestCase):
+    """The shipped file, as the tool wrote it from AIP Türkiye ENR 2.1 of 6 AUG 2026."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(CONFIG) as f:
+            cls.file = json.load(f)
+
+    def test_the_48_sectors(self):
+        p = self.file["positions"]
+        self.assertEqual(len(p), 48)
+        self.assertEqual({x[1:-1] for x in p if x.endswith("M")}, {"10", "11", "12", "13", "18", "19"})
+        self.assertEqual(self.file["positionLetters"]["S15L"], "15L")
+        self.assertEqual(self.file["planPickup"], "S15L")
+
+    def test_who_touches_whom(self):
+        c = self.file["combinesWith"]
+        for to in ("S15U", "S14L", "S9L"):
+            self.assertIn(to, c["S15L"])
+        self.assertNotIn("S14U", c["S15L"])
+        self.assertIn("S18L", c["S14U"])
+        for a, b in ((4, 21), (2, 20), (16, 19), (17, 18)):
+            for x in "LMU":
+                self.assertFalse([y for y in c.get(f"S{a}{x}", []) if y[1:-1] == str(b)], (a, b))
+        for a, list_ in c.items():
+            for b in list_:
+                self.assertIn(a, c[b])
+        seen, todo = set(), ["S15L"]
+        while todo:
+            x = todo.pop()
+            if x not in seen:
+                seen.add(x)
+                todo += c[x]
+        self.assertEqual(seen, set(self.file["positions"]))
+
+    def test_the_same_content_for_every_position(self):
+        f = facility_of(["S1L"], {"S1L": []}, {"S1L": {"vhf": 133.0, "uhf": None, "local": True}}, "S15L", [])
+        self.assertEqual(set(f), set(self.file))
+        self.assertEqual(f["positionServices"], {"S1L": ["LTAA/S1L"]})
+        self.assertEqual(self.file["positionServices"]["S15L"], ["LTAA/CTR", "LTAA/CTR-VHF"])
+
+
+if __name__ == "__main__":
+    unittest.main()

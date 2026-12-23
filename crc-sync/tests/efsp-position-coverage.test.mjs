@@ -130,9 +130,9 @@ test('a controller holding nothing at all sees nothing', () => {
   assert.equal(result.signedOnPositions.length, 0);
 });
 
-test('CTR gets every airfield approach radar in the theater — an en-route picture with no per-theater editing', () => {
+test('a Center gets every airfield approach radar in the theater — an en-route picture with no per-theater editing', () => {
   const { coverage, stores } = build();
-  hold(stores, 'ANKARA', 'c1', ['CTR']);
+  hold(stores, 'ANKARA', 'c1', ['S15L']);
   assert.deepEqual(coverage.forController('c1').radars.map(r => r.id).sort(), ['app:Adana', 'app:Incirlik']);
 });
 
@@ -141,11 +141,11 @@ test('CTR gets every airfield approach radar in the theater — an en-route pict
 test('holding Positions at two Facilities unions their coverage, and records both grantors', () => {
   const { coverage, stores } = build();
   hold(stores, 'INCIRLIK', 'c1', ['AP']);
-  hold(stores, 'ANKARA', 'c1', ['CTR']);
+  hold(stores, 'ANKARA', 'c1', ['S15L']);
   const result = coverage.forController('c1');
   assert.deepEqual(result.radars.map(r => r.id).sort(), ['app:Adana', 'app:Incirlik', 'apt:Incirlik']);
   const incirlikApproach = result.radars.find(r => r.id === 'app:Incirlik');
-  assert.deepEqual(incirlikApproach.grantedBy.sort(), ['AP', 'CTR'], 'both hats grant it');
+  assert.deepEqual(incirlikApproach.grantedBy.sort(), ['AP', 'S15L'], 'both hats grant it');
 });
 
 test('a radar-bearing Position signed on alongside a scopeless one still gives its picture', () => {
@@ -186,7 +186,7 @@ test('activeRadars is only what somebody is looking through, so an unattended ai
   assert.deepEqual(coverage.activeRadars(), [], 'nobody on position, nothing to sweep');
   hold(stores, 'INCIRLIK', 'c1', ['LC']);
   assert.deepEqual(coverage.activeRadars().map(r => r.id), ['apt:Incirlik']);
-  hold(stores, 'ANKARA', 'c2', ['CTR']);
+  hold(stores, 'ANKARA', 'c2', ['S15L']);
   assert.deepEqual(
     coverage.activeRadars().map(r => r.id).sort(),
     ['app:Adana', 'app:Incirlik', 'apt:Incirlik'],
@@ -249,7 +249,7 @@ test('an unresolvable-but-well-formed selector is accepted — the same config h
 
 test('the Positions with a scope are those with radar selectors', () => {
   const ids = directory.facilityIds().flatMap(f => directory.positionsOf(f)).filter(p => directory.radarSelectorsOf(p).length);
-  for (const positionId of ['LC', 'AP', 'CTR']) {
+  for (const positionId of ['LC', 'AP', 'S15L']) {
     assert.ok(ids.includes(positionId), `${positionId} should be a radar Position`);
   }
   for (const positionId of ['OPS', 'CD', 'GC']) {
@@ -260,7 +260,7 @@ test('the Positions with a scope are those with radar selectors', () => {
 test('conflict alerting is for the ATC Positions only (docs/adr/0059)', () => {
   const { coverage, stores } = build();
   hold(stores, 'INCIRLIK', 'c2', ['LC']);
-  hold(stores, 'ANKARA', 'c3', ['CTR']);
+  hold(stores, 'ANKARA', 'c3', ['S15L']);
   assert.equal(coverage.forController('c2').conflictAlert, true);
   assert.equal(coverage.forController('c3').conflictAlert, true);
 });

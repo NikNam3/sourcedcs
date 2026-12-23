@@ -5,10 +5,20 @@
 // ground. The SOT refuses two areas that share volume (H144), so at most one holds a point, but for a shared edge, where the
 // first by id answers. Pure.
 
-const { insideOutline } = require('./containment.js');
+const { boxOf, insideOutline } = require('./containment.js');
 const { inBand } = require('../limits.js');
 
-const holds = (area, { lat, lon, altFt }, groundFt) => inBand(altFt, area, groundFt) && insideOutline(area.geometry, [lat, lon]) === true;
+/** Each area's box, by its record: a record is replaced as a whole when it changes. */
+const BOXES = new WeakMap();
+
+function inBox(area, { lat, lon }) {
+  let box = BOXES.get(area);
+  if (box === undefined) BOXES.set(area, box = boxOf(area.geometry));
+  return box !== null && lat >= box.south && lat <= box.north && lon >= box.west && lon <= box.east;
+}
+
+const holds = (area, point, groundFt) => inBox(area, point) && inBand(point.altFt, area, groundFt)
+  && insideOutline(area.geometry, [point.lat, point.lon]) === true;
 
 /** Does the area hold the point, what it excludes cut out? `byId` answers an area or undefined. */
 function contains(area, point, groundFt, byId) {
@@ -23,10 +33,8 @@ function contains(area, point, groundFt, byId) {
  * @returns {Area|null} null when no area holds it
  */
 function areaAt(areas, point, groundFt) {
-  const zones = new Map(areas.filter(a => a.kind === 'JURISDICTION').map(a => [a.airspaceId, a]));
-  const ids = [...zones.keys()].sort();
-  const id = ids.find(i => contains(zones.get(i), point, groundFt, (x) => zones.get(x)));
-  return id === undefined ? null : zones.get(id);
+  const near = areas.filter(a => a.kind === 'JURISDICTION' && inBox(a, point)).sort((a, b) => (a.airspaceId < b.airspaceId ? -1 : 1));
+  return near.find(a => contains(a, point, groundFt, (id) => near.find(x => x.airspaceId === id))) ?? null;
 }
 
 module.exports = { areaAt, contains };

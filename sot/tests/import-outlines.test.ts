@@ -149,6 +149,28 @@ test('a stored code refuses; --resume finishes a stopped run, but not over a rec
     assert.match(differs.stderr, /Syria\/WEST-C: stored, but not as the file gives it/);
   }));
 
+test('--replace of a code in the file puts its new version, and again changes nothing', () =>
+  withToolSot(async (sot) => {
+    await seeded(sot);
+    assert.equal((await run(sot, FILE, '--replace', 'OLD-CENTER', '--go')).code, 0);
+    // WEST-C grows into the place EAST-C leaves, so neither fits beside the other's old outline
+    const file = {
+      theater: 'Syria',
+      areas: [{ ...WEST_C, geometry: box(30, 30, 45, 37) }, WEST_E, { ...EAST_C, geometry: box(30, 37, 45, 45) }].map(
+        (record) => ({ record }),
+      ),
+    };
+    const flags = ['WEST-C', 'WEST-E', 'EAST-C'].flatMap((code) => ['--replace', code]);
+    const replaced = await run(sot, file, ...flags, '--go');
+    assert.equal(replaced.code, 0, replaced.stderr);
+    assert.match(replaced.stdout, /kept {3}1 stored already[^]*2 put, 2 deleted/);
+    const east = (await sot.stored()).find((row) => row.key === 'Syria/EAST-C')?.record;
+    assert.deepEqual(east?.['geometry'], box(30, 37, 45, 45));
+    const again = await run(sot, file, ...flags, '--go');
+    assert.equal(again.code, 0, again.stderr);
+    assert.match(again.stdout, /0 put, 0 deleted/);
+  }));
+
 test('a wrong command line prints the usage', () =>
   withToolSot(async (sot) => {
     for (const args of [[], ['--file'], ['--file', 'x.json', '--resume'], ['--file', 'x.json', '--now']]) {

@@ -32,10 +32,18 @@ function assignedLevel({ alt = null, lo = null, hi = null } = {}) {
   return alt === null ? null : { lo: alt, hi: alt };
 }
 
+/** @returns {number|null} the altitude in feet a flight at `altFt` climbs or descends to: the near edge of a block, null inside it */
+function clearedFtFrom(altFt, vertical) {
+  const level = assignedLevel(vertical?.values);
+  if (level === null || !Number.isFinite(altFt)) return null;
+  const [lo, hi] = [level.lo * 100, level.hi * 100];
+  return altFt < lo ? lo : altFt > hi ? hi : null;
+}
+
 /** @returns {{ lo, hi }|null} the altitude the subject has: assigned (in `vertical`, its own when left out), else flown */
 function subjectLevel(ctx, vertical = subjectFact(ctx, 'vertical')) {
   const ft = subjectTrack(ctx)?.altFt;
   return assignedLevel(vertical?.values) ?? (Number.isFinite(ft) ? { lo: ft / 100, hi: ft / 100 } : null);
 }
 
-module.exports = { subjectFlight, subjectFact, subjectTrack, assignedLevel, subjectLevel };
+module.exports = { subjectFlight, subjectFact, subjectTrack, assignedLevel, clearedFtFrom, subjectLevel };

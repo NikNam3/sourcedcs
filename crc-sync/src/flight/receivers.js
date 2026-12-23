@@ -4,12 +4,17 @@
 // is the owner of the next airspace along the route"; 2-1-15 c; questions.md Q30). Pure: the caller (Task 8's lookups)
 // passes the track view, the areas reader and the two halves of the facility directory.
 //
-// The flight is projected along its track course in 1 NM steps, from where it is (step 0) up to 60 NM (`local`). The
-// first step point held by an area of another Facility (an area of the sender's own Facility is skipped, whoever of
-// it owns it: Q30) names the candidates: that area's owners, those of every other foreign area holding the same point
-// too (never a first match, DES §2), each only when its Facility's file gives it an `inbound` half (Q30: no default
-// `controlAt`; none → no receiver, and nobody further on is asked). The sender needs an `outbound` half, else no
-// route. No track, no course, or no area within 60 NM: no route ("no receiver", S2).
+// The flight is projected along its track course in 1 NM steps, from where it is (step 0) up to 60 NM (`local`), and
+// towards its cleared altitude (height-ahead.js). The first step point held by an area that is not looked past names the
+// candidates: that area's owners, those of every other such area holding the same point too (never a first match, DES §2),
+// each only when its Facility's file gives it an `inbound` half (Q30: no default `controlAt`; none → no receiver, and nobody
+// further on is asked). The sender needs an `outbound` half, else no route. No track, no course, or no area within 60 NM: no
+// route ("no receiver", S2).
+//
+// Looked past (`passedBy`): inside the sender's Facility, the areas of the Positions its controller works, the sender's own
+// first, and those of a Position no flight is handed to by the airspace (no `inbound` half: a tower's, Q30). An own Position
+// of another Facility is a receiver: an approach is no part of a combination of sectors. A flight already in the area of
+// another Position of the same controller goes there and nowhere else.
 //
 // Each route: `{ from, to, flow, frequency, released, controlAt }` — `frequency` and `released` from the sender's
 // `outbound` half, `controlAt` from the receiver's `inbound` half (2-1-15 c; S2). `flow` is `inbound` when the flight's
@@ -21,6 +26,7 @@
 // (src/automation/way-ahead.js).
 
 const { legsOver, pointsAlong } = require('./along.js');
+const { heightAhead } = require('./height-ahead.js');
 
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
@@ -28,44 +34,63 @@ const STEP_NM = 1;
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** The points ahead of `track` on its course, one at a time (see the head). */
-function* courseAhead(track) {
-  for (const { lat, lon } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, PROJECT_NM)) yield { lat, lon, altFt: track.altFt };
+/** The points ahead of `track` on its course, towards `clearedFt`, one at a time (see the head). */
+function* courseAhead(track, clearedFt) {
+  const heightAt = heightAhead({ ...track, clearedFt });
+  for (const { lat, lon, nm } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, PROJECT_NM)) yield { lat, lon, altFt: heightAt(nm) };
 }
 
 /**
- * The owners of the first foreign area `points` meet, `{ to, facilityId }` (reader's order, each once), or [].
- * @param {Iterable<{ lat, lon, altFt }>} points in the order they are flown; none is asked for past the first foreign area
- * @param {string} fromFacility @param {{ areaAt }} areas
+ * @param {{ facilityId: string, hats: string[], inboundOf(pos): object|null }} sender `hats` the Positions its controller works
+ * @returns {(area: { facilityId, ownerPositionIds }) => boolean} the areas looked past (see the head)
  */
-function nextOwners(points, fromFacility, areas) {
+const passedBy = ({ facilityId, hats, inboundOf }) => (area) => area.facilityId === facilityId
+  && (area.ownerPositionIds.some(p => hats.includes(p)) || !area.ownerPositionIds.some(inboundOf));
+
+/**
+ * The owners of the first area `points` meet that is not looked past, `{ to, facilityId }` (reader's order, each once), or [].
+ * @param {Iterable<{ lat, lon, altFt }>} points in the order they are flown; none is asked for past that area
+ * @param {(area) => boolean} isPassed @param {{ areaAt }} areas
+ */
+function nextOwners(points, isPassed, areas) {
   for (const point of points) {
-    const foreign = (areas.areaAt(point) ?? []).filter(a => a.facilityId !== fromFacility);
-    if (!foreign.length) continue;
+    const met = (areas.areaAt(point) ?? []).filter(a => !isPassed(a));
+    if (!met.length) continue;
     const seen = new Map();
-    for (const a of foreign) for (const to of a.ownerPositionIds) if (!seen.has(to)) seen.set(to, a.facilityId);
+    for (const a of met) for (const to of a.ownerPositionIds) if (!seen.has(to)) seen.set(to, a.facilityId);
     return [...seen].map(([to, facilityId]) => ({ to, facilityId }));
   }
   return [];
 }
 
+/** The other Position of the same controller and Facility whose area the flight is in, as nextOwners answers, or []. */
+function ownAt(track, from, fromFacility, hats, areas) {
+  const here = (areas.areaAt({ lat: track.lat, lon: track.lon, altFt: track.altFt }) ?? []).filter(a => a.facilityId === fromFacility);
+  const owners = here.flatMap(a => a.ownerPositionIds);
+  return owners.includes(from) ? [] : owners.filter(p => hats.includes(p)).map(to => ({ to, facilityId: fromFacility }));
+}
+
 /**
- * The routes from `from` to the owners of the next airspace of another Facility (S2).
- * @param {{ from: string, fromFacility: string, track: { lat, lon, altFt, courseDeg }|null,
+ * The routes from `from` to the owners of the next airspace (S2; see the head).
+ * @param {{ from: string, fromFacility: string, hats: string[], track: { lat, lon, altFt, courseDeg, verticalFpm, groundSpeedKt }|null,
+ *   clearedFt: number|null,
  *   areas: { areaAt(point: { lat, lon, altFt }): Array<{ facilityId: string, ownerPositionIds: string[] }> },
  *   outboundOf(pos): { released: boolean, frequency: string }|null, inboundOf(pos): { controlAt }|null,
  *   destinationField: string|null, fieldsOfFacility(facilityId): string[] }} q
  * @returns {Array<{ from, to, flow: 'outbound'|'inbound', frequency, released, controlAt }>}
  */
-function crossFacilityRoutes({ from, fromFacility, track, areas, outboundOf, inboundOf, destinationField = null, fieldsOfFacility }) {
+function crossFacilityRoutes({ from, fromFacility, hats = [from], track, clearedFt = null, areas, outboundOf, inboundOf, destinationField = null,
+  fieldsOfFacility }) {
   const out = outboundOf(from);
   if (!out || !track || ![track.lat, track.lon, track.courseDeg].every(finite)) return [];
   const flowTo = (facilityId) => (destinationField !== null && fieldsOfFacility(facilityId).includes(destinationField) ? 'inbound' : 'outbound');
-  return nextOwners(courseAhead(track), fromFacility, areas).flatMap(({ to, facilityId }) => {
+  const own = ownAt(track, from, fromFacility, hats, areas);
+  const next = own.length ? own : nextOwners(courseAhead(track, clearedFt), passedBy({ facilityId: fromFacility, hats, inboundOf }), areas);
+  return next.flatMap(({ to, facilityId }) => {
     const inbound = inboundOf(to);
     return inbound ? [{ from, to, flow: flowTo(facilityId), frequency: out.frequency, released: out.released,
       controlAt: structuredClone(inbound.controlAt) }] : [];
   });
 }
 
-module.exports = { PROJECT_NM, STEP_NM, nextOwners, crossFacilityRoutes };
+module.exports = { PROJECT_NM, STEP_NM, passedBy, nextOwners, crossFacilityRoutes };

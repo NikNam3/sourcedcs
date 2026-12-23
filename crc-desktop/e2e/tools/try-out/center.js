@@ -12,7 +12,7 @@ const syncRequire = createRequire(path.join(__dirname, '..', '..', '..', '..', '
 const WebSocket = syncRequire('ws');
 const { WIRE_PROTOCOL } = require('../../../../crc-sync/src/wire-protocol.js');
 
-const HAT = 'CTR';
+const HAT = 'S15L';
 const FACILITY = 'ANKARA';
 const OFFER = 'HO AP';
 const ANSWER_MS = 3000;

@@ -163,7 +163,7 @@ function scan() {
 test('the scan reads its names from the shipped files and the role vocabulary', () => {
   // STATE-MODEL-PLAN-S2 Task 14: the shipped files are ADR 0177's (no carrier or tactical Facility, H204; no Bays: a
   // Position's `sections` name view kinds, not ids). The role vocabulary still holds every role name.
-  for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
+  for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'S15L']) assert.ok(POSITION_IDS.includes(id), id);
   assert.ok(NAMES.includes('CV_APP'));
   for (const f of ['INCIRLIK', 'ANKARA']) assert.ok(FACILITY_IDS.includes(f), f);
   assert.deepEqual(BAY_IDS, []);

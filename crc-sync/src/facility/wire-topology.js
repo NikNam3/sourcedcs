@@ -4,7 +4,9 @@
 // (STATE-MODEL-PLAN-S2 Task 14 fix: sign-on stays in stage 2, so the client keeps its directory). One entry per Facility
 // in display order:
 //   { facilityId, displayOrder, positions: [{ positionId, role, receives, sections, mayCreate, mayFile, startsAirborne }],
-//     consolidation }
+//     airports, consolidation, combinesWith? }
+// `airports` are the fields its Positions work, `{ field, positions }` (the sign-on map's marks).
+// `combinesWith` is there only where the file has it: such a Facility's Positions are combined as neighbours (schema-combines.js).
 // `sections` are the names of the Position's strip sections in the file's order (an empty one is still drawn); `mayCreate`
 // the file's `create` list (H281); `mayFile` its `file` list (DES-STEREO §5: the FILE button); `startsAirborne` where a strip made by hand starts: in the air at a Position that lists
 // transits or owns a runway, else on the ground (STATE-MODEL-PLAN-S3 Task 4).
@@ -30,11 +32,14 @@ function stripsAt(positionId, directory) {
 function wireTopology(directory) {
   return directory.facilityIds().map((facilityId) => {
     const positions = directory.positionsOf(facilityId);
+    const combinesWith = directory.combinesWith(facilityId);
     return {
       facilityId,
       displayOrder: directory.kept(facilityId).displayOrder,
       positions: positions.map(positionId => ({ positionId, role: directory.roleOf(positionId), receives: [], ...stripsAt(positionId, directory) })),
+      airports: directory.fieldsOfFacility(facilityId).map(field => ({ field, positions: positions.filter(p => directory.fieldsOf(p).includes(field)) })).filter(a => a.positions.length),
       consolidation: Object.fromEntries(positions.map(p => [p, directory.consolidationOf(p)]).filter(([, list]) => list.length)),
+      ...(combinesWith && { combinesWith }),
     };
   });
 }

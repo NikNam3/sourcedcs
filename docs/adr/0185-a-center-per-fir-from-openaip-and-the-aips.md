@@ -39,6 +39,21 @@ map's nine countries (9 requests, 2026-12-18) held only Ankara, Istanbul, Nicosi
    openAIP"). The fetch tool (`sot/tools/openaip/fetch.ts`) is the only code that calls openAIP; its cache stays outside
    git.
 
+## Amendment 2026-12-23: every FIR in full
+
+The outlines were cut at the DCS map's rectangle. That was right while only DCS aircraft flew; the simulated overflights
+(ADR 0194) cross the FIRs far outside it, and Ankara ended in a straight line at 37.7°N with 490 of the 620 published Turkish
+points north of it. Now:
+
+- **No outline ends at the map.** The cut covers the ten FIRs' own air: openAIP's outlines and the countries' land in full, the
+  Levant's sea between them, and gaps under 10 NM wide between two of them. Outside is nobody's, as before.
+- **Tel Aviv's sea** ends at the line from Nicosia's south-east corner (31°50'N 33°59'E) to the coast where Gaza meets Egypt.
+- **Each border is simplified on its own**, with the larger tolerance of its two FIRs: Athens' long border no longer coarsens
+  Lebanon's. The largest shift is 2.1 km (Athens, Istanbul), about 1 km or less elsewhere but Ankara's and Baghdad's 1.2 km.
+- **Four more long-range radar sites** (Ankara, Istanbul, Athens, Baghdad), Ankara's eastern one moved a little: every place
+  in a Center is within 250 NM of one.
+- `import-outlines.ts --replace` takes a code that is in the file too: the area's new version.
+
 ## Considered
 
 - **An `import` op that merges a new fetch into hand-edited records** (`origin` OPENAIP, `handSet`): the design's first

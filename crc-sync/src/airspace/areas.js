@@ -6,7 +6,7 @@
 
 const { runningAt, comingAt } = require('./hot.js');
 const { inBand } = require('./limits.js');
-const { insideOutline, legsHolding } = require('./geometry/containment.js');
+const { insideOutline, legsHolding, middleOf } = require('./geometry/containment.js');
 const { areaAt, contains } = require('./geometry/jurisdiction.js');
 
 /** Airspace designated from the surface (P/CG SURFACE AREA). */
@@ -80,11 +80,15 @@ function createAreas({ definitions, bookings, theater, now, groundFt }) {
       return zone !== null && SURFACE_CLASSES.includes(zone.airspaceClass) && fromSurface(zone);
     },
     routeFixes: () => [...here().values()].flatMap(a => (a.kind === 'ROUTE' ? a.legs.map(l => l.fix) : [])),
-    /** The owners of every jurisdiction area that cuts out (`excludes`) one the Position owns, each once (H284). */
+    /**
+     * The owners of every jurisdiction area that cuts out (`excludes`) one the Position owns and has its middle inside, each once
+     * (H284): an approach whose edge reaches into a second sector lies in the first.
+     */
     ownersAround(positionId) {
       const zones = [...here().values()].filter(a => a.kind === 'JURISDICTION');
-      const own = new Set(zones.filter(a => a.ownerPositionIds.includes(positionId)).map(a => a.airspaceId));
-      return [...new Set(zones.filter(a => a.excludes.some(id => own.has(id))).flatMap(a => a.ownerPositionIds))];
+      const own = zones.filter(a => a.ownerPositionIds.includes(positionId));
+      const isAround = (a) => own.some(o => a.excludes.includes(o.airspaceId) && insideOutline(a.geometry, middleOf(o.geometry)) === true);
+      return [...new Set(zones.filter(isAround).flatMap(a => a.ownerPositionIds))];
     },
   };
 }

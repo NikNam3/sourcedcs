@@ -66,7 +66,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
-  const spawner = createSpawner({ settings, commands, store, lookupsFor, fleet,
+  const spawner = createSpawner({ settings, commands, store, lookupsFor, directory, fleet,
     trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
   return {
     whoWorks,

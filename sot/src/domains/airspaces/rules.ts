@@ -28,7 +28,7 @@ function controlAreaRules(area: Jurisdiction, others: readonly AirspaceRow[]): v
   const areas = controlAreas(others.map((other) => other.record));
   const missing = area.excludes.find((id) => !areas.some((other) => other.airspaceId === id));
   if (missing !== undefined) refuse(`excludes: ${missing} is not a JURISDICTION area`);
-  const shared = findSharedVolume([...areas, area]);
+  const shared = findSharedVolume([...areas, area], area.airspaceId);
   if (shared !== null) refuse(`${shared.join(' and ')} share airspace`);
 }
 

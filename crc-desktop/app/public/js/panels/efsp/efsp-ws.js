@@ -1,6 +1,8 @@
 'use strict';
 import { isSyncOpen, sendToSync } from '../../sync.js';
 import { markEfspChanged } from './efsp-change-bus.js';
+import { coverageSignedOnPositions } from '../../picture.js';
+import { combinesNeighbours } from './facility-topology.js';
 import { getSignedOnPositions, observerKeys, setObserverKeys, setSignedOnAt } from './signed-on-state.js';
 
 export { getActingPositions, getSignedOnPositions, isObserverAt } from './signed-on-state.js';
@@ -121,6 +123,18 @@ export function redeclareEfspPositions() {
   for (const f of facilities) _sendEfsp({ version: 1, type: 'efsp-set-positions', facilityId: f, signedOn: _declaredByFacility[f] });
 }
 
+/**
+ * A window that declared nothing yet, and the server has its controller signed on: a restart inside the grace, or a second
+ * window. Those Positions are this window's too.
+ */
+export function adoptSignedOn() {
+  if (Object.keys(_declaredByFacility).length) return;
+  for (const { facilityId, positionId } of coverageSignedOnPositions) {
+    _declaredByFacility[facilityId] = [...(_declaredByFacility[facilityId] ?? []), positionId];
+    setSignedOnAt(facilityId, _declaredByFacility[facilityId]);
+  }
+}
+
 /** The server's `efsp-positions-ack`: adopt `signedOn` as the truth. */
 export function noteEfspPositionsAck(msg) {
   const f = msg.facilityId;
@@ -138,7 +152,8 @@ export function noteEfspPositionsAck(msg) {
 
 /**
  * A `coverage` message's `signedOnPositions` (app.js): who is Primary where. After a reconnect's re-declaration, a
- * Position this controller was Primary at that someone else took meanwhile is unticked here, with one line saying so.
+ * Position this controller was Primary at that someone else took meanwhile is signed off here, with one line saying so; a
+ * sector stays, as Observer, since without it the others might not hang together.
  */
 export function noteCoveragePositions(list) {
   const observer = new Set(list.filter(p => p.isPrimary === false).map(p => `${p.facilityId}/${p.positionId}`));
@@ -156,8 +171,8 @@ export function noteCoveragePositions(list) {
   if (!lost.length) return;
   const byFacility = {};
   for (const k of lost) { const [f, p] = k.split('/'); (byFacility[f] = byFacility[f] || []).push(p); }
-  for (const [f, ids] of Object.entries(byFacility)) sendEfspSetPositions(f, getSignedOnPositions(f).filter(p => !ids.includes(p)));
-  _notice(`Reconnected: ${lost.map(k => k.split('/')[1]).join(', ')} taken by someone else meanwhile, signed off`);
+  for (const [f, ids] of Object.entries(byFacility)) if (!combinesNeighbours(f)) sendEfspSetPositions(f, getSignedOnPositions(f).filter(p => !ids.includes(p)));
+  _notice(`Reconnected: ${lost.map(k => k.split('/')[1]).join(', ')} taken by someone else meanwhile`);
 }
 
 /**

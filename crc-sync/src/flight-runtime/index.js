@@ -12,7 +12,8 @@
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
-//   tickers     flight-recheck (the feed, then the wire's 1 Hz check) and flight-plans (the plan link)
+//   tickers     flight-recheck (the feed, then the wire's 1 Hz check), own-sectors (own-sectors.js) and flight-plans (the
+//               plan link)
 // The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
 // allocator restored by the kept stores first (Q35; efsp/index.js), the wire's world feed (Q37).
 
@@ -25,6 +26,8 @@ const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
 const { createShipTest } = require('./plans/ship-departure.js');
 const { createPlanLink } = require('./plans/plan-link.js');
+const { createOwnSectors } = require('./own-sectors.js');
+const { graceOver } = require('./store/release-revert.js');
 const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
@@ -100,6 +103,9 @@ function createFlightRuntime(d) {
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
   const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
+  const startedWall = wallClock.now();
+  const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
+    graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
   const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, commands });
 
   const identity = identityFeed(store);
@@ -111,6 +117,7 @@ function createFlightRuntime(d) {
   };
   const tickers = [
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
+    { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
   return { directory, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };

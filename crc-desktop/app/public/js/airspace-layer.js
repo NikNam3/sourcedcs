@@ -10,11 +10,11 @@ import { map, mapReady } from './map-handle.js';
 import { missionData } from './picture.js';
 import { saveSettings, settings } from './settings.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
+import { AIRSPACE_ATTRIBUTION } from './airspace-attribution.js';
 import { airspaceAreas, airspaceRows, airspaceState } from './panels/airspace/airspace-store.js';
 import { showPublishedPoints } from './published-points-layer.js';
 
 /** The Centers' areas come from openAIP (DES-OPENAIP §6: openAIP asks for a link to it wherever its data shows). */
-const AIRSPACE_ATTRIBUTION = 'Airspace <a href="https://www.openaip.net" target="_blank">&copy; openAIP</a>';
 
 export const OUTLINE_COLOUR = { dark: { active: '#9aa5b0', other: '#6c7782' }, light: { active: '#4d5963', other: '#8d98a3' } };
 

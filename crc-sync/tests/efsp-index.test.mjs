@@ -22,7 +22,7 @@ test('createEfsp returns the kept facade', () => {
   assert.ok(efsp.positionStoreFor('INCIRLIK'));
   assert.equal(efsp.positionStoreFor('NOPE'), null);
   assert.throws(() => efsp.positionStoreFor(undefined), /needs a facilityId/);
-  assert.deepEqual(efsp.answerWires.map(w => ['efsp-frequency-mutation', 'efsp-plan-file'].filter(t => w.handles(t))), [['efsp-frequency-mutation'], ['efsp-plan-file']]);
+  assert.deepEqual(efsp.answerWires.map(w => ['efsp-frequency-mutation', 'efsp-position-ask', 'efsp-plan-file'].filter(t => w.handles(t))), [['efsp-frequency-mutation'], ['efsp-position-ask'], ['efsp-plan-file']]);
   assert.ok(efsp.serviceFrequencies);
   for (const fn of ['handleMessage', 'persist', 'onDisconnect', 'snapshotFor', 'frequencyFrames', 'controllerIdFor']) {
     assert.equal(typeof efsp[fn], 'function', fn);
@@ -42,7 +42,7 @@ test('controllerIdFor uses the same fallback chain as ws-hub.js\'s session.who',
 test('snapshotFor returns a well-formed efsp-snapshot: the Facilities, their directory, Positions, frequencies', () => {
   const snap = start().snapshotFor();
   assert.equal(snap.type, 'efsp-snapshot');
-  const shipped = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+  const shipped = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
   assert.deepEqual(snap.facilities, shipped);
   assert.deepEqual(snap.facilityTopology.map(f => f.facilityId), shipped);
   assert.ok(Array.isArray(snap.positions));

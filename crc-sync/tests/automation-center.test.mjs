@@ -219,3 +219,29 @@ test('a refused act is logged once per flight and code, and tried again', () => 
 test('an automatic role without duties stops start-up', () => {
   assert.throws(() => createAutomation({ duties: {} }), /automatic and has no duties/);
 });
+
+// Sectors of one Facility (docs/superpowers/specs/2026-12-23-ankara-sectors-design.md §5).
+const [SEC_A, SEC_B, SEC_C] = ['SEC_A', 'SEC_B', 'SEC_C'];
+const OVER_SECTORS = Object.freeze({ pos: SEC_A, route: ['SECAA', 'SECBB', 'SECCC'], at: { lat: 27, lon: 28.5 } });
+
+test('sector to sector inside a Facility, as between Centers, and never back', () => {
+  const k = flyingKit({ sectors: true });
+  const id = k.fly(OVER_SECTORS);
+  k.run(80 * MINUTE, () => k.acOf(id).lon > 37);
+  assert.deepStrictEqual(k.acts, [...handoff(SEC_A, SEC_B), ...handoff(SEC_B, SEC_C)]);
+  clean(k);
+});
+
+test('a human works two of the sectors: offered to the first of them, moved on inside, handed by them to nobody else', () => {
+  const k = flyingKit({ sectors: true });
+  k.work('ann', SEC_B, SEC_C);
+  const id = k.fly(OVER_SECTORS);
+  assert.ok(k.run(20 * MINUTE, () => k.offer(id)?.to === SEC_B));
+  assert.equal(k.answer(SEC_B, k.offer(id).id, 'grant').ok, true);
+  k.run(2);
+  assert.equal(k.type(SEC_B, id, 'CI').ok, true);
+  assert.ok(k.run(60 * MINUTE, () => holder(k, id) === SEC_C));
+  assert.deepStrictEqual(k.acts.map(([pos]) => pos), [SEC_A, SEC_A]);
+  assert.equal(facts(k, id).frequency.values.position, SEC_B, 'the pilot stays on the frequency');
+  clean(k);
+});

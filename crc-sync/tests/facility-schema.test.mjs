@@ -184,7 +184,9 @@ const ROWS = [
   ['a Position without a class', (j) => { delete j.positionClasses.PAR; }, /^positionClasses: no class for Position PAR/],
   ['a class for an unknown Position', (j) => { j.positionClasses.X = 'MILITARY_ATC'; }, /^positionClasses: names unknown Position X/],
   ['a Position without a letter', (j) => { delete j.positionLetters.PAR; }, /^positionLetters: no letter for Position PAR/],
-  ['a bad letter', (j) => { j.positionLetters.PAR = 'pp'; }, /^positionLetters.PAR: must be one character A-Z or 0-9/],
+  ['a bad letter', (j) => { j.positionLetters.PAR = 'pp'; }, /^positionLetters.PAR: must be one to three characters A-Z or 0-9/],
+  ['four letters', (j) => { j.positionLetters.PAR = '15LX'; }, /^positionLetters.PAR: must be one to three/],
+  ['a small letter', (j) => { j.positionLetters.PAR = '15l'; }, /^positionLetters.PAR: must be one to three/],
   ['a bad radar selector', (j) => { j.positionRadars.LC = [{ kind: 'sonar' }]; }, /^positionRadars.LC: unknown radar kind "sonar"/],
   ['radars for an unknown Position', (j) => { j.positionRadars.X = []; }, /^positionRadars: names unknown Position X/],
   ['a service of an owner not listed', (j) => { j.positionServices.LC = ['LTAN/TWR']; }, /^positionServices.LC: LTAN\/TWR is not one of this Facility's frequencyOwners/],
@@ -254,4 +256,31 @@ test('the shipped LTAG has a PAR on both ends (Q5: 3.00°, TCH 50, DH 200, TDZE 
       { from: 'PAR', to, flow: 'inbound', controlAt: 'CHECK_IN', frequency: 'contact' }, to);
   }
   assert.equal(validateFacility(j), null);
+});
+
+// --- which Positions one controller may hold together, and the pickup target (Ankara's sectors) ----------------------
+
+test('combinesWith and planPickup: a complete file passes; a scope letter may have three characters', () => {
+  const j = structuredClone(INCIRLIK);
+  j.combinesWith = { GC: ['LC'], LC: ['GC', 'AP'], AP: ['LC'] };
+  j.planPickup = 'AP';
+  j.positionLetters.AP = '15L';
+  assert.equal(validateFacility(j), null);
+});
+
+for (const [name, value, want] of [
+  ['not an object', ['GC'], /^combinesWith: must be an object/],
+  ['an unknown Position', { GC: ['XX'], XX: ['GC'] }, /^combinesWith.*unknown Position XX/],
+  ['a list naming an unknown Position', { GC: ['XX'] }, /^combinesWith.GC: names unknown Position XX/],
+  ['not a list', { GC: 'LC' }, /^combinesWith.GC: must be a list/],
+  ['a Position itself', { GC: ['GC'] }, /^combinesWith.GC: names itself/],
+  ['one side only', { GC: ['LC'] }, /^combinesWith.GC: names LC, but combinesWith.LC does not name GC/],
+]) {
+  test(`combinesWith is refused: ${name}`, () => {
+    assert.match(validateFacility({ ...structuredClone(INCIRLIK), combinesWith: value }) ?? 'null', want);
+  });
+}
+
+test('planPickup names a Position of its own file', () => {
+  assert.match(validateFacility({ ...structuredClone(INCIRLIK), planPickup: 'CTR' }) ?? 'null', /^planPickup: names unknown Position "CTR"/);
 });

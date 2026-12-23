@@ -1,9 +1,9 @@
 'use strict';
 import { registerEfspMessage } from './efsp-message-registry.js';
 import { markEfspChanged } from './efsp-change-bus.js';
-import { renderPositionControls } from '../radar-panel.js';
+import { setPositionAsks } from '../sign-on/asks-state.js';
 import { applyEfspAlerts, applyEfspPositions, applyEfspSnapshot } from './efsp-state.js';
-import { noteEfspPositionsAck, settleEfspAck } from './efsp-ws.js';
+import { adoptSignedOn, noteEfspPositionsAck, settleEfspAck } from './efsp-ws.js';
 import { _showMutationError } from './panel/refusal.js';
 
 // The handlers of the EFSP socket's kept families (CMSG): the snapshot, the Positions, the heartbeat,
@@ -14,6 +14,8 @@ import { _showMutationError } from './panel/refusal.js';
 // Sent once at connect: the Positions, the Facility directory, the frequencies.
 registerEfspMessage('efsp-snapshot', (msg) => {
   applyEfspSnapshot(msg);
+  setPositionAsks([]); // the open ones follow the snapshot
+  adoptSignedOn();
   markEfspChanged('snapshot');
 });
 
@@ -23,16 +25,21 @@ registerEfspMessage('efsp-heartbeat', () => {});
 // Who holds which Position at one Facility now (crc-sync positions-wire.js), sent to every session on a sign-on change.
 registerEfspMessage('efsp-positions', (msg) => {
   applyEfspPositions(msg.facilityId, msg.positions);
-  renderPositionControls();
   markEfspChanged('positions');
 });
 
 registerEfspMessage('efsp-positions-ack', (msg) => {
   noteEfspPositionsAck(msg); // the server's signedOn is the truth (adopted)
   if (msg.refusal) console.warn('[efsp] efsp-set-positions refused:', msg.refusal.code, msg.refusal.detail || '');
-  renderPositionControls();
   markEfspChanged('positions');
 });
+
+// The asks for held Positions this session made or has to answer (crc-sync positions/position-ask-wire.js), whole each time.
+registerEfspMessage('efsp-position-asks', (msg) => {
+  setPositionAsks(msg.asks);
+  markEfspChanged('asks');
+});
+for (const type of ['efsp-position-draft-ack', 'efsp-position-ask-ack', 'efsp-position-answer-ack']) registerEfspMessage(type, (msg) => { settleEfspAck(msg); });
 
 // crc-sync's docs/adr/0145: the answer to a suppress or restore of one alert. The alert itself comes back in the
 // efsp-alerts that follows; only a refusal has something to show.

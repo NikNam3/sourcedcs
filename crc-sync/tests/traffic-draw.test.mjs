@@ -6,11 +6,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { centerAt } from './helpers/centers-kit.mjs';
-import { INSIDE, TRAFFIC_POINTS, ownersAt, seeded, trafficKit } from './helpers/traffic-kit.mjs';
+import { centerAt, sectorAt } from './helpers/centers-kit.mjs';
+import { INSIDE, SECTOR_POINTS, TRAFFIC_POINTS, ownersAt, sectorsOwnersAt, seeded, trafficKit } from './helpers/traffic-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { drawRoute } = require('../src/traffic/draw-route.js');
+const { stretches, byFacility } = require('../src/traffic/stretches.js');
+const { aimOf, heldFor } = require('../src/traffic/room.js');
+const { legsOver } = require('../src/flight/along.js');
 const { drawFlight } = require('../src/traffic/draw-flight.js');
 const { loadTrafficSettings } = require('../src/traffic/settings.js');
 const { bearingDeg, haversineM, projectPos } = require('../src/geo.js');
@@ -149,4 +152,102 @@ test('made-up points: names of five letters, source MADE-UP, no level rules', ()
     assert.match(name, /^[A-Z]{5}$/);
     assert.deepEqual([p.boundary, p.entry, p.exit], [false, null, null], name);
   }
+});
+
+// Sectors: the Positions of one Facility side by side (docs/superpowers/specs/2026-12-23-ankara-sectors-design.md §10).
+const drawSectors = (random, aimed) => drawRoute({ random, points: SECTOR_POINTS, ownersAt: sectorsOwnersAt, through: 'C_ACC', ...(aimed ? { aimed } : {}) });
+
+/** Along 35 north from 30 east, `lengths` NM one after the other to P0, P1, …, all of one Facility but the last. */
+function inARow(...lengths) {
+  const perDeg = nm({ lat: 0, lon: 30 }, { lat: 0, lon: 31 });
+  return ({ lon }) => {
+    let at = (lon - 30) * perDeg;
+    if (at < 0) return [];
+    for (const [i, length] of lengths.entries()) {
+      if (at < length) return [{ facilityId: i === lengths.length - 1 ? 'OTHER' : 'ACC', ownerPositionIds: [`P${i}`] }];
+      at -= length;
+    }
+    return [];
+  };
+}
+
+test('one stretch for every Position, its ends exact to half a mile, and joined by Facility', () => {
+  const walked = [...stretches(legsOver({ lat: 0, lon: 30 }, [], 90), 33000, inARow(50, 9, 70, 40), 160)];
+  assert.deepEqual(walked.map(s => s.ownerPositionIds[0]), ['P0', 'P1', 'P2', 'P3']);
+  for (const [i, length] of [50, 9, 70].entries()) assert.ok(Math.abs(walked[i].toNm - walked[i].fromNm - length) <= 1, JSON.stringify(walked[i]));
+  assert.deepEqual(byFacility(walked).map(s => s.facilityId), ['ACC', 'OTHER']);
+  assert.ok(Math.abs(byFacility(walked)[0].toNm - 129) <= 1);
+});
+
+test('a route through sectors of one Facility and no other is taken; none cuts a sector for less than 10 NM', () => {
+  const random = seeded(3);
+  let alone = 0;
+  for (let i = 0; i < 300; i++) {
+    const route = drawSectors(random);
+    assert.ok(route, `route ${i}`);
+    assert.ok(route.sectors.length >= 2);
+    for (const s of route.sectors) assert.ok(s.toNm - s.fromNm >= 10, JSON.stringify(route));
+    if (route.centers.length === 1) alone += 1;
+  }
+  assert.ok(alone > 50, String(alone));
+
+  const ends = (through) => [{ name: 'IN', lat: 0, lon: 30.01, entry: 'ANY', exit: null }, { name: 'OUT', lat: 0, lon: 30 + through / 60.04, entry: null, exit: 'ANY' }, { name: 'FAR', lat: 0, lon: 50, entry: null, exit: null }];
+  const over = (...lengths) => {
+    const at = inARow(...lengths);
+    const ownersFar = (p) => (p.lon >= 49 ? [{ facilityId: 'OTHER', ownerPositionIds: ['FAR'] }] : at(p).map(a => ({ ...a, facilityId: 'ACC' })));
+    return drawRoute({ random: seeded(1), points: ends(lengths.reduce((a, b) => a + b, 0)), ownersAt: ownersFar, through: 'ACC' });
+  };
+  assert.equal(over(100, 9, 100), null);
+  assert.ok(over(100, 11, 100));
+});
+
+test('with some Positions aimed at, every route leads 50 NM or more through them, all counted together', () => {
+  const random = seeded(4);
+  const B = (pos) => pos === 'SEC_B';
+  for (let i = 0; i < 200; i++) {
+    const { sectors } = drawSectors(random, B);
+    const nmIn = sectors.filter(s => s.ownerPositionIds.some(B)).reduce((sum, s) => sum + s.toNm - s.fromNm, 0);
+    assert.ok(nmIn >= 50, JSON.stringify(sectors));
+  }
+});
+
+test('aimed at: the Positions of the Facility a human works, all of them while none is', () => {
+  const directory = { positionsOf: () => ['A', 'B', 'C'] };
+  const aim = (...humans) => aimOf({ facilityId: 'ACC', directory, whoWorks: (p) => (humans.includes(p) ? 'HUMAN' : 'AUTOMATIC') });
+  assert.deepEqual(aim('B'), ['B']);
+  assert.deepEqual(aim(), ['A', 'B', 'C']);
+});
+
+test('the Position a flight holds for: the first ahead that is not its holder\'s, once it has come into its holder\'s', () => {
+  const ahead = ['A', 'B', 'C'].map((p, i) => ({ facilityId: 'ACC', ownerPositionIds: [p], fromS: i, toS: i + 1 }));
+  const held = (holder, state = 'HOLDING') => heldFor({ facts: { lateral: { state }, control: { values: { holder } } }, ahead });
+  assert.equal(held('A'), 'B');
+  assert.equal(held('B'), 'C', 'taken over early, still in A');
+  assert.equal(held('A', 'ROUTE'), null);
+});
+
+test('with one sector staffed new flights appear in the automatic ones around it, all lead through it, and the number counts there', () => {
+  const made = [], ways = [];
+  const k = trafficKit({ sectors: true, flights: 4, made: (id) => {
+    made.push(id);
+    k.traffic.tickers[0].tick(); // the fleet shows its target
+    ways.push({ lon: k.trackStore.get(`sim:${id}`).lon, fixes: k.record(id).facts.clearance.values.route });
+  } });
+  k.signOn('SEC_B'); // hears nobody: what is offered there holds before it
+  const start = () => k.record(made.at(-1)).facts.control.values.holder;
+  const starts = new Set();
+  k.run(HOUR, () => { if (made.length) starts.add(start()); return false; });
+  assert.ok(made.length >= 3, String(made.length));
+  assert.ok(starts.has('SEC_A') || starts.has('SEC_C'), [...starts].join());
+  for (const { fixes, lon } of ways) {
+    const lons = [lon, ...fixes.map(n => SECTOR_POINTS.find(p => p.name === n).lon)];
+    assert.ok(lons.some(x => x >= 30 && x < 34) || (Math.min(...lons) < 30 && Math.max(...lons) >= 34), JSON.stringify([lon, fixes]));
+  }
+});
+
+test('nobody on: the number counts in the whole Facility', () => {
+  const k = trafficKit({ sectors: true, flights: 5 });
+  k.run(2 * HOUR);
+  const inside = k.trackStore.getAll().filter(t => sectorAt(t) !== null).length;
+  assert.ok(inside >= 3 && inside <= 6, String(inside));
 });

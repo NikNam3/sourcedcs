@@ -1,6 +1,6 @@
 /* What the EFSP panels still share since the FLIGHT STRIPS panel was removed (state model stage 2, Task 17; stage 3
    builds the new one): the dark tokens the AIRSPACE and FREQUENCIES panels read, the empty-list line, the refusal and
-   warning lines (panel/refusal.js), and the Acting As rows of the coverage panel (radar-panel.js). */
+   warning lines (panel/refusal.js). */
 
 /* Tokens are on :root so a popover portalled to <body> reads them too. Colour carries meaning or nothing: everything is
    grey; amber is "waiting on you / blocked", orange-red is "something failed", one blue for the one filled button. */
@@ -40,15 +40,3 @@
 #efsp-mutation-error { color: #ff5c5c; }
 #efsp-mutation-warning { color: #e0a83c; }
 #efsp-mutation-error:empty, #efsp-mutation-warning:empty { display: none; }
-
-/* "Acting As" — Facility-grouped Position selector (radar-panel.js, WP4A). */
-.panel-ctrl-facility-header {
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #6a7580;
-  padding: 6px 4px 2px;
-}
-.panel-ctrl-freq { margin-left: 8px; font-size: 10px; opacity: 0.7; }
-.panel-ctrl-held { margin-left: 8px; font-size: 10px; color: var(--ui-text-dim); }
-.panel-ctrl-held::before { content: "● "; }

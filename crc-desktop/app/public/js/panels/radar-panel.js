@@ -3,10 +3,6 @@ import { onEfspChanged } from './efsp/efsp-change-bus.js';
 import { NM_M } from '../geo.js';
 import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
-import { getAllEfspPositions, getEfspSelf } from './efsp/efsp-state.js';
-import { actingAsModel } from './efsp/acting-as-model.js';
-import { formatFrequencies, heldByOtherText } from './efsp/combination-rules.js';
-import { getSignedOnPositions, isObserverAt, sendEfspSetPositions } from './efsp/efsp-ws.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
 // ── Coverage panel: the radars this controller is looking through ─────────
@@ -22,8 +18,8 @@ import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 // authority to visibility means a controller silently acquires or loses the
 // right to act on Strips by adjusting their display". Running it the other way
 // — declare what you hold, receive what it can see — removes that hazard
-// instead of reintroducing it, and the "ACTING AS" selector below is still the
-// one and only place a Position is declared.
+// instead of reintroducing it. The one place a Position is taken is the sign-on
+// map (sign-on/).
 //
 // The DATALINK toggle went with the selector. What it did — auto-include every
 // own-coalition airborne radar — is now a property of the Positions it belongs
@@ -114,7 +110,7 @@ export function renderCoverageList() {
     const $empty = document.createElement('div');
     $empty.className = 'radar-empty';
     $empty.textContent = coverageSignedOnPositions.length === 0
-      ? 'No radar coverage — select a Position under ACTING AS above.'
+      ? 'No radar coverage.'
       : `No radar coverage. ${coverageSignedOnPositions.map(p => p.positionId).join(', ')} ${coverageSignedOnPositions.length === 1 ? 'works' : 'work'} no scope.`;
     $list.appendChild($empty);
     return;
@@ -218,115 +214,6 @@ export function renderPanelControls() {
   }
 }
 
-// ── EFSP Position selector ("ACTING AS") ────────────────────────────────
-// New dedicated control, independent of the radar checkboxes above:
-// Ground/Clearance Delivery have no associated radar at all, so radar
-// selection can't stand in for "which Position(s) am I acting as" (guide
-// §4.8). Lives here rather than as its own panel because which Position a
-// controller holds is tied to which panels are relevant to them — the
-// same place the Panels section already lives.
-//
-// WP4A (docs/adr/0013) — grouped by Facility, matching crc-sync's
-// facility-config.js's own per-Facility Position sets exactly. Each
-// Facility's held set is sent independently (sendEfspSetPositions(
-// facilityId, held)) since each has its own PositionStore instance
-// server-side — checking CTR never touches INCIRLIK's held set at all.
-// The Facilities and their Positions are the snapshot's facilityTopology (efsp/acting-as-model.js); before the first
-// snapshot the list says CONNECTING and offers nothing (DES-ROLES §4.7, ruling 2a).
-
-// Cached once in initRadarPanel(), not looked up fresh per render — this
-// panel is called from app.js's async WS message handler (an
-// efsp-positions-ack can arrive while the user has switched to a
-// different tab), and dockview detaches an inactive tab's DOM from
-// `document`, so a lookup made while this tab is in the background finds
-// nothing.
-let _positionControlsEl = null;
-
-function _selfId() { const me = getEfspSelf(); return me ? me.controllerId : null; }
-
-/** The list's Positions and who is Primary where (other than this controller): the Acting As list redraws only when this changes. */
-function _heldSignature() {
-  const self = _selfId();
-  const model = actingAsModel();
-  const listed = `${model.state}:${model.positions.map(p => `${p.facilityId}/${p.positionId}`).join(',')}`;
-  return `${listed}#${getAllEfspPositions().map(p => `${p.facilityId || ''}/${p.positionId}=${heldByOtherText(p, self)}`).sort().join('|')}`;
-}
-let _heldSig = '';
-
-export function renderPositionControls() {
-  if (!_positionControlsEl) return;
-  _heldSig = _heldSignature();
-  const $positions = _positionControlsEl;
-  $positions.innerHTML = '';
-
-  const model = actingAsModel();
-  if (model.state === 'connecting') {
-    const $note = document.createElement('div');
-    $note.className = 'panel-ctrl-facility-header';
-    $note.textContent = 'CONNECTING';
-    $positions.appendChild($note);
-    return;
-  }
-  for (const facilityId of [...new Set(model.positions.map(p => p.facilityId))]) {
-    const positionIds = model.positions.filter(p => p.facilityId === facilityId).map(p => p.positionId);
-    const signedOn = new Set(getSignedOnPositions(facilityId));
-
-    const $facilityHeader = document.createElement('div');
-    $facilityHeader.className = 'panel-ctrl-facility-header';
-    $facilityHeader.textContent = facilityId;
-    $positions.appendChild($facilityHeader);
-
-    for (const positionId of positionIds) {
-      const $row = document.createElement('div');
-      $row.className = 'panel-ctrl-row';
-
-      const $label = document.createElement('span');
-      $label.className = 'panel-ctrl-label';
-      $label.textContent = positionId;
-      if (signedOn.has(positionId) && isObserverAt(facilityId, positionId)) $label.title = 'Observer: someone else is Primary here';
-      // crc-sync docs/adr/0105: the Position's frequencies where it is named.
-      const entry = getAllEfspPositions().find(p => p.positionId === positionId && (!p.facilityId || p.facilityId === facilityId));
-      const freqText = entry ? formatFrequencies(entry.frequencies) : '';
-      if (freqText) {
-        const $f = document.createElement('span');
-        $f.className = 'panel-ctrl-freq';
-        $f.textContent = freqText;
-        $label.appendChild($f);
-      }
-      // Who already holds it, when that is someone else: ticking it then makes this controller an Observer there.
-      const heldBy = heldByOtherText(entry, _selfId());
-      if (heldBy) {
-        const $h = document.createElement('span');
-        $h.className = 'panel-ctrl-held';
-        $h.textContent = heldBy;
-        $h.title = `Primary: ${heldBy}. Signing on here makes you an Observer.`;
-        $label.appendChild($h);
-      }
-      $row.appendChild($label);
-
-      const $toggle = document.createElement('label');
-      $toggle.className = 'toggle';
-      const $cb = document.createElement('input');
-      $cb.type = 'checkbox';
-      $cb.checked = signedOn.has(positionId);
-      $cb.addEventListener('change', () => {
-        const next = new Set(signedOn);
-        if ($cb.checked) next.add(positionId); else next.delete(positionId);
-        console.warn('[efsp] Acting-As checkbox changed:', facilityId, positionId, '->', $cb.checked, '| sending held =', [...next]);
-        sendEfspSetPositions(facilityId, [...next]);
-        renderPositionControls();
-      });
-      const $slider = document.createElement('span');
-      $slider.className = 'toggle-slider';
-      $toggle.appendChild($cb);
-      $toggle.appendChild($slider);
-      $row.appendChild($toggle);
-
-      $positions.appendChild($row);
-    }
-  }
-}
-
 // Updates the topbar Panels-control button's badge (number of active radars)
 export function updateRadarBadge() {
   const $badge = document.getElementById('radar-count-badge');
@@ -339,12 +226,10 @@ export function updateRadarBadge() {
 // (dock.js's wireRadarsPanelButton/toggleOrFocusPanel) — no open/close
 // class toggling or outside-click handling needed here any more.
 export function initRadarPanel() {
-  _positionControlsEl = document.getElementById('efsp-position-controls');
   document.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
 
   renderCoverageList();
   renderPanelControls();
-  renderPositionControls();
 
   return {
     // Refresh every time the tab becomes active — coverage, panel statuses and
@@ -354,12 +239,9 @@ export function initRadarPanel() {
     onShow: () => {
       renderCoverageList();
       renderPanelControls();
-      renderPositionControls();
     },
     onClose: hideLosProfile,
   };
 }
 
 onEfspChanged(['scope'], () => updateRadarBadge()); // the scope was redrawn (efsp-change-bus.js)
-// A colleague signing on or off rides the Board delta and the snapshot: redraw the Acting As list when who holds what changed.
-onEfspChanged(['snapshot', 'positions'], () => { if (_positionControlsEl && _heldSignature() !== _heldSig) renderPositionControls(); });

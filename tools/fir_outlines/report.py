@@ -61,7 +61,7 @@ def write_map(path: str, result: dict, simplified: dict, countries: dict) -> Non
 
 
 _PAGE = """<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>FIR outlines, Syria map (review)</title>
+<html><head><meta charset="utf-8"><title>FIR outlines, Syria theater (review)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -87,7 +87,7 @@ for(const f of D.firs){
 const g=L.layerGroup(D.nobody.map(r=>L.polygon(r,{color:'#666',weight:1,fillColor:'#999',fillOpacity:.35,dashArray:'2 3'}).bindPopup('Class G: nobody\\'s')));
 g.addTo(map); layers['Class G (nobody)']=g;
 L.control.layers(null,layers,{collapsed:false}).addTo(map);
-map.fitBounds(edge.getBounds());
+map.fitBounds(L.featureGroup(D.firs.flatMap(f=>f.rings.map(r=>L.polygon(r)))).getBounds());
 for(const n of D.notes){const li=document.createElement('li');li.textContent=n;document.getElementById('notes').append(li);}
 </script></body></html>
 """

@@ -16,7 +16,8 @@
   "positionRadars": { "ATH": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
   "radarSites": [
     { "id": "LGGG-1", "name": "ATHENS EAST", "lat": 36.2, "lon": 28.0, "elevM": 600 },
-    { "id": "LGGG-2", "name": "ATHENS SOUTH", "lat": 35.2, "lon": 24.9, "elevM": 800 }
+    { "id": "LGGG-2", "name": "ATHENS SOUTH", "lat": 35.2, "lon": 24.9, "elevM": 800 },
+    { "id": "LGGG-3", "name": "ATHENS NORTH", "lat": 39.0, "lon": 22.8, "elevM": 900 }
   ],
   "frequencyOwners": ["LGGG"],
   "positionServices": { "ATH": ["LGGG/CTR"] },

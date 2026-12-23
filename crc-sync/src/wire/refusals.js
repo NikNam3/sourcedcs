@@ -12,6 +12,8 @@ const CODES = Object.freeze([
   'VALIDATION_ERROR', 'NOT_FOUND', 'NOT_HOLDING_POSITION', 'PERMISSION_DENIED', 'INTERNAL_ERROR', 'FREQUENCY_IN_USE',
   // docs/adr/0132 §4: a message whose Facility is not its acting Position's.
   'FACILITY_MISMATCH',
+  // Sectors one controller holds must hang together (positions/connected.js).
+  'NOT_ADJACENT',
   // docs/wip/DES-SSOT-P05-FREQ.md §5.3: a change crc-sync sends to the SOT that the SOT did not answer.
   'SOT_UNAVAILABLE',
   // docs/wip/DES-STEREO.md §5: OPS's stereo filing (plan-file-wire.js).

@@ -12,7 +12,7 @@
 //  - Q21: every towered field a file receives plans for has one posting target, the one CD working it, so posting
 //    never chooses at run time (H303)
 //  - ADR 0191 §1: a file that receives a field it does not tower (or "*") has one pickup target, its one AP, else (no
-//    AP) its one CTR, so a pickup never chooses at run time either (the Q21 rule for CD, applied to the pickup)
+//    AP) its one CTR, unless it names its planPickup, so a pickup never chooses at run time either (the Q21 rule for CD, applied to the pickup)
 
 const { ROLES } = require('./roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
@@ -72,7 +72,7 @@ function postingTargets(loaded) {
 function pickupTargets(loaded) {
   for (const { file, config } of loaded) {
     const pickup = planFieldsOf(config).find(f => f === CATCH_ALL || config.fields[f]?.towered !== true);
-    if (pickup === undefined) continue;
+    if (pickup === undefined || own(config, 'planPickup')) continue;
     const withRole = (role) => config.positions.filter(p => config.positionRoles[p] === role);
     const aps = withRole(ROLES.AP);
     const ctrs = withRole(ROLES.CTR);

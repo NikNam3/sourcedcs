@@ -92,13 +92,13 @@ module.exports = defineFact({
   initial: () => ({ state: 'NONE', values: { position: null, outside: null, mode: null, at: null } }),
   transitions: { send, confirm: step(['SENT'], 'ON_FREQUENCY'), lost, regained: step(['LOST'], 'ON_FREQUENCY') },
   writers: {
-    send: { by: 'controlHolder' },
+    send: [{ by: 'controlHolder' }, { by: 'world' }],
     confirm: [{ by: 'frequencyAddressee' }, { by: 'world' }],
     lost: [{ by: 'controlHolder' }, { by: 'world' }],
     regained: { by: 'controlHolder' },
   },
   cites: {
-    send: '2-1-17, 2-1-17 e; military: 4-7-4, 3-9-3 b 2',
+    send: '2-1-17, 2-1-17 e; military: 4-7-4, 3-9-3 b 2; the world\'s after a combination ended: local (own-sectors.js)',
     confirm: '2-1-15 a 2; local (DES §5.8)',
     lost: '2-1-17 c, 5-2-4',
     regained: '10-4-4',

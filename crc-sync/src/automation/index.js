@@ -60,7 +60,7 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
     for (const pos of actorsOf(flight, requests)) {
       if (whoWorks(pos) !== 'AUTOMATIC') continue;
       const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id), lostS: lostS(flight.id),
-        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, fromFacility: lookups.facilityOf(pos) }),
+        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, isOwn: lookups.ownAreas(pos) }),
         offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
         now: clock.now() });
       if (act) return { pos, act };

@@ -7,8 +7,8 @@
 //   serviceFrequencies the SOT's frequencies.all, followed (src/frequencies/, docs/adr/0171)
 //   stereoRoutes       the SOT's routes.stereo, followed (src/flight-runtime/plans/stereo-routes.js, DES-STEREO §5)
 // The codes persist in state/efsp-stores.json (codes/stores.js). Their wire: sign-on and the snapshot (wire.js; the
-// snapshot's facilityTopology, facility/wire-topology.js), and two request/answer wires (`answerWires`), the station
-// frequencies' change (frequencies/frequency-wire.js) and OPS's stereo filing (flight-runtime/plans/plan-file-wire.js). Every flight is the flight
+// snapshot's facilityTopology, facility/wire-topology.js), and three request/answer wires (`answerWires`), the station
+// frequencies' change (frequencies/frequency-wire.js), asking for a held Position (positions/position-ask-wire.js) and OPS's stereo filing (flight-runtime/plans/plan-file-wire.js). Every flight is the flight
 // runtime's (src/flight-runtime/index.js): the Board, its monitors and its stores are gone (docs/wip/state-model-s2/cut-list.md).
 
 const { CodeAllocator } = require('../codes/code-allocator');
@@ -21,7 +21,9 @@ const { createFrequencyWire } = require('../frequencies/frequency-wire');
 const { createPlanFileWire } = require('../flight-runtime/plans/plan-file-wire');
 const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('../codes/stores');
 const wire = require('./wire');
-const { signOff } = require('../positions/positions-wire');
+const { signOff, positionsFrames, signedOnFrames } = require('../positions/positions-wire');
+const { createPositionAsks } = require('../positions/position-ask');
+const { createPositionAskWire } = require('../positions/position-ask-wire');
 const { statePaths } = require('../state-paths');
 const { WALL_CLOCK } = require('../mission-clock');
 const log = require('../log').logger('efsp');
@@ -36,10 +38,12 @@ const log = require('../log').logger('efsp');
  * @param {() => void} [deps.onStaffingChanged] after every sign-on or sign-off (the flight store's staffingChanged, P5)
  * @param {(frames:object[]) => void} [deps.onFrames] the frames a SOT answer raises: the frequencies' and the stereo routes' (the
  *   hub's deliverEfsp)
+ * @param {() => void} [deps.onAsks] the open asks for held Positions changed (the hub's sendPositionAsks)
+ * @param {(controllerIds:string[]) => void} [deps.onGiven] Positions went from one controller to another (the hub's positionsGiven)
  * @param {{send: Function}|null} [deps.sot] the sot-client OPS files a stereo plan through (DES-STEREO §5); null: none
  */
 function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallClock = WALL_CLOCK,
-  isAbsent = () => false, onStaffingChanged = () => {}, onFrames = () => {}, sot = null } = {}) {
+  isAbsent = () => false, onStaffingChanged = () => {}, onFrames = () => {}, onAsks = () => {}, onGiven = () => {}, sot = null } = {}) {
   if (!directory) throw new Error('createEfsp: directory is required');
   const storesPath = statePaths('efsp-stores.json', env.CRCSYNC_EFSP_STORES_PATH, env).write;
   const saved = readStoresFile(storesPath);
@@ -78,9 +82,13 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
     }
   }
 
-  ctx = { directory, serviceFrequencies, stereoRoutes, positionStoreFor, onStaffingChanged };
+  const asks = createPositionAsks({ directory, positionStoreFor });
+  const staffingChanged = () => { asks.prune(); onStaffingChanged(); };
+  ctx = { directory, serviceFrequencies, stereoRoutes, positionStoreFor, asks, onStaffingChanged: staffingChanged };
   const answerWires = [
     createFrequencyWire({ directory, serviceFrequencies, hatsOf, wallClock }),
+    createPositionAskWire({ directory, asks, wallClock, onAsks,
+      onGiven: (ids) => { staffingChanged(); onFrames(positionsFrames(ctx)); onGiven(ids); } }),
     createPlanFileWire({ directory, stereoRoutes, sot, hatsOf, clock, wallClock }),
   ];
 
@@ -89,6 +97,9 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
     clock, wallClock, answerWires,
     /** The controllerId of a /feed user: the hub's own fallback chain, one identity scheme (docs/adr/0029). */
     controllerIdFor: (user) => user.name || user.preferred_username || user.sub || 'unknown',
+    /** The open asks a session made or has to answer. */
+    asksFor: (session) => asks.of(session.controllerId),
+    signedOnFrames: (session) => signedOnFrames(ctx, session.controllerId),
     handleMessage: (session, msg) => wire.handleMessage(ctx, session, msg),
     persist,
     /** A closed session past its grace: signed off every Facility. `{ broadcasts }` for the hub. */

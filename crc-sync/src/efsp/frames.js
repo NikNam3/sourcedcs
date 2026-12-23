@@ -27,6 +27,11 @@ function positionsAck(facilityId, { signedOn = [], monitoring = [], refusal = nu
     ...(refusal ? { refusal: wireRefusal(refusal) } : {}) };
 }
 
+/** The open asks for held Positions one session made or has to answer (positions/position-ask.js), whole each time. */
+function positionAsksFrame(asks) {
+  return { version: VERSION, type: 'efsp-position-asks', asks };
+}
+
 /**
  * The answer to a controller's suppress or restore of one alert (docs/adr/0145). The alert itself is not here: it goes
  * out in the next efsp-alerts, with `suppressedAt` the Positions of the receiving session where it is suppressed.
@@ -56,4 +61,4 @@ function relayStatusFrame({ networks, connected, error }) {
   return { version: VERSION, type: 'radio-relay-status', networks, connected, ...(error ? { error } : {}) };
 }
 
-module.exports = { VERSION, frequencyDelta, stereoDelta, positionsFrame, positionsAck, alertSuppressAck, alertInhibitAck, linkGroupsAck, relayStatusFrame };
+module.exports = { VERSION, frequencyDelta, stereoDelta, positionsFrame, positionsAck, positionAsksFrame, alertSuppressAck, alertInhibitAck, linkGroupsAck, relayStatusFrame };

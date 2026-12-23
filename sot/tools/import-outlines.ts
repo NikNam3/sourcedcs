@@ -3,8 +3,8 @@
 //   docker compose exec -T sot node tools/import-outlines.ts --file <fir-outlines-<theater>.json> --replace <code>
 //   docker compose exec -T sot node tools/import-outlines.ts --file ... --replace <code> --go [--resume]
 // Without --go it sends nothing: it checks everything the SOT would and prints what --go would do. With --go it first
-// deletes the --replace areas (the hand-drawn Center they take over from: the SOT refuses an area sharing its volume),
-// then puts every area of the file as app admin (expect 'absent'), an area after the ones it excludes. The areas are hand
+// deletes the --replace areas (the ones they take over from: the SOT refuses an area sharing their volume; a code that is
+// in the file too is a new version of that area, and one stored as the file gives it already stays), then puts every area of the file as app admin (expect 'absent'), an area after the ones it excludes. The areas are hand
 // records (origin HAND): the file was cut and simplified as a whole, so a later openAIP fetch is a rebuild, never a merge.
 // Before anything is sent: a record the SOT would refuse, a code that is stored already (without --resume, or stored
 // differently with it), an exclude that names no area, or two areas sharing volume stops it (exit 2, naming every one).
@@ -65,16 +65,21 @@ function readFile(path: string): { theater: string; records: Airspace[] } {
 /** What --go would do, or Refused naming everything that stops it. */
 function planOf(args: Args, theater: string, records: Airspace[], rows: Row[]): Plan {
   const faults: string[] = [];
-  const replaced = new Set(args.replace.map((code) => airspaceKey(theater, code)));
   const stored = new Map(rows.map((row) => [row.key, row.record]));
+  const isDone = (key: string): boolean => {
+    const [held, record] = [stored.get(key), records.find((r) => keyOf(r) === key)];
+    return held !== undefined && record !== undefined && isSameRecord(held, record);
+  };
+  const toReplace = args.replace.map((code) => airspaceKey(theater, code));
+  const replaced = new Set(toReplace.filter((key) => !isDone(key)));
   for (const key of replaced) {
     if (!stored.has(key) && !args.resume) faults.push(`${key}: to replace, but not stored`);
-    if (records.some((r) => keyOf(r) === key)) faults.push(`${key}: to replace, and in the file`);
   }
   const puts = records.filter((record) => {
     const held = stored.get(keyOf(record));
-    if (held === undefined) return true;
-    if (!args.resume) faults.push(`${keyOf(record)}: stored already (--resume continues a stopped run)`);
+    if (held === undefined || replaced.has(keyOf(record))) return true;
+    if (!args.resume && !toReplace.includes(keyOf(record)))
+      faults.push(`${keyOf(record)}: stored already (--resume continues a stopped run)`);
     else if (!isSameRecord(held, record)) faults.push(`${keyOf(record)}: stored, but not as the file gives it`);
     return false;
   });

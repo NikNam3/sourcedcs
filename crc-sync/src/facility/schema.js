@@ -26,12 +26,13 @@
 //                 (Q18: FAA consolidation is within a facility; DES §2 anti-goal: no file names another)
 //  positionClasses, positionLetters, positionRadars   schema-kept.js
 // Optional (Q22; their status as the old facility-schema.js had it): airportSurfacePositions, frequencyOwners,
-//  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js).
+//  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js); combinesWith, planPickup (schema-combines.js).
 
 const { isRole, ROLE_NAMES } = require('./roles.js');
 const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-fields.js');
 const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');
+const { checkCombines } = require('./schema-combines.js');
 
 const OLD_FORMAT = 'old facility format (ADR 0177): rewrite the file';
 // DES §6.4 "Removed", the handoff's list, and two keys the old loader already refused (standingReleases, ADR 0174;
@@ -169,7 +170,7 @@ function validateFacility(c) {
     || checkConsolidation(c) || checkFields(c);
   if (first) return first;
   return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c) || checkStripless(c)
-    || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) });
+    || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) }) || checkCombines(c);
 }
 
 module.exports = { OLD_FORMAT, OLD_KEYS, FACILITY_ID, SECTIONS, GROUP_BYS, validateFacility };

@@ -1,5 +1,5 @@
 {
-  "protocol": 12,
+  "protocol": 13,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -11,6 +11,9 @@
       "efsp-alert-suppress",
       "efsp-frequency-mutation",
       "efsp-plan-file",
+      "efsp-position-answer",
+      "efsp-position-ask",
+      "efsp-position-draft",
       "efsp-set-positions",
       "flight-answer",
       "flight-bind",
@@ -39,6 +42,10 @@
       "efsp-frequency-delta",
       "efsp-heartbeat",
       "efsp-plan-file-ack",
+      "efsp-position-answer-ack",
+      "efsp-position-ask-ack",
+      "efsp-position-asks",
+      "efsp-position-draft-ack",
       "efsp-positions",
       "efsp-positions-ack",
       "efsp-snapshot",

@@ -155,6 +155,7 @@ function createApp(deps = {}) {
     // docs/adr/0171: a frequencies answer's deltas and the Positions whose frequencies it changed; DES-STEREO §5: the
     // stereo routes' delta. OPS files a stereo plan through `sot`.
     onFrames: (frames) => hubLink.get().deliverEfsp(frames), sot,
+    onAsks: () => hubLink.get().sendPositionAsks(), onGiven: (controllerIds) => hubLink.get().positionsGiven(controllerIds),
   });
 
   // ── The radar picture (docs/adr/0042) and what a controller is told about a contact (docs/adr/0059) ───────────────

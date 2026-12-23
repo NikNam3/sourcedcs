@@ -25,7 +25,7 @@ const ruleCells = [...rules.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => !
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
   const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT)\b/;
-  const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR } }) });
+  const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR } }) });
   const world = emptyWorld();
   world.places['LTAG/05'] = { kind: 'place', id: 'LTAG/05', placeKind: 'runwayEnd', facts: {} };
   const onRunway = { ...ctx, world, subjectId: 'LTAG/05' };

@@ -69,12 +69,17 @@ function shareVolume(a: Jurisdiction, b: Jurisdiction, find: Find): boolean {
     .some((ft) => shareArea(regionAt(a, ringA, ft), regionAt(b, ringB, ft)));
 }
 
-/** The first two areas of one theater that share volume, by code; null when none do. */
-export function findSharedVolume(areas: readonly Jurisdiction[]): [string, string] | null {
+/**
+ * The first two areas of one theater that share volume, by code; null when none do. With `changed`, the one area that is
+ * new or different, only the pairs that could share volume now: with it, or with an area it is cut out of.
+ */
+export function findSharedVolume(areas: readonly Jurisdiction[], changed?: string): [string, string] | null {
   const sorted = [...areas].sort((a, b) => (a.airspaceId < b.airspaceId ? -1 : 1));
   const find: Find = (airspaceId) => sorted.find((area) => area.airspaceId === airspaceId);
+  const touched = (area: Jurisdiction) =>
+    changed === undefined || area.airspaceId === changed || area.excludes.includes(changed);
   for (const [i, a] of sorted.entries()) {
-    const other = sorted.slice(i + 1).find((b) => shareVolume(a, b, find));
+    const other = sorted.slice(i + 1).find((b) => (touched(a) || touched(b)) && shareVolume(a, b, find));
     if (other !== undefined) return [a.airspaceId, other.airspaceId];
   }
   return null;

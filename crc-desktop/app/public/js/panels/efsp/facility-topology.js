@@ -2,10 +2,11 @@
 
 // The client's Facility directory (docs/wip/DES-ROLES.md §4.7, ruling 2a): the snapshot's `facilityTopology`, kept as
 // the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
-// null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
+// null, and nothing is offered. A leaf module: it imports nothing.
 //
 // An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
-// (the last four are the strip panel's: crc-sync facility/wire-topology.js).
+// (the last four are the strip panel's: crc-sync facility/wire-topology.js), with the `airports` its Positions work
+// (`{ field, positions }`) and `combines`: whether its Positions are sectors that must hang together.
 
 let _entries = [];
 let _home = new Map(); // positionId -> its position entry, with its facilityId
@@ -22,6 +23,8 @@ function _entry(raw) {
   return {
     facilityId: raw.facilityId,
     displayOrder: raw.displayOrder,
+    airports: _list(raw.airports),
+    combines: !!raw.combinesWith,
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string').map(_position),
   };
 }
@@ -43,6 +46,9 @@ export function hasTopology() { return _received; }
 /** The Facilities, in display order. */
 export function facilityIds() { return _entries.map(e => e.facilityId); }
 
+/** The Facilities whole, in display order. */
+export function facilityTopology() { return [..._entries]; }
+
 const _entryOf = (facilityId) => _entries.find(e => e.facilityId === facilityId) || null;
 
 /** The Position ids of a Facility, in its order ([] for a Facility the directory does not name). */
@@ -50,6 +56,9 @@ export function positionsOf(facilityId) {
   const e = _entryOf(facilityId);
   return e ? e.positions.map(p => p.positionId) : [];
 }
+
+/** Must the Positions one controller holds there hang together (crc-sync positions/connected.js)? */
+export function combinesNeighbours(facilityId) { return _entryOf(facilityId)?.combines === true; }
 
 /** The Facility a Position belongs to, or null for a Position the directory does not name. */
 export function facilityOfPosition(positionId) {

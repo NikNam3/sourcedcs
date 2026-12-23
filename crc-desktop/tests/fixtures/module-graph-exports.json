@@ -8,6 +8,9 @@
    "getAirportSurfacePositions",
    "setAirportSurfacePositions"
   ],
+  "airspace-attribution.js": [
+   "AIRSPACE_ATTRIBUTION"
+  ],
   "airspace-layer-menu.js": [
    "LAYER_LABELS",
    "MENU_KINDS",
@@ -357,9 +360,6 @@
    "toggleLaInhibit",
    "toggleRunwayInhibit"
   ],
-  "panels/efsp/acting-as-model.js": [
-   "actingAsModel"
-  ],
   "panels/efsp/acting-pick.js": [
    "pickActing"
   ],
@@ -425,11 +425,13 @@
    "getEfspPosition",
    "getEfspPositionLetter",
    "getEfspSelf",
-   "isAlertSuppressed"
+   "isAlertSuppressed",
+   "positionLetters"
   ],
   "panels/efsp/efsp-ws.js": [
    "_resetEfspAcksForTest",
    "_sendEfsp",
+   "adoptSignedOn",
    "getAckedPositions",
    "getActingPositions",
    "getSignedOnPositions",
@@ -450,8 +452,10 @@
    "settleEfspAck"
   ],
   "panels/efsp/facility-topology.js": [
+   "combinesNeighbours",
    "facilityIds",
    "facilityOfPosition",
+   "facilityTopology",
    "hasTopology",
    "mayCreate",
    "mayFile",
@@ -769,7 +773,6 @@
    "refreshRadarPanelData",
    "renderCoverageList",
    "renderPanelControls",
-   "renderPositionControls",
    "setRadarListExpanded",
    "updateRadarBadge"
   ],
@@ -777,6 +780,79 @@
    "applyBullseyePick",
    "applyLightMode",
    "initSettings"
+  ],
+  "panels/sign-on/ask.js": [
+   "drawAsks"
+  ],
+  "panels/sign-on/asks-state.js": [
+   "asksByMe",
+   "asksToMe",
+   "setPositionAsks"
+  ],
+  "panels/sign-on/column.js": [
+   "createColumn",
+   "goText"
+  ],
+  "panels/sign-on/label-point.js": [
+   "labelPoint"
+  ],
+  "panels/sign-on/map-images.js": [
+   "addMapImages"
+  ],
+  "panels/sign-on/map-layers.js": [
+   "STYLE",
+   "addMapLayers",
+   "boundsOf",
+   "featuresOf",
+   "hasLayers",
+   "labelOf"
+  ],
+  "panels/sign-on/map.js": [
+   "createSignOnMap"
+  ],
+  "panels/sign-on/model.js": [
+   "changesOf",
+   "find",
+   "layersOf",
+   "placesOf",
+   "startDraft",
+   "toggle"
+  ],
+  "panels/sign-on/picks.js": [
+   "clearPicks",
+   "focused",
+   "followAsks",
+   "followStaffing",
+   "holderOf",
+   "pendingChanges",
+   "pick",
+   "pickLast",
+   "pickLine",
+   "pickOnly",
+   "picked",
+   "places",
+   "resetPicks",
+   "setFocus",
+   "signedOnNow",
+   "submitPicks",
+   "watch"
+  ],
+  "panels/sign-on/sector-marks.js": [
+   "createSectorMarks"
+  ],
+  "panels/sign-on/start.js": [
+   "closeSignOn",
+   "initSignOn",
+   "isSignOnOpen",
+   "openSignOn",
+   "signOnMap"
+  ],
+  "panels/sign-on/view.js": [
+   "groupedByPlace",
+   "isStuck",
+   "namesOf",
+   "placeState",
+   "positionState"
   ],
   "panels/tools-panel.js": [
    "initToolsTab"
@@ -859,6 +935,12 @@
   ],
   "radio/device-pick.js": [
    "pickDevice"
+  ],
+  "radio/fold-row.js": [
+   "buildFoldRow"
+  ],
+  "radio/fold-rows.js": [
+   "foldRows"
   ],
   "radio/frequency-picks.js": [
    "buildFrequencyPickSelect",

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const { isConnected } = require('../src/positions/connected.js');
 const { loadFacilities, FacilityFileError } = require('../src/facility/load.js');
 const { checkAcross } = require('../src/facility/checks.js');
 
@@ -37,7 +38,7 @@ const SHIPPED = () => ({
 });
 
 // The shipped Facilities in displayOrder: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5, H308).
-const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
 
 function throwsFileError(fn, want) {
   assert.throws(fn, (e) => {
@@ -208,9 +209,28 @@ test('a file receiving a satellite with its one AP passes (ADR 0191)', () => {
   assert.equal(checkAcross(loaded(s)), null);
 });
 
+test('two CTR and the catch-all pass when the file names its planPickup', () => {
+  const s = base();
+  s.center.positions.push('CTR2');
+  s.center.positionRoles.CTR2 = 'CTR';
+  s.center.planPickup = 'CTR2';
+  assert.equal(checkAcross(loaded(s)), null);
+});
+
 test('a towered field no file receives plans for needs no posting target', () => {
   const s = base();
   s.konya.planFields = ['LTAN'];
   s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD');
   assert.equal(checkAcross(loaded(s)), null);
+});
+
+test('Ankara\'s sectors: combinesWith names every Position of the file, and all of them hang together', () => {
+  const { directory } = loadFacilities({ env: {} });
+  const all = directory.positionsOf('ANKARA');
+  const combines = directory.combinesWith('ANKARA');
+  assert.equal(all.length, 48);
+  assert.deepEqual(Object.keys(combines), all);
+  assert.equal(isConnected(combines, all), true);
+  const services = Object.values(directory.positionServicesOf('ANKARA')).flat();
+  assert.equal(new Set(services).size, services.length, 'no two sectors work one frequency record');
 });

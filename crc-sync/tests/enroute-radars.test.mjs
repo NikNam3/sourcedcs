@@ -96,13 +96,13 @@ test('a site with a wrong latitude, a double id or an unknown key stops start-up
   }
 });
 
-test('every shipped Center file has 1 to 3 sites', () => {
+test('every shipped Center file has 1 to 5 sites', () => {
   const dir = path.join(import.meta.dirname, '../config');
   const centers = fs.readdirSync(dir).filter(n => n.startsWith('efsp-facility-')).map(n => JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')))
     .filter(c => Object.values(c.positionRoles).includes(ROLES.CTR));
-  assert.equal(centers.length, 10);
+  assert.equal(centers.length, 9);
   for (const c of centers) {
-    assert.ok(c.radarSites.length >= 1 && c.radarSites.length <= 3, c.facility);
+    assert.ok(c.radarSites.length >= 1 && c.radarSites.length <= 5, c.facility);
     for (const p of c.positions) assert.ok(c.positionRadars[p].some(s => s.kind === 'enroute'), c.facility);
   }
 });

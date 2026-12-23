@@ -108,7 +108,7 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
 
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
   const gc = await controller(browser, ['GC'], 'freq-add-gc');
-  const ctr = await controller(browser, ['CTR'], 'freq-add-ctr', 'ANKARA');
+  const ctr = await controller(browser, ['S15L'], 'freq-add-ctr', 'ANKARA');
   await openFrequencies(gc.page);
   await openFrequencies(ctr.page);
 

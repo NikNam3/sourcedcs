@@ -181,7 +181,8 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   const at = Object.fromEntries(topology.flatMap(f => f.positions).map(p => [p.positionId, p]));
   assert.deepEqual(at.LC.sections, ['outbound', 'inbound', 'transit']);
   assert.deepEqual(at.PAR.sections, ['inbound']);
-  const centers = ['CTR', 'IST', 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
+  assert.deepEqual(topology.map(f => f.airports).filter(a => a.length), [[{ field: 'LTAG', positions: ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR'] }]]);
+  const centers = [...directory.positionsOf('ANKARA'), 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');
@@ -205,4 +206,17 @@ test('parOf and parEndsOf: an end\'s PAR, the field\'s ends that have one (V26-P
   d.parOf('LTAG/23').tchFt = 0;
   assert.equal(d.parOf('LTAG/23').tchFt, 50, 'a copy');
   assert.deepEqual(INCIRLIK.parEndsOf('LTAG'), [], 'the fixture has no PAR');
+});
+
+test('combinesWith and planPickup answer the file, null without', () => {
+  const config = { ...read('incirlik'), combinesWith: { GC: ['LC'], LC: ['GC'] }, planPickup: 'AP' };
+  const d = createDirectory([{ config }, facility('center')]);
+  assert.deepEqual(d.combinesWith('INCIRLIK'), { GC: ['LC'], LC: ['GC'] });
+  assert.equal(d.planPickupOf('INCIRLIK'), 'AP');
+  d.combinesWith('INCIRLIK').GC.push('X');
+  assert.deepEqual(d.combinesWith('INCIRLIK').GC, ['LC'], 'an answer is a copy');
+  for (const id of ['CENTER', 'X']) assert.deepEqual([d.combinesWith(id), d.planPickupOf(id)], [null, null]);
+  const [incirlik, center] = wireTopology(d);
+  assert.deepEqual(incirlik.combinesWith, { GC: ['LC'], LC: ['GC'] });
+  assert.equal('combinesWith' in center, false);
 });

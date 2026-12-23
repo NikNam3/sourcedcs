@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./css/scope-lists.css"/>
   <link rel="stylesheet" href="./css/frequency-panel.css"/>
   <link rel="stylesheet" href="./css/par-panel.css"/>
+  <link rel="stylesheet" href="./css/sign-on.css"/>
 </head>
 <body>
 
@@ -41,20 +42,11 @@
      it's the only panel-toggling button left in the topbar.
 
      The radar checkboxes, the "Add radar" search and the DATALINK toggle are
-     gone: coverage follows the Positions declared under "Acting As" rather
+     gone: coverage follows the Positions taken on the sign-on map rather
      than being picked here (crc-sync's docs/adr/0042), so the radar list is a
      read-only statement of what those Positions can see. -->
 <div id="radars-panel" class="dock-unmounted">
-  <!-- EFSP Position selector. This is the one place a Position is declared,
-       and now the one thing that decides radar coverage as well — Ground and
-       Clearance Delivery have no scope, so holding only those correctly shows
-       an empty picture. See radar-panel.js's renderPositionControls(). It
-       comes first so the radar list below can never push it out of reach
-       (H171 FT-Q11). -->
-  <div class="radar-panel-title">Acting As</div>
-  <div id="efsp-position-controls"></div>
-
-  <div class="radar-panel-title" style="margin-top: 14px;">Panels</div>
+  <div class="radar-panel-title">Panels</div>
   <div id="panel-controls"></div>
 
   <!-- The radars those Positions see: one grey summary line, collapsed by
@@ -139,6 +131,8 @@
   <span class="sep" id="update-sep" style="display:none">|</span>
   <!-- Label text is set from dock.js's PANEL_TITLES (single source of truth
        for panel names) rather than hardcoded here. -->
+  <!-- The sign-on map (panels/sign-on/start.js): the one place a Position is taken. -->
+  <button id="btn-positions">POSITIONS <span></span></button>
   <button id="btn-radars"><span id="btn-radars-label"></span> <span id="radar-count-badge">0</span></button>
   <span class="sep">|</span>
   <button id="btn-coalition">BLUE</button>

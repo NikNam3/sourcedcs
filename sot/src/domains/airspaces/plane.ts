@@ -99,19 +99,32 @@ function crossingOf([a, b]: [Xy, Xy], [c, d]: [Xy, Xy]): Xy | null {
   return t < 0 || t > 1 || u < 0 || u > 1 ? null : { x: a.x + r.x * t, y: a.y + r.y * t };
 }
 
+type Box = { x0: number; x1: number; y0: number; y1: number };
+
+function boxOf(points: readonly Xy[]): Box {
+  const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)];
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+function boxesMeet(p: Box, q: Box): boolean {
+  return p.x0 <= q.x1 && q.x0 <= p.x1 && p.y0 <= q.y1 && q.y0 <= p.y1;
+}
+
+/** What two outlines' boxes have in common, a hair wider; null when nothing. */
+function commonBox(a: Box, b: Box): Box | null {
+  if (!boxesMeet(a, b)) return null;
+  return {
+    x0: Math.max(a.x0, b.x0) - PROBE_NM,
+    x1: Math.min(a.x1, b.x1) + PROBE_NM,
+    y0: Math.max(a.y0, b.y0) - PROBE_NM,
+    y1: Math.min(a.y1, b.y1) + PROBE_NM,
+  };
+}
+
 function crossingsOf(edges: readonly [Xy, Xy][]): Xy[] {
-  const boxes = edges.map(([a, b]) => ({
-    edge: [a, b] as [Xy, Xy],
-    x0: Math.min(a.x, b.x),
-    x1: Math.max(a.x, b.x),
-    y0: Math.min(a.y, b.y),
-    y1: Math.max(a.y, b.y),
-  }));
+  const boxes = edges.map((edge) => ({ edge, box: boxOf(edge) }));
   return boxes.flatMap((p, i) =>
-    boxes.slice(i + 1).flatMap((q) => {
-      if (p.x1 < q.x0 || q.x1 < p.x0 || p.y1 < q.y0 || q.y1 < p.y0) return [];
-      return crossingOf(p.edge, q.edge) ?? [];
-    }),
+    boxes.slice(i + 1).flatMap((q) => (boxesMeet(p.box, q.box) ? (crossingOf(p.edge, q.edge) ?? []) : [])),
   );
 }
 
@@ -131,12 +144,15 @@ function directionsFrom(c: Xy, edges: readonly [Xy, Xy][]): number[] {
 /**
  * Do two regions share any area? Every face the edges cut the plane into has a corner, a ring's own or a crossing. So
  * probing a hair into each wedge around every corner finds a point inside both regions whenever there is one. Touching
- * along an edge or at a point is not sharing.
+ * along an edge or at a point is not sharing. Such a face lies in both outlines' boxes, so only what is there is looked at.
  */
 export function shareArea(a: Region, b: Region): boolean {
   const rings = [a.outer, ...a.holes, b.outer, ...b.holes];
-  const edges = rings.flatMap(edgesOf);
-  return [...rings.flat(), ...crossingsOf(edges)].some((corner) => {
+  const common = commonBox(boxOf(a.outer), boxOf(b.outer));
+  if (common === null) return false;
+  const edges = rings.flatMap(edgesOf).filter((edge) => boxesMeet(boxOf(edge), common));
+  const corners = rings.flat().filter((p) => boxesMeet(boxOf([p]), common));
+  return [...corners, ...crossingsOf(edges)].some((corner) => {
     const directions = directionsFrom(corner, edges);
     return directions.some((from, i) => {
       const to = directions[i + 1] ?? (directions[0] ?? 0) + 2 * Math.PI;

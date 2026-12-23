@@ -263,6 +263,31 @@ test('routes: flow inbound when the destination the caller read (world-reads.js 
   assert.deepEqual(L.routes('CTR', 'b').map(r => r.flow), ['outbound'], 'no destination given');
 });
 
+test('routes inside a Facility of sectors: the controller\'s own are looked past, the cleared climb is looked along', () => {
+  const center = read('center').config;
+  const sectors = ['A', 'B', 'C', 'D'];
+  const each = (v) => Object.fromEntries(sectors.map(p => [p, v]));
+  const D = createDirectory([{ config: { ...center, positions: sectors, positionRoles: each('CTR'), sections: each(center.sections.CTR),
+    create: sectors, outbound: each(center.outbound.CTR), inbound: each(center.inbound.CTR), consolidation: {}, positionClasses: each('CIVIL_ATC'),
+    positionLetters: { A: 'A', B: 'B', C: 'C', D: 'D' }, positionRadars: each([]), positionServices: each([]) } }]);
+  const stores = storesOf(D);
+  stores.get('CENTER').setSignedOnPositions('u1', 'U1', ['A', 'B']);
+  const area = (pos) => ({ airspaceId: pos, name: pos, positionIds: [pos], airspaceClass: null });
+  const at = ({ lon, altFt }) => area(lon < 30 ? 'A' : lon < 30.2 ? 'B' : altFt <= 32500 ? 'C' : 'D');
+  const routesAt = (lon, alt, from) => {
+    const t7 = { id: 7, category: 1, coalition: 2, lat: 37, lon, alt: 30000 * 0.3048, course: 90, groundSpeed: 480 * KT, verticalSpeed: 0 };
+    const world = worldWith(['b', { track: 7 }]);
+    world.flights.b.facts.vertical.values = { ...world.flights.b.facts.vertical.values, ...alt };
+    return lookupsOf(world, { directory: D, positionStores: stores, trackStore: trackStoreOf(t7), airspaces: airspacesOf({ at }), fed: [t7] })
+      .routes(from, 'b').map(r => r.to);
+  };
+  assert.deepEqual(routesAt(29.9, { alt: 300 }, 'A'), ['C']);
+  assert.deepEqual(routesAt(30.1, { alt: 300 }, 'A'), ['B'], 'already in the own next sector');
+  assert.deepEqual(routesAt(29.9, { alt: 360 }, 'A'), ['D'], 'cleared to FL360');
+  assert.deepEqual(routesAt(29.9, { lo: 280, hi: 310 }, 'A'), ['C'], 'in its block');
+  assert.deepEqual(routesAt(29.9, { lo: 340, hi: 360 }, 'A'), ['D'], 'below its block');
+});
+
 test('isSharedCode: us-special-codes.js SHARED_CODES (world-reads.js codeHeldBy reads it; Q35)', () => {
   const L = lookupsOf();
   for (const shared of ['1200', '4000', '4500']) assert.equal(L.isSharedCode(shared), true, shared);

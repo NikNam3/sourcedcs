@@ -9,7 +9,7 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { alertSuppressAck, alertInhibitAck } = require('./efsp/frames');
+const { alertSuppressAck, alertInhibitAck, positionAsksFrame } = require('./efsp/frames');
 const { refused } = require('./wire/refusals');
 const { wireRefusal } = require('./wire/answer');
 const { pointsFrame } = require('./points/points-frame');
@@ -318,6 +318,34 @@ class WsHub {
   /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer): one or a list. */
   deliverEfsp(frames) { this._deliver({ broadcasts: [].concat(frames || []).filter(Boolean) }); }
 
+  /** The open asks for held Positions (positions/position-ask.js), to each session they concern when they changed for it. */
+  sendPositionAsks() {
+    for (const [ws, session] of this._controllerSessions()) {
+      const asks = this._efsp.asksFor(session);
+      const text = JSON.stringify(asks);
+      if (text === (session.sentAsks ?? '[]') || ws.readyState !== WebSocket.OPEN) continue;
+      session.sentAsks = text;
+      ws.send(JSON.stringify(positionAsksFrame(asks)));
+    }
+  }
+
+  /** Positions went from one of these controllers to the other without a sign-on of theirs: each is told as if by one. */
+  positionsGiven(controllerIds) {
+    for (const [ws, session] of this._controllerSessions()) {
+      if (!controllerIds.includes(session.controllerId)) continue;
+      if (ws.readyState === WebSocket.OPEN) for (const ack of this._efsp.signedOnFrames(session)) ws.send(JSON.stringify(ack));
+      this._sendStaffed(ws, session);
+    }
+    this._refreshOthersIfStaffingChanged();
+  }
+
+  /** What a session sees through its Positions, after they changed: coverage, the flight world as its hats see it, the airspaces. */
+  _sendStaffed(ws, session) {
+    this._refreshCoverage(ws, session);
+    if (this._flightWire && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
+    this._sendAirspaceTo(ws, session);
+  }
+
   /** Each session what changed for it in the airspaces (src/airspace/wire.js): asked every second and after an answer or a change. */
   sendAirspace() {
     if (!this._airspaceWire) return;
@@ -623,6 +651,7 @@ class WsHub {
     this._refreshLabels();
     ws.send(JSON.stringify(this._pictureSnapshot(session)));
     if (this._efsp) ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
+    if (this._efsp) this.sendPositionAsks();
     // The flight world as this session's hats see it (Task 12): its base for every flight-delta after.
     if (this._flightWire) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
     if (this._airspaceWire) ws.send(JSON.stringify(this._airspaceWire.snapshotFor(session)));
@@ -670,6 +699,7 @@ class WsHub {
     const result = this._efsp.onDisconnect(session) || {};
     this._deliver(result);
     this._refreshOthersIfStaffingChanged();
+    this.sendPositionAsks();
   }
 
   /** Another controller's sign-off or sign-on can promote this session's Observer to Primary: tell it. */
@@ -797,10 +827,9 @@ class WsHub {
         // coverage is the connection's, so it is re-resolved here, and the sender gets its flight world as its hats see it
         // now (the others' follow on the wire's next 1 Hz check, Review Focus 3).
         if (msg.type === 'efsp-set-positions') {
-          this._refreshCoverage(ws, session);
+          this._sendStaffed(ws, session);
           this._refreshOthersIfStaffingChanged(session);
-          if (this._flightWire && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
-          this._sendAirspaceTo(ws, session);
+          this.sendPositionAsks();
         }
         return;
       }
