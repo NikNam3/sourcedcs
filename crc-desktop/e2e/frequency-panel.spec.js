@@ -106,6 +106,28 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   expect(appErrors(lc.consoleErrors)).toEqual([]);
 });
 
+test('at every width nothing runs out of the grey box, and the service and its value are whole', async ({ browser }) => {
+  const { page } = await controller(browser, ['GC', 'LC'], 'freq-narrow');
+  await openFrequencies(page);
+  await page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] .freq-add').click();
+  await rowOf(page, 'LTAG/ATIS').waitFor();
+  for (const width of [600, 420, 360, 300, 240, 180, 140]) {
+    const out = await page.evaluate((w) => {
+      const list = document.getElementById('frequency-list');
+      list.style.width = `${w}px`;
+      const wrong = [];
+      for (const box of list.querySelectorAll('.freq-group, .freq-facility')) {
+        const right = box.getBoundingClientRect().right;
+        for (const n of box.querySelectorAll('*')) if (n.getBoundingClientRect().right > right + 0.5) wrong.push(`${n.className} "${n.textContent}"`);
+      }
+      for (const n of list.querySelectorAll('.freq-name, .freq-value')) if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth) wrong.push(`cut: ${n.textContent}`);
+      return wrong;
+    }, width);
+    expect(out, `${width}px`).toEqual([]);
+    await shot(page, `freq-width-${width}`);
+  }
+});
+
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
   const gc = await controller(browser, ['GC'], 'freq-add-gc');
   const ctr = await controller(browser, ['S15L'], 'freq-add-ctr', 'ANKARA');
@@ -137,7 +159,7 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   // ANKARA's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
   const seen = rowOf(ctr.page, 'LTAG/CLR');
   await expect(seen.locator('.freq-value')).toHaveText('251.650');
-  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button')).toHaveCount(0);
+  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button:not(.radio-fold-toggle)')).toHaveCount(0);
   await expect(ctr.page.locator('#frequency-panel .freq-readonly')).toHaveCount(0);
   // Its own Facility can be added to.
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="ANKARA"] .freq-add')).toBeVisible();

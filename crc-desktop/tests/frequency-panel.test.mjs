@@ -195,3 +195,35 @@ test('two held at the Facility and no tab clicked: a grey "as" select with nothi
   input._listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
   assert.equal(sent.find(x => x.type === 'efsp-frequency-mutation').actingPositionId, 'LC');
 });
+
+const facilityBox = (list, id) => byClass(list, 'freq-facility').find(f => f.dataset.facilityId === id);
+const clickFold = (list, id) => byClass(facilityBox(list, id), 'radio-fold-toggle')[0]._listeners.click[0]();
+
+test('a Facility folds to its head and opens again; every Facility starts open; ADD opens it', async () => {
+  const { list } = await mount({ extra: { 'UGTB/ATIS': 270.1 } });
+  assert.ok(rowOf(list, 'LTAG/GND') && rowOf(list, 'UGTB/ATIS'), 'open to begin with');
+  clickFold(list, 'INCIRLIK');
+  assert.equal(rowOf(list, 'LTAG/GND'), undefined);
+  assert.deepEqual(texts(facilityBox(list, 'INCIRLIK'), 'freq-facility-id'), ['INCIRLIK']);
+  assert.ok(rowOf(list, 'UGTB/ATIS'), 'the other stays open');
+  byClass(facilityBox(list, 'INCIRLIK'), 'freq-add')[0]._listeners.click[0]();
+  assert.ok(rowOf(list, 'LTAG/GND'));
+  assert.equal(byClass(list, 'freq-add-line').length, 1);
+});
+
+test('a refusal that arrives after the Facility was folded opens it', async () => {
+  const { list, sent, g } = await mount();
+  typeInto(list, 'LTAG/GND', '276.1');
+  clickFold(list, 'INCIRLIK');
+  assert.equal(rowOf(list, 'LTAG/GND'), undefined);
+  const m = sent.find(x => x.type === 'efsp-frequency-mutation');
+  const registry = await g.import('panels/efsp/efsp-message-registry.js');
+  registry.dispatchEfspMessage({ type: 'efsp-frequency-ack', clientMutationId: m.clientMutationId, ok: false, refusal: { code: 'SOT_UNAVAILABLE' } });
+  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-error'), ['no SOT answer, not changed']);
+});
+
+test('both selectors of the panel have the app\'s selector style', async () => {
+  const { list } = await mount({ signedOn: { INCIRLIK: ['GC', 'LC'] } });
+  byClass(facilityBox(list, 'INCIRLIK'), 'freq-add')[0]._listeners.click[0]();
+  for (const c of ['freq-as', 'freq-add-where']) assert.ok(hasClass(byClass(list, c)[0], 'radio-select'), c);
+});
