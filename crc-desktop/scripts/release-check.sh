@@ -47,6 +47,9 @@ npm ci
 echo "-- npm ci (app/)"
 (cd app && npm ci)
 
+echo "-- npm ci (crc-sync, whose code the message contract test loads)"
+(cd ../crc-sync && npm ci)
+
 echo "-- npm test"
 npm test
 
