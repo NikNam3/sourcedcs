@@ -936,6 +936,12 @@
   "radio/device-pick.js": [
    "pickDevice"
   ],
+  "radio/fold-row.js": [
+   "buildFoldRow"
+  ],
+  "radio/fold-rows.js": [
+   "foldRows"
+  ],
   "radio/frequency-picks.js": [
    "buildFrequencyPickSelect",
    "frequencyPicks"

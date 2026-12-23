@@ -26,6 +26,8 @@ import {
   withoutEmptyAutoGroup,
 } from './radio-panel-model.js';
 import { buildRadioRow, paintRadioActivity } from './radio-row.js';
+import { foldRows } from './fold-rows.js';
+import { buildFoldRow } from './fold-row.js';
 import { buildGroupCreate, buildGroupHeader } from './link-group-editor.js';
 import { buildManualRadioForm, parseManualFrequency } from './manual-radio-form.js';
 import { frequencyPicks } from './frequency-picks.js';
@@ -33,6 +35,7 @@ import { buildRadioSetup } from './radio-setup.js';
 import { createRadioPtt, setRadioPanelIsClient } from './radio-ptt.js';
 import { createEngineSync } from './radio-engine-sync.js';
 import { createRelaySync } from './radio-relay-sync.js';
+import { combinesNeighbours, facilityOfPosition } from '../panels/efsp/facility-topology.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 
 const MANUAL_PREFIX = 'MANUAL:';
@@ -50,7 +53,7 @@ let _sync = null;
 let _relay = null;
 let _radioOnly = false; // docs/adr/0161 §2: the radio-only page, signed on at no Position
 // What the controller is in the middle of: one inline edit at a time, and the last refusal it got.
-const _ui = { editing: null, editError: null, renaming: null, renameError: null, groupError: null, manualOpen: false, manualError: null };
+const _ui = { editing: null, editError: null, renaming: null, renameError: null, groupError: null, manualOpen: false, manualError: null, openFolds: [] };
 
 const relayingIds = () => (_relay ? _relay.relayingGroupIds() : []);
 const relayDown = () => (_relay ? _relay.downNote() : null);
@@ -130,6 +133,24 @@ function onAddManual({ label, text }) {
   update(p => addManualRadio(p, { label, mhz: r.mhz }).prefs);
 }
 
+/** The Positions of a Facility whose controllers hold many at once (a Center's sectors) fold into one row. */
+function foldOf(positionId) {
+  const facilityId = facilityOfPosition(positionId);
+  return combinesNeighbours(facilityId) ? { id: facilityId, label: facilityId } : null;
+}
+
+/** A section's rows, those of a closed fold left out. */
+function sectionRows(section, prefs) {
+  const rowOf = (r) => buildRadioRow(r, { ...rowCtx(r, prefs), inGroup: !!section.group });
+  return foldRows(section.radios, foldOf).flatMap((row) => {
+    if (row.radio) return [rowOf(row.radio)];
+    const key = `${section.key}/${row.fold.id}`, open = _ui.openFolds.includes(key);
+    const muted = row.radios.filter(r => radioAudioOf(prefs, r.id).muted).length;
+    const onToggle = () => setUi({ openFolds: open ? _ui.openFolds.filter(k => k !== key) : [..._ui.openFolds, key] });
+    return [buildFoldRow(row, { open, muted, onToggle }), ...(open ? row.radios.map(rowOf) : [])];
+  });
+}
+
 function buildBody(prefs, notes, picks) {
   const frag = document.createDocumentFragment();
   const down = relayDown(); // docs/adr/0160: crc-sync's relay is down for one of this session's networks
@@ -141,7 +162,7 @@ function buildBody(prefs, notes, picks) {
     const ptt = section.group ? pttCtx(section.group) : null;
     sec.appendChild(buildGroupHeader(section.group, { ...(section.group && !section.group.auto ? groupCtx(section.group) : {}), relaying, ptt }));
     if (!section.radios.length) sec.appendChild(el('div', 'radio-note radio-empty', section.group && section.group.auto ? 'no Position radio' : 'no radio'));
-    for (const r of section.radios) sec.appendChild(buildRadioRow(r, { ...rowCtx(r, prefs), inGroup: !!section.group }));
+    for (const row of sectionRows(section, prefs)) sec.appendChild(row);
     frag.appendChild(sec);
   }
   const foot = el('div', 'radio-foot');
@@ -180,7 +201,10 @@ export function render() {
 /** RX/TX on the rows, the PTT button, the engine line: in place, no rebuild. */
 function paint() {
   if (!_bodyEl) return;
-  for (const row of _bodyEl.querySelectorAll('.radio-row')) paintRadioActivity(row, radioActivity(_engineState, row.dataset.radioId));
+  for (const row of _bodyEl.querySelectorAll('.radio-row')) {
+    const lit = (row.dataset.radioIds?.split(' ') ?? [row.dataset.radioId]).map(id => radioActivity(_engineState, id));
+    paintRadioActivity(row, { rx: lit.some(a => a.rx), tx: lit.some(a => a.tx) });
+  }
   const line = engineLine(_engineState);
   _lineEl.textContent = line.text;
   _lineEl.classList.toggle('radio-problem', line.problem);

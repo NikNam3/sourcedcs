@@ -55,9 +55,9 @@ export function outOfBandNote(rows = []) {
   return `no radio: ${what} (outside VHF and UHF)`;
 }
 
-/** One grey line per staffed Position with no frequency row (S-RADIO-2 RQ15): `AP: no frequency (FREQUENCIES panel)`. */
+/** The grey line for the staffed Positions with no frequency row (S-RADIO-2 RQ15): `AP LC: no frequency (FREQUENCIES panel)`. */
 export function noRowNotes(positions = []) {
-  return positions.map(p => `${p.positionId}: no frequency (FREQUENCIES panel)`);
+  return positions.length ? [`${positions.map(p => p.positionId).join(' ')}: no frequency (FREQUENCIES panel)`] : [];
 }
 
 /** The engine line: empty while all is well (dark cockpit), else what is wrong. `{ text, problem }`. */
