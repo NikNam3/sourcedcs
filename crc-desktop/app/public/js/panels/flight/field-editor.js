@@ -8,7 +8,8 @@ import { completeWord, matchWords, normal } from './command-line-model.js';
 import { focusCommandLine } from './command-line-view.js';
 import { element } from './element.js';
 import { routeWords } from './fact-text.js';
-import { flightRecord, sectionAt } from './flight-store.js';
+import { flightRecord } from './flight-store.js';
+import { hatInBay } from './strip-bays.js';
 import { closePopup, openPopup } from './popup.js';
 import { textField, wordChips } from './popup-parts.js';
 import { refusalWords } from './refusal-words.js';
@@ -95,7 +96,7 @@ export function openFieldEditor({ id, hat }, fact, anchor, { list = null, refuse
   const field = textField(isRoute(fact) ? 'textarea' : 'input', isRoute(fact) ? 'Route' : 'Entry', route, commit);
   field.addEventListener('input', typed);
   draw();
-  const own = openPopup(anchor, [field, said, ...(list ? [list.node] : []), chipBox], { onClose: () => { onClose(); focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null && stays(), redraw: draw });
+  const own = openPopup(anchor, [field, said, ...(list ? [list.node] : []), chipBox], { onClose: () => { onClose(); focusCommandLine(); }, stays: () => hatInBay(id, hat) !== null && stays(), redraw: draw });
   list?.shown();
   if (refused) { field.value = refused.text; say(refused.ack); }
   field.focus();

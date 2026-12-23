@@ -13,6 +13,7 @@ import { refusalWords } from './refusal-words.js';
 import { selectStrip, selectedStrip } from './selection.js';
 import { checkIn, enter, factByToken, grantRequest, isStale } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
+import { bayHats } from './strip-bays.js';
 import { sentHere } from './strip-marks.js';
 import { askBehind, currentParts, currentWords, refreshWords } from './suggestions.js';
 
@@ -101,8 +102,9 @@ const askedOf = ({ id, hat }) => openRequestsFor(id).find(r => r.to === hat) ?? 
 export function advance(rows) {
   const at = selectedStrip();
   const request = at && askedOf(at);
-  if (request) return grantRequest(at.hat, request);
-  if (at && sentHere(flightRecord(at.id), at.hat)) return checkIn(at.hat, at.id);
+  if (request) return grantRequest(request.to, request);
+  const called = at && sentHere(flightRecord(at.id), bayHats(at.hat));
+  if (called) return checkIn(called, at.id);
   const waiting = rows.flatMap(r => r.strips).map(strip => ({ strip, request: askedOf(strip) })).filter(w => w.request)
     .sort((a, b) => a.request.id.localeCompare(b.request.id, 'en', { numeric: true }));
   if (waiting.length > 0) selectStrip(waiting[0].strip.id, waiting[0].strip.hat);

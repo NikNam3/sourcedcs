@@ -8,6 +8,7 @@ import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { factText, routeText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
+import { stripHat } from './strip-bays.js';
 import { scopeMarkOf } from './strip-marks.js';
 
 const feet = (hundreds) => (hundreds === null ? null : hundreds * 100);
@@ -20,19 +21,10 @@ function assignedOf({ vertical, lateral }) {
 }
 
 /**
- * The hat whose strip of the flight a click on the scope means: the one it is offered or pointed out to, the one that
- * holds it, the one whose strip is selected already, then the ones that show it undimmed.
+ * The hat whose strip of the flight a click on the scope means (strip-bays.js stripHat).
  * @returns {string|null} null when none of this controller's hats shows it
  */
-export function hatOf(record) {
-  const hats = flightHats().filter(h => sectionAt(record.id, h));
-  const asked = openRequestsFor(record.id).map(r => r.to);
-  const at = selectedStrip();
-  const ranks = [h => asked.includes(h), h => record.facts.control.values.holder === h,
-    h => at?.id === record.id && at.hat === h, h => !sectionAt(record.id, h).dimmed, () => true];
-  for (const rank of ranks) { const hat = hats.find(rank); if (hat) return hat; }
-  return null;
-}
+export const hatOf = (record) => stripHat(record.id, flightHats(), selectedStrip());
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {

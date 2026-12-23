@@ -23,6 +23,10 @@
   padding: 5px 8px; background: var(--efsp-tab); border-bottom: 1px solid var(--efsp-line);
 }
 .strips-hats { font-weight: 700; }
+/* a field's runway ends, behind its name when several fields are shown */
+.strips-airport { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
+.strips-airport + .strips-airport { padding-left: 10px; border-left: 1px solid var(--efsp-line-2); }
+.strips-airport b { color: #7c8893; font-size: 11px; }
 #strips-panel .strips-runway { padding: 1px 6px; color: var(--efsp-muted); white-space: nowrap; }
 #strips-panel button.strips-runway:hover { background: var(--efsp-strip-2); }
 #strips-panel .strips-runway.attn { color: var(--efsp-attn); }
@@ -120,9 +124,18 @@
 .strips-values .strips-choice { flex: none; padding: 2px 8px; }
 .strips-values .is-near { background: var(--efsp-strip-2); color: #fff; }
 .strips-choices { display: flex; flex-direction: column; gap: 5px; }
-.strips-segment { display: flex; }
+.strips-segment { display: flex; flex-wrap: wrap; }
 .strips-popup .strips-segment button { flex: 1; padding: 4px 10px; border: 1px solid var(--efsp-line); color: var(--efsp-muted); text-align: center; }
 .strips-popup .strips-segment button.is-on { background: var(--efsp-strip-2); border-color: var(--efsp-muted); color: #fff; }
+/* as which Position (agency-pick.js): a grid that wraps, by Facility */
+.strips-agency { display: flex; flex-direction: column; gap: 3px; }
+.strips-agency[hidden] { display: none; }
+.strips-agency-list { display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; }
+.strips-agency-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.strips-agency-row span { flex: 1 1 100%; color: #7c8893; font-size: 11px; }
+.strips-popup .strips-agency-row button { min-width: 42px; padding: 3px 7px; border: 1px solid var(--efsp-line); color: var(--efsp-muted); text-align: center; }
+.strips-popup .strips-agency-row button:hover { border-color: #6fb3ff; }
+.strips-popup .strips-agency-row button.is-on { background: var(--efsp-strip-2); border-color: var(--efsp-muted); color: #fff; }
 .strips-popup .strips-primary { padding: 5px 10px; background: var(--efsp-go); color: #fff; font-weight: 700; text-align: center; }
 .strips-colours { display: flex; gap: 5px; padding: 4px 8px; }
 .strips-popup .strips-colour { width: 20px; height: 20px; padding: 0; border: 1px solid var(--efsp-line-2); text-align: center; }

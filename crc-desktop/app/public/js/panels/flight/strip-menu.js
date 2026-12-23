@@ -7,7 +7,8 @@ import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { bindingStrip, startBinding } from './bind-pick.js';
 import { focusCommandLine } from './command-line-view.js';
 import { element } from './element.js';
-import { flightRecord, openRequestsFor, sectionAt, viewMarksAt } from './flight-store.js';
+import { flightRecord, openRequestsFor, viewMarksAt } from './flight-store.js';
+import { hatInBay } from './strip-bays.js';
 import { sendAnswer, sendBind, sendEnd, sendView } from './flight-ws.js';
 import { closePopup, openPopup } from './popup.js';
 import { choiceButton, textField } from './popup-parts.js';
@@ -76,5 +77,5 @@ export function openStripMenu({ id, hat }, anchor) {
     choiceButton('Drop strip', '', () => then('DROP', sendEnd(hat, id))),
     colourRow((colour) => mark({ colour })),
     field,
-  ], { onClose: () => { if (!bindingStrip()) focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null, redraw: drawEntries });
+  ], { onClose: () => { if (!bindingStrip()) focusCommandLine(); }, stays: () => hatInBay(id, hat) !== null, redraw: drawEntries });
 }

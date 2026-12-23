@@ -1,4 +1,4 @@
-/* Which strips stand where (STATE-MODEL-PLAN-S3 Task 7): hat, the hat's sections in the facility file's order, groups,
+/* Which strips stand where (STATE-MODEL-PLAN-S3 Task 7): bay, the bay's sections in the facility file's order, groups,
    and the order inside. The server says the section, the group and the sort key; the Facility its own order. */
 import './helpers/client-env.mjs';
 import test from 'node:test';
@@ -7,20 +7,22 @@ import { stripRows } from '../app/public/js/panels/flight/strip-rows.js';
 
 const SECTIONS = { LC: ['outbound', 'inbound'], AP: ['inbound', 'outbound', 'transit'] };
 /** `at`: { [id]: { [hat]: [section, group, sortKey] } }, `order`: { [hat]: { [id]: n } } */
-function rows({ hats = ['LC'], at, order = {}, held = null }) {
-  return stripRows({ hats, sectionsOf: (h) => SECTIONS[h], held, store: {
+const own = (hat) => ({ key: hat, name: hat, hats: [hat], sections: SECTIONS[hat] });
+function rows({ hats = ['LC'], bays = hats.map(own), at, order = {}, held = null }) {
+  return stripRows({ bays, held, store: {
+    hatOf: (id, of) => of.find(h => at[id][h]) ?? null,
     records: Object.keys(at).map(id => ({ id })),
     sectionAt: (id, hat) => { const s = at[id][hat]; return s ? { section: s[0], group: s[1], sortKey: s[2], dimmed: false } : null; },
     orderAt: (id, hat) => order[hat]?.[id] ?? null,
   } });
 }
-const brief = (rs) => rs.map(r => `${r.hat} ${r.section}${r.group ? ` ${r.group}` : ''}: ${r.strips.map(s => s.id).join(' ')}`.trim());
+const brief = (rs) => rs.map(r => `${r.name} ${r.section}${r.group ? ` ${r.group}` : ''}: ${r.strips.map(s => s.id).join(' ')}`.trim());
 
 test('sections in the hat\'s own order, an empty one too, each by its sort key', () => {
   const at = { f1: { LC: ['outbound', null, '02:000000001'] }, f2: { LC: ['outbound', null, '00:000000002'] }, f3: { LC: ['inbound', null, '01:000000003'] } };
   assert.deepEqual(brief(rows({ at })), ['LC outbound: f2 f1', 'LC inbound: f3']);
   assert.deepEqual(brief(rows({ at: {} })), ['LC outbound:', 'LC inbound:']);
-  assert.deepEqual(rows({ at })[0].strips[0], { id: 'f2', hat: 'LC', key: 'f2@LC' });
+  assert.deepEqual(rows({ at })[0].strips[0], { id: 'f2', hat: 'LC', hats: ['LC'], key: 'f2@LC' });
 });
 
 test('the Facility\'s own order goes first, the rest behind it by sort key', () => {
@@ -38,6 +40,14 @@ test('a section is split only when its strips are of more than one group', () =>
 test('a flight two hats list is in both (H280)', () => {
   const at = { f1: { LC: ['outbound', null, '0'], AP: ['outbound', null, '0'] } };
   assert.deepEqual(brief(rows({ hats: ['AP', 'LC'], at })), ['AP inbound:', 'AP outbound: f1', 'AP transit:', 'LC outbound: f1', 'LC inbound:']);
+});
+
+test('a bay of several hats has its sections once, and a flight two of them list once, as the hat the store names', () => {
+  const bay = { key: 'A/CTR', name: 'A', hats: ['X', 'Y'], sections: ['inbound', 'transit'] };
+  const at = { f1: { X: ['transit', null, '0'], Y: ['transit', null, '0'] }, f2: { Y: ['inbound', null, '1'] }, f3: { LC: ['inbound', null, '0'] } };
+  const got = rows({ bays: [bay], at });
+  assert.deepEqual(brief(got), ['A inbound: f2', 'A transit: f1']);
+  assert.deepEqual(got[1].strips, [{ id: 'f1', hat: 'X', hats: ['X', 'Y'], key: 'f1@A/CTR' }]);
 });
 
 test('while the pointer is over the list the order stands still; a new strip goes to the end', () => {
