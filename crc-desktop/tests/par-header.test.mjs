@@ -42,6 +42,8 @@ test('the chips: approaches as `05 LTAG`, the shown and the one in use marked; f
   const list = [approach(), approach({ id: 'LTAG/23', inUse: true })];
   assert.deepEqual(H.approachChips(list, 'LTAG/05'), [
     { id: 'LTAG/05', text: '05 LTAG', shown: true, inUse: false }, { id: 'LTAG/23', text: '23 LTAG', shown: false, inUse: true }]);
+  const elsewhere = [approach({ flights: [{ flightId: 'f1' }] }), approach({ id: 'LTAN/19', field: 'LTAN', flights: [{ flightId: 'f2' }] })];
+  assert.deepEqual(H.approachChips(elsewhere, 'LTAG/05', (id) => ({ f1: 'VIPER41', f2: 'VIPER42' })[id]).map(c => c.text), ['05 LTAG', '19 LTAN VIPER42'], 'who waits at the other one');
   const one = approach({ flights: [{ flightId: 'f1' }] });
   assert.deepEqual(H.flightChips(one, 'f1', () => 'VIPER41'), []);
   const two = approach({ flights: [{ flightId: 'f1' }, { flightId: 'f2' }] });

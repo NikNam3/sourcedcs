@@ -3,8 +3,9 @@
 // The PAR panel (PANELS -> PAR, dock component `par`; crc-sync docs/adr/0190, V26-PLAN-PAR §4.7; decisions H115, H116,
 // H141; ADR 0123, 0139). It draws the server's PAR picture (par-store.js): the header (par-header.js), the readout
 // (par-readout.js) and two scopes (par-scope.js), and holds no rule: who is on a final, which approach applies, the values
-// and their limits are the server's. The approach shown is the controller's pick, else the frame's first; the flight shown
-// is the selected strip's when it is worked here, else the controller's pick, else the one nearest touchdown.
+// and their limits are the server's. The approach shown is the one a value is being typed for, else the controller's
+// pick, else the one shown before while it has a flight (par-model.js); the flight shown is the selected strip's when it is
+// worked here, else the controller's pick, else the one nearest touchdown.
 //
 // Scopes: touchdown fixed at the left; the wheel zooms the range of both, Shift+wheel this scope's vertical. Autoscale
 // (Settings -> PAR) keeps the track at the golden-ratio point until the window is 10 NM; a manual zoom of what autoscale
@@ -21,7 +22,7 @@ import {
   DEFAULT_VIEW, PAR_DEFAULTS, autoscaleView, headingsModel, noPlotState, rangeAtDaNm, readoutModel, severity, shownApproach,
   shownFlight, valuesOf, zoomPausesAutoscale, zoomView,
 } from './par-model.js';
-import { parHeaderEditing, renderHeader, valueEditor } from './par-header.js';
+import { parEditedApproach, renderHeader, valueEditor } from './par-header.js';
 import { renderReadout } from './par-readout.js';
 import { drawScope } from './par-scope.js';
 
@@ -40,6 +41,7 @@ let _timer = null;
 let _resize = null;            // the scopes' ResizeObserver, one at a time
 let _view = { ...DEFAULT_VIEW };
 let _paused = false;
+let _shownId = null;            // the approach last drawn: it stays while it has a flight
 let _shownKey = null;           // approach and flight last drawn: a new one resumes autoscale
 const _firstSeen = new Map();   // flightId -> when it first came (no plot for 3 s since then is amber)
 
@@ -97,13 +99,26 @@ function windowText(kind, autoscale) {
   return `0–${_view.rMax.toFixed(1)} NM · ${span}${autoscale ? (_paused ? ' · AUTO paused' : ' · AUTO') : ''}`;
 }
 
-/** The header, left alone while a value is being typed (`force`: the editor asked for it). */
+/**
+ * A flight chip: the scopes show that flight. While a strip worked here is selected the scopes follow it, so the selection
+ * moves too: the flight shown and the one the typed words go to are the same.
+ */
+function pickFlight(approachId, flightId) {
+  pickParFlight(flightId);
+  const flights = parPicture().approaches.find(a => a.id === approachId)?.flights ?? [];
+  const next = flights.find(f => f.flightId === flightId);
+  const selected = selectedStrip()?.id;
+  if (next && flights.some(f => f.flightId === selected)) selectStrip(next.flightId, next.positionId);
+  renderParPanel();
+}
+
+/** The header, left alone while a value of this approach is being typed in it (`force`: the editor asked for it). */
 function drawHeader(approaches, approach, flight, force) {
-  if (parHeaderEditing() && !force) return;
+  if (parEditedApproach() === approach.id && !force && _els.header.childElementCount) return;
   const editor = valueEditor(approach.id, flightHats(), optionsAt);
   renderHeader(_els.header, { approaches, approach, flight, nameOf, editor }, {
     pickApproach: (id) => { pickParApproach(id); renderParPanel(); },
-    pickFlight: (id) => { pickParFlight(id); renderParPanel(); },
+    pickFlight: (id) => pickFlight(approach.id, id),
     send: (hat, placeId, text) => sendTyped(hat, placeId, text),
     refusalText: (ack) => (ack?.refusal ? refusalWords(ack.refusal) : ''),
     redraw: () => renderParPanel(true),
@@ -115,9 +130,10 @@ export function renderParPanel(forceHeader = false) {
   if (!_root) return;
   const { approaches, receivedAt } = parPicture();
   const picks = parPicks();
-  const approach = shownApproach(approaches, picks.approach);
+  const approach = shownApproach(approaches, parEditedApproach() ?? picks.approach, _shownId);
   _root.dataset.empty = approach ? '' : '1';
   if (!approach) { _els = null; _root.replaceChildren(); return; }
+  _shownId = approach.id;
   if (!_els) build();
   const now = Date.now();
   const worked = new Set(approaches.flatMap(a => a.flights.map(f => f.flightId)));

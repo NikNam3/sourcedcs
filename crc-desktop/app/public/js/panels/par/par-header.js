@@ -21,10 +21,11 @@ export function valueText(key, v) {
   return key === 'gpaDeg' ? v.toFixed(2) : String(Math.round(v));
 }
 
-/** The approach chips: `05 LTAG`, the shown one marked, the one in use marked. */
-export function approachChips(approaches, shownId) {
+/** The approach chips: `05 LTAG`, the shown one marked, the one in use marked; one not shown names its flights: `05 LTAG VIPER11`. */
+export function approachChips(approaches, shownId, nameOf = () => '') {
   return (approaches ?? []).map(a => ({
-    id: a.id, text: [a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id, a.field].join(' '),
+    id: a.id, text: [a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id, a.field,
+      ...(a.id === shownId ? [] : (a.flights ?? []).map(f => nameOf(f.flightId) || f.flightId))].join(' '),
     shown: a.id === shownId, inUse: a.inUse === true,
   }));
 }
@@ -130,7 +131,7 @@ function editField(cell, approach, on) {
  */
 export function renderHeader(root, m, on) {
   if (_editing && (!m.approach || _editing.approachId !== m.approach.id || !m.editor.hat)) _editing = null;
-  const chips = approachChips(m.approaches, m.approach?.id);
+  const chips = approachChips(m.approaches, m.approach?.id, m.nameOf);
   const flightsShown = flightChips(m.approach, m.flight?.flightId, m.nameOf);
   const cells = valueCells(m.approach, m.editor);
   const fixed = fixedCells(m.approach);
@@ -170,5 +171,5 @@ export function renderHeader(root, m, on) {
   return valuesOf(m.approach);
 }
 
-/** Whether a value is being typed (the panel then leaves the header alone between frames). */
-export const parHeaderEditing = () => _editing !== null;
+/** The approach a value is being typed for, or null: the panel stays on it and leaves the header alone between frames. */
+export const parEditedApproach = () => _editing?.approachId ?? null;
