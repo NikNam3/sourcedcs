@@ -58,7 +58,7 @@ test('what each kind of airspace means (DES-AIRSPACE.md §3.1, §3.3)', () => {
   for (const type of ['RESTRICTED', 'DANGER']) {
     const a = { kind: 'AREA', type };
     assert.deepEqual([isBookable(a), isAlwaysHot(a), entryRule(a)], [true, false, 'BLOCK'], type);
-    assert.deepEqual([isBookable({ ...a, permanent: true }), isAlwaysHot({ ...a, permanent: true }), entryRule({ ...a, permanent: true })], [false, true, 'PROHIBITED'], `${type} at all times`);
+    assert.deepEqual([isBookable({ ...a, permanent: true }), isAlwaysHot({ ...a, permanent: true }), entryRule({ ...a, permanent: true })], [false, true, 'BLOCK'], `${type} at all times`);
   }
   const rule = (kind, over) => entryRule({ kind, ...over });
   assert.deepEqual(rule('AREA', { type: 'CFA' }), { none: 'firing area' });

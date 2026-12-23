@@ -17,8 +17,8 @@ the navaids and the prohibited, restricted and danger areas; and a traced airfie
 2. **A navaid is a published point** with `navaid` (VOR, VOR/DME, VORTAC, TACAN, DME, NDB; null for a waypoint), so a route and a direct take its
    name as they do a waypoint's. Its own source, or the next cycle of the waypoints would remove it.
 3. **`DANGER`** is an area type, beside RESTRICTED. **`permanent`** says a restricted or danger area is active at all times: always hot, never
-   booked, and needs no controlling Position. It warns, as a prohibited area does, and **only between its own limits**; before, a prohibited area
-   warned at every altitude.
+   booked, and needs no controlling Position. It is **only drawn**: it raises
+   no warning on a strip (human, 2026-12-23: this round is the UI's).
 4. **On the maps**: TMAs and control zones like those of the airspaces; airways are one faint net, `Off`, `Low` or `High` (off by default: they were what crowded
    the mockup), a leg shared by several drawn once, and on a Center map cut to the controller's own airspace. Their names are in the tooltip, or
    on the map with the Names switch. A Center map has no aircraft on the ground.

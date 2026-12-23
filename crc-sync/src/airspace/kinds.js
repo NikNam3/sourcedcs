@@ -10,7 +10,8 @@ const NO_ENTRY_RULE = Object.freeze({ ALERT: 'alert area', CFA: 'firing area', N
 /** Two-way contact is the permission (14 CFR 91.129 (c), 91.130 (c)). */
 const CONTACT_ONLY = Object.freeze(['C', 'D']);
 
-const isBookable = (area) => area.kind === 'AREA' && BOOKABLE.includes(area.type) && !area.permanent;
+const takesBlocks = (area) => area.kind === 'AREA' && BOOKABLE.includes(area.type);
+const isBookable = (area) => takesBlocks(area) && !area.permanent;
 
 /** A prohibited area is always in force (14 CFR 73.83; JO 7400.2 22-1-4), and so is one published as active at all times (docs/adr/0202). */
 const isAlwaysHot = (area) => area.kind === 'AREA' && (area.type === 'PROHIBITED' || area.permanent === true);
@@ -29,8 +30,8 @@ function classRule(airspaceClass) {
 function entryRule(area) {
   if (area.kind === 'JURISDICTION') return classRule(area.airspaceClass);
   if (area.kind === 'ROUTE') return area.type === 'IR' ? 'IR' : { none: `${area.type} route` };   // 9-2-6
-  if (isBookable(area)) return 'BLOCK';                        // 9-3-1; 14 CFR 73.13
-  return isAlwaysHot(area) ? 'PROHIBITED' : { none: NO_ENTRY_RULE[area.type] ?? 'no permission needed' };
+  if (takesBlocks(area)) return 'BLOCK';                       // 9-3-1; 14 CFR 73.13. One active at all times has no block, and is only drawn
+  return area.type === 'PROHIBITED' ? 'PROHIBITED' : { none: NO_ENTRY_RULE[area.type] ?? 'no permission needed' };
 }
 
 module.exports = { isBookable, isAlwaysHot, entryRule };

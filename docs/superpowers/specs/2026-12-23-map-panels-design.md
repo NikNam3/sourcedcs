@@ -163,4 +163,4 @@ two maps with one selection; close and reopen; a layout saved before the update.
 ## 10. Open
 
 A published R or D area that is always active is only outlined and gives no warning unless somebody books it; prohibited areas do warn.
-Should permanent R and D areas warn too? Recommendation: yes, as a "permanent" mark on the area. Built so (ADR 0202 §3); the human has not answered yet.
+Should permanent R and D areas warn too? Recommendation: yes, as a "permanent" mark on the area. Answer (human, 2026-12-23): no, this round is only the UI; they are drawn and nothing more.
