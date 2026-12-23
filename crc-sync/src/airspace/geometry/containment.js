@@ -76,6 +76,24 @@ function insideOutline(geometry, point) {
   return inPolygon(point, geometry.points);
 }
 
+/**
+ * The box round an outline in degrees, its edge included; null when there is no outline.
+ * @returns {{ south: number, north: number, west: number, east: number }|null}
+ */
+function boxOf(geometry) {
+  const edge = EDGE_NM / NM_PER_DEGREE * 2;
+  if (geometry?.source === 'CIRCLE') {
+    const { centre: { lat, lon }, radiusNm } = geometry;
+    const up = radiusNm / NM_PER_DEGREE;
+    const across = up / Math.cos((lat * Math.PI) / 180);
+    return { south: lat - up - edge, north: lat + up + edge, west: lon - across - edge, east: lon + across + edge };
+  }
+  if (geometry?.source !== 'POLYGON' || geometry.points.length < 3) return null;
+  const { points } = geometry;
+  const [lats, lons] = [points.map(q => q[0]), points.map(q => q[1])];
+  return { south: Math.min(...lats) - edge, north: Math.max(...lats) + edge, west: Math.min(...lons) - edge, east: Math.max(...lons) + edge };
+}
+
 /** The legs of a ROUTE area whose corridor holds `point`; the last entry is the exit fix and no leg. */
 function legsHolding({ legs, defaultWidthNm }, point) {
   return legs.slice(0, -1).filter((leg, i) => {
@@ -85,4 +103,4 @@ function legsHolding({ legs, defaultWidthNm }, point) {
   });
 }
 
-module.exports = { insideOutline, legsHolding };
+module.exports = { boxOf, insideOutline, legsHolding };
