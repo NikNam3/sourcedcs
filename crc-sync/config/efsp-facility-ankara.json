@@ -16,7 +16,8 @@
   "positionRadars": { "CTR": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
   "radarSites": [
     { "id": "LTAA-1", "name": "ANKARA SOUTH", "lat": 37.9, "lon": 32.5, "elevM": 1100 },
-    { "id": "LTAA-2", "name": "ANKARA EAST", "lat": 37.9, "lon": 40.2, "elevM": 700 }
+    { "id": "LTAA-2", "name": "ANKARA EAST", "lat": 38.1, "lon": 40.3, "elevM": 700 },
+    { "id": "LTAA-3", "name": "ANKARA NORTH", "lat": 40.9, "lon": 34.8, "elevM": 1200 }
   ],
   "frequencyOwners": ["LTAA"],
   "positionServices": { "CTR": ["LTAA/CTR", "LTAA/CTR-VHF"] },

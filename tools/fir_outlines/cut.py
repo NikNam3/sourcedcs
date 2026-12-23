@@ -1,4 +1,4 @@
-"""Cuts the map into FIRs (spec.py): every point of the map belongs to one FIR or to nobody, and neighbours share
+"""Cuts the region of the FIRs (spec.py) into them, each in full: every point belongs to one FIR or to nobody, and neighbours share
 exactly the same edge, so the SOT's no-overlap rule holds and nothing falls between two FIRs.
 """
 
@@ -6,8 +6,9 @@ import shapely
 from shapely.ops import unary_union
 
 import geo
-from spec import (BEIRUT_ARC_CENTRE, BEIRUT_ARC_NM, DAMASCUS_SEA_NM, DAMASCUS_SEA_SOUTH_LAT, FIRS,
-                  LEBANON_ISRAEL_COAST_LAT, LEVANT_SEA_WEST_LON, SLIVER_KM2, DETACHED_KM2)
+from spec import (BEIRUT_ARC_CENTRE, BEIRUT_ARC_NM, DAMASCUS_SEA_NM, DAMASCUS_SEA_SOUTH_LAT, FIRS, GAP_NM,
+                  GAZA_EGYPT_COAST, LEBANON_ISRAEL_COAST_LAT, LEVANT_SEA_LON, LEVANT_SEA_NORTH_LAT, NICOSIA_SOUTH_EAST,
+                  SLIVER_KM2, DETACHED_KM2)
 
 NOBODY = "-"
 SEA_ORDER = ("damascus-12nm", "beirut-arc", "south-of-lebanon", "rest-east")
@@ -21,37 +22,56 @@ def _sea_shape(kind: str, countries: dict):
         band = geo.lonlat_box(lat_min=LEBANON_ISRAEL_COAST_LAT, lat_max=DAMASCUS_SEA_SOUTH_LAT)
         return geo.circle(lat, lon, BEIRUT_ARC_NM) & band
     if kind == "south-of-lebanon":
-        return geo.lonlat_box(lon_min=LEVANT_SEA_WEST_LON, lat_max=LEBANON_ISRAEL_COAST_LAT)
+        north, east = LEBANON_ISRAEL_COAST_LAT, LEVANT_SEA_LON[1]
+        return geo.lonlat_polygon([GAZA_EGYPT_COAST, NICOSIA_SOUTH_EAST, (north, NICOSIA_SOUTH_EAST[1]), (north, east),
+                                   (GAZA_EGYPT_COAST[0], east)])
     if kind == "rest-east":
-        return geo.lonlat_box(lon_min=LEVANT_SEA_WEST_LON)
+        return geo.lonlat_box(LEVANT_SEA_LON[0], LEBANON_ISRAEL_COAST_LAT, LEVANT_SEA_LON[1], LEVANT_SEA_NORTH_LAT)
     raise ValueError(f"no sea rule {kind}")
 
 
-def first_cut(the_map, openaip: dict, countries: dict) -> tuple[dict, list[str]]:
+def _base(fir, openaip: dict, countries: dict):
+    """A FIR's outline before the sea rules: openAIP's, or its countries' land."""
+    if fir.openaip is not None:
+        return openaip[fir.openaip]["shape"]
+    return unary_union([countries[c] for c in fir.countries]) if fir.countries else shapely.Polygon()
+
+
+def region_of(openaip: dict, countries: dict):
+    """All the FIRs' air together, in full, with the narrow gaps between two of them filled (a notch in
+    one FIR's outer border is its foreign neighbour's). Nothing is cut at the
+    DCS map's edge: simulated flights cross these FIRs far outside it."""
+    land = unary_union(list(countries.values()))
+    seas = [_sea_shape(kind, countries) - land for kind in SEA_ORDER]
+    bases = [b for b in (_base(fir, openaip, countries) for fir in FIRS) if not b.is_empty]
+    everything = unary_union(bases + seas)
+    closed = everything.buffer(GAP_NM * geo.NM).buffer(-GAP_NM * geo.NM)
+    gaps = [g for g in geo.parts(closed - everything) if sum(b.distance(g) < 1 for b in bases) >= 2]
+    return geo.polygonal(unary_union([everything, *gaps]))
+
+
+def first_cut(region, openaip: dict, countries: dict) -> tuple[dict, list[str]]:
     """Each FIR's piece, in priority order: openAIP and land outlines first, then the sea rules. Notes say what moved."""
     notes = []
-    land = unary_union(list(countries.values())) & the_map
+    land = unary_union(list(countries.values())) & region
     taken = shapely.Polygon()
     pieces = {}
     for fir in FIRS:
-        if fir.openaip is not None:
-            base = openaip[fir.openaip]["shape"]
-        else:
-            base = unary_union([countries[c] for c in fir.countries]) if fir.countries else shapely.Polygon()
-        piece = geo.polygonal((base & the_map) - taken)
-        lost = geo.km2((base & the_map) & taken)
+        base = _base(fir, openaip, countries)
+        piece = geo.polygonal((base & region) - taken)
+        lost = geo.km2((base & region) & taken)
         if lost >= 1:
             notes.append(f"{fir.code}: {lost:,.0f} km² of its outline already belong to a FIR before it in the order")
         pieces[fir.code] = piece
         taken = taken | piece
-    sea_free = the_map - land
+    sea_free = region - land
     for kind in SEA_ORDER:
         fir = next(f for f in FIRS if f.sea == kind)
         add = geo.polygonal((_sea_shape(kind, countries) & sea_free) - taken)
         notes.append(f"{fir.code}: {geo.km2(add):,.0f} km² of sea by its rule {kind}")
         pieces[fir.code] = geo.polygonal(pieces[fir.code] | add)
         taken = taken | add
-    pieces[NOBODY] = geo.polygonal(the_map - taken)
+    pieces[NOBODY] = geo.polygonal(region - taken)
     return pieces, notes
 
 

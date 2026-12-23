@@ -1,7 +1,8 @@
-"""The plane the outlines are cut in, and the Syria map's outline.
+"""The plane the outlines are cut in.
 
-All cutting happens in metres on an azimuthal equidistant plane centred on the map (35N 36E: under 0.5 % scale error to
-the map's corners), so buffers in nautical miles and areas in km² are true enough; lat/lon only at the ends.
+All cutting happens in metres on an azimuthal equidistant plane centred on the Syria map (35N 36E). The sea rules' buffers
+lie near its centre and are true there; toward Athens' far edge, 1,500 km out, areas are about 1 % too large. Lat/lon only at
+the ends.
 """
 
 import numpy as np
@@ -33,6 +34,11 @@ def to_plane(geometry):
     return shapely.transform(geometry, _through(_to_plane))
 
 
+def outline_to_plane(geometry):
+    """A FIR's outline: its long straight edges are lines in lat/lon, so they are followed every 0.05° onto the plane."""
+    return to_plane(geometry.segmentize(0.05))
+
+
 def to_lonlat(geometry):
     return shapely.transform(geometry, _through(_to_lonlat))
 
@@ -42,15 +48,21 @@ def km2(geometry_in_plane) -> float:
 
 
 def syria_map():
-    """The DCS map rectangle on the plane, its edges followed every 10 km (they are curves in lat/lon)."""
+    """The DCS map rectangle on the plane, its edges followed every 10 km (they are curves in lat/lon): for the
+    review map only, no outline ends there."""
     e = _SYRIA_EXTENT
     tm = Transformer.from_crs(_SYRIA_TM, _LONLAT, always_xy=True)
     rectangle = box(e["zMin"], e["xMin"], e["zMax"], e["xMax"]).segmentize(10_000)
     return to_plane(shapely.transform(rectangle, _through(tm)))
 
 
+def lonlat_polygon(corners):
+    """A polygon by its (lat, lon) corners, its sides followed every 0.02°."""
+    return to_plane(Polygon([(lon, lat) for lat, lon in corners]).segmentize(0.02))
+
+
 def lonlat_box(lon_min=20.0, lat_min=25.0, lon_max=50.0, lat_max=45.0):
-    """A lat/lon box on the plane, its parallels and meridians followed every 0.02°: wide enough to hold the map."""
+    """A lat/lon box on the plane, its parallels and meridians followed every 0.02°: wide enough to hold the region."""
     return to_plane(box(lon_min, lat_min, lon_max, lat_max).segmentize(0.02))
 
 

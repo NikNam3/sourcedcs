@@ -1,4 +1,4 @@
-"""What each Center area on the Syria map is made of (docs/wip/DES-OPENAIP.md, decisions H308).
+"""What each Center area of the Syria theater is made of (docs/wip/DES-OPENAIP.md, decisions H308).
 
 Every FIR names its shape's source, its owner Position and its stack of classes, each with where it came from.
 The order is the priority: where two shapes overlap, the earlier one keeps the overlap (the borders of two sources
@@ -99,7 +99,14 @@ SLIVER_KM2 = 200.0
 # A FIR's piece cut off from the rest of it, smaller than this, goes the same way: the sea off Tripoli between the
 # Beirut arc and the Damascus line (361 km²) would otherwise be a lone bit of Nicosia.
 DETACHED_KM2 = 1000.0
-# Where the sea between Nicosia's openAIP outline and the coast starts (east of it); west of it is the Cairo FIR.
-LEVANT_SEA_WEST_LON = 33.5
+# The sea between Nicosia's openAIP outline and the coast. North of the Lebanon-Israel line it is Nicosia's, in this box; south
+# of it Tel Aviv's, east of the line from Nicosia's south-east corner to the coast where Gaza meets Egypt. West of that line
+# is the Cairo FIR.
+LEVANT_SEA_LON = (33.5, 36.5)
+LEVANT_SEA_NORTH_LAT = 37.0
+NICOSIA_SOUTH_EAST = (31.8333, 33.9833)
+GAZA_EGYPT_COAST = (31.3217, 34.2200)
+# Gaps this narrow between two sources' borders are filled before the cut, then given to a neighbour (SLIVER_KM2).
+GAP_NM = 5
 # The SOT's limit on an outline (geometry.ts).
 MAX_POINTS = 200

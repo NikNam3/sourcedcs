@@ -617,6 +617,17 @@ delete and the last put the Center has no air.
    docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"ORBB/CTR","record":{"mhz":129.100},"expect":"absent"}'
    ```
 
+**A new build of the outlines** (2026-12-23: the FIRs in full, no longer cut at the DCS map) replaces the areas under their own
+codes. Outside a mission or with nobody controlling, for the same reason. The build is
+`openaip-cache/full-2026-12-23/fir-outlines-Syria.json`; keep the one before it, the way back. Copy it as in step 1, then name every
+code of the file:
+```bash
+R=$(docker compose exec -T sot node -p "JSON.parse(require('fs').readFileSync('/tmp/fir-outlines-Syria.json','utf8')).areas.map(a=>'--replace '+a.record.airspaceId).join(' ')")
+docker compose exec -T sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json $R        # 17 deletes, 17 puts, sends nothing
+docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json $R --go
+```
+After a stop, the same command with `--resume` finishes it; an area already as the file gives it stays. To go back, the same with the old file.
+
 To go back: delete the 17 areas (`tools/send.ts`, one `delete` each), then put the saved record again without its
 `origin` and `handSet` (`{"op":"put","key":"Syria/ANKARA-FIR","record":<the file's record>}`).
 
