@@ -196,8 +196,8 @@ function _freqCommitAdd() {
 
 // ── the panel ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A Facility opens and closes by its arrow, as in the RADIO panel. One's own start open, the others folded: FIND looks up
-// theirs, and opens what it finds. A refusal is never folded away.
+// A Facility opens and closes by its arrow, as in the RADIO panel. All start folded (human, 2026-12-24); FIND opens what
+// it finds. A refusal is never folded away.
 
 function _freqRefusedIn(s) {
   return !!(_freqAdd && _freqAdd.facilityId === s.facilityId && _freqAdd.error)
@@ -223,7 +223,7 @@ function _freqSection(s, old, searching) {
   box.dataset.facilityId = s.facilityId === null ? OTHER : s.facilityId;
   const head = el('div', 'freq-facility-head');
   const name = s.facilityId === null ? OTHER : s.facilityId;
-  const open = searching || (_freqOpen.get(s.facilityId) ?? canEdit) || _freqRefusedIn(s);
+  const open = searching || _freqOpen.get(s.facilityId) === true || _freqRefusedIn(s);
   if (!searching) head.append(foldToggle({ open, label: name, onToggle: () => _freqToggleFold(s, open) }));
   head.append(el('div', 'freq-facility-id', name));
   if (old) head.append(el('span', 'freq-old', 'OLD'));

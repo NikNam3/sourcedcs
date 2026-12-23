@@ -15,7 +15,7 @@ const byClass = (root, c) => all(root).filter(n => hasClass(n, c));
 const texts = (root, c) => byClass(root, c).map(n => n.textContent);
 const rowOf = (root, key) => byClass(root, 'freq-row').find(n => n.dataset.key === key);
 
-async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['GC'] } } = {}) {
+async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['GC'] }, folded = false } = {}) {
   const server = serverFrequencyRows(extra, { old });
   const list = makeElement('div');
   const empty = makeElement('div');
@@ -43,6 +43,7 @@ async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['
     frequencyOwnersByFacility: server.owners,
   });
   panel.initFrequencyPanel();
+  if (!folded && facilityBox(list, 'INCIRLIK')) clickFold(list, 'INCIRLIK');
   return { list, empty, find, sent, panel, efsp, g };
 }
 
@@ -202,11 +203,12 @@ test('two held at the Facility and no tab clicked: a grey "as" select with nothi
 const facilityBox = (list, id) => byClass(list, 'freq-facility').find(f => f.dataset.facilityId === id);
 const clickFold = (list, id) => byClass(facilityBox(list, id), 'radio-fold-toggle')[0]._listeners.click[0]();
 
-test('one\'s own Facility starts open, the others folded; the arrow and ADD open one', async () => {
-  const { list } = await mount({ extra: { 'UGTB/ATIS': 270.1 } });
-  assert.ok(rowOf(list, 'LTAG/GND'));
-  assert.equal(rowOf(list, 'UGTB/ATIS'), undefined);
+test('every Facility starts folded, one\'s own too; the arrow and ADD open one', async () => {
+  const { list } = await mount({ extra: { 'UGTB/ATIS': 270.1 }, folded: true });
+  assert.deepEqual(byClass(list, 'freq-row'), []);
   clickFold(list, 'OTHER');
+  clickFold(list, 'INCIRLIK');
+  assert.ok(rowOf(list, 'LTAG/GND'));
   clickFold(list, 'INCIRLIK');
   assert.equal(rowOf(list, 'LTAG/GND'), undefined);
   assert.deepEqual(texts(facilityBox(list, 'INCIRLIK'), 'freq-facility-id'), ['INCIRLIK']);

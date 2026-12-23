@@ -46,6 +46,10 @@ async function openFrequencies(page) {
   await page.evaluate(() => crc.dock.dock.api.getPanel('radars').api.setActive());
   await page.locator('#panel-controls .panel-ctrl-label', { hasText: /^FREQUENCIES/ }).click();
   await expect(page.locator('#frequency-panel')).toBeVisible();
+  await expect(page.locator('#frequency-panel .freq-facility').first()).toBeVisible();
+  await expect(page.locator('#frequency-panel .freq-row'), 'all start folded').toHaveCount(0);
+  const own = page.locator('#frequency-panel .freq-facility', { has: page.locator('.freq-add') });
+  await own.locator('.radio-fold-toggle').click();
 }
 
 const rowOf = (page, key) => page.locator(`#frequency-panel .freq-row[data-key="${key}"]`);
