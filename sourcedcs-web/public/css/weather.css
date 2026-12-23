@@ -1,0 +1,120 @@
+/* weather.html and weather-admin.html (docs/superpowers/specs/2026-12-22-dynamic-weather-mockups/). Colour marks what limits
+   a pilot and nothing else: MVFR blue, IFR red, LIFR purple (pink on MFD). */
+:root {
+  --wx-mvfr: #1a3a6b; --wx-ifr: #9b1c1c; --wx-lifr: #7a1a72; --wx-on: #fff;
+  --wx-head: #d6d3cc; --wx-sel: #ffb020; --wx-label: #000;
+  --wx-sky: #d5e2ec; --wx-night: #3a4658; --wx-sky-text: #1a1917; --wx-cloud: #f7f8f9; --wx-cloud-text: #1a1917;
+  --wx-fog: #a9adb0; --wx-rain: #8fc0e8;
+}
+:root.movie {
+  --wx-mvfr: #4fc3f7; --wx-ifr: #ff6b6b; --wx-lifr: #ff7af0; --wx-on: #050a08;
+  --wx-head: #173422; --wx-label: #c8f0d0;
+  --wx-sky: #12303a; --wx-night: #050d14; --wx-sky-text: #c8f0d0; --wx-cloud: #4d6b62; --wx-cloud-text: #fff;
+  --wx-fog: #8fa89a; --wx-rain: #4fc3f7;
+}
+:root.movie .wx { --text-2: #7dbb8c; }
+
+.wx { max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 24px; line-height: 1.5; }
+.wx h1 { font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--wx-label); }
+.wx h1 span { font-weight: 400; }
+.wx h2 { font-size: 18px; font-weight: 600; }
+.wx h3 { font-size: 15px; font-weight: 600; }
+.wx-dim { color: var(--text-2); }
+.wx-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 32px; }
+.wx-clock { font-size: 16px; display: flex; flex-wrap: wrap; gap: 0 20px; color: var(--text-2); }
+.wx-clock strong { color: var(--text); }
+.wx-card { background: var(--bg-card); border: 1px solid var(--border-strong); min-width: 0; }
+.wx-pad { padding: 16px 20px; }
+.wx-notice { padding: 12px 20px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--wx-ifr); color: var(--wx-ifr); }
+.wx-notice:empty { display: none; }
+.wx-scroll { overflow-x: auto; }
+
+.wx select, .wx input { min-height: 44px; padding: 8px 12px; font: 600 15px var(--font-mono); color: inherit; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 0; }
+:root.movie .wx { color-scheme: dark; }
+.wx button:focus-visible, .wx a:focus-visible, .wx input:focus-visible, .wx select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.wx-cat { display: inline-block; min-width: 54px; padding: 2px 10px; text-align: center; font-weight: 600; border: 1px solid var(--border-strong); }
+.wx-mvfr, .wx-ifr, .wx-lifr { color: var(--wx-on); font-weight: 600; }
+.wx-mvfr { background: var(--wx-mvfr); } .wx-ifr { background: var(--wx-ifr); } .wx-lifr { background: var(--wx-lifr); }
+.wx-cat.wx-mvfr, .wx-cat.wx-ifr, .wx-cat.wx-lifr { border-color: transparent; }
+.wx-alert { color: var(--wx-ifr); }
+
+.wx-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.wx-table th, .wx-table td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.wx-table th { font-size: 13px; font-weight: 600; }
+.wx-table thead th { background: var(--wx-head); border-bottom-color: var(--border-strong); }
+.wx-table tr > * + * { border-left: 1px solid var(--border); }
+
+/* Now */
+.wx-now { display: flex; flex-wrap: wrap; }
+.wx-compass { flex: 0 1 290px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wx-compass svg { width: 100%; max-width: 264px; }
+.wx-compass strong { font-size: 16px; }
+.wx-obs { flex: 1 1 380px; min-width: 0; padding: 16px 20px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.wx-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.wx-big { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: auto 0; }
+.wx-big div { display: flex; flex-direction: column; font-size: 16px; }
+.wx-big span:first-child { font-size: 14px; color: var(--text-2); }
+.wx-big div:nth-child(2) { max-width: 124px; }
+.wx-big strong { font-size: 32px; line-height: 1.35; white-space: nowrap; }
+.wx-metar { padding-top: 12px; border-top: 1px solid var(--border); }
+.wx-atis { flex: 1 1 400px; min-width: 0; padding: 16px 20px; background: var(--bg2); border-left: 1px solid var(--border); display: flex; gap: 18px; }
+.wx-atis > div { flex: none; display: flex; flex-direction: column; align-items: center; font-size: 12px; }
+.wx-atis > div strong { font-size: 60px; line-height: 1; margin-bottom: 6px; }
+.wx-atis p { font-size: 14px; line-height: 1.65; }
+
+/* Departure and arrival */
+.wx-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 20px; border-bottom: 1px solid var(--border-strong); }
+.wx-pick h2 { flex: 1 1 240px; }
+.wx-pick label, .wx-pick div { display: flex; align-items: center; gap: 10px; }
+.wx-legs { min-width: 1100px; }
+.wx-results { display: flex; flex-wrap: wrap; gap: 8px 48px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.wx-day { min-width: 1040px; }
+.wx-day svg { display: block; width: 100%; margin-bottom: 10px; }
+.wx-hours th, .wx-hours td { padding: 5px 0; font-size: 12px; text-align: center; }
+.wx-hours tr > :first-child { width: 7.692%; padding: 5px 6px; text-align: left; }
+.wx-hours thead th { padding: 0; border-left: 0 !important; }
+.wx-hours button { width: 100%; min-height: 32px; border: 0; background: transparent; color: inherit; font-size: 13px; font-weight: 600; }
+.wx-hours button[aria-pressed=true] { background: var(--wx-sel); color: #1a1917; }
+.wx-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0 20px 16px; font-size: 12px; color: var(--text-2); }
+.wx-legend b { padding: 1px 8px; margin-right: 8px; }
+
+/* Area forecast and TAF */
+.wx-two { display: flex; flex-wrap: wrap; }
+.wx-two > div { flex: 1 1 440px; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.wx-two > div + div { border-left: 1px solid var(--border); }
+.wx-area { min-width: 480px; }
+.wx-taf { white-space: pre-wrap; line-height: 1.7; }
+
+/* Admin */
+.wx-admin { max-width: 1180px; }
+.wx-facts { display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 14px; }
+.wx-panels { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+.wx-next { flex: 1 1 400px; }
+.wx-next h2, .wx-block { padding: 14px; }
+.wx-block + h2, .wx-next .wx-table { border-top: 1px solid var(--border-strong); }
+.wx-next td { white-space: normal; }
+.wx-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-right: 14px; }
+.wx-badge { padding: 2px 12px; font-weight: 600; color: var(--text-inv); background: var(--green); }
+.wx-badge--set { background: var(--amber); }
+.wx-override { flex: 2 1 560px; padding: 16px; display: flex; flex-direction: column; gap: 22px; }
+.wx-override fieldset { border: 0; min-width: 0; }
+.wx-override legend { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+.wx-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.wx-fields label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; font-size: 12px; color: var(--text-2); }
+.wx-fields label.wx-wide { flex: 2 1 260px; }
+.wx-fields input, .wx-fields select { width: 100%; font-weight: 400; font-size: 14px; color: var(--text); background: var(--bg2); }
+.wx-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wx-btn { min-height: 44px; padding: 0 18px; font-size: 13px; color: inherit; background: transparent; border: 1px solid var(--border-strong); }
+.wx-btn[aria-pressed=true], .wx-btn--main { color: var(--text-inv); background: var(--accent); border-color: var(--accent); }
+.wx-btn--main { font-size: 14px; font-weight: 600; padding: 0 22px; }
+.wx-btn:disabled { opacity: .45; cursor: default; }
+.wx-apply { border-top: 1px solid var(--border); padding-top: 16px; }
+
+@media (max-width: 900px) {
+  .wx { padding: 16px 12px 40px; }
+  .wx-compass { flex-basis: 100%; }
+  .wx-obs, .wx-atis, .wx-two > div + div { border-left: 0; border-top: 1px solid var(--border); }
+}
+.wx [hidden] { display: none !important; }
+.wx-stack { display: flex; flex-direction: column; gap: 24px; }

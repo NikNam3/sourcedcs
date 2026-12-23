@@ -20,12 +20,19 @@
  */
 function offAirReason({ hasFrequency, observation, weatherReason, hasMissionTime, ends }) {
   if (!hasFrequency) return 'NO_FREQUENCY';
-  if (observation === null) return weatherReason === 'OK' ? 'NOT_IN_MISSION' : weatherReason;
-  if (!hasMissionTime) return 'NO_MISSION_TIME';
-  if (!observation.wind.calm && observation.wind.fromMagnetic === null) return 'NO_VARIATION';
-  if (observation.sky.state !== 'OK') return observation.sky.reason;
+  const unobserved = unobservedReason({ observation, weatherReason, hasMissionTime });
+  if (unobserved !== null) return unobserved;
   if (ends.length === 0) return 'NO_RUNWAY_IN_USE';
   return null;
 }
 
-module.exports = { offAirReason };
+/** Why the field's live observation cannot be reported, in an ATIS or a METAR, or null when it can. */
+function unobservedReason({ observation, weatherReason, hasMissionTime }) {
+  if (observation === null) return weatherReason === 'OK' ? 'NOT_IN_MISSION' : weatherReason;
+  if (!hasMissionTime) return 'NO_MISSION_TIME';
+  if (!observation.wind.calm && observation.wind.fromMagnetic === null) return 'NO_VARIATION';
+  if (observation.sky.state !== 'OK') return observation.sky.reason;
+  return null;
+}
+
+module.exports = { offAirReason, unobservedReason };

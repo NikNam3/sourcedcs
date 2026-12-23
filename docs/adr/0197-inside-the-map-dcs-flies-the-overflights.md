@@ -4,7 +4,7 @@
 `docs/superpowers/plans/2026-12-22-center-overflights-2-and-4.md`, "Step 2", with what the trial in the live mission settled
 (`2026-12-22-center-overflights-2-dcs-brief.md`). Built on branch `dcs-aircraft`. Not flown in the live mission yet.
 **Extends** [0194](0194-an-automatic-controller-types-on-strips-and-traffic-is-simulated-by-crc-sync.md) and
-[0188](0188-the-missions-weather-lives-in-the-sot.md) (`windsAloft`).
+[0188](0188-the-missions-weather-lives-in-the-sot.md) (`aloft`).
 
 ## Context
 
@@ -33,7 +33,7 @@ reach far beyond it.
      1,800 ft/min down;
    - a speed on the strip is indicated, or a Mach number, and flown only as far as the aircraft can; a hold at 240 kt indicated;
    - a fix too close beside it is not circled: it flies on until the turn leads there.
-6. **The winds aloft come from the SOT**: `sim.weather` has the mission's winds at 2,000 and 8,000 m (`windsAloft`), read in the
+6. **The winds aloft come from the SOT**: `sim.weather` has the mission's winds at 2,000 and 8,000 m (`aloft`), read in the
    Eval that is made anyway. crc-sync is no second reader of the mission. Between the heights the wind is interpolated, above
    8,000 m it is the highest one. Unknown: still air.
 7. **Few Evals.** At most three open, none polls. One without an answer for 10 s is given up and nothing is asked for 30 s. A spawn

@@ -28,7 +28,7 @@ function connect(port, query) {
     ws.on('message', (d) => frames.push(JSON.parse(d.toString())));
     ws.on('close', (code) => resolve({ frames, code }));
     // An admitted client is never closed by the server: end it after the connect-time frames have arrived.
-    setTimeout(() => { if (ws.readyState === WebSocket.OPEN) ws.close(1000); }, 400);
+    ws.on('open', () => setTimeout(() => { if (ws.readyState === WebSocket.OPEN) ws.close(1000); }, 400));
   });
 }
 

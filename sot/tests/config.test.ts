@@ -100,3 +100,9 @@ test('dcsHost is SOT_DCS_GRPC_HOST', () => {
 test('the SOT writes its own changes as app sot', () => {
   assert.equal(SOT_APP_ID, 'sot');
 });
+
+test('dcsToken is SOT_DCS_GRPC_TOKEN, null when unset or empty', () => {
+  assert.equal(readConfig({ ...BASE, SOT_DCS_GRPC_TOKEN: 's3cret' }).dcsToken, 's3cret');
+  assert.equal(readConfig({ ...BASE, SOT_DCS_GRPC_TOKEN: '' }).dcsToken, null);
+  assert.equal(readConfig(BASE).dcsToken, null);
+});

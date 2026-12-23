@@ -69,18 +69,19 @@ website shows it to pilots, and lets admins set the next restart by hand.
 
 ## 4. Time and date
 
-- **In-game sunset at LTAG is at 00:00Z real time (human).** The date is today's **(human)**: the in-game date at that
+- **In-game sunset at LTAG is at about 00:00Z real time (human), and the two clocks show the same minutes (human, after
+  the first day): they are whole hours apart, so sunset is within 30 minutes of 00:00Z.** The date is today's **(human)**: the in-game date at that
   sunset is the real UTC date on which DCS started.
-- So `in-game time = sunset(today) - (next 00:00Z - now)`, worked out when DCS starts, not when it was planned. A late
-  restart or a crash at 15:00Z still puts sunset at 00:00Z.
-- At the 06:00Z restart the mission therefore starts 18 hours before sunset:
+- So `in-game time = full hour nearest to sunset(today) - (next 00:00Z - now)`, worked out when DCS starts, not when it was planned. A late
+  restart or a crash at 15:00Z changes nothing. The script adds the 100 s DCS takes to load.
+- At the 06:00Z restart:
 
 | Date | In-game start (local) | Sunrise, real time | Sunset, real time |
 | --- | --- | --- | --- |
-| 22 Dec | 23:25 the evening before | 14:23Z | 00:00Z |
-| 21 Jun | 02:01 | 09:17Z | 00:00Z |
+| 22 Dec | 23:00 the evening before | 14:48Z | 00:25Z |
+| 21 Jun | 02:00 | 09:18Z | 00:01Z |
 
-- One mission ends where the next begins, to within two minutes, so the forecast runs on across the restart.
+- One mission ends where the next begins, but for about six days a year when the clock moves by an hour, so the forecast runs on across the restart.
 - An admin can set another start time and date for one restart (§8).
 - This holds because the server never pauses when empty (`pause_without_clients = false`, read on the server
   2026-12-22). If someone pauses it, everything on the page still follows the in-game clock, and the next start puts it
@@ -110,7 +111,7 @@ SOT, works out the plan, and sends it back. After a restart it carries on from w
 - **Fog.** Keys on the in-game clock, up to 24 h, turned into seconds after the start when the mission is written.
   Radiation fog forms late at night in light wind and clear sky, and burns off one to four hours after sunrise. Mist of
   3 to 6 SM comes and goes on other days. All of it is DCS fog, so the ATIS says mist or fog with no new rule. In winter
-  in-game sunrise is 14:23Z, so the fog lifts in the European afternoon.
+  in-game sunrise is 14:48Z, so the fog lifts in the European afternoon.
 - **What DCS can show.** The cloud base stays inside the range DCS allows for the preset (`presetAltMin`/`Max` in
   `clouds.lua`, added to the preset records). Only Preset17 to 20 may go below 1,000 ft above LTAG, so an IFR ceiling is
   one of those four, without rain; the rain presets start at 1,140 ft or higher. DCS shows 3 to 5 km in its rain presets
@@ -137,7 +138,7 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
 
 | Who | Reads from the SOT | Writes to the SOT |
 | --- | --- | --- |
-| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather` | `weather.plan`, `weather.forecast`, `weather.package` |
+| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather`, `sim.time` | `weather.plan`, `weather.forecast`, `weather.package` |
 | crc-sync | `sim.weather`, `weather.forecast` | `weather.fields` |
 | sourcedcs-web | `weather.fields` (public page); `weather.plan`, `weather.package` (admin panel, DCS machine) | `weather.request`, `weather.start` |
 | perf (the F-16 app) | nothing | nothing |
@@ -170,14 +171,14 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
   Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
 - `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**. The weather service
   writes it, the SOT stores it (`weather.package`), the website only hands it on. It never expires and holds:
-  - for each planned day, 24 finished `["weather"]` tables, one per hour of start (fog keys count from the start);
+  - for each planned day, its finished `["weather"]` table, and its fog keys on the in-game clock;
   - the sunset at LTAG for every day of the year, so the tool can work out time and date by itself (§4);
-  - an open request, if there is one: its 24 tables, and its start time and date when the admin set them.
+  - an open request, if there is one: the same, and its start time and date when the admin set them.
 - New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
   1. takes the newest `.miz` in `Missions\Template` as the original, which it never changes;
   2. asks for a new package, for at most 20 seconds, else uses the saved one, however old;
-     takes the table of today and the nearest hour (the fog is then at most 30 minutes off), after the last planned day
-     that day's; and works out start time and date for this minute;
+     takes today's table, after the last planned day that day's; works out start time and date for this minute, and
+     counts the fog keys from there;
   3. refuses an answer that is anything but a plain table of numbers, texts and true/false: DCS runs this file as code;
   4. writes `Missions\Today\SOURCE_today.miz`: the original with `weather`, `start_time` and `date` replaced and
      nothing else, reads it back, and only then puts it in place of the old one;
@@ -242,6 +243,7 @@ question it answers: can I take off, and can I get back in?
 - **Override**: a ready-made start (clear, scattered, low overcast, rain, morning fog), then any value: wind, gusts, cloud
   preset and base, visibility and fog times, temperature, altimeter, start time and date.
 - An override counts for one restart, then all is automatic again.
+- Cloud heights on this page are above sea level, as DCS takes them; the reports' are above the field.
 - Values DCS cannot show are refused with the allowed range, by the SOT; the form checks the same range first.
 - Until the weather service has worked a change into the package, the panel says `PENDING`.
 

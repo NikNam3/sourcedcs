@@ -178,6 +178,8 @@ api.use(require('./routes/flight-plans'));
 api.use(require('./routes/fpl1801'));
 api.use(require('./routes/airspaces'));
 api.use(require('./routes/bookings'));
+api.use(require('./routes/weather'));
+api.use(require('./routes/dcs-host'));
 
 app.use('/api', api);
 

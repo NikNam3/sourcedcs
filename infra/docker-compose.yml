@@ -207,6 +207,9 @@ services:
       # the sot service's SOT_KEY_SOURCEDCS_WEB.
       - SOURCEDCS_SOT_URL=http://sot:3100
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+      # The DCS machine fetches the next mission's weather with this token (tools/dcs-host/prepare-mission.ps1). Unset,
+      # /api/dcs-host answers 503 and DCS starts with the weather it saved.
+      - DCS_HOST_TOKEN=${DCS_HOST_TOKEN:-}
     # Plain depends_on (started, not service_healthy): an unhealthy SOT must not fail a deploy (see sot below).
     depends_on:
       - sot
@@ -285,6 +288,8 @@ services:
       - CRCSYNC_CLIENT_ID=${CRCSYNC_CLIENT_ID}
       - CRCSYNC_CLIENT_SECRET=${CRCSYNC_CLIENT_SECRET}
       - CRCSYNC_DCS_GRPC_HOST=${CRCSYNC_DCS_GRPC_HOST:-server.sourcedcs.page:50051}
+      # The DCS-gRPC login token (its `auth` setting); empty sends none.
+      - CRCSYNC_DCS_GRPC_TOKEN=${CRCSYNC_DCS_GRPC_TOKEN:-}
       - DCS_GRPC_POLL_RATE=${DCS_GRPC_POLL_RATE:-1}
       - DCS_GRPC_MAX_BACKOFF=${DCS_GRPC_MAX_BACKOFF:-5}
       - CRCSYNC_SRS_HOST=${CRCSYNC_SRS_HOST:-server.sourcedcs.page}
@@ -409,9 +414,11 @@ services:
       - SOT_DATABASE_URL=postgres://sot:${SOT_DB_PASSWORD}@sot-postgres:5432/sot
       # The DCS-gRPC server the SOT reads the sim from (time, theater, mission): the same one crc-sync uses.
       - SOT_DCS_GRPC_HOST=${CRCSYNC_DCS_GRPC_HOST:-server.sourcedcs.page:50051}
+      - SOT_DCS_GRPC_TOKEN=${CRCSYNC_DCS_GRPC_TOKEN:-}
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
       - SOT_KEY_ATOBRIEF=${SOT_KEY_ATOBRIEF:-}
+      - SOT_KEY_WEATHER=${SOT_KEY_WEATHER:-}
       # app admin: the human, sending the reference domains by hand
       # (tools/send.ts) and through the one-shot import.
       - SOT_KEY_ADMIN=${SOT_KEY_ADMIN:-}
@@ -446,6 +453,24 @@ services:
       - internal
 
   # ─────────────────────────────────────────
+  # WEATHER (plans the missions' weather and its forecast; weather/README.md)
+  # ─────────────────────────────────────────
+  # It has no port and no health check: it answers nobody, reads the SOT and writes to it. Down, restarts go on with the
+  # last package. Without its key it exits and is started again.
+  weather:
+    image: ghcr.io/niknam3/sourcedcs/weather:${TAG:-latest}
+    container_name: weather
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      - SOURCEDCS_SOT_URL=http://sot:3100
+      - SOT_KEY_WEATHER=${SOT_KEY_WEATHER:-}
+      - NODE_OPTIONS=--max-old-space-size=48
+    depends_on:
+      - sot
+    mem_limit: 128m
+    networks:
+      - web
   # PIPER (the simulated pilots' text to speech, crc-sync docs/adr/0196)
   # Only crc-sync reaches it, on a network of their own without a way out. No state, no key, no port. It may be down:
   # the pilots are silent then. The low CPU weight lets everything else on the server go first.

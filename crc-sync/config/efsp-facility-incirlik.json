@@ -29,6 +29,7 @@
               "headingTrue": 52.7,
               "fafNm": null,
               "glidepath": { "angleDeg": 3, "tchFt": 50 },
+              "approaches": ["ILS", "TAC"],
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
               "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
             },
@@ -37,6 +38,7 @@
               "headingTrue": 232.7,
               "fafNm": null,
               "glidepath": { "angleDeg": 3, "tchFt": 50 },
+              "approaches": ["ILS", "TAC"],
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
               "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
             }

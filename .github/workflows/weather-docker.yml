@@ -1,0 +1,118 @@
+name: Build and Push weather Docker Image
+
+# test: lint, format, types and unit tests of weather, on every push touching weather/ or what its tests hold it to: the
+# SOT's mission parser and weather items (tests/mission-table.test.ts, tests/service.test.ts) and crc-sync's sun
+# (tests/sun-parity.test.ts), and the DCS machine's script (tests/prepare-mission.test.ts, on the runner's PowerShell).
+# build-and-push: only on main, dev and v* tags, like the other docker-image services;
+# deploy.yml listens to this workflow's name.
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+    paths:
+      - 'weather/**'
+      - 'sot-client/**'
+      - 'sot/src/**'
+      - 'sot/migrations/**'
+      - 'sot/tools/cloud-presets/**'
+      - 'crc-sync/src/flight/sun.js'
+      - 'tools/dcs-host/**'
+      - '.github/workflows/weather-docker.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/weather
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install sot dependencies (the tests run against it)
+        working-directory: sot
+        run: npm ci
+
+      - name: Install weather dependencies
+        working-directory: weather
+        run: npm ci
+
+      - name: Lint
+        working-directory: weather
+        run: npm run lint
+
+      - name: Format check
+        working-directory: weather
+        run: npm run format:check
+
+      - name: Type check
+        working-directory: weather
+        run: npm run typecheck
+
+      - name: Tests
+        working-directory: weather
+        run: npm test
+
+  build-and-push:
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # R3-37: a v* release tag must be on main.
+      - name: Refuse a tag whose commit is not on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error title=Release refused::${GITHUB_REF_NAME} (${GITHUB_SHA}) is not on main. Merge to main first, then tag from main."
+            exit 1
+          }
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./weather
+          build-contexts: |
+            sotclient=./sot-client
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

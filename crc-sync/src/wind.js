@@ -32,8 +32,9 @@ function headingFor(course, kt, wind) {
  * @returns {{ eastKt, northKt }} still air while the mission's winds are not known
  */
 function windAt(weather, altM) {
-  if (!weather?.windsAloft?.length) return STILL;
-  const levels = [{ altM: 0, ...weather.wind }, ...weather.windsAloft]
+  if (!weather?.aloft) return STILL;
+  const { at2000, at8000 } = weather.aloft;
+  const levels = [{ altM: 0, ...weather.wind }, { altM: 2000, ...at2000 }, { altM: 8000, ...at8000 }]
     .map(w => ({ altM: w.altM, ...vector(w.fromDegTrue + 180, w.speedMps / MS_PER_KT) }));
   const above = levels.findIndex(l => l.altM >= altM);
   if (above <= 0) return levels.at(above === 0 ? 0 : -1);
