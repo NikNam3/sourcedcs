@@ -40,4 +40,3 @@
 #efsp-mutation-error { color: #ff5c5c; }
 #efsp-mutation-warning { color: #e0a83c; }
 #efsp-mutation-error:empty, #efsp-mutation-warning:empty { display: none; }
-
