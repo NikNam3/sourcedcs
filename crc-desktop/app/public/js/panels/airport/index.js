@@ -7,7 +7,7 @@
 // variation at the field. Nothing held: the panel says so. NAVAIDS and FIELD (NOTAMs, bird watch) come with §7.4.
 // The map's extended centreline follows the shown field (centerline.js). While the controller types in one of the panel's
 // inputs (an ATIS frequency) the panel is not redrawn: a redraw would take the input away, and its blur would send the
-// half-typed value. It redraws once the focus leaves.
+// half-typed value. It redraws once the focus leaves, or at once when the field is no longer held: what was typed is dropped.
 
 import { magneticVariationAt } from '../../magnetic.js';
 import { missionData } from '../../picture.js';
@@ -15,7 +15,7 @@ import { settings } from '../../settings.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from '../flight/element.js';
 import { flightPlaces } from '../flight/flight-store.js';
-import { atisSection } from './atis-section.js';
+import { atisSection, dropTypedAtis } from './atis-section.js';
 import { noteCenterline } from './centerline.js';
 import { landingEnd, runwaySection } from './runway-section.js';
 import { weatherSection } from './weather-section.js';
@@ -77,7 +77,10 @@ export function initAirportPanel() {
   if (!root) return null;
   let held = false;
   const redraw = () => {
-    if (typingIn(root)) { held = true; return; }
+    if (typingIn(root)) {
+      if (fieldsHeld().includes(_field)) { held = true; return; }
+      dropTypedAtis(_field);
+    }
     held = false;
     draw(root);
   };
