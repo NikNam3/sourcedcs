@@ -392,7 +392,8 @@
    "useView"
   ],
   "maps/zoom-limits.js": [
-   "updateZoomLimits"
+   "updateZoomLimits",
+   "zoomForReach"
   ],
   "maptiler-key.js": [
    "_resetMaptilerKeyForTest",

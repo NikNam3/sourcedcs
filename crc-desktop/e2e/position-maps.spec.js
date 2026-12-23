@@ -41,6 +41,26 @@ test('a Position brings its map, losing it takes the map away, and only the maps
   expect(await maps(page), 'no Position: what is open stays').toEqual(['CENTER']);
 });
 
+test('an Approach map stays around its airfield, also beside a Center map', async ({ page }) => {
+  await openPanel(page, { signedOn: ['AP'], map: null });
+  await waitForTheater(page, expect);
+  await take(page, 'ANKARA', ['S15L']);
+  await expect.poll(() => maps(page)).toEqual(['APPROACH', 'CENTER']);
+  const farthest = (type) => page.evaluate((t) => {
+    const { map } = crc.maps.readyViews().find(v => v.type === t) ?? {};
+    if (!map) return null;
+    map.jumpTo({ center: [30, 40], zoom: 3 });
+    const b = map.getBounds(), c = map.getCenter();
+    return { nm: Math.round((b.getNorth() - b.getSouth()) * 60), wideNm: Math.round((b.getEast() - b.getWest()) * 60 * Math.cos(c.lat * Math.PI / 180)), lat: c.lat, lon: c.lng };
+  }, type);
+  await expect.poll(async () => { const f = await farthest('APPROACH'); return f && Math.min(f.nm, f.wideNm); }, { timeout: 20000 }).toBeLessThanOrEqual(122);
+  const at = await farthest('APPROACH');
+  expect(Math.min(at.nm, at.wideNm), 'and it still shows the approach airspace').toBeGreaterThan(80);
+  expect(Math.abs(at.lat - 37), 'nor moved away').toBeLessThan(1.5);
+  await page.screenshot({ path: test.info().outputPath('approach-far.png') });
+  await expect.poll(async () => { const f = await farthest('CENTER'); return f && Math.max(f.nm, f.wideNm); }, 'Center keeps its reach').toBeGreaterThan(200);
+});
+
 test('Ground sees the aircraft on the field, turned the way they roll, and none in the air', async ({ page }) => {
   let lat = 36.9990;
   const move = () => { lat += 0.0001; dcs().setUnit({ id: 1, name: 'TAXI', lat, lon: 35.4210, altM: 48, heading: 0, speed: 8 }); };
