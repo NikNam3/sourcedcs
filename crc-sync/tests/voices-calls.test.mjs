@@ -126,7 +126,7 @@ test('civil on VHF, military on UHF, one band only on that one, none at all sile
     assert.deepEqual(k.heard(), [120300, 251000]);
     const [civil, military] = k.asked;
     assert.deepEqual([civil.model, military.model], ['en_US-l2arctic-medium', 'en_US-libritts_r-medium']);
-    assert.ok(military.speed > civil.speed, 'the military talks faster');
+    assert.deepEqual([civil.speed, military.speed], [k.settings.civil.speed, k.settings.military.speed]);
     assert.deepEqual([civil.sound, military.sound], ['plain', 'hard']);
     assert.ok(k.settings.military.speakers.includes(military.speaker), 'one of the speakers chosen for the military');
     assert.match(military.text, /reach three four two heavy\.$/);
