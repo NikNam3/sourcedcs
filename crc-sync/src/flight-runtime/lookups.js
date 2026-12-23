@@ -16,8 +16,8 @@
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
 //   isAirport(name)         an airport of the mission by its ICAO (the point index): a direct may go to one (4-4-6)
 //   routes(from, flightId, destinationField)  the file's transfers with an empty approach's worked by the Center covering
-//                           it (approach-cover.js, H284), then with a flight and its track the cross-Facility
-//                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
+//                           it (approach-cover.js, H284), then with a flight and its track the
+//                           routes by the next airspace not worked by the same controller (receivers.js, S2), their flow by `destinationField` (the
 //                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
 //                           nobody's (Class G, Task 16), so the areas reader answers no area there
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
@@ -38,6 +38,7 @@
 
 const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
+const { clearedFtFrom } = require('../flight/read-subject.js');
 const { isSharedCode, neverAssignedWhy } = require('../codes/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
 const { createApproachCover, withCover } = require('./approach-cover.js');
@@ -91,7 +92,8 @@ function createLookups(deps) {
       const mine = withCover(from, D.transfersFrom, cover);
       const t = flightId === undefined || flightId === null ? null : track(flightId);
       if (!t) return mine;
-      return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), track: t, areas,
+      return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), hats: [from, ...staffing.holderHats(from)],
+        track: t, clearedFt: clearedFtFrom(t.altFt, flight(flightId).facts.vertical), areas,
         outboundOf: D.outboundOf, inboundOf: D.inboundOf, destinationField,
         fieldsOfFacility: D.fieldsOfFacility })];
     }

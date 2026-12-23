@@ -149,11 +149,54 @@ test('flow: inbound when the destination is one of the receiving Facility\'s fie
 });
 
 test('nextOwners along a bent route names the Center on the route, not the one straight ahead', () => {
+  const incirliks = (area) => area.facilityId === 'INCIRLIK';
   const north = { lo: lonAt(-10), hi: lonAt(10), facilityId: 'NORTH', ownerPositionIds: ['N_CTR'] };
   const areas = { areaAt: ({ lat, lon }) => (lat > LAT + 0.3 ? [north] : areasOf(RAPCON, CENTER).areaAt({ lat, lon }))
     .map(({ facilityId, ownerPositionIds }) => ({ facilityId, ownerPositionIds })) };
-  assert.deepEqual(nextOwners([0, 10, 20, 30].map(nm => ({ lat: LAT, lon: lonAt(nm), altFt: 20000 })), 'INCIRLIK', areas),
+  assert.deepEqual(nextOwners([0, 10, 20, 30].map(nm => ({ lat: LAT, lon: lonAt(nm), altFt: 20000 })), incirliks, areas),
     [{ to: 'CTR', facilityId: 'CENTER' }], 'straight ahead');
   const bent = [[0, 0], [5, 0], [5, 0.2], [5, 0.4], [30, 0.4]].map(([nm, dLat]) => ({ lat: LAT + dLat, lon: lonAt(nm), altFt: 20000 }));
-  assert.deepEqual(nextOwners(bent, 'INCIRLIK', areas), [{ to: 'N_CTR', facilityId: 'NORTH' }]);
+  assert.deepEqual(nextOwners(bent, incirliks, areas), [{ to: 'N_CTR', facilityId: 'NORTH' }]);
+});
+
+// One Facility whose Positions hand to each other by the airspace (Ankara's sectors): A, B, C from west to east, and D over C
+// from FL325 up.
+const SECTORS = {
+  areaAt({ lon, altFt }) {
+    const pos = lon < lonAt(20) ? 'A' : lon < lonAt(40) ? 'B' : altFt <= 32500 ? 'C' : 'D';
+    return [{ facilityId: 'ACC', ownerPositionIds: [pos] }];
+  },
+};
+const HALF = { outboundOf: () => ({ released: true, frequency: 'contact' }), inboundOf: () => ({ controlAt: 'CHECK_IN' }) };
+const sectorTo = (from, over = {}) => crossFacilityRoutes({ from, fromFacility: 'ACC', track: { ...EAST, altFt: 30000, groundSpeedKt: 480, verticalFpm: 0 },
+  areas: SECTORS, ...HALF, fieldsOfFacility, ...over }).map(r => r.to);
+
+test('inside one Facility the next sector is the receiver, whoever of the same controller\'s lies between is looked past', () => {
+  assert.deepEqual(sectorTo('A'), ['B']);
+  assert.deepEqual(sectorTo('A', { hats: ['A', 'B'] }), ['C']);
+  assert.deepEqual(sectorTo('A', { hats: ['A', 'B', 'C', 'D'] }), []);
+});
+
+test('a flight already in another sector of the same controller goes there first', () => {
+  const inB = { ...EAST, altFt: 30000, lon: lonAt(25) };
+  assert.deepEqual(sectorTo('A', { hats: ['A', 'B'], track: inB }), ['B']);
+  assert.deepEqual(sectorTo('B', { hats: ['A', 'B'], track: inB }), ['C']);
+});
+
+test('the climb leads into the upper layer before the flight is there, a level flight stays under it', () => {
+  const inC = { ...EAST, lon: lonAt(41), altFt: 30000, groundSpeedKt: 480, verticalFpm: 0 };
+  assert.deepEqual(sectorTo('C', { track: inC, clearedFt: 36000 }), ['D']);
+  assert.deepEqual(sectorTo('C', { track: inC, clearedFt: 30000 }), []);
+  assert.deepEqual(sectorTo('C', { track: inC }), []);
+  assert.deepEqual(sectorTo('D', { track: { ...inC, altFt: 36000 }, clearedFt: 30000 }), ['C']);
+});
+
+test('level on the dividing level one sector has it, all along the way', () => {
+  const onIt = { ...EAST, lon: lonAt(41), altFt: 32500, groundSpeedKt: 480, verticalFpm: 0 };
+  assert.deepEqual(sectorTo('C', { track: onIt, clearedFt: 32500 }), []);
+  assert.deepEqual(sectorTo('D', { track: onIt, clearedFt: 32500 }), ['C']);
+});
+
+test('an own sector of another Facility is still a receiver: an approach is no part of a combination', () => {
+  assert.deepEqual(routesFrom({ hats: ['AP', 'CTR'] }).map(r => r.to), ['CTR']);
 });

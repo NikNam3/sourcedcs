@@ -45,7 +45,7 @@ function wayAhead({ track, fixes, pointOf, areas, fromFacility }) {
   let last = null;
   const points = pointsToNext(legs, track.altFt, fromFacility, areas);
   function* watched() { for (const p of points) { last = p; yield { ...p, altFt: track.altFt }; } }
-  const owners = nextOwners(watched(), fromFacility, areas);
+  const owners = nextOwners(watched(), (area) => area.facilityId === fromFacility, areas);
   if (owners.length !== 1) return { ...NONE };
   const toFixes = legs.filter(l => l.to !== null);
   const leg = toFixes.filter(l => l.toNm < last.nm).at(-1) ?? toFixes[0] ?? null;
