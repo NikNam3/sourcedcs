@@ -167,11 +167,17 @@ test('a restart has the last Positions picked, without one somebody took; a drop
   for (const n of ['14', '15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
   await go(page).click();
   await expect.poll(() => acked(page)).toHaveLength(4);
-  await page.evaluate(() => crc.app._ws.close());
-  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const root = document.getElementById('sign-on');
+    window.opened = 0;
+    new MutationObserver(() => { if (root.classList.contains('open')) window.opened++; }).observe(root, { attributes: true });
+    window.dropped = crc.app._ws;
+    window.dropped.close();
+  });
+  await expect.poll(() => page.evaluate(() => crc.app._ws !== window.dropped && crc.app._ws?.readyState), { timeout: 20000 }).toBe(1);
+  await expect.poll(async () => { const p = await primaries(page); return [p.S14L, p.S15U]; }).toEqual(['ann', 'ann']);
   await expect(page.locator('#sign-on')).toBeHidden();
-  await expect.poll(() => page.evaluate(() => crc.app._ws?.readyState)).toBe(1);
-  await expect(page.locator('#sign-on')).toBeHidden();
+  expect(await page.evaluate(() => window.opened), 'not for a moment either').toBe(0);
   await leave(page);
   const other = await (await browser.newContext()).newPage();
   await login(other, 'bob');
