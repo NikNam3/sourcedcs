@@ -51,7 +51,7 @@
     }
     .tp-iff-btns { display: flex; flex-wrap: wrap; gap: 4px; }
     .tp-iff-btn {
-      background: none; border: 1px solid transparent;
+      background: none; border: 1px solid transparent; color: var(--text-dim); /* no track: no colour of its own */
       font-family: 'Courier New', monospace; font-size: 9px;
       letter-spacing: 0.07em; padding: 3px 6px; cursor: pointer;
     }
