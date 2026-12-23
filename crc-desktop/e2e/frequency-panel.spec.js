@@ -157,15 +157,19 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   await shot(gc.page, 'freq-added');
 
   // ANKARA's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
+  await ctr.page.locator('#frequency-find').fill('ltag clr'); // INCIRLIK is not its own: folded, FIND opens it
   const seen = rowOf(ctr.page, 'LTAG/CLR');
   await expect(seen.locator('.freq-value')).toHaveText('251.650');
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button:not(.radio-fold-toggle)')).toHaveCount(0);
   await expect(ctr.page.locator('#frequency-panel .freq-readonly')).toHaveCount(0);
   // Its own Facility can be added to.
+  await ctr.page.locator('#frequency-find').press('Escape');
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="ANKARA"] .freq-add')).toBeVisible();
   await expect(rowOf(ctr.page, 'LTAA/CTR').locator('.freq-value')).toHaveText('380.250');
   await shot(ctr.page, 'freq-other-facility');
 
+  await ctr.page.locator('#frequency-find').fill('ltag clr');
+  await expect(seen).toHaveCount(1);
   await clr.locator('.freq-remove').click();
   await expect(clr).toHaveCount(0);
   await expect(seen).toHaveCount(0);

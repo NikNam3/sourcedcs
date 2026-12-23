@@ -8,6 +8,7 @@ import { refusalWords } from '../flight/refusal-words.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
 import { freqActing, freqAsSelect, freqHeld } from './frequency-as.js';
 import { drawnSections, hasSfaPool } from './frequency-sections.js';
+import { isSearching, matchingSections } from './frequency-search.js';
 import { foldToggle } from '../../radio/fold-toggle.js';
 import { el } from '../../radio/radio-dom.js';
 import {
@@ -41,10 +42,11 @@ const OTHER = 'OTHER'; // the section of the records no Facility owns
 
 let _freqListEl = null;
 let _freqEmptyEl = null;
+let _freqFindEl = null;
 let _freqEdit = null;    // { key, text, error, fresh }: the one row being typed in, kept across the re-renders a delta causes
 let _freqPending = new Set(); // row keys with a request in flight
 let _freqErrors = new Map();  // row key -> a refusal not typed in (REMOVE), kept in its row until the next send
-const _freqFolded = new Set(); // the Facilities folded to their head, for as long as the app runs
+const _freqOpen = new Map(); // facilityId -> whether the controller opened or folded it, for as long as the app runs
 let _freqAdd = null;     // { facilityId, owner (SFA_TARGET: the SFA pool), service, mhz, error, fresh, pending }: the one add line open
 
 function _freqSend(row, op) {
@@ -158,7 +160,7 @@ function _freqRow(row, pool, canEdit, old) {
 
 function _freqStartAdd(facilityId, owners) {
   _freqEdit = null;
-  _freqFolded.delete(facilityId);
+  _freqOpen.set(facilityId, true);
   _freqAdd = { facilityId, owner: owners[0] || SFA_TARGET, service: '', mhz: '', error: null, fresh: true, pending: false };
   renderFrequencyPanel();
 }
@@ -194,8 +196,8 @@ function _freqCommitAdd() {
 
 // ── the panel ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A Facility opens and closes by its arrow, as in the RADIO panel. All start open: another Facility's frequency is what a
-// controller looks up here, and must not cost a click. A refusal is never folded away.
+// A Facility opens and closes by its arrow, as in the RADIO panel. One's own start open, the others folded: FIND looks up
+// theirs, and opens what it finds. A refusal is never folded away.
 
 function _freqRefusedIn(s) {
   return !!(_freqAdd && _freqAdd.facilityId === s.facilityId && _freqAdd.error)
@@ -203,9 +205,8 @@ function _freqRefusedIn(s) {
 }
 
 function _freqToggleFold(s, open) {
-  if (!open) _freqFolded.delete(s.facilityId);
-  else {
-    _freqFolded.add(s.facilityId);
+  _freqOpen.set(s.facilityId, !open);
+  if (open) {
     if (_freqAdd && _freqAdd.facilityId === s.facilityId && !_freqAdd.pending) _freqAdd = null;
     for (const r of s.owners.flatMap(g => g.rows)) {
       const key = frequencyRowKey(r);
@@ -216,14 +217,14 @@ function _freqToggleFold(s, open) {
   renderFrequencyPanel();
 }
 
-function _freqSection(s, old) {
+function _freqSection(s, old, searching) {
   const canEdit = freqHeld(s.facilityId).length > 0;
   const box = el('div', 'freq-facility');
   box.dataset.facilityId = s.facilityId === null ? OTHER : s.facilityId;
   const head = el('div', 'freq-facility-head');
   const name = s.facilityId === null ? OTHER : s.facilityId;
-  const open = !_freqFolded.has(s.facilityId) || _freqRefusedIn(s);
-  head.append(foldToggle({ open, label: name, onToggle: () => _freqToggleFold(s, open) }));
+  const open = searching || (_freqOpen.get(s.facilityId) ?? canEdit) || _freqRefusedIn(s);
+  if (!searching) head.append(foldToggle({ open, label: name, onToggle: () => _freqToggleFold(s, open) }));
   head.append(el('div', 'freq-facility-id', name));
   if (old) head.append(el('span', 'freq-old', 'OLD'));
   if (freqHeld(s.facilityId).length > 1) head.append(freqAsSelect(s.facilityId, renderFrequencyPanel));
@@ -269,13 +270,24 @@ export function renderFrequencyPanel() {
   _freqEmptyEl.hidden = sections.length > 0;
   if (sections.length && !sections.some(s => freqHeld(s.facilityId).length)) frag.append(el('div', 'freq-readonly', 'Sign on to a Position to set frequencies.'));
   if (_freqAdd && !freqHeld(_freqAdd.facilityId).length) _freqAdd = null; // signed off meanwhile
-  for (const s of sections) frag.append(_freqSection(s, state === 'OLD'));
+  const text = _freqFindEl.value;
+  const found = matchingSections(sections, text);
+  if (sections.length && !found.length) frag.append(el('div', 'freq-unavailable', 'NO MATCH'));
+  for (const s of found) frag.append(_freqSection(s, state === 'OLD', isSearching(text)));
   _freqListEl.replaceChildren(frag);
 }
 
 export function initFrequencyPanel() {
   _freqListEl = document.getElementById('frequency-list');
   _freqEmptyEl = document.getElementById('frequency-empty');
+  _freqFindEl = document.getElementById('frequency-find');
+  _freqFindEl.addEventListener('input', renderFrequencyPanel);
+  _freqFindEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    _freqFindEl.value = '';
+    renderFrequencyPanel();
+  });
   renderFrequencyPanel();
   return { onShow: () => renderFrequencyPanel() };
 }

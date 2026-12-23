@@ -9,6 +9,19 @@
   overflow-wrap: break-word;
 }
 
+#frequency-find {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 3px 6px;
+  font: inherit;
+  text-transform: uppercase;
+  background: var(--efsp-strip-2, #232a32);
+  color: var(--efsp-text, #d8e0e6);
+  border: 1px solid var(--efsp-line, #2e3740);
+}
+#frequency-find:focus { outline: none; border-color: var(--efsp-line-2, #4a5560); }
+
 .freq-readonly { color: var(--efsp-muted, #8c9aa6); font-size: 11px; margin-bottom: 6px; }
 .freq-unavailable { color: var(--efsp-muted, #8c9aa6); font-size: 11px; letter-spacing: 0.05em; }
 

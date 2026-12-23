@@ -622,6 +622,10 @@
    "initFrequencyPanel",
    "renderFrequencyPanel"
   ],
+  "panels/efsp/frequency-search.js": [
+   "isSearching",
+   "matchingSections"
+  ],
   "panels/efsp/frequency-sections.js": [
    "drawnSections",
    "hasSfaPool"
