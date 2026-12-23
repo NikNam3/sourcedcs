@@ -30,7 +30,7 @@ function colourRow(onPick) {
 }
 
 /** Unable and Stand by answer the oldest request to this hat, the one its blue button grants. */
-function answers(id, hat, then) {
+export function answers(id, hat, then) {
   const request = openRequestsFor(id).find(r => r.to === hat);
   if (!request) return [];
   return [choiceButton('Unable', 'UN', () => then('UN', sendAnswer(hat, request.id, 'unable'))),
@@ -38,17 +38,17 @@ function answers(id, hat, then) {
 }
 
 /** The facts without a field on the strip: to whom the flight goes next, then into an airspace and out of it. */
-const SEND = ['frequency', 'control'];
+export const SEND = ['frequency', 'control'];
 const AIRSPACE = ['airspaceEntry'];
 
 /** Is the flight on its way to another Position already? */
-const beingSent = (id) => flightRecord(id).facts.control.values.receiving !== null || openRequestsFor(id).some(r => r.fact === 'control');
+export const beingSent = (id) => flightRecord(id).facts.control.values.receiving !== null || openRequestsFor(id).some(r => r.fact === 'control');
 
 /** The words of those facts that are whole and valid now, in the server's order. */
+export const readyWords = (facts) => currentWords().filter(w => !w.open && w.text !== CHECK_IN && facts.includes(w.fact));
+
 function wordEntries(id, hat) {
-  const words = currentWords().filter(w => !w.open && w.text !== CHECK_IN);
-  const of = (facts) => words.filter(w => facts.includes(w.fact));
-  return [...(beingSent(id) ? [] : of(SEND)), ...of(AIRSPACE)].map(w => {
+  return [...(beingSent(id) ? [] : readyWords(SEND)), ...readyWords(AIRSPACE)].map(w => {
     const button = choiceButton(w.text, '', () => { closePopup(); enter(hat, id, w.text); });
     button.title = wordNote(w.text, w);
     return button;

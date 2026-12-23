@@ -23,7 +23,7 @@ import { hasLists, isGroundType, isRadarType, isTacticalType } from './maps/map-
 import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
-import { LABEL_DRAG_THRESHOLD_PX } from './label-drag-gate.js';
+import { DRAG_PX } from './maps/label-machine.js';
 
 // ── Map initialisation ────────────────────────────────────────────────────
 // Sets up all MapLibre sources, layers, and event handlers.
@@ -76,9 +76,9 @@ export function openMapView({ id, container, type, field = null, show, place, fr
     // Glyphs come from the local server (app/server.js /fonts/), never MapTiler: a failed glyph range hides every track.
     transformRequest: (url) => (url.startsWith('/fonts/') ? { url: location.origin + url } : transformMaptilerRequest(url)),
     ...(place ?? DEFAULT_PLACE),
-    // A press that moves less than this is a click, more is a label drag (label-drag-gate.js). MapLibre's default (3 px)
+    // A press that moves less than this is a click, more is a label drag (maps/label-machine.js). MapLibre's default (3 px)
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
-    clickTolerance: LABEL_DRAG_THRESHOLD_PX,
+    clickTolerance: DRAG_PX,
   });
   const view = createView({ id, container, map, type, field, show, save });
   const radar = isRadarType(type);

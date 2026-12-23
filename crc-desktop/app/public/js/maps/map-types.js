@@ -33,7 +33,7 @@ const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, a
 export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', defaults: {} },
   CENTER: { label: 'CENTER', radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  APPROACH: { label: 'APPROACH', radar: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
   GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types

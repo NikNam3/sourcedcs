@@ -128,6 +128,11 @@ export function addOverlayLayers(map) {
       'line-opacity':   0.85,
     },
   });
+  map.addLayer({ // the times over the fixes, while one is picked from an opened label (maps/route-times.js)
+    id: 'filed-route-times', type: 'symbol', source: 'filed-route', filter: ['has', 'label'],
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Roboto Mono Regular', 'Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': '#e6e6e6', 'text-halo-color': '#000000', 'text-halo-width': 1 },
+  });
 
   // ── Nav/waypoints ─────────────────────────────────────────────────────
   map.addSource('navpoints', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

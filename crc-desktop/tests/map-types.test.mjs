@@ -95,7 +95,7 @@ test('the Center label: somebody else\'s flight has callsign and level, mine its
 test('under the pointer a label says all there is, whoever has the flight, and empty places as dashes', () => {
   const open = (kind, info) => text(centerBlockLines(contact, view(kind), info, true));
   assert.deepEqual(open('PDB', { ...INFO, crossings: ['120A@KEMER'], assignedCode: '2101' }), ['THY4KP NIC A321', '250↑ KOZAN N452 OLBA', '350 120A@KEMER H090 S280 A2101']);
-  assert.deepEqual(open('FDB', { ...INFO, next: '', nextPosition: '', assigned: { altFt: 25000, altBlock: null, hdg: null }, speedText: '' }), ['THY4KP A321', '250↑ --- N452 OLBA', '250 H--- S---']);
+  assert.deepEqual(open('FDB', { ...INFO, next: '', nextPosition: '', assigned: { altFt: 25000, altBlock: null, hdg: null }, speedText: '' }), ['THY4KP -- A321', '250↑ --- N452 OLBA', '250 H--- S---']);
   assert.deepEqual(text(centerBlockLines({ ...contact, label: {} }, view('LDB'), INFO, true)), ['2101', '250', '↑ N452']);
 });
 
@@ -110,7 +110,7 @@ test('the value of an opened label under the pointer', () => {
   const label = { lines, x: 100, y: 50, sizePx: 10 }, at = (x, y) => fieldAt(label, { x, y }, () => 0.5)?.field ?? null;
   // 20 characters of 5 px: from x 50; three lines of 12 px: from y 32
   assert.deepEqual([at(52, 60), at(72, 60), at(97, 60), at(68, 60)], ['vertical', 'heading', 'speed', null]);
-  assert.deepEqual([at(80, 50), at(52, 50), at(52, 38), at(52, 80), at(20, 60)], ['direct', null, null, null, null]);
+  assert.deepEqual([at(80, 50), at(52, 50), at(52, 38), at(87, 38), at(102, 38), at(52, 80), at(20, 60)], ['direct', null, 'callsign', 'next', null, null, null]);
   assert.deepEqual(fieldAt(label, { x: 72, y: 60 }, () => 0.5), { field: 'heading', left: 70, right: 90, top: 56, bottom: 68 });
 });
 

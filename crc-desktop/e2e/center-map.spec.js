@@ -48,7 +48,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   });
   await page.mouse.click(...target);
   await expect.poll(() => page.evaluate((i) => crc.flights.flightRecord(i).bindings.track ?? null, id), 'bound by a click on the Center map').not.toBeNull();
-  await expect.poll(async () => (await seen(page, 'CENTER')).labels.some(l => l.startsWith('VIPER11 F16'))).toBe(true);
+  await expect.poll(async () => (await seen(page, 'CENTER')).labels.some(l => /^VIPER11 (\S+ )?F16/.test(l))).toBe(true);
   const c = await seen(page, 'CENTER');
   expect(c.fills).toEqual(['MOAE']);
   expect(c.dashed).toContain('MOAN');

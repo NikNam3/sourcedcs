@@ -24,6 +24,8 @@ import { _airportPanelRwyTrueDeg, _airportPanelApt, _pulseBright, approachRwyCou
 import {
   coverageApproachFor, getActiveRadars, getBullseye, history, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
+import { litField, step } from './maps/label-machine.js';
+import { routeAheadOf, timePoints } from './maps/route-times.js';
 import { readyViews, setSourceData } from './maps/views.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
 import { settings } from './settings.js';
@@ -452,8 +454,8 @@ export function buildLabels(view) {
     if (decluttered.has(id)) continue; // formation follower — suppress label
     if (_isFilteredOut(view, id, t)) continue;
     const shown = _isAtc(t) ? _atcDisplayFor(id, t, view) : null;
-    const opened = !!shown?.openLines && view.hover === id; // the pointer is on it: a Center label opens, on a ground of its own
-    const atc = opened ? { ...shown, lines: _lit(shown.openLines, view.hoverField) } : shown;
+    const opened = !!shown?.openLines && view.label.id === id; // label-machine.js: the pointer or its popup is on it
+    const atc = opened ? { ...shown, lines: _lit(shown.openLines, litField(view.label)) } : shown;
     if (atc ? atc.lines.length === 0 : !shouldLabel(t)) continue; // ships only once named; ATC: no block
 
     // Ensure every track has a stored geo offset (compute from em-offset if not yet set)
@@ -519,7 +521,8 @@ export function buildLabels(view) {
     });
   }
 
-  if (view.hover) features.sort((a, b) => (a.properties.id === view.hover) - (b.properties.id === view.hover)); // the opened one on top
+  const { id: onTop } = view.label;
+  if (onTop) features.sort((a, b) => (a.properties.id === onTop) - (b.properties.id === onTop)); // the opened one on top
   return { type: 'FeatureCollection', features };
 }
 
@@ -906,7 +909,10 @@ function _doUpdateMap() {
   if (!views.length) return;
   setSourceData('range-ring', buildRangeRing());
   setSourceData('ref-dot', buildRefDot());
-  setSourceData('filed-route', routeLine(selectedRoute(), missionData, publishedPoints()));
+  const picking = views.find(v => v.label.at === 'MENU' && v.label.field === 'direct'); // a fix is being picked: with the times
+  const route = routeLine(selectedRoute(), missionData, publishedPoints());
+  if (picking) route.features.push(...timePoints(routeAheadOf(picking.label.id)));
+  setSourceData('filed-route', route);
   setSourceData('conflictAlert', buildConflictAlertOverlay());
   setSourceData('bullseye', buildBullseye());
   setSourceData('approach-vec', buildApproachVector());
@@ -926,6 +932,8 @@ function _doUpdateMap() {
 
 /** What stands at a distance in pixels from its target, so differs with the zoom. The labels first: they fill the view's labelOffsets. */
 function drawLabels(view) {
+  const at = view.label.id === null ? null : tracks.get(view.label.id);
+  if (!at || _isFilteredOut(view, view.label.id, at)) view.label = step(view.label, 'gone');
   view.map.getSource('labels').setData(buildLabels(view));
   view.map.getSource('leaders').setData(buildLeaders(view));
 }

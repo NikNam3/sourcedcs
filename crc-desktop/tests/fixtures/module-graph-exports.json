@@ -115,6 +115,14 @@
    "pointBasemap",
    "shouldFallBack"
   ],
+  "contact-state.js": [
+   "CONTACT_STATES",
+   "_resetContactStatesForTest",
+   "answeredAt",
+   "clickState",
+   "contactState",
+   "noteOwnership"
+  ],
   "dock-handle.js": [
    "PANEL_TITLES",
    "addMap",
@@ -205,10 +213,6 @@
    "labelBoxPx",
    "labelNudgePx"
   ],
-  "label-drag-gate.js": [
-   "LABEL_DRAG_THRESHOLD_PX",
-   "createLabelDragGate"
-  ],
   "los.js": [
    "EFFECTIVE_EARTH_RADIUS_M",
    "LOS_SAMPLE_COUNT",
@@ -293,9 +297,22 @@
    "groundHeading",
    "groundShows"
   ],
+  "maps/heading-turn.js": [
+   "turnToward"
+  ],
   "maps/label-fields.js": [
    "fieldAt",
    "glyphWidths"
+  ],
+  "maps/label-gestures.js": [
+   "wireLabelGestures"
+  ],
+  "maps/label-machine.js": [
+   "DRAG_PX",
+   "IDLE",
+   "LABEL_STATES",
+   "litField",
+   "step"
   ],
   "maps/map-panel.js": [
    "createMapPanel"
@@ -345,6 +362,11 @@
   "maps/radar-map.js": [
    "drawRadarMap",
    "fitOwnAirspace"
+  ],
+  "maps/route-times.js": [
+   "routeAheadOf",
+   "routeTimes",
+   "timePoints"
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
@@ -667,8 +689,6 @@
   ],
   "panels/flight/contact-click.js": [
    "bindContact",
-   "editContactField",
-   "mayEditContact",
    "selectContact"
   ],
   "panels/flight/contact-facts.js": [
@@ -679,6 +699,11 @@
    "hatOf",
    "selectedRoute",
    "selectedTrack"
+  ],
+  "panels/flight/contact-values.js": [
+   "editContactValue",
+   "mayEditContact",
+   "turnContact"
   ],
   "panels/flight/element.js": [
    "element"
@@ -694,6 +719,7 @@
    "proposedText",
    "routeText",
    "routeWords",
+   "threes",
    "zulu"
   ],
   "panels/flight/field-editor.js": [
@@ -733,6 +759,9 @@
    "sendUndo",
    "sendView",
    "settleFlightAnswer"
+  ],
+  "panels/flight/handoff-menu.js": [
+   "openHandoffMenu"
   ],
   "panels/flight/head-view.js": [
    "renderHead",
@@ -804,7 +833,11 @@
    "triggerText"
   ],
   "panels/flight/strip-menu.js": [
-   "openStripMenu"
+   "SEND",
+   "answers",
+   "beingSent",
+   "openStripMenu",
+   "readyWords"
   ],
   "panels/flight/strip-model.js": [
    "stripModel",
@@ -826,6 +859,11 @@
    "currentParts",
    "currentWords",
    "refreshWords"
+  ],
+  "panels/flight/value-list.js": [
+   "fixList",
+   "hasSteps",
+   "stepList"
   ],
   "panels/flight/word-notes.js": [
    "wordNote"

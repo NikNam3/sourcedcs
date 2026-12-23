@@ -1,8 +1,10 @@
 'use strict';
 
 // The open maps (docs/superpowers/specs/2026-12-23-map-panels-design.md). Each map panel is one view: its MapLibre map and what
-// belongs to that map alone (label places, a drag, a measure line). Everything that draws takes a view or goes over readyViews().
-// A leaf: it imports nothing.
+// belongs to that map alone (label places, the pointer on a label, a measure line). Everything that draws takes a view or goes over readyViews().
+// A leaf but for the label machine, which imports nothing.
+
+import { IDLE } from './label-machine.js';
 
 const views = new Set();
 let used = null;
@@ -14,13 +16,13 @@ export function createView({ id, container, map, field = null, type = 'TACTICAL'
     type, field, show,              // map-types.js: its type, the airfield of a Ground map, and what its switches say
     save,                    // keeps `show` with the panel, after a change
     refresh: () => {},       // draws the map again after `show` changed (map-setup.js)
-    hover: null,             // the track whose label the pointer is on
-    hoverField: null,        // the value of it a click would edit
+    label: IDLE,             // what the pointer does with a label (label-machine.js)
     openLabel: null,         // { id, lines, x, y, sizePx }: that label as last drawn (label-fields.js)
     labelOffsets: new Map(), // track id -> [dLat, dLon] from the track
     labelBoxes: new Map(),   // track id -> { halfW, halfH, nudgePx }, of the last drawing
     fitOwn: false,           // a new radar map waits for the controller's airspace, to show it
-    drag: null, measure: null,
+    turn: null,              // { heading, to }: the heading being drawn from a contact (heading-turn.js)
+    measure: null,
   };
 }
 

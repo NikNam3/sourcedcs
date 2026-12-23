@@ -2,13 +2,12 @@
 
 // A click on a contact, as the strips take it (STATE-MODEL-PLAN-S3 Task 11): it gives a strip that waits for its target
 // (the menu's Bind) that target, else it selects the contact's strip and puts the cursor in the command line. Accepting
-// a handoff or a point-out by a click on the target is atc-scope.js's. A value of its opened label is edited in the strip field's popup.
+// a handoff or a point-out by a click on the target is atc-scope.js's. The values of its opened label are contact-values.js's.
 
 import { bindingStrip, stopBinding } from './bind-pick.js';
 import { focusCommandLine } from './command-line-view.js';
 import { hatOf } from './contact-facts.js';
-import { factsOfField, openFieldEditor } from './field-editor.js';
-import { flightByTrack, optionsAt } from './flight-store.js';
+import { flightByTrack } from './flight-store.js';
 import { sendBind } from './flight-ws.js';
 import { selectStrip } from './selection.js';
 import { showOutcome } from './strip-actions.js';
@@ -29,20 +28,6 @@ export function selectContact(trackId) {
   selectStrip(record.id, hat);
   focusCommandLine();
   return true;
-}
-
-const stripOf = (trackId) => { const record = flightByTrack(String(trackId)); const hat = record && hatOf(record); return hat ? { id: record.id, hat } : null; };
-
-/** May this controller write the value of the contact's label (`vertical`, `heading`, `speed`, `direct`)? The server's answer. */
-export function mayEditContact(trackId, field) {
-  const strip = stripOf(trackId);
-  return !!strip && factsOfField(field).some(fact => optionsAt(strip.id, strip.hat)?.[fact]?.writable);
-}
-
-/** Opens the value's popup at `box` (client pixels: left, right, top, bottom). */
-export function editContactField(trackId, field, box) {
-  const strip = stripOf(trackId);
-  if (strip) openFieldEditor(strip, field, { getBoundingClientRect: () => box });
 }
 
 document.addEventListener('keydown', (e) => {

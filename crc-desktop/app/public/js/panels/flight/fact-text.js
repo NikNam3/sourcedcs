@@ -5,7 +5,7 @@
 // types (crc-sync src/flight/grammar/), so what stands on the strip is what was entered. The states and values are
 // crc-sync's src/flight/facts/. What is not the normal case and is no field of its own is in strip-marks.js.
 
-const threes = (n) => String(n).padStart(3, '0');
+export const threes = (n) => String(n).padStart(3, '0');
 /** A mission time as `hhmm` (UTC, the in-game Zulu). */
 export const zulu = (ms) => new Date(ms).toISOString().slice(11, 16).replace(':', '');
 /** `LTAG/05` as `05`: the strip's field is the controller's own or stands in the route line. */

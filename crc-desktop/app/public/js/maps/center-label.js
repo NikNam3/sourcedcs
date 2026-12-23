@@ -1,13 +1,13 @@
 'use strict';
 
-// The Center map's label, EuroScope's (docs/adr/0200): somebody else's flight has its callsign and level; mine also where
+// The Center map's label, EuroScope's, and the opened label of an Approach map (docs/adr/0200, 0203): somebody else's flight has its callsign and level; mine also where
 // it goes, who has the airspace it flies into and what it is cleared to; the one under the pointer all of it, where a value with a `field`
 // can be clicked to change it (label-fields.js). The same views and segments as the STARS block (track-label.js atcBlockLines). Pure.
 
 import { atcAltitude, atcBlockLines, atcType, assignedPreviewText, receivedCodeText, remarksColor, remarksLabelText, trackIsIdent, trackName } from '../track-label.js';
 
 const seg = (text, color = null, blink = false) => ({ text, color, blink });
-const valued = (field, text) => ({ ...seg(text), field });
+const valued = (field, text, color = null) => ({ ...seg(text, color), field });
 const threes = (n) => String(n).padStart(3, '0');
 const level = (ft) => threes(Math.round(ft / 100));
 const CLIMB_FPM = 300;
@@ -55,11 +55,11 @@ export function centerBlockLines(t, v, info, opened = false) {
   const warnings = v.line0.length ? [spaced(v.line0.map(i => seg(i.text, i.color, i.blink)))] : [];
   const now = v.coast ? 'CST' : atcAltitude(t) || '---';
   const ident = trackIsIdent(t) ? [seg('ID', null, true)] : [];
-  const name = seg(trackName(t), info.highlight || null);
+  const name = valued('callsign', trackName(t), info.highlight || null);
   if (v.kind === 'PDB' && !opened) return [...warnings, [name], spaced([seg(now + trend(info.fpm)), ...ident])];
 
-  const toward = v.recipient ? `→${v.recipient}` : info.nextPosition ?? '';
-  const first = spaced([name, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), seg(toward), seg(atcType(t))].filter(s => s.text));
+  const toward = v.recipient ? `→${v.recipient}` : info.nextPosition || (opened ? '--' : '');
+  const first = spaced([name, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), valued('next', toward), seg(atcType(t))].filter(s => s.text));
   const going = [seg(now + trend(info.fpm)), valued('direct', info.next || (opened ? '---' : '')), seg(`N${Math.round(info.speedKt)}`), seg(info.destination ?? '')];
   const second = spaced([...going.filter(s => s.text), ...ident, ...(t.ssr?.duplicate ? [seg('DB', info.white || null)] : [])]);
   const cleared = clearedLine(t, info, opened);

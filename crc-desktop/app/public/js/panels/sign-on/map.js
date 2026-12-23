@@ -3,7 +3,7 @@
 // The sign-on map: a second MapLibre of its own, so that it needs nothing of the scope's. It shows the places and says which was
 // clicked; what a click means is picks.js's.
 
-import { LABEL_DRAG_THRESHOLD_PX } from '../../label-drag-gate.js';
+import { DRAG_PX } from '../../maps/label-machine.js';
 import { STYLE, addMapLayers, boundsOf, featuresOf } from './map-layers.js';
 import { addMapImages } from './map-images.js';
 import { createSectorMarks } from './sector-marks.js';
@@ -17,7 +17,7 @@ const NEAR_PX = 8;
  * @returns {{ map, draw(places, picked, focus), resize() }}
  */
 export function createSignOnMap(container, choose) {
-  const map = new maplibregl.Map({ container, style: STYLE, center: [35, 38], zoom: 5, clickTolerance: LABEL_DRAG_THRESHOLD_PX,
+  const map = new maplibregl.Map({ container, style: STYLE, center: [35, 38], zoom: 5, clickTolerance: DRAG_PX,
     transformRequest: (url) => (url.startsWith('/') ? { url: location.origin + url } : { url }) });
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();

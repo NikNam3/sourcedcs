@@ -38,8 +38,10 @@ function routeEntry(id, hat, text) {
 }
 
 /** @param {{ id: string, hat: string }} strip the selected one @param {string} fact a fact, or a label's `heading` or `direct`
- * @param {{ getBoundingClientRect: () => DOMRect }} anchor */
-export function openFieldEditor({ id, hat }, fact, anchor) {
+ * @param {{ getBoundingClientRect: () => DOMRect }} anchor
+ * @param {{ list?: object, refused?: { text: string, ack: object }, stays?: () => boolean, onClose?: () => void }} [how] a label's: `list`
+ *   (value-list.js) to pick from, and an entry already `refused`, to say why and to change it */
+export function openFieldEditor({ id, hat }, fact, anchor, { list = null, refused = null, stays = () => true, onClose = () => {} } = {}) {
   const route = isRoute(fact) ? routeWords(flightRecord(id)).join(' ') : '';
   const said = element('div', 'strips-refusal');
   const chipBox = element('div', 'strips-popup-chips');
@@ -52,11 +54,17 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
     const text = normal(field.value);
     return matchWords(text === '' || normal(route) === text ? '' : text, words(), true);
   };
-  const draw = () => chipBox.replaceChildren(...wordChips(shown(), pick));
+  const draw = () => {
+    const listed = list ? list.draw(words(), { word: pick, value: (text) => commit(text) }) : [];
+    chipBox.replaceChildren(...wordChips(shown().filter(w => !listed.includes(w.text)), pick));
+  };
 
   async function send(text) {
     const ack = await sendTyped(hat, id, text, seen);
-    if (ack.ok) { closePopup(own); return; }
+    if (ack.ok) closePopup(own); else say(ack);
+  }
+
+  function say(ack) {
     const { action } = ack.refusal;
     said.textContent = `${action ? `${action}: ` : ''}${refusalWords(ack.refusal)}`;
     if (isStale(ack)) seen = versionsNow(id); // the controller was told: Enter again is based on the new value
@@ -87,7 +95,9 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
   const field = textField(isRoute(fact) ? 'textarea' : 'input', isRoute(fact) ? 'Route' : 'Entry', route, commit);
   field.addEventListener('input', typed);
   draw();
-  const own = openPopup(anchor, [field, said, chipBox], { onClose: focusCommandLine, stays: () => sectionAt(id, hat) !== null, redraw: draw });
+  const own = openPopup(anchor, [field, said, ...(list ? [list.node] : []), chipBox], { onClose: () => { onClose(); focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null && stays(), redraw: draw });
+  list?.shown();
+  if (refused) { field.value = refused.text; say(refused.ack); }
   field.focus();
   field.select();
 }

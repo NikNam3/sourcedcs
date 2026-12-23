@@ -115,6 +115,10 @@
 .strips-refusal { color: var(--efsp-bad); font-size: 12px; }
 .strips-refusal:empty { display: none; }
 .strips-nothing { padding: 4px 8px; color: var(--efsp-muted); }
+.strips-values { position: relative; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; }
+.strips-values:empty { display: none; }
+.strips-values .strips-choice { flex: none; padding: 2px 8px; }
+.strips-values .is-near { background: var(--efsp-strip-2); color: #fff; }
 .strips-choices { display: flex; flex-direction: column; gap: 5px; }
 .strips-segment { display: flex; }
 .strips-popup .strips-segment button { flex: 1; padding: 4px 10px; border: 1px solid var(--efsp-line); color: var(--efsp-muted); text-align: center; }

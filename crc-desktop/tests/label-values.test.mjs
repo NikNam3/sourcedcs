@@ -1,0 +1,33 @@
+/* What an opened label's popups are made of (docs/adr/0203): the way ahead with its times, and a heading drawn on the map. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import './helpers/client-env.mjs';
+import { turnToward } from '../app/public/js/maps/heading-turn.js';
+import { routeTimes, timePoints } from '../app/public/js/maps/route-times.js';
+
+const NOW = Date.UTC(2026, 0, 1, 17, 0);
+const PLACES = [{ name: 'LTAG', lat: 36, lon: 35 }, { name: 'KEMER', lat: 37, lon: 35 }, { name: 'ERGEP', lat: 38, lon: 35 }];
+const at = { lat: 36.5, lon: 35, speedMs: 111_195 / 600 }; // a degree of latitude in ten minutes
+
+test('the fixes ahead, each with its time along the route, not those behind', () => {
+  assert.deepEqual(routeTimes(PLACES, 'KEMER', at, NOW).map(p => [p.name, p.time]), [['KEMER', '1705'], ['ERGEP', '1715']]);
+  assert.deepEqual(routeTimes(PLACES, 'ERGEP', at, NOW).map(p => p.time), ['1715'], 'direct to it, not by way of KEMER');
+});
+
+test('no next fix, or one nobody has: nothing; hardly moving: no times', () => {
+  assert.deepEqual(routeTimes(PLACES, null, at, NOW), []);
+  assert.deepEqual(routeTimes(PLACES, 'NOWHERE', at, NOW), []);
+  const still = routeTimes(PLACES, 'KEMER', { ...at, speedMs: 0 }, NOW);
+  assert.deepEqual(still.map(p => p.time), ['', '']);
+  assert.deepEqual(timePoints(still).map(f => f.properties.label), ['KEMER', 'ERGEP']);
+});
+
+test('a drawn heading is magnetic, to 5 degrees, north is 360, and its line lies on it', () => {
+  const from = { lat: 37, lon: 35 }, less6 = (deg) => Math.round(deg - 6 + 360) % 360;
+  const east = turnToward(from, { lat: 37, lon: 36 }, less6); // 90 true, about 84 magnetic
+  assert.equal(east.heading, 85);
+  assert.ok(east.to.lat < 37 && east.to.lat > 36.97, 'a degree to the right of the pointer');
+  assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => 358).heading, 360);
+  assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => 2).heading, 360);
+  assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => null), null, 'the variation is not known: no heading');
+});
