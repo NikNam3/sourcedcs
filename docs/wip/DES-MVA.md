@@ -112,8 +112,8 @@ Made once for this document from the chart read as in 2.1; the script is not kep
 
 - **Everywhere inside its sectors the chart clears DCS's ground by at least 1,393 ft**, and by 2,000 ft or more in the mountains. DCS's Syria map is
   close enough to the real country here for the real chart to be used.
-- Four low sectors come under 1,000 ft when 3 NM beyond their edge is counted: hills just over the line. Moving the centre by 0.3 NM changes this by up to
-  80 ft, so it is not only my reading. An aircraft that keeps to its sector is safe; one 1 NM outside it at 2,200 ft may have only 556 ft. The real chart
+- Four low sectors come under 1,000 ft when 3 NM beyond their edge is counted: hills just over the line. For 2200 and 3000 (southwest) this
+  holds when the centre is moved by 0.3 NM; for 3800 and 4700 the margin then moves by up to 310 ft (3800 reaches 1,015), so those two may be my reading. An aircraft that keeps to its sector is safe; one 1 NM outside it at 2,200 ft may have only 556 ft. The real chart
   was made by other rules or with other data; we cannot tell which.
 
 ### 3.2 A computed chart
@@ -138,7 +138,8 @@ draws the sectors, SDAT computes their altitudes.
 - **STARS**: the MVA chart must be in the site's adaptation (7210.3 3-8-1 [read]). It is a video map like any other: switched on by a map button or its number, in one of two
   brightness groups (`MPA`, `MPB`) for the whole group (vNAS's CRC manual [read]).
 - **ERAM**: a GeoMap filter, switched in the toolbar, brightness by control group (vNAS's ERAM manual [read]).
-- **Look**: thin lines, and one number in the middle of each sector, in **hundreds of feet** without a zero in front: `22`, `144`. The FAA's own plot (Asheville, 2020 [read]) and
+- **Look**: thin lines, and one number in the middle of each sector, in **hundreds of feet** without a zero in front: "23-2,300 ft., 100-10,000 ft.", in the short list of what a display map
+  may hold "to reduce scope clutter" (7210.3 3-7-3 [read]). The FAA's own plot (Asheville, 2020 [read]) and
   the example `90*70` in 7210.37H show it so. Türkiye prints whole feet.
 - **EuroScope**: the altitudes are drawn as ordinary sector-file lines and texts [not verified]. Apart from that the `.ese` file has an `MSAW` list, areas with an altitude: an
   aircraft below it gets a yellow `MSAW` over its callsign ([read], euroscope.hu).
@@ -274,7 +275,7 @@ needs a longer terrain grid first, if DCS gives heights there at all. Caucasus: 
 ## 11. Sources
 
 - FAA JO 7110.65: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/ (`chap2_section_1`, `chap4_section_5`, `chap5_section_6`, `chap5_section_14`)
-- FAA JO 7210.3: https://www.faa.gov/air_traffic/publications/atpubs/foa_html/ (`chap3_section_8`, `chap8_section_2`, `chap12_section_6`)
+- FAA JO 7210.3: https://www.faa.gov/air_traffic/publications/atpubs/foa_html/ (`chap3_section_7`, `chap3_section_8`, `chap8_section_2`, `chap12_section_6`)
 - FAA Orders 8260.3G, 8260.19K, JO 7210.37H: https://www.faa.gov/documentLibrary/media/Order/
 - FAA MVA plot, Asheville: https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/mva_mia/pdf/AVL_MVA_FUS3_2020.pdf
 - ICAO Doc 8168 Vol II, 7th edition (copy at Latvia's CAA): https://www.caa.gov.lv/lv/media/1908/download
