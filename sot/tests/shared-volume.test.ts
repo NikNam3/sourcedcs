@@ -101,7 +101,10 @@ test('eighty detailed areas side by side are judged in a moment, and one that re
   const grid = Array.from({ length: 81 }, (_, i) => square(Math.floor(i / 9), i % 9));
   const start = performance.now();
   assert.equal(findSharedVolume(grid), null);
-  assert.ok(performance.now() - start < 15_000, 'it was 50 s before only what two outlines have in common was looked at');
+  assert.ok(
+    performance.now() - start < 15_000,
+    'it was 50 s before only what two outlines have in common was looked at',
+  );
   assert.deepEqual(findSharedVolume([...grid.slice(1), square(0, 0, 0.001)]), ['Q-00', 'Q-01']);
 });
 
