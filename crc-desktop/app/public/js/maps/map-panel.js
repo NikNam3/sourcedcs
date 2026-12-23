@@ -32,6 +32,7 @@ export function createMapPanel(id) {
   container.append(noCoverageNote());
   element.append(container);
   let view = null, api = null, place = null, type = null, field = null, show = null, fresh = false;
+  const follows = [];
   const save = () => api.updateParameters({ type, show });
 
   const stopSettings = onMapSettings((changed) => { if (changed === type) { Object.assign(show, sharedShow(type)); view?.refresh(); } });
@@ -46,6 +47,9 @@ export function createMapPanel(id) {
       const saved = cleanPlace(panel.params?.place);
       fresh = !saved;
       place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
+      // Into a window of its own, or back: dockview says so before the element stands there.
+      const moved = () => queueMicrotask(() => view?.resize());
+      for (const event of [api.onDidLocationChange, api.onDidVisibilityChange]) if (event) follows.push(event(moved));
     },
     // MapLibre measures its container when it is made, and init() may come before dockview has attached the element.
     layout(width, height) {
@@ -53,6 +57,6 @@ export function createMapPanel(id) {
       if (!(width > 0 && height > 0)) return;
       view = openMapView({ id, container, type, field, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
     },
-    dispose() { stopSettings(); view?.close(); view = null; },
+    dispose() { follows.forEach(f => f.dispose()); stopSettings(); view?.close(); view = null; },
   };
 }

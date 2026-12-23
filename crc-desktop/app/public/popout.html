@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>CRC</title>
+  <!-- A popped-out panel's window (js/dock-popouts.js). It runs nothing of the client: the main window moves the panel's
+       elements here. It takes the main page's own styles before `load`, so a panel is never measured without them. The
+       CDN's stylesheet is left to dockview, which adds every sheet after `load`: this window must not wait for a CDN. -->
+  <script>
+    for (const node of window.opener ? window.opener.document.querySelectorAll('link[rel="stylesheet"], style') : []) {
+      if (!node.href || new URL(node.href).origin === location.origin) document.head.append(document.importNode(node, true));
+    }
+  </script>
+</head>
+<body></body>
+</html>

@@ -26,6 +26,9 @@ export const PANEL_TITLES = {
   par:      'PAR',            // the PAR scope (crc-sync docs/adr/0190); not a Position id: the panel's title
 };
 
+/** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */
+export const inMainWindow = (panel) => !!panel && panel.api.location.type !== 'popout';
+
 export let dock = null;
 export function setDock(d) { dock = d; }
 

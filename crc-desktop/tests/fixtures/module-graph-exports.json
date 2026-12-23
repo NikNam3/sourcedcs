@@ -129,6 +129,7 @@
    "closeMap",
    "dock",
    "ensureTrackPanel",
+   "inMainWindow",
    "isDockPanelOpen",
    "isPanelPinned",
    "mapRows",
@@ -139,8 +140,15 @@
    "showMap",
    "toggleDockPanel"
   ],
+  "dock-layout-popouts.js": [
+   "cleanBox",
+   "dockPopouts"
+  ],
   "dock-layout-prune.js": [
    "pruneDockLayout"
+  ],
+  "dock-popouts.js": [
+   "createDockPopouts"
   ],
   "dock.js": [
    "initDock",
@@ -335,6 +343,9 @@
    "opensLabels",
    "stepped",
    "typedLevel"
+  ],
+  "maps/map-window.js": [
+   "followWindow"
   ],
   "maps/position-maps.js": [
    "mapsAfter",
@@ -1533,6 +1544,18 @@
    "setSelectedRef",
    "setSrsStatus",
    "srsStatus"
+  ],
+  "windows.js": [
+   "everyDocument",
+   "everyWindow",
+   "focusAcross",
+   "isActiveElement",
+   "onWindowClosing",
+   "placeInWindowOf",
+   "rectIn",
+   "windowClosing",
+   "windowOf",
+   "windowOpened"
   ],
   "wire-protocol.js": [
    "WIRE_PROTOCOL"

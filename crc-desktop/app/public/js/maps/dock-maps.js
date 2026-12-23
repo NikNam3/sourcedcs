@@ -2,6 +2,7 @@
 
 // The maps in the dock (docs/adr/0199, 0201): opening and closing one, where it lands, and the ones that follow the held Positions.
 
+import { inMainWindow } from '../dock-handle.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
@@ -9,6 +10,7 @@ import { mapsAfter, rowMaps, sameMap } from './position-maps.js';
 import { cleanType } from './map-types.js';
 import { isMapId, mapLabel, mapTitle, MAX_MAPS, nextMapId } from './saved-maps.js';
 import { lastUsedView } from './views.js';
+import { everyDocument, focusAcross } from '../windows.js';
 
 /**
  * @param {object} dock the dockview instance
@@ -18,17 +20,19 @@ import { lastUsedView } from './views.js';
 export function createDockMaps(dock, { sideColumn, onFirst }) {
   const panels = () => dock.api.panels.filter(p => isMapId(p.id));
   const openIds = () => panels().map(p => p.id);
+  const idsHere = () => panels().filter(inMainWindow).map(p => p.id); // a map in its own window has no place beside it
   const asMap = ({ id, params }) => ({ id, type: cleanType(params?.type), field: params?.field });
   let held = [];
   let rows = [];
 
   /** Right of the newest map, else right of a side column, else above the radio. */
   function position() {
-    const newest = openIds().at(-1);
+    const newest = idsHere().at(-1);
     if (newest) return { referencePanel: newest, direction: 'right' };
     const column = sideColumn();
     if (column) return { referencePanel: column, direction: 'right' };
-    return dock.api.getPanel('radio2') ? { referencePanel: 'radio2', direction: 'above' } : undefined;
+    if (inMainWindow(dock.api.getPanel('radio2'))) return { referencePanel: 'radio2', direction: 'above' };
+    return dock.api.panels.length ? { direction: 'right' } : undefined; // without a place it would join the active group, maybe in another window
   }
 
   function add({ type, field }, at = position()) {
@@ -47,13 +51,13 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
     const change = mapsAfter(held, now, panels().map(asMap));
     held = now;
     if (!change.open.length && !change.close.length) return;
-    const typedIn = document.activeElement;
+    const typedIn = everyDocument.activeElement;
     change.open.forEach((map, i) => { // a map that goes leaves its place to one that comes
       const leaving = change.close[i];
       add(map, leaving ? { referencePanel: leaving, direction: 'within' } : undefined);
     });
     change.close.forEach(close);
-    typedIn?.focus();
+    focusAcross(typedIn);
   }
   onEfspChanged(['positions', 'snapshot'], follow);
 
@@ -69,7 +73,7 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
     /** A place at the side of the map last worked on; with no map open, at that side of the whole grid. */
     beside(direction) {
       const used = lastUsedView()?.id;
-      const map = used && dock.api.getPanel(used) ? used : openIds()[0];
+      const map = used && inMainWindow(dock.api.getPanel(used)) ? used : idsHere()[0];
       return map ? { referencePanel: map, direction } : { direction };
     },
     list: () => panels().map(({ id, title }) => ({ id, title })),

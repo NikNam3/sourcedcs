@@ -24,6 +24,8 @@ import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { DRAG_PX } from './maps/label-machine.js';
+import { windowOf } from './windows.js';
+import { followWindow } from './maps/map-window.js';
 
 // ── Map initialisation ────────────────────────────────────────────────────
 // Sets up all MapLibre sources, layers, and event handlers.
@@ -85,6 +87,8 @@ export function openMapView({ id, container, type, field = null, show, place, fr
   const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
   addView(view);
   const undo = [];
+  const follow = followWindow(map);
+  if (windowOf(container) !== window) follow(); // it opened as a tab of a popped-out window
 
   const notice = createBasemapNotice(container);
   const basemap = createBasemapFallback({
@@ -136,7 +140,7 @@ export function openMapView({ id, container, type, field = null, show, place, fr
   });
 
   return {
-    resize: () => map.resize(),
+    resize: follow,
     refresh: () => view.refresh(),
     close() {
       clearInterval(nudge);

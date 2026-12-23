@@ -57,6 +57,11 @@ in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app
   frames, pure modules that turn a record into text and rows, thin DOM views. They hold no ATC rule: which words are valid and
   who may write is the server's answer, and `tests/flight-client-no-rules.test.mjs` fails on a quoted fact state or typed word
   outside the three display maps.
+- **A panel may stand in a window of its own** (`dock-popouts.js`; `popout.html` is an empty page, and dockview moves the panel's
+  elements there). There is one set of modules, the main window's, so a panel's code never says `document` or `window` for
+  what depends on where it stands: `windows.js` (a leaf) has `everyDocument` / `everyWindow` for listeners, ids and the
+  keyboard, and `windowOf(el)` for an element's own window (popups, sizes, a drag). `popout-window.js` is the main
+  process's half: the one URL that may open, its bounds on a screen that is there, and its sandbox.
 - **No `window` globals.** Production code puts nothing on `window` and reads nothing custom from it
   (`tests/no-window-globals.test.mjs` allows browser APIs and the preload's `crcLaunch`, `crcLinks`, `crcUpdate` and `crcGlobalPtt`). The one exception is
   the test-only `window.crc.<module>` that `e2e/helpers/modules.js` builds with dynamic imports; **a spec that calls a moved

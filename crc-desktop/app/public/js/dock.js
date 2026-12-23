@@ -13,8 +13,11 @@ import { getActiveRadars } from './picture.js';
 import { createDockMaps } from './maps/dock-maps.js';
 import { createMapPanel } from './maps/map-panel.js';
 import { migrateMapPanels } from './maps/saved-maps.js';
-import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
+import { inMainWindow, PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
+import { dockPopouts } from './dock-layout-popouts.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
+import { createDockPopouts } from './dock-popouts.js';
+import { everyDocument, focusAcross } from './windows.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
   openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id),
@@ -33,6 +36,12 @@ const DockviewCore = window['dockview-core'];
 const DOCK_LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
 
 let dock = null;
+
+// A window that closes gives its panels back at once. Quitting and a reload close every window too, in any order, and that
+// must not be saved as "nothing was popped out": after a window or the page begins to close, the save waits.
+let _holdSaveUntil = 0;
+const holdSave = (ms) => { _holdSaveUntil = Math.max(_holdSaveUntil, Date.now() + ms); };
+const _popouts = createDockPopouts(() => dock, { onClosed: () => holdSave(1500) });
 
 // Every panel component this build can make, by dockview component name. A saved layout naming any other is pruned
 // before it is restored (dock-layout-prune.js).
@@ -59,14 +68,16 @@ export function initDock() {
       if (!make) throw new Error(`[dock] unknown panel component: ${options.name}`);
       return make(options.id);
     },
+    createRightHeaderActionComponent: _popouts.headerButton,
   });
   setDock(dock);
   _maps = createDockMaps(dock, {
-    sideColumn: () => (dock.api.getPanel('strips') ? 'strips' : leftGroupAnchor()),
+    sideColumn: () => (inMainWindow(dock.api.getPanel('strips')) ? 'strips' : leftGroupAnchor()),
     onFirst: sizeSides,
   });
 
-  loadDockLayout();
+  addEventListener('beforeunload', () => holdSave(5000));
+  _popouts.restore(loadDockLayout());
   hideStrayLegacyPanels();
   // The radars-panel's own init() (panels/radar-panel.js's initRadarPanel, invoked by
   // mountExistingPanel while fromJSON()/buildDefaultDockLayout() above is
@@ -87,8 +98,10 @@ export function initDock() {
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
+      if (_popouts.isRestoring() || Date.now() < _holdSaveUntil) return; // the 2 s backstop below tries again
       saveDockLayout();
       captureOpenPanelPlacements();
+      _popouts.note();
     }, 400);
   }
 
@@ -155,7 +168,7 @@ function sizeSides() {
 const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par'];
 
 function leftGroupAnchor(excludeId) {
-  return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => dock.api.getPanel(id));
+  return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => inMainWindow(dock.api.getPanel(id)));
 }
 
 // Which "side" each closable panel belongs to — see the big comment above
@@ -302,10 +315,10 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
   if (open) {
     if (!existing) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;
-      const typedIn = preserveFocus ? document.activeElement : null;
+      const typedIn = preserveFocus ? everyDocument.activeElement : null;
       dock.addPanel(optionsFn());
       if (previousActive && dock.api.getPanel(previousActive.id)) previousActive.api.setActive();
-      typedIn?.focus(); // setActive() renders the panel anew, which takes the keyboard out of its field
+      focusAcross(typedIn); // setActive() renders the panel anew, which takes the keyboard out of its field
     }
   } else if (existing) {
     dock.api.removePanel(existing);
@@ -383,7 +396,7 @@ function captureOpenPanelPlacements() {
   const besideAMap = _maps.list().length > 0; // without one the sides fill the window: no size anyone chose
   for (const id of PLACEMENT_TRACKED_IDS) {
     const panel = dock.api.getPanel(id);
-    if (!panel) continue;
+    if (!inMainWindow(panel)) continue; // closed, or in a window of its own, whose size is no side's
     try {
       if (panel.api.location.type === 'floating') {
         const floatingGroup = dock.floatingGroups.find(g => g.group === panel.api.group);
@@ -608,7 +621,8 @@ function mountExistingPanel(domId, initFn) {
 function hideStrayLegacyPanels() {
   const root = document.getElementById('dock-root');
   for (const { element } of _legacyPanelState.values()) {
-    if (element && element.isConnected && !(root && root.contains(element))) element.classList.add('dock-unmounted');
+    // One in another document is a popped-out panel, which dockview does hold.
+    if (element && element.isConnected && element.ownerDocument === document && !(root && root.contains(element))) element.classList.add('dock-unmounted');
   }
 }
 
@@ -636,17 +650,20 @@ function saveDockLayout() {
   }
 }
 
+/** @returns {object[]} the windows the layout had, whose panels stand in the main window for now (dock-popouts.js restore) */
 function loadDockLayout() {
   try {
     const raw = localStorage.getItem(DOCK_LAYOUT_KEY);
-    const { layout, dropped } = raw ? pruneDockLayout(migrateMapPanels(JSON.parse(raw)), new Set(Object.keys(PANEL_COMPONENTS))) : { layout: null, dropped: [] };
+    const { layout: saved, popouts } = dockPopouts(raw ? migrateMapPanels(JSON.parse(raw)) : null);
+    const { layout, dropped } = pruneDockLayout(saved, new Set(Object.keys(PANEL_COMPONENTS)));
     if (dropped.length) console.warn(`[dock] the saved layout's ${dropped.join(', ')} no longer exist${dropped.length === 1 ? 's' : ''}: left out`);
     if (layout) {
       dock.fromJSON(layout);
-      return;
+      return popouts;
     }
   } catch (err) {
     console.error('[dock] failed to restore saved layout, using default:', err.message);
   }
   buildDefaultDockLayout();
+  return [];
 }
