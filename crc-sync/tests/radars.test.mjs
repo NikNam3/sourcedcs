@@ -104,16 +104,17 @@ test('isRadarSite: helipads, FARPs, FOBs and the bare "H" are not radar sites', 
   assert.equal(isRadarSite({ name: 'Incirlik' }), false, 'no position is not a radar site');
 });
 
-test('each real airfield yields exactly one surveillance and one approach radar', () => {
+test('each real airfield yields exactly one surveillance, one surface and one approach radar', () => {
   const radars = buildRadars({ missionData: MISSION, tracks: [], radarSpecs: SPECS });
   const ids = radars.map(r => r.id).sort();
-  assert.deepEqual(ids, ['apt:Adana', 'apt:Incirlik', 'app:Adana', 'app:Incirlik'].sort());
+  assert.deepEqual(ids, ['apt:Adana', 'apt:Incirlik', 'app:Adana', 'app:Incirlik', 'sfc:Adana', 'sfc:Incirlik'].sort());
 });
 
-test('the airport radar is the only one that sees aircraft on the ground', () => {
+test('the airport and the surface radar see aircraft on the ground, the surface radar nothing else', () => {
   const radars = byId(buildRadars({ missionData: MISSION, tracks: [], radarSpecs: SPECS }));
   assert.equal(radars.get('apt:Incirlik').noGroundAircraft, false);
   assert.equal(radars.get('app:Incirlik').noGroundAircraft, true);
+  assert.deepEqual(['apt', 'sfc', 'app'].map(k => !!radars.get(`${k}:Incirlik`).groundAircraftOnly), [false, true, false]);
 });
 
 test('airfield radars carry their ICAO so a config selector can name them, and an assumed tower height', () => {
@@ -239,13 +240,14 @@ test('sensor-specs.json `presentation` overrides a kind, and an unknown value is
 test('the shipped sensor-specs.json classifies every radar kind', async () => {
   const shipped = loadSensorSpecs(path.join(path.dirname(new URL(import.meta.url).pathname), '../config/sensor-specs.json'));
   assert.deepEqual(shipped.presentation, {
-    airport: 'ATC', approach: 'ATC', enroute: 'ATC', carrierApproach: 'ATC', awacs: 'TACTICAL', fighter: 'TACTICAL', carrier: 'TACTICAL',
+    airport: 'ATC', surface: 'ATC', approach: 'ATC', enroute: 'ATC', carrierApproach: 'ATC', awacs: 'TACTICAL', fighter: 'TACTICAL', carrier: 'TACTICAL',
   });
 });
 
 test('field radar figures and the ship antenna height come from sensor-specs.json (DATA-3): the shipped values, a layer override, and a start-up error naming file and key', () => {
   assert.deepEqual(SPECS.fieldRadar, {
     airport: { rangeNm: 40, sweepMs: 2000, heightM: 15 },
+    surface: { rangeNm: 4, sweepMs: 1000, heightM: 25 },
     approach: { rangeNm: 80, sweepMs: 3000, heightM: 15 },
     enroute: { rangeNm: 250, sweepMs: 12000, heightM: 20 },
     carrierApproach: { rangeNm: 50, sweepMs: 4000, heightM: 45 },

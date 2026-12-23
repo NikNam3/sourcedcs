@@ -20,13 +20,24 @@ function worksAirports(positionId) {
   return facilityTopology().some(f => f.facilityId === home && f.airports.length > 0);
 }
 
-function drawAirspace({ map, show }) {
+const FIT_PADDING_PX = 40;
+function fitTo({ map }, { features }) {
+  const points = features.flatMap(f => f.geometry.coordinates[0]), lons = points.map(p => p[0]), lats = points.map(p => p[1]);
+  map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: FIT_PADDING_PX, animate: false });
+}
+
+function drawAirspace(view) {
+  const { map, show } = view;
   const now = new Date(missionNow()).toISOString().slice(11, 16).replace(':', '');
   const drawn = buildRadarAirspace(airspaceAreas(), airspaceRows(), { hats: flightHats(), show, now, worksAirports });
   for (const part of ['own', 'fills', 'lines', 'names']) map.getSource(`radar-${part}`).setData(drawn[part]);
+  if (view.fitOwn && drawn.own.features.length) fitTo(view, drawn.own);
 }
 
 const radarViews = () => readyViews().filter(v => isRadarType(v.type));
+
+/** Shows a new map the airspace its controller works, once: as soon as that is known, unless the controller has moved the map by then. */
+export function fitOwnAirspace(view) { view.fitOwn = true; view.map.once('movestart', () => { view.fitOwn = false; }); drawAirspace(view); }
 
 /** After a switch, and when the map opens. */
 export function drawRadarMap(view) { paintRadarMap(view); drawAirspace(view); }

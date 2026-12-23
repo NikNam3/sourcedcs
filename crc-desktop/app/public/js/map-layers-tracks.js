@@ -88,11 +88,11 @@ export function addTrackLayers(map) {
     paint: { 'text-color': ['get', 'posColor'], 'text-opacity': ['get', 'posOpacity'] },
   });
 
-  // ── The Center map's targets (docs/adr/0200, maps/center-symbols.js) ──
+  // ── The Center and Ground maps' targets (docs/adr/0200, 0201; maps/center-symbols.js, ground-symbols.js) ──
   map.addLayer({
     id: 'center-targets', type: 'symbol', source: 'units',
     filter: ['all', ['==', ['get', 'scheme'], 'ATC'], ['!=', ['get', 'symbol'], '']],
-    layout: { 'icon-image': ['get', 'symbol'], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    layout: { 'icon-image': ['get', 'symbol'], 'icon-rotate': ['coalesce', ['get', 'rotate'], 0], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
     paint: { 'icon-opacity': ['get', 'opacity'] },
   });
 

@@ -57,8 +57,12 @@ function expectedAt(at) {
   return at.atTime ? `@${zulu(at.atTime)}` : `${at.afterDepartureMin}M`;
 }
 
+const crossingText = ({ alt: level, mode, fix }, gap = '') => `${threes(level)}${CROSSING[mode]}${gap}@${fix}`;
+/** The levels the flight is to cross fixes at, `120A@KEMER`. */
+export const crossingTexts = (record) => record.facts.vertical.values.crossings.map(c => crossingText(c));
+
 function verticalText({ state, values: v }) {
-  return words(VERTICAL[state](v), ...v.crossings.map(c => `${threes(c.alt)}${CROSSING[c.mode]} @${c.fix}`),
+  return words(VERTICAL[state](v), ...v.crossings.map(c => crossingText(c, ' ')),
     v.expectAlt && words('E', threes(v.expectAlt), expectedAt(v.expectAt)));
 }
 

@@ -50,7 +50,7 @@ function checkClassesAndLetters(c) {
 }
 
 // `datalink` is not a radar: it grants the datalink feed (docs/adr/0059).
-const RADAR_KINDS = new Set(['airport', 'approach', 'enroute', 'awacs', 'fighter', 'carrier', 'datalink']);
+const RADAR_KINDS = new Set(['airport', 'surface', 'approach', 'enroute', 'awacs', 'fighter', 'carrier', 'datalink']);
 
 /** A radar selector's problem, or null (copied from facility-schema.js validateRadarSelector). */
 function radarSelectorProblem(s) {

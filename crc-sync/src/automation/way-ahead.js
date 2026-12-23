@@ -15,6 +15,7 @@ const { onwardFixes } = require('../flight/cleared-path.js');
 const { PROJECT_NM, STEP_NM, nextOwners } = require('../flight/receivers.js');
 const { clearedFtFrom } = require('../flight/read-subject.js');
 const { DIRECTIONS } = require('../flight/facts/lateral-args.js');
+const { bearingDeg, haversineM } = require('../geo.js');
 
 const OWN_NM = 2 * PROJECT_NM;
 const LOOK_NM = 5;
@@ -68,14 +69,45 @@ function vantage(facts, track, rest, pointOf) {
   return { track: { ...track, lat: fix.lat, lon: fix.lon, courseDeg }, fixes: rest[0] === hold.fix ? rest.slice(1) : rest };
 }
 
+/** How far beside the leg from `a` to `b` a place is, and how much of the leg lies behind it (0 to 1 on it). */
+function besideLeg(at, a, b) {
+  const legM = haversineM(a.lat, a.lon, b.lat, b.lon);
+  const outM = haversineM(a.lat, a.lon, at.lat, at.lon);
+  const off = (bearingDeg(a.lat, a.lon, at.lat, at.lon) - bearingDeg(a.lat, a.lon, b.lat, b.lon)) * Math.PI / 180;
+  const part = legM > 0 ? (outM * Math.cos(off)) / legM : 1;
+  const over = part <= 0 ? outM : part >= 1 ? haversineM(b.lat, b.lon, at.lat, at.lon) : Math.abs(outM * Math.sin(off));
+  return { offM: over, part };
+}
+
+/** The route's fixes a DCS aircraft has not passed: nobody remembers what it flew over, so those behind the leg it is nearest to are. */
+function fromNearestLeg(at, names, pointOf) {
+  let best = { offM: Infinity, left: names };
+  for (let i = 1; i < names.length; i += 1) {
+    const { offM, part } = besideLeg(at, pointOf(names[i - 1]), pointOf(names[i]));
+    if (offM < best.offM) best = { offM, left: names.slice(part <= 0 ? i - 1 : part >= 1 ? i + 1 : i) };
+  }
+  return best.left;
+}
+
 /**
- * wayAhead of a flight by its strip and what it has flown over (`track.flown`), and `rest`, its onward fixes.
- * @param {{ facts, track, pointOf, areas, isOwn }} q
+ * The fixes still ahead by its strip, in order: by what a simulated aircraft has flown over (`track.flown`), else by where it is.
+ * @param {string[]} [filed] the filed route's words, flown while the strip names no fix
  */
-function wayOf({ facts, track, pointOf, areas, isOwn }) {
-  const rest = onwardFixes(facts, track.flown, pointOf);
+function fixesLeft(facts, track, pointOf, filed = []) {
+  const cleared = onwardFixes(facts, track.flown, pointOf);
+  const names = cleared.length ? cleared : filed.filter(name => pointOf(name));
+  const isRoute = ['ROUTE', 'VECTORED'].includes(facts.lateral.state) || !cleared.length;
+  return !track.flown && isRoute ? fromNearestLeg(track, names, pointOf) : names;
+}
+
+/**
+ * wayAhead of a flight by its strip and where it is, and `rest`, its fixes still ahead.
+ * @param {{ facts, track, pointOf, areas, isOwn, filed?: string[] }} q
+ */
+function wayOf({ facts, track, pointOf, areas, isOwn, filed }) {
+  const rest = fixesLeft(facts, track, pointOf, filed);
   return { ...wayAhead({ ...vantage(facts, track, rest, pointOf), pointOf, areas, isOwn,
     clearedFt: clearedFtFrom(track.altFt, facts.vertical) }), rest };
 }
 
-module.exports = { wayAhead, wayOf };
+module.exports = { wayAhead, wayOf, fixesLeft };

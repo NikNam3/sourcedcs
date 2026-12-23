@@ -18,8 +18,9 @@ import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { addView, createView, removeView, setSourceData, useView } from './maps/views.js';
 import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
-import { isRadarType } from './maps/map-types.js';
-import { drawRadarMap } from './maps/radar-map.js';
+import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
+import { isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { LABEL_DRAG_THRESHOLD_PX } from './label-drag-gate.js';
@@ -62,11 +63,12 @@ export function drawMission() {
 
 /**
  * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
- * @param {{ id: string, container: HTMLElement, type: string, show: object, place: {center, zoom}|null, onPlace: (place) => void,
- *   save: () => void }} o `onPlace`: the controller moved the map; `save` keeps `show`, which is changed in place
+ * @param {{ id: string, container: HTMLElement, type: string, field: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
+ *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
+ *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
  * @returns {{ resize: () => void, refresh: () => void, close: () => void }} `refresh`: a switch changed
  */
-export function openMapView({ id, container, type, show, place, onPlace, save }) {
+export function openMapView({ id, container, type, field = null, show, place, fresh = false, onPlace, save }) {
   const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
@@ -78,8 +80,9 @@ export function openMapView({ id, container, type, show, place, onPlace, save })
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
     clickTolerance: LABEL_DRAG_THRESHOLD_PX,
   });
-  const view = createView({ id, container, map, type, show, save });
+  const view = createView({ id, container, map, type, field, show, save });
   const radar = isRadarType(type);
+  const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
   addView(view);
   const undo = [];
 
@@ -111,19 +114,23 @@ export function openMapView({ id, container, type, show, place, onPlace, save })
     addAtpaLayer(map);
     addTrackLayers(map);
     addGestureLayers(map);
+    if (isGroundType(type)) openGroundMap(view);
     wireMapInteractions(view);
 
     view.ready = true;
-    view.refresh = () => { if (view.ready && radar) { drawRadarMap(view); updateMap(); } };
+    view.refresh = () => { if (view.ready && draw) { draw(view); updateMap(); } };
     if (radar) useView(view); // the top bar shows the map just opened
     applyScale();
     applyMapTheme();
     initElevationContours(map);
     drawMission();
     refreshPublishedPoints();
-    if (radar) wireBorderTooltip(view); else undo.push(mountAirspaceMenuButton(view));
-    undo.push(mountScopeLists(container));
+    if (radar) wireBorderTooltip(view);
+    if (radar && fresh) fitOwnAirspace(view);
+    if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
+    if (!isGroundType(type)) undo.push(mountScopeLists(container));
     refreshAirspaceLayers();
+    if (draw) view.refresh();
     markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now
     map.on('moveend', () => { const { lng, lat } = map.getCenter(); onPlace({ center: [lng, lat], zoom: map.getZoom() }); });
   });

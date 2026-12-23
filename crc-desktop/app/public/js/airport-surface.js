@@ -9,6 +9,9 @@
 // the map background and on the black ATC scope alike. No Position id is named here: the table is the snapshot's.
 // A leaf: no imports, so map-style.js, efsp-state.js and the unit test use it alike.
 
+/** The basemap's source (basemap-fallback.js switches its tiles in place); its `aeroway` layer holds the airfields. */
+export const AERODROME_SOURCE = 'maptiler_planet';
+
 export const AIRPORT_SURFACE_LAYERS = Object.freeze([
   'Airport pavement', 'Taxiway', 'Runway designators', 'Taxiway labels', 'Apron labels', 'Airport gate',
 ]);

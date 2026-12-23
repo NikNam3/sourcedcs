@@ -1,6 +1,6 @@
 'use strict';
 
-/* The Center and Approach maps (docs/adr/0200): opened from + MAP beside the tactical one, with traffic, a hot area and one hot soon. */
+/* The Center and Approach maps (docs/adr/0200): opened beside the tactical one, with traffic, a hot area and one hot soon. */
 
 const { test, expect } = require('./helpers/test');
 const { makeFlight, strip, stripsController } = require('./helpers/flights');
@@ -11,7 +11,7 @@ const dcs = useFakeDcs(test, { units: true });
 test.setTimeout(100000);
 
 const LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
-const add = async (page, type) => { await page.locator('#btn-add-map').click(); await page.locator('.add-map-menu button', { hasText: type }).click(); };
+const add = (page, type) => page.evaluate((t) => crc.dock.addMap({ type: t }), type);
 const seen = (page, type) => page.evaluate((k) => {
   const view = crc.maps.readyViews().find(v => v.type === k);
   const of = (source) => view.map.getSource(source)._data.features;
@@ -87,6 +87,29 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
     await expect(page.locator('#bar-flight')).toHaveText('');
     await expect.poll(async () => { await page.mouse.click(...await spot(what)); return page.locator('#bar-flight').textContent(); }, `a click on the ${what}`).toBe('VIPER11');
   }
+
+  // a value of the open label is edited where it stands: the heading
+  await page.keyboard.press('Escape');
+  const heading = () => page.evaluate(async () => { // where it stands on the screen, once the label is open
+    const { fieldAt, glyphWidths } = await import('/js/maps/label-fields.js');
+    const { map, openLabel } = crc.maps.readyViews()[1], box = map.getCanvas().getBoundingClientRect();
+    if (!openLabel) return null;
+    for (let y = openLabel.y - 40; y < openLabel.y + 40; y += 4) for (let x = openLabel.x - 120; x < openLabel.x + 120; x += 4) {
+      const hit = fieldAt(openLabel, { x, y }, glyphWidths(map, 'Roboto Mono Regular,Noto Sans Regular'));
+      if (hit?.field === 'heading') return [(hit.left + hit.right) / 2 + box.left, (hit.top + hit.bottom) / 2 + box.top];
+    }
+    return null;
+  });
+  await expect.poll(async () => {
+    await page.mouse.move(...await spot('label'));
+    const at = await heading();
+    if (at) await page.mouse.click(...at);
+    return page.locator('.strips-popup input').count();
+  }, { message: 'a click on the heading opens its field', timeout: 30000 }).toBe(1);
+  await page.screenshot({ path: test.info().outputPath('edit-heading.png') });
+  await page.locator('.strips-popup input').fill('120');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate((i) => crc.flights.flightRecord(i).facts.lateral.values.heading, id)).toBe(120);
 
   // a setting holds for the open map at once
   await page.locator('#btn-settings').click();

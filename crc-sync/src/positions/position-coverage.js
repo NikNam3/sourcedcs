@@ -7,8 +7,7 @@
 //
 // Coverage follows the Positions you are signed on at. That is the inverse of what
 // docs/adr/0033 rejected: 0033 refused to derive Positions FROM radar
-// selection, partly because Ground and Clearance Delivery have no radar at
-// all, and partly because "coupling authority to visibility means a controller
+// selection, partly because Clearance Delivery has no radar at all, and partly because "coupling authority to visibility means a controller
 // silently acquires or loses the right to act on Strips by adjusting their
 // display". Running the arrow the other way removes that hazard rather than
 // reintroducing it — visibility becomes a consequence of a deliberate
@@ -20,8 +19,8 @@
 // you its picture whether or not you are the one who may act on its Strips.
 //
 // A controller signed on at no radar-bearing Position gets an empty set, and the
-// client says so out loud rather than showing a blank map. In our model a Ground
-// controller has no scope; that is the answer.
+// client says so out loud rather than showing a blank map. Ground sees the surface radar
+// only (docs/adr/0201).
 //
 // The datalink rides the same selectors, as `{kind: 'datalink'}`
 // (docs/adr/0059). It is not a radar — it matches none — and a Position that

@@ -38,6 +38,7 @@ const RADARS = [
   { id: 'crc:12', type: 'fighter', coalition: USER_COALITION },
   { id: 'crc:13', type: 'awacs', coalition: ENEMY_COALITION },
   { id: 'carrier:30', type: 'carrier', coalition: USER_COALITION },
+  { id: 'sfc:Incirlik', type: 'surface', airport: 'Incirlik', airportIcao: 'LTAG', lat: 37, lon: 35 },
 ];
 
 /** A PositionCoverage over fresh PositionStores, plus the stores to drive them. */
@@ -106,14 +107,20 @@ test('AP at INCIRLIK is the RAPCON: it gets the approach radar and the field sur
   assert.deepEqual(result.radars[0].grantedBy, ['AP'], 'a radar says which Position put it there');
 });
 
-test('LC gets the field surveillance radar only — the 80nm approach picture is not its job', () => {
+test('LC gets the field surveillance and the surface radar — the 80nm approach picture is not its job', () => {
   const { coverage, stores } = build();
   hold(stores, 'INCIRLIK', 'c1', ['LC']);
-  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['apt:Incirlik']);
+  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['apt:Incirlik', 'sfc:Incirlik']);
 });
 
-test('Ground, Clearance Delivery and Operations have no scope, and the answer is empty rather than everything', () => {
-  for (const positionId of ['GC', 'CD', 'OPS']) {
+test('Ground sees the surface radar and nothing in the air (docs/adr/0201)', () => {
+  const { coverage, stores } = build();
+  hold(stores, 'INCIRLIK', 'c1', ['GC']);
+  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['sfc:Incirlik']);
+});
+
+test('Clearance Delivery and Operations have no scope, and the answer is empty rather than everything', () => {
+  for (const positionId of ['CD', 'OPS']) {
     const { coverage, stores } = build();
     hold(stores, 'INCIRLIK', 'c1', [positionId]);
     const result = coverage.forController('c1');
@@ -150,8 +157,8 @@ test('holding Positions at two Facilities unions their coverage, and records bot
 
 test('a radar-bearing Position signed on alongside a scopeless one still gives its picture', () => {
   const { coverage, stores } = build();
-  hold(stores, 'INCIRLIK', 'c1', ['GC', 'LC']);
-  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['apt:Incirlik']);
+  hold(stores, 'INCIRLIK', 'c1', ['CD', 'LC']);
+  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['apt:Incirlik', 'sfc:Incirlik']);
   assert.deepEqual(coverage.forController('c1').radarBearingPositions, ['LC']);
 });
 
@@ -185,11 +192,11 @@ test('activeRadars is only what somebody is looking through, so an unattended ai
   const { coverage, stores } = build();
   assert.deepEqual(coverage.activeRadars(), [], 'nobody on position, nothing to sweep');
   hold(stores, 'INCIRLIK', 'c1', ['LC']);
-  assert.deepEqual(coverage.activeRadars().map(r => r.id), ['apt:Incirlik']);
+  assert.deepEqual(coverage.activeRadars().map(r => r.id), ['apt:Incirlik', 'sfc:Incirlik']);
   hold(stores, 'ANKARA', 'c2', ['S15L']);
   assert.deepEqual(
     coverage.activeRadars().map(r => r.id).sort(),
-    ['app:Adana', 'app:Incirlik', 'apt:Incirlik'],
+    ['app:Adana', 'app:Incirlik', 'apt:Incirlik', 'sfc:Incirlik'],
   );
 });
 
@@ -249,10 +256,10 @@ test('an unresolvable-but-well-formed selector is accepted — the same config h
 
 test('the Positions with a scope are those with radar selectors', () => {
   const ids = directory.facilityIds().flatMap(f => directory.positionsOf(f)).filter(p => directory.radarSelectorsOf(p).length);
-  for (const positionId of ['LC', 'AP', 'S15L']) {
+  for (const positionId of ['GC', 'LC', 'AP', 'S15L']) {
     assert.ok(ids.includes(positionId), `${positionId} should be a radar Position`);
   }
-  for (const positionId of ['OPS', 'CD', 'GC']) {
+  for (const positionId of ['OPS', 'CD']) {
     assert.ok(!ids.includes(positionId), `${positionId} should not be a radar Position`);
   }
 });

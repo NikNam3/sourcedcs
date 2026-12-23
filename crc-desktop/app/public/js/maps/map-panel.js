@@ -4,6 +4,7 @@
 // panel is closed. The place it shows is kept in the panel's parameters, which the dock layout saves.
 
 import { openMapView } from '../map-setup.js';
+import { groundPlace } from './ground-map.js';
 import { onMapSettings, sharedShow } from './map-settings.js';
 import { cleanShow, cleanType } from './map-types.js';
 import { cleanPlace } from './saved-maps.js';
@@ -20,7 +21,7 @@ function noCoverageNote() {
 }
 
 /**
- * The dockview content renderer of one map panel. Its parameters, saved with the layout: `type`, `place` and `show` (what its switches
+ * The dockview content renderer of one map panel. Its parameters, saved with the layout: `type`, `field` (a Ground map's airfield), `place` and `show` (what its switches
  * say; map-types.js). A layout from before there were types has none, and is the tactical map it was.
  */
 export function createMapPanel(id) {
@@ -30,7 +31,7 @@ export function createMapPanel(id) {
   container.className = 'map-container';
   container.append(noCoverageNote());
   element.append(container);
-  let view = null, api = null, place = null, type = null, show = null;
+  let view = null, api = null, place = null, type = null, field = null, show = null, fresh = false;
   const save = () => api.updateParameters({ type, show });
 
   const stopSettings = onMapSettings((changed) => { if (changed === type) { Object.assign(show, sharedShow(type)); view?.refresh(); } });
@@ -40,14 +41,17 @@ export function createMapPanel(id) {
     init(panel) {
       api = panel.api;
       type = cleanType(panel.params?.type);
+      field = panel.params?.field ?? null;
       show = { ...panel.params?.show, ...cleanShow(type, panel.params?.show), ...sharedShow(type) };
-      place = cleanPlace(panel.params?.place) ?? lastPlace;
+      const saved = cleanPlace(panel.params?.place);
+      fresh = !saved;
+      place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
     },
     // MapLibre measures its container when it is made, and init() may come before dockview has attached the element.
     layout(width, height) {
       if (view) { view.resize(); return; }
       if (!(width > 0 && height > 0)) return;
-      view = openMapView({ id, container, type, show, place, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+      view = openMapView({ id, container, type, field, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
     },
     dispose() { stopSettings(); view?.close(); view = null; },
   };

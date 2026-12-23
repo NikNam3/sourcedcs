@@ -243,10 +243,11 @@ class CoverageEngine {
         // cheap category tests first, then range, then the beam arithmetic,
         // and terrain last because it is the only expensive one.
         // No radar we model returns a ground vehicle (docs/adr/0121): an
-        // air-surveillance radar's MTI drops it, and no ASDE is modelled.
+        // air-surveillance radar's MTI drops it, and the surface radar shows aircraft only.
         if (track.category === GROUND_UNIT) continue;
         if (track.category === 4 && !radar.seesShips) continue;
         if (radar.noGroundAircraft && onGround.get(id)) continue;
+        if (radar.groundAircraftOnly && !onGround.get(id)) continue;
 
         const distM = haversineM(radar.lat, radar.lon, track.lat, track.lon);
         if (distM > radar.rangeM) continue;

@@ -1,4 +1,4 @@
-/* The map types and what their maps draw (docs/adr/0200): the switches as stored, the airspace, the Center label, the next point. */
+/* The map types and what their maps draw (docs/adr/0200): the switches as stored, the airspace, the labels, and the maps of the held Positions. */
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,12 @@ import { migrateMapPanels } from '../app/public/js/maps/saved-maps.js';
 import { buildRadarAirspace } from '../app/public/js/maps/radar-features.js';
 import { RADAR_COLOURS } from '../app/public/js/maps/radar-colours.js';
 import { centerBlockLines } from '../app/public/js/maps/center-label.js';
-import { nextPoint } from '../app/public/js/maps/next-point.js';
-import { routePlaces } from '../app/public/js/route-line.js';
+import { fieldAt } from '../app/public/js/maps/label-fields.js';
+import { groundBlockLines, groundHeading, groundShows } from '../app/public/js/maps/ground-traffic.js';
+import { runwayLines } from '../app/public/js/maps/ground-layers.js';
+import { mapsAfter, offeredMaps } from '../app/public/js/maps/position-maps.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { airspaceFrames, booked, LOW } from './helpers/airspace-frames.mjs';
 
 test('a map from before there were types stays the tactical one, and nonsense in storage is the default', () => {
@@ -79,19 +83,19 @@ test('sectors, approach airspace and control zones by who works them, each with 
 const contact = { id: '7', type: 'A321', ssr: { code: '2101' }, altitude: { ft: 25000, source: 'MODE_C' }, label: { callsign: 'THY4KP', source: 'FLIGHT' } };
 const view = (kind, over = {}) => ({ kind, line0: [], l1Suffix: [], recipient: '', coast: false, ...over });
 const text = (lines) => lines.map(l => l.map(s => s.text).join(''));
-const INFO = { speedKt: 451.6, next: 'KOZAN', destination: 'OLBA', fpm: 900, speedText: 'S280', assigned: { altFt: 35000, altBlock: null, hdg: 90 } };
+const INFO = { speedKt: 451.6, nextPosition: 'NIC', next: 'KOZAN', destination: 'OLBA', fpm: 900, speedText: 'S280', assigned: { altFt: 35000, altBlock: null, hdg: 90 } };
 
 test('the Center label: somebody else\'s flight has callsign and level, mine its way and what it is cleared to', () => {
   assert.deepEqual(text(centerBlockLines(contact, view('PDB'), INFO)), ['THY4KP', '250↑']);
-  assert.deepEqual(text(centerBlockLines(contact, view('FDB'), INFO)), ['THY4KP A321', '250↑ KOZAN N452 OLBA', '350 H090 S280']);
+  assert.deepEqual(text(centerBlockLines(contact, view('FDB'), INFO)), ['THY4KP NIC A321', '250↑ KOZAN N452 OLBA', '350 H090 S280']);
   assert.deepEqual(text(centerBlockLines(contact, view('FDB', { recipient: 'K' }), { ...INFO, assigned: { altFt: 25000, altBlock: null, hdg: null }, fpm: 0, speedText: '' })),
     ['THY4KP →K A321', '250 KOZAN N452 OLBA'], 'at its cleared level: nothing to read');
 });
 
 test('under the pointer a label says all there is, whoever has the flight, and empty places as dashes', () => {
   const open = (kind, info) => text(centerBlockLines(contact, view(kind), info, true));
-  assert.deepEqual(open('PDB', { ...INFO, assignedCode: '2101' }), ['THY4KP A321', '250↑ KOZAN N452 OLBA', '350 H090 S280 A2101']);
-  assert.deepEqual(open('FDB', { ...INFO, assigned: { altFt: 25000, altBlock: null, hdg: null }, speedText: '' }), ['THY4KP A321', '250↑ KOZAN N452 OLBA', '250 H--- S---']);
+  assert.deepEqual(open('PDB', { ...INFO, crossings: ['120A@KEMER'], assignedCode: '2101' }), ['THY4KP NIC A321', '250↑ KOZAN N452 OLBA', '350 120A@KEMER H090 S280 A2101']);
+  assert.deepEqual(open('FDB', { ...INFO, next: '', nextPosition: '', assigned: { altFt: 25000, altBlock: null, hdg: null }, speedText: '' }), ['THY4KP A321', '250↑ --- N452 OLBA', '250 H--- S---']);
   assert.deepEqual(text(centerBlockLines({ ...contact, label: {} }, view('LDB'), INFO, true)), ['2101', '250', '↑ N452']);
 });
 
@@ -101,12 +105,50 @@ test('the Center label without a flight, without Mode C, and with an emergency',
   assert.deepEqual(text(centerBlockLines(contact, view('PDB', { line0: [{ text: 'EM', color: 'red' }] }), { fpm: 0 })), ['EM', 'THY4KP', '250']);
 });
 
-test('the next point is the end of the leg the aircraft is on', () => {
-  const route = ['LTAG', 'KOZAN', 'NOWHERE', 'OLBA'];
-  const mission = { airports: [{ icao: 'LTAG', name: 'Incirlik', lat: 37, lon: 35.4 }, { icao: 'OLBA', name: 'Beirut', lat: 33.8, lon: 35.5 }], waypoints: [{ name: 'KOZAN', lat: 37.5, lon: 35.8 }] };
-  const places = routePlaces(route, mission);
-  assert.deepEqual(places.map(p => p.name), ['LTAG', 'KOZAN', 'OLBA']);
-  assert.equal(nextPoint({ lat: 37.2, lon: 35.6 }, places), 'KOZAN');
-  assert.equal(nextPoint({ lat: 36, lon: 35.6 }, places), 'OLBA');
-  assert.equal(nextPoint({ lat: 36, lon: 35.6 }, places.slice(0, 1)), '');
+test('the value of an opened label under the pointer', () => {
+  const lines = centerBlockLines(contact, view('FDB'), INFO, true); // THY4KP NIC A321 / 250↑ KOZAN N452 OLBA / 350 H090 S280
+  const label = { lines, x: 100, y: 50, sizePx: 10 }, at = (x, y) => fieldAt(label, { x, y }, () => 0.5)?.field ?? null;
+  // 20 characters of 5 px: from x 50; three lines of 12 px: from y 32
+  assert.deepEqual([at(52, 60), at(72, 60), at(97, 60), at(68, 60)], ['vertical', 'heading', 'speed', null]);
+  assert.deepEqual([at(80, 50), at(52, 50), at(52, 38), at(52, 80), at(20, 60)], ['direct', null, null, null, null]);
+  assert.deepEqual(fieldAt(label, { x: 72, y: 60 }, () => 0.5), { field: 'heading', left: 70, right: 90, top: 56, bottom: 68 });
+});
+
+const types = (maps) => maps.map(m => [m.type, m.field].filter(Boolean).join(' '));
+test('the maps offered are those the held Positions work on, each once', () => {
+  setFacilityTopology(shippedTopology());
+  assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH']);
+  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH']);
+  assert.deepEqual(offeredMaps([]), []);
+});
+
+test('a Position just taken opens its first map, a map nobody here works on goes, and without a Position nothing changes', () => {
+  setFacilityTopology(shippedTopology());
+  const old = { id: 'map', type: 'TACTICAL' }, ground = { id: 'map-2', type: 'GROUND', field: 'LTAG' };
+  const after = (before, now, open) => { const c = mapsAfter(before, now, open); return [types(c.open), c.close]; };
+  assert.deepEqual(after([], ['LC'], [old]), [['GROUND LTAG'], ['map']]);
+  assert.deepEqual(after([], ['GC', 'LC', 'S15L'], []), [['GROUND LTAG', 'CENTER'], []]);
+  assert.deepEqual(after([], ['GC'], [ground]), [[], []], 'it is open already');
+  assert.deepEqual(after(['GC'], ['GC'], []), [[], []], 'closed by hand: it stays closed');
+  assert.deepEqual(after(['LC'], ['S15L'], [ground]), [['CENTER'], ['map-2']]);
+  assert.deepEqual(after(['LC'], [], [ground]), [[], []]);
+});
+
+test('on the ground: what rolls and what flies low, where it points, and its label', () => {
+  const at = (ft) => ({ onGround: false, altitude: { ft, source: 'MODE_C' } });
+  assert.deepEqual([groundShows({ onGround: true }, 200), groundShows(at(2000), 200), groundShows(at(9000), 200), groundShows({ onGround: false }, 200)], [true, true, false, true]);
+  const p = (lat) => ({ lat, lon: 35 });
+  assert.equal(groundHeading('a', [p(37)], p(37)), null, 'never moved');
+  assert.equal(Math.round(groundHeading('a', [p(37), p(37.001)], p(37.001))), 0);
+  assert.equal(Math.round(groundHeading('a', [p(37.0009), p(37.001), p(37.001)], p(37.001))), 0, 'stopped: as it rolled');
+  assert.deepEqual(text(groundBlockLines(contact, view('PDB'), { flow: 'outbound' })), ['THY4KP']);
+  assert.deepEqual(text(groundBlockLines(contact, view('PDB'), { flow: 'inbound' })), ['THY4KP', 'A321']);
+  assert.deepEqual(groundBlockLines({ ...contact, label: {} }, view('LDB'), {}), [], 'nobody has a flight for it');
+});
+
+test('one strip per runway, between the ends that belong together', () => {
+  const end = (name, lat) => ({ name, lat, lon: 35 });
+  assert.deepEqual(runwayLines([end('05', 1), end('23', 2)]), [[[35, 1], [35, 2]]]);
+  assert.deepEqual(runwayLines([end('18L', 1), end('18R', 2), end('36L', 3), end('36R', 4)]), [[[35, 1], [35, 4]], [[35, 2], [35, 3]]]);
+  assert.deepEqual(runwayLines([end('05', 1)]), []);
 });

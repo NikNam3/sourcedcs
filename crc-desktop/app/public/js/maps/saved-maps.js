@@ -2,7 +2,7 @@
 
 // What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure.
 
-import { cleanType, FIRST_TYPE, isRadarType, MAP_TYPES } from './map-types.js';
+import { cleanType, FIRST_TYPE, isTacticalType, MAP_TYPES } from './map-types.js';
 
 export const MAX_MAPS = 8;
 const FIRST = 'map'; // the id the one map had before there were several, so a saved layout still finds it
@@ -12,9 +12,11 @@ const MAX_ZOOM = 22;
 export const isMapId = (id) => IDS.includes(id);
 /** The lowest id no open map has; null when there are MAX_MAPS. */
 export const nextMapId = (openIds) => IDS.find(id => !openIds.includes(id)) ?? null;
-/** `MAP`, `MAP 2` for a tactical map, by its id; for another type its own name. */
-export function mapTitle(id, type = FIRST_TYPE) {
-  if (isRadarType(type)) return MAP_TYPES[type].label;
+/** `GROUND LTAG`, `TACTICAL` */
+export const mapLabel = ({ type, field }) => [MAP_TYPES[type].label, field].filter(Boolean).join(' ');
+/** `MAP`, `MAP 2` for a tactical map, by its id; for another type its own name, with the airfield it shows. */
+export function mapTitle(id, type = FIRST_TYPE, field = '') {
+  if (!isTacticalType(type)) return mapLabel({ type, field });
   return id === FIRST ? 'MAP' : `MAP ${id.slice(FIRST.length + 1)}`;
 }
 
@@ -33,7 +35,7 @@ export function migrateMapPanels(layout) {
   for (const panel of Object.values(layout?.panels ?? {})) {
     if (panel?.contentComponent !== 'map') continue;
     if (panel.tabComponent === 'no-close') delete panel.tabComponent;
-    panel.title = mapTitle(panel.id, cleanType(panel.params?.type));
+    panel.title = mapTitle(panel.id, cleanType(panel.params?.type), panel.params?.field);
   }
   return layout;
 }

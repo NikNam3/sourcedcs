@@ -10,17 +10,17 @@ import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { initParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
-import { mountAddMapMenu } from './maps/add-map-menu.js';
+import { createDockMaps } from './maps/dock-maps.js';
 import { createMapPanel } from './maps/map-panel.js';
-import { MAX_MAPS, isMapId, mapTitle, migrateMapPanels, nextMapId } from './maps/saved-maps.js';
-import { lastUsedView } from './maps/views.js';
+import { migrateMapPanels } from './maps/saved-maps.js';
 import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
 
-registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned, openMaps, addMap, closeMap });
+registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
+  openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id) });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
-// Owns the dockview grid. Every panel is closable. The maps (up to MAX_MAPS) open with the topbar's `+ MAP`, Track Info by a click on
+// Owns the dockview grid. Every panel is closable. The maps open with the Positions held and in the PANELS panel (maps/dock-maps.js), Track Info by a click on
 // a track (ensureTrackPanel), the Panels control by its own topbar button (wirePanelButtons/toggleOrFocusPanel), and the others
 // by that control's Panels section (wired in panels/radar-panel.js's initRadarPanel()).
 //
@@ -60,6 +60,10 @@ export function initDock() {
     },
   });
   setDock(dock);
+  _maps = createDockMaps(dock, {
+    sideColumn: () => (dock.api.getPanel('strips') ? 'strips' : leftGroupAnchor()),
+    onFirst: sizeSides,
+  });
 
   loadDockLayout();
   hideStrayLegacyPanels();
@@ -76,7 +80,6 @@ export function initDock() {
   // once more here, now that the whole restore has settled, fixes that.
   renderPanelControls();
   wirePanelButtons();
-  wireAddMapButton();
   initSignOn(root);
 
   let saveTimer = null;
@@ -101,7 +104,6 @@ export function initDock() {
     // just do unconditionally rather than trying to detect "was it a
     // close".
     renderPanelControls();
-    drawAddMapButton();
     scheduleSave();
   });
 
@@ -125,46 +127,19 @@ export function initDock() {
   setInterval(scheduleSave, 2000);
 }
 
-// ── The maps ──────────────────────────────────────────────────────────────
-const openMapIds = () => dock.api.panels.map(p => p.id).filter(isMapId);
+// ── The maps (maps/dock-maps.js) ──────────────────────────────────────────
+let _maps = null;
+const besideMap = (direction) => _maps.beside(direction);
 
-/** A place at the side of the map last worked on; with no map open, at that side of the whole grid. */
-function besideMap(direction) {
-  const used = lastUsedView()?.id;
-  const map = used && dock.api.getPanel(used) ? used : openMapIds()[0];
-  return map ? { referencePanel: map, direction } : { direction };
-}
-
-/** Where a new map lands: right of the newest map, else right of a side column, else above the radio. */
-function mapPosition() {
-  const newest = openMapIds().at(-1);
-  if (newest) return { referencePanel: newest, direction: 'right' };
-  const column = dock.api.getPanel('strips') ? 'strips' : leftGroupAnchor();
-  if (column) return { referencePanel: column, direction: 'right' };
-  return dock.api.getPanel('radio2') ? { referencePanel: 'radio2', direction: 'above' } : undefined;
-}
-
-function addMap(type) {
-  const id = nextMapId(openMapIds());
-  if (!id) return;
-  const position = mapPosition();
-  dock.addPanel({ id, component: 'map', title: mapTitle(id, type), params: { type }, ...(position && { position }) });
-}
-
-/** What the PANELS panel lists of the maps, and whether another fits. */
-function openMaps() { const ids = openMapIds(); return { maps: ids.map(id => ({ id, title: dock.api.getPanel(id).title })), full: ids.length >= MAX_MAPS }; }
-function closeMap(id) { const panel = dock.api.getPanel(id); if (panel) dock.api.removePanel(panel); }
-
-const addMapButton = () => document.getElementById('btn-add-map');
-function wireAddMapButton() {
-  if (addMapButton()) mountAddMapMenu(addMapButton(), addMap);
-  drawAddMapButton();
-}
-function drawAddMapButton() {
-  const btn = addMapButton();
-  if (!btn) return;
-  btn.disabled = openMapIds().length >= MAX_MAPS;
-  btn.title = btn.disabled ? `At most ${MAX_MAPS} maps` : 'Open another map';
+const FIRST_SIZES = { left: { width: 340 }, strips: { width: 480 }, right: { width: 340 }, bottom: { height: 230 } }; // the first launch
+/** Gives each side the size it last had beside a map, so the map gets the rest. */
+function sizeSides() {
+  for (const [id, side] of Object.entries(PANEL_SIDE)) {
+    const panel = dock.api.getPanel(id);
+    if (!panel || panel.api.location.type !== 'grid') continue;
+    const size = { ...FIRST_SIZES[side], ..._sideSizes[side] };
+    panel.group.api.setSize(side === 'bottom' ? { height: size.height } : { width: size.width });
+  }
 }
 
 // Shared "where should this land" logic for every panel that belongs in the
@@ -404,6 +379,7 @@ let _sideSizes = _loadJSON(SIDE_SIZE_KEY);     // 'left'/'right'/'bottom' -> {wi
 function captureOpenPanelPlacements() {
   let floatsChanged = false;
   let sidesChanged = false;
+  const besideAMap = _maps.list().maps.length > 0; // without one the sides fill the window: no size anyone chose
   for (const id of PLACEMENT_TRACKED_IDS) {
     const panel = dock.api.getPanel(id);
     if (!panel) continue;
@@ -442,7 +418,7 @@ function captureOpenPanelPlacements() {
       // zero-size split.
       const w = panel.api.group.api.width, h = panel.api.group.api.height;
       const side = PANEL_SIDE[id];
-      if (side && Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      if (side && besideAMap && Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
         _sideSizes[side] = { width: w, height: h };
         sidesChanged = true;
       }
@@ -644,7 +620,7 @@ function buildDefaultDockLayout() {
   // matching what used to always be visible) even though neither is
   // restored later — ensureTrackPanel() and the checkbox in the
   // radars-panel's Panels section cover reopening them respectively.
-  addMap();
+  // No map: the first Position taken brings its own (docs/adr/0201).
   ensureTrackPanel();
   toggleDockPanel('radio2', true);
   // Settings/Airport/Squawk C/S intentionally NOT added here — they start

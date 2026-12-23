@@ -83,11 +83,22 @@ const signOn = async (page, facilityId, list) => {
     return JSON.stringify(held) === JSON.stringify([...l].sort());
   }, [facilityId, list]);
 };
+/** Other Positions, and the tactical map again: the change took it away, as nobody here works on one (docs/adr/0201). */
+async function hold(page, facility, positions) {
+  await signOn(page, facility, positions);
+  await expect.poll(() => page.evaluate(() => {
+    const { maps } = crc.dock.openMaps();
+    const tactical = (m) => m.title.startsWith('MAP');
+    if (!maps.some(tactical)) crc.dock.addMap({ type: 'TACTICAL' });
+    maps.filter(m => !tactical(m)).forEach(m => crc.dock.closeMap(m.id));
+    return crc.maps.readyViews().map(v => v.type);
+  }), { timeout: 20000 }).toEqual(['TACTICAL']);
+}
 const paintOf = (page, id, prop) => page.evaluate(([i, p]) => crc.maps.lastUsedView().map.getPaintProperty(i, p), [id, prop]);
 
 test('Airport surface follows GC/LC held, also on the black scope in grey; only AP and a Center sector held hide it (H162)', async ({ page }) => {
   await boot(page, ['GC', 'AP']);
-  await signOn(page, 'ANKARA', ['S15L']);
+  await hold(page, 'ANKARA', ['S15L']);
   const vis = () => page.evaluate((ids) => ids.map(id => crc.maps.lastUsedView().map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
   const black = () => page.evaluate(() => crc.maps.lastUsedView().map.getPaintProperty('Background', 'background-color') === '#000000');
   await page.evaluate(() => { crc.settings.settings.atcMapBackground = false; });
@@ -100,13 +111,13 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
   expect(await paintOf(page, 'Taxiway labels', 'text-color')).toBe('#8C8C8C');
 
   // GC signed off: only AP and a Center sector held, the surface goes
-  await signOn(page, 'INCIRLIK', ['AP']);
+  await hold(page, 'INCIRLIK', ['AP']);
   await atcOnly(page);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));
   expect(await page.evaluate(() => crc.maps.lastUsedView().map.getLayoutProperty('Aeroway', 'visibility') || 'visible')).toBe('visible');
 
   // LC held: back, still black
-  await signOn(page, 'INCIRLIK', ['LC', 'AP']);
+  await hold(page, 'INCIRLIK', ['LC', 'AP']);
   await atcOnly(page);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
   await expect.poll(black).toBe(true); // the background follows on atc-scope.js's next 500 ms beat, not at once
@@ -118,7 +129,7 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
 
   // signed off everything: hidden
-  await signOn(page, 'INCIRLIK', []);
-  await signOn(page, 'ANKARA', []);
+  await hold(page, 'INCIRLIK', []);
+  await hold(page, 'ANKARA', []);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));
 });

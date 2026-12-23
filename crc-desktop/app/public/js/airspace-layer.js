@@ -7,7 +7,7 @@
 import { corridorRing, ringOf } from './airspace-shapes.js';
 import { decide, mountAirspaceLayerMenu, pruneOverrides, sanitizeMenu, stateOf } from './airspace-layer-menu.js';
 import { readyViews } from './maps/views.js';
-import { isRadarType } from './maps/map-types.js';
+import { isTacticalType } from './maps/map-types.js';
 import { missionData } from './picture.js';
 import { saveSettings, settings } from './settings.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
@@ -82,7 +82,7 @@ export function buildAirspaceFeatures(areas, rows, menu, theater, { lightMode = 
 
 /** A tactical map's own menu; one that has none yet starts with the menu last set on any map. */
 const menuOf = (view) => { view.show.airspaceMenu ??= sanitizeMenu(settings.airspaceMenu); return view.show.airspaceMenu; };
-const tacticalViews = () => readyViews().filter(v => !isRadarType(v.type));
+const tacticalViews = () => readyViews().filter(v => isTacticalType(v.type));
 export const currentTheater = () => missionData?.theatre || '';
 function applyMenu(view, menu) {
   view.show.airspaceMenu = menu; view.save();

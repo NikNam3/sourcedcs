@@ -3,16 +3,16 @@ import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
-import { aroundOf, contactFacts, goingOf } from './panels/flight/contact-facts.js';
+import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
+import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { atpaBlockSeg } from './atpa-display.js';
-import { coverageDatalink, coverageRadars, history, lastSweepMs, missionData, tracks } from './picture.js';
+import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
 import { centerBlockLines } from './maps/center-label.js';
-import { nextPoint } from './maps/next-point.js';
-import { publishedPoints } from './published-points.js';
-import { routePlaces } from './route-line.js';
+import { groundBox } from './maps/ground-symbols.js';
+import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
 import { readyViews } from './maps/views.js';
 import { getScale } from './scope-constants.js';
 import { settings } from './settings.js';
@@ -71,6 +71,8 @@ ATC_PALETTES.CENTER = {
 // APPROACH — the Approach map: STARS on black, with the Center map's colours for whose flight it is (human), so a colour means one thing.
 ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, other: ATC_PALETTES.CENTER.other,
   offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout };
+// GROUND — the Ground map (docs/adr/0201): white on the colour of a departure or an arrival.
+ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
 export const ATC_DIM_GRAY = '#8C8C8C';
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
@@ -273,11 +275,10 @@ export function atcCoastAfterMs() {
  * dead-reckoned position, for as long as the app keeps the contact at all
  * (its fade window).
  */
-/** Where the flight goes next and last, for the Center map's label. */
-function goingTo(record, t) {
+/** Where the flight goes, for the Center map's label: its next fix and the Position whose airspace comes next are crc-sync's (`ahead`). */
+function goingTo(record) {
   if (!record) return {};
-  const { direct, destination, names } = goingOf(record);
-  return { destination, next: direct || nextPoint(t, routePlaces(names, missionData, publishedPoints())) };
+  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', crossings: crossingTexts(record) };
 }
 
 /** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */
@@ -310,8 +311,12 @@ export function atcDisplay(id, t, now = Date.now(), palette = atcPalette()) {
   const atpa = atpaBlockSeg(forTrack.map(a => ({ ...a, suppressed: isAlertSuppressed(a) })), id, palette);
   const info = { speedKt, ...facts, receivedFlash, atpa, white: palette.own };
   if (palette === ATC_PALETTES.CENTER) {
-    const more = { ...info, ...goingTo(record, t), fpm: verticalFpm(hist) };
+    const more = { ...info, ...goingTo(record), fpm: verticalFpm(hist) };
     return { id, lat, lon, rel, view, palette, lines: centerBlockLines(t, view, more), openLines: centerBlockLines(t, view, more, true) };
+  }
+  if (palette === ATC_PALETTES.GROUND) {
+    const more = { ...info, flow: flowOf(record) };
+    return { id, lat, lon, rel, view, palette, box: groundBox(boxColour(more.flow)), lines: groundBlockLines(t, view, more), openLines: groundBlockLines(t, view, more, true) };
   }
   const lines = atcBlockLines(t, view, { ...info, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };

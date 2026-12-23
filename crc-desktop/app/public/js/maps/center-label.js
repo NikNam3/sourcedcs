@@ -1,11 +1,13 @@
 'use strict';
 
 // The Center map's label, EuroScope's (docs/adr/0200): somebody else's flight has its callsign and level; mine also where
-// it goes and what it is cleared to; the one under the pointer all of it. The same views and segments as the STARS block (track-label.js atcBlockLines). Pure.
+// it goes, who has the airspace it flies into and what it is cleared to; the one under the pointer all of it, where a value with a `field`
+// can be clicked to change it (label-fields.js). The same views and segments as the STARS block (track-label.js atcBlockLines). Pure.
 
 import { atcAltitude, atcBlockLines, atcType, assignedPreviewText, receivedCodeText, remarksColor, remarksLabelText, trackIsIdent, trackName } from '../track-label.js';
 
 const seg = (text, color = null, blink = false) => ({ text, color, blink });
+const valued = (field, text) => ({ ...seg(text), field });
 const threes = (n) => String(n).padStart(3, '0');
 const level = (ft) => threes(Math.round(ft / 100));
 const CLIMB_FPM = 300;
@@ -31,9 +33,10 @@ function clearedLine(t, info, opened) {
   const { hdg } = info.assigned ?? {};
   return spaced([
     received && seg(received, info.receivedFlash || null, !!info.receivedFlash),
-    seg(clearedLevel(info.assigned, current, opened) || empty('---')),
-    seg(Number.isFinite(hdg) ? `H${threes(Math.round(hdg) % 360)}` : empty('H---')),
-    seg(info.speedText || empty('S---')),
+    valued('vertical', clearedLevel(info.assigned, current, opened) || empty('---')),
+    ...(info.crossings ?? []).map(text => valued('vertical', text)),
+    valued('heading', Number.isFinite(hdg) ? `H${threes(Math.round(hdg) % 360)}` : empty('H---')),
+    valued('speed', info.speedText || empty('S---')),
     info.atpa && seg(info.atpa.text, info.atpa.color),
     seg(opened && info.assignedCode ? `A${info.assignedCode}` : ''),
   ].filter(s => s && s.text));
@@ -41,9 +44,10 @@ function clearedLine(t, info, opened) {
 
 /**
  * @param {object} t the contact @param {object} v atc-scope.js's view of it
- * @param {object} info what the STARS block takes, and `speedText` ('S250'), `next` (a fix), `destination`, `fpm`
+ * @param {object} info what the STARS block takes, and `speedText` ('S250'), `next` (a fix), `nextPosition` (who has the airspace it
+ *   flies into), `crossings` ('120@KEMER'), `destination`, `fpm`
  * @param {boolean} [opened] the pointer is on it: everything there is to read, whoever has the flight
- * @returns {Array<Array<{ text: string, color: string|null, blink: boolean }>>}
+ * @returns {Array<Array<{ text: string, color: string|null, blink: boolean, field?: string }>>}
  */
 export function centerBlockLines(t, v, info, opened = false) {
   if (v.kind === 'LDB' && opened) return [...atcBlockLines(t, v, info), [seg([trend(info.fpm), `N${Math.round(info.speedKt)}`].filter(Boolean).join(' '))]];
@@ -54,9 +58,10 @@ export function centerBlockLines(t, v, info, opened = false) {
   const name = seg(trackName(t), info.highlight || null);
   if (v.kind === 'PDB' && !opened) return [...warnings, [name], spaced([seg(now + trend(info.fpm)), ...ident])];
 
-  const first = spaced([name, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), seg(v.recipient && `→${v.recipient}`), seg(atcType(t))].filter(s => s.text));
-  const going = [now + trend(info.fpm), info.next, `N${Math.round(info.speedKt)}`, info.destination].filter(Boolean).join(' ');
-  const second = spaced([seg(going), ...ident, ...(t.ssr?.duplicate ? [seg('DB', info.white || null)] : [])]);
+  const toward = v.recipient ? `→${v.recipient}` : info.nextPosition ?? '';
+  const first = spaced([name, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), seg(toward), seg(atcType(t))].filter(s => s.text));
+  const going = [seg(now + trend(info.fpm)), valued('direct', info.next || (opened ? '---' : '')), seg(`N${Math.round(info.speedKt)}`), seg(info.destination ?? '')];
+  const second = spaced([...going.filter(s => s.text), ...ident, ...(t.ssr?.duplicate ? [seg('DB', info.white || null)] : [])]);
   const cleared = clearedLine(t, info, opened);
   const remarks = remarksLabelText(info.remarks);
   return [...warnings, first, second, ...(cleared.length ? [cleared] : []), ...(remarks ? [[seg(remarks, remarksColor())]] : [])];

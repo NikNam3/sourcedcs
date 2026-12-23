@@ -5,7 +5,7 @@ import { buildDrawings, buildTextMarks, updateMap } from './geojson.js';
 import { createNavpointIcon, updateIcons, updateIffIcons } from './icons.js';
 import { refreshAirspaceLayers } from './airspace-layer.js';
 import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
-import { isRadarType } from './maps/map-types.js';
+import { isRadarType, isTacticalType } from './maps/map-types.js';
 import { drawRadarMap } from './maps/radar-map.js';
 import { readyViews, setSourceData } from './maps/views.js';
 import { settings } from './settings.js';
@@ -16,8 +16,9 @@ import { getSignedOnPositions } from './panels/efsp/efsp-ws.js';
 // Colours, theme and the black ATC background (DESK-SPLIT, split out of map-setup.js: these re-paint every open map,
 // and settings-panel.js and the ATC scope need them without importing the map's construction).
 
-const tacticalViews = () => readyViews().filter(v => !isRadarType(v.type));
-const radarViews = () => readyViews().filter(v => isRadarType(v.type)); // their background is their own, whatever the theme
+const tacticalViews = () => readyViews().filter(v => isTacticalType(v.type));
+const radarViews = () => readyViews().filter(v => isRadarType(v.type));
+const ownViews = () => readyViews().filter(v => !isTacticalType(v.type)); // their background is their own, whatever the theme
 
 // ── Colour application ────────────────────────────────────────────────────
 // Called whenever colour settings change (colour-picker input events).
@@ -161,7 +162,7 @@ function paintAirportSurface(map, list) {
 export function applyAirportSurface(black = atcBlackScope()) {
   const held = airportSurfaceHeld(getAirportSurfacePositions(), getSignedOnPositions);
   const v = airportSurfaceVisibility({ enabled: settings.airportSurface, held });
-  for (const { map } of radarViews()) for (const id of AIRPORT_SURFACE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+  for (const { map } of ownViews()) for (const id of AIRPORT_SURFACE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   for (const { map } of tacticalViews()) {
     for (const id of AIRPORT_SURFACE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v);
     if (black) paintAirportSurface(map, airportSurfacePaint({ black: true, gray: ATC_DIM_GRAY }));

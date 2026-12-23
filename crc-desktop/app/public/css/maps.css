@@ -2,10 +2,7 @@
 .map-panel { display: flex; flex-direction: column; }
 .map-container { flex: 1; min-height: 0; position: relative; }
 .map-tip { position: absolute; z-index: 23; pointer-events: none; white-space: pre; font: 11px/14px monospace; color: #c9cecc; background: #1c2228e8; padding: 2px 5px; }
-.map-tip[hidden], .add-map-menu[hidden] { display: none; }
-.add-map-menu { position: fixed; z-index: 1001; display: grid; background: #1c2228; border: 1px solid #4a5560; padding: 3px; }
-.add-map-menu button { background: transparent; border: 0; color: #d8e0e6; font: 11px monospace; letter-spacing: 1px; text-align: left; padding: 6px 14px; cursor: pointer; }
-.add-map-menu button:hover { background: #2b353e; }
+.map-tip[hidden] { display: none; }
 
 /* The open maps in the PANELS panel. */
 .panel-maps { margin: 14px 0 0; }

@@ -7,7 +7,7 @@
 const MAX_LEVEL = 600; // hundreds of feet
 const ON_OFF = [false, true];
 
-/** Every switch a radar map can have. `own`: each map keeps its own, in the top bar; the others are settings (map-settings.js). */
+/** Every switch a map can have; a type has those its defaults name. `own`: each map keeps its own, in the top bar; the others are settings (map-settings.js). */
 export const SWITCHES = [
   { key: 'vector', own: true, label: 'Vector', values: [0, 30, 60, 120, 240], title: 'How far each aircraft flies in this time' },
   { key: 'history', label: 'History', values: [0, 1, 2, 3, 4, 5], title: 'Past positions' },
@@ -21,28 +21,37 @@ export const SWITCHES = [
   { key: 'points', label: 'Fixes', values: ON_OFF },
   { key: 'water', label: 'Water', values: ON_OFF },
   { key: 'borders', label: 'Borders', values: ON_OFF },
-  { key: 'names', label: 'Names', values: ON_OFF, title: 'Names of areas and fixes' },
+  { key: 'centrelines', label: 'Centrelines', values: ON_OFF, title: 'Taxiway centrelines' },
+  { key: 'names', label: 'Names', values: ON_OFF },
 ];
 
 const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, areas: true, training: false, water: true, borders: false, names: false };
 
 export const MAP_TYPES = {
-  TACTICAL: { label: 'TACTICAL', radar: false, defaults: {} },
-  CENTER: { label: 'CENTER', radar: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
+  TACTICAL: { label: 'TACTICAL', defaults: {} },
+  CENTER: { label: 'CENTER', radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
   APPROACH: { label: 'APPROACH', radar: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
 
 export const cleanType = (raw) => (Object.hasOwn(MAP_TYPES, raw) ? raw : FIRST_TYPE);
-export const isRadarType = (type) => MAP_TYPES[type].radar;
+/** Center and Approach: airspace, levels and vectors. */
+export const isRadarType = (type) => MAP_TYPES[type].radar === true;
+/** The map as it was: its background follows the theme. The other types draw their own. */
+export const isTacticalType = (type) => type === FIRST_TYPE;
+export const isGroundType = (type) => type === 'GROUND';
+/** Does the pointer on a contact open its label? */
+export const opensLabels = (type) => MAP_TYPES[type].opens === true;
+/** Has the type a switch of this name? */
+export const hasSwitch = (type, key) => key in MAP_TYPES[type].defaults;
 
 const isLevel = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_LEVEL;
 const allowed = (s, v) => (s.level ? isLevel(v) : s.values.includes(v));
 
 /** A map's switches read back from storage: what is missing or not a value of the switch is `defaults`'. */
 export function cleanShow(type, raw, defaults = MAP_TYPES[type].defaults) {
-  if (!isRadarType(type)) return {};
-  return Object.fromEntries(SWITCHES.map(s => [s.key, allowed(s, raw?.[s.key]) ? raw[s.key] : defaults[s.key]]));
+  return Object.fromEntries(SWITCHES.filter(s => hasSwitch(type, s.key)).map(s => [s.key, allowed(s, raw?.[s.key]) ? raw[s.key] : defaults[s.key]]));
 }
 
 /** The value a click steps to, or a right click back to. */

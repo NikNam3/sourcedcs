@@ -10,7 +10,7 @@ map was a global (`map-handle.js`) read by 19 modules.
 ## Decision
 
 1. **A map is a normal dock panel**, up to 8 at once (`maps/saved-maps.js` `MAX_MAPS`; the browser engine drops graphics contexts at about
-   16). `+ MAP` in the top bar opens one. The first one's panel id stays `map`, so a layout saved before is restored as it was.
+   16). The PANELS panel opens one (which ones: ADR 0201). The first one's panel id stays `map`, so a layout saved before is restored as it was.
 2. **One picture, many views.** Connection, contacts, selection and settings are single. What belongs to one map is its view
    (`maps/views.js`): the MapLibre map, label places, a drag, a measure line. `map-handle.js` is gone.
 3. **Drawing goes over the open views.** What is the same on every map is built once and given to all (`setSourceData`); labels, leader

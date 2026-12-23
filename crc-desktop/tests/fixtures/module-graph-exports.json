@@ -1,6 +1,7 @@
 {
  "exports": {
   "airport-surface.js": [
+   "AERODROME_SOURCE",
    "AIRPORT_SURFACE_LAYERS",
    "airportSurfaceHeld",
    "airportSurfacePaint",
@@ -247,9 +248,6 @@
    "applyColors",
    "applyMapTheme"
   ],
-  "maps/add-map-menu.js": [
-   "mountAddMapMenu"
-  ],
   "maps/border-tooltip.js": [
    "wireBorderTooltip"
   ],
@@ -260,6 +258,36 @@
    "LABEL_BOX",
    "centerSymbol",
    "serveCenterSymbols"
+  ],
+  "maps/dock-maps.js": [
+   "createDockMaps"
+  ],
+  "maps/ground-layers.js": [
+   "paintGroundMap",
+   "registerGroundLayers",
+   "runwayLines"
+  ],
+  "maps/ground-map.js": [
+   "drawGroundMap",
+   "groundPlace",
+   "openGroundMap"
+  ],
+  "maps/ground-symbols.js": [
+   "groundBox",
+   "groundSymbol",
+   "serveGroundSymbols"
+  ],
+  "maps/ground-traffic.js": [
+   "TARGET_COLOUR",
+   "TRAIL_COLOURS",
+   "boxColour",
+   "groundBlockLines",
+   "groundHeading",
+   "groundShows"
+  ],
+  "maps/label-fields.js": [
+   "fieldAt",
+   "glyphWidths"
   ],
   "maps/map-panel.js": [
    "createMapPanel"
@@ -274,12 +302,18 @@
    "SWITCHES",
    "cleanShow",
    "cleanType",
+   "hasSwitch",
+   "isGroundType",
    "isRadarType",
+   "isTacticalType",
+   "opensLabels",
    "stepped",
    "typedLevel"
   ],
-  "maps/next-point.js": [
-   "nextPoint"
+  "maps/position-maps.js": [
+   "mapsAfter",
+   "offeredMaps",
+   "sameMap"
   ],
   "maps/radar-colours.js": [
    "RADAR_COLOURS"
@@ -294,12 +328,14 @@
    "registerRadarLayers"
   ],
   "maps/radar-map.js": [
-   "drawRadarMap"
+   "drawRadarMap",
+   "fitOwnAirspace"
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
    "cleanPlace",
    "isMapId",
+   "mapLabel",
    "mapTitle",
    "migrateMapPanels",
    "nextMapId"
@@ -523,7 +559,9 @@
    "facilityIds",
    "facilityOfPosition",
    "facilityTopology",
+   "groundOf",
    "hasTopology",
+   "mapsOf",
    "mayCreate",
    "mayFile",
    "positionsOf",
@@ -614,12 +652,15 @@
   ],
   "panels/flight/contact-click.js": [
    "bindContact",
+   "editContactField",
+   "mayEditContact",
    "selectContact"
   ],
   "panels/flight/contact-facts.js": [
    "aroundOf",
    "contactFacts",
-   "goingOf",
+   "destinationOf",
+   "flowOf",
    "hatOf",
    "selectedRoute",
    "selectedTrack"
@@ -629,6 +670,7 @@
   ],
   "panels/flight/fact-text.js": [
    "altFieldText",
+   "crossingTexts",
    "endName",
    "factText",
    "instructionText",
@@ -640,6 +682,7 @@
    "zulu"
   ],
   "panels/flight/field-editor.js": [
+   "factsOfField",
    "fieldEntry",
    "openFieldEditor"
   ],

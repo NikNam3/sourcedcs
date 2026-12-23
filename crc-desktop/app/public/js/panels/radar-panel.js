@@ -1,7 +1,7 @@
 'use strict';
 import { NM_M } from '../geo.js';
 import { PANEL_TITLES, addMap, closeMap, isDockPanelOpen, isPanelPinned, openMaps, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
-import { MAP_TYPES } from '../maps/map-types.js';
+import { mapLabel } from '../maps/saved-maps.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -29,7 +29,7 @@ import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 //
 // Split out of the former ui.js "god file" (history).
 
-const TYPE_LABELS = { airport: 'AIRPORT', approach: 'APPROACH', awacs: 'AWACS', fighter: 'FIGHTER', carrier: 'CARRIER' };
+const TYPE_LABELS = { airport: 'AIRPORT', approach: 'APPROACH', awacs: 'AWACS', fighter: 'FIGHTER', carrier: 'CARRIER', surface: 'SURFACE' };
 
 // Called from app.js when a `coverage` message lands, or when the mission data
 // behind the radar list changes. There is nothing to preserve across a
@@ -168,9 +168,9 @@ function panelControlRows() {
   ];
 }
 
-/** The open maps, each with its switch, and a button for one more of each type. */
+/** The open maps, each with its switch, and a button for each that the held Positions work on. */
 function mapRows() {
-  const { maps, full } = openMaps();
+  const { maps, full, offered } = openMaps();
   const box = document.createElement('div'); box.className = 'panel-maps';
   const title = document.createElement('div'); title.className = 'radar-panel-title'; title.textContent = 'Maps';
   box.append(title);
@@ -184,9 +184,9 @@ function mapRows() {
     toggle.append(on, slider); row.append(label, toggle); box.append(row);
   }
   const add = document.createElement('div'); add.className = 'panel-maps-add';
-  for (const [type, { label }] of Object.entries(MAP_TYPES)) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = `+ ${label}`; b.disabled = full;
-    b.addEventListener('click', () => addMap(type));
+  for (const map of offered) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = `+ ${mapLabel(map)}`; b.disabled = full;
+    b.addEventListener('click', () => addMap(map));
     add.append(b);
   }
   box.append(add);

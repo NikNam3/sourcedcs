@@ -13,19 +13,19 @@ const dcs = useFakeDcs(test, { units: true });
 test.setTimeout(60000);
 
 const LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
-const add = async (page, type = 'TACTICAL') => { await page.locator('#btn-add-map').click(); await page.locator('.add-map-menu button', { hasText: type }).click(); };
+const add = (page) => page.evaluate(() => crc.dock.addMap({ type: 'TACTICAL' }));
 const ready = (page, n) => expect.poll(() => page.evaluate(() => crc.maps.readyViews().length), { timeout: 20000 }).toBe(n);
 const close = (page, id) => page.evaluate((i) => { const { api } = crc.dock.dock; api.removePanel(api.getPanel(i)); }, id);
-const tabs = (page) => page.locator('.dv-tab', { hasText: /^MAP/ }).allTextContents();
+const tabs = (page) => page.locator('.dv-tab', { hasText: /^(GROUND|APPROACH)/ }).allTextContents();
 const placeOf = (page, i) => page.evaluate((n) => { const { map } = crc.maps.readyViews()[n]; return [map.getCenter().lng, map.getCenter().lat, map.getZoom()].map(v => Math.round(v * 100) / 100); }, i);
 
 test('a second map shows the same picture at its own place, and both come back after a restart', async ({ page }) => {
-  const { consoleErrors } = await openPanel(page, { signedOn: ['OPS'] });
+  const { consoleErrors } = await openPanel(page, { signedOn: ['LC'], map: null });
   await waitForTheater(page, expect);
   await ready(page, 1);
-  await add(page);
+  await page.evaluate(() => crc.dock.addMap({ type: 'APPROACH' }));
   await ready(page, 2);
-  expect(await tabs(page)).toEqual(['MAP', 'MAP 2']);
+  expect(await tabs(page)).toEqual(['GROUND LTAG', 'APPROACH']);
   const drawn = () => page.evaluate(() => crc.maps.readyViews().map(({ map }) => map.getSource('airports')._data.features.length));
   await expect.poll(async () => { const [a, b] = await drawn(); return a > 0 && a === b; }, 'the airports are on both').toBe(true);
 
@@ -40,7 +40,7 @@ test('a second map shows the same picture at its own place, and both come back a
   expect(consoleErrors.filter(e => /TypeError|ReferenceError|is not a|undefined/.test(e))).toEqual([]);
 });
 
-test('every map can be closed: the picture goes on without one, signing on works, and + MAP brings it back whole', async ({ page }) => {
+test('every map can be closed: the picture goes on without one, signing on works, and opening one brings it back whole', async ({ page }) => {
   const { consoleErrors } = await openPanel(page, { signedOn: ['AP'] });
   await waitForTheater(page, expect);
   await ready(page, 1);
@@ -91,5 +91,6 @@ test('at most eight maps, and opening and closing one thirty times leaves nothin
   expect(warned, 'a closed map gives its graphics context back').toEqual([]);
   expect(await page.locator('.map-panel').count()).toBe(1);
   for (let n = 2; n <= 8; n++) { await add(page); await expect(page.locator('.map-panel')).toHaveCount(n); }
-  await expect(page.locator('#btn-add-map')).toBeDisabled();
+  await page.locator('#btn-radars').click();
+  await expect(page.locator('.panel-maps-add button', { hasText: 'GROUND LTAG' })).toBeDisabled();
 });

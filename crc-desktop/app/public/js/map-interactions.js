@@ -5,11 +5,13 @@ import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './p
 import { applyBullseyePick } from './panels/settings-panel.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
 import { bindingStrip } from './panels/flight/bind-pick.js';
-import { bindContact, selectContact } from './panels/flight/contact-click.js';
+import { bindContact, editContactField, mayEditContact, selectContact } from './panels/flight/contact-click.js';
 import { markEfspChanged, onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel, showTrackPanel } from './panels/track-panel.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from './scope-constants.js';
 import { createLabelDragGate } from './label-drag-gate.js';
+import { fieldAt, glyphWidths } from './maps/label-fields.js';
+import { opensLabels } from './maps/map-types.js';
 import { readyViews, useView } from './maps/views.js';
 import { bullseyePickTarget } from './view-state.js';
 import { coverageAtc, missionData, tracks } from './picture.js';
@@ -20,7 +22,15 @@ import { coverageAtc, missionData, tracks } from './picture.js';
 
 const HOVER_PX = 3;
 
-const _setCursor = ({ map }) => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
+const LABEL_FONT = 'Roboto Mono Regular,Noto Sans Regular'; // map-layers-tracks.js atc-labels
+const _setCursor = ({ map, hoverField }) => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : hoverField ? 'pointer' : 'crosshair'; };
+
+/** The value of the opened label under the pointer that this controller may change, with its box in the map's pixels, or null. */
+function _fieldUnder({ map, openLabel }, point) {
+  if (!openLabel || bindingStrip()) return null;
+  const hit = fieldAt(openLabel, point, glyphWidths(map, LABEL_FONT));
+  return hit && mayEditContact(openLabel.id, hit.field) ? hit : null;
+}
 onEfspChanged('map', () => readyViews().forEach(_setCursor));
 
 export function wireMapInteractions(view) {
@@ -72,7 +82,8 @@ export function wireMapInteractions(view) {
     map.dragPan.disable();
   };
 
-  // A click on a contact is one gesture, wherever it lands: on its label, its target or its tactical square (human). A strip that waits for
+  // A click on a contact is one gesture, wherever it lands: on its label, its target or its tactical square (human);
+  // on a value of an opened label it also opens that value's popup. A strip that waits for
   // its target gets it. Else an ATC contact answers as on STARS (docs/adr/0088: accept what is offered to me, acknowledge what blinks, step
   // a finished exchange down, open a PDB into an FDB and back), and its strip is selected. The track info panel, the tactical
   // controller's (H71 default 7), opens too: an ATC controller (signed on to an ATC Position) never gets it.
@@ -84,10 +95,15 @@ export function wireMapInteractions(view) {
     _lastClick = e.originalEvent;
     const id = String(e.features[0].properties.id);
     if (bindContact(id)) return;
+    const value = view.openLabel?.id === id ? _fieldUnder(view, e.point) : null; // before the click changes what I may write
     if (tracks.get(id)?.scheme === 'ATC') atcTargetClick(id);
     selectContact(id);
     if (!coverageAtc) showTrackPanel(id);
     updateMap();
+    if (value) {
+      const { left: x, top: y } = map.getCanvas().getBoundingClientRect();
+      editContactField(id, value.field, new DOMRect(x + value.left, y + value.top, value.right - value.left, value.bottom - value.top));
+    }
   };
   for (const layer of ['unit-labels', 'atc-labels']) {
     map.on('mousedown', layer, _onLabelMouseDown);
@@ -95,13 +111,19 @@ export function wireMapInteractions(view) {
   }
   for (const layer of ['atc-targets', 'atc-symbols', 'center-targets', 'unit-squares']) map.on('click', layer, _clickContact);
 
-  // The pointer on a Center map's contact, its label or its target, opens the label (geojson.js buildLabels).
-  if (view.type === 'CENTER') {
-    const hover = (id) => { if (view.hover !== id && !view.drag) { view.hover = id; updateMap(); } };
+  // The pointer on a Center or Ground map's contact, its label or its target, opens the label (geojson.js buildLabels).
+  if (opensLabels(view.type)) {
+    const hover = (id, field = null) => {
+      if (view.drag || (view.hover === id && view.hoverField === field)) return;
+      view.hover = id; view.hoverField = field;
+      _setCursor(view);
+      updateMap();
+    };
     map.on('mousemove', ({ point: { x, y }, originalEvent }) => {
       if (originalEvent.buttons) return;
       const near = map.queryRenderedFeatures([[x - HOVER_PX, y - HOVER_PX], [x + HOVER_PX, y + HOVER_PX]], { layers: ['atc-labels', 'center-targets'] });
-      hover(near.length ? String((near.find(f => f.properties.id === view.hover) ?? near[0]).properties.id) : null);
+      const id = near.length ? String((near.find(f => f.properties.id === view.hover) ?? near[0]).properties.id) : null;
+      hover(id, id !== null && view.openLabel?.id === id ? _fieldUnder(view, { x, y })?.field ?? null : null);
     });
     map.on('mouseout', () => hover(null));
   }

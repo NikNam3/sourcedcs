@@ -1,11 +1,11 @@
 'use strict';
 
 // What a strip gives the scope (STATE-MODEL-PLAN-S3 Task 11): the assigned values, code, remarks and colour for the data
-// block of its contact, which contact is the selected strip's, and the way its flight goes. The scope reads it
+// block of its contact, which contact is the selected strip's, and where its flight goes. The scope reads it
 // (geojson.js, atc-scope.js); the text of the block is track-label.js's.
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { factText, routeText, routeWords } from './fact-text.js';
+import { factText, routeText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
 import { scopeMarkOf } from './strip-marks.js';
@@ -42,12 +42,11 @@ export function contactFacts(record) {
     flightMark: scopeMarkOf(record.facts), speedText: factText('speed', record) };
 }
 
-/** Where the flight goes: the fix it was sent direct to ('' without), its destination, and the names along its route. */
-export function goingOf(record) {
-  const { lateral, clearance } = record.facts;
-  const destination = clearance.values.destination ?? record.filed?.destination ?? '';
-  return { direct: lateral.values.fix ?? '', destination, names: [record.filed?.departure, ...routeWords(record), destination].filter(Boolean) };
-}
+/** The flight's destination, or ''. */
+export const destinationOf = (record) => record.facts.clearance.values.destination ?? record.filed?.destination ?? '';
+
+/** `outbound`, `inbound` or `transit`: the strip section the server has the flight in for this controller; '' without one. */
+export const flowOf = (record) => (record && sectionAt(record.id, hatOf(record))?.section) || '';
 
 /** The flight's last point-out request when it was refused, or null: a refused request is only in the history. */
 function refusedPointOut(id) {
