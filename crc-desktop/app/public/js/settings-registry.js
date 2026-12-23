@@ -7,7 +7,7 @@
 //     { key: 'parAutoscale', type: 'toggle', label: 'Autoscale', default: true },
 //     { key: 'parGpa', type: 'number', label: 'Default glideslope', unit: '°', default: 3.06, min: 2, max: 4, step: 0.01 },
 //     { key: 'parMode', type: 'select', label: 'Mode', default: 'a', options: [['a', 'A'], ['b', 'B']] },
-//   ], { label: 'PAR' });
+//   ], { label: 'PAR' });     // a field may also have a `title` (tooltip) and a `heading` (a line above it)
 //   getSetting('parGpa')   // the controller's value, or the default
 //
 // Values live in the one `settings` object, so they persist per controller where every other setting does

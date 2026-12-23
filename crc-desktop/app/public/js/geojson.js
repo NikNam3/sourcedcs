@@ -5,7 +5,9 @@ import {
   atcAssignedText, emergencyColor, infoLine, isAir, remarksColor, remarksLabelText, shouldLabel, trackCodeTag, trackEmergency, trackIsIdent, trackName
 } from './track-label.js';
 import { boxEdgeDistPx, labelBoxPx, labelNudgePx } from './label-box.js';
-import { atcDisplay, atcPalette } from './atc-scope.js';
+import { ATC_PALETTES, atcDisplay, atcPalette } from './atc-scope.js';
+import { centerSymbol, LABEL_BOX } from './maps/center-symbols.js';
+import { isRadarType } from './maps/map-types.js';
 import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/contact-facts.js';
 import { flightByTrack } from './panels/flight/flight-store.js';
 import { routeLine } from './route-line.js';
@@ -110,6 +112,8 @@ function sweepOpacity(id, baseOp) {
   return baseOp * Math.max(0, 1 - (effective - grace) / FADE_DURATION_MS);
 }
 
+const CENTER_OFFSET_EM = [5.2, -2.6]; // a Center label stands above and right of its target, EuroScope's place
+
 // ── ATC scheme (crc-sync's docs/adr/0088) ────────────────────────────────
 // A contact sent with `scheme: 'ATC'` is drawn in the STARS layout. What it
 // shows is atc-scope.js's; this only turns it into features. One display per
@@ -123,13 +127,33 @@ let _atcFrame = null;
 
 function _isAtc(t) { return !!t && t.scheme === 'ATC'; }
 
-function _atcDisplayFor(id, t) {
+/** The colours an ATC contact has on this map; without one, as the tactical map's. */
+function _paletteOf(view) {
+  if (view?.type === 'CENTER') return ATC_PALETTES.CENTER;
+  return view?.type === 'APPROACH' ? ATC_PALETTES.APPROACH : atcPalette();
+}
+
+function _atcDisplayFor(id, t, view = null) {
   const now = Date.now();
+  const palette = _paletteOf(view);
   if (!_atcFrame || now - _atcFrame.at > 50) _atcFrame = { at: now, byId: new Map() };
-  let d = _atcFrame.byId.get(id);
-  if (!d) { d = atcDisplay(id, t, now); _atcFrame.byId.set(id, d); }
+  const key = `${palette.name}:${id}`;
+  let d = _atcFrame.byId.get(key);
+  if (!d) { d = atcDisplay(id, t, now, palette); _atcFrame.byId.set(key, d); }
   return d;
 }
+
+/** A radar map's level filter. Mine, what is offered to me, an alert, an emergency, an ident and an unknown level always show. */
+function _isFilteredOut(view, id, t) {
+  if (!view || !isRadarType(view.type) || !_isAtc(t)) return false;
+  if (t.altitude?.source !== 'MODE_C') return false;
+  const level = t.altitude.ft / 100;
+  if (level >= view.show.low && level <= view.show.high) return false;
+  const { rel, view: v } = _atcDisplayFor(id, t, view);
+  return !(rel.mine || rel.handoffIn || rel.poIn || v.line0.length || v.blinkBlock || trackIsIdent(t) || selectedTrack() === String(id));
+}
+
+const _centerShape = (d) => (d.rel.associated ? 'flight' : d.view.kind === 'NONE' ? 'primary' : 'code');
 
 /** The block's segments as flat properties s0..sN / c0..cN, blink applied: MapLibre's `format` needs a fixed shape. */
 function _atcSegmentProps(d) {
@@ -161,7 +185,7 @@ function _atcLineTexts(d) {
 }
 
 // Track dots
-export function buildDots() {
+export function buildDots(view = null) {
   const features = [];
   const baseOp   = trackOpacity();
 
@@ -172,15 +196,17 @@ export function buildDots() {
     const { heading } = kinematics(hist);
     const emType     = trackEmergency(t);
     let   opacity    = sweepOpacity(id, baseOp);
+    if (_isFilteredOut(view, id, t)) continue;
     if (_isAtc(t)) {
-      const d = _atcDisplayFor(id, t);
+      const d = _atcDisplayFor(id, t, view);
+      const center = view?.type === 'CENTER';
       features.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lon, d.lat] },
         properties: {
           id, scheme: 'ATC', domain: t.domain, emergency: '',
-          disc: d.view.disc, targetColor: d.palette.target, targetOpacity: d.palette.targetOpacity * opacity,
-          posChar: d.view.posChar, posColor: d.view.posColor, posOpacity: d.view.opacity * opacity,
+          disc: d.view.disc && !center, symbol: center ? centerSymbol(_centerShape(d), d.view.posColor) : '', targetColor: d.palette.target, targetOpacity: d.palette.targetOpacity * opacity,
+          posChar: center ? '' : d.view.posChar, posColor: d.view.posColor, posOpacity: d.view.opacity * opacity,
           opacity,
         },
       });
@@ -209,8 +235,9 @@ export function buildDots() {
 }
 
 // Trail dots
-function buildTrails() {
-  if (!settings.trailEnabled) return { type: 'FeatureCollection', features: [] };
+function buildTrails(view) {
+  const radar = isRadarType(view.type);
+  if (!radar && !settings.trailEnabled) return { type: 'FeatureCollection', features: [] };
   const features = [];
   const baseOp   = trackOpacity();
 
@@ -233,18 +260,21 @@ function buildTrails() {
     if (t.onGround) continue; // aircraft on ground have no trail
     const hist = history.get(id);
     if (!hist || hist.length < 2) continue;
+    if (radar && !_isAtc(t) && !settings.trailEnabled) continue;
     if (_isAtc(t)) {
       // STARS history: five blues, newest to oldest, the same for every
       // track — the trail never says who it is (docs/adr/0088).
-      const P = atcPalette();
-      if (!P) continue;
+      if (_isFilteredOut(view, id, t)) continue;
+      const P = _paletteOf(view);
+      const dots = radar ? view.show.history : P.history.length;
+      const colour = view.type === 'CENTER' ? _atcDisplayFor(id, t, view).view.color : null; // EuroScope's: the target's own
       const fade = sweepOpacity(id, 1) * baseOp;
-      for (let age = 1; age <= P.history.length && age < hist.length; age++) {
+      for (let age = 1; age <= dots && age < hist.length; age++) {
         const pt = hist[hist.length - 1 - age];
         features.push({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [pt.lon, pt.lat] },
-          properties: { color: P.history[age - 1], opacity: P.historyOpacity * fade },
+          properties: colour ? { color: colour, opacity: (0.9 - 0.12 * age) * fade } : { color: P.history[age - 1], opacity: P.historyOpacity * fade },
         });
       }
       continue;
@@ -256,23 +286,27 @@ function buildTrails() {
 }
 
 // PPL: projected position lines
-function buildPPL() {
-  if (!settings.pplEnabled) return { type: 'FeatureCollection', features: [] };
+function buildPPL(view) {
+  const radar = isRadarType(view.type);
+  if (!settings.pplEnabled && !radar) return { type: 'FeatureCollection', features: [] };
   const features = [];
   const durS     = settings.pplDuration;
 
   for (const [id, t] of tracks) {
     if (!settings.shipsEnabled && t.domain === 'SEA') continue;
     if (t.onGround) continue; // aircraft on ground have no PPL
-    if (_isAtc(t)) continue; // a STARS scope draws no projected line (docs/adr/0088)
+    const atc = _isAtc(t);
+    if (atc ? !radar || !view.show.vector : !settings.pplEnabled) continue; // the tactical map draws none for an ATC contact (docs/adr/0088)
+    if (_isFilteredOut(view, id, t)) continue;
+    const from = atc ? _atcDisplayFor(id, t, view) : t;
     const hist = history.get(id) || [];
     const { heading, speedMs, speedKt } = kinematics(hist);
     if (speedKt < MIN_SPD_KT_PPL) continue;
-    const [lat2, lon2] = projectPos(t.lat, t.lon, heading, speedMs * durS);
+    const [lat2, lon2] = projectPos(from.lat, from.lon, heading, speedMs * (atc ? view.show.vector : durS));
     features.push({
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: [[t.lon, t.lat], [lon2, lat2]] },
-      properties: { color: trackColor(t) },
+      geometry: { type: 'LineString', coordinates: [[from.lon, from.lat], [lon2, lat2]] },
+      properties: { color: atc ? from.view.color : trackColor(t) },
     });
   }
 
@@ -303,7 +337,8 @@ function buildLeaders(view) {
     if (Math.abs(dLat) < 1e-7 && Math.abs(dLon) < 1e-7) continue;
 
     // An ATC block has its own colour and may sit at a coasting position.
-    const atc = _isAtc(t) ? _atcDisplayFor(id, t) : null;
+    if (_isFilteredOut(view, id, t)) continue;
+    const atc = _isAtc(t) ? _atcDisplayFor(id, t, view) : null;
     if (atc && atc.lines.length === 0) continue;
     const at = atc ? { lat: atc.lat, lon: atc.lon } : t;
     const iconPx  = map.project([at.lon, at.lat]);
@@ -384,19 +419,23 @@ export function buildLabels(view) {
   const textSizePx  = getTextSizePx();
   const decluttered = getDeclutteredIds();
   view.labelBoxes.clear();
+  const [emX, emY] = view.type === 'CENTER' ? CENTER_OFFSET_EM : TEXT_OFFSET_EM;
 
   for (const [id, t] of tracks) {
     if (!settings.shipsEnabled && t.domain === 'SEA') continue;
     if (decluttered.has(id)) continue; // formation follower — suppress label
-    const atc = _isAtc(t) ? _atcDisplayFor(id, t) : null;
+    if (_isFilteredOut(view, id, t)) continue;
+    const shown = _isAtc(t) ? _atcDisplayFor(id, t, view) : null;
+    const opened = !!shown?.openLines && view.hover === id; // the pointer is on it: a Center label opens, on a ground of its own
+    const atc = opened ? { ...shown, lines: shown.openLines } : shown;
     if (atc ? atc.lines.length === 0 : !shouldLabel(t)) continue; // ships only once named; ATC: no block
 
     // Ensure every track has a stored geo offset (compute from em-offset if not yet set)
     if (!labelOffsets.has(id)) {
       const iconPx  = map.project([t.lon, t.lat]);
       const labelPx = [
-        iconPx.x + TEXT_OFFSET_EM[0] * textSizePx,
-        iconPx.y + TEXT_OFFSET_EM[1] * textSizePx,
+        iconPx.x + emX * textSizePx,
+        iconPx.y + emY * textSizePx,
       ];
       const labelGeo = map.unproject(labelPx);
       labelOffsets.set(id, [labelGeo.lat - t.lat, labelGeo.lng - t.lon]);
@@ -415,7 +454,7 @@ export function buildLabels(view) {
         properties: {
           id, scheme: 'ATC', textOffset,
           opacity: sweepOpacity(id, baseOp) * atc.view.opacity * blink,
-          halo: atc.palette.halo,
+          halo: atc.palette.halo, box: opened ? LABEL_BOX : '',
           ..._atcSegmentProps(atc),
         },
       });
@@ -453,6 +492,7 @@ export function buildLabels(view) {
     });
   }
 
+  if (view.hover) features.sort((a, b) => (a.properties.id === view.hover) - (b.properties.id === view.hover)); // the opened one on top
   return { type: 'FeatureCollection', features };
 }
 
@@ -841,21 +881,33 @@ function _doUpdateMap() {
   setSourceData('ref-dot', buildRefDot());
   setSourceData('filed-route', routeLine(selectedRoute(), missionData, publishedPoints()));
   setSourceData('conflictAlert', buildConflictAlertOverlay());
-  setSourceData('trails', buildTrails());
-  setSourceData('ppl', buildPPL());
-  setSourceData('units', buildDots());
   setSourceData('bullseye', buildBullseye());
   setSourceData('approach-vec', buildApproachVector());
   setSourceData('datalink-locks', buildDatalinkLines());
   if (!settings.radarDebug) setSourceData('radar-debug', { type: 'FeatureCollection', features: [] });
-  for (const view of views) { // what stands at a distance in pixels, so differs with the zoom
-    // buildLabels first — it fills the view's labelOffsets, which buildLeaders depends on
-    view.map.getSource('labels').setData(buildLabels(view));
-    view.map.getSource('leaders').setData(buildLeaders(view));
+  const targets = new Map(); // maps of one type with the same switches draw the same targets
+  for (const view of views) {
+    const key = JSON.stringify([view.type, view.show.low, view.show.high, view.show.history, view.show.vector]);
+    if (!targets.has(key)) targets.set(key, { trails: buildTrails(view), ppl: buildPPL(view), units: buildDots(view) });
+    for (const [source, data] of Object.entries(targets.get(key))) view.map.getSource(source).setData(data);
+    drawLabels(view);
     view.map.getSource('ext-centerline').setData(buildExtendedCenterline(view.map.getZoom()));
     updateZoomLimits(view);
   }
   markEfspChanged('scope'); // the topbar, the radar badge and the track panel follow (efsp-change-bus.js)
+}
+
+/** What stands at a distance in pixels from its target, so differs with the zoom. The labels first: they fill the view's labelOffsets. */
+function drawLabels(view) {
+  view.map.getSource('labels').setData(buildLabels(view));
+  view.map.getSource('leaders').setData(buildLeaders(view));
+}
+
+/** On a radar map a label keeps its distance in pixels while the map zooms by `levels`; on the tactical map its place on the ground. */
+export function keepLabelDistance(view, levels) {
+  if (!isRadarType(view.type) || !levels) return;
+  for (const [id, [dLat, dLon]] of view.labelOffsets) view.labelOffsets.set(id, [dLat / 2 ** levels, dLon / 2 ** levels]);
+  drawLabels(view);
 }
 
 // ESM-1 (S-ESM1b): the unit tests replaced the global updateMap to count calls; this is that seam.

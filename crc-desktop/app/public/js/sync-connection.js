@@ -62,8 +62,8 @@ export async function applyConnOverrides() {
 function _connFieldRow(label, id, value) {
   return `<label style="display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px;">
     ${escapeHtml(label)}
-    <input id="${escapeHtml(id)}" value="${escapeHtml(value)}" style="background:#0d130d;color:#c8d8c8;
-      border:1px solid #2a3a2a;padding:7px 8px;font-family:inherit;font-size:12px;letter-spacing:0.5px;border-radius:2px;">
+    <input id="${escapeHtml(id)}" value="${escapeHtml(value)}" style="background:#14191d;color:#d8e0e6;
+      border:1px solid #4a5560;padding:7px 8px;font-family:inherit;font-size:12px;letter-spacing:0.5px;border-radius:2px;">
   </label>`;
 }
 
@@ -73,24 +73,24 @@ export function showConnWidget() {
 
   const el = document.createElement('div');
   el.id = 'crc-conn-widget';
-  el.style.cssText = 'position:fixed;inset:0;background:rgba(5,8,5,0.75);display:flex;' +
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(8,10,12,0.75);display:flex;' +
     'align-items:center;justify-content:center;z-index:100000;font-family:"Courier New",monospace;';
   el.innerHTML = `
-    <div style="background:#0d130d;border:1px solid #2a3a2a;padding:22px;width:340px;
-      display:flex;flex-direction:column;gap:14px;color:#c8d8c8;">
-      <div style="font-size:13px;letter-spacing:3px;color:#39ff7a;">CONNECTION SETTINGS</div>
+    <div style="background:#14191d;border:1px solid #4a5560;padding:22px;width:340px;
+      display:flex;flex-direction:column;gap:14px;color:#d8e0e6;">
+      <div style="font-size:13px;letter-spacing:3px;color:#d8e0e6;">CONNECTION SETTINGS</div>
       ${_connFieldRow('CRC-SYNC URL (wss://…)', 'conn-url', eff.crcSyncUrl)}
       ${_connFieldRow('CASDOOR ENDPOINT (https://…)', 'conn-casdoor-endpoint', eff.casdoorEndpoint)}
       ${_connFieldRow('CASDOOR CLIENT ID', 'conn-casdoor-client', eff.casdoorClientId)}
       <div id="conn-err" style="font-size:10px;color:#ff5555;display:none;"></div>
       <div style="display:flex;gap:8px;justify-content:space-between;margin-top:4px;">
-        <button id="conn-reset" style="padding:8px 14px;background:transparent;color:#5a7a5a;
-          border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">RESET DEFAULTS</button>
+        <button id="conn-reset" style="padding:8px 14px;background:transparent;color:#8c9aa6;
+          border:1px solid #4a5560;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">RESET DEFAULTS</button>
         <div style="display:flex;gap:8px;">
-          <button id="conn-cancel" style="padding:8px 14px;background:transparent;color:#8aab8a;
-            border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">CANCEL</button>
-          <button id="conn-save" style="padding:8px 14px;background:#132313;color:#39ff7a;
-            border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">SAVE &amp; RECONNECT</button>
+          <button id="conn-cancel" style="padding:8px 14px;background:transparent;color:#b8c4cd;
+            border:1px solid #4a5560;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">CANCEL</button>
+          <button id="conn-save" style="padding:8px 14px;background:#2b353e;color:#d8e0e6;
+            border:1px solid #4a5560;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">SAVE &amp; RECONNECT</button>
         </div>
       </div>
     </div>`;

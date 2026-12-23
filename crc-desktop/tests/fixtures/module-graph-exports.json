@@ -38,7 +38,6 @@
    "currentTheater",
    "lastAirspaceFeatures",
    "mountAirspaceMenuButton",
-   "mountAirspaceMenuInSettings",
    "refreshAirspaceLayers",
    "registerAirspaceLayers"
   ],
@@ -117,10 +116,13 @@
   ],
   "dock-handle.js": [
    "PANEL_TITLES",
+   "addMap",
+   "closeMap",
    "dock",
    "ensureTrackPanel",
    "isDockPanelOpen",
    "isPanelPinned",
+   "openMaps",
    "registerDockActions",
    "setDock",
    "setPanelPinned",
@@ -171,6 +173,7 @@
    "buildRangeRing",
    "buildRefDot",
    "buildTextMarks",
+   "keepLabelDistance",
    "updateMap"
   ],
   "html-escape.js": [
@@ -244,8 +247,54 @@
    "applyColors",
    "applyMapTheme"
   ],
+  "maps/add-map-menu.js": [
+   "mountAddMapMenu"
+  ],
+  "maps/border-tooltip.js": [
+   "wireBorderTooltip"
+  ],
+  "maps/center-label.js": [
+   "centerBlockLines"
+  ],
+  "maps/center-symbols.js": [
+   "LABEL_BOX",
+   "centerSymbol",
+   "serveCenterSymbols"
+  ],
   "maps/map-panel.js": [
    "createMapPanel"
+  ],
+  "maps/map-settings.js": [
+   "onMapSettings",
+   "sharedShow"
+  ],
+  "maps/map-types.js": [
+   "FIRST_TYPE",
+   "MAP_TYPES",
+   "SWITCHES",
+   "cleanShow",
+   "cleanType",
+   "isRadarType",
+   "stepped",
+   "typedLevel"
+  ],
+  "maps/next-point.js": [
+   "nextPoint"
+  ],
+  "maps/radar-colours.js": [
+   "RADAR_COLOURS"
+  ],
+  "maps/radar-features.js": [
+   "buildRadarAirspace"
+  ],
+  "maps/radar-layers.js": [
+   "RADAR_BORDER_LAYERS",
+   "RADAR_POINT_LAYERS",
+   "paintRadarMap",
+   "registerRadarLayers"
+  ],
+  "maps/radar-map.js": [
+   "drawRadarMap"
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
@@ -254,6 +303,9 @@
    "mapTitle",
    "migrateMapPanels",
    "nextMapId"
+  ],
+  "maps/top-bar-cells.js": [
+   "mountMapCells"
   ],
   "maps/views.js": [
    "addView",
@@ -567,6 +619,7 @@
   "panels/flight/contact-facts.js": [
    "aroundOf",
    "contactFacts",
+   "goingOf",
    "hatOf",
    "selectedRoute",
    "selectedTrack"
@@ -788,8 +841,7 @@
    "refreshRadarPanelData",
    "renderCoverageList",
    "renderPanelControls",
-   "setRadarListExpanded",
-   "updateRadarBadge"
+   "setRadarListExpanded"
   ],
   "panels/settings-panel.js": [
    "applyBullseyePick",
@@ -872,6 +924,9 @@
   "panels/tools-panel.js": [
    "initToolsTab"
   ],
+  "panels/top-bar-flight.js": [
+   "initFlightCell"
+  ],
   "panels/topbar.js": [
    "$aptDisplay",
    "checkStale",
@@ -928,6 +983,7 @@
   ],
   "published-points-layer.js": [
    "PUBLISHED_NAME_LAYERS",
+   "PUBLISHED_POINT_LAYERS",
    "refreshPublishedPoints",
    "registerPublishedPointLayers",
    "showPublishedPoints"
@@ -1230,7 +1286,8 @@
    "createVoiceProcessor"
   ],
   "route-line.js": [
-   "routeLine"
+   "routeLine",
+   "routePlaces"
   ],
   "scope-constants.js": [
    "COALITION_COLOR",

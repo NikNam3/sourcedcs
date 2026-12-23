@@ -4,14 +4,14 @@
 // looks the same wherever it comes from. A boundary point has its name at every zoom, the others from closer in. The layer
 // menu's Points switch shows them (airspace-layer.js).
 
-import { readyViews, setSourceData } from './maps/views.js';
+import { setSourceData } from './maps/views.js';
 import { publishedPoints, publishedPointsGeoJson } from './published-points.js';
 
 const SOURCE = 'published-points';
 const NAMES_FROM_ZOOM = 7;
 /** The name layers, for the text size and the navpoint colour (geojson.js applyScale, map-style.js applyColors). */
 export const PUBLISHED_NAME_LAYERS = ['pubpt-names', 'pubpt-names-boundary'];
-const LAYERS = ['pubpt-icons', ...PUBLISHED_NAME_LAYERS];
+export const PUBLISHED_POINT_LAYERS = ['pubpt-icons', ...PUBLISHED_NAME_LAYERS];
 
 const nameLayer = (id, filter, more = {}) => ({
   id, type: 'symbol', source: SOURCE, filter, ...more,
@@ -34,6 +34,6 @@ export function refreshPublishedPoints() {
   setSourceData(SOURCE, publishedPointsGeoJson(publishedPoints()));
 }
 
-export function showPublishedPoints(on) {
-  for (const { map } of readyViews()) for (const id of LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+export function showPublishedPoints({ map }, on) {
+  for (const id of PUBLISHED_POINT_LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }

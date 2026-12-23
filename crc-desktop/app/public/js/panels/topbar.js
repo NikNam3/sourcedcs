@@ -34,15 +34,9 @@ export function updateAptDisplay() {
 
 // Update topbar visibility based on active radar types.
 export function updateTopbarUI() {
-  const $aptSep = document.getElementById('apt-sep');
-  const $rwySep = document.getElementById('rwy-sep');
   const $rwyRow = document.getElementById('rwy-row');
 
-  $aptDisplay.style.display = '';
-  $aptSep.style.display     = '';
-
   const hasAptSel = !!selectedApt;
-  $rwySep.style.display = hasAptSel ? '' : 'none';
   $rwyRow.style.display = hasAptSel ? '' : 'none';
 }
 
@@ -57,7 +51,7 @@ const $stale    = document.getElementById('stale-banner');
 export function updateStatusUI() {
   $dotGrpc.className   = 'dot ' + grpcStatus;
   $dotSrs.className    = 'dot ' + srsStatus;
-  $lblGrpc.textContent = grpcStatus === 'connected' ? 'GRPC' : grpcStatus.toUpperCase();
+  $lblGrpc.textContent = grpcStatus === 'connected' ? 'DCS' : `DCS ${grpcStatus.toUpperCase()}`;
   $discOver.classList.toggle('visible', grpcStatus === 'disconnected');
 }
 
@@ -68,7 +62,6 @@ export function updateNoAwacsUI() {
 // ── Update status (electron-updater, via preload IPC bridge) ──────────────
 
 const $statusUpdate = document.getElementById('status-update');
-const $updateSep    = document.getElementById('update-sep');
 const $dotUpdate    = document.getElementById('dot-update');
 const $lblUpdate    = document.getElementById('lbl-update');
 
@@ -76,7 +69,6 @@ function renderUpdateStatus(status) {
   const state = status && status.state;
   const show  = state && state !== 'idle';
   $statusUpdate.style.display = show ? '' : 'none';
-  $updateSep.style.display    = show ? '' : 'none';
   if (!show) return;
 
   $dotUpdate.className = 'dot';
@@ -111,15 +103,15 @@ function _showPatchNotesModal(version, notes) {
   if (document.getElementById('crc-patch-notes-modal')) return;
   const el = document.createElement('div');
   el.id = 'crc-patch-notes-modal';
-  el.style.cssText = 'position:fixed;inset:0;background:rgba(5,8,5,0.75);display:flex;' +
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(8,10,12,0.75);display:flex;' +
     'align-items:center;justify-content:center;z-index:100000;font-family:"Courier New",monospace;';
   el.innerHTML = `
-    <div style="background:#0d130d;border:1px solid #2a3a2a;padding:22px;width:420px;max-height:70vh;
-      display:flex;flex-direction:column;gap:14px;color:#c8d8c8;">
-      <div style="font-size:13px;letter-spacing:2px;color:#39ff7a;">WHAT'S NEW IN CRC v${escapeHtml(version)}</div>
-      <div style="font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-y:auto;color:#c8d8c8;">${escapeHtml(notes)}</div>
-      <button id="crc-patch-notes-close" style="align-self:flex-end;padding:7px 16px;background:#132313;color:#39ff7a;
-        border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">CLOSE</button>
+    <div style="background:#14191d;border:1px solid #4a5560;padding:22px;width:420px;max-height:70vh;
+      display:flex;flex-direction:column;gap:14px;color:#d8e0e6;">
+      <div style="font-size:13px;letter-spacing:2px;color:#d8e0e6;">WHAT'S NEW IN CRC v${escapeHtml(version)}</div>
+      <div style="font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-y:auto;color:#d8e0e6;">${escapeHtml(notes)}</div>
+      <button id="crc-patch-notes-close" style="align-self:flex-end;padding:7px 16px;background:#2b353e;color:#d8e0e6;
+        border:1px solid #4a5560;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;">CLOSE</button>
     </div>`;
   document.body.appendChild(el);
   document.getElementById('crc-patch-notes-close').addEventListener('click', () => el.remove());

@@ -10,17 +10,18 @@ import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { initParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
+import { mountAddMapMenu } from './maps/add-map-menu.js';
 import { createMapPanel } from './maps/map-panel.js';
 import { MAX_MAPS, isMapId, mapTitle, migrateMapPanels, nextMapId } from './maps/saved-maps.js';
 import { lastUsedView } from './maps/views.js';
 import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
 
-registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned });
+registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned, openMaps, addMap, closeMap });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
 // Owns the dockview grid. Every panel is closable. The maps (up to MAX_MAPS) open with the topbar's `+ MAP`, Track Info by a click on
-// a track (ensureTrackPanel), the Panels control by its own topbar button (wireRadarsPanelButton/toggleOrFocusPanel), and the others
+// a track (ensureTrackPanel), the Panels control by its own topbar button (wirePanelButtons/toggleOrFocusPanel), and the others
 // by that control's Panels section (wired in panels/radar-panel.js's initRadarPanel()).
 //
 // The UMD bundle's global is the literal (hyphenated) string "dockview-core",
@@ -74,7 +75,7 @@ export function initDock() {
   // radar-panel.js's initRadarPanel returning one — see its comment). Re-rendering
   // once more here, now that the whole restore has settled, fixes that.
   renderPanelControls();
-  wireRadarsPanelButton();
+  wirePanelButtons();
   wireAddMapButton();
   initSignOn(root);
 
@@ -143,16 +144,20 @@ function mapPosition() {
   return dock.api.getPanel('radio2') ? { referencePanel: 'radio2', direction: 'above' } : undefined;
 }
 
-function addMap() {
+function addMap(type) {
   const id = nextMapId(openMapIds());
   if (!id) return;
   const position = mapPosition();
-  dock.addPanel({ id, component: 'map', title: mapTitle(id), ...(position && { position }) });
+  dock.addPanel({ id, component: 'map', title: mapTitle(id, type), params: { type }, ...(position && { position }) });
 }
+
+/** What the PANELS panel lists of the maps, and whether another fits. */
+function openMaps() { const ids = openMapIds(); return { maps: ids.map(id => ({ id, title: dock.api.getPanel(id).title })), full: ids.length >= MAX_MAPS }; }
+function closeMap(id) { const panel = dock.api.getPanel(id); if (panel) dock.api.removePanel(panel); }
 
 const addMapButton = () => document.getElementById('btn-add-map');
 function wireAddMapButton() {
-  addMapButton()?.addEventListener('click', addMap);
+  if (addMapButton()) mountAddMapMenu(addMapButton(), addMap);
   drawAddMapButton();
 }
 function drawAddMapButton() {
@@ -200,7 +205,7 @@ function ensureTrackPanel() {
 }
 
 // The Radars/Panels control itself — reached only via the topbar button
-// (see wireRadarsPanelButton/toggleOrFocusPanel below), not from any
+// (see wirePanelButtons/toggleOrFocusPanel below), not from any
 // checkbox. (Internal id/component/DOM-id stay "radars" — only the
 // user-facing name changed; renaming those too would touch a lot of
 // references for zero user-visible benefit.)
@@ -212,15 +217,13 @@ function radarsPanelOptions() {
   }, !anchor);
 }
 
-function wireRadarsPanelButton() {
-  const btn = document.getElementById('btn-radars');
-  if (!btn) return;
-  const label = document.getElementById('btn-radars-label');
-  if (label) label.textContent = PANEL_TITLES.radars;
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleOrFocusPanel('radars', radarsPanelOptions);
-  });
+function wirePanelButtons() {
+  for (const [buttonId, panelId, options] of [['btn-radars', 'radars', radarsPanelOptions], ['btn-settings', 'settings', DOCKABLE_PANELS.settings]]) {
+    const btn = document.getElementById(buttonId);
+    if (!btn) continue;
+    btn.textContent = PANEL_TITLES[panelId];
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggleOrFocusPanel(panelId, options); });
+  }
 }
 
 // Click-to-toggle for a panel reached via a single topbar button (as

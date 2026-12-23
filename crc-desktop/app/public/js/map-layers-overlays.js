@@ -1,5 +1,6 @@
 'use strict';
 import { registerAirspaceLayers } from './airspace-layer.js';
+import { registerRadarLayers } from './maps/radar-layers.js';
 import { registerPublishedPointLayers } from './published-points-layer.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
 
@@ -115,6 +116,7 @@ export function addOverlayLayers(map) {
 
   // ── Airspace outlines: below the tracks, above the drawings ──
   registerAirspaceLayers(map);
+  registerRadarLayers(map);
 
   // ── The selected strip's route (route-line.js) ───────────────────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

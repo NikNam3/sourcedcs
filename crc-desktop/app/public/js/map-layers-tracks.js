@@ -88,6 +88,14 @@ export function addTrackLayers(map) {
     paint: { 'text-color': ['get', 'posColor'], 'text-opacity': ['get', 'posOpacity'] },
   });
 
+  // ── The Center map's targets (docs/adr/0200, maps/center-symbols.js) ──
+  map.addLayer({
+    id: 'center-targets', type: 'symbol', source: 'units',
+    filter: ['all', ['==', ['get', 'scheme'], 'ATC'], ['!=', ['get', 'symbol'], '']],
+    layout: { 'icon-image': ['get', 'symbol'], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    paint: { 'icon-opacity': ['get', 'opacity'] },
+  });
+
   // ── Labels ───────────────────────────────────────────────────────────
   // text-offset is data-driven: default labels use TEXT_OFFSET_EM (em-based,
   // pixel-stable); dragged labels are placed at their geographic position
@@ -147,6 +155,7 @@ export function addTrackLayers(map) {
       'text-size': TEXT_SIZE_PX, 'text-anchor': 'center', 'text-justify': 'left',
       'text-offset': ['get', 'textOffset'],
       'text-allow-overlap': true, 'text-ignore-placement': true,
+      'icon-image': ['get', 'box'], 'icon-text-fit': 'both', 'icon-text-fit-padding': [3, 5, 3, 5], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     },
     paint: {
       'text-opacity': ['get', 'opacity'],

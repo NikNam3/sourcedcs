@@ -5,7 +5,7 @@
 // (geojson.js, atc-scope.js); the text of the block is track-label.js's.
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { routeText } from './fact-text.js';
+import { factText, routeText, routeWords } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
 import { scopeMarkOf } from './strip-marks.js';
@@ -36,10 +36,17 @@ export function hatOf(record) {
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {
-  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '' };
+  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', speedText: '' };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
   return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
-    flightMark: scopeMarkOf(record.facts) };
+    flightMark: scopeMarkOf(record.facts), speedText: factText('speed', record) };
+}
+
+/** Where the flight goes: the fix it was sent direct to ('' without), its destination, and the names along its route. */
+export function goingOf(record) {
+  const { lateral, clearance } = record.facts;
+  const destination = clearance.values.destination ?? record.filed?.destination ?? '';
+  return { direct: lateral.values.fix ?? '', destination, names: [record.filed?.departure, ...routeWords(record), destination].filter(Boolean) };
 }
 
 /** The flight's last point-out request when it was refused, or null: a refused request is only in the history. */

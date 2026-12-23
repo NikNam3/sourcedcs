@@ -1,23 +1,23 @@
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
-      --ui-bg:          rgba(13,13,13,0.85);
-      --ui-bg-solid:    rgba(13,13,13,0.95);
-      --ui-bg-input:    #111;
-      --ui-border:      #1e2e1e;
-      --ui-border-2:    #2a3a2a;
-      --ui-border-3:    #2a4a2a;
-      --ui-border-4:    #1a2a1a;
-      --ui-text:        #4a6a4a;
-      --ui-text-dim:    #3a5a3a;
-      --ui-text-bright: #6a9a6a;
-      --ui-text-hi:     #8aca8a;
-      --ui-text-input:  #8aaa8a;
-      --ui-title:       #6a9a6a;
-      --ui-active:      #8aaa6a;
-      --ui-hover-bg:    #0d1f0d;
-      --ui-option-text: #4a7a4a;
-      --ui-sep:         #2a3a2a;
+      --ui-bg:          rgba(20,25,29,0.88);
+      --ui-bg-solid:    rgba(20,25,29,0.97);
+      --ui-bg-input:    #0e1215;
+      --ui-border:      #2e3740;
+      --ui-border-2:    #3c4751;
+      --ui-border-3:    #4a5560;
+      --ui-border-4:    #262e35;
+      --ui-text:        #8c9aa6;
+      --ui-text-dim:    #74828e;
+      --ui-text-bright: #b8c4cd;
+      --ui-text-hi:     #d8e0e6;
+      --ui-text-input:  #d8e0e6;
+      --ui-title:       #b8c4cd;
+      --ui-active:      #eef3f6;
+      --ui-hover-bg:    #232a32;
+      --ui-option-text: #8c9aa6;
+      --ui-sep:         #2e3740;
     }
     body.light {
       --ui-bg:          rgba(237,236,234,0.92);

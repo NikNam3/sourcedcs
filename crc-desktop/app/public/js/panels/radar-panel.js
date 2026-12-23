@@ -1,7 +1,7 @@
 'use strict';
-import { onEfspChanged } from './efsp/efsp-change-bus.js';
 import { NM_M } from '../geo.js';
-import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
+import { PANEL_TITLES, addMap, closeMap, isDockPanelOpen, isPanelPinned, openMaps, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
+import { MAP_TYPES } from '../maps/map-types.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -168,6 +168,31 @@ function panelControlRows() {
   ];
 }
 
+/** The open maps, each with its switch, and a button for one more of each type. */
+function mapRows() {
+  const { maps, full } = openMaps();
+  const box = document.createElement('div'); box.className = 'panel-maps';
+  const title = document.createElement('div'); title.className = 'radar-panel-title'; title.textContent = 'Maps';
+  box.append(title);
+  for (const { id, title: name } of maps) {
+    const row = document.createElement('div'); row.className = 'panel-ctrl-row'; row.dataset.map = id;
+    const label = document.createElement('span'); label.className = 'panel-ctrl-label'; label.textContent = name;
+    const toggle = document.createElement('label'); toggle.className = 'toggle';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = true;
+    on.addEventListener('change', () => closeMap(id));
+    const slider = document.createElement('span'); slider.className = 'toggle-slider';
+    toggle.append(on, slider); row.append(label, toggle); box.append(row);
+  }
+  const add = document.createElement('div'); add.className = 'panel-maps-add';
+  for (const [type, { label }] of Object.entries(MAP_TYPES)) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = `+ ${label}`; b.disabled = full;
+    b.addEventListener('click', () => addMap(type));
+    add.append(b);
+  }
+  box.append(add);
+  return box;
+}
+
 export function renderPanelControls() {
   const $panels = document.getElementById('panel-controls');
   if (!$panels) return;
@@ -212,18 +237,11 @@ export function renderPanelControls() {
 
     $panels.appendChild($row);
   }
-}
-
-// Updates the topbar Panels-control button's badge (number of active radars)
-export function updateRadarBadge() {
-  const $badge = document.getElementById('radar-count-badge');
-  if (!$badge) return;
-  const n = getActiveRadars().length;
-  $badge.textContent = n;
+  $panels.appendChild(mapRows());
 }
 
 // Now a normal dockview panel, reached via the topbar Panels-control button
-// (dock.js's wireRadarsPanelButton/toggleOrFocusPanel) — no open/close
+// (dock.js's wirePanelButtons/toggleOrFocusPanel) — no open/close
 // class toggling or outside-click handling needed here any more.
 export function initRadarPanel() {
   document.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
@@ -244,4 +262,3 @@ export function initRadarPanel() {
   };
 }
 
-onEfspChanged(['scope'], () => updateRadarBadge()); // the scope was redrawn (efsp-change-bus.js)

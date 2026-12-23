@@ -8,9 +8,13 @@ const views = new Set();
 let used = null;
 
 /** A view is drawn on from the moment `ready` is true (its style and layers are loaded). */
-export function createView({ id, container, map }) {
+export function createView({ id, container, map, type = 'TACTICAL', show = {}, save = () => {} }) {
   return {
     id, container, map, ready: false,
+    type, show,              // map-types.js: its type and what its switches say
+    save,                    // keeps `show` with the panel, after a change
+    refresh: () => {},       // draws the map again after `show` changed (map-setup.js)
+    hover: null,             // the track whose label the pointer is on
     labelOffsets: new Map(), // track id -> [dLat, dLon] from the track
     labelBoxes: new Map(),   // track id -> { halfW, halfH, nudgePx }, of the last drawing
     drag: null, measure: null,

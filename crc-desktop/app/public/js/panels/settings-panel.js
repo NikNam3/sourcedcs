@@ -10,7 +10,6 @@ import { _setBullseyePickTarget, bullseyePickTarget } from '../view-state.js';
 import { history, missionData } from '../picture.js';
 import { setSourceData } from '../maps/views.js';
 import { saveSettings, settings } from '../settings.js';
-import { mountAirspaceMenuInSettings } from '../airspace-layer.js';
 import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../settings-registry.js';
 
 // ── Settings panel: tab switching, per-tab wiring (map display, bullseye
@@ -69,8 +68,6 @@ export function initSettings() {
   els.datalink.checked     = settings.showDatalinkLocks !== false;
   els.textMarks.checked    = settings.textMarksEnabled;
   applyLightMode();
-
-  mountAirspaceMenuInSettings();
 
   const persist = (key, val) => { settings[key] = val; saveSettings(); markEfspChanged('map'); };
 
@@ -155,6 +152,7 @@ function fieldRow(f) {
   row.className = 'setting-row';
   const label = document.createElement('span');
   label.textContent = f.label || f.key;
+  if (f.title) label.title = f.title;
   row.appendChild(label);
   let input;
   if (f.type === 'toggle') {
@@ -216,7 +214,10 @@ function renderRegisteredTabs(panel) {
     pane.style.display = 'none';
     const group = document.createElement('div');
     group.className = 'setting-group';
-    for (const f of t.fields) group.appendChild(fieldRow(f));
+    for (const f of t.fields) {
+      if (f.heading) { const h = document.createElement('div'); h.className = 'setting-heading'; h.textContent = f.heading; group.appendChild(h); }
+      group.appendChild(fieldRow(f));
+    }
     pane.appendChild(group);
     anchorPane.parentNode.insertBefore(pane, anchorPane);
   }

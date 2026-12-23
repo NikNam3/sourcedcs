@@ -13,7 +13,7 @@ const dcs = useFakeDcs(test, { units: true });
 test.setTimeout(60000);
 
 const LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
-const add = (page) => page.locator('#btn-add-map').click();
+const add = async (page, type = 'TACTICAL') => { await page.locator('#btn-add-map').click(); await page.locator('.add-map-menu button', { hasText: type }).click(); };
 const ready = (page, n) => expect.poll(() => page.evaluate(() => crc.maps.readyViews().length), { timeout: 20000 }).toBe(n);
 const close = (page, id) => page.evaluate((i) => { const { api } = crc.dock.dock; api.removePanel(api.getPanel(i)); }, id);
 const tabs = (page) => page.locator('.dv-tab', { hasText: /^MAP/ }).allTextContents();
@@ -64,7 +64,7 @@ test('a map closed in the middle of a drag leaves the other working', async ({ p
   await ready(page, 1);
   await add(page);
   await ready(page, 2);
-  const box = await page.locator('.map-panel').nth(1).boundingBox();
+  const box = await page.locator('.map-container').nth(1).boundingBox();
   await page.mouse.move(box.x + 200, box.y + 300);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(box.x + 260, box.y + 340);
@@ -72,11 +72,12 @@ test('a map closed in the middle of a drag leaves the other working', async ({ p
   await page.evaluate(() => { const { api } = crc.dock.dock; api.removePanel(api.getPanel(crc.maps.readyViews().find(v => v.measure).id)); });
   await page.mouse.up({ button: 'right' });
   await ready(page, 1);
-  await page.locator('.map-panel').click({ position: { x: 200, y: 300 } });
+  await page.locator('.map-container').click({ position: { x: 200, y: 300 } });
   expect(await page.evaluate(() => crc.maps.readyViews()[0].measure)).toBeNull();
 });
 
 test('at most eight maps, and opening and closing one thirty times leaves nothing behind', async ({ page }) => {
+  test.setTimeout(180000); // 38 maps are made
   await openPanel(page, { signedOn: ['OPS'] });
   await ready(page, 1);
   const warned = [];

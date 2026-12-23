@@ -1,15 +1,20 @@
 'use strict';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
-import { kinematics, projectPos } from './geo.js';
+import { kinematics, projectPos, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
-import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
+import { aroundOf, contactFacts, goingOf } from './panels/flight/contact-facts.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { atpaBlockSeg } from './atpa-display.js';
-import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
+import { coverageDatalink, coverageRadars, history, lastSweepMs, missionData, tracks } from './picture.js';
+import { centerBlockLines } from './maps/center-label.js';
+import { nextPoint } from './maps/next-point.js';
+import { publishedPoints } from './published-points.js';
+import { routePlaces } from './route-line.js';
 import { readyViews } from './maps/views.js';
+import { getScale } from './scope-constants.js';
 import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
@@ -57,6 +62,15 @@ export const ATC_PALETTES = {
     history: ['#1E50C8', '#4646AA', '#323282', '#28286E', '#1E1E5A'], historyOpacity: 1,
   },
 };
+// CENTER — the Center map (docs/adr/0200), EuroScope's: mine cyan, another's grey, what is offered to me orange. Cyan, because green
+//        means "another's" on a STARS scope.
+ATC_PALETTES.CENTER = {
+  name: 'CENTER', own: '#5fe3f2', other: '#9a9a9a', offer: '#f0a060', pointout: '#f0a060', alert: '#ff3c3c', sa: '#ffff00', caution: '#e0a83c',
+  target: 'rgba(0,0,0,0)', targetOpacity: 0, otherOpacity: 1, halo: 1, history: [], historyOpacity: 1,
+};
+// APPROACH — the Approach map: STARS on black, with the Center map's colours for whose flight it is (human), so a colour means one thing.
+ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, other: ATC_PALETTES.CENTER.other,
+  offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout };
 export const ATC_DIM_GRAY = '#8C8C8C';
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
@@ -171,7 +185,7 @@ export function atcView(t, rel, env) {
       if (hoStage === 0 && now - rel.transferredAt < ATC_SENDER_BLINK_MS) blinkBlock = true;
     }
 
-    if (rel.handoffIn) { kind = 'FDB'; color = P.own; blinkBlock = true; }
+    if (rel.handoffIn) { kind = 'FDB'; color = P.offer ?? P.own; blinkBlock = true; }
     else if (poStage != null && poStage <= 1) { kind = 'FDB'; color = P.pointout; blinkBlock = poStage === 0; l1Suffix.push({ text: 'PO' }); }
     else if (rel.mine) { kind = 'FDB'; color = P.own; }
     else if (hoStage != null && hoStage <= 1) { kind = 'FDB'; color = hoStage === 0 ? P.own : P.other; }
@@ -259,14 +273,21 @@ export function atcCoastAfterMs() {
  * dead-reckoned position, for as long as the app keeps the contact at all
  * (its fade window).
  */
+/** Where the flight goes next and last, for the Center map's label. */
+function goingTo(record, t) {
+  if (!record) return {};
+  const { direct, destination, names } = goingOf(record);
+  return { destination, next: direct || nextPoint(t, routePlaces(names, missionData, publishedPoints())) };
+}
+
 /** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */
 function receivedKey(t, assignedCode) {
   const code = assignedCode && t.label?.callsign ? receivedCodeText(t, assignedCode) : '';
   return code ? `RC:${t.id}:${code}` : null;
 }
 
-export function atcDisplay(id, t, now = Date.now()) {
-  const palette = atcPalette();
+/** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text */
+export function atcDisplay(id, t, now = Date.now(), palette = atcPalette()) {
   const { record, rel } = _flightOf(id, now);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
@@ -287,11 +308,16 @@ export function atcDisplay(id, t, now = Date.now()) {
   const rc = receivedKey(t, facts.assignedCode);
   const receivedFlash = rc && !_atcAcked.has(rc) ? palette.own : null;
   const atpa = atpaBlockSeg(forTrack.map(a => ({ ...a, suppressed: isAlertSuppressed(a) })), id, palette);
-  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, atpa, white: palette.own, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const info = { speedKt, ...facts, receivedFlash, atpa, white: palette.own };
+  if (palette === ATC_PALETTES.CENTER) {
+    const more = { ...info, ...goingTo(record, t), fpm: verticalFpm(hist) };
+    return { id, lat, lon, rel, view, palette, lines: centerBlockLines(t, view, more), openLines: centerBlockLines(t, view, more, true) };
+  }
+  const lines = atcBlockLines(t, view, { ...info, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
-// ── Clicks on the target (the block's own click still opens the track panel) ──
+// ── Clicks on a contact, its target or its block alike (map-interactions.js) ──
 
 /**
  * A click on an ATC target, as STARS uses it: accept what is offered to me,
@@ -387,6 +413,7 @@ export function atcTick() {
     if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
       map.setLayoutProperty('atc-labels', 'text-size', size);
       map.setLayoutProperty('atc-symbols', 'text-size', size);
+      map.setLayoutProperty('center-targets', 'icon-size', getScale());
     }
   }
   for (const t of tracks.values()) {

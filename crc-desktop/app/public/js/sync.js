@@ -74,16 +74,16 @@ function showLoginGate() {
   if (document.getElementById('crc-login-gate')) return;
   const el = document.createElement('div');
   el.id = 'crc-login-gate';
-  el.style.cssText = 'position:fixed;inset:0;background:#0a0e0a;color:#8aab8a;' +
+  el.style.cssText = 'position:fixed;inset:0;background:#0a0e0a;color:#b8c4cd;' +
     'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;' +
     'z-index:99999;font-family:"Courier New",monospace;letter-spacing:1px;';
   el.innerHTML =
-    '<div style="font-size:14px;letter-spacing:3px;color:#39ff7a;">CRC SYNC</div>' +
+    '<div style="font-size:14px;letter-spacing:3px;color:#d8e0e6;">CRC SYNC</div>' +
     '<div style="font-size:11px;letter-spacing:1.5px;">LOGIN REQUIRED TO CONNECT</div>' +
-    '<button id="crc-login-btn" style="padding:10px 26px;background:#132313;color:#39ff7a;' +
-    'border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;letter-spacing:2px;font-size:12px;">LOG IN</button>' +
-    '<button id="crc-login-conn-btn" style="padding:6px 16px;background:transparent;color:#5a7a5a;' +
-    'border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;">CONNECTION SETTINGS</button>';
+    '<button id="crc-login-btn" style="padding:10px 26px;background:#2b353e;color:#d8e0e6;' +
+    'border:1px solid #4a5560;cursor:pointer;font-family:inherit;letter-spacing:2px;font-size:12px;">LOG IN</button>' +
+    '<button id="crc-login-conn-btn" style="padding:6px 16px;background:transparent;color:#8c9aa6;' +
+    'border:1px solid #4a5560;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;">CONNECTION SETTINGS</button>';
   document.body.appendChild(el);
   document.getElementById('crc-login-btn').addEventListener('click', openSyncLogin);
   document.getElementById('crc-login-conn-btn').addEventListener('click', showConnWidget);
@@ -92,8 +92,8 @@ function showLoginGate() {
     const radioOnly = document.createElement('button');
     radioOnly.id = 'crc-login-radio-only-btn';
     radioOnly.textContent = 'RADIO ONLY';
-    radioOnly.style.cssText = 'padding:6px 16px;background:transparent;color:#5a7a5a;' +
-      'border:1px solid #2a3a2a;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;';
+    radioOnly.style.cssText = 'padding:6px 16px;background:transparent;color:#8c9aa6;' +
+      'border:1px solid #4a5560;cursor:pointer;font-family:inherit;letter-spacing:1.5px;font-size:10px;';
     radioOnly.addEventListener('click', () => window.crcLaunch.switchTo('radio'));
     el.appendChild(radioOnly);
   }

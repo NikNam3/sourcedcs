@@ -1,6 +1,8 @@
 'use strict';
 
-// What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure, and a leaf.
+// What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure.
+
+import { cleanType, FIRST_TYPE, isRadarType, MAP_TYPES } from './map-types.js';
 
 export const MAX_MAPS = 8;
 const FIRST = 'map'; // the id the one map had before there were several, so a saved layout still finds it
@@ -10,7 +12,11 @@ const MAX_ZOOM = 22;
 export const isMapId = (id) => IDS.includes(id);
 /** The lowest id no open map has; null when there are MAX_MAPS. */
 export const nextMapId = (openIds) => IDS.find(id => !openIds.includes(id)) ?? null;
-export const mapTitle = (id) => (id === FIRST ? 'MAP' : `MAP ${id.slice(FIRST.length + 1)}`);
+/** `MAP`, `MAP 2` for a tactical map, by its id; for another type its own name. */
+export function mapTitle(id, type = FIRST_TYPE) {
+  if (isRadarType(type)) return MAP_TYPES[type].label;
+  return id === FIRST ? 'MAP' : `MAP ${id.slice(FIRST.length + 1)}`;
+}
 
 const within = (v, limit) => Number.isFinite(v) && Math.abs(v) <= limit;
 
@@ -27,7 +33,7 @@ export function migrateMapPanels(layout) {
   for (const panel of Object.values(layout?.panels ?? {})) {
     if (panel?.contentComponent !== 'map') continue;
     if (panel.tabComponent === 'no-close') delete panel.tabComponent;
-    panel.title = mapTitle(panel.id);
+    panel.title = mapTitle(panel.id, cleanType(panel.params?.type));
   }
   return layout;
 }

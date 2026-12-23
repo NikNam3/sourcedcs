@@ -40,4 +40,7 @@ export function ensureTrackPanel(...args) { return act('ensureTrackPanel')(...ar
 export function isDockPanelOpen(...args) { return act('isDockPanelOpen')(...args); }
 export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args); }
 export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
+export function openMaps(...args) { return act('openMaps')(...args); }
+export function addMap(...args) { return act('addMap')(...args); }
+export function closeMap(...args) { return act('closeMap')(...args); }
 export function setPanelPinned(...args) { return act('setPanelPinned')(...args); }

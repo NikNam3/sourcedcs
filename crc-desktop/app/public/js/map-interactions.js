@@ -1,12 +1,12 @@
 'use strict';
 import { atcTargetClick } from './atc-scope.js';
-import { updateMap } from './geojson.js';
+import { keepLabelDistance, updateMap } from './geojson.js';
 import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './panels/topbar.js';
 import { applyBullseyePick } from './panels/settings-panel.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
 import { bindingStrip } from './panels/flight/bind-pick.js';
 import { bindContact, selectContact } from './panels/flight/contact-click.js';
-import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
+import { markEfspChanged, onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel, showTrackPanel } from './panels/track-panel.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from './scope-constants.js';
 import { createLabelDragGate } from './label-drag-gate.js';
@@ -18,12 +18,14 @@ import { coverageAtc, missionData, tracks } from './picture.js';
 // and track clicks, the combined mouse-move (BRA, label drag, measure line) and the right-click measure line. Run once per map,
 // from its 'load'. A drag or a measure line belongs to its map (maps/views.js).
 
+const HOVER_PX = 3;
+
 const _setCursor = ({ map }) => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
 onEfspChanged('map', () => readyViews().forEach(_setCursor));
 
 export function wireMapInteractions(view) {
   const { map, labelOffsets } = view;
-  map.getCanvas().addEventListener('mousedown', () => useView(view));
+  map.getCanvas().addEventListener('mousedown', () => { useView(view); markEfspChanged('scope'); }); // the top bar shows this map's cells
 
   // ── Cursor ───────────────────────────────────────────────────────────
   // A strip waits for its target (the menu's Bind): the next click on a contact is that.
@@ -70,50 +72,42 @@ export function wireMapInteractions(view) {
     map.dragPan.disable();
   };
 
-  // A click on a contact (its label, its target or its tactical square) selects its strip. It also opens the track info
-  // panel, the tactical controller's (H71 default 7): an ATC controller (signed on to an ATC Position) never gets it.
-  const _openContact = (id) => {
+  // A click on a contact is one gesture, wherever it lands: on its label, its target or its tactical square (human). A strip that waits for
+  // its target gets it. Else an ATC contact answers as on STARS (docs/adr/0088: accept what is offered to me, acknowledge what blinks, step
+  // a finished exchange down, open a PDB into an FDB and back), and its strip is selected. The track info panel, the tactical
+  // controller's (H71 default 7), opens too: an ATC controller (signed on to an ATC Position) never gets it.
+  let _lastClick = null;
+  const _clickContact = (e) => {
+    if (bullseyePickTarget) return;
+    e.preventDefault(); // the map's own click would close the panel
+    if (_lastClick === e.originalEvent) return; // several layers under one click
+    _lastClick = e.originalEvent;
+    const id = String(e.features[0].properties.id);
     if (bindContact(id)) return;
+    if (tracks.get(id)?.scheme === 'ATC') atcTargetClick(id);
     selectContact(id);
     if (!coverageAtc) showTrackPanel(id);
-  };
-
-  // Click on a label, unless the mouse was dragged.
-  // e.preventDefault() stops the map-level click from closing the panel.
-  const _onLabelClick = (e) => {
-    if (bullseyePickTarget) return;
-    e.preventDefault();
-    if (!_labelGate.takeClick()) return;
-    const id = String(e.features[0].properties.id);
-    _openContact(id);
-  };
-  // An ATC block drags and clicks exactly like a tactical one.
-  for (const layer of ['unit-labels', 'atc-labels']) {
-    map.on('mousedown', layer, _onLabelMouseDown);
-    map.on('click', layer, _onLabelClick);
-  }
-
-  // A click on an ATC TARGET is STARS's own gesture (docs/adr/0088): accept
-  // a handoff or point-out offered to me, acknowledge what blinks, step a
-  // finished exchange down, else open a PDB into an FDB and back. It then
-  // does what a label click does (_openContact).
-  // The disc and its character are two layers; one click is one gesture.
-  let _atcLastClick = null;
-  const _onAtcTargetClick = (e) => {
-    if (bullseyePickTarget) return;
-    const feat = e.features && e.features[0];
-    if (!feat) return;
-    e.preventDefault();
-    if (_atcLastClick === e.originalEvent) return;
-    _atcLastClick = e.originalEvent;
-    const id = String(feat.properties.id);
-    if (!bindingStrip()) atcTargetClick(id);
-    _openContact(id);
     updateMap();
   };
+  for (const layer of ['unit-labels', 'atc-labels']) {
+    map.on('mousedown', layer, _onLabelMouseDown);
+    map.on('click', layer, (e) => { if (bullseyePickTarget || _labelGate.takeClick()) _clickContact(e); else { e.preventDefault(); _lastClick = e.originalEvent; } });
+  }
+  for (const layer of ['atc-targets', 'atc-symbols', 'center-targets', 'unit-squares']) map.on('click', layer, _clickContact);
 
-  map.on('click', 'atc-targets', _onAtcTargetClick);
-  map.on('click', 'atc-symbols', _onAtcTargetClick);
+  // The pointer on a Center map's contact, its label or its target, opens the label (geojson.js buildLabels).
+  if (view.type === 'CENTER') {
+    const hover = (id) => { if (view.hover !== id && !view.drag) { view.hover = id; updateMap(); } };
+    map.on('mousemove', ({ point: { x, y }, originalEvent }) => {
+      if (originalEvent.buttons) return;
+      const near = map.queryRenderedFeatures([[x - HOVER_PX, y - HOVER_PX], [x + HOVER_PX, y + HOVER_PX]], { layers: ['atc-labels', 'center-targets'] });
+      hover(near.length ? String((near.find(f => f.properties.id === view.hover) ?? near[0]).properties.id) : null);
+    });
+    map.on('mouseout', () => hover(null));
+  }
+
+  let zoom = map.getZoom();
+  map.on('zoom', () => { const now = map.getZoom(); keepLabelDistance(view, now - zoom); zoom = now; });
 
   // ── Left-click on airport label → weather panel ──────────────────────
   map.on('click', 'airport-labels', (e) => {
@@ -125,17 +119,6 @@ export function wireMapInteractions(view) {
     const apt    = missionData && missionData.airports &&
       missionData.airports.find(a => (a.icao || a.name) === label);
     showAptWeatherPanel(label, apt ? apt.icao : null, e.originalEvent.clientX, e.originalEvent.clientY);
-  });
-
-  // ── Left-click on track icon ─────────────────────────────────────────
-  // Aircraft and ships: as a label click (_openContact)
-  map.on('click', 'unit-squares', (e) => {
-    if (bullseyePickTarget) return;
-    const feat = e.features && e.features[0];
-    if (!feat) return;
-    e.preventDefault();
-    const id  = String(feat.properties.id);
-    _openContact(id);
   });
 
   // Refreshes the extended centerline's zoom-dependent tick spacing as soon

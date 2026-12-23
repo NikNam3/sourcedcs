@@ -26,11 +26,13 @@ import { trackEmergency, trackIsIdent } from './track-label.js';
 import { buildRadarDebug, updateMap } from './geojson.js';
 import { drawMission } from './map-setup.js';
 import { initDock, notifyCoverageChanged } from './dock.js';
+import { mountMapCells } from './maps/top-bar-cells.js';
+import { initFlightCell } from './panels/top-bar-flight.js';
 import { checkStale, initUpdateStatus, initZuluClock, updateNoAwacsUI, updateStatusUI, updateTopbarUI } from './panels/topbar.js';
 import { updateGameTime } from './mission-clock.js';
 import { applyLightMode } from './panels/settings-panel.js';
 import {
-  refreshRadarPanelData, updateRadarBadge
+  refreshRadarPanelData
 } from './panels/radar-panel.js';
 import { initAptSelector, initRwyInput, reselectTopbarAirport, resolveApproachCourse } from './panels/airport-selector.js';
 import { setAirportState } from './panels/airport/airport-state.js';
@@ -258,7 +260,6 @@ export function applyCoverage(msg) {
   if (nowNoRadars !== noRadarsActive) { setNoRadarsActive(nowNoRadars); updateNoAwacsUI(); }
 
   refreshRadarPanelData();
-  updateRadarBadge();
   readyViews().forEach(updateZoomLimits);
   // Taking Tower or Approach is what opens the Airport panel now — see
   // dock.js's notifyCoverageChanged.
@@ -332,7 +333,6 @@ async function connect() {
         // us will too — it sends a fresh `coverage` message of its own right
         // after this. Redraw what we have in the meantime.
         refreshRadarPanelData();
-        updateRadarBadge();
         // The topbar's airport picks up an ICAO a later message filled in; the airport panel redraws with the airports.
         reselectTopbarAirport(msg.airports || []);
         markEfspChanged('airport');
@@ -458,6 +458,8 @@ initAptSelector();
 initRwyInput();
 initCoalitionBtn();
 initZuluClock();
+initFlightCell();
+mountMapCells(document.getElementById('map-cells'));
 updateTopbarUI();
 connect();
 }

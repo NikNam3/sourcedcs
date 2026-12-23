@@ -15,8 +15,12 @@ import { addAtpaLayer } from './atpa-layer.js';
 import { maptilerKey, onMaptilerKey, transformMaptilerRequest } from './maptiler-key.js';
 import { createBasemapFallback } from './basemap-fallback.js';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
-import { addView, createView, removeView, setSourceData } from './maps/views.js';
-import { applyScale } from './geojson.js';
+import { addView, createView, removeView, setSourceData, useView } from './maps/views.js';
+import { wireBorderTooltip } from './maps/border-tooltip.js';
+import { serveCenterSymbols } from './maps/center-symbols.js';
+import { isRadarType } from './maps/map-types.js';
+import { drawRadarMap } from './maps/radar-map.js';
+import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { LABEL_DRAG_THRESHOLD_PX } from './label-drag-gate.js';
 
@@ -58,11 +62,11 @@ export function drawMission() {
 
 /**
  * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
- * @param {{ id: string, container: HTMLElement, place: {center, zoom}|null, onPlace: (place) => void }} o `onPlace`: the
- *   controller moved the map
- * @returns {{ resize: () => void, close: () => void }}
+ * @param {{ id: string, container: HTMLElement, type: string, show: object, place: {center, zoom}|null, onPlace: (place) => void,
+ *   save: () => void }} o `onPlace`: the controller moved the map; `save` keeps `show`, which is changed in place
+ * @returns {{ resize: () => void, refresh: () => void, close: () => void }} `refresh`: a switch changed
  */
-export function openMapView({ id, container, place, onPlace }) {
+export function openMapView({ id, container, type, show, place, onPlace, save }) {
   const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
@@ -74,7 +78,8 @@ export function openMapView({ id, container, place, onPlace }) {
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
     clickTolerance: LABEL_DRAG_THRESHOLD_PX,
   });
-  const view = createView({ id, container, map });
+  const view = createView({ id, container, map, type, show, save });
+  const radar = isRadarType(type);
   addView(view);
   const undo = [];
 
@@ -99,6 +104,7 @@ export function openMapView({ id, container, place, onPlace }) {
 
   map.on('load', () => {
     initIcons(map);
+    serveCenterSymbols(map);
 
     addOverlayLayers(map);
     addRunwayAlertLayer(map);
@@ -108,12 +114,15 @@ export function openMapView({ id, container, place, onPlace }) {
     wireMapInteractions(view);
 
     view.ready = true;
+    view.refresh = () => { if (view.ready && radar) { drawRadarMap(view); updateMap(); } };
+    if (radar) useView(view); // the top bar shows the map just opened
     applyScale();
     applyMapTheme();
     initElevationContours(map);
     drawMission();
     refreshPublishedPoints();
-    undo.push(mountAirspaceMenuButton(container), mountScopeLists(container));
+    if (radar) wireBorderTooltip(view); else undo.push(mountAirspaceMenuButton(view));
+    undo.push(mountScopeLists(container));
     refreshAirspaceLayers();
     markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now
     map.on('moveend', () => { const { lng, lat } = map.getCenter(); onPlace({ center: [lng, lat], zoom: map.getZoom() }); });
@@ -121,9 +130,11 @@ export function openMapView({ id, container, place, onPlace }) {
 
   return {
     resize: () => map.resize(),
+    refresh: () => view.refresh(),
     close() {
       clearInterval(nudge);
       removeView(view);
+      markEfspChanged('scope'); // the top bar's cells follow the map now in use
       basemaps.delete(view);
       for (const f of undo) f();
       map.remove();

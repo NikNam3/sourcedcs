@@ -1,6 +1,6 @@
 # Several maps, a real Center look and an own ground map
 
-**Status.** Design for approval, 2026-12-23. Nothing is built. The look was approved on the mockup
+**Status.** Approved 2026-12-23. Parts 1 (ADR 0199) and 2 (ADR 0200) are built; parts 3 and 4 are not. Not built of part 2: changing a level, heading or speed by a click in the label, and the COLOURS tab as a registered one. The look was approved on the mockup
 (https://claude.ai/artifact/NwgrMy2gfbxzNk5Sv1DC2U, private; source `/home/nklx/dev/personal/scratch/map-mockup/`).
 "**(human)**" was decided by the human, "**(my call)**" is proposed here.
 
