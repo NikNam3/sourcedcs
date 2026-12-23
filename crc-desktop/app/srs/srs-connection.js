@@ -27,6 +27,7 @@ function notReadyReason(state) {
  * @param {string} o.host @param {number} o.port @param {string} o.guid
  * @param {() => string} o.getName the name in the SRS client list
  * @param {number} o.coalition as SRS numbers it
+ * @param {{lat:number, lng:number, alt:number}} [o.position] sync-link.js's
  * @param {(channels:string[]) => object} o.radioInfo the RadioInfo (sync-message.js) for the channels it is tuned to
  * @param {(packet:object, conn:object) => void} o.onPacket every decoded voice packet it hears
  * @param {() => void} o.onState its state changed
@@ -41,7 +42,7 @@ function createSrsConnection(o) {
   let lastConnected = false;
 
   const sync = createSyncLink({
-    host: o.host, port: o.port, guid: o.guid, getName: o.getName, coalition: o.coalition,
+    host: o.host, port: o.port, guid: o.guid, getName: o.getName, coalition: o.coalition, position: o.position,
     getRadioInfo: () => o.radioInfo(channels),
     onState: (s) => {
       if (s.connected && !lastConnected) voice.reopen();

@@ -860,7 +860,7 @@ The simulated pilots talk on SRS where a human works a Position. `piper/` makes 
    is in the SRS client list, a flight sent to you calls, and a typed altitude is read back a few seconds later. With two
    linked frequencies the call is on both, once.
 
-**Off:** `CRCSYNC_PIPER_URL=` (empty) in `infra/.env`, then re-run the Deploy workflow. **Settings:** `/app/state/voices.json` in the
+**Off:** `CRCSYNC_PIPER_URL=` (empty) in `infra/.env`, then re-run the Deploy workflow; that silences the ATIS too (ADR 0189). **Settings:** `/app/state/voices.json` in the
 `crc-sync-state` volume with what differs from `config/voices.json` (for example `{ "military": { "speed": 1.4 } }`), then
 `docker compose restart crc-sync`. An unknown key or a value that cannot be used stops start-up, naming it. A new airline in
 `traffic.json` needs its spoken name under `telephony`, or its letters are spelled.

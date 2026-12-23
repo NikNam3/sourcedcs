@@ -65,7 +65,7 @@ pilot could say.
 | SRS client, pool, channel keys | `radio/relay-srs-client.js` (with a name of its own), `radio/srs/`, `radio/relay-decision.js` |
 | a Position's frequencies, bands | `frequencies/service-frequencies.js`, `radio/bands.js` |
 | spoken digits, letters, heights | `spoken.js`, taken out of `atis/text.js` |
-| text to speech | the ATIS uses DCS-gRPC's, which speaks one voice on one frequency through the DCS server. It cannot give each flight a voice, hear a gap or drop a call, so it stays the ATIS's |
+| text to speech | `speech/piper.js`, since 2026-12-24 the ATIS's too (ADR 0189): DCS-gRPC's, which the ATIS used, leaves an SRS connection open for every call |
 
 `flight/cleared-path.js` says where a strip sends an aircraft; the voices ask only what changed, so they do not need it and do not
 work a path out.

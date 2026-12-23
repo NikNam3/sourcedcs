@@ -1,8 +1,8 @@
 'use strict';
 
 // The ATIS broadcast (V26-PLAN-4A step 5, ADR 0189), in the order of 7110.65 2-9-3, words as spoken (numbers digit by
-// digit, 2-4-17; the phonetic alphabet, 2-4-16; heights in thousands and hundreds: src/spoken.js). One text: crc-sync sends it to the
-// DCS-gRPC text-to-speech and the airport panel shows it. Pure. In 2-9-3's order:
+// digit, 2-4-17; the phonetic alphabet, 2-4-16; heights in thousands and hundreds: src/spoken.js). One text: crc-sync has it
+// spoken (atis/speech.js) and the airport panel shows it. Pure. In 2-9-3's order:
 //   - the field and the letter, the time of the weather, wind, visibility with the obstructions to vision and present
 //     weather, sky, temperature, altimeter, then the remarks it must always carry: with a thunderstorm, "LIGHTNING.
 //     CUMULONIMBUS." (DCS gives no direction, so none is said). No dew point (DCS has no humidity) and no transition

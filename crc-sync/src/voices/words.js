@@ -10,7 +10,7 @@
 //   a fix, an airway   2-5-1, 2-5-2: a name that can be said as a word is one, anything else goes letter by letter
 //   a Position         2-4-19: the Facility's name and what it is
 
-const { PHONETIC, digits, spokenHeight } = require('../spoken.js');
+const { PHONETIC, digits, spokenHeight, asSentence } = require('../spoken.js');
 const { ROLES } = require('../facility/roles.js');
 
 const FUNCTIONS = Object.freeze({
@@ -60,11 +60,5 @@ function spokenCallsign({ callsign, aircraft }, telephony) {
 /** @param {{ facilityId: string, role: string|null }} at  @param {Record<string, string>} facilities id -> name, where it is not the id */
 const spokenPosition = ({ facilityId, role }, facilities) =>
   [(facilities[facilityId] ?? facilityId).toUpperCase(), FUNCTIONS[role]].filter(Boolean).join(' ');
-
-/** A call as text to speech wants it: sentences, words in small letters, single letters capital. */
-const asSentence = (capitals) => {
-  const small = capitals.replace(/[A-Z][A-Z'-]+/g, w => w.toLowerCase());
-  return `${small.charAt(0).toUpperCase()}${small.slice(1)}.`;
-};
 
 module.exports = { spokenName, spokenNumber, spokenAltitude, spokenHeading, spokenTime, spokenSpeed, spokenFrequency, spokenCallsign, spokenPosition, asSentence };

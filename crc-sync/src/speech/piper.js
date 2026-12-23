@@ -1,10 +1,19 @@
 'use strict';
 
-// The text to speech (docs/adr/0196): the piper container (repo piper/), over HTTP. It is asked for one call at a time and answers
-// with Opus frames as SRS sends them, each behind its length (16 bits, big endian). Down, slow or wrong is one answer: null.
-// Logged once, until it answers again.
+// The text to speech (docs/adr/0196): the piper container (repo piper/), over HTTP, for the simulated pilots (voices/) and the
+// ATIS (atis/speech.js), each with a client of its own. It is asked for one call at a time and answers with Opus frames as SRS
+// sends them, each behind its length (16 bits, big endian). Down, slow or wrong is one answer: null. Logged once, until it
+// answers again.
 
 const TIMEOUT_MS = 20_000;
+
+/** CRCSYNC_PIPER_URL, null when unset; one that is no URL stops start-up. */
+function piperUrlOf(env) {
+  const url = env.CRCSYNC_PIPER_URL?.trim();
+  if (!url) return null;
+  if (!URL.canParse(url)) throw new Error('CRCSYNC_PIPER_URL is not a URL');
+  return url;
+}
 
 /** The frames of an answer; throws when it is not made of whole ones. */
 function framesOf(body) {
@@ -45,7 +54,7 @@ function createPiper({ url, fetch = globalThis.fetch, log }) {
         isDown = false;
         return frames;
       } catch (e) {
-        if (!isDown) log.warn('no text to speech, the pilots are silent', { reason: e.cause?.code ?? e.message });
+        if (!isDown) log.warn('no text to speech, nothing is said', { reason: e.cause?.code ?? e.message });
         isDown = true;
         return null;
       } finally {
@@ -55,4 +64,4 @@ function createPiper({ url, fetch = globalThis.fetch, log }) {
   };
 }
 
-module.exports = { createPiper, framesOf };
+module.exports = { createPiper, framesOf, piperUrlOf };

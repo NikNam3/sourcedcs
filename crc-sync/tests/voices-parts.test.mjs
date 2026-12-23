@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { bodyOf, voicesKit } from './helpers/voices-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createPiper, framesOf } = require('../src/voices/piper.js');
+const { createPiper, framesOf } = require('../src/speech/piper.js');
 const { speakerOf } = require('../src/voices/speaker.js');
 const { loadVoiceSettings } = require('../src/voices/settings.js');
 const { createVoicesWiring } = require('../src/app/voices-wiring.js');
@@ -54,7 +54,7 @@ test('text to speech: refused, broken or gone is null, logged once until it answ
   assert.equal(await piper.speak(CALL), null);
   answer = (res) => res.end(Buffer.from([0, 9, 1]));
   assert.equal(await piper.speak(CALL), null);
-  assert.deepEqual(lines.map(([l, m]) => [l, m]), [['warn', 'no text to speech, the pilots are silent']]);
+  assert.deepEqual(lines.map(([l, m]) => [l, m]), [['warn', 'no text to speech, nothing is said']]);
   assert.match(lines[0][2].reason, /400: no such model/);
   answer = (res) => res.end(bodyOf([Buffer.from([1])]));
   assert.equal((await piper.speak(CALL)).length, 1);

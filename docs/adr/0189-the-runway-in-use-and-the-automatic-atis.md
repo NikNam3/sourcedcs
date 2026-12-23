@@ -102,8 +102,15 @@ model's `activeRunway`.
   - There is no dew point (DCS has no humidity), no transition altitude and no hPa: the FAA format has neither.
   - Not modelled: density altitude advisory, MANPADS, laser events, shortened runways, runway condition codes, low
     level wind shear. NOTAMs, PIREPs, bird activity and the hazardous weather statement wait for §7.4.
-- `atis/transmitter.js` plays it through DCS-gRPC's SRS `Transmit` on each frequency at once, then waits 5 s after
-  every play has finished. Each field is a client named `<ICAO> ATIS`. A failure is warned once per field.
+- `atis/transmitter.js` plays it on the field's frequencies at once, then waits 5 s after the play has finished. A failure
+  is warned once per field.
+  - **Amended 2026-12-24.** Each field on the air has one SRS connection of crc-sync's own, named `<ICAO> ATIS` and placed
+    at the field (`radio/relay-srs-client.js`), open from the first broadcast until it goes off the air. The piper
+    container (ADR 0196) speaks the text, line by line (`atis/speech.js`); a line is made once and kept.
+  - Before, it went through DCS-gRPC's SRS `Transmit`. That opens an SRS connection for every call and never closes it,
+    however the call ends (`srs/src/stream.rs`, up to 0.8.1): 1,300 were open after six hours. No deadline, cancel or
+    `async` avoids it, so nothing in crc-sync may call it (`tests/atis-transmitter.test.mjs`).
+  - Without `CRCSYNC_PIPER_URL`, or with piper down, the ATIS is silent; the log says so once.
 
 ### 4. The wire and the client
 

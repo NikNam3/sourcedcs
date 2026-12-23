@@ -23,4 +23,10 @@ function spokenHeight(ft) {
   return parts.length ? parts.join(' ') : 'ZERO';
 }
 
-module.exports = { PHONETIC, digits, spokenHeight };
+/** A line as text to speech wants it: sentences, words in small letters, single letters capital. */
+const asSentence = (capitals) => {
+  const small = capitals.replace(/[A-Z][A-Z'-]+/g, w => w.toLowerCase());
+  return `${small.charAt(0).toUpperCase()}${small.slice(1)}.`;
+};
+
+module.exports = { PHONETIC, digits, spokenHeight, asSentence };
