@@ -32,7 +32,7 @@ test('a failed wiki build warns and the deploy goes on with the running image', 
 });
 
 test('a change to the wiki starts a deploy on main and dev', () => {
-  const on = deploy.slice(deploy.indexOf('\non:'), deploy.indexOf('\nconcurrency:'));
+  const on = deploy.slice(deploy.indexOf('\non:'), deploy.indexOf('\njobs:'));
   assert.match(on, /\n {2}push:\n {4}branches: \[main, dev\]\n {4}paths:\n {6}- 'infra\/mediawiki\/\*\*'/);
   const cond = deploy.slice(deploy.indexOf('    if: |'), deploy.indexOf('    environment:'));
   assert.match(cond, /github\.event_name == 'push' && \(github\.ref_name == 'main' \|\| github\.ref_name == 'dev'\)/);

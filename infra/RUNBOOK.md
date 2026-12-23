@@ -206,11 +206,14 @@ safe at any time; production moves only when someone approves.
 - **Approve:** the run's page on GitHub, "Review deployments", tick `production`, "Approve and deploy". Or from a
   shell: `gh api -X POST repos/NikNam3/sourcedcs/actions/runs/<run id>/pending_deployments -F 'environment_ids[]=14493090484' -f state=approved -f comment=ok`
   (`gh run list --workflow deploy.yml` lists the waiting ones).
-- **Several waiting:** approve the newest Deploy and reject the older ones. A Deploy pulls the newest published
-  images whichever commit started it, so the newest run carries every merge before it. Deploy and the NixOS switch
-  share one concurrency group: GitHub keeps one waiting run per group and cancels an older pending one, so after a
-  burst check that the run you want is still there, and start Deploy by hand (`gh workflow run deploy.yml --ref main`)
-  if not.
+- **Only the newest waits.** A new Deploy first cancels the older ones that have not started
+  (`.github/scripts/supersede-deploys.sh`); a running one is never interrupted. A Deploy pulls the newest published
+  images whichever commit started it, so the newest run carries every merge before it. A cancelled Deploy in the list is
+  therefore normal. A run started by hand with `skip_protocol_gate` is replaced like any other: approve it before the
+  next one comes, or start it again.
+- **Deploy and the NixOS switch share one lock**, and neither cancels the other's waiting approval. GitHub keeps one
+  pending run behind the lock and cancels an older pending one, so after a burst check that the run you want is still
+  there, and start Deploy by hand (`gh workflow run deploy.yml --ref main`) if not.
 - **Nothing to deploy for days** is fine; production just stays where it is. A NixOS switch that restarts Docker
   (`docker.nix`, a nixpkgs update) is approved when nobody is flying.
 - **Removing the gate:** Settings → Environments → `production` → Required reviewers.

@@ -30,7 +30,7 @@ function triggerPaths(wf, event) {
 
 // The `group:` expression under `concurrency:`.
 function concurrencyGroup(wf) {
-  const m = wf.match(/^concurrency:\n {2}(?:#.*\n {2})*group: (.+)$/m);
+  const m = wf.slice(wf.indexOf('\n  deploy:')).match(/^ {4}concurrency:\n {6}group: (.+)$/m);
   assert.ok(m, 'no concurrency.group');
   return m[1].trim();
 }
