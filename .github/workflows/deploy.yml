@@ -17,23 +17,40 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  # One deploy at a time per branch, queued rather than dropped. Without
-  # this, several of these can trigger in quick succession (e.g. a burst of
-  # crc-desktop-v* tags, each firing crc-sync-docker.yml -> this workflow)
-  # and run concurrently against the same server, racing the same `docker
-  # compose up -d` recreate step -- this once left a stale temp-renamed
-  # container blocking every subsequent deploy with a name conflict.
-  group: deploy-${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'dev' || 'main' }}
-  cancel-in-progress: false
-
 jobs:
-  deploy:
+  # A newer Deploy replaces an older one that still waits for approval, so there is only ever one to approve, the newest.
+  # Its own job, outside the deploy lock and without an environment: it must run while the older one waits.
+  supersede:
+    name: supersede (${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) }})
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' && (github.ref_name == 'main' || github.ref_name == 'dev')) ||
       (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev'))
+    concurrency:
+      group: supersede-deploys-${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      actions: write   # cancels runs
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cancel the older deploys that have not started
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) }}
+        run: bash .github/scripts/supersede-deploys.sh
+
+  deploy:
+    name: deploy (${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) }})
+    needs: supersede
+    runs-on: ubuntu-latest
+    # One deploy at a time per server, queued rather than dropped, and never interrupted: two at once raced the same
+    # `docker compose up -d` and once left a stale temp-renamed container that blocked every later deploy with a name
+    # conflict. infra-nixos.yml's switch takes the same lock.
+    concurrency:
+      group: deploy-${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'dev' || 'main' }}
+      cancel-in-progress: false
     environment: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'development' }}
     
     permissions:
