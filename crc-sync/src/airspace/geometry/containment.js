@@ -94,6 +94,9 @@ function boxOf(geometry) {
   return { south: Math.min(...lats) - edge, north: Math.max(...lats) + edge, west: Math.min(...lons) - edge, east: Math.max(...lons) + edge };
 }
 
+/** The middle of an outline, `[lat, lon]`: a circle's centre, the mean of a polygon's points. */
+const middleOf = (geometry) => (geometry.source === 'CIRCLE' ? [geometry.centre.lat, geometry.centre.lon] : [mean(geometry.points, 0), mean(geometry.points, 1)]);
+
 /** The legs of a ROUTE area whose corridor holds `point`; the last entry is the exit fix and no leg. */
 function legsHolding({ legs, defaultWidthNm }, point) {
   return legs.slice(0, -1).filter((leg, i) => {
@@ -103,4 +106,4 @@ function legsHolding({ legs, defaultWidthNm }, point) {
   });
 }
 
-module.exports = { boxOf, insideOutline, legsHolding };
+module.exports = { boxOf, middleOf, insideOutline, legsHolding };

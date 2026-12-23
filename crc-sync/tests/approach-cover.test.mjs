@@ -123,3 +123,13 @@ test('the lookups factory exposes the cover: coverOf now, centersOf whether held
   assert.deepEqual(lookupsFor(['LC', 'AP']).cover.centersOf('AP'), ['CTR']);
   assert.deepEqual(coverWith([]).centersOf('LC'), [], 'never a tower\'s');
 });
+
+test('an approach that reaches over the border into a second sector is covered by the one it lies in, not by both', () => {
+  const box = (w, e) => ({ source: 'POLYGON', points: [[36, w], [38, w], [38, e], [36, e]] });
+  const zone = (airspaceId, owner, geometry, excludes = []) => ({ airspaceId, kind: 'JURISDICTION', name: airspaceId, controllingPositionId: owner,
+    ownerPositionIds: [owner], airspaceClass: 'E', vfrService: null, floor: null, ceiling: null, excludes, geometry });
+  const sectors = (approach) => [zone('T-RAPCON', 'AP', approach), zone('T-WEST', 'W', box(33, 35), ['T-RAPCON']), zone('T-EAST', 'E', box(35, 37), ['T-RAPCON'])];
+  const around = (approach) => readerOf(sectors(approach)).ownersAround('AP');
+  assert.deepEqual(around({ source: 'CIRCLE', centre: { lat: 37, lon: 35.5 }, radiusNm: 40, cut: null }), ['E']);
+  assert.deepEqual(around(box(34, 35.5)), ['W'], 'an outline by its middle');
+});

@@ -172,7 +172,7 @@ test('the lookups: an area whose owners sit in two Facilities is one entry per F
   // LC's flight, 8 NM east of the field and eastbound
   const track = { lat: 37, lon: 35.6, altFt: 5000, courseDeg: 90 };
   const world = emptyWorld();
-  world.flights.f1 = { id: 'f1', bindings: { track: 7 } };
+  world.flights.f1 = { id: 'f1', bindings: { track: 7 }, facts: { vertical: { state: 'NONE', values: {} } } };
   const lookups = createLookups({ directory, positionStores: new Map(), trackStore: { get: () => ({ id: 7 }) }, trackView: { viewOf: () => track },
     pointIndex: () => null, airspaces: r.areas, planTargetOf: () => null, filedPlanOf: () => null })(world);
   const own = directory.transfersFrom('AP');
