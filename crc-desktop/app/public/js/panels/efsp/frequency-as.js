@@ -28,7 +28,7 @@ const _el = (tag, className, text) => {
 
 /** The grey "as" select for a section where two or more are held; `onChange` redraws the panel. */
 export function freqAsSelect(facilityId, onChange) {
-  const sel = _el('select', 'freq-as');
+  const sel = _el('select', 'radio-select freq-as');
   sel.title = 'The Position a change here is sent as';
   const none = _el('option', null, 'as…');
   none.value = '';

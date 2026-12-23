@@ -20,7 +20,7 @@ function el(tag, className, text) {
  */
 export function frequencyAddLine(a, { facilityId, owners, hasSfa, onCommit, onCancel, onRender }) {
   const line = el('div', 'freq-add-line');
-  const where = el('select', 'freq-add-where');
+  const where = el('select', 'radio-select freq-add-where');
   where.setAttribute('aria-label', `${facilityId} new frequency's owner`);
   for (const owner of owners) where.append(Object.assign(el('option', null, owner), { value: owner }));
   if (hasSfa) where.append(Object.assign(el('option', null, 'SFA'), { value: SFA_TARGET }));

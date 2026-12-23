@@ -6,12 +6,27 @@
   padding: 8px;
   color: var(--efsp-text, #d8e0e6);
   font-size: 12px;
+  overflow-wrap: break-word;
 }
+
+#frequency-find {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 3px 6px;
+  font: inherit;
+  text-transform: uppercase;
+  background: var(--efsp-strip-2, #232a32);
+  color: var(--efsp-text, #d8e0e6);
+  border: 1px solid var(--efsp-line, #2e3740);
+}
+#frequency-find:focus { outline: none; border-color: var(--efsp-line-2, #4a5560); }
 
 .freq-readonly { color: var(--efsp-muted, #8c9aa6); font-size: 11px; margin-bottom: 6px; }
 .freq-unavailable { color: var(--efsp-muted, #8c9aa6); font-size: 11px; letter-spacing: 0.05em; }
 
-.freq-facility { margin-bottom: 10px; }
+/* the rows below take their layout from the Facility's width, not the window's */
+.freq-facility { margin-bottom: 10px; container-type: inline-size; }
 .freq-facility-id { font-weight: 600; letter-spacing: 0.05em; margin-bottom: 4px; }
 
 .freq-group {
@@ -24,13 +39,15 @@
 
 .freq-row {
   display: grid;
-  grid-template-columns: 15em 6.5em 1fr; /* one column set for every row, so the values line up */
+  /* one column set for every row, so the values line up; a service is at most 12 characters */
+  grid-template-columns: minmax(0, 8em) 6.5em minmax(0, 1fr);
   align-items: baseline;
-  gap: 8px;
+  gap: 1px 8px;
   padding: 2px 0;
 }
 .freq-name { color: var(--efsp-muted, #8c9aa6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.freq-value-cell { min-width: 0; }
 .freq-value {
   font-family: inherit;
   font-size: 12px;
@@ -47,6 +64,7 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 
 .freq-input {
   width: 80px;
+  max-width: 100%;
   font-family: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -58,8 +76,9 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 .freq-error { grid-column: 2 / -1; color: var(--efsp-attn, #e0a83c); font-size: 11px; }
 
 .freq-tail { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.freq-who { color: var(--efsp-muted, #8c9aa6); font-size: 11px; white-space: nowrap; }
-.freq-note { color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* too narrow for both: who set it goes first, then who works it */
+.freq-who { flex: 0 1 auto; min-width: 0; color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.freq-note { flex: 0 100 auto; min-width: 0; color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .freq-old {
   color: var(--efsp-muted, #8c9aa6);
   border: 1px solid var(--efsp-line, #2e3740);
@@ -69,6 +88,7 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 }
 .freq-row-old .freq-value, .freq-row-old button.freq-value { color: var(--efsp-faint, #56616c); }
 .freq-remove {
+  flex: none;
   margin-left: auto;
   font-size: 10px;
   background: transparent;
@@ -78,9 +98,20 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
   cursor: pointer;
 }
 
+/* Narrower: the service and its value stay on one line, the rest goes under them; narrower still, one under another. */
+@container (max-width: 370px) {
+  .freq-row { grid-template-columns: minmax(0, 8em) 6.5em; }
+  .freq-tail, .freq-error { grid-column: 1 / -1; }
+}
+@container (max-width: 190px) {
+  .freq-row { grid-template-columns: minmax(0, 1fr); }
+  .freq-tail { flex-wrap: wrap; }
+}
+
 /* Adding rows (crc-sync docs/adr/0138): the same grey controls as REMOVE. */
-.freq-facility-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.freq-facility-head .freq-facility-id { margin-bottom: 0; }
+.freq-facility-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.freq-facility-head .freq-facility-id { margin-bottom: 0; min-width: 0; }
+.freq-facility-head .freq-as { max-width: 100%; }
 .freq-add {
   font-size: 10px;
   background: transparent;
@@ -92,11 +123,6 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 .freq-add:disabled { color: var(--efsp-faint, #56616c); cursor: default; }
 .freq-add-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0 4px; }
 .freq-add-line .freq-error { flex-basis: 100%; }
-.freq-add-where {
-  font-family: inherit;
-  font-size: 12px;
-  background: var(--efsp-strip-2, #232a32);
-  color: var(--efsp-text, #d8e0e6);
-  border: 1px solid var(--efsp-line, #2e3740);
-}
+/* radio-panel.css's .radio-select, at the size of the inputs beside it */
+.freq-add-line .freq-add-where { font-size: 12px; color: var(--efsp-text, #d8e0e6); padding: 1px 4px; max-width: 100%; }
 .freq-add-service { width: 7em; text-transform: uppercase; }

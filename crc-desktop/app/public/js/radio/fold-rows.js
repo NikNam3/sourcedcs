@@ -1,8 +1,8 @@
 'use strict';
 
-// Folding the radios of many Positions of one Facility into one row of the panel: a controller of a whole Center has
-// one radio per sector Position, all tuned and all in one group, and seldom needs them singly. Pure; it changes what is
-// drawn, never the radio set. The row itself is fold-row.js.
+// Folding the radios of many Positions of one Facility into one row of the panel, one row per Facility: a controller
+// has up to two radios per Position (a whole Center: one per sector), all tuned and all in one group, and seldom needs
+// them singly. Pure; it changes what is drawn, never the radio set. The row itself is fold-row.js.
 
 /**
  * @param {object[]} radios one section's radios, in order

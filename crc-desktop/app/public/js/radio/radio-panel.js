@@ -27,7 +27,7 @@ import {
 } from './radio-panel-model.js';
 import { buildRadioRow, paintRadioActivity } from './radio-row.js';
 import { foldRows } from './fold-rows.js';
-import { buildFoldRow } from './fold-row.js';
+import { buildFoldRow, paintFoldHeard } from './fold-row.js';
 import { buildGroupCreate, buildGroupHeader } from './link-group-editor.js';
 import { buildManualRadioForm, parseManualFrequency } from './manual-radio-form.js';
 import { frequencyPicks } from './frequency-picks.js';
@@ -35,7 +35,7 @@ import { buildRadioSetup } from './radio-setup.js';
 import { createRadioPtt, setRadioPanelIsClient } from './radio-ptt.js';
 import { createEngineSync } from './radio-engine-sync.js';
 import { createRelaySync } from './radio-relay-sync.js';
-import { combinesNeighbours, facilityOfPosition } from '../panels/efsp/facility-topology.js';
+import { facilityOfPosition } from '../panels/efsp/facility-topology.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 
 const MANUAL_PREFIX = 'MANUAL:';
@@ -133,10 +133,10 @@ function onAddManual({ label, text }) {
   update(p => addManualRadio(p, { label, mhz: r.mhz }).prefs);
 }
 
-/** The Positions of a Facility whose controllers hold many at once (a Center's sectors) fold into one row. */
+/** The radios of a Facility's Positions fold into one row, closed until the controller opens it. */
 function foldOf(positionId) {
   const facilityId = facilityOfPosition(positionId);
-  return combinesNeighbours(facilityId) ? { id: facilityId, label: facilityId } : null;
+  return facilityId ? { id: facilityId, label: facilityId } : null;
 }
 
 /** A section's rows, those of a closed fold left out. */
@@ -147,7 +147,7 @@ function sectionRows(section, prefs) {
     const key = `${section.key}/${row.fold.id}`, open = _ui.openFolds.includes(key);
     const muted = row.radios.filter(r => radioAudioOf(prefs, r.id).muted).length;
     const onToggle = () => setUi({ openFolds: open ? _ui.openFolds.filter(k => k !== key) : [..._ui.openFolds, key] });
-    return [buildFoldRow(row, { open, muted, onToggle }), ...(open ? row.radios.map(rowOf) : [])];
+    return [buildFoldRow(row, { open, muted, targetId: _target, onToggle }), ...(open ? row.radios.map(rowOf) : [])];
   });
 }
 
@@ -198,12 +198,16 @@ export function render() {
   paint();
 }
 
+const radioIdsOf = (row) => row.dataset.radioIds?.split(' ') ?? [row.dataset.radioId]; // a fold's row stands for several
+const radiosOf = (row) => { const ids = new Set(radioIdsOf(row)); return _set.radios.filter(r => ids.has(r.id)); };
+
 /** RX/TX on the rows, the PTT button, the engine line: in place, no rebuild. */
 function paint() {
   if (!_bodyEl) return;
   for (const row of _bodyEl.querySelectorAll('.radio-row')) {
-    const lit = (row.dataset.radioIds?.split(' ') ?? [row.dataset.radioId]).map(id => radioActivity(_engineState, id));
+    const lit = radioIdsOf(row).map(id => radioActivity(_engineState, id));
     paintRadioActivity(row, { rx: lit.some(a => a.rx), tx: lit.some(a => a.tx) });
+    if (row.dataset.radioIds) paintFoldHeard(row, radiosOf(row).filter(r => radioActivity(_engineState, r.id).rx));
   }
   const line = engineLine(_engineState);
   _lineEl.textContent = line.text;
