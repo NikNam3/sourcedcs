@@ -50,8 +50,10 @@ function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () =>
     return { named: null, catchAll };
   }
 
-  /** A Facility's pickup target: its one AP, else its one CTR (facility/checks.js pickupTargets). */
+  /** A Facility's pickup target: the one its file names, its one AP, else its one CTR (facility/checks.js pickupTargets). */
   function pickupTarget(facilityId) {
+    const named = directory.planPickupOf(facilityId);
+    if (named !== null) return named;
     const aps = directory.positionsWithRole(ROLES.AP, facilityId);
     if (aps.length) return aps.length === 1 ? aps[0] : null;
     const ctrs = directory.positionsWithRole(ROLES.CTR, facilityId);

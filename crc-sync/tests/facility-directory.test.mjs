@@ -206,3 +206,16 @@ test('parOf and parEndsOf: an end\'s PAR, the field\'s ends that have one (V26-P
   assert.equal(d.parOf('LTAG/23').tchFt, 50, 'a copy');
   assert.deepEqual(INCIRLIK.parEndsOf('LTAG'), [], 'the fixture has no PAR');
 });
+
+test('combinesWith and planPickup answer the file, null without', () => {
+  const config = { ...read('incirlik'), combinesWith: { GC: ['LC'], LC: ['GC'] }, planPickup: 'AP' };
+  const d = createDirectory([{ config }, facility('center')]);
+  assert.deepEqual(d.combinesWith('INCIRLIK'), { GC: ['LC'], LC: ['GC'] });
+  assert.equal(d.planPickupOf('INCIRLIK'), 'AP');
+  d.combinesWith('INCIRLIK').GC.push('X');
+  assert.deepEqual(d.combinesWith('INCIRLIK').GC, ['LC'], 'an answer is a copy');
+  for (const id of ['CENTER', 'X']) assert.deepEqual([d.combinesWith(id), d.planPickupOf(id)], [null, null]);
+  const [incirlik, center] = wireTopology(d);
+  assert.deepEqual(incirlik.combinesWith, { GC: ['LC'], LC: ['GC'] });
+  assert.equal('combinesWith' in center, false);
+});

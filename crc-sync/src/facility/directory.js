@@ -28,6 +28,7 @@
 //  the EFSP snapshot, docs/adr/0088, H162)
 // The station frequencies' (docs/adr/0171; the values are the SOT's, frequencies/service-frequencies.js): frequencyOwnersOf(facilityId)
 //  · positionServicesOf(facilityId) ({ <Position>: [key] }) · sfaOf(facilityId) (the file's singleFrequencyApproach, null: none)
+// A Center's sectors' (schema-combines.js): combinesWith(facilityId) (null: any Positions may be held together) · planPickupOf(facilityId) (null: none named)
 
 const { OPTIONAL_KEPT, REQUIRED_KEPT, MCI_DEFAULT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
 
@@ -152,6 +153,8 @@ function createDirectory(files) {
     radarSelectorsOf: (pos) => (isPosition(pos) ? copy(configOf(pos).positionRadars?.[pos]) ?? [] : []),
     radarSites: () => configs.flatMap(c => (c.radarSites ?? []).map(s => ({ facilityId: c.facility, ...s }))),
     modeCIntruderOf,
+    combinesWith: (facilityId) => ofFacility(facilityId, 'combinesWith', () => null),
+    planPickupOf: (facilityId) => ofFacility(facilityId, 'planPickup', () => null),
     positionLetters: () => perFacility('positionLetters', () => ({})),
     airportSurfacePositions: () => perFacility('airportSurfacePositions', () => []),
     frequencyOwnersOf: (facilityId) => ofFacility(facilityId, 'frequencyOwners', () => []),

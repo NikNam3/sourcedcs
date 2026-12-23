@@ -208,6 +208,14 @@ test('a file receiving a satellite with its one AP passes (ADR 0191)', () => {
   assert.equal(checkAcross(loaded(s)), null);
 });
 
+test('two CTR and the catch-all pass when the file names its planPickup', () => {
+  const s = base();
+  s.center.positions.push('CTR2');
+  s.center.positionRoles.CTR2 = 'CTR';
+  s.center.planPickup = 'CTR2';
+  assert.equal(checkAcross(loaded(s)), null);
+});
+
 test('a towered field no file receives plans for needs no posting target', () => {
   const s = base();
   s.konya.planFields = ['LTAN'];

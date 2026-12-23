@@ -6,7 +6,7 @@
 // Pure. Every problem is `<key>: <reason>`.
 //
 //  positionClasses (required): every Position's doctrinal class (docs/adr/0020, 0025), a string.
-//  positionLetters (required): the one character A-Z or 0-9 a scope draws on a contact the Position owns (docs/adr/0088);
+//  positionLetters (required): the one to three characters A-Z or 0-9 a scope draws on a contact the Position owns (docs/adr/0088);
 //    every Position has one.
 //  positionRadars (required): the radars each Position works through, as selectors (docs/adr/0042, 0043); shape only,
 //    an airfield the theater lacks only warns where the selectors resolve.
@@ -26,7 +26,7 @@
 
 const REQUIRED = Object.freeze({ positionClasses: 'object', positionLetters: 'object', positionRadars: 'object' });
 const OPTIONAL = Object.freeze(['radarSites', 'airportSurfacePositions', 'frequencyOwners', 'positionServices', 'singleFrequencyApproach',
-  'modeCIntruder', 'planFields', 'planPostLeadMin', 'planPurgeMin']);
+  'modeCIntruder', 'planFields', 'planPostLeadMin', 'planPurgeMin', 'combinesWith', 'planPickup']);
 
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -44,7 +44,7 @@ function checkClassesAndLetters(c) {
   const letters = checkPerPosition(c, 'positionLetters', own, 'letter');
   if (letters) return letters;
   for (const [positionId, letter] of Object.entries(c.positionLetters)) {
-    if (typeof letter !== 'string' || !/^[A-Z0-9]$/.test(letter)) return `positionLetters.${positionId}: must be one character A-Z or 0-9`;
+    if (typeof letter !== 'string' || !/^[A-Z0-9]{1,3}$/.test(letter)) return `positionLetters.${positionId}: must be one to three characters A-Z or 0-9`;
   }
   return null;
 }

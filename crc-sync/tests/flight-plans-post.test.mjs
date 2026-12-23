@@ -376,3 +376,15 @@ test('a plan from a ship posts nowhere, logged once (Q5: FACSFAC, deferred); ZZZ
   assert.deepStrictEqual(holderOf(only(store, 'VIPER12')), ['HELD', 'CTR']);
   assert.equal(adoptVia(link, create('CTR', 'VIPER11')).create.planRef, undefined, 'nor adopted by hand');
 });
+
+test('routing: a Center of several sectors: the sector over the field, else the one the file names (planPickup)', () => {
+  const c = config('center');
+  c.positions = ['N', 'S'];
+  for (const k of ['positionRoles', 'sections', 'outbound', 'inbound', 'positionClasses', 'positionLetters', 'positionRadars']) c[k] = { N: c[k].CTR, S: c[k].CTR };
+  c.create = ['N', 'S'];
+  c.positionServices = {};
+  c.planPickup = 'S';
+  const r = createPlanRouting(createDirectory([{ config: c }]), { fieldOwner: ownerTable({ LTAN: { positionId: 'N' } }) });
+  assert.equal(r.routeField('ZZZZ').positionId, 'S');
+  assert.equal(r.routeField('LTAN').positionId, 'N');
+});
