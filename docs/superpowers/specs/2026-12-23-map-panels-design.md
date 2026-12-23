@@ -1,7 +1,7 @@
 # Several maps, a real Center look and an own ground map
 
 **Status.** Approved 2026-12-23. Built: parts 1 to 3 (ADR 0199 to 0202). Not built: part 4 (the traced LTAG ground chart and drawing an AIRFIELD chart), and the COLOURS tab as a registered one. The published files are kept outside the repo, not in it (ADR 0202 §5). The look was approved on the mockup
-(https://claude.ai/artifact/NwgrMy2gfbxzNk5Sv1DC2U, private; source `/home/nklx/dev/personal/scratch/map-mockup/`).
+(kept by the maintainer, not in the repo).
 "**(human)**" was decided by the human, "**(my call)**" is proposed here.
 
 ## 1. Intent
@@ -103,7 +103,7 @@ and serves them over HTTP after login, as it does the terrain grid. No chart: th
 
 ### 4.3 The Incirlik trace
 1. DCS's ground type every 5 m, its runway and its parking spots, from a small mission of its own
-   (`/home/nklx/dev/personal/dcs-surface/mission/`).
+   (on the maintainer's machine).
 2. DCS says only "paved", so runway, taxiways and aprons are drawn by hand over that picture. Names come from OSM and the AIP.
 3. Check: every traced pavement edge within 10 m of DCS's, every parking spot on an apron.
 
