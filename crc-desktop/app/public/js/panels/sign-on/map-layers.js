@@ -9,7 +9,7 @@ import { labelPoint } from './label-point.js';
 const by = (states, otherwise) => ['match', ['get', 'state'], ...Object.entries(states).flat(), otherwise];
 const TEXT = { 'text-font': ['Roboto Regular', 'Noto Sans Regular'], 'text-size': 12, 'text-letter-spacing': 0.05 };
 
-export const STYLE = { version: 8, glyphs: '/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#050505' } }] };
+export const STYLE = { version: 8, glyphs: '/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#000000' } }] };
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
