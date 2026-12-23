@@ -4,7 +4,7 @@
 //   mountAuthRoutes  the Casdoor code exchange (cross-origin from crc-desktop's renderer), the WebSocket connect ticket,
 //                    GET /js/config.js, GET /api/client-config and GET /api/refdata/v1/aircraft-types.json
 //   mountApiRoutes   the on-demand RPC proxy endpoints crc-desktop's local server calls (ATIS, SRS clients, flight plans,
-//                    magnetic conversion, airport weather, the terrain grid; the EFSP metrics and traffic count are gone
+//                    magnetic conversion, airport weather, the terrain grid, the drawn charts; the EFSP metrics and traffic count are gone
 //                    until stage 4, 1A)
 // Each takes what it reads as a plain dependency; nothing here builds a store.
 
@@ -136,11 +136,12 @@ function mountAuthRoutes(app, { env }) {
  * @param {object} deps
  * @param {object} deps.grpcClient GET /api/srs-clients
  * @param {object} deps.theaterContext
+ * @param {object} [deps.charts] charts/charts.js (docs/adr/0202): GET /api/charts
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  * @param {(end: string) => number|null} [deps.runwayHeadingTrue] a facility file's runway end (`LTAG/05`) by its true
  *   heading, null when no file has that end (facility/directory.js endGeometry)
  */
-function mountApiRoutes(app, { grpcClient, theaterContext, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
+function mountApiRoutes(app, { grpcClient, theaterContext, terrainStore, charts = null, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // The ATIS is crc-sync's own (docs/adr/0189, app/atis-wiring.js): no client transmits it, so there is no ATIS route.
 
@@ -170,6 +171,22 @@ function mountApiRoutes(app, { grpcClient, theaterContext, terrainStore, serverR
   if (serverResources) app.get('/api/server/resources', auth.requireAuth, (req, res) => res.json(serverResources.snapshot()));
 
   if (terrainStore) mountTerrainRoutes(app, terrainStore);
+  if (charts) mountChartRoutes(app, { charts, theater: () => theaterContext.theatre, requireAuth: auth.requireAuth });
+}
+
+/** The theater's drawn charts (docs/adr/0202): gzipped once per version, a 304 for a client that has it; 503 until the SOT answered. */
+function mountChartRoutes(app, { charts, theater, requireAuth }) {
+  let gz = { of: null, bytes: null };
+  app.get('/api/charts', requireAuth, (req, res) => {
+    const made = charts.of(theater());
+    if (!made) return res.status(503).json({ error: 'the charts are not known yet' });
+    res.set({ ETag: made.etag, 'Cache-Control': 'no-cache', 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept-Encoding' });
+    if (req.headers['if-none-match'] === made.etag) return res.status(304).end();
+    if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return res.end(made.json);
+    if (gz.of !== made) gz = { of: made, bytes: zlib.gzipSync(made.json) };
+    res.set('Content-Encoding', 'gzip');
+    res.end(gz.bytes);
+  });
 }
 
 /**
@@ -199,4 +216,4 @@ function mountTerrainRoutes(app, terrainStore) {
   });
 }
 
-module.exports = { mountAuthRoutes, mountApiRoutes };
+module.exports = { mountAuthRoutes, mountApiRoutes, mountChartRoutes };

@@ -17,7 +17,7 @@
   var LIMITS = [['floor', 'FLOOR', { hint: LIMIT_HINT, ph: 'SFC' }], ['ceiling', 'CEILING', { hint: LIMIT_HINT, ph: 'UNL' }]];
   var FREQUENCY = ['workingFrequencyMhz', 'FREQUENCY (MHZ)'];
   var FIELDS = {
-    AREA: NAME.concat([TYPE, CONTROLLING, USING], LIMITS, [FREQUENCY, ['boundaryExempt', 'BOUNDARY EXEMPT', { check: true }]]),
+    AREA: NAME.concat([TYPE, CONTROLLING, USING], LIMITS, [FREQUENCY, ['boundaryExempt', 'BOUNDARY EXEMPT', { check: true }], ['permanent', 'ACTIVE AT ALL TIMES', { check: true }]]),
     ROUTE: NAME.concat([TYPE, CONTROLLING, USING, FREQUENCY, ['defaultWidthNm', 'DEFAULT WIDTH (NM)']]),
     JURISDICTION: NAME.concat([CONTROLLING, ['ownerPositionIds', 'OWNERS', { hint: LIST_HINT }],
       ['airspaceClass', 'CLASS', { options: function () { return [''].concat(Form.CLASSES); } }],

@@ -64,12 +64,12 @@ test('what only the SOT writes, and fields that went, are unknown', () => {
   refuses({ ...CZ, workingFrequencyMhz: 251 }, /unknown field workingFrequencyMhz/);
 });
 
-test('an AREA is one of the eight types, and a bookable one has a controlling Position', () => {
-  for (const type of ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'ALERT', 'CFA', 'NSA', 'ATCAA']) {
+test('an AREA is one of the nine types, and a bookable one has a controlling Position', () => {
+  for (const type of ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'DANGER', 'ALERT', 'CFA', 'NSA', 'ATCAA']) {
     assert.equal(check({ ...MOAE, type }).ok, true, type);
   }
   refuses({ ...MOAE, type: 'RANGE' }, /^type/);
-  for (const type of ['MOA', 'RESTRICTED', 'WARNING', 'ATCAA']) {
+  for (const type of ['MOA', 'RESTRICTED', 'WARNING', 'DANGER', 'ATCAA']) {
     refuses({ ...MOAE, type, controllingPositionId: null }, /^controllingPositionId/);
   }
   assert.equal(check({ ...MOAE, type: 'PROHIBITED', controllingPositionId: null }).ok, true);
@@ -83,14 +83,23 @@ test('the limits are a band, and AGL is allowed', () => {
   refuses({ ...MOAE, floor: 5000 }, /^floor/);
 });
 
-test('only the four types a controller makes hot are bookable', () => {
-  const types = ['MOA', 'RESTRICTED', 'WARNING', 'ATCAA', 'PROHIBITED', 'ALERT', 'CFA', 'NSA'] as const;
+test('only the five types a controller makes hot are bookable', () => {
+  const types = ['MOA', 'RESTRICTED', 'WARNING', 'DANGER', 'ATCAA', 'PROHIBITED', 'ALERT', 'CFA', 'NSA'] as const;
   assert.deepEqual(
     types.filter((type) => isBookable({ ...MOAE, type })),
-    ['MOA', 'RESTRICTED', 'WARNING', 'ATCAA'],
+    ['MOA', 'RESTRICTED', 'WARNING', 'DANGER', 'ATCAA'],
   );
   assert.equal(isBookable(VR1), false);
   assert.equal(isBookable(CZ), false);
+});
+
+test('a restricted or danger area published as always active is never booked, and needs no Position', () => {
+  for (const type of ['RESTRICTED', 'DANGER'] as const) {
+    assert.equal(check({ ...MOAE, type, permanent: true, controllingPositionId: null }).ok, true, type);
+    assert.equal(isBookable({ ...MOAE, type, permanent: true }), false, type);
+  }
+  refuses({ ...MOAE, permanent: true }, /^permanent is for a RESTRICTED or DANGER area, not a MOA/);
+  refuses({ ...MOAE, type: 'DANGER', permanent: 'H24' }, /^permanent/);
 });
 
 test('an outline is a polygon or a circle; an AREA may have none, a JURISDICTION may not', () => {
@@ -177,6 +186,7 @@ test('a missing optional field is stored as null, false or an empty list', () =>
       'ceiling',
       'geometry',
       'boundaryExempt',
+      'permanent',
       'workingFrequencyMhz',
     ),
   );

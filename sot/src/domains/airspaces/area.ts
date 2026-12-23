@@ -4,11 +4,14 @@ import type { Band } from '../limits.ts';
 import { band, FieldError, frequency, oneOf, positionId, type Fields } from './fields.ts';
 import { geometryOf, type Geometry } from './geometry.ts';
 
-const AREA_TYPES = ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'ALERT', 'CFA', 'NSA', 'ATCAA'] as const;
+const AREA_TYPES = ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'DANGER', 'ALERT', 'CFA', 'NSA', 'ATCAA'] as const;
 export type AreaType = (typeof AREA_TYPES)[number];
 
-/** The types a controller makes hot, by a booking. The others are in force by what is published, or never. */
-export const BOOKABLE_TYPES: readonly AreaType[] = ['MOA', 'RESTRICTED', 'WARNING', 'ATCAA'];
+/** The types a controller makes hot, by a booking, unless the area is permanent. The others are in force by what is published, or never. */
+export const BOOKABLE_TYPES: readonly AreaType[] = ['MOA', 'RESTRICTED', 'WARNING', 'DANGER', 'ATCAA'];
+
+/** The types that may be published as active at all times; a prohibited area always is. */
+const PERMANENT_TYPES: readonly AreaType[] = ['RESTRICTED', 'DANGER'];
 
 export type AreaFields = Band & {
   kind: 'AREA';
@@ -16,6 +19,7 @@ export type AreaFields = Band & {
   usingPositionId: string | null;
   geometry: Geometry | null;
   boundaryExempt: boolean;
+  permanent: boolean; // published as active at all times (H24): always hot, so nobody books it
   workingFrequencyMhz: number | null;
 };
 
@@ -26,16 +30,21 @@ export const AREA_FIELDS = [
   'ceiling',
   'geometry',
   'boundaryExempt',
+  'permanent',
   'workingFrequencyMhz',
 ];
 
 export function areaFields(record: Fields, controllingPositionId: string | null): AreaFields {
   const type = oneOf(record['type'], 'type', AREA_TYPES);
-  if (BOOKABLE_TYPES.includes(type) && controllingPositionId === null) {
+  const { boundaryExempt = false, permanent = false } = record;
+  if (typeof boundaryExempt !== 'boolean') throw new FieldError('boundaryExempt must be true or false');
+  if (typeof permanent !== 'boolean') throw new FieldError('permanent must be true or false');
+  if (permanent && !PERMANENT_TYPES.includes(type)) {
+    throw new FieldError(`permanent is for a ${PERMANENT_TYPES.join(' or ')} area, not a ${type}`);
+  }
+  if (BOOKABLE_TYPES.includes(type) && !permanent && controllingPositionId === null) {
     throw new FieldError(`controllingPositionId is needed for a ${type}: nobody else could make it hot`);
   }
-  const { boundaryExempt = false } = record;
-  if (typeof boundaryExempt !== 'boolean') throw new FieldError('boundaryExempt must be true or false');
   return {
     kind: 'AREA',
     type,
@@ -43,6 +52,7 @@ export function areaFields(record: Fields, controllingPositionId: string | null)
     ...band(record),
     geometry: geometryOf(record['geometry']),
     boundaryExempt,
+    permanent,
     workingFrequencyMhz: frequency(record['workingFrequencyMhz'], 'workingFrequencyMhz'),
   };
 }

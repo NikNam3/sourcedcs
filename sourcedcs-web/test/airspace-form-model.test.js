@@ -10,7 +10,7 @@ const AREA = {
   ...COMMON, airspaceId: 'MOAE', kind: 'AREA', name: 'MOA East', type: 'MOA', usingPositionId: null,
   floor: { value: 5000, unit: 'MSL' }, ceiling: { value: 250, unit: 'FL' },
   geometry: { source: 'POLYGON', points: [[36.12345678, 36], [36, 37], [-37, -37.5]] },
-  boundaryExempt: true, workingFrequencyMhz: 251.25,
+  boundaryExempt: true, permanent: false, workingFrequencyMhz: 251.25,
 };
 const ROUTE = {
   ...COMMON, airspaceId: 'VR-101', kind: 'ROUTE', name: 'Low route', type: 'VR', usingPositionId: 'OPS',
@@ -29,7 +29,7 @@ const CZ = {
 
 test('a record comes out of the form as it went in, without what the SOT adds', () => {
   const uncut = { ...CZ, geometry: { ...CZ.geometry, cut: null }, airspaceClass: null, vfrService: 'ADVISORY', excludes: [] };
-  for (const record of [AREA, { ...AREA, geometry: null, floor: null, ceiling: null }, ROUTE, CZ, uncut]) {
+  for (const record of [AREA, { ...AREA, type: 'DANGER', permanent: true }, { ...AREA, geometry: null, floor: null, ceiling: null }, ROUTE, CZ, uncut]) {
     const stored = { ...record, origin: { from: 'HAND', id: null }, handSet: ['name'] };
     assert.deepEqual(toRecord(toForm(stored)), { record });
   }
@@ -39,7 +39,7 @@ test('a new one starts empty, and the empty fields are null', () => {
   const { record } = toRecord({ ...toForm({ theater: 'Syria', kind: 'AREA' }), airspaceId: ' W-1 ', name: ' West ' });
   assert.deepEqual(record, {
     theater: 'Syria', airspaceId: 'W-1', kind: 'AREA', name: 'West', controllingPositionId: null, sourceText: null,
-    type: 'MOA', usingPositionId: null, floor: null, ceiling: null, geometry: null, boundaryExempt: false, workingFrequencyMhz: null,
+    type: 'MOA', usingPositionId: null, floor: null, ceiling: null, geometry: null, boundaryExempt: false, permanent: false, workingFrequencyMhz: null,
   });
 });
 

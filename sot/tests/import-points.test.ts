@@ -13,7 +13,7 @@ import { withToolSot, type Obj, type ToolSot } from './helpers/tool-sot.ts';
 const TOOL = fileURLToPath(new URL('../tools/import-points.ts', import.meta.url));
 const MADE_UP = fileURLToPath(new URL('../tools/points/made-up.json', import.meta.url));
 const LIMIT = { timeout: 120_000 };
-const P = { lat: 37.5, lon: 35.25, boundary: false, entry: null, exit: null };
+const P = { lat: 37.5, lon: 35.25, boundary: false, navaid: null, entry: null, exit: null };
 
 const fileOf = (points: Record<string, Obj>, cycle = '2026-11-26'): Obj => ({ source: 'AIP-TR', cycle, points });
 const stored = (sot: ToolSot) => sot.stored('points', 'published');

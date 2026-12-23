@@ -19,7 +19,7 @@ export type Difference = {
   heldElsewhere: { key: string; source: string }[];
 };
 
-const FIELDS = ['boundary', 'entry', 'exit'] as const;
+const FIELDS = ['boundary', 'navaid', 'entry', 'exit'] as const;
 
 const byName = (a: { key: string }, b: { key: string }): number => (a.key < b.key ? -1 : 1);
 
@@ -30,8 +30,10 @@ function distanceNm(from: PublishedPoint, to: PublishedPoint): number {
 
 /** The fields but the place that differ, in words: `entry null -> ODD`. */
 function fieldsOf(from: PublishedPoint, to: PublishedPoint): string[] {
-  return FIELDS.filter((name) => from[name] !== to[name]).map(
-    (name) => `${name} ${String(from[name])} -> ${String(to[name])}`,
+  // A point stored before there were navaids has no such field: null.
+  const of = (point: PublishedPoint, name: (typeof FIELDS)[number]): unknown => point[name] ?? null;
+  return FIELDS.filter((name) => of(from, name) !== of(to, name)).map(
+    (name) => `${name} ${String(of(from, name))} -> ${String(of(to, name))}`,
   );
 }
 

@@ -37,7 +37,8 @@ test('none: with an entry, above the block beyond the vertical minimum, cold, or
 });
 
 test('a prohibited area is active at every altitude it covers; one needing no permission is not probed', () => {
-  const p = { id: 'P1', rule: 'PROHIBITED', hot: [] };
+  const p = { id: 'P1', rule: 'PROHIBITED', hot: [], band: { lo: 1, hi: 200 } };
   assert.equal(probe({ ...start, courseTrue: 0, groundSpeedKt: 360, altFt: 15000 }, ctx({ airspaces: [p] })).airspace, 'P1');
+  assert.equal(probe({ ...start, courseTrue: 0, groundSpeedKt: 360, altFt: 20600 }, ctx({ airspaces: [p] })), null, 'above it');
   assert.equal(probe({ ...start, courseTrue: 0, groundSpeedKt: 360, altFt: 15000 }, ctx({ airspaces: [{ ...p, rule: { none: 'x' } }] })), null);
 });

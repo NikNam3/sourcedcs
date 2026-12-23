@@ -41,7 +41,7 @@ export function airspaceKey(theater: string, airspaceId: string): string {
 
 /** Does this airspace take bookings, so that a controller can make it hot? */
 export function isBookable(airspace: Airspace): airspace is Area {
-  return airspace.kind === 'AREA' && BOOKABLE_TYPES.includes(airspace.type);
+  return airspace.kind === 'AREA' && BOOKABLE_TYPES.includes(airspace.type) && !airspace.permanent;
 }
 
 function airspaceOf(key: string, record: Record<string, unknown>): Airspace {

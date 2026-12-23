@@ -3,7 +3,7 @@
 // The airspace probe (STATE-MODEL-PLAN-S4-ALERTS Task 17; ERAM's probe of special activity airspace, JO 7110.65 9-3-2):
 // straight ahead along the flight's path (its course, or toward the fix it is cleared direct to, flight-runtime's
 // part), at its altitude, each stepSec up to lookAheadMin, the first active airspace it needs permission for and has
-// none: a BLOCK airspace with a hot block, or a PROHIBITED one. "Within" is widened by 9-3-2's minima: laterally 3 NM
+// none: a BLOCK airspace with a hot block, or one always in force (PROHIBITED), at its own levels. "Within" is widened by 9-3-2's minima: laterally 3 NM
 // (6 NM above FL600), vertically 500 ft (1,000 ft above FL290). Pure: `inOutline(id, point)` is the area's outline
 // (airspace/areas.js isInside at a height inside it).
 
@@ -26,13 +26,13 @@ function around(lat, lon, nm) {
 }
 
 function activeAt(area, altFt, verticalFt) {
-  if (area.rule === 'PROHIBITED') return true;
-  return area.rule === 'BLOCK' && area.hot.some(b => altFt >= b.lo * 100 - verticalFt && altFt <= b.hi * 100 + verticalFt);
+  const meets = (b) => altFt >= b.lo * 100 - verticalFt && altFt <= b.hi * 100 + verticalFt;
+  return area.rule === 'PROHIBITED' ? meets(area.band) : area.rule === 'BLOCK' && area.hot.some(meets);
 }
 
 /**
  * @param {{ lat, lon, courseTrue, groundSpeedKt, altFt }} f where the flight is and goes (courseTrue toward its fix)
- * @param {{ airspaces: {id, rule, hot}[], inOutline: (id, {lat, lon}) => boolean|null, entered: Set<string>,
+ * @param {{ airspaces: {id, rule, hot, band}[], inOutline: (id, {lat, lon}) => boolean|null, entered: Set<string>,
  *   lookAheadMin: number, stepSec: number }} ctx `airspaces`: lookups.airspace's answers
  * @returns {{ airspace: string, minutes: number }|null}
  */

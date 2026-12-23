@@ -55,6 +55,11 @@ test('what each kind of airspace means (DES-AIRSPACE.md §3.1, §3.3)', () => {
     'LTAG-CZ': [false, false, { none: 'class D: the call is enough' }], 'LTAG-RAPCON': [false, false, { none: 'no class' }],
     'SYRIA-CENTER': [false, false, { none: 'no class' }], 'IR-107': [false, false, 'IR'] };
   for (const a of AREAS) assert.deepEqual([isBookable(a), isAlwaysHot(a), entryRule(a)], want[a.airspaceId], a.airspaceId);
+  for (const type of ['RESTRICTED', 'DANGER']) {
+    const a = { kind: 'AREA', type };
+    assert.deepEqual([isBookable(a), isAlwaysHot(a), entryRule(a)], [true, false, 'BLOCK'], type);
+    assert.deepEqual([isBookable({ ...a, permanent: true }), isAlwaysHot({ ...a, permanent: true }), entryRule({ ...a, permanent: true })], [false, true, 'PROHIBITED'], `${type} at all times`);
+  }
   const rule = (kind, over) => entryRule({ kind, ...over });
   assert.deepEqual(rule('AREA', { type: 'CFA' }), { none: 'firing area' });
   assert.deepEqual(rule('AREA', { type: 'NSA' }), { none: 'national security area' });

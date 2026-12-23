@@ -10,7 +10,7 @@
 
   var KINDS = ['AREA', 'ROUTE', 'JURISDICTION'];
   var TYPES = {
-    AREA: ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'ALERT', 'CFA', 'NSA', 'ATCAA'],
+    AREA: ['MOA', 'RESTRICTED', 'WARNING', 'PROHIBITED', 'DANGER', 'ALERT', 'CFA', 'NSA', 'ATCAA'],
     ROUTE: ['IR', 'VR', 'SR', 'LLTR'],
     JURISDICTION: [],
   };
@@ -58,6 +58,7 @@
     form.ownerPositionIds = listText(record.ownerPositionIds);
     form.excludes = listText(record.excludes);
     form.boundaryExempt = Boolean(record.boundaryExempt);
+    form.permanent = Boolean(record.permanent);
     form.legs = (record.legs || []).map(legToForm);
     return form;
   }
@@ -129,7 +130,7 @@
       return {
         type: form.type, usingPositionId: read.optional(form.usingPositionId),
         floor: read.limit(form.floor, 'FLOOR'), ceiling: read.limit(form.ceiling, 'CEILING'),
-        boundaryExempt: form.boundaryExempt, workingFrequencyMhz: read.number(form.workingFrequencyMhz, 'FREQUENCY'),
+        boundaryExempt: form.boundaryExempt, permanent: form.permanent, workingFrequencyMhz: read.number(form.workingFrequencyMhz, 'FREQUENCY'),
         geometry: outlineOf(form, read),
       };
     },

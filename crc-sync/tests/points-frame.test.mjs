@@ -19,13 +19,13 @@ const { buildPointIndex } = require('../src/airspace/geometry/point-index.js');
 const { pointsFrame } = require('../src/points/points-frame.js');
 
 const point = (name, over = {}) => ({ name, lat: 37.5, lon: 35.25, boundary: false, ...over });
-const PUBLISHED = [point('QQBBB'), point('QQAAA', { boundary: true }), point('WEST1')];
+const PUBLISHED = [point('QQBBB', { navaid: 'VOR/DME' }), point('QQAAA', { boundary: true }), point('WEST1')];
 const mission = (...names) => ({ theatre: 'Syria', airports: [], drawings: [], waypoints: names.map(name => ({ name, lat: 36, lon: 34 })) });
 const names = (frame) => frame.points.map(p => p.name);
 
 test('the frame holds the index\'s published points, by name', () => {
   assert.deepEqual(pointsFrame(buildPointIndex(mission('WEST1'), [], PUBLISHED)), { version: 1, type: 'published-points',
-    points: [{ name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true }, { name: 'QQBBB', lat: 37.5, lon: 35.25, boundary: false }] });
+    points: [{ name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true, navaid: null }, { name: 'QQBBB', lat: 37.5, lon: 35.25, boundary: false, navaid: 'VOR/DME' }] });
 });
 
 test('no mission: an empty list', () => {
@@ -97,6 +97,6 @@ test('in the app, the map and the routes have a point in one place, whichever of
   grpcClient.emit('mission-load', { airports: [], waypoints: [{ name: 'WEST1', lat: 36, lon: 34 }], drawings: [], bullseye: null });
   await until(() => app.theaterContext.theatre === 'Syria');
   const { published } = app.flight.pointIndex();
-  assert.deepEqual(published.get('ALFA'), { lat: 36.72, lon: 33.45, boundary: false }, 'the route\'s fix');
-  assert.deepEqual(ws.of('published-points').at(-1).points, [{ name: 'ALFA', lat: 36.72, lon: 33.45, boundary: false }, { name: 'QQAAA', lat: 38, lon: 36, boundary: false }]);
+  assert.deepEqual(published.get('ALFA'), { lat: 36.72, lon: 33.45, boundary: false, navaid: null }, 'the route\'s fix');
+  assert.deepEqual(ws.of('published-points').at(-1).points, [{ name: 'ALFA', lat: 36.72, lon: 33.45, boundary: false, navaid: null }, { name: 'QQAAA', lat: 38, lon: 36, boundary: false, navaid: null }]);
 });
