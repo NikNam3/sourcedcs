@@ -287,10 +287,10 @@ test('routing step 3: ZZZZ, a typo, nobody\'s airspace and several owners go to 
   assert.deepStrictEqual(logs, [['plan field under several owners: the catch-all receives it', { field: 'LTBB', owners: ['CTR', 'DAM'] }]]);
 });
 
-test('routing: the shipped files send a ZZZZ plan to Ankara\'s CTR and a Syrian field to DAM', () => {
+test('routing: the shipped files send a ZZZZ plan to Ankara\'s planPickup and a Syrian field to DAM', () => {
   const names = ['incirlik', 'ankara', 'damascus', 'nicosia'];
   const r = createPlanRouting(createDirectory(names.map(n => ({ config: shipped(n) }))), { fieldOwner: ownerTable({ OSDI: { positionId: 'DAM' } }) });
-  assert.deepStrictEqual([r.routeField('ZZZZ').facilityId, r.routeField('ZZZZ').positionId], ['ANKARA', 'CTR']);
+  assert.deepStrictEqual([r.routeField('ZZZZ').facilityId, r.routeField('ZZZZ').positionId], ['ANKARA', 'S15L']);
   assert.deepStrictEqual([r.routeField('OSDI').facilityId, r.routeField('OSDI').positionId], ['DAMASCUS', 'DAM']);
 });
 

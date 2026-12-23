@@ -41,7 +41,7 @@ test('createApp starts on the new facility files', (t) => {
   t.after(() => p.restore());
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const { directory } = app.flight;
-  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD']);
+  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD']);
   assert.ok(app.flight.store.world().places['LTAG/05'], 'the runway ends are places');
   assert.equal(app.flight.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'AUTO');
   for (const name of ['efsp-facility-carrier.json', 'efsp-facility-tactical.json']) {

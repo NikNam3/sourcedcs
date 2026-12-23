@@ -43,6 +43,13 @@ class Fir:
     classes: tuple[Band, ...] | None = None
     source: str = ""
     note: str = ""
+    outline: str = ""  # the shape several entries share (an ACC's layers), the code when empty
+    unit: str = ""  # what its areas are called, when not "<name> ACC"
+    sectors: bool = False  # cut into the ACC's sectors (sectors.py), no area of its own
+
+    @property
+    def shape(self) -> str:
+        return self.outline or self.code
 
 
 def bands_e_c():
@@ -51,10 +58,8 @@ def bands_e_c():
 
 
 FIRS: tuple[Fir, ...] = (
-    Fir("LTAA", "ANKARA", "CTR", "ANKARA", openaip="LTAA ANKARA FIR", classes=bands_e_c(),
-        source="openAIP LTAA ANKARA FIR; classes AIP Türkiye ENR 1.4 (FL305-FL660 C) and H308 (E below)"),
-    Fir("LTBB", "ISTANBUL", "IST", "ISTANBUL", openaip="ISTANBUL FIR (LTBB)", classes=bands_e_c(),
-        source="openAIP ISTANBUL FIR (LTBB); classes AIP Türkiye ENR 1.4 and H308"),
+    Fir("LTAA", "ANKARA", "", "ANKARA", openaip="LTAA ANKARA FIR", sectors=True),
+    Fir("LTBB", "ISTANBUL", "", "ANKARA", openaip="ISTANBUL FIR (LTBB)", sectors=True),
     Fir("ERCAN", "ERCAN", "ERC", "ERCAN", openaip="ERCAN ADVISORY AIRSPACE",
         classes=(Band(None, None, None, "ADVISORY"),),
         source="openAIP ERCAN ADVISORY AIRSPACE (GND-FL999, unclassified)",
@@ -87,10 +92,23 @@ FIRS: tuple[Fir, ...] = (
         note="classes assumed from the neighbours (H308): ENR 2.1 not published"),
 )
 
-# Our own areas inside a Center's lowest band, cut out of it (DES-OPENAIP §3), by the codes production's airspace move
-# gives them (codes.json of 2026-12-16: LTAG-RAPCON is ADANA-MTMA, LTAG-CZ is INCIRLIK-CTR, SYRIA-CENTER is ANKARA-FIR,
-# the area the import replaces).
-EXCLUDES = {"LTAA": ("ADANA-MTMA", "INCIRLIK-CTR")}
+# Ankara ACC works both Turkish FIRs (AIP Türkiye ENR 2.1); its areas are its sectors' layers (sectors.py).
+SECTOR_ACC = Fir("LTAA", "ANKARA ACC", "", "ANKARA", classes=bands_e_c(),
+                 source="AIP Türkiye ENR 2.1 (6 AUG 2026), closed along openAIP's FIR outlines; classes ENR 1.4 (FL305-FL660 C) "
+                        "and H308 (E below)")
+# The sector a plan with no known field goes to; it keeps the frequencies Ankara Center had (LTAA/CTR, LTAA/CTR-VHF).
+SECTOR_PICKUP, SECTOR_PICKUP_MHZ = "S15L", (380.25, 119.425)
+# Stations of the SOT whose frequency stands in the AIP's sector lists too: Beirut's and Incirlik approach's.
+SECTOR_TAKEN_MHZ = frozenset({119.3, 362.3})
+SECTOR_RADAR_SITES = (
+    ("LTAA-1", "ANKARA SOUTH", 37.9, 32.5, 1100), ("LTAA-2", "ANKARA EAST", 38.1, 40.3, 700),
+    ("LTAA-3", "ANKARA NORTH", 40.9, 34.8, 1200), ("LTBB-1", "ISTANBUL SOUTH", 37.2, 28.4, 700),
+    ("LTBB-2", "ISTANBUL NORTH", 41.1, 28.6, 200),
+)
+
+# Our own areas inside a Center's lowest band, cut out of every area they reach into (DES-OPENAIP §3), by the Facility round
+# them: the code production's airspace move gave each (codes.json of 2026-12-16), and its circle: lat, lon, NM.
+EXCLUDES = {"ANKARA": (("ADANA-MTMA", 36.998889, 35.433056, 50), ("INCIRLIK-CTR", 37.003333, 35.425, 5))}
 
 # Pieces of nobody's air, or cut-off bits of a FIR, smaller than this go to the neighbour they share most border with
 # (the borders of two sources never meet exactly). Bigger nobody's pieces stay Class G: the Cairo FIR's sea (openAIP has

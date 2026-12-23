@@ -23,7 +23,7 @@ test('the fixture directory holds facility files only', () => {
 });
 
 test('KONYA starts beside the shipped Facilities, after them', () => {
-  const shipped = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+  const shipped = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
   assert.deepEqual(directory.facilityIds(), [...shipped, 'KONYA']);
 });
 

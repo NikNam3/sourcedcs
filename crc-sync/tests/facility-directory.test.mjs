@@ -181,7 +181,7 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   const at = Object.fromEntries(topology.flatMap(f => f.positions).map(p => [p.positionId, p]));
   assert.deepEqual(at.LC.sections, ['outbound', 'inbound', 'transit']);
   assert.deepEqual(at.PAR.sections, ['inbound']);
-  const centers = ['CTR', 'IST', 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
+  const centers = [...directory.positionsOf('ANKARA'), 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');

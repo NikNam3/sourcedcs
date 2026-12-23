@@ -3,10 +3,9 @@
 import shapely
 
 import geo
-from spec import EXCLUDES, FIRS, MAX_POINTS
+from spec import EXCLUDES, MAX_POINTS
 
 START_M = 500.0
-INCIRLIK = (37.0, 35.43)  # where the cut-out areas of EXCLUDES are: only the part holding it excludes them
 
 
 def _corners(polygon) -> int:
@@ -67,6 +66,10 @@ def _label(band) -> str:
     return f"Class {band.airspace_class}" if band.airspace_class else (band.vfr_service or "class not known")
 
 
+def _unit(fir) -> str:
+    return f"{fir.name} {'ACC' if fir.openaip is None or 'FIR' in fir.openaip else 'ADVISORY'}"
+
+
 def _faults(polygon_lonlat, band) -> list[str]:
     faults = []
     if band.airspace_class is None and band.vfr_service is None:
@@ -78,15 +81,14 @@ def _faults(polygon_lonlat, band) -> list[str]:
     return faults
 
 
-def records_of(simplified: dict, openaip: dict, theater: str) -> list[dict]:
+def records_of(firs, simplified: dict, openaip: dict, theater: str) -> list[dict]:
     out = []
-    for fir in FIRS:
-        parts = sorted(geo.parts(simplified.get(fir.code, shapely.Polygon())), key=lambda p: -p.area)
+    for fir in firs:
+        parts = sorted(geo.parts(simplified.get(fir.shape, shapely.Polygon())), key=lambda p: -p.area)
         bands = fir.classes or (None,)
         for i, part in enumerate(parts):
-            lonlat = geo.to_lonlat(part)
             rounded = shapely.Polygon([(lon, lat) for lat, lon in _points(part)])
-            holds_incirlik = lonlat.contains(shapely.Point(INCIRLIK[1], INCIRLIK[0]))
+            excludes = [code for code, *circle in EXCLUDES.get(fir.facility, ()) if part.intersects(geo.circle(*circle))]
             for band in bands:
                 b = band if band is not None else _Unknown()
                 code = f"{fir.code}-{_band_tag(b)}" + (f"-{i + 1}" if len(parts) > 1 else "")
@@ -96,7 +98,7 @@ def records_of(simplified: dict, openaip: dict, theater: str) -> list[dict]:
                         "airspaceId": code,
                         "theater": theater,
                         "kind": "JURISDICTION",
-                        "name": f"{fir.name} {'ACC' if fir.openaip is None or 'FIR' in fir.openaip else 'ADVISORY'}, "
+                        "name": f"{fir.unit or _unit(fir)}, "
                                 f"{_label(b)}" + (f", part {i + 1}" if len(parts) > 1 else ""),
                         "controllingPositionId": fir.position,
                         "ownerPositionIds": [fir.position],
@@ -105,10 +107,10 @@ def records_of(simplified: dict, openaip: dict, theater: str) -> list[dict]:
                         "floor": _limit(b.floor),
                         "ceiling": _limit(b.ceiling),
                         "geometry": {"source": "POLYGON", "points": _points(part)},
-                        "excludes": list(EXCLUDES.get(fir.code, ())) if lowest and holds_incirlik else [],
+                        "excludes": excludes if lowest else [],
                         "sourceText": fir.source + (f". {fir.note}" if fir.note else ""),
                     },
-                    "fir": fir.code,
+                    "fir": fir.shape,
                     "facility": fir.facility,
                     "openaipId": openaip[fir.openaip]["id"] if fir.openaip else None,
                     "km2": round(geo.km2(part)),

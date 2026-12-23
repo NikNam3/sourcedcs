@@ -75,7 +75,7 @@ def first_cut(region, openaip: dict, countries: dict) -> tuple[dict, list[str]]:
     return pieces, notes
 
 
-def _longest_neighbour(part, pieces: dict, other_than: str):
+def longest_neighbour(part, pieces: dict, other_than):
     best, length = None, 0.0
     for code, piece in pieces.items():
         if code in (other_than, NOBODY) or piece.is_empty:
@@ -102,7 +102,7 @@ def give_away_slivers(pieces: dict) -> list[str]:
                 limit = SLIVER_KM2 if code == NOBODY else DETACHED_KM2
                 if geo.km2(part) >= limit or (code != NOBODY and part is biggest):
                     continue
-                to = _longest_neighbour(part, pieces, code)
+                to = longest_neighbour(part, pieces, code)
                 if to is None:
                     continue
                 pieces[code] = geo.polygonal(pieces[code] - part)
