@@ -8,6 +8,7 @@ import { AERODROME_SOURCE } from '../airport-surface.js';
 
 const COLOURS = { outside: '#000000', grass: '#323232', shoulder: '#5a5a5a', pavement: '#000000', centreline: '#5c5c00', name: '#00b4b4' };
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
+const MIDDLE = [0, 0.15]; // MapLibre puts Roboto's capitals and figures that much too high, in text heights
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const SHOWN = /^(Background|ground-(?!ring)|leader-lines|unit-|atc-|center-targets|trail-dots|measure-|runway-alerts|conflict-alert|scope-gesture)/;
 const BELOW_TRACKS = 'Country labels'; // the first of the style's name layers: under everything the app adds
@@ -32,6 +33,7 @@ export function registerGroundLayers(map, lat) {
   // The strip beside a runway is wider than what a basemap tile holds of its neighbours: drawn from the tiles it had gaps at their edges.
   map.addSource('ground-strips', { type: 'geojson', data: EMPTY, maxzoom: 15, buffer: 512 });
   map.addSource('ground-ends', { type: 'geojson', data: EMPTY });
+  map.addSource('ground-names', { type: 'geojson', data: EMPTY }); // ground-names.js
 
   line('ground-grass-taxiways', TAXIWAY, 190, COLOURS.grass);
   line('ground-grass-aprons', PAVED, 130, COLOURS.grass);
@@ -43,16 +45,13 @@ export function registerGroundLayers(map, lat) {
   line('ground-taxiways', TAXIWAY, 25, COLOURS.pavement);
   line('ground-runways', RUNWAY, 60, COLOURS.pavement, 'butt');
   add({ id: 'ground-centrelines', type: 'line', filter: TAXIWAY, paint: { 'line-color': COLOURS.centreline, 'line-width': 1 } });
-  const name = (id, filter, placement, minzoom) => add({ id, type: 'symbol', filter: ['all', filter, ['has', 'ref']], minzoom,
-    layout: { 'symbol-placement': placement, 'text-field': ['get', 'ref'], 'text-font': FONT, 'text-size': 11, 'text-rotation-alignment': 'viewport', 'symbol-spacing': 260 },
-    paint: { 'text-color': COLOURS.name } });
-  name('ground-taxiway-names', TAXIWAY, 'line', 13);
-  name('ground-apron-names', is('Polygon', 'apron'), 'point', 13);
-  add({ id: 'ground-end-names', type: 'symbol', source: 'ground-ends',
-    layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': COLOURS.name } });
+  const name = (id, source, more) => add({ id, type: 'symbol', source, paint: { 'text-color': COLOURS.name }, ...more,
+    layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-offset': MIDDLE, ...more.layout } });
+  name('ground-surface-names', 'ground-names', { minzoom: 13, layout: { 'text-size': 11 } });
+  name('ground-end-names', 'ground-ends', { layout: { 'text-size': 12, 'text-allow-overlap': true } });
 }
 
-const NAMES = ['ground-taxiway-names', 'ground-apron-names', 'ground-end-names'];
+const NAMES = ['ground-surface-names', 'ground-end-names'];
 
 const opposite = (name) => String(((parseInt(name, 10) + 17) % 36) + 1).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[name.at(-1)] ?? '');
 /** One line per runway, between its two ends. */
