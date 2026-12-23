@@ -780,9 +780,11 @@ repo. Send it when nobody is controlling.
 2. **Read them**, in the repo root:
    ```bash
    python3 -I tools/aip_charts/read.py ~/aip/text ~/aip/out --theater Syria --box 29.5,34.3,41.5,40.6 --cycle <AIRAC date> \
-     --owned "LTAG CTR" --owned "Adana MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP
+     --owned "LTAG CTR" --owned "Adana MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP \
+     --controller LTAITA=S7L --controller LTD-8=S9L --controller LTD-30=S9L --controller LTD-33=S16L
    ```
-   `--owned` is what a Position's airspace in the SOT draws already; `--controller` names who makes the areas of that code hot. It prints every
+   `--owned` is what a Position's airspace in the SOT draws already; `--controller` names who makes the areas of that code hot: Incirlik's approach round Adana, elsewhere the
+   low Center sector the area lies in (human, 2026-12-23). It prints every
    entry it left out with the reason. Compare a few outlines with the PDF.
 3. **Copy** `charts.json`, `navaids.json` and `areas.json` into the sot container, as in "The published points".
 4. **Compare**, then the same commands with `--go`:
