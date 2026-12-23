@@ -44,10 +44,10 @@ const ON_RUNWAY = { ...FINAL_6, lat: 36.99382, lon: 35.41255, altM: 72, speed: 1
 async function toThePar(ctr, ap, par) {
   dcs().setUnit(INBOUND);
   await waitForTheater(ctr.page, expect);
-  const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });
-  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('CTR', i, '11'), [id])).ok).toBe(true);
+  const id = await makeFlight(ctr.page, 'S15L', 'VIPER11', { airborne: true });
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('S15L', i, '11'), [id])).ok).toBe(true);
   // The airspace ahead of it is known (the world feed's next pass): the handoff is offered, not a frequency change only.
-  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('CTR', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('S15L', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
   await ctr.type('V11 AP');
   await ap.take('VIPER11');
   await ap.type('PA 05');
@@ -59,7 +59,7 @@ async function toThePar(ctr, ap, par) {
 }
 
 test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the tower\'s clearance, ground', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'p-ctr', { facilityId: 'ANKARA' });
+  const ctr = await sit(browser, ['S15L'], 'p-ctr', { facilityId: 'ANKARA' });
   const [ap, par, gc] = [await sit(browser, ['AP'], 'p-ap'), await sit(browser, ['PAR'], 'p-par'), await sit(browser, ['GC'], 'p-gc')];
   await toThePar(ctr, ap, par);
   const panel = par.page.locator('#par-panel');
@@ -90,7 +90,7 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
 });
 
 test('a PAR missed approach goes back to approach', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'm-ctr', { facilityId: 'ANKARA' });
+  const ctr = await sit(browser, ['S15L'], 'm-ctr', { facilityId: 'ANKARA' });
   const [ap, par] = [await sit(browser, ['AP'], 'm-ap'), await sit(browser, ['PAR'], 'm-par')];
   await toThePar(ctr, ap, par);
   await par.line.focus();

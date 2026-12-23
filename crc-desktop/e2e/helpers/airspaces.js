@@ -9,13 +9,17 @@ const { SYNC_DIR } = require('./harness-env');
 
 const RECORDS = pathToFileURL(path.join(SYNC_DIR, 'tests', 'helpers', 'airspaces.mjs')).href;
 const THEATER = 'Syria';
+// The unit tests' records name the one Center Position of their old fixture files; the shipped files have its sectors.
+const CENTER = { from: 'CTR', to: 'S15L' };
+const shipped = (id) => (id === CENTER.from ? CENTER.to : id);
 
 /** Puts every area into a fresh SOT. @param {(body: object) => Promise<{ ok: boolean }>} send to `airspaces.all` */
 async function seedAirspaces(send) {
   const { AREAS } = await import(RECORDS);
   // An area goes in after those it excludes; `origin` and `handSet` are the SOT's own to write.
   const ordered = [...AREAS].sort((a, b) => (a.excludes?.length ?? 0) - (b.excludes?.length ?? 0));
-  for (const { origin, handSet, ...record } of ordered) {
+  for (const { origin, handSet, ...stored } of ordered) {
+    const record = { ...stored, controllingPositionId: shipped(stored.controllingPositionId), ownerPositionIds: stored.ownerPositionIds?.map(shipped) };
     const sent = await send({ op: 'put', key: `${record.theater}/${record.airspaceId}`, record });
     if (!sent.ok) throw new Error(`airspace ${record.airspaceId}: ${sent.status} ${sent.error} ${sent.detail ?? ''}`);
   }

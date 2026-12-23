@@ -100,10 +100,10 @@ const INBOUND = { id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, he
 /** An inbound on the Center's frequency, bound to its target; `VIPER11 AP` is then a handoff. */
 async function inbound(ctr) {
   await waitForTheater(ctr.page, expect);
-  const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });
-  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('CTR', i, '11'), [id])).ok).toBe(true);
+  const id = await makeFlight(ctr.page, 'S15L', 'VIPER11', { airborne: true });
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('S15L', i, '11'), [id])).ok).toBe(true);
   // The airspace ahead of it is known: the handoff is offered to the keyboard.
-  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('CTR', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('S15L', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
 }
 
 /** An inbound the Center gives to approach, and approach to the tower with an approach clearance. */
@@ -118,7 +118,7 @@ async function toTheTower(ctr, ap, lc) {
 }
 
 test('an arrival: Center, approach, tower, the landing seen by the server, ground, parked and gone', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'c-ctr', { facilityId: 'ANKARA' });
+  const ctr = await sit(browser, ['S15L'], 'c-ctr', { facilityId: 'ANKARA' });
   const [ap, lc, gc] = [await sit(browser, ['AP'], 'c-ap'), await sit(browser, ['LC'], 'c-lc'), await sit(browser, ['GC'], 'c-gc')];
   await toTheTower(ctr, ap, lc);
   await lc.type('LD 05');
@@ -132,7 +132,7 @@ test('an arrival: Center, approach, tower, the landing seen by the server, groun
 });
 
 test('a go-around goes back to approach', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'd-ctr', { facilityId: 'ANKARA' });
+  const ctr = await sit(browser, ['S15L'], 'd-ctr', { facilityId: 'ANKARA' });
   const [ap, lc] = [await sit(browser, ['AP'], 'd-ap'), await sit(browser, ['LC'], 'd-lc')];
   await toTheTower(ctr, ap, lc);
   await lc.type('LD 05');
@@ -163,7 +163,7 @@ test('a VFR aircraft in the tower\'s pattern, made by the tower', async ({ brows
 });
 
 test('one controller with approach and tower: a handoff to the own other hat needs no second key', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'f-ctr', { facilityId: 'ANKARA' });
+  const ctr = await sit(browser, ['S15L'], 'f-ctr', { facilityId: 'ANKARA' });
   const both = await sit(browser, ['AP', 'LC'], 'f-both');
   dcs().setUnit(INBOUND);
   await inbound(ctr);

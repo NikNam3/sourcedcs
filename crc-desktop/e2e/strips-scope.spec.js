@@ -45,19 +45,19 @@ const display = (page) => page.evaluate(() => {
 test('bind by a click, select from either side, accept a handoff on the target', async ({ browser, baseURL }) => {
   fly();
   const ap = await stripsController(browser, baseURL, ['AP'], 'scope-ap');
-  const ctr = await stripsController(browser, baseURL, ['CTR'], 'scope-ctr', { facilityId: 'ANKARA' });
+  const ctr = await stripsController(browser, baseURL, ['S15L'], 'scope-ctr', { facilityId: 'ANKARA' });
   const { page } = ap;
   await waitForTheater(page, expect);
-  const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true, type: 'F16' });
+  const id = await makeFlight(ctr.page, 'S15L', 'VIPER11', { airborne: true, type: 'F16' });
 
   // bound by Center's menu and a click; Esc would have let it go
-  await strip(ctr.page, 'VIPER11', 'CTR').locator('.strip-menu').click();
+  await strip(ctr.page, 'VIPER11', 'S15L').locator('.strip-menu').click();
   await ctr.page.getByRole('button', { name: 'Bind' }).click();
   await expect.poll(() => ctr.page.evaluate(() => crc.mapHandle.map.getCanvas().style.cursor)).toBe('cell');
   await clickTarget(ctr.page);
   await expect.poll(() => ctr.page.evaluate((i) => crc.flights.flightRecord(i).bindings.track ?? null, id)).not.toBeNull();
   await expect.poll(() => ctr.page.evaluate(() => crc.mapHandle.map.getCanvas().style.cursor)).toBe('crosshair');
-  await enter(ctr.page, 'CTR', id, '060');
+  await enter(ctr.page, 'S15L', id, '060');
   await expect.poll(async () => (await display(ctr.page)).text.at(-1)).toMatch(/A060/);
   expect((await display(ctr.page)).mine).toBe(true);
 
@@ -65,13 +65,13 @@ test('bind by a click, select from either side, accept a handoff on the target',
   await ctr.page.keyboard.press('Escape');
   await ctr.page.evaluate(() => crc.selection.clearSelection());
   await clickTarget(ctr.page);
-  await expect(strip(ctr.page, 'VIPER11', 'CTR')).toHaveAttribute('data-selected', 'true');
+  await expect(strip(ctr.page, 'VIPER11', 'S15L')).toHaveAttribute('data-selected', 'true');
   await expect(ctr.page.locator('.strips-input')).toBeFocused();
   await expect.poll(() => ctr.page.evaluate(() => crc.geojson.buildRefDot().features.length)).toBe(1);
   await ctr.page.screenshot({ path: test.info().outputPath('scope-mine.png') });
 
   // offered to approach: its block flashes there, a click accepts it
-  await enter(ctr.page, 'CTR', id, 'HO AP');
+  await enter(ctr.page, 'S15L', id, 'HO AP');
   await expect.poll(async () => (await display(page)).blink).toBe(true);
   await page.screenshot({ path: test.info().outputPath('scope-offered.png') });
   await clickTarget(page);
