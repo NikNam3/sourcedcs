@@ -10,6 +10,7 @@ import { _setBullseyePickTarget, bullseyePickTarget } from '../view-state.js';
 import { history, missionData } from '../picture.js';
 import { setSourceData } from '../maps/views.js';
 import { saveSettings, settings } from '../settings.js';
+import { everyDocument } from '../windows.js';
 import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../settings-registry.js';
 
 // ── Settings panel: tab switching, per-tab wiring (map display, bullseye
@@ -17,7 +18,7 @@ import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../
 // the former ui.js "god file" (history); dock.js and app.js import these by name.
 
 export function initSettings() {
-  const panel   = document.getElementById('settings-panel');
+  const panel   = everyDocument.getElementById('settings-panel');
 
   // ── Tab switching (delegated: registered tabs are added later) ───────
   panel.querySelector('.settings-tabs').addEventListener('click', (e) => {
@@ -28,24 +29,24 @@ export function initSettings() {
   onSettingsTabsChanged(() => renderRegisteredTabs(panel));
 
   const els = {
-    pplEnabled:     document.getElementById('set-ppl-enabled'),
-    pplDuration:    document.getElementById('set-ppl-duration'),
-    pplVal:         document.getElementById('set-ppl-val'),
-    trailEn:        document.getElementById('set-trail-enabled'),
-    trailLength:    document.getElementById('set-trail-length'),
-    trailLenVal:    document.getElementById('set-trail-length-val'),
-    trailInterval:  document.getElementById('set-trail-interval'),
-    trailIntervalVal: document.getElementById('set-trail-interval-val'),
-    fadeGrace:      document.getElementById('set-fade-grace'),
-    fadeGraceVal:   document.getElementById('set-fade-grace-val'),
-    radarDebug:     document.getElementById('set-radar-debug'),
-    datalink:       document.getElementById('set-datalink'),
-    textMarks:      document.getElementById('set-text-marks'),
-    scale:          document.getElementById('set-scale'),
-    scaleVal:       document.getElementById('set-scale-val'),
-    lightMode:      document.getElementById('set-light-mode'),
-    elevation:      document.getElementById('set-elevation'),
-    atcMapBackground: document.getElementById('set-atc-map-background'),
+    pplEnabled:     everyDocument.getElementById('set-ppl-enabled'),
+    pplDuration:    everyDocument.getElementById('set-ppl-duration'),
+    pplVal:         everyDocument.getElementById('set-ppl-val'),
+    trailEn:        everyDocument.getElementById('set-trail-enabled'),
+    trailLength:    everyDocument.getElementById('set-trail-length'),
+    trailLenVal:    everyDocument.getElementById('set-trail-length-val'),
+    trailInterval:  everyDocument.getElementById('set-trail-interval'),
+    trailIntervalVal: everyDocument.getElementById('set-trail-interval-val'),
+    fadeGrace:      everyDocument.getElementById('set-fade-grace'),
+    fadeGraceVal:   everyDocument.getElementById('set-fade-grace-val'),
+    radarDebug:     everyDocument.getElementById('set-radar-debug'),
+    datalink:       everyDocument.getElementById('set-datalink'),
+    textMarks:      everyDocument.getElementById('set-text-marks'),
+    scale:          everyDocument.getElementById('set-scale'),
+    scaleVal:       everyDocument.getElementById('set-scale-val'),
+    lightMode:      everyDocument.getElementById('set-light-mode'),
+    elevation:      everyDocument.getElementById('set-elevation'),
+    atcMapBackground: everyDocument.getElementById('set-atc-map-background'),
   };
 
   els.pplEnabled.checked = settings.pplEnabled;
@@ -199,7 +200,7 @@ function renderRegisteredTabs(panel) {
   const active = panel.querySelector('.stab.active')?.dataset.pane;
   panel.querySelectorAll('.stab[data-reg], .stab-pane[data-reg]').forEach(n => n.remove());
   const anchorBtn = bar.querySelector('.stab[data-pane="tools"]');
-  const anchorPane = document.getElementById('stab-tools');
+  const anchorPane = everyDocument.getElementById('stab-tools');
   for (const t of settingsTabs()) {
     const btn = document.createElement('button');
     btn.className = 'stab';
@@ -221,19 +222,19 @@ function renderRegisteredTabs(panel) {
     pane.appendChild(group);
     anchorPane.parentNode.insertBefore(pane, anchorPane);
   }
-  if (active) selectSettingsTab(panel, document.getElementById('stab-' + active) ? active : 'general');
+  if (active) selectSettingsTab(panel, everyDocument.getElementById('stab-' + active) ? active : 'general');
 }
 
 // ── Bullseye pick-on-map mode ────────────────────────────────────────────
 // bullseyePickTarget (declared in app.js) holds 'blue' | 'red' | null while
 // waiting for the next map click to set that side's override position.
 
-const $pickBanner = document.getElementById('pick-banner');
+const $pickBanner = everyDocument.getElementById('pick-banner');
 
 function startBullseyePick(side) {
   _setBullseyePickTarget(side);
-  document.querySelectorAll('[id^="set-be-"][id$="-pick"]').forEach(b => b.classList.remove('active-pick'));
-  const $btn = document.getElementById(`set-be-${side}-pick`);
+  everyDocument.querySelectorAll('[id^="set-be-"][id$="-pick"]').forEach(b => b.classList.remove('active-pick'));
+  const $btn = everyDocument.getElementById(`set-be-${side}-pick`);
   if ($btn) { $btn.textContent = 'CLICK MAP…'; $btn.classList.add('active-pick'); }
   if ($pickBanner) {
     $pickBanner.textContent = `CLICK MAP TO SET ${side.toUpperCase()} BULLSEYE — ESC TO CANCEL`;
@@ -246,7 +247,7 @@ function startBullseyePick(side) {
 
 function cancelBullseyePick() {
   _setBullseyePickTarget(null);
-  document.querySelectorAll('[id^="set-be-"][id$="-pick"]').forEach(b => {
+  everyDocument.querySelectorAll('[id^="set-be-"][id$="-pick"]').forEach(b => {
     b.textContent = 'PICK ON MAP';
     b.classList.remove('active-pick');
   });
@@ -258,9 +259,9 @@ export function applyBullseyePick(side, lat, lon) {
   settings.bullseyeOverride[side].enabled = true;
   settings.bullseyeOverride[side].lat = lat;
   settings.bullseyeOverride[side].lon = lon;
-  const $en  = document.getElementById(`set-be-${side}-enabled`);
-  const $lat = document.getElementById(`set-be-${side}-lat`);
-  const $lon = document.getElementById(`set-be-${side}-lon`);
+  const $en  = everyDocument.getElementById(`set-be-${side}-enabled`);
+  const $lat = everyDocument.getElementById(`set-be-${side}-lat`);
+  const $lon = everyDocument.getElementById(`set-be-${side}-lon`);
   if ($en)  $en.checked = true;
   if ($lat) $lat.value  = lat.toFixed(4);
   if ($lon) $lon.value  = lon.toFixed(4);
@@ -269,7 +270,7 @@ export function applyBullseyePick(side, lat, lon) {
   cancelBullseyePick();
 }
 
-document.addEventListener('keydown', (e) => {
+everyDocument.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && bullseyePickTarget) cancelBullseyePick();
 });
 
@@ -277,11 +278,11 @@ document.addEventListener('keydown', (e) => {
 // settings panel. Falls back to the live mission bullseye when disabled.
 function initBullseyeSettings() {
   for (const side of ['blue', 'red']) {
-    const $en   = document.getElementById(`set-be-${side}-enabled`);
-    const $lat  = document.getElementById(`set-be-${side}-lat`);
-    const $lon  = document.getElementById(`set-be-${side}-lon`);
-    const $use  = document.getElementById(`set-be-${side}-use-mission`);
-    const $pick = document.getElementById(`set-be-${side}-pick`);
+    const $en   = everyDocument.getElementById(`set-be-${side}-enabled`);
+    const $lat  = everyDocument.getElementById(`set-be-${side}-lat`);
+    const $lon  = everyDocument.getElementById(`set-be-${side}-lon`);
+    const $use  = everyDocument.getElementById(`set-be-${side}-use-mission`);
+    const $pick = everyDocument.getElementById(`set-be-${side}-pick`);
     if (!$en || !$lat || !$lon) continue;
 
     const ov = settings.bullseyeOverride[side];
@@ -346,8 +347,8 @@ function initColorSettings() {
   ];
 
   for (const [inputId, swatchId, key, def] of COLOR_DEFS) {
-    const inp    = document.getElementById(inputId);
-    const swatch = document.getElementById(swatchId);
+    const inp    = everyDocument.getElementById(inputId);
+    const swatch = everyDocument.getElementById(swatchId);
     if (!inp) continue;
 
     // Initialise input and swatch from current settings
@@ -361,7 +362,7 @@ function initColorSettings() {
       saveSettings();
       // BRA cursor: update CSS color directly
       if (key === 'braColor') {
-        const $bra = document.getElementById('cursor-bra');
+        const $bra = everyDocument.getElementById('cursor-bra');
         if ($bra) $bra.style.color = inp.value;
         markEfspChanged('map');
         return;
@@ -371,7 +372,7 @@ function initColorSettings() {
   }
 
   // Reset buttons — restore default, persist, refresh
-  document.querySelectorAll('.col-reset').forEach(btn => {
+  everyDocument.querySelectorAll('.col-reset').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const key = btn.dataset.key;
@@ -381,13 +382,13 @@ function initColorSettings() {
       // Sync the matching input and swatch
       const def2 = COLOR_DEFS.find(d => d[2] === key);
       if (def2) {
-        const inp    = document.getElementById(def2[0]);
-        const swatch = document.getElementById(def2[1]);
+        const inp    = everyDocument.getElementById(def2[0]);
+        const swatch = everyDocument.getElementById(def2[1]);
         if (inp)    inp.value = def;
         if (swatch) swatch.style.background = def;
       }
       if (key === 'braColor') {
-        const $bra = document.getElementById('cursor-bra');
+        const $bra = everyDocument.getElementById('cursor-bra');
         if ($bra) $bra.style.color = def;
         markEfspChanged('map');
       } else {
@@ -397,13 +398,13 @@ function initColorSettings() {
   });
 
   // ── Declutter tab ─────────────────────────────────────────────────────
-  const $declutter  = document.getElementById('set-declutter');
-  const $navDecl    = document.getElementById('set-nav-declutter');
-  const $navDecl5   = document.getElementById('set-nav-declutter-5');
-  const $shipsEn         = document.getElementById('set-ships-enabled');
-  const $caPaths         = document.getElementById('set-ca-paths');
-  const $drawings        = document.getElementById('set-drawings');
-  const $airportSurface  = document.getElementById('set-airport-surface');
+  const $declutter  = everyDocument.getElementById('set-declutter');
+  const $navDecl    = everyDocument.getElementById('set-nav-declutter');
+  const $navDecl5   = everyDocument.getElementById('set-nav-declutter-5');
+  const $shipsEn         = everyDocument.getElementById('set-ships-enabled');
+  const $caPaths         = everyDocument.getElementById('set-ca-paths');
+  const $drawings        = everyDocument.getElementById('set-drawings');
+  const $airportSurface  = everyDocument.getElementById('set-airport-surface');
 
   // U-SCOPE-SMALL: the mission's shape drawings, and the basemap's airport surface at high zoom. Both on by default.
   if ($drawings) {
@@ -459,13 +460,13 @@ function initColorSettings() {
     $caPaths.checked = settings.conflictAlertPaths !== false;
     $caPaths.addEventListener('change', () => { settings.conflictAlertPaths = $caPaths.checked; saveSettings(); markEfspChanged('map'); });
   }
-  const $caMarker = document.getElementById('set-ca-marker');
+  const $caMarker = everyDocument.getElementById('set-ca-marker');
   if ($caMarker) { // the closest-point circle and its countdown
     $caMarker.checked = settings.conflictAlertMarker === true;
     $caMarker.addEventListener('change', () => { settings.conflictAlertMarker = $caMarker.checked; saveSettings(); markEfspChanged('map'); });
   }
 
-  const $extCenterlineNm = document.getElementById('set-ext-centerline-nm');
+  const $extCenterlineNm = everyDocument.getElementById('set-ext-centerline-nm');
   if ($extCenterlineNm) {
     $extCenterlineNm.value = settings.extCenterlineNm ?? 25;
     $extCenterlineNm.addEventListener('input', () => {

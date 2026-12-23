@@ -6,6 +6,7 @@
 // it to none. `choose(code)` stores the key and returns false when it was refused (it is the other PTT's key), which
 // shows `refusedText` under the row until the next choice.
 
+import { everyDocument } from '../windows.js';
 import { el } from './radio-dom.js';
 import { mouseCode, mouseLabel } from './ptt-mouse.js';
 
@@ -53,8 +54,8 @@ export function buildPttKeyButton({ current, choose, clearable = false, refusedT
   };
   const swallowAux = (e) => { if (mouseCode(e.button)) e.preventDefault(); };
   button.addEventListener('click', () => { listening = true; button.textContent = 'press a key or button'; button.classList.add('radio-listening'); });
-  document.addEventListener('keydown', onKey, true);
-  document.addEventListener('mousedown', onMouse, true);
+  everyDocument.addEventListener('keydown', onKey, true);
+  everyDocument.addEventListener('mousedown', onMouse, true);
   button.addEventListener('auxclick', swallowAux);
   const controls = [button];
   if (clearable) {
@@ -65,6 +66,6 @@ export function buildPttKeyButton({ current, choose, clearable = false, refusedT
   return {
     controls, note,
     refresh() { if (!listening) button.textContent = keyLabel(current()); },
-    dispose() { document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onMouse, true); },
+    dispose() { everyDocument.removeEventListener('keydown', onKey, true); everyDocument.removeEventListener('mousedown', onMouse, true); },
   };
 }

@@ -6,6 +6,7 @@
 // text, the caret or the highlighted chip. It takes the focus only when focusCommandLine() is called (a click on a strip
 // or its target).
 
+import { focusAcross } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { matchLine, matchWords, normal, stripsNamed } from './command-line-model.js';
 import { element } from './element.js';
@@ -22,7 +23,7 @@ const CHIPS_SHOWN = 40;
 let _input = null;
 
 /** The keyboard goes to the line, the caret where it was. */
-export function focusCommandLine() { _input?.focus(); }
+export function focusCommandLine() { focusAcross(_input); }
 
 /**
  * @param {HTMLElement} box

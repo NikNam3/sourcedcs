@@ -32,7 +32,7 @@ export function wireMapInteractions(view) {
     const label  = feat.properties.label;
     const apt    = missionData && missionData.airports &&
       missionData.airports.find(a => (a.icao || a.name) === label);
-    showAptWeatherPanel(label, apt ? apt.icao : null, e.originalEvent.clientX, e.originalEvent.clientY);
+    showAptWeatherPanel(label, apt ? apt.icao : null, e.originalEvent.clientX, e.originalEvent.clientY, map.getContainer());
   });
 
   // Refreshes the extended centerline's zoom-dependent tick spacing as soon

@@ -8,6 +8,7 @@
 // The inputs are made once per field and kept, so a redraw never takes away what the controller is typing.
 
 import { sendToSync } from '../../sync.js';
+import { isActiveElement } from '../../windows.js';
 import { refusalWords } from '../flight/refusal-words.js';
 import { element } from '../flight/element.js';
 import { flightPlaces } from '../flight/flight-store.js';
@@ -70,7 +71,7 @@ function frequencyRows(field) {
   const rows = element('div', 'ap-freqs');
   for (const band of ['UHF', 'VHF']) {
     const input = inputs[band];
-    if (document.activeElement !== input) input.value = atisInputText(band === 'UHF' ? record.uhf : record.vhf);
+    if (!isActiveElement(input)) input.value = atisInputText(band === 'UHF' ? record.uhf : record.vhf);
     markInput(input, band);
     const label = element('label', 'ap-freq-row');
     label.append(element('span', 'ap-t', band), input);

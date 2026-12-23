@@ -3,6 +3,7 @@
 // The AIRSPACE panel (docs/wip/DES-AIRSPACE.md §3.7): the rows as the server ordered them. One field is typed in at a time, and a change
 // shows when the server has answered. A row is drawn again only when it changed, so nothing moves under the pointer.
 
+import { everyDocument } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from '../flight/element.js';
 import { refusalWords } from '../flight/refusal-words.js';
@@ -84,7 +85,7 @@ export function initAirspacePanel(host) {
 
   const draw = () => { drawHead(); drawRows(); };
   // Before the click itself: a press elsewhere gives the field up, then does what it does.
-  document.addEventListener('click', (e) => { if (edit && e.target !== edit.input) close(); }, true);
+  everyDocument.addEventListener('click', (e) => { if (edit && e.target !== edit.input) close(); }, true);
   onEfspChanged(['airspace', 'snapshot'], draw, { order: ORDER.PANEL });
   draw();
   return { onShow: draw };

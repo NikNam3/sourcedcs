@@ -1,5 +1,6 @@
 'use strict';
 import { NM_M } from '../geo.js';
+import { everyDocument } from '../windows.js';
 import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, mapRows, setPanelPinned, showMap, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
@@ -79,7 +80,7 @@ export function radarListSummary(radars, expanded) {
 }
 
 function renderRadarListHeader(radars) {
-  const $header = document.getElementById('radar-list-header');
+  const $header = everyDocument.getElementById('radar-list-header');
   if (!$header) return;
   $header.textContent = radarListSummary(radars, _radarListExpanded);
   $header.title = radars.length === 0 ? '' : (_radarListExpanded ? 'Hide the radar list' : 'Show the radar list');
@@ -98,7 +99,7 @@ function toggleRadarList() {
  * collapsed; the rows themselves are drawn either way and only hidden.
  */
 export function renderCoverageList() {
-  const $list = document.getElementById('radar-active-list');
+  const $list = everyDocument.getElementById('radar-active-list');
   const radars = getActiveRadars();
   renderRadarListHeader(radars);
   if (!$list) return;
@@ -174,7 +175,7 @@ function pinButton(id) {
 let drawn = '';
 
 export function renderPanelControls() {
-  const box = document.getElementById('panel-controls');
+  const box = everyDocument.getElementById('panel-controls');
   if (!box) return;
   const maps = mapRows();
   // Asked at every layout change: rows made anew under the pointer would lose a click.
@@ -192,7 +193,7 @@ export function renderPanelControls() {
 // (dock.js's wirePanelButtons/toggleOrFocusPanel) — no open/close
 // class toggling or outside-click handling needed here any more.
 export function initRadarPanel() {
-  document.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
+  everyDocument.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
 
   renderCoverageList();
   renderPanelControls();

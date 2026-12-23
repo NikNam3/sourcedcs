@@ -5,6 +5,7 @@
 // `settings.scopeLists[key]` (never synced). An empty list shows its title only, as on the TCW.
 
 import { settings, saveSettings } from '../settings.js';
+import { windowOf } from '../windows.js';
 
 /** The place inside the map: `place` clamped so the whole frame stays visible, else `fallback`. */
 export function clampPlace(place, mapSize, frameSize, fallback = { x: 8, y: 8 }) {
@@ -49,13 +50,14 @@ export function mountListFrame(container, { key, title, rows, fallback, buttons 
   };
   head.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
+    const win = windowOf(head); // the map may be in a window of its own
     const start = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop };
     const move = (m) => { box.style.left = `${m.clientX - start.x}px`; box.style.top = `${m.clientY - start.y}px`; };
     const up = () => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      win.removeEventListener('pointermove', move); win.removeEventListener('pointerup', up);
       store(key, { place: { x: box.offsetLeft, y: box.offsetTop } }); place();
     };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    win.addEventListener('pointermove', move); win.addEventListener('pointerup', up);
   });
 
   function refresh() {

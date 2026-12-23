@@ -14,6 +14,7 @@ import { showTrackPanel } from '../panels/track-panel.js';
 import { coverageAtc, tracks } from '../picture.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from '../scope-constants.js';
 import { bullseyePickTarget } from '../view-state.js';
+import { rectIn, windowOf } from '../windows.js';
 import { turnToward } from './heading-turn.js';
 import { fieldAt, glyphWidths } from './label-fields.js';
 import { DRAG_PX, litField, step } from './label-machine.js';
@@ -57,7 +58,7 @@ export function wireLabelGestures(view) {
     setCursor(view);
     updateMap();
   };
-  const onPage = (box) => { const { left, top } = canvas.getBoundingClientRect(); return new DOMRect(left + box.left, top + box.top, box.right - box.left, box.bottom - box.top); };
+  const onPage = (box) => { const { left, top } = canvas.getBoundingClientRect(); return rectIn(canvas, new DOMRect(left + box.left, top + box.top, box.right - box.left, box.bottom - box.top)); };
   const pointOf = (e) => { const { left, top } = canvas.getBoundingClientRect(); return { x: e.clientX - left, y: e.clientY - top }; };
   const clearTurn = () => { view.turn = null; setGestureDrawing(map, null); };
 
@@ -91,7 +92,7 @@ export function wireLabelGestures(view) {
     map.dragPan.enable();
     clearTurn();
     go('release');
-    if (at === 'TURNING' && turn && !back) turnContact(id, turn.heading, new DOMRect(e.clientX, e.clientY, 0, 0));
+    if (at === 'TURNING' && turn && !back) turnContact(id, turn.heading, rectIn(canvas, new DOMRect(e.clientX, e.clientY, 0, 0)));
   }
 
   function giveUp() { clearTurn(); go('cancel'); }
@@ -103,10 +104,12 @@ export function wireLabelGestures(view) {
     giveUp();
   }
 
+  let heardIn = window; // the window this map was in when the press began
   /** On the window, so a button let go beside the map ends it too. */
   function listen(on) {
     const how = on ? 'addEventListener' : 'removeEventListener';
-    window[how]('mousemove', onMove); window[how]('mouseup', onUp); window[how]('keydown', onKey, true); window[how]('blur', giveUp);
+    if (on) heardIn = windowOf(canvas);
+    heardIn[how]('mousemove', onMove); heardIn[how]('mouseup', onUp); heardIn[how]('keydown', onKey, true); heardIn[how]('blur', giveUp);
   }
 
   function onDown(e) { // no preventDefault: the click event is still to come

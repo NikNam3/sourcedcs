@@ -2,6 +2,7 @@
 import { losBeamProfile } from '../los.js';
 import { getActiveRadars } from '../picture.js';
 import { settings } from '../settings.js';
+import { everyDocument, placeInWindowOf } from '../windows.js';
 
 // ── LOS terrain profile chart ─────────────────────────────────────────────
 // Shown while hovering a radar row in the coverage list: a terrain-vs-distance
@@ -39,12 +40,13 @@ function currentBeamBearing(radar) {
 // left-edge location.
 export function showLosProfile(radar, triggerEl) {
   if (!settings.radarDebug) return;
-  const $panel = document.getElementById('los-profile-panel');
-  const $label = document.getElementById('los-profile-radar-label');
+  const $panel = everyDocument.getElementById('los-profile-panel');
+  const $label = everyDocument.getElementById('los-profile-radar-label');
   if (!$panel) return;
   losProfileRadarId = radar.id;
   if ($label) $label.textContent = radar.label;
   if (triggerEl) {
+    placeInWindowOf($panel, triggerEl);
     const rowRect   = triggerEl.getBoundingClientRect();
     const panelRect = triggerEl.closest('#radars-panel')?.getBoundingClientRect();
     $panel.style.top  = Math.max(32, rowRect.top) + 'px';
@@ -60,12 +62,12 @@ export function hideLosProfile() {
   losProfileRadarId = null;
   clearInterval(losProfileTimer);
   losProfileTimer = null;
-  const $panel = document.getElementById('los-profile-panel');
+  const $panel = everyDocument.getElementById('los-profile-panel');
   if ($panel) $panel.classList.remove('open');
 }
 
 function drawLosProfile() {
-  const $canvas = document.getElementById('los-profile-canvas');
+  const $canvas = everyDocument.getElementById('los-profile-canvas');
   if (!$canvas || !losProfileRadarId) return;
   const radar = getActiveRadars().find(r => r.id === losProfileRadarId);
   if (!radar) { hideLosProfile(); return; }

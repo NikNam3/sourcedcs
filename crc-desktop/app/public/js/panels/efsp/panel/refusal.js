@@ -7,6 +7,7 @@
 // docs/ui-findings F-103: the line names what it was about and keeps the machine code and the server's whole detail on
 // its `title` and `data-reason`, so it is still greppable against the server.
 
+import { everyDocument } from '../../../windows.js';
 import { refusalWords } from '../../flight/refusal-words.js';
 
 // How long a refusal stays on screen (F-103 found 6 s gone before a controller who had looked away came back). The line
@@ -14,8 +15,8 @@ import { refusalWords } from '../../flight/refusal-words.js';
 export const MUTATION_ERROR_VISIBLE_MS = 30000;
 
 // Looked up when shown, not cached: the panel's markup may be mounted after this module loads.
-const _errorEl = () => document.getElementById('efsp-mutation-error');
-const _warningEl = () => document.getElementById('efsp-mutation-warning');
+const _errorEl = () => everyDocument.getElementById('efsp-mutation-error');
+const _warningEl = () => everyDocument.getElementById('efsp-mutation-warning');
 
 // The refusal currently on screen, or null. Read by getCurrentEfspRefusal().
 let _currentRefusal = null;

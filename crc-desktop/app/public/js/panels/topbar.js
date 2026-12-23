@@ -10,6 +10,7 @@ import { getBullseye } from '../picture.js';
 import { grpcStatus, lastUpdateMs, noRadarsActive, selectedApt, srsStatus } from '../view-state.js';
 import { setSourceData } from '../maps/views.js';
 import { settings } from '../settings.js';
+import { placeInWindowOf, windowOf } from '../windows.js';
 import { atcOnlySession } from '../atc-scope.js';
 
 // ── Topbar chrome: status dots, update banner, patch notes, Zulu clock,
@@ -162,12 +163,13 @@ export function updateBullseyeCursor(map, e) {
   const distNm = haversineM(be.lat, be.lon, cursor.lat, cursor.lng) / NM_M;
   const hdg    = magneticText(bearingDeg(be.lat, be.lon, cursor.lat, cursor.lng), be.lat, be.lon);
 
+  placeInWindowOf($cursorBra, map.getCanvas());
   $cursorBra.textContent = `${hdg}/${Math.round(distNm).toString().padStart(3, '0')}`;
   $cursorBra.style.color = settings.braColor;
   $cursorBra.classList.add('visible');
 
   const offX = 14, offY = 14;
-  const nearRight = e.clientX + offX + 80 > window.innerWidth;
+  const nearRight = e.clientX + offX + 80 > windowOf($cursorBra).innerWidth;
   $cursorBra.style.left = (nearRight ? e.clientX - 80 : e.clientX + offX) + 'px';
   $cursorBra.style.top  = (e.clientY + offY) + 'px';
 }

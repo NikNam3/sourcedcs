@@ -7,6 +7,8 @@
 // on and, where it can be hot or cold, its state. By default everything is on but the classes (they would crowd the scope) and the
 // centrelines. The published points are a layer here too (published-points-layer.js) and touch no airspace. A per-user display preference (`settings.airspaceMenu`), the own switches keyed by theater. Never on the wire.
 
+import { windowOf } from './windows.js';
+
 export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines', 'points'];
 export const LAYER_LABELS = { outlines: 'Outlines', labels: 'Labels', corridors: 'Route corridors', centrelines: 'Route centrelines', points: 'Points' };
 export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'DANGER', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION'];
@@ -170,7 +172,8 @@ export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAreas, getRo
 
   function render() {
     const menu = getMenu(); const theater = getTheater();
-    const keepSearch = document.activeElement?.classList?.contains('aslm-search') && root.contains(document.activeElement);
+    const at = windowOf(root).document.activeElement;
+    const keepSearch = at?.classList?.contains('aslm-search') && root.contains(at);
     const search = _el('input', 'aslm-search'); search.type = 'text'; search.placeholder = 'Search by code or name'; search.value = query;
     search.addEventListener('input', () => { query = search.value; render(); });
     root.replaceChildren(head(menu), ...section('LAYERS', 'layers', MENU_LAYERS, setLayer, LAYER_LABELS), ...section('KIND', 'kinds', MENU_KINDS, setKind),

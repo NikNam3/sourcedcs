@@ -10,6 +10,7 @@
 // checks nothing the server checks. A value is editable only when the place's field description lets one of this
 // session's hats write `parApproach` (the server's options, `writable`); else its reason is the tooltip.
 
+import { isActiveElement } from '../../windows.js';
 import { valuesOf } from './par-model.js';
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -114,7 +115,7 @@ function editField(cell, approach, on) {
     on.redraw();
   });
   input.addEventListener('blur', () => setTimeout(() => {
-    if (_editing && _editing.key === cell.key && document.activeElement !== input) { _editing = null; on.redraw(); }
+    if (_editing && _editing.key === cell.key && !isActiveElement(input)) { _editing = null; on.redraw(); }
   }, 0));
   box.append(input, refusal);
   setTimeout(() => { input.focus(); input.select(); }, 0);

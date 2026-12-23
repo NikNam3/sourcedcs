@@ -12,6 +12,7 @@
 import { magneticVariationAt } from '../../magnetic.js';
 import { missionData } from '../../picture.js';
 import { settings } from '../../settings.js';
+import { windowOf } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from '../flight/element.js';
 import { flightPlaces } from '../flight/flight-store.js';
@@ -70,7 +71,7 @@ function draw(root) {
   ].filter(Boolean));
 }
 
-const typingIn = (root) => document.activeElement?.tagName === 'INPUT' && root.contains(document.activeElement);
+const typingIn = (root) => { const at = windowOf(root).document.activeElement; return at?.tagName === 'INPUT' && root.contains(at); };
 
 export function initAirportPanel() {
   const root = document.getElementById('airport-panel');

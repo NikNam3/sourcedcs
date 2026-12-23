@@ -4,6 +4,7 @@
 // Keyed by strip and by heading: a strip whose model did not change keeps its element, so the focus, the scroll and an
 // open popup's anchor survive a change elsewhere. A replaced strip gives the focus to the same field of the new one.
 
+import { windowOf } from '../../windows.js';
 import { element } from './element.js';
 import { endName } from './fact-text.js';
 import { stripElement } from './strip-view.js';
@@ -18,7 +19,7 @@ function arrange(parent, nodes) {
 
 /** The focus was in `old`: give it to what stands at the same place in `node`. */
 function keepFocus(old, node) {
-  const active = document.activeElement;
+  const active = windowOf(old).document.activeElement;
   if (!active || !old.contains(active)) return;
   const same = active.dataset.fact ? node.querySelector(`[data-fact="${active.dataset.fact}"]`) : node.querySelector(`.${active.className}`);
   if (same) same.focus();
