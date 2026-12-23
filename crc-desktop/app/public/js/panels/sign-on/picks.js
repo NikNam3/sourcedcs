@@ -50,7 +50,8 @@ async function settle(facilityId, wanted, { trim = false } = {}) {
     answers = { ...answers, [facilityId]: { addable: answer.addable, droppable: answer.droppable } };
   } else {
     line = refusalWords(answer.refusal);
-    settle(facilityId, before, { trim: true });
+    draft = { ...draft, [facilityId]: before };
+    if (!trim) settle(facilityId, before, { trim: true }); // once: with the connection down every question is refused
   }
   markEfspChanged('signOn');
 }

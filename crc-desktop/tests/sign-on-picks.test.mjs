@@ -140,3 +140,18 @@ test('after a reconnect a sector somebody took stays, as Observer; a Position of
   coverage(all.map(p => ({ ...p, isPrimary: !['S15L', 'GC'].includes(p.positionId) })));
   assert.deepEqual(declared(c), [['INCIRLIK', ['LC']]]);
 });
+
+test('with the connection down a click leaves the picks as they were, says why, and asks once more at most', async () => {
+  const c = await client();
+  c.picks.resetPicks();
+  await settled();
+  c.picks.pick('ANKARA', ['S15L']);
+  await settled();
+  let tries = 0;
+  c.ws.setEfspSender('_sendEfsp', () => { if (++tries > 20) throw new Error('asks for ever'); return false; });
+  c.picks.pick('ANKARA', ['S14L']);
+  await settled();
+  assert.ok(tries <= 2, `${tries} questions`);
+  assert.deepEqual(draftOf(c), ['S15L']);
+  assert.notEqual(c.picks.pickLine(), '');
+});
