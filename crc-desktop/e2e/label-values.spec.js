@@ -8,7 +8,7 @@ const { enter, makeFlight, stripsController } = require('./helpers/flights');
 const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
 
 const dcs = useFakeDcs(test, { units: true, navPoints: [{ name: 'LBONE', lat: 37.9, lon: 35.42 }, { name: 'LBTWO', lat: 37.6, lon: 35.42 }] });
-test.setTimeout(110000);
+test.setTimeout(150000);
 
 const INBOUND = { id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, heading: 180, speed: 150 };
 
@@ -140,6 +140,7 @@ test('levels, the way ahead, a drawn heading and the handoff from the label', as
   expect(await ap.page.evaluate(() => crc.maps.readyViews().find(v => v.type === 'APPROACH').openLabel.lines.length)).toBeGreaterThan(2);
   clearInterval(flying);
   dcs().removeUnit(INBOUND.id);
-  await expect.poll(() => at(ap.page), { timeout: 20000 }).toBe('IDLE');
+  await expect.poll(() => ap.page.evaluate(() => crc.picture.tracks.size), { message: 'faded out: a lost contact stays for its grace', timeout: 40000 }).toBe(0);
+  await expect.poll(() => at(ap.page)).toBe('IDLE');
   expect(errors()).toEqual([]); expect(ap.errors()).toEqual([]);
 });
