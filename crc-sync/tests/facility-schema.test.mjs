@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { validateFacility, OLD_FORMAT } = require('../src/facility/schema.js');
+const { checkSectorNames } = require('../src/facility/sector-names.js');
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
 const read = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `efsp-facility-${name}.json`), 'utf8'));
@@ -264,8 +265,18 @@ test('combinesWith and planPickup: a complete file passes; a scope letter may ha
   const j = structuredClone(INCIRLIK);
   j.combinesWith = { GC: ['LC'], LC: ['GC', 'AP'], AP: ['LC'] };
   j.planPickup = 'AP';
-  j.positionLetters.AP = '15L';
+  j.positionLetters.AP = 'APP';
   assert.equal(validateFacility(j), null);
+});
+
+test('a sector: its Position id is the Center\'s letter and its number, one letter for all of them (ADR 0198)', () => {
+  const at = (letters) => validateFacility({ ...structuredClone(INCIRLIK), positionLetters: { ...INCIRLIK.positionLetters, ...letters } }) ?? 'null';
+  assert.match(at({ AP: '15L' }), /^positionLetters\.AP: a sector's Position id is its Center's letter and its number/);
+  const named = (config) => checkSectorNames({ positions: Object.keys(config), positionLetters: config });
+  assert.equal(named({ S15L: '15L', S15U: '15U', S7: '7', AP: 'A' }), null);
+  assert.match(named({ S15L: '15U' }), /^positionLetters\.S15L:/);
+  assert.match(named({ SE15L: '15L' }), /^positionLetters\.SE15L:/);
+  assert.match(named({ S15L: '15L', N16L: '16L' }), /^positions: S15L and N16L are sectors of one Center/);
 });
 
 for (const [name, value, want] of [

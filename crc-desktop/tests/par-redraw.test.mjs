@@ -5,7 +5,7 @@ import './helpers/client-env.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHeader } from '../app/public/js/panels/par/par-header.js';
+import { parEditedApproach, renderHeader } from '../app/public/js/panels/par/par-header.js';
 import { renderReadout } from '../app/public/js/panels/par/par-readout.js';
 
 const { makeElement, descendants } = createRequire(import.meta.url)('./helpers/dom-stub.js');
@@ -50,8 +50,22 @@ test('a click opens the field, and Esc brings the same value back', () => {
   valueOf(root).fire('click');
   const input = descendants(root).find(n => n.dataset.parInput === 'gpaDeg');
   assert.ok(input);
+  assert.equal(parEditedApproach(), 'LTAG/05');
   input.fire('keydown', { key: 'Escape' });
+  assert.equal(parEditedApproach(), null);
   assert.equal(valueOf(root).textContent, '3.00');
+});
+
+test('a field open for an approach that went is closed: nothing is typed for one field under the scopes of another', () => {
+  const root = makeElement('div');
+  const draw = () => renderHeader(root, model(), handlers({ redraw: draw }));
+  draw();
+  valueOf(root).fire('click');
+  const other = model();
+  other.approach.id = 'LTAN/19';
+  renderHeader(root, other, handlers());
+  assert.equal(parEditedApproach(), null);
+  assert.ok(!descendants(root).some(n => n.dataset.parInput));
 });
 
 const readout = (callsign, range) => ({ callsign, type: 'F16', beacon: '4321', gs: '140', vs: '-700', range, el: '0.1°', elSev: '', az: '0.0°', azSev: '', alt: '1900', noPlot: '' });

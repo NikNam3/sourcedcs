@@ -30,7 +30,8 @@ function pointOuts(requests, relations) {
  * @param {{ requests?: object[], relations?: object[] }} around its open requests (a refused point-out may be among
  *   them) and its relations
  * @param {Set<string>} acting the Positions this controller acts as
- * @param {(positionId: string) => string|null} letterOf the facility file's letter, never one made up
+ * @param {(positionId: string) => string|null} letterOf what the scope draws for a Position (panels/efsp/scope-symbol.js),
+ *   never one made up
  * @returns {{ associated: boolean, flightId: string|null, owner: string|null, ownerLetter: string|null, mine: boolean,
  *   handoffIn: object|null, handoffOut: { recipientLetter: string }|null,
  *   poIn: { id, state: 'PROPOSED'|'APPROVED', request }|null,

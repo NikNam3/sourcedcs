@@ -462,7 +462,8 @@
   ],
   "panels/airport/atis-section.js": [
    "applyAptAtisFrequencyAck",
-   "atisSection"
+   "atisSection",
+   "dropTypedAtis"
   ],
   "panels/airport/centerline.js": [
    "forgetCenterline",
@@ -590,8 +591,7 @@
    "getEfspPosition",
    "getEfspPositionLetter",
    "getEfspSelf",
-   "isAlertSuppressed",
-   "positionLetters"
+   "isAlertSuppressed"
   ],
   "panels/efsp/efsp-ws.js": [
    "_resetEfspAcksForTest",
@@ -687,6 +687,9 @@
    "_showMutationWarning",
    "dismissEfspRefusal",
    "getCurrentEfspRefusal"
+  ],
+  "panels/efsp/scope-symbol.js": [
+   "scopeSymbolOf"
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
@@ -928,7 +931,7 @@
    "entryText",
    "fixedCells",
    "flightChips",
-   "parHeaderEditing",
+   "parEditedApproach",
    "renderHeader",
    "valueCells",
    "valueEditor",

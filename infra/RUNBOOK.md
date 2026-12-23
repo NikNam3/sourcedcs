@@ -657,7 +657,7 @@ the usual one: merge, tag, approve the Deploy ("Wire protocol and the deploy gat
    docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/import-station-frequencies.ts tools/frequencies-ankara.json --go
    ```
    Istanbul's `LTBB/CTR` is read by nobody now: delete it (`tools/send.ts frequencies all '{"op":"delete","key":"LTBB/CTR"}'`).
-5. **Check** in CRC: the sign-on map shows 21 numbered sectors; sign on at 15, and the RADIO panel shows 119.425 and 380.250.
+5. **Check** in CRC: the sign-on map shows 21 numbered sectors, `S1` to `S21`; sign on at `S15`, and the RADIO panel shows 119.425 and 380.250.
 
 To go back: the older release of crc-sync and CRC, and step 2 and 3 with the file before (its 17 areas in, the 82 out).
 
@@ -682,7 +682,7 @@ recreate: a `state/efsp-stereo-routes.json` in the `crc-sync-state` volume stops
    docker compose run --rm --no-deps --entrypoint sh crc-sync -c 'rm -f /app/state/efsp-stereo-routes.json'
    ```
    Unset `CRCSYNC_EFSP_STEREO_ROUTES_PATH` in `infra/.env` if it is there: set, it too stops the start-up.
-3. **Every Incirlik facility copy in `state/` needs the `file` key** (`"file": ["OPS"]` beside `create`): a copy
+3. **Every Incirlik facility copy in `state/` needs the `file` key** (the Positions that may file a plan, beside `create`; shipped: every one): a copy
    without it stops start-up, naming the file. The shipped file has it.
 4. **Check**: in CRC, signed on at OPS, FILE in the STRIPS head offers the four; a filing shows in the website's
    flight plan list, and at CD 45 minutes before its time.
@@ -964,7 +964,9 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
 - **The keys** (all required unless marked optional):
   - `facility`: the id, upper-case letters, digits and underscores, a letter first (`KONYA`).
     `displayOrder`: a positive integer, unique; a server-only file uses 100 or more.
-  - `positions` (ids unique across every file: prefix them, `KY_LC`), `positionRoles` (every Position, roles of
+  - `positions` (ids unique across every file: prefix them, `KY_LC`; a Center's numbered sectors are one letter of its
+    own, the number and the layer, `S15L`, with `positionLetters` the same without the letter, `15L`; no two Centers
+    have the same letter, Ankara has `S`), `positionRoles` (every Position, roles of
     `authority/roles.js`), `sections` (every Position: `outbound`, `inbound`, `transit`, or `{ "outbound": { "groupBy":
     "runwayEnd" } }`), `create` (who may make a flight by hand; may be `[]`).
   - `fields` (`{}` for a Center): per ICAO `towered`, `positions` (the Positions working it: every surface owner, and

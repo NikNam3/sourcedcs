@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as S from '../app/public/js/panels/par/par-store.js';
 import { shownApproach, shownFlight } from '../app/public/js/panels/par/par-model.js';
 import { dispatchEfspMessage } from '../app/public/js/panels/efsp/efsp-message-registry.js';
-import { onEfspChanged } from '../app/public/js/panels/efsp/efsp-change-bus.js';
+import { markEfspChanged, onEfspChanged } from '../app/public/js/panels/efsp/efsp-change-bus.js';
 import '../app/public/js/panels/par/par-messages.js';
 
 const approach = (id, flights = []) => ({ id, field: 'LTAG', flights });
@@ -37,4 +37,21 @@ test('the picks are kept while what they name is in the picture; a new approach 
   S.pickParApproach('LTAG/23');
   assert.deepEqual(S.parPicks(), { approach: 'LTAG/23', flight: null });
   assert.equal(shownApproach(S.parPicture().approaches, 'LTAG/23').id, 'LTAG/05', 'not in the picture: the first');
+});
+
+test('a new connection forgets the old picture and keeps the pick', () => {
+  S.applyParPicture(frame([approach('LTAG/05'), approach('LTAN/19')]), 1);
+  S.pickParApproach('LTAN/19');
+  markEfspChanged('snapshot');
+  assert.deepEqual(S.parPicture(), { approaches: [], receivedAt: null });
+  assert.equal(S.parPicks().approach, 'LTAN/19');
+});
+
+test('signed off at the picked field: the pick is over, and does not come back with the approach', () => {
+  S.applyParPicture(frame([approach('LTAG/05'), approach('LTAN/19')]), 1);
+  S.pickParApproach('LTAN/19');
+  S.applyParPicture(frame([approach('LTAG/05')]), 2);
+  assert.equal(S.parPicks().approach, null);
+  S.applyParPicture(frame([approach('LTAG/05'), approach('LTAN/19')]), 3);
+  assert.equal(shownApproach(S.parPicture().approaches, S.parPicks().approach, 'LTAG/05').id, 'LTAG/05');
 });

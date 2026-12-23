@@ -32,6 +32,16 @@ test('the approach shown: the pick while the frame has it, else the frame\'s fir
   assert.equal(M.shownApproach([], 'x'), null);
 });
 
+test('with two fields and no pick the approach stays on the flight being worked; without one it goes to a flight, else stays at its field', () => {
+  const at = (id, flights = []) => approach({ id, field: id.split('/')[0], flights });
+  const [f1, f2] = [flight('f1', plot()), flight('f2', plot())];
+  assert.equal(M.shownApproach([at('LTAG/05', [f1]), at('LTAN/19', [f2]), at('LTAG/23')], null, 'LTAN/19').id, 'LTAN/19', 'an arrival at the other field');
+  assert.equal(M.shownApproach([at('LTAG/05', [f1]), at('LTAN/19')], null, 'LTAN/19').id, 'LTAG/05', 'landed: the one that has a flight');
+  assert.equal(M.shownApproach([at('LTAG/05'), at('LTAN/01'), at('LTAN/19')], null, 'LTAN/19').id, 'LTAN/01', 'no flight: its field, the end in use first');
+  assert.equal(M.shownApproach([at('LTAG/05')], null, 'LTAN/19').id, 'LTAG/05', 'signed off there');
+  assert.equal(M.shownApproach([at('LTAG/05', [f1]), at('LTAN/19')], 'LTAN/19', 'LTAG/05').id, 'LTAN/19', 'the pick stands');
+});
+
 test('the flight shown: the selected strip when worked, else the pick, else the one nearest touchdown', () => {
   const a = approach({ flights: [flight('a', { rangeNm: 6 }), flight('b', { rangeNm: 2 }), flight('c', null)] });
   assert.equal(M.shownFlight(a).flightId, 'b');

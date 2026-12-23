@@ -88,7 +88,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `ADV` | change to advisory frequency |
 | `MON LC` | monitor tower |
 | `CI` | the aircraft called you |
-| `HO S15L` | offers the flight, the frequency stays |
+| `HO S15L` | offers the flight, the frequency stays; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
 | `HO S15L @KEMER` | the same, control moves at the fix |
 | `HO S15L NR` | the same, not released for turns or altitude |
 | `PU` | takes control of a flight nobody controls |

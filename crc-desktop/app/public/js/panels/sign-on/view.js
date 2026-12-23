@@ -41,5 +41,5 @@ export function groupedByPlace(places, positions) {
   });
 }
 
-/** `14 15L AP` */
+/** `S14 S15L AP` */
 export const namesOf = (places, positions) => groupedByPlace(places, positions).map(g => g.short).join(' ');

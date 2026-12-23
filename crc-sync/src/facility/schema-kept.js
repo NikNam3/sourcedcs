@@ -7,7 +7,7 @@
 //
 //  positionClasses (required): every Position's doctrinal class (docs/adr/0020, 0025), a string.
 //  positionLetters (required): the one to three characters A-Z or 0-9 a scope draws on a contact the Position owns (docs/adr/0088);
-//    every Position has one.
+//    every Position has one. One that begins with a digit is a sector's number (sector-names.js).
 //  positionRadars (required): the radars each Position works through, as selectors (docs/adr/0042, 0043); shape only,
 //    an airfield the theater lacks only warns where the selectors resolve.
 //  radarSites (optional): the Facility's long-range radars, `[{ id, name, lat, lon, elevM }]`, approximate places on or off

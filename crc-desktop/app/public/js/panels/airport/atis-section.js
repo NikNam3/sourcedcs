@@ -65,6 +65,14 @@ export function applyAptAtisFrequencyAck(msg) {
   markInput(sent.input, sent.band);
 }
 
+/** Puts the records back into a field's inputs: signed off there, a half-typed value is not to be sent as the input goes. */
+export function dropTypedAtis(field) {
+  const inputs = _inputs.get(field);
+  if (!inputs) return;
+  const { uhf, vhf } = atisRecordOf(field);
+  for (const [input, mhz] of [[inputs.UHF, uhf], [inputs.VHF, vhf]]) { _refused.delete(input); input.value = atisInputText(mhz); }
+}
+
 function frequencyRows(field) {
   const record = atisRecordOf(field);
   const inputs = inputsOf(field);

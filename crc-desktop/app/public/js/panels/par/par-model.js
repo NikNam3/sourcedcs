@@ -35,10 +35,19 @@ export function valuesOf(approach) {
   return out;
 }
 
-/** The approach the scopes show: the controller's pick while the frame still has it, else the frame's first (the server's order). */
-export function shownApproach(approaches, pickId) {
+/**
+ * The approach the scopes show: the controller's pick while the frame still has it. With none, the one shown before
+ * (`keptId`) as long as it has a flight, so an arrival at another field never takes the scopes from the one being talked
+ * down; when it has none, the first with a flight, else the first of the same field (the server's order: the end in use).
+ */
+export function shownApproach(approaches, pickId, keptId = null) {
   const list = approaches ?? [];
-  return list.find(a => a.id === pickId) ?? list[0] ?? null;
+  const has = (a) => a.flights?.length > 0;
+  const picked = list.find(a => a.id === pickId);
+  if (picked) return picked;
+  const kept = list.find(a => a.id === keptId);
+  if (!kept || has(kept)) return kept ?? list[0] ?? null;
+  return list.find(has) ?? list.find(a => a.field === kept.field);
 }
 
 /**

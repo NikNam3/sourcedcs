@@ -65,7 +65,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 | INCIRLIK | `SFA` | `SFA` (kept) | Single-frequency approach | the service is P/CG SINGLE-FREQUENCY APPROACH; no designator |
 | INCIRLIK | `PAR` | `PAR` | Precision Approach Radar | TBL 10-1-1 #16 (already the FAA designator) |
 | CENTER | `CTR` | `CTR` (kept) | Center (R), the Radar Controller | TBL 6-1-1 names the sector's radar position `R`; kept (RP-1) |
-| ANKARA | `CTR` | **`S<number><layer>`** (`S15L`), 48 Positions of role `CTR` | sector | AIP Türkiye ENR 2.1; ADR 0198. A **combination** is one controller holding several |
+| ANKARA | `CTR` | **`S<number><layer>`** (`S15L`), 48 Positions of role `CTR` | sector | AIP Türkiye ENR 2.1; ADR 0198. `S` is Ankara's letter; every Center with sectors has its own, so `15L` is said inside a Center and `S15L` between them. A **combination** is one controller holding several |
 | TACTICAL | `TAC_C2`, `AIC`, `GCI`, `JTAC` | kept | MRU positions | JO 7610.14 para 8-1-1: an MRU is not an ATC facility |
 | CARRIER | `CV_MARSHAL`, `CV_PRIFLY`, `CV_APP1`, `CV_APP2` | kept | Marshal, PriFly, approach lanes 1 and 2 | CV NATOPS (Navy) |
 
