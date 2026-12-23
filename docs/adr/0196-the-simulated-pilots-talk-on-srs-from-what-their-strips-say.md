@@ -51,7 +51,7 @@ pilot could say.
    sounds the same after a restart: one of the list, or of all the model has where there is none.
 10. **The sound was chosen by ear** (human, 2026-12-23). For everybody, constants in `piper/`: Piper's random sound lengths are off
     (they made pilots hesitate inside an instruction), a pause inside a call is at most 0.07 s, and the melody varies more than
-    Piper's default (0.9 instead of 0.333). The military talk faster (1.35), with one of sixteen speakers, and `hard`:
+    Piper's default (0.9 instead of 0.333). The military talk at 1.1 (1.35 sounded good in the samples and slurred over the live SRS), with one of sixteen speakers, and `hard`:
     high-pass, a lift around 3 kHz, compressor and limiter, like a cockpit radio. The request names the sound; the container
     knows no military. It is done in numpy there, so the image needs no ffmpeg.
 
