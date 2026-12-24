@@ -55,8 +55,7 @@ body.t-white{--bg:#fff;--text:#000;--hi:#000;--bg2:#fff;--bg3:#dbdbdb;--line:#d1
 </style></head><body>
 <div class="app">
  <div class="mapside"><div class="tabs" id="maptabs"></div>
-  <div class="map"><svg id="pic" viewBox="0 0 900 700" preserveAspectRatio="xMinYMin slice"></svg>
-   <button class="mbtn" id="mbtn">VIEW ▾</button><div class="menu" id="menu"></div></div></div>
+  <div class="map"><svg id="pic" viewBox="0 0 900 700" preserveAspectRatio="xMinYMin slice"></svg></div></div>
  <div class="set"><div class="stabs" id="stabs"></div><div class="body" id="body"></div></div>
 </div>
 <script>
@@ -72,7 +71,7 @@ const L=[
 ['alerts','Alerts','LISTS',OO,[true,true,X,true,X]],['coast','Coast','LISTS',OO,[true,true,X,true,X]],['runway','Runway','LISTS',OO,[X,true,X,true,X]],
 ['auto','Autoscale','SCOPE',OO,[X,X,X,X,true]],['up','Above glidepath','LIMITS',[.5,.75,1,1.25,1.5,2],[X,X,X,X,1],'Degrees'],['down','Below glidepath','LIMITS',[.25,.5,.75,1],[X,X,X,X,.5],'Degrees'],['az','Beside course','LIMITS',[.5,.75,1,1.5,2],[X,X,X,X,1],'Degrees']];
 const st={},def={};T.forEach((t,i)=>{def[t]=Object.fromEntries(L.filter(l=>l[4][i]!==null).map(l=>[l[0],l[4][i]]));st[t]={...def[t]}});
-let cur='CENTER',open=true,tab='RADIO',theme='grey',level=0;
+let cur='CENTER',tab='MAPS',theme='grey',level=0;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const isOn=v=>v!==false&&v!=='Off'&&v!==0, text=v=>v===true?'ON':v===false||v===0||v==='Off'?'–':String(v).toUpperCase();
 function step(t,k,by){const v=L.find(l=>l[0]===k)[3];st[t][k]=v[(v.indexOf(st[t][k])+by+v.length)%v.length];draw()}
@@ -83,6 +82,12 @@ const row=(name,tip,...c)=>{const r=el('div','row'),n=el('span','',name);if(tip)
 const slide=(k,lo,hi,step,unit)=>{const i=el('input'),o=el('span','num',set[k]+unit);i.type='range';i.min=lo;i.max=hi;i.step=step;i.value=set[k];i.oninput=()=>{set[k]=+i.value;o.textContent=set[k]+unit};return [i,o]};
 const pick=(k,list)=>{const x=el('select');list.forEach(t=>x.append(el('option','',t)));if(set[k])x.value=set[k];x.onchange=()=>set[k]=x.value;return x};
 const but=(t,on,fn,tip)=>{const b=el('button',on?'on':'',t);b.onclick=fn;if(tip)b.title=tip;return b};
+const reset=t=>{const b=el('button','back','↺');b.title='Back to how it was delivered';b.onclick=()=>{st[t]={...def[t]};draw()};return b}, isNew=t=>JSON.stringify(st[t])===JSON.stringify(def[t]);
+function maps(){const M=['CENTER','APPROACH','GROUND'],tb=el('table'),h=el('tr');h.append(el('th'));for(const t of M){const th=el('th',t===cur?'on':'',t);if(!isNew(t))th.append(reset(t));h.append(th)}tb.append(h);let g='';
+ for(const [k,label,group,,,tip] of L){if(!M.some(t=>k in st[t]))continue;if(group!==g){g=group;const r=el('tr','g'),d=el('td','',g);d.colSpan=4;r.append(d);tb.append(r)}
+  const r=el('tr'),d=el('td','',label);if(tip)d.title=tip;r.append(d);for(const t of M){const c=el('td','c');if(k in st[t]){const b=el('button',isOn(st[t][k])?'on':'',text(st[t][k]));wire(b,t,k);c.append(b)}r.append(c)}tb.append(r)}
+ return [tb]}
+const one=t=>()=>{const out=[];let g='';for(const [k,label,group,,,tip] of L){if(!(k in st[t]))continue;if(group!==g){g=group;const h=sub(g);if(!out.length&&!isNew(t))h.append(reset(t));out.push(h)}const b=el('button',isOn(st[t][k])?'on':'',text(st[t][k]));wire(b,t,k);out.push(row(label,tip,b))}return out};
 function radio(){const m=el('div','meter');m.append(el('i'));m.firstChild.id='lvl';
  const keys=el('table'),h=el('tr');h.append(el('th'));for(const [t,tip] of [['IN CRC','While the CRC window is in front'],['EVERYWHERE','Also while DCS or another program is in front']]){const th=el('th','',t);th.title=tip;h.append(th)}keys.append(h);
  for(const [k,name] of [['ptt','Push to talk'],['ic','Intercom']]){const r=el('tr');r.append(el('td','',name));[0,1].forEach(n=>{const c=el('td','c'),me=k+n,v=set.keys[k][n],b=el('button',(v==='NONE'?'':'on')+(binding===me?' wait':''),binding===me?'PRESS':v==='NONE'?'–':v);b.title='Click, then press a key or mouse button 3 to 5. Right click: none';b.onclick=()=>{binding=me;draw()};b.oncontextmenu=e=>{e.preventDefault();if(me!=='ptt0')set.keys[k][n]='NONE';draw()};c.append(b);r.append(c)});keys.append(r)}
@@ -93,11 +98,9 @@ function radio(){const m=el('div','meter');m.append(el('i'));m.firstChild.id='lv
 function screen(){const g=el('div','themes');for(const [k,n,bg,fg,box] of [['grey','Grey','#0e1114','#d8e0e6','#2a2f33'],['black','Black','#000','#fff','#242424'],['light','Light','#edecea','#1a1917','#cfcecc'],['white','White','#fff','#000','#dbdbdb']]){const b=el('button',theme===k?'on':'');b.style.cssText=`background:${bg};color:${fg}`;const i=el('i','','A1');i.style.background=box;b.append(el('span','',n),i);b.onclick=()=>{theme=k;draw()};g.append(b)}
  const c=el('input');c.type='color';c.value=set.remarks;c.onchange=()=>set.remarks=c.value;return [sub('THEME'),g,row('Remarks colour','The last line of the label of a flight you own',c)]}
 function server(){const f=k=>{const i=el('input');i.type='text';i.value=set[k];return i};return [sub('CONNECTION'),row('CRC server','',f('url')),row('Login','',f('login')),row('Client ID','',f('client')),row('','',but('RESET',true,()=>{}),but('CONNECT',true,()=>{}))]}
-function settings(){const tabs={RADIO:radio,SCREEN:screen,SERVER:server};document.getElementById('stabs').replaceChildren(...Object.keys(tabs).map(t=>{const b=el('button',t===tab?'on':'',t);b.onclick=()=>{tab=t;draw()};return b}));
+function settings(){const tabs={MAPS:maps,TACTICAL:one('TACTICAL'),PAR:one('PAR'),RADIO:radio,SCREEN:screen,SERVER:server};document.getElementById('stabs').replaceChildren(...Object.keys(tabs).map(t=>{const b=el('button',t===tab?'on':'',t);b.onclick=()=>{tab=t;if(st[t])cur=t;draw()};return b}));
  document.getElementById('body').replaceChildren(...tabs[tab]());document.body.className='t-'+theme}
 setInterval(()=>{const l=document.getElementById('lvl');if(l)l.style.width=(testing?35+Math.random()*50:Math.random()*8)+'%'},120);
-function menu(){const m=document.getElementById('menu');m.hidden=!open;m.replaceChildren();const top=el('div','top');top.append(el('span','',cur==='TACTICAL'?'MAP':cur));if(JSON.stringify(st[cur])!==JSON.stringify(def[cur])){const b=el('button','','↺');b.title='Back to how it was delivered';b.onclick=()=>{st[cur]={...def[cur]};draw()};top.append(b)}m.append(top);let g='';for(const [k,label,gr,,,tip] of L){if(!(k in st[cur]))continue;if(gr!==g){g=gr;m.append(el('div','g',g))}
- const b=el('button','r'+(isOn(st[cur][k])?' on':''));b.append(el('span','',label),el('b','',text(st[cur][k])));if(tip)b.title=tip;wire(b,cur,k);m.append(b)}}
 function pic(){const s=st[cur];let o='';const P=(d,c,w=1,x='')=>o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`,X=(x,y,t,c,z=11)=>o+=`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-family="monospace">${t}</text>`;
  const plane=(x,y,c,l,dx,dy)=>{for(let i=1;i<=(s.history||0);i++)o+=`<circle cx="${x-dx*i*9}" cy="${y-dy*i*9}" r="1.6" fill="${c}" opacity="${.9-.13*i}"/>`;o+=`<path d="M${x} ${y-6}l6 6l-6 6l-6-6z" fill="none" stroke="${c}"/>`;l.forEach((t,i)=>X(x+18,y-22+i*13,t,c))};
  if(cur==='PAR'){for(const [y,n] of [[80,'ELEVATION'],[390,'AZIMUTH']]){P(`M60 ${y}V${y+240}H860`,'#3a4146');X(66,y+14,n,'#8a939a',10);for(let i=1;i<8;i++)P(`M${60+i*100} ${y}v240`,'#1c2226')}P('M80 310L840 110','#5fe3f2');P('M80 510H840','#5fe3f2');P(`M80 310L840 ${110-s.up*45}M80 310L840 ${110+s.down*45}`,'#5d6468',1,'stroke-dasharray="5 5"');P(`M80 510L840 ${510-s.az*50}M80 510L840 ${510+s.az*50}`,'#5d6468',1,'stroke-dasharray="5 5"');X(515,190,'VIPER11','#d8e0e6');P('M500 196v10M500 505v10','#d8e0e6',3)}
@@ -119,8 +122,7 @@ function pic(){const s=st[cur];let o='';const P=(d,c,w=1,x='')=>o+=`<path d="${d
   let y=20;const box=(n,r)=>{X(16,y+12,n,'#8a939a',10);r.forEach((t,i)=>X(16,y+27+i*14,t,'#d8e0e6'));y+=34+r.length*14};if(s.alerts)box('ALERTS',['CA  RCH373 THY4KC']);if(s.coast)box('COAST',['PGT82 0:21']);if(s.runway)box('RWY',['05/23 VIPER11 OCC'])}
  const g=document.getElementById('pic');g.innerHTML=o;const b=[.45,.7,1,1.35,1.8][s.bright-1],z=[9,10,11,13,15][s.size-1];g.querySelectorAll('[stroke],text,path').forEach(e=>{const c=(e.getAttribute('stroke')||'')+(e.getAttribute('fill')||'');if(!/5fe3f2|4d9e9a|9a9a9a|fff|3fc6c6|1d3f73|8a939a|d8e0e6/.test(c))e.style.filter=`brightness(${b})`;else if(e.tagName==='text'&&/5fe3f2|4d9e9a|9a9a9a|#fff/.test(c))e.setAttribute('font-size',z)})}
 function draw(){const m=document.getElementById('maptabs');m.replaceChildren(...T.map(t=>{const b=el('button',t===cur?'on':'',NAME[t]);b.onclick=()=>{cur=t;draw()};return b}));
- settings();menu();pic()}
-document.getElementById('mbtn').onclick=()=>{open=!open;draw()};
+ settings();pic()}
 addEventListener('keydown',e=>{if(binding){e.preventDefault();if(e.key!=='Escape')set.keys[binding.slice(0,-1)][+binding.at(-1)]=e.code.replace(/^Key|^Digit/,'').replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();binding=null;draw()}});
 draw();
 </script></body></html>
