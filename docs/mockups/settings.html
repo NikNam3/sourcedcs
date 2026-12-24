@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>CRC map settings mockup</title><meta name="viewport" content="width=device-width">
+<html lang="en"><head><meta charset="utf-8"><title>CRC settings mockup</title><meta name="viewport" content="width=device-width">
 <style>
 :root{--bg:#0e1114;--text:#d8e0e6;--hi:#fff;--bg2:#1c2024;--bg3:#2a2f33;--line:#32383d;--line2:#4f565c;--off:#5b6369;--dim:#8a939a}
 *{box-sizing:border-box}
@@ -18,10 +18,15 @@ button:focus-visible{outline:1px solid #6fb3ff}
 .menu .r{display:flex;justify-content:space-between;width:100%;padding:3px 10px;color:var(--off);text-align:left}
 .menu .r.on{color:var(--text)}.menu .r:hover{background:var(--bg3)}.menu .r b{font-weight:400}
 .set{overflow:auto}
-.stabs{display:flex;border-bottom:1px solid var(--line)}
-.stabs button{flex:1;padding:9px 2px;font-size:10px;color:var(--dim);border-bottom:2px solid transparent}
-.stabs button.on{color:var(--hi);border-color:var(--hi)}
-.pane{padding:10px 12px 24px}.pane[hidden]{display:none}
+.find{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.find input{flex:1;min-width:0;height:25px;background:var(--bg2);border:1px solid var(--line);color:var(--hi);font:inherit;padding:0 8px}
+.find input:focus{outline:0;border-color:var(--line2)}
+.find button{padding:0 9px;height:25px;color:var(--dim);border:1px solid var(--line)}.find button.on{background:var(--bg3);color:var(--hi)}
+.fold{border-bottom:1px solid var(--line)}
+.fold>button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;color:var(--text);text-align:left}
+.fold>button:hover{background:var(--bg2)}.fold>button.on{color:var(--hi)}.fold>button span+span{color:var(--dim)}
+.body{padding:0 12px 14px}
+.sub{color:var(--dim);font-size:10px;padding:12px 0 3px}
 table{border-collapse:collapse;width:100%}
 th{font-weight:400;font-size:10px;color:var(--dim);padding:4px 0;text-align:center;width:76px}
 th.on{color:var(--hi)}th:first-child{width:auto;text-align:left}
@@ -33,15 +38,18 @@ td.c button.on{background:var(--bg3);color:var(--hi)}td.c button:hover{box-shado
 .back{color:var(--dim);margin-left:4px}.back:hover{color:var(--hi)}
 .row{display:flex;justify-content:space-between;align-items:center;height:26px;border-top:1px solid var(--bg2)}
 .row button{min-width:76px;height:23px;color:var(--off)}.row button.on{background:var(--bg3);color:var(--hi)}
-.row input{width:110px;accent-color:#fff}
+.row>span:first-child{flex:1}
+.row input[type=range]{width:110px;accent-color:#fff}.row input[type=color]{width:76px;height:20px;border:0;background:none;padding:0}
+.row .back{min-width:18px;margin:0 4px 0 0}.row button.wide{min-width:0;padding:0 8px}
+.row .num{color:var(--hi);width:44px;text-align:right}
+.none{padding:16px 12px;color:var(--dim)}
 @media(max-width:820px){.app{grid-template-columns:1fr;height:auto}.map{min-height:460px}}
 </style></head><body>
 <div class="app">
  <div class="mapside"><div class="tabs" id="maptabs"></div>
   <div class="map"><svg id="pic" viewBox="0 0 900 700" preserveAspectRatio="xMinYMin slice"></svg>
    <button class="mbtn" id="mbtn">MAP ▾</button><div class="menu" id="menu"></div></div></div>
- <div class="set"><div class="stabs" id="stabs"></div><div class="pane" id="p-MAPS"></div>
-  <div class="pane" id="p-TACTICAL" hidden></div><div class="pane" id="p-GENERAL" hidden></div></div>
+ <div class="set"><div class="find"><input id="q" placeholder="FIND" aria-label="Find a setting"><button id="chg"></button></div><div id="folds"></div></div>
 </div>
 <script>
 const T=['CENTER','APPROACH','GROUND'], NAME={CENTER:'CENTER',APPROACH:'APPROACH INCIRLIK',GROUND:'GROUND LTAG'};
@@ -57,20 +65,56 @@ const L=[
 ['history','History','AIRCRAFT',N,[5,5,3],'Past positions'],
 ['alerts','Alert list','LISTS',OO,[true,true,null]],['coast','Coast list','LISTS',OO,[true,true,null]],['runway','Runway box','LISTS',OO,[null,true,null]]];
 const st={},def={};T.forEach((t,i)=>{def[t]=Object.fromEntries(L.filter(l=>l[4][i]!==null).map(l=>[l[0],l[4][i]]));st[t]={...def[t]}});
-let cur='CENTER',tab='MAPS',open=true;
+let cur='CENTER',open=false,q='',changed=false;
+// the other sections: [label, default, how it is changed, tooltip]. An array steps, a boolean switches, {range} slides, {colour}, {act} does something
+const S=[
+['TACTICAL MAP',[['MAP'],['Height contours',false,OO],['DCS drawings',true,OO],['DCS text marks',false,OO],['Airport surface',true,OO,'Aprons, taxiways and their names, zoomed in on a field'],['Ships',false,OO],['Black under ATC',false,OO,'A black scope while every Position you hold is ATC'],
+ ['AIRCRAFT'],['Vector',60,[0,30,60,120,240],'How far each aircraft flies in this time, seconds'],['Trail',10,[0,5,10,15,20,25],'Past positions'],['Trail every',5,[1,2,5,10,30],'Seconds between two past positions'],['Formation labels',true,OO,'Off: only the leader of aircraft close together with squawks in a row has a label'],['Datalink locks',true,OO],
+ ['NAVPOINTS'],['Shown','ALL',['ALL','NO NUMBERS','5 LETTERS'],'NO NUMBERS hides WP1 and NAV003; 5 LETTERS keeps only names like KARAX'],['Colour','#3a5a3a','col'],
+ ['BULLSEYE'],['Blue','MISSION','bull'],['Red','MISSION','bull'],
+ ['COLOURS'],['Friendly','#4488cc','col'],['Bogey','#ccaa00','col'],['Neutral','#888888','col'],['Bandit','#cc6600','col'],['Hostile','#cc2222','col'],['Range ring','#8aaa6a','col'],['BRA cursor','#4488cc','col']]],
+['EVERY MAP',[['Aircraft and label size',1,[.6,2,.1]],['Lost contact fades after',10,[0,30,1],'Seconds'],['Runway centreline',25,[5,100,5],'Nautical miles'],['Conflict paths',true,OO,'The dashed paths to the closest point'],['Conflict point',false,OO,'The circle at the closest point, with its countdown'],
+ ['COLOURS'],['7700','#cc2222','col','General emergency'],['7600','#b8a000','col','Radio failure'],['7500','#cc6600','col','Hijack'],['Remarks','#c49cff','col','The last line of the label of a flight you own']]],
+['PAR',[['Autoscale',true,OO],['Elevation limit above',1,[.1,3,.1],'Degrees'],['Elevation limit below',.5,[.1,3,.1],'Degrees'],['Azimuth limit',1,[.1,5,.1],'Degrees']]],
+['RADIO',[['Microphone','DEFAULT',['DEFAULT','HEADSET','WEBCAM']],['Microphone gain',.5,[0,5,.1]],['Test','RECORD','act','Record a moment and play it back'],['Speaker','DEFAULT',['DEFAULT','HEADSET','MONITOR']],['Speaker gain',1,[0,5,.1]],
+ ['PUSH TO TALK'],['Key','RIGHT CTRL','key'],['Intercom key','NONE','key'],['Also outside CRC',false,OO,'The keys work while another program is in front'],['Longest transmission',60,[10,120,5],'Seconds'],
+ ['SOUND'],['Transmit tones','DEFAULT',['DEFAULT','MILITARY','NONE']],['Background noise',true,OO]]],
+['PROGRAM',[['Look','DARK',['DARK','LIGHT']],['Black and white',false,OO],['Connection','CHANGE','act'],['Radio only','OPEN','act','The radio alone, in a small window'],['Radar debug',false,OO]]]];
+const val={},key=(s,l)=>s+'/'+l;S.forEach(([n,rs])=>rs.forEach(r=>{if(r.length>1)val[key(n,r[0])]=r[1]}));
+const unfolded=new Set(['MAPS']);let binding=null;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const isOn=v=>v!==false&&v!=='Off'&&v!==0, text=v=>v===true?'ON':v===false?'–':v===0?'–':v==='Off'?'–':String(v).toUpperCase();
 const lineOf=k=>L.find(l=>l[0]===k);
 function step(t,k,by){const v=lineOf(k)[3];st[t][k]=v[(v.indexOf(st[t][k])+by+v.length)%v.length];draw()}
 function wire(b,t,k){b.onclick=()=>step(t,k,1);b.oncontextmenu=e=>{e.preventDefault();step(t,k,-1)}}
-function table(){const p=document.getElementById('p-MAPS');p.replaceChildren();const tb=el('table'),h=el('tr');h.append(el('th'));
+const hit=(...t)=>!q||t.join(' ').toLowerCase().includes(q);
+const typeChanged=()=>L.reduce((n,l)=>n+T.filter(t=>l[0] in st[t]&&st[t][l[0]]!==def[t][l[0]]).length,0);
+const rowChanged=(n,r)=>r.length>1&&!['act'].includes(r[2])&&val[key(n,r[0])]!==r[1];
+function table(){const ls=L.filter(l=>hit('MAPS',l[1],l[2],l[5]||'')&&(!changed||T.some(t=>l[0] in st[t]&&st[t][l[0]]!==def[t][l[0]])));if(!ls.length)return null;
+ const tb=el('table'),h=el('tr');h.append(el('th'));
  for(const t of T){const th=el('th',t===cur?'on':'',t);if(JSON.stringify(st[t])!==JSON.stringify(def[t])){const b=el('button','back','↺');b.title='Back to how it was delivered';b.onclick=()=>{st[t]={...def[t]};draw()};th.append(b)}h.append(th)}
- tb.append(h);let g='';for(const [k,label,group,,,tip] of L){if(group!==g){g=group;const r=el('tr','g'),d=el('td','',g);d.colSpan=4;r.append(d);tb.append(r)}
+ tb.append(h);let g='';for(const [k,label,group,,,tip] of ls){if(group!==g){g=group;const r=el('tr','g'),d=el('td','',g);d.colSpan=4;r.append(d);tb.append(r)}
   const r=el('tr'),d=el('td','',label);if(tip)d.title=tip;r.append(d);
   for(const t of T){const c=el('td','c');if(k in st[t]){const b=el('button',isOn(st[t][k])?'on':'',text(st[t][k]));wire(b,t,k);c.append(b)}r.append(c)}tb.append(r)}
- p.append(tb,group('ALL MAPS',[['Aircraft and label size','range'],['Conflict: predicted paths',true],['Conflict: closest point',false],['Runway centreline','15 NM'],['Lost contact fades after','10 s']]))}
-function group(name,rows){const g=el('div');const h=el('div','',name);h.style.cssText='color:var(--dim);font-size:10px;padding:14px 0 3px';g.append(h);
- for(const [l,v] of rows){const r=el('div','row');r.append(el('span','',l));if(v==='range'){const i=el('input');i.type='range';r.append(i)}else{const b=el('button',v===false?'':'on',text(v));if(typeof v==='boolean')b.onclick=()=>{const o=b.classList.toggle('on');b.textContent=text(o)};r.append(b)}g.append(r)}return g}
+ return tb}
+const isRange=(how,d)=>typeof d==='number'&&how.length===3; // [from, to, step]
+function rows(n,rs){const out=el('div');let sub=null;
+ for(const r of rs){const [l,d,how,tip]=r;if(r.length===1){sub=l;continue}
+  if(!hit(n,sub||'',l,tip||'')||(changed&&!rowChanged(n,r)))continue;if(sub){out.append(el('div','sub',sub));sub=null}
+  const K=key(n,l),v=val[K],row=el('div','row'),name=el('span','',l);if(tip)name.title=tip;row.append(name);
+  const set=x=>{val[K]=x;draw()};if(rowChanged(n,r)){const b=el('button','back','↺');b.title='Back to how it was delivered';b.onclick=()=>set(d);row.append(b)}
+  if(how==='col'){const i=el('input');i.type='color';i.value=v;i.onchange=()=>set(i.value);row.append(i)}
+  else if(how==='act'){row.append(el('button','on',v))}
+  else if(how==='key'){const b=el('button',v==='NONE'?'':'on',binding===K?'PRESS A KEY':v);b.onclick=()=>{binding=K;draw()};row.append(b)}
+  else if(how==='bull'){const b=el('button','on wide',v==='MISSION'?'MISSION':v);b.title='Click the map to put it there; right click: the mission\'s';b.onclick=()=>set('N37 00.2 E035 25.6');b.oncontextmenu=e=>{e.preventDefault();set('MISSION')};row.append(b)}
+  else if(isRange(how,d)){const i=el('input');i.type='range';[i.min,i.max,i.step]=how;i.value=v;const o=el('span','num',String(v));i.oninput=()=>o.textContent=i.value;i.onchange=()=>set(+i.value);row.append(i,o)}
+  else{const b=el('button',isOn(v)?'on':'',text(v)),step=by=>set(how[(how.indexOf(v)+by+how.length)%how.length]);b.onclick=()=>step(1);b.oncontextmenu=e=>{e.preventDefault();step(-1)};row.append(b)}
+  out.append(row)}
+ return out.childElementCount?out:null}
+function folds(){const box=document.getElementById('folds'),all=[['MAPS',table(),typeChanged()],...S.map(([n,rs])=>[n,rows(n,rs),rs.filter(r=>rowChanged(n,r)).length])];
+ const total=all.reduce((a,x)=>a+x[2],0),c=document.getElementById('chg');c.textContent='CHANGED '+total;c.className=changed?'on':'';c.title='Only what you changed';
+ box.replaceChildren();for(const [n,body] of all){if(!body)continue;const isOpen=q||changed||unfolded.has(n),f=el('div','fold'),b=el('button',isOpen?'on':'');b.append(el('span','',n),el('span','',isOpen?'▾':'▸'));b.onclick=()=>{if(!unfolded.delete(n))unfolded.add(n);draw()};f.append(b);if(isOpen){const d=el('div','body');d.append(body);f.append(d)}box.append(f)}
+ if(!box.childElementCount)box.append(el('div','none','NONE'))}
 function menu(){const m=document.getElementById('menu');m.hidden=!open;m.replaceChildren();let g='';for(const [k,label,gr,,,tip] of L){if(!(k in st[cur]))continue;if(gr!==g){g=gr;m.append(el('div','g',g))}
  const b=el('button','r'+(isOn(st[cur][k])?' on':''));b.append(el('span','',label),el('b','',text(st[cur][k])));if(tip)b.title=tip;wire(b,cur,k);m.append(b)}}
 function pic(){const s=st[cur];let o='';const P=(d,c,w=1,x='')=>o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`,X=(x,y,t,c,z=11)=>o+=`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-family="monospace">${t}</text>`;
@@ -92,10 +136,10 @@ function pic(){const s=st[cur];let o='';const P=(d,c,w=1,x='')=>o+=`<path d="${d
   let y=20;const box=(n,r)=>{X(16,y+12,n,'#8a939a',10);r.forEach((t,i)=>X(16,y+27+i*14,t,'#d8e0e6'));y+=34+r.length*14};if(s.alerts)box('ALERTS',['CA  RCH373 THY4KC']);if(s.coast)box('COAST',['PGT82 0:21']);if(s.runway)box('RWY',['05/23 VIPER11 OCC'])}
  document.getElementById('pic').innerHTML=o}
 function draw(){const m=document.getElementById('maptabs');m.replaceChildren(...T.map(t=>{const b=el('button',t===cur?'on':'',NAME[t]);b.onclick=()=>{cur=t;draw()};return b}));
- document.getElementById('stabs').replaceChildren(...['GENERAL','MAPS','TACTICAL','COLORS','PAR','TOOLS'].map(t=>{const b=el('button',t===tab?'on':'',t);b.onclick=()=>{if(document.getElementById('p-'+t)){tab=t;draw()}};return b}));
- for(const t of ['GENERAL','MAPS','TACTICAL'])document.getElementById('p-'+t).hidden=t!==tab;table();menu();pic()}
+ folds();menu();pic()}
 document.getElementById('mbtn').onclick=()=>{open=!open;draw()};
-document.getElementById('p-GENERAL').append(group('LOOK',[['Light',false],['Black and white',false]]));
-document.getElementById('p-TACTICAL').append(group('MAP',[['Height contours',false],['DCS drawings',true],['DCS text marks',true],['Airport surface',true],['Ships',true]]),group('AIRCRAFT',[['Vector','60 s'],['Trail','10'],['Trail interval','5 s'],['Hide labels of a formation',false],['Datalink locks',true],['Radar beams',false]]),group('NAVPOINTS',[['Hide numbered ones',false],['5-letter names only',false]]),group('BULLSEYE',[['Blue','MISSION'],['Red','MISSION']]));
+document.getElementById('q').oninput=e=>{q=e.target.value.trim().toLowerCase();draw()};
+document.getElementById('chg').onclick=()=>{changed=!changed;draw()};
+addEventListener('keydown',e=>{if(binding){e.preventDefault();val[binding]=e.key==='Escape'?'NONE':e.code.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();binding=null;draw()}});
 draw();
 </script></body></html>
