@@ -294,3 +294,14 @@ test('a transfer without an offer (LC -> AP inside a Facility) blinks at the sen
   rel = seen(held('AP'), TWR, {}, 1000);
   assert.equal(A.atcView(contact(), rel, env()).kind, 'PDB');
 });
+
+test('on an Approach map the character on the blue disc is green whoever has the flight; the block keeps its colour', () => {
+  const on = env({ palette: A.ATC_PALETTES.APPROACH }), green = A.ATC_PALETTES.BLACK.other;
+  const mine = A.atcView(contact(), seen(held('AP'), APP), on);
+  const theirs = A.atcView(contact(), seen({ ...held('CTR'), id: 'f2' }, APP), on);
+  const star = A.atcView(contact(), seen(null, APP), on);
+  const plus = A.atcView(contact({ sources: ['PSR'] }), seen(null, APP), on);
+  assert.deepEqual([star.posChar, plus.posChar], ['*', '+']);
+  assert.deepEqual([mine, theirs, star, plus].map(v => v.posColor), [green, green, green, green]);
+  assert.equal(mine.color, A.ATC_PALETTES.APPROACH.own);
+});

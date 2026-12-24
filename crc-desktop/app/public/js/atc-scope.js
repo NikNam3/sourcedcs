@@ -71,8 +71,9 @@ ATC_PALETTES.CENTER = {
   target: 'rgba(0,0,0,0)', targetOpacity: 0, otherOpacity: 1, halo: 1, history: [], historyOpacity: 1,
 };
 // APPROACH — the Approach map: STARS on black, with the Center map's colours for whose flight it is (human), so a colour means one thing.
+//        `symbol`: the character on the blue disc is green whoever's flight it is; cyan and grey cannot be read there (human, 2026-12-24).
 ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, other: ATC_PALETTES.CENTER.other,
-  offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout };
+  offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout, symbol: ATC_PALETTES.BLACK.other };
 // GROUND — the Ground map (docs/adr/0201): white on the colour of a departure or an arrival.
 ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
 export const ATC_DIM_GRAY = '#8C8C8C';
@@ -167,7 +168,7 @@ export function atcView(t, rel, env) {
     state, kind, color, blinkBlock, line0, l1Suffix, recipient,
     coast: !!env.coast && rel.associated,
     posChar,
-    posColor: fdb ? color : P.other,
+    posColor: P.symbol ?? (fdb ? color : P.other),
     opacity: fdb ? 1 : P.otherOpacity,
     disc: !(env.coast && rel.associated),
   };
