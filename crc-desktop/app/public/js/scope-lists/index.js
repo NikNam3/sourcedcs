@@ -17,7 +17,9 @@ onEfspChanged(['alerts', 'map'], () => { for (const frames of mounted) frames.fo
 /** @param {object} view the map (maps/views.js) @returns {() => void} the lists' removal, for a map that closes */
 export function mountScopeLists(view) {
   view.container.dataset.mapType = view.type;
-  const frames = listsOf(view.type).map(key => MOUNT[key](view));
+  const keys = listsOf(view.type);
+  if (view.type === 'CENTER') keys.push('runway'); // for an Approach map it takes over (runway-box.js)
+  const frames = keys.map(key => MOUNT[key](view));
   mounted.add(frames);
   return () => mounted.delete(frames);
 }

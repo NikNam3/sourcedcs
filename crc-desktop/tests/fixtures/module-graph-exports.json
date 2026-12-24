@@ -254,6 +254,13 @@
    "missionHhmm",
    "worksAirports"
   ],
+  "maps/approach-look.js": [
+   "backgroundShow",
+   "minimumsTaken",
+   "takesRunwayBox",
+   "updateApproachLook",
+   "withTaken"
+  ],
   "maps/approach-radars.js": [
    "approachRadars"
   ],
@@ -284,7 +291,7 @@
   ],
   "maps/ground-look.js": [
    "drawRadarOrGround",
-   "updateGroundLook"
+   "updateLook"
   ],
   "maps/ground-map.js": [
    "drawGroundMap",
@@ -429,7 +436,8 @@
    "highestMaps",
    "homeMaps",
    "placeOf",
-   "standpointOf"
+   "standpointOf",
+   "takenOver"
   ],
   "maps/views.js": [
    "addView",

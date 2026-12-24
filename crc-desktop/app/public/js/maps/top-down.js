@@ -33,6 +33,9 @@ export function placeOf(positionId, map, visible) {
   return visible.some(v => isAbove(v, positionId) && rankOf(v.type) < rankOf(map.type)) ? 'ASIDE' : 'TAKEN';
 }
 
+/** The maps of these Positions that `map` stands in for. */
+export const takenOver = (map, visible, positions) => once(positions.filter(p => placeOf(p, map, visible) === 'TAKEN').flatMap(homeMaps)).filter(m => !visible.some(v => sameMap(v, m)));
+
 /**
  * placeOf() for one map as it stands now, asked for every contact: a Position is looked up once. Only a Center or Approach map tells the
  * controller's own Positions apart; on the others every flight they hold is at home.

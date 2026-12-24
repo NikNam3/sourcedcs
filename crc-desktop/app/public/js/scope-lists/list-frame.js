@@ -25,12 +25,12 @@ export const boxDrawn = ({ present, shown, rowCount, keepsEmpty }) => present &&
 /**
  * @param {{ container: HTMLElement, show: object, save: () => void }} view the map (maps/views.js)
  * @param {{ key:string, title:() => string, rows:() => {text:string, cls?:string}[], fallback:{x:number,y:number},
- *   buttons?: () => {label:string, title:string, onClick:() => void}[], present?: () => boolean, keepsEmpty?: () => boolean }} spec
+ *   buttons?: () => {label:string, title:string, onClick:() => void}[], present?: () => boolean, keepsEmpty?: () => boolean, shown?: () => boolean }} spec
  *   `present`: the list exists for this controller at all (the runway box only at a tower); `buttons` sit on the title line;
- *   `keepsEmpty`: its title says something without a row
+ *   `keepsEmpty`: its title says something without a row; `shown`: it is switched on, by the map's own switch unless told otherwise
  * @returns {{ refresh: () => void }}
  */
-export function mountListFrame(view, { key, title, rows, fallback, buttons = () => [], present = () => true, keepsEmpty = () => false }) {
+export function mountListFrame(view, { key, title, rows, fallback, buttons = () => [], present = () => true, keepsEmpty = () => false, shown = () => view.show[key] }) {
   const { container } = view;
   const box = document.createElement('div'); box.className = 'scope-list'; box.dataset.list = key;
   const bar = document.createElement('div'); bar.className = 'scope-list-bar';
@@ -60,7 +60,7 @@ export function mountListFrame(view, { key, title, rows, fallback, buttons = () 
 
   function refresh() {
     const now = rows();
-    box.hidden = !boxDrawn({ present: present(), shown: view.show[key], rowCount: now.length, keepsEmpty: keepsEmpty() });
+    box.hidden = !boxDrawn({ present: present(), shown: shown(), rowCount: now.length, keepsEmpty: keepsEmpty() });
     if (box.hidden) return;
     head.textContent = title();
     keys.replaceChildren(...buttons().map(b => {

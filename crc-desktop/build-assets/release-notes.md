@@ -1,3 +1,6 @@
+### Changed in 2.11.1
+- **A closed Approach map leaves nothing behind.** The Center map also shows its MVA, control zones, final and runway box, once you zoom in to about 60 NM
+
 ### Changed in 2.11.0
 - **Each map is its own Position's.** On Center and Approach maps cyan is a flight of that map's Position, teal one of another Position you hold, grey somebody else's
 - **A map you close is taken over by the next higher one:** without the Ground map the Approach map works the tower's flights, without that the Center map. Zoomed in on the airfield it becomes the Ground map

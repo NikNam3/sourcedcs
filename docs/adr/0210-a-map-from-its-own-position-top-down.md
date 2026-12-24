@@ -21,6 +21,9 @@ flight as a Center's own, and the same flight stood in full on three maps.
    once (DES-STATE-MODEL §11), so the flight turns cyan on the one map and teal on the other.
 5. **The ground, taken over, is the Ground map**: from zoom 13, with an airfield in sight whose ground traffic it works, a Center or Approach map is drawn by the
    Ground map's own code. Further out aircraft on the ground are strips only.
+   **An Approach map, taken over, brings its picture** (amended 2026-12-24, human): with its radar in sight and zoomed in
+   at least to the Approach map's own furthest view (`zoom-limits.js`), the Center map also draws the
+   airspace, minimum altitudes, points and final that the Approach map's switches have on (`approach-look.js`). Its runway box shows at every zoom.
 6. **`V` behind the callsign** of a flight under VFR or special VFR; IFR has no mark.
 7. **A route is asked for per aircraft and per map**: a right click on the target or label shows or hides it, a right click beside every contact clears that
    map's. It starts at the aircraft, shows only what is left to fly, in the label's colour, each fix with its time and the miles to it. Selecting a strip draws
