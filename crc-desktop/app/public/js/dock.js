@@ -57,7 +57,7 @@ const PANEL_COMPONENTS = {
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
-  par:         () => createParPanel(),
+  par:         (id) => createParPanel(id),
 };
 
 export function initDock() {

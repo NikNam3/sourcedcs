@@ -458,6 +458,7 @@
   "panel-copies.js": [
    "copyIds",
    "copyNumbers",
+   "copyTitle",
    "freeNumber"
   ],
   "panels/airport-selector.js": [
@@ -951,6 +952,7 @@
   ],
   "panels/par/par-header.js": [
    "approachChips",
+   "approachName",
    "entryText",
    "fixedCells",
    "flightChips",

@@ -114,5 +114,11 @@ test('two PAR panels, each on an approach of its own', async ({ browser }) => {
   await expect(shown(0)).toHaveCount(1);
   await expect(shown(1)).toHaveCount(1);
   expect(await shown(0).textContent()).not.toBe(await shown(1).textContent());
+  const tabs = page.locator('.dv-default-tab', { hasText: /^PAR/ });
+  const names = async () => (await tabs.allTextContents()).map(t => t.trim()).sort();
+  const wanted = async () => [await shown(0).textContent(), await shown(1).textContent()].map(t => `PAR ${t}`).sort();
+  await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
+  await panels.nth(0).locator('.par-chips').first().locator('[aria-pressed="false"]').last().click(); // the tab follows a pick
+  await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
   await page.screenshot({ path: test.info().outputPath('two-par.png') });
 });

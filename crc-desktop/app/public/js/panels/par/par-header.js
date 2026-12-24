@@ -22,10 +22,13 @@ export function valueText(key, v) {
   return key === 'gpaDeg' ? v.toFixed(2) : String(Math.round(v));
 }
 
+/** `05 LTAG`: an approach's runway end and field, on its chip and in the panel's tab. */
+export const approachName = (a) => `${a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id} ${a.field}`;
+
 /** The approach chips: `05 LTAG`, the shown one marked, the one in use marked; one not shown names its flights: `05 LTAG VIPER11`. */
 export function approachChips(approaches, shownId, nameOf = () => '') {
   return (approaches ?? []).map(a => ({
-    id: a.id, text: [a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id, a.field,
+    id: a.id, text: [approachName(a),
       ...(a.id === shownId ? [] : (a.flights ?? []).map(f => nameOf(f.flightId) || f.flightId))].join(' '),
     shown: a.id === shownId, inUse: a.inUse === true,
   }));

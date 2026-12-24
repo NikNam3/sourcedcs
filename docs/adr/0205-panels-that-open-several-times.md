@@ -12,6 +12,7 @@ sure you don't duplicate any structure for that, we have many things that need t
    radars, its lists, its 60 NM.
 3. **PAR.** Each panel has its own approach, flight, zoom and typed value. With no pick a panel leaves to the others what they show: a pick wins,
    then the panel opened first. It never drops an approach with a flight for a new arrival elsewhere. With one approach, all show it.
+   The tab names the approach shown (`PAR 05 LTAG`), and follows it.
 4. The alert, coast and runway-safety lists are switched per map. Ground maps have no runway-safety box (human).
 
 ## Does this duplicate an existing system?

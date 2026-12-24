@@ -4,7 +4,7 @@
 // which (maps/dock-maps.js) and share the numbers and the place beside another.
 
 import { besidePanel } from './dock-handle.js';
-import { copyIds, copyNumbers } from './panel-copies.js';
+import { copyIds, copyNumbers, copyTitle } from './panel-copies.js';
 
 /**
  * @param {() => object} getDock the dockview instance
@@ -22,7 +22,7 @@ export function createDockCopies(getDock, base, { max, first }) {
     if (n === 1) { getDock().addPanel(options); return; }
     const { position, floating, ...rest } = options;
     const twin = taken().map(at).find(p => p.api.location.type === 'grid');
-    getDock().addPanel({ ...rest, id: ids[n - 1], title: `${options.title} ${n}`, position: twin ? besidePanel(twin) : position ?? { direction: 'right' } });
+    getDock().addPanel({ ...rest, id: ids[n - 1], title: copyTitle(options.title, ids[n - 1]), position: twin ? besidePanel(twin) : position ?? { direction: 'right' } });
   }
 
   return {

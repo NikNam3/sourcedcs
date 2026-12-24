@@ -11,6 +11,8 @@
 // (Settings -> PAR) keeps the track at the golden-ratio point until the window is 10 NM; a manual zoom of what autoscale
 // sets pauses it and a double-click resumes it. The no-plot age grows between frames, so the panel redraws twice a second.
 
+import { PANEL_TITLES } from '../../dock-handle.js';
+import { copyTitle } from '../../panel-copies.js';
 import { getSetting, registerSettingsTab } from '../../settings-registry.js';
 import { onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { flightHats, flightRecord, optionsAt } from '../flight/flight-store.js';
@@ -22,7 +24,7 @@ import {
   DEFAULT_VIEW, PAR_DEFAULTS, autoscaleView, headingsModel, noPlotState, rangeAtDaNm, readoutModel, severity, shownApproach,
   shownFlight, valuesOf, zoomPausesAutoscale, zoomView,
 } from './par-model.js';
-import { parEditedApproach, renderHeader, valueEditor } from './par-header.js';
+import { approachName, parEditedApproach, renderHeader, valueEditor } from './par-header.js';
 import { renderReadout } from './par-readout.js';
 import { drawScope } from './par-scope.js';
 
@@ -48,7 +50,7 @@ function el(tag, className, text) {
 const num = (key, fallback) => { const v = getSetting(key); return typeof v === 'number' && Number.isFinite(v) ? v : fallback; };
 const nameOf = (flightId) => flightRecord(flightId)?.callsign ?? '';
 
-/** One panel in `root`, an element of its own. @returns {{ render: () => void, resume: () => void, close: () => void }} `resume`: autoscale goes on */
+/** One panel in `root`, an element of its own. @returns {{ render: () => void, shown: () => object|null, resume: () => void, close: () => void }} `resume`: autoscale goes on */
 function openPanel(root) {
   const picks = openParPicks();
   let els = null;
@@ -173,25 +175,34 @@ function openPanel(root) {
     }
   }
 
-  return { render, resume() { paused = false; }, close() { resize?.disconnect(); picks.close(); } };
+  return { render, shown: () => parPicture().approaches.find(a => a.id === picks.shown) ?? null, resume() { paused = false; }, close() { resize?.disconnect(); picks.close(); } };
 }
 
 const renderParPanels = () => _panels.forEach(p => p.render());
 
 let _timer = null;
 
-/** The dockview content renderer of one PAR panel. */
-export function createParPanel() {
+/** The dockview content renderer of one PAR panel. Its tab names the approach it shows (`PAR 05 LTAG`); with none it is `PAR`, `PAR 2`. */
+export function createParPanel(id) {
   const element = el('div', 'par-panel dock-panel');
-  const panel = openPanel(element);
+  const scopes = openPanel(element);
+  let tab = null; // the dockview panel's api
+  function nameTab() {
+    const approach = scopes.shown();
+    const title = approach ? `${PANEL_TITLES.par} ${approachName(approach)}` : copyTitle(PANEL_TITLES.par, id);
+    if (tab && tab.title !== title) tab.setTitle(title);
+  }
+  const panel = { ...scopes, render() { scopes.render(); nameTab(); } };
   return {
     element,
-    init() {
+    init({ api }) {
       _panels.add(panel);
-      panel.render();
+      scopes.render();
+      queueMicrotask(() => { tab = api; nameTab(); }); // dockview sets the title it was given after this returns
       _timer ??= setInterval(renderParPanels, TICK_MS);
     },
     dispose() {
+      tab = null;
       panel.close();
       _panels.delete(panel);
       if (_panels.size) return;
