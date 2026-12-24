@@ -1,7 +1,7 @@
 'use strict';
 
-// The PAR panel's header (crc-sync docs/adr/0190, V26-PLAN-PAR §4.7): the approach chips, the flight chips when more than
-// one flight is worked, then the values row `TDZE 238 · TCH 50 · DH 200 · GPA 3.00 · DA 438 · CRS 049`.
+// The PAR panel's header (crc-sync docs/adr/0190, V26-PLAN-PAR §4.7): the approach dropdown with the count of flights on the
+// others, the flight chips when more than one flight is worked, then the values row `TDZE 238 · TCH 50 · DH 200 · GPA 3.00 · DA 438 · CRS 049`.
 //
 // A value is grey; one the PAR controller set has a dotted underline, its file value in the tooltip (never amber: a set
 // value is not a problem). A click on a value opens a small field; Enter sends `<word> <typed>` as a flight-entry on the
@@ -11,6 +11,7 @@
 // session's hats write `parApproach` (the server's options, `writable`); else its reason is the tooltip.
 
 import { isActiveElement } from '../../windows.js';
+import { createStationSelect } from '../station-select.js';
 import { valuesOf } from './par-model.js';
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -22,17 +23,21 @@ export function valueText(key, v) {
   return key === 'gpaDeg' ? v.toFixed(2) : String(Math.round(v));
 }
 
-/** `05 LTAG`: an approach's runway end and field, on its chip and in the panel's tab. */
+/** `05 LTAG`: an approach's runway end and field, in the dropdown and in the panel's tab. */
 export const approachName = (a) => `${a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id} ${a.field}`;
 
-/** The approach chips: `05 LTAG`, the shown one marked, the one in use marked; one not shown names its flights: `05 LTAG VIPER11`. */
-export function approachChips(approaches, shownId, nameOf = () => '') {
+const flightsAt = (a, nameOf) => (a.flights ?? []).map(f => nameOf(f.flightId) || f.flightId);
+
+/** The dropdown's approaches: `05 LTAG`, one not shown with its flights `05 LTAG VIPER11`, the one in use marked. */
+export function approachOptions(approaches, shownId, nameOf = () => '') {
   return (approaches ?? []).map(a => ({
-    id: a.id, text: [approachName(a),
-      ...(a.id === shownId ? [] : (a.flights ?? []).map(f => nameOf(f.flightId) || f.flightId))].join(' '),
-    shown: a.id === shownId, inUse: a.inUse === true,
+    id: a.id, text: [approachName(a), ...(a.id === shownId ? [] : flightsAt(a, nameOf)), ...(a.inUse === true ? ['· IN USE'] : [])].join(' '),
   }));
 }
+
+/** The flights on the approaches this panel does not show: `05 LTAG VIPER11` each. */
+export const flightsElsewhere = (approaches, shownId, nameOf = () => '') =>
+  (approaches ?? []).filter(a => a.id !== shownId).flatMap(a => flightsAt(a, nameOf).map(name => `${approachName(a)} ${name}`));
 
 /** The flight chips, only with more than one worked flight: `[{ flightId, text, shown }]`. */
 export function flightChips(approach, shownId, nameOf) {
@@ -90,8 +95,30 @@ function el(tag, className, text) {
   return n;
 }
 
-function chip(text, pressed, onClick, extra = '') {
-  const b = el('button', `par-chip${extra}`, text);
+const _tops = new WeakMap(); // root -> its dropdown's row, which stays, and what is drawn anew below it
+
+function topOf(root) {
+  if (_tops.has(root)) return _tops.get(root);
+  const row = el('div', 'par-station'), elsewhere = el('span', 'par-elsewhere'), below = el('div', 'par-below');
+  const top = { on: null, row, elsewhere, below, select: createStationSelect({ label: 'Approach', onPick: (id) => top.on.pickApproach(id) }) };
+  row.append(top.select.element, elsewhere);
+  root.replaceChildren(row, below);
+  _tops.set(root, top);
+  return top;
+}
+
+function drawTop(root, m, on) {
+  const top = topOf(root), others = flightsElsewhere(m.approaches, m.approach?.id, m.nameOf);
+  top.on = on;
+  top.select.update(approachOptions(m.approaches, m.approach?.id, m.nameOf), m.approach?.id ?? null);
+  top.elsewhere.textContent = others.length ? `+${others.length}` : '';
+  top.elsewhere.title = others.join('\n');
+  top.row.hidden = m.approaches.length < 2;
+  return top;
+}
+
+function chip(text, pressed, onClick) {
+  const b = el('button', 'par-chip', text);
   b.type = 'button';
   b.setAttribute('aria-pressed', String(pressed));
   b.addEventListener('click', onClick);
@@ -139,17 +166,13 @@ export function renderHeader(root, m, on) {
   const typed = _typing.get(root);
   if (typed && (!m.approach || typed.approachId !== m.approach.id || !m.editor.hat)) _typing.delete(root);
   const editing = _typing.get(root);
-  const chips = approachChips(m.approaches, m.approach?.id, m.nameOf);
+  const { below } = drawTop(root, m, on);
   const flightsShown = flightChips(m.approach, m.flight?.flightId, m.nameOf);
   const cells = valueCells(m.approach, m.editor);
   const fixed = fixedCells(m.approach);
-  const says = editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, chips, flightsShown, cells, fixed]);
+  const says = editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, flightsShown, cells, fixed]);
   if (says !== null && _said.get(root) === says) return valuesOf(m.approach);
   _said.set(root, says);
-  const approaches = el('div', 'par-chips');
-  for (const c of chips) {
-    approaches.append(chip(c.text, c.shown, () => on.pickApproach(c.id), c.inUse ? ' par-in-use' : ''));
-  }
   const flights = el('div', 'par-chips');
   for (const c of flightsShown) flights.append(chip(c.text, c.shown, () => on.pickFlight(c.flightId)));
   const values = el('div', 'par-values');
@@ -175,7 +198,7 @@ export function renderHeader(root, m, on) {
     values.append(item);
   }
   flights.hidden = flights.childElementCount === 0;
-  root.replaceChildren(approaches, flights, values);
+  below.replaceChildren(flights, values);
   return valuesOf(m.approach);
 }
 

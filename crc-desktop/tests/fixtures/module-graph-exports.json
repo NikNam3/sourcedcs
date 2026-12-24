@@ -129,21 +129,21 @@
   "dock-handle.js": [
    "PANEL_TITLES",
    "addMap",
+   "addPanelCopy",
    "besidePanel",
    "closeMap",
    "dock",
    "ensureTrackPanel",
+   "hasRoomForCopy",
    "inMainWindow",
    "isDockPanelOpen",
    "isPanelPinned",
    "mapRows",
    "openMaps",
-   "panelNumbers",
    "registerDockActions",
    "setDock",
    "setPanelPinned",
    "showMap",
-   "showPanelCopy",
    "toggleDockPanel"
   ],
   "dock-layout-popouts.js": [
@@ -369,7 +369,6 @@
    "nextMap"
   ],
   "maps/position-maps.js": [
-   "copiesOf",
    "mapsAfter",
    "offeredMaps",
    "rowMaps",
@@ -457,9 +456,11 @@
   ],
   "panel-copies.js": [
    "copyIds",
-   "copyNumbers",
    "copyTitle",
    "freeNumber"
+  ],
+  "panel-tab.js": [
+   "stationTab"
   ],
   "panels/airport-selector.js": [
    "closeAptWeatherPanel",
@@ -486,6 +487,7 @@
   ],
   "panels/airport/atis-section.js": [
    "applyAptAtisFrequencyAck",
+   "atisInputs",
    "atisSection",
    "dropTypedAtis"
   ],
@@ -494,7 +496,8 @@
    "noteCenterline"
   ],
   "panels/airport/index.js": [
-   "initAirportPanel"
+   "createAirportPanel",
+   "shownField"
   ],
   "panels/airport/runway-section.js": [
    "fieldEnds",
@@ -951,11 +954,12 @@
    "showLosProfile"
   ],
   "panels/par/par-header.js": [
-   "approachChips",
    "approachName",
+   "approachOptions",
    "entryText",
    "fixedCells",
    "flightChips",
+   "flightsElsewhere",
    "parEditedApproach",
    "renderHeader",
    "valueCells",
@@ -1091,6 +1095,9 @@
    "namesOf",
    "placeState",
    "positionState"
+  ],
+  "panels/station-select.js": [
+   "createStationSelect"
   ],
   "panels/tools-panel.js": [
    "initToolsTab"
@@ -1590,11 +1597,7 @@
    "viewFor"
   ],
   "view-state.js": [
-   "_airportPanelApt",
-   "_airportPanelRwyTrueDeg",
    "_pulseBright",
-   "_setAirportPanelApt",
-   "_setAirportPanelRwyTrueDeg",
    "_setApproachRwyCourse",
    "_setApproachRwyCourseTrue",
    "_setBullseyePickTarget",
@@ -1602,11 +1605,13 @@
    "approachRwyCourse",
    "approachRwyCourseTrue",
    "bullseyePickTarget",
+   "centerlines",
    "grpcStatus",
    "lastUpdateMs",
    "noRadarsActive",
    "selectedApt",
    "selectedRef",
+   "setCenterlines",
    "setGrpcStatus",
    "setLastUpdateMs",
    "setNoRadarsActive",

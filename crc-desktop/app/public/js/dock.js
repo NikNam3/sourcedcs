@@ -3,7 +3,7 @@ import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
-import { initAirportPanel } from './panels/airport/index.js';
+import { createAirportPanel } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
@@ -22,7 +22,7 @@ import { everyDocument, focusAcross } from './windows.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
   openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id),
-  panelNumbers: (id) => COPIES[id]?.numbers() ?? [], showPanelCopy: (id, n, on) => COPIES[id].show(n, on),
+  hasRoomForCopy: (id) => COPIES[id]?.hasRoom() ?? null, addPanelCopy: (id) => COPIES[id].add(),
   mapRows: () => _maps.rows(), showMap: (map, on) => _maps.show(map, on) });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ const PANEL_COMPONENTS = {
   map:         (id) => createMapPanel(id),
   track:       () => mountExistingPanel('track-panel', initTrackPanel),
   settings:    () => mountExistingPanel('settings-panel', initSettings),
-  airport:     () => mountExistingPanel('airport-panel', initAirportPanel),
+  airport:     (id) => createAirportPanel(id),
   radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
   radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
@@ -300,7 +300,7 @@ const DOCKABLE_PANELS = {
 };
 
 /** The panels that may be open several times, each with a view of its own. Another one is an entry here. */
-const COPIES = { par: createDockCopies(() => dock, 'par', { max: 8, first: DOCKABLE_PANELS.par }) };
+const COPIES = Object.fromEntries(['airport', 'par'].map(id => [id, createDockCopies(() => dock, id, { max: 8, first: DOCKABLE_PANELS[id] })]));
 
 function isDockPanelOpen(id) {
   if (!dock) return false;

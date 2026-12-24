@@ -8,39 +8,69 @@ import { freshGraph } from './helpers/fresh-graph.mjs';
 
 const { makeElement, descendants } = createRequire(import.meta.url)('./helpers/dom-stub.js');
 
-async function panel() {
+async function setup() {
   const g = freshGraph();
-  const root = makeElement('div');
-  document.getElementById = (id) => (id === 'airport-panel' ? root : null);
   document.createElement = makeElement;
   document.activeElement = null;
   const flights = await g.import('panels/flight/flight-store.js');
   const { markEfspChanged } = await g.import('panels/efsp/efsp-change-bus.js');
-  const { initAirportPanel } = await g.import('panels/airport/index.js');
-  initAirportPanel();
+  const { createAirportPanel } = await g.import('panels/airport/index.js');
   let seq = 0;
   const hold = (...fields) => {
     flights.applyFlightSnapshot({ flightSeq: ++seq, flightEpoch: 'e', hats: [], records: [], relations: [], requests: [], items: [], views: {}, sections: {}, options: {},
       places: fields.map(id => ({ id, placeKind: 'field', facts: {} })) });
     markEfspChanged('flights');
   };
-  const byClass = (name) => descendants(root).filter(n => n.className.split(' ').includes(name));
-  return { hold, shown: () => byClass('ap-id')[0]?.textContent ?? null, tabs: () => byClass('ap-tab'),
-    input() { const n = byClass('ap-freq')[0]; n.tagName = 'INPUT'; return n; } }; // the stub keeps the tag as written
+  const open = async (id) => {
+    const content = createAirportPanel(id), root = content.element, api = { title: '', setTitle(t) { api.title = t; } };
+    content.init({ api });
+    await null;
+    const byClass = (name) => descendants(root).filter(n => n.className.split(' ').includes(name));
+    const select = byClass('station-select')[0], head = byClass('ap-hdr')[0];
+    return {
+      shown: () => (head.hidden ? null : byClass('ap-id')[0].textContent), title: () => api.title, close: () => content.dispose(),
+      choice: () => (select.hidden ? [] : select.children.map(o => o.value)), select,
+      pick(field) { select.value = field; select.fire('change'); },
+      input() { const n = byClass('ap-freq')[0]; n.tagName = 'INPUT'; return n; }, // the stub keeps the tag as written
+    };
+  };
+  return { hold, open };
 }
+const panel = async () => { const { hold, open } = await setup(); return { hold, ...await open('airport') }; };
 
-test('the field shown stays while others come and go; it changes by its tab only, or when it is no longer held', async () => {
+test('the field shown stays while others come and go; it changes by its dropdown only, or when it is no longer held', async () => {
   const p = await panel();
+  assert.equal(p.title(), 'AIRPORT');
   p.hold('LTAN');
-  assert.deepEqual([p.shown(), p.tabs().length], ['LTAN', 0]);
+  assert.deepEqual([p.shown(), p.choice(), p.title()], ['LTAN', [], 'AIRPORT LTAN']);
   p.hold('LTAG', 'LTAN');
-  assert.deepEqual([p.shown(), p.tabs().map(t => t.textContent)], ['LTAN', ['LTAG', 'LTAN']]);
-  p.tabs()[0].fire('click');
-  assert.equal(p.shown(), 'LTAG');
+  assert.deepEqual([p.shown(), p.choice(), p.select.value], ['LTAN', ['LTAG', 'LTAN'], 'LTAN']);
+  p.pick('LTAG');
+  assert.deepEqual([p.shown(), p.title()], ['LTAG', 'AIRPORT LTAG']);
+  p.hold();
+  assert.deepEqual([p.shown(), p.title()], [null, 'AIRPORT']);
+  p.hold('LTAG', 'LTAN');
+  assert.equal(p.shown(), 'LTAG', 'the link was gone: the same field again');
   p.hold('LTAN');
   assert.equal(p.shown(), 'LTAN');
-  p.hold();
-  assert.equal(p.shown(), null);
+});
+
+test('several panels: a new one shows a field no other does, each keeps its own, and typing in one does not hold the others', async () => {
+  const { hold, open } = await setup();
+  hold('LTAG', 'LTAN', 'LTAF');
+  const a = await open('airport'), b = await open('airport-2'), c = await open('airport-3'), d = await open('airport-4');
+  assert.deepEqual([a, b, c, d].map(p => p.shown()), ['LTAF', 'LTAG', 'LTAN', 'LTAF'], 'with none left, the first');
+  b.pick('LTAF');
+  assert.deepEqual([a, b, c].map(p => p.title()), ['AIRPORT LTAF', 'AIRPORT LTAF', 'AIRPORT LTAN']);
+  assert.ok(a.input() !== b.input(), 'the same field twice: inputs of its own');
+  const input = a.input();
+  input.focus();
+  input.value = '25';
+  hold('LTAF', 'LTAG');
+  assert.deepEqual([input.value, c.shown()], ['25', 'LTAG']);
+  c.close();
+  hold('LTAF');
+  assert.equal(c.shown(), 'LTAG', 'a closed one is drawn no more');
 });
 
 test('typing holds the panel still, but not on a field signed off: what was typed is dropped, not sent', async () => {

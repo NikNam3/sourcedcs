@@ -3,10 +3,9 @@
 // Which maps the held Positions work on (docs/adr/0201). crc-sync says it per Position (facility-topology.js mapsOf); this says what is
 // offered, and what opens and closes when the Positions change. Pure.
 
-import { copyNumbers } from '../panel-copies.js';
 import { facilityOfPosition, mapsOf } from '../panels/efsp/facility-topology.js';
 import { isFacilityType } from './map-types.js';
-import { mapParams, MAX_MAPS, sameMap } from './saved-maps.js';
+import { mapParams, sameMap } from './saved-maps.js';
 
 const without = (list, others) => list.filter(m => !others.some(o => sameMap(o, m)));
 const once = (list) => list.filter((m, i) => list.findIndex(o => sameMap(o, m)) === i);
@@ -31,9 +30,6 @@ export function withFacility(map, positions) {
  */
 export const rowMaps = (before, positions, open) => once([...(positions.length ? offeredMaps(positions) : before), ...open])
   .map(({ type, field, facility }) => mapParams({ type, field, facility }));
-
-/** The numbers beside a map's row (panel-copies.js). @param {object} map @param {{ copy: number }[]} open the maps that are open */
-export const copiesOf = (map, open) => copyNumbers(open.filter(o => sameMap(o, map)).map(o => o.copy), MAX_MAPS);
 
 /**
  * @param {string[]} before the Positions held until now @param {string[]} now

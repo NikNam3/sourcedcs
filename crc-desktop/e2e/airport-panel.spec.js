@@ -18,14 +18,14 @@ const WEATHER = {
 };
 useFakeDcs(test, { weather: WEATHER });
 
-const section = (page, id) => page.locator(`#airport-panel .ap-sec[data-section="${id}"]`);
+const section = (page, id) => page.locator(`.airport-panel .ap-sec[data-section="${id}"]`);
 const value = (page, id) => section(page, id).locator('.ap-v');
 
 test('the tower reads the weather, the runway in use and the ATIS; a runway change takes the next letter', async ({ browser, baseURL }) => {
   const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-lc');
   await waitForTheater(page, expect);
   await page.evaluate(() => crc.dock.toggleDockPanel('airport', true));
-  await expect(page.locator('#airport-panel .ap-id')).toHaveText('LTAG');
+  await expect(page.locator('.airport-panel .ap-id')).toHaveText('LTAG');
 
   await expect(value(page, 'wx')).toHaveText(/^\d{3}\/\d+ VIS 10 (FEW|SCT|BKN)0\d\d$/, { timeout: 20000 });
   await expect(section(page, 'wx')).not.toHaveClass(/attn|bad/);

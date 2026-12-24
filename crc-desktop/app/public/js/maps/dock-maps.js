@@ -7,7 +7,7 @@ import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
 import { listenForNextMap } from './next-map.js';
-import { copiesOf, mapsAfter, rowMaps, withFacility } from './position-maps.js';
+import { mapsAfter, rowMaps, withFacility } from './position-maps.js';
 import { cleanMap, freeCopy, isMapId, mapLabel, mapParams, mapTitle, MAX_MAPS, nextMapId, sameMap } from './saved-maps.js';
 import { lastUsedView } from './views.js';
 import { everyDocument, focusAcross } from '../windows.js';
@@ -37,12 +37,12 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
     return dock.api.panels.length ? { direction: 'right' } : undefined; // without a place it would join the active group, maybe in another window
   }
 
-  /** @param {{ type: string, field?: string, facility?: string, copy?: number }} wanted a further copy opens where the other one looks, with its switches */
+  /** @param {{ type: string, field?: string, facility?: string }} wanted a further copy opens where the other one looks, with its switches */
   function add(wanted, at) {
     const id = nextMapId(openIds());
     if (!id) return;
     const open = opened(), of = withFacility(wanted, getSignedOnPositions());
-    const map = { ...of, copy: wanted.copy ?? freeCopy(of, open) };
+    const map = { ...of, copy: freeCopy(of, open) };
     const twin = open.find(o => sameMap(o, map));
     const { place, show } = (twin && dock.api.getPanel(twin.id).params) ?? {};
     const to = at ?? position(twin);
@@ -81,10 +81,9 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
   onEfspChanged(['positions', 'snapshot'], follow);
   listenForNextMap(dock);
 
-  /** The ids of a map's open copies, or of the one it names. */
-  const idsOf = (map) => opened().filter(o => sameMap(o, map) && (map.copy === undefined || o.copy === map.copy)).map(o => o.id);
+  /** The map's row: off closes every copy. */
   function show(map, on) {
-    const ids = idsOf(map);
+    const ids = opened().filter(o => sameMap(o, map)).map(o => o.id);
     if (!on) ids.forEach(close);
     else if (!ids.length) add(map);
   }
@@ -98,11 +97,11 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
       return map ? { referencePanel: map, direction } : { direction };
     },
     list: () => panels().map(({ id, title }) => ({ id, title })),
-    /** The PANELS panel's rows, open or not, each with its copies; `full`: no more can be opened. */
+    /** The PANELS panel's rows, open or not, `full`: no more can be opened. */
     rows() {
       const open = opened(), full = open.length >= MAX_MAPS;
       rows = rowMaps(rows, getSignedOnPositions(), open);
-      return rows.map(map => ({ map, label: mapLabel(map), open: open.some(o => sameMap(o, map)), full, copies: copiesOf(map, open) }));
+      return rows.map(map => ({ map, label: mapLabel(map), open: open.some(o => sameMap(o, map)), full }));
     },
   };
 }

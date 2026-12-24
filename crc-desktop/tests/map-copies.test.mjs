@@ -3,7 +3,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDockMaps } from '../app/public/js/maps/dock-maps.js';
-import { copiesOf, mapsAfter, offeredMaps, rowMaps, withFacility } from '../app/public/js/maps/position-maps.js';
+import { mapsAfter, offeredMaps, rowMaps, withFacility } from '../app/public/js/maps/position-maps.js';
 import { cleanMap, freeCopy, mapTitle, migrateMapPanels } from '../app/public/js/maps/saved-maps.js';
 import { airspaceToFit } from '../app/public/js/maps/radar-map.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
@@ -25,12 +25,8 @@ test('two fields, two approach controls and a Center are five maps, each opened 
   assert.deepEqual(names(rowMaps([], ['NA'], open)), ['APPROACH NORTH'], 'one row for all copies');
 });
 
-test('the numbers beside a slider: none while it is off, and always the next one to open', () => {
+test('another copy of a map takes the lowest free number of its own', () => {
   const map = { type: 'GROUND', field: 'AAAA' }, open = (...copies) => copies.map(copy => ({ ...map, copy }));
-  assert.deepEqual(copiesOf(map, []), []);
-  assert.deepEqual(copiesOf(map, [...open(1), { type: 'GROUND', field: 'BBBB', copy: 2 }]), [{ copy: 2, open: false }]);
-  assert.deepEqual(copiesOf(map, open(1, 2)), [{ copy: 2, open: true }, { copy: 3, open: false }]);
-  assert.deepEqual(copiesOf(map, open(2)), [{ copy: 1, open: false }, { copy: 2, open: true }, { copy: 3, open: false }]);
   assert.equal(freeCopy(map, open(1, 3)), 2);
 });
 
@@ -58,7 +54,7 @@ function fakeDock(width, height) {
     } };
 }
 
-test('a further copy opens as the first one looks, on its longer side, and its number closes it alone', () => {
+test('a further copy opens as the first one looks, on its longer side, and the slider closes them all', () => {
   setFacilityTopology(TWO);
   const dock = fakeDock(400, 900); dock.api.removePanel = (p) => dock.removePanel(p);
   const maps = createDockMaps(dock, { sideColumn: () => undefined, onFirst: () => {} });
@@ -66,13 +62,13 @@ test('a further copy opens as the first one looks, on its longer side, and its n
   maps.show(field, true);
   const show = { history: 3 }, place = { center: [35, 37], zoom: 15 };
   Object.assign(dock.api.getPanel('map').params, { place, show });
-  maps.show({ ...field, copy: 2 }, true);
+  maps.add(field);
   assert.deepEqual(dock.added[1], { id: 'map-2', component: 'map', title: 'GROUND AAAA 2', params: { ...field, copy: 2, place, show }, position: { referencePanel: 'map', direction: 'below' } });
   assert.notEqual(dock.added[1].params.show, show, 'switches of its own');
-  assert.deepEqual(maps.rows().map(r => [r.label, r.open, r.copies.length]), [['GROUND AAAA', true, 2]]);
-  maps.show({ ...field, copy: 2 }, false);
+  assert.deepEqual(maps.rows().map(r => [r.label, r.open, r.full]), [['GROUND AAAA', true, false]]);
+  maps.close('map-2');
   assert.deepEqual(maps.list(), [{ id: 'map', title: 'GROUND AAAA' }]);
-  maps.show({ ...field, copy: 2 }, true);
+  maps.add(field);
   maps.show(field, false);
   assert.deepEqual(maps.list(), [], 'the slider closes all of them');
 });

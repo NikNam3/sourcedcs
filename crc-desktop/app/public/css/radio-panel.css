@@ -105,6 +105,8 @@ button.radio-mod { font-family: inherit; background: transparent; border: 1px so
   border: 1px solid var(--line);
   min-width: 0;
 }
+/* the station a panel shows (panels/station-select.js) */
+.radio-select.station-select { font-size: 12px; color: var(--text-hi); padding: 2px 4px; max-width: 100%; }
 .radio-remove { background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 10px; padding: 0; opacity: 0.6; }
 .radio-remove:hover { opacity: 1; color: var(--text); }
 .radio-row-notes { grid-column: 2 / -1; display: flex; gap: 10px; }

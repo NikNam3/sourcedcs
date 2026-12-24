@@ -41,22 +41,31 @@ test('a Position brings its map, losing it takes the map away, and only the maps
   expect(await maps(page), 'no Position: what is open stays').toEqual(['CENTER']);
 });
 
-test('a second map of the same field opens by its number, as the first looks, then goes its own way', async ({ page }) => {
+test('+ opens a second map of the same field, as the first looks, then it goes its own way; its tab closes it', async ({ page }) => {
   await openPanel(page, { signedOn: ['GC'], map: null });
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().length), { timeout: 20000 }).toBe(1);
   await page.evaluate(() => crc.maps.readyViews()[0].map.jumpTo({ center: [35.43, 37.0], zoom: 15 }));
   await page.locator('#btn-radars').click();
-  const row = page.locator('[data-panel="GROUND LTAG"]'), number = (n) => row.getByRole('button', { name: n, exact: true });
-  await number('2').click();
+  await page.locator('[data-panel="GROUND LTAG"]').getByRole('button', { name: '+', exact: true }).click();
   await expect.poll(() => maps(page)).toEqual(['GROUND LTAG', 'GROUND LTAG 2']);
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().map(v => Math.round(v.map.getZoom()))), { timeout: 20000 }).toEqual([15, 15]);
   await page.evaluate(() => crc.maps.readyViews()[1].map.jumpTo({ zoom: 17 }));
   expect(await page.evaluate(() => crc.maps.readyViews().map(v => Math.round(v.map.getZoom())))).toEqual([15, 17]);
-  await expect(number('3')).toBeVisible();
   await page.locator('#radars-panel').screenshot({ path: test.info().outputPath('copies.png') });
-  await number('2').click();
+  await page.locator('.dv-tab', { hasText: 'GROUND LTAG 2' }).locator('.dv-default-tab-action').click();
   await expect.poll(() => maps(page)).toEqual(['GROUND LTAG']);
-  await expect(number('3')).toHaveCount(0);
+});
+
+test('Ground, Approach and Center maps each open more than once', async ({ page }) => {
+  await openPanel(page, { signedOn: ['GC', 'AP'], map: null });
+  await take(page, 'ANKARA', ['S15L']);
+  await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'CENTER', 'GROUND LTAG']);
+  await page.locator('#btn-radars').click();
+  for (const name of ['GROUND LTAG', 'APPROACH INCIRLIK', 'CENTER']) {
+    await page.locator(`[data-panel="${name}"]`).getByRole('button', { name: '+', exact: true }).click();
+    await expect.poll(() => maps(page)).toContain(`${name} 2`);
+  }
+  await expect.poll(() => page.evaluate(() => crc.maps.readyViews().length), { timeout: 30000 }).toBe(6);
 });
 
 test('the names on a Ground map stand on its taxiways and aprons at every zoom', async ({ page }) => {

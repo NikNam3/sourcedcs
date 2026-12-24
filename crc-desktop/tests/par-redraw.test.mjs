@@ -29,7 +29,10 @@ test('a redraw that says nothing new keeps the header\'s values and chips', () =
   const [value, buttons] = [valueOf(root), chips(root)];
   renderHeader(root, model(), handlers());
   assert.ok(valueOf(root) === value); // not assert.equal: printing two trees of the stub never ends
-  assert.deepEqual(chips(root).map((b, i) => b === buttons[i]), [true, true, true]);
+  assert.deepEqual(chips(root).map((b, i) => b === buttons[i]), [true, true]);
+  const pick = descendants(root).find(n => n.tagName === 'select');
+  renderHeader(root, model({ gpa: 3.2 }), handlers());
+  assert.ok(descendants(root).find(n => n.tagName === 'select') === pick, 'new values leave an open dropdown alone');
 });
 
 test('the header shows a new value, a new flight and a hat that may no longer write', () => {
@@ -38,7 +41,7 @@ test('the header shows a new value, a new flight and a hat that may no longer wr
   renderHeader(root, model({ gpa: 3.1, set: true }), handlers());
   assert.equal(valueOf(root).textContent, '3.10');
   renderHeader(root, model({ flights: [{ flightId: 'f1' }] }), handlers());
-  assert.equal(chips(root).length, 1);
+  assert.equal(chips(root).length, 0);
   renderHeader(root, model({ editor: { hat: null, reason: 'no PAR' } }), handlers());
   assert.equal(valueOf(root).title, 'no PAR');
 });

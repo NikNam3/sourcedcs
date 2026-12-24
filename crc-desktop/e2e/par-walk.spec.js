@@ -107,18 +107,21 @@ test('two PAR panels, each on an approach of its own', async ({ browser }) => {
   const par = await sit(browser, ['PAR'], 't-par');
   const { page } = par;
   await page.evaluate(() => crc.dock.toggleDockPanel('par', true));
-  await page.evaluate(() => crc.dock.showPanelCopy('par', 2, true));
+  await page.evaluate(() => crc.dock.addPanelCopy('par'));
   const panels = page.locator('.par-panel');
   await expect(panels).toHaveCount(2);
-  const shown = (i) => panels.nth(i).locator('.par-chips').first().locator('[aria-pressed="true"]');
-  await expect(shown(0)).toHaveCount(1);
-  await expect(shown(1)).toHaveCount(1);
-  expect(await shown(0).textContent()).not.toBe(await shown(1).textContent());
+  const select = (i) => panels.nth(i).locator('select.station-select');
+  const shown = (i) => select(i).evaluate(s => s.selectedOptions[0].textContent.replace(' · IN USE', ''));
+  await expect(select(0)).toBeVisible();
+  await expect(select(1)).toBeVisible();
+  expect(await shown(0)).not.toBe(await shown(1));
   const tabs = page.locator('.dv-default-tab', { hasText: /^PAR/ });
   const names = async () => (await tabs.allTextContents()).map(t => t.trim()).sort();
-  const wanted = async () => [await shown(0).textContent(), await shown(1).textContent()].map(t => `PAR ${t}`).sort();
+  const wanted = async () => [await shown(0), await shown(1)].map(t => `PAR ${t}`).sort();
   await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
-  await panels.nth(0).locator('.par-chips').first().locator('[aria-pressed="false"]').last().click(); // the tab follows a pick
+  const before = await select(0).inputValue();
+  await select(0).selectOption({ index: await select(0).evaluate(s => (s.selectedIndex + 1) % s.options.length) }); // the tab follows a pick
+  expect(await select(0).inputValue()).not.toBe(before);
   await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
   await page.screenshot({ path: test.info().outputPath('two-par.png') });
 });

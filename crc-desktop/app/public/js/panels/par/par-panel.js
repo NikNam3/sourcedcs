@@ -11,8 +11,7 @@
 // (Settings -> PAR) keeps the track at the golden-ratio point until the window is 10 NM; a manual zoom of what autoscale
 // sets pauses it and a double-click resumes it. The no-plot age grows between frames, so the panel redraws twice a second.
 
-import { PANEL_TITLES } from '../../dock-handle.js';
-import { copyTitle } from '../../panel-copies.js';
+import { stationTab } from '../../panel-tab.js';
 import { getSetting, registerSettingsTab } from '../../settings-registry.js';
 import { onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { flightHats, flightRecord, optionsAt } from '../flight/flight-store.js';
@@ -186,23 +185,18 @@ let _timer = null;
 export function createParPanel(id) {
   const element = el('div', 'par-panel dock-panel');
   const scopes = openPanel(element);
-  let tab = null; // the dockview panel's api
-  function nameTab() {
-    const approach = scopes.shown();
-    const title = approach ? `${PANEL_TITLES.par} ${approachName(approach)}` : copyTitle(PANEL_TITLES.par, id);
-    if (tab && tab.title !== title) tab.setTitle(title);
-  }
-  const panel = { ...scopes, render() { scopes.render(); nameTab(); } };
+  const tab = stationTab('par', id);
+  const panel = { ...scopes, render() { scopes.render(); const a = scopes.shown(); tab.name(a && approachName(a)); } };
   return {
     element,
     init({ api }) {
       _panels.add(panel);
-      scopes.render();
-      queueMicrotask(() => { tab = api; nameTab(); }); // dockview sets the title it was given after this returns
+      tab.attach(api);
+      panel.render();
       _timer ??= setInterval(renderParPanels, TICK_MS);
     },
     dispose() {
-      tab = null;
+      tab.detach();
       panel.close();
       _panels.delete(panel);
       if (_panels.size) return;

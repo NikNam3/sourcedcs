@@ -1,19 +1,14 @@
 /* The airport panel (panels/airport/, V26-PLAN-4A step 9; mockup docs/wip/V26-AIRPORT-mockup.html). Dark cockpit: each
    section one grey line; its left edge amber when it is degraded or waits (.attn), orange when it cannot be used (.bad);
    the theme's (theme.css). */
-#airport-panel {
+.airport-panel {
   background: var(--bg-2);
   color: var(--text);
   width: 100%; height: 100%;
   overflow-y: auto;
   font-size: 11px;
 }
-.ap-tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--bg-2); }
-.ap-tab {
-  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-dim);
-  font: inherit; font-weight: 600; padding: 6px 12px; cursor: pointer;
-}
-.ap-tab.on { color: var(--text); border-bottom-color: var(--line-2); }
+.airport-panel [hidden] { display: none; }
 .ap-hdr { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); }
 .ap-id { font-weight: 700; letter-spacing: 0.06em; }
 .ap-sub, .ap-x, .ap-theater, .ap-none { color: var(--text-dim); }

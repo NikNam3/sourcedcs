@@ -1,36 +1,41 @@
 'use strict';
 
-// The map's extended centreline (geojson.js buildExtendedCenterline) follows the airport panel's field: its mission
-// airport, and its first landing end in use (runway-section.js landingEnd), in true. The end's number times ten is read
-// as magnetic and crc-sync converts it, answering a facility file's end with its surveyed true heading instead
-// (magnetic.js requestTrueFromMagnetic; Incirlik's 05 is 050 magnetic but 052.7 true). A typed or named magnetic value
-// is never converted in the client (crc-sync docs/adr/0085). Asked again only when the field or the end changes, or
-// after a new theater (forgetCenterline).
+// The map's extended centrelines (geojson.js buildExtendedCenterline): one for each field an airport panel shows, its mission airport and its
+// first landing end in use (runway-section.js landingEnd), in true. The end's number times ten is read as magnetic and crc-sync converts it,
+// answering a facility file's end with its surveyed true heading instead (magnetic.js requestTrueFromMagnetic; Incirlik's 05 is 050 magnetic
+// but 052.7 true). A typed or named magnetic value is never converted in the client (crc-sync docs/adr/0085). Each end is asked for once,
+// and again after a new theater (forgetCenterline).
 
 import { requestTrueFromMagnetic } from '../../magnetic.js';
-import { _setAirportPanelApt, _setAirportPanelRwyTrueDeg } from '../../view-state.js';
+import { setCenterlines } from '../../view-state.js';
 import { markEfspChanged } from '../efsp/efsp-change-bus.js';
 
-let _key = null;
-let _req = 0;
+const _shown = new Map(); // panel -> { apt, end }
+let _trueDeg = new Map(); // end -> its true heading, null until crc-sync answered
 
-/** @param {object|null} apt the field's mission airport @param {string|null} end its landing end in use (`LTAG/23`) */
-export function noteCenterline(apt, end) {
-  const key = apt && end ? `${apt.name} ${end}` : null;
-  if (key === _key) return;
-  _key = key;
-  const req = ++_req;
-  _setAirportPanelApt(apt);
-  _setAirportPanelRwyTrueDeg(null);
+function publish() {
+  const byEnd = new Map([..._shown.values()].map(s => [s.end, s.apt]));
+  setCenterlines([...byEnd].filter(([end]) => _trueDeg.get(end) != null).map(([end, apt]) => ({ apt, trueDeg: _trueDeg.get(end) })));
   markEfspChanged('map');
-  if (key === null) return;
-  const magDeg = Number(end.split('/')[1].slice(0, 2)) * 10;
-  requestTrueFromMagnetic(magDeg, apt.lat, apt.lon, end).then((t) => {
-    if (req !== _req) return; // a newer field or end replaced it
-    _setAirportPanelRwyTrueDeg(t);
-    markEfspChanged('map');
-  });
+}
+
+/** @param {object} panel whose field it is @param {object|null} apt the field's mission airport @param {string|null} end its landing end in use (`LTAG/23`) */
+export function noteCenterline(panel, apt, end) {
+  const before = _shown.get(panel);
+  const line = apt && end ? { apt, end } : null;
+  if (before?.apt === line?.apt && before?.end === line?.end && (!line || _trueDeg.has(end))) return;
+  if (line) _shown.set(panel, line); else _shown.delete(panel);
+  if (line && !_trueDeg.has(end)) {
+    const asked = _trueDeg.set(end, null);
+    const magDeg = Number(end.split('/')[1].slice(0, 2)) * 10;
+    requestTrueFromMagnetic(magDeg, apt.lat, apt.lon, end).then((t) => {
+      if (asked !== _trueDeg) return; // another theater since
+      asked.set(end, t);
+      publish();
+    });
+  }
+  publish();
 }
 
 /** A new theater: the next noteCenterline asks crc-sync again. */
-export function forgetCenterline() { _key = null; }
+export function forgetCenterline() { _trueDeg = new Map(); }

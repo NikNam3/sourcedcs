@@ -14,8 +14,7 @@ export let approachRwyCourse = null; // used for approach-vector line
 export let bullseyePickTarget = null; // 'blue' | 'red' | null — awaiting a map click to set bullseye override
 export let _pulseBright     = true;
 export let approachRwyCourseTrue = null; // approachRwyCourse at selectedApt, in true (airport-selector.js writes it)
-export let _airportPanelApt = null;      // the airport panel's field, its mission airport (panels/airport/centerline.js writes it)
-export let _airportPanelRwyTrueDeg = null; // its landing end in use, in true, from crc-sync
+export let centerlines = [];             // { apt, trueDeg } per field an airport panel shows: its mission airport, its landing end in use (panels/airport/centerline.js writes it)
 
 export function setGrpcStatus(v) { grpcStatus = v; }
 export function setSrsStatus(v) { srsStatus = v; }
@@ -27,5 +26,4 @@ export function _setSelectedApt(v) { selectedApt = v; }
 export function _setApproachRwyCourse(v) { approachRwyCourse = v; }
 export function _setBullseyePickTarget(v) { bullseyePickTarget = v; }
 export function _setApproachRwyCourseTrue(v) { approachRwyCourseTrue = v; }
-export function _setAirportPanelApt(v) { _airportPanelApt = v; }
-export function _setAirportPanelRwyTrueDeg(v) { _airportPanelRwyTrueDeg = v; }
+export function setCenterlines(v) { centerlines = v; }

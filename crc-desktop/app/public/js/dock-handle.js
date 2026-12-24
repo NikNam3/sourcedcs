@@ -48,9 +48,9 @@ export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args
 export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
 export function openMaps(...args) { return act('openMaps')(...args); }
 export function addMap(...args) { return act('addMap')(...args); }
-/** The numbers beside a panel's row, for one that may be open several times (panel-copies.js). */
-export function panelNumbers(...args) { return act('panelNumbers')(...args); }
-export function showPanelCopy(...args) { return act('showPanelCopy')(...args); }
+/** For a panel that may be open several times (dock-copies.js): whether another can be opened; null for the others. */
+export function hasRoomForCopy(...args) { return act('hasRoomForCopy')(...args); }
+export function addPanelCopy(...args) { return act('addPanelCopy')(...args); }
 export function mapRows(...args) { return act('mapRows')(...args); }
 export function showMap(...args) { return act('showMap')(...args); }
 export function closeMap(...args) { return act('closeMap')(...args); }

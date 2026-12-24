@@ -10,11 +10,12 @@
 .par-panel [hidden] { display: none; }
 
 .par-head { border-bottom: 1px solid var(--line); }
+.par-station { display: flex; align-items: center; gap: 8px; padding: 4px 8px 0; }
+.par-elsewhere { color: var(--text-dim); }
 .par-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px 0; }
 .par-chip { font: inherit; color: var(--text-dim); background: var(--bg-2); border: 1px solid var(--line);
   border-radius: 3px; padding: 2px 10px; min-height: 24px; cursor: pointer; }
 .par-chip[aria-pressed="true"] { color: var(--text-hi); border-color: var(--line-2); }
-.par-chip.par-in-use { border-bottom: 2px solid var(--line-2); }
 
 .par-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 5px 8px; }
 .par-k { color: var(--text-dim); font-size: 10px; letter-spacing: .05em; margin-right: 4px; }

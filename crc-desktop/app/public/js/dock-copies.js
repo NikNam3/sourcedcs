@@ -4,7 +4,7 @@
 // which (maps/dock-maps.js) and share the numbers and the place beside another.
 
 import { besidePanel } from './dock-handle.js';
-import { copyIds, copyNumbers, copyTitle } from './panel-copies.js';
+import { copyIds, copyTitle, freeNumber } from './panel-copies.js';
 
 /**
  * @param {() => object} getDock the dockview instance
@@ -17,7 +17,6 @@ export function createDockCopies(getDock, base, { max, first }) {
   const taken = () => ids.map((_, i) => i + 1).filter(at);
 
   function open(n) {
-    if (at(n)) return;
     const options = first();
     if (n === 1) { getDock().addPanel(options); return; }
     const { position, floating, ...rest } = options;
@@ -27,8 +26,10 @@ export function createDockCopies(getDock, base, { max, first }) {
 
   return {
     isOpen: () => taken().length > 0,
-    numbers: () => copyNumbers(taken(), max),
-    show(n, on) { if (on) open(n); else if (at(n)) getDock().api.removePanel(at(n)); },
+    /** Another can be opened. */
+    hasRoom: () => taken().length < max,
+    /** Opens another, with the lowest number that is free. */
+    add() { if (taken().length < max) open(freeNumber(taken())); },
     closeAll() { for (const n of taken()) getDock().api.removePanel(at(n)); },
   };
 }
