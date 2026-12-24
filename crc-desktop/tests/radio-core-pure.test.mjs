@@ -57,6 +57,16 @@ test('playout schedule: the frames held up by a stall play one after the other, 
   }
 });
 
+test('playout: a delay that grows by any amount and stays loses no frame of the rest of the call', () => {
+  for (const stepMs of [60, 100, 150, 250, 300]) {
+    const s = createPlayoutSchedule();
+    const played = [];
+    for (let n = 0; n < 125; n++) played.push(s.place(n + 1, 0.04, n * 0.04 + (n >= 25 ? stepMs / 1000 : 0)));
+    assert.equal(played.filter(t => t === null).length, 0, `${stepMs} ms later: frames dropped`);
+    for (let i = 1; i < played.length; i++) assert.ok(played[i] - played[i - 1] > 0.0399, `${stepMs} ms later: frame ${i} over the one before`);
+  }
+});
+
 test('playout: a stream starts 80 ms late and plays back to back; reorder, loss and lateness', () => {
   const s = createPlayoutSchedule();
   const d = 0.04;
