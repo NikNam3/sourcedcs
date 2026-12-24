@@ -7,6 +7,7 @@
 // fly, also in a turn or on a heading. Past its last fix a flight flies straight on, and so does the way here.
 // A Center has a flight up to 60 NM before its own airspace: whoever it came from is not ahead of it then. So the way counts
 // from where it comes into the Center's own airspace (`isOwn`, lookups.js ownAreas); only one that never does (OWN_NM) counts from the flight.
+// `back`: that airspace is the one the flight is still in, before it has come into the Center's own: a route that cuts a corner of the Center's.
 // Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only where it changes.
 
 const { legsOver, pointsAlong } = require('../flight/along.js');
@@ -20,7 +21,7 @@ const { bearingDeg, haversineM } = require('../geo.js');
 const OWN_NM = 2 * PROJECT_NM;
 const LOOK_NM = 5;
 
-const NONE = Object.freeze({ next: null, boundaryNm: null, lastFix: null, minutesToLastFix: null, side: null });
+const NONE = Object.freeze({ next: null, boundaryNm: null, lastFix: null, minutesToLastFix: null, side: null, back: false });
 
 /** The side of its fix a flight coming in on `course` holds on (TBL 2-3-11 H: the holding direction from the fix). */
 const sideFor = (course) => DIRECTIONS[Math.round((((course + 180) % 360) / 360) * DIRECTIONS.length) % DIRECTIONS.length];
@@ -39,7 +40,7 @@ function pointsToNext(legs, heightAt, isOwn, areas) {
  * @param {{ track: { lat, lon, altFt, courseDeg, groundSpeedKt }, fixes: string[], pointOf: (name) => { lat, lon }|null,
  *   areas: { areaAt(point) }, isOwn: (area) => boolean, clearedFt: number|null }} q
  * @returns {{ next: string|null, boundaryNm: number|null, lastFix: string|null, minutesToLastFix: number|null,
- *   side: string|null }} `next` the owner of the first airspace that is not its own, null with none or more than one (never a
+ *   side: string|null, back: boolean }} `next` the owner of the first airspace that is not its own, null with none or more than one (never a
  *   first match); `lastFix` the last fix before it, else the next one the flight meets; `side` the holding side there
  */
 function wayAhead({ track, fixes, pointOf, areas, isOwn, clearedFt = null }) {
@@ -53,7 +54,11 @@ function wayAhead({ track, fixes, pointOf, areas, isOwn, clearedFt = null }) {
   if (owners.length !== 1) return { ...NONE };
   const toFixes = legs.filter(l => l.to !== null);
   const leg = toFixes.filter(l => l.toNm < last.nm).at(-1) ?? toFixes[0] ?? null;
-  const way = { ...NONE, next: owners[0].to, boundaryNm: last.nm };
+  const here = areas.areaAt({ lat: track.lat, lon: track.lon, altFt: track.altFt }) ?? [];
+  const comesIn = pointsAlong(legs, LOOK_NM, last.nm);
+  const back = !here.some(isOwn) && here.some(a => a.ownerPositionIds.includes(owners[0].to))
+    && [...comesIn].some(p => (areas.areaAt({ lat: p.lat, lon: p.lon, altFt: heightAt(p.nm) }) ?? []).some(isOwn));
+  const way = { ...NONE, next: owners[0].to, boundaryNm: last.nm, back };
   if (!leg) return way;
   return { ...way, lastFix: leg.to.name, side: sideFor(leg.courseDeg),
     minutesToLastFix: track.groundSpeedKt > 0 ? leg.toNm / track.groundSpeedKt * 60 : null };
