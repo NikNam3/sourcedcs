@@ -12,8 +12,8 @@ const ROOT = path.join(JS, 'radio-only-main.js');
 const rel = (abs) => path.relative(JS, abs).split(path.sep).join('/');
 
 const ALLOWED_OUTSIDE_RADIO = [
-  'html-escape.js', 'ptt-controller.js', 'radio-only-main.js', 'settings.js', 'sync-connection.js', 'sync.js',
-  'update-required.js', 'windows.js', 'wire-protocol.js',
+  'html-escape.js', 'ptt-controller.js', 'radio-only-main.js', 'settings-migrate.js', 'settings.js', 'sync-connection.js', 'sync.js',
+  'update-required.js', 'value-button.js', 'windows.js', 'wire-protocol.js',
   'panels/efsp/efsp-change-bus.js', 'panels/efsp/efsp-message-registry.js', 'panels/efsp/facility-topology.js',
   'panels/efsp/frequency-state.js', 'panels/efsp/signed-on-state.js',
 ];

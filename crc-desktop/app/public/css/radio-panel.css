@@ -114,9 +114,19 @@ button.radio-mod { font-family: inherit; background: transparent; border: 1px so
 .radio-foot { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
 .radio-manual-form, .radio-group-create { display: inline-flex; align-items: baseline; gap: 4px; }
 
-.radio-setup { border: 1px solid var(--line); padding: 4px 6px; margin-bottom: 4px; }
-.radio-setup[hidden] { display: none; }
-.radio-setup-row { display: grid; grid-template-columns: 11em 1fr; align-items: center; gap: 8px; padding: 1px 0; }
-.radio-setup-label { color: var(--text-dim); }
-.radio-setup-controls { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.radio-setup-notes { padding-left: 11em; }
+.radio-setup-heading { color: var(--text-dim); font-size: 10px; padding: 12px 0 3px; }
+.radio-setup-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; border-top: 1px solid var(--line); }
+.radio-setup-controls { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.radio-setup-controls .value-btn { min-width: 76px; }
+.radio-setup-controls .radio-select { width: 190px; height: 23px; font-size: 11px; background: var(--bg-3); color: var(--text-hi); border: 0; padding: 0 6px; }
+.radio-setup-controls .radio-small-btn { height: 23px; font-size: 11px; padding: 0 8px; background: var(--bg-3); color: var(--text-hi); border: 0; text-transform: uppercase; }
+.radio-setup-controls .radio-small-btn:disabled { color: var(--text-off); cursor: default; }
+.radio-setup-controls .radio-ptt-key { min-width: 110px; }
+.radio-setup-controls .radio-listening { box-shadow: inset 0 0 0 1px var(--focus); }
+.radio-setup-controls input[type="range"] { width: 110px; accent-color: var(--text-hi); }
+.radio-setup-controls .radio-vol-lbl { width: 44px; text-align: right; }
+.radio-level { width: 110px; height: 8px; margin-right: 48px; background: var(--bg-3); }
+.radio-level i { display: block; width: 0; height: 100%; background: var(--text); }
+/* the radio-only window's fold; the settings' RADIO tab has the whole pane */
+#radio-panel .radio-setup { border: 1px solid var(--line); padding: 0 6px 4px; margin-bottom: 4px; }
+.radio-setup[hidden], .radio-setup-controls [hidden] { display: none; }

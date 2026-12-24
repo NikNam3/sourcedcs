@@ -1,6 +1,7 @@
 'use strict';
 import { initSignOn } from './panels/sign-on/start.js';
-import { initSettings } from './panels/settings-panel.js';
+import { initSettings } from './panels/settings/index.js';
+import { initAltitudePanel } from './panels/altitude-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
 import { airportPanels } from './panels/airport/index.js';
@@ -56,6 +57,7 @@ const PANEL_COMPONENTS = {
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
+  altitude:    () => mountExistingPanel('altitude-panel', initAltitudePanel),
   par:         parPanels.create,
 };
 
@@ -166,7 +168,7 @@ function sizeSides() {
 // (it lands wherever the active group happens to be, sometimes merging
 // into completely the wrong group — both reproduced firsthand while
 // building this). `excludeId` leaves out the panel currently being placed.
-const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par'];
+const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par', 'altitude'];
 
 function leftGroupAnchor(excludeId) {
   return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => inMainWindow(dock.api.getPanel(id)));
@@ -182,7 +184,7 @@ function leftPanelOptions(id) {
 // PANEL_SIDE_SIZES below for why sizing is tracked per side rather than per
 // panel. The maps aren't listed: they take the room the others leave.
 const PANEL_SIDE = {
-  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left', par: 'left',
+  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left', par: 'left', altitude: 'left',
   settings: 'right',
   radio2: 'bottom',
   strips: 'strips',   // its own column: its width is never the left cluster's
@@ -248,7 +250,7 @@ const DOCKABLE_PANELS = {
     id: 'settings', component: 'settings', title: PANEL_TITLES.settings,
     position: besideMap('right'),
   }, true),
-  ...Object.fromEntries(['airport', 'airspace', 'frequencies', 'par'].map(id => [id, () => leftPanelOptions(id)])),
+  ...Object.fromEntries(['airport', 'airspace', 'frequencies', 'par', 'altitude'].map(id => [id, () => leftPanelOptions(id)])),
   // The radio (docs/adr/0158). No referencePanel/referenceGroup at all — dockview interprets a bare
   // `direction` as relative to the whole grid (confirmed against its
   // source: it hits the "orthogonalize" branch rather than splitting a

@@ -17,6 +17,7 @@
 //     dl: { lock } | null }
 
 import { aircraftTypes } from './picture.js';
+import { EMERGENCY_COLOURS } from './colours.js';
 import { settings } from './settings.js';
 import { isAltitudeLimit, limitFt, limitTrend } from './altitude-limit.js';
 
@@ -28,10 +29,9 @@ function _settings() {
 
 /** Emergency colours, from the user's settings. */
 export function emergencyColor(kind) {
-  const s = _settings();
-  if (kind === 'HIJACK')  return s.colEmergHijack || '#cc6600';
-  if (kind === 'RADIO')   return s.colEmergRadio  || '#b8a000';
-  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return s.colEmergGen || '#cc2222';
+  if (kind === 'HIJACK')  return EMERGENCY_COLOURS.hijack;
+  if (kind === 'RADIO')   return EMERGENCY_COLOURS.radio;
+  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return EMERGENCY_COLOURS.general;
   return '';
 }
 

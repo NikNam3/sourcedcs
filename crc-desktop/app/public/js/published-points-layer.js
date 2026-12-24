@@ -2,7 +2,7 @@
 
 // The published points on the scope map (crc-sync docs/adr/0193): the mission points' triangle, font and colour, so a point
 // looks the same wherever it comes from. A navaid has a symbol of its own. A boundary point and a navaid have their names at every zoom,
-// the others from closer in. The layer menu's Points switch shows them (airspace-layer.js).
+// the others from closer in. The switches Fixes and Navaids show them (maps/radar-layers.js).
 
 import { setSourceData } from './maps/views.js';
 import { publishedPoints, publishedPointsGeoJson } from './published-points.js';
@@ -11,7 +11,7 @@ const SOURCE = 'published-points';
 const NAMES_FROM_ZOOM = 7;
 export const NAVAID_LAYERS = { icons: 'navaid-icons', names: 'navaid-names' };
 const WAYPOINT_NAMES = ['pubpt-names', 'pubpt-names-boundary'];
-/** The name layers, for the text size and the navpoint colour (geojson.js applyScale, map-style.js applyColors). */
+/** The name layers, for the text size and the navpoint colour (geojson.js scaleMap, maps/radar-layers.js). */
 export const PUBLISHED_NAME_LAYERS = [...WAYPOINT_NAMES, NAVAID_LAYERS.names];
 /** The waypoints', without the navaids'. */
 export const PUBLISHED_POINT_LAYERS = ['pubpt-icons', ...WAYPOINT_NAMES];
@@ -39,8 +39,4 @@ export function registerPublishedPointLayers(map) {
 /** Redraw from the last frame. */
 export function refreshPublishedPoints() {
   setSourceData(SOURCE, publishedPointsGeoJson(publishedPoints()));
-}
-
-export function showPublishedPoints({ map }, on) {
-  for (const id of [...PUBLISHED_POINT_LAYERS, ...Object.values(NAVAID_LAYERS)]) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }

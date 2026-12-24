@@ -69,7 +69,7 @@ test('every map can be closed: the picture goes on without one, signing on works
   await ready(page, 0);
   await expect(page.locator('.map-panel')).toHaveCount(0);
   dcs().setUnit({ id: 9001, type: 'F-16C_50', lat: 37.1, lon: 35.5, altM: 3000 });
-  await page.evaluate(() => { crc.changeBus.markEfspChanged('map', 'alerts', 'airspace', 'mission'); crc.geojson.applyScale(); });
+  await page.evaluate(() => { crc.changeBus.markEfspChanged('map', 'alerts', 'airspace', 'mission'); });
   await page.waitForFunction(() => crc.picture.tracks.size > 0, null, { timeout: 15000 }); // the picture arrives and is drawn on no map
   await page.locator('#btn-positions').click();
   await expect(page.locator('#sign-on')).toBeVisible();

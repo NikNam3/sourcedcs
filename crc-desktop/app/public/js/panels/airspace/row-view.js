@@ -3,10 +3,10 @@
 // One row of the AIRSPACE panel (docs/wip/DES-AIRSPACE.md §3.7): code, block, times, HOT or COLD, callsigns. A row this session may not
 // change is the same row as text. `on` says what a click does; the field being typed in is handed in as its input element.
 
-import { kindOf } from '../../airspace-layer-menu.js';
 import { element } from '../flight/element.js';
 import { fieldLabel, fieldText, sameField } from './field-edit.js';
 
+const kindOf = (area) => (area.kind === 'AREA' ? area.type : area.kind);
 const what = ({ name, airspaceClass, ...area }) => `${name}, ${airspaceClass ? `class ${airspaceClass}` : kindOf(area)}`;
 
 /**

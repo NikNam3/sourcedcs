@@ -26,7 +26,6 @@ export const EFSP_TOPICS = Object.freeze({
   stripLine: 'the strip panel has something to say, or nothing any more',
   alerts: 'the conflict picture changed',
   map: 'the scope must redraw',
-  atcBackground: 'the black ATC scope background must be re-applied',
   scope: 'the scope was redrawn; what shows its numbers (topbar, radar badge, track panel) refreshes',
   airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
   stereoRoutes: 'the stereo routes OPS may file changed',

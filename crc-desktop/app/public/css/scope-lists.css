@@ -4,8 +4,7 @@
 [data-map-type="CENTER"] .scope-list { color: #c9cecc; }
 .scope-list-title { cursor: move; user-select: none; white-space: pre; }
 .scope-list-row { white-space: pre; }
-.scope-lists-pop { position: absolute; z-index: 26; top: 38px; right: 8px; background: var(--bg); border: 1px solid var(--line-2); padding: 4px 8px; font-size: 11px; display: flex; flex-direction: column; gap: 2px; }
-.scope-list[hidden], .scope-lists-pop[hidden] { display: none; }
+.scope-list[hidden] { display: none; }
 .scope-list-bar { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .scope-list-keys { display: flex; gap: 3px; }
 .scope-list-key { background: transparent; border: 1px solid currentColor; color: inherit; font: inherit; padding: 0 3px; cursor: pointer; }

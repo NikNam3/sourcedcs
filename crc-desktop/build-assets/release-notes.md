@@ -5,8 +5,12 @@
 - **Routes:** right click an aircraft or its label to show what is left of its route, with times and miles, on that map only. Right click the empty map to clear them. Selecting a strip draws no route any more
 - **Unselect a strip** by clicking it again, or by clicking the empty map
 - **V** behind a callsign is a VFR flight
+- **SETTINGS is new.** DISPLAY has one table for all maps, the PAR and four themes; RADIO has the whole radio setup; MISSION the bullseyes. Click a value to change it, right click to go back. `Lists`, `Airspaces` and the RADIO panel's SETUP are gone from the maps and panels
+- **On the tactical map** fixes are off at first: SETTINGS → MAPS → Fixes. Single airspaces can no longer be switched
+- **RADIO ONLY and the altitude calculator** are in PANELS
 - The letters on the Approach map's blue targets are green
 - The RWY box only shows when it has something to say
+- Fixed: a transmission no longer loses its rest when the connection slows down in the middle of it
 - Fixed: two automatic sectors no longer hand a flight to and fro over a corner
 
 ### Changed in 2.10.0

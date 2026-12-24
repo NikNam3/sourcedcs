@@ -27,7 +27,8 @@ function getConnOverrides() {
   return out;
 }
 
-function getEffectiveConn() {
+/** @returns {{ crcSyncUrl: string, casdoorEndpoint: string, casdoorClientId: string }} what the client connects with */
+export function effectiveConnection() {
   const overrides = getConnOverrides();
   return {
     crcSyncUrl:      overrides.crcSyncUrl      || (typeof CRCSYNC_URL      !== 'undefined' ? CRCSYNC_URL      : 'wss://asacs.sourcedcs.page'),
@@ -41,7 +42,7 @@ function getEffectiveConn() {
 // local server so its crc-sync proxies (ws-ticket, srs-clients, ...) stay
 // consistent with what the renderer is actually using. Runs once at load.
 export async function applyConnOverrides() {
-  const eff = getEffectiveConn();
+  const eff = effectiveConnection();
   CRCSYNC_URL      = eff.crcSyncUrl;
   CASDOOR_ENDPOINT   = eff.casdoorEndpoint;
   CASDOOR_CLIENT_ID  = eff.casdoorClientId;
@@ -55,9 +56,29 @@ export async function applyConnOverrides() {
 }
 
 // ── Connection settings widget ──────────────────────────────────────────
-// Always reachable via Settings → Tools → Connection Settings (panels/tools-panel.js's
-// initToolsTab), plus from the login gate above when there's nothing to
-// connect to yet.
+// From the login gate, when there's nothing to connect to yet. Once signed in it is the settings' SERVER tab
+// (panels/settings/server-tab.js), which saves by the same two functions.
+
+/** Back to config.json's values. */
+export function resetConnection() {
+  for (const key of Object.values(CONN_OVERRIDE_KEYS)) {
+    try { localStorage.removeItem(key); } catch (_) {}
+  }
+  window.location.reload();
+}
+
+/**
+ * Saves what was typed and loads the client again: every other piece of code (the WebSocket, the login popup, the proxies)
+ * re-reads the new values from scratch.
+ * @returns {string|undefined} what is wrong with it; then nothing is saved
+ */
+export function saveConnection(typed) {
+  const conn = Object.fromEntries(Object.keys(CONN_OVERRIDE_KEYS).map(field => [field, typed[field].trim()]));
+  if (!/^wss?:\/\/.+/.test(conn.crcSyncUrl)) return 'The CRC server must start with ws:// or wss://';
+  if (conn.casdoorEndpoint && !/^https?:\/\/.+/.test(conn.casdoorEndpoint)) return 'The login must start with http:// or https://';
+  try { for (const [field, key] of Object.entries(CONN_OVERRIDE_KEYS)) localStorage.setItem(key, conn[field]); } catch (_) {}
+  window.location.reload();
+}
 
 function _connFieldRow(label, id, value) {
   return `<label style="display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px;">
@@ -69,7 +90,7 @@ function _connFieldRow(label, id, value) {
 
 export function showConnWidget() {
   if (document.getElementById('crc-conn-widget')) return;
-  const eff = getEffectiveConn();
+  const eff = effectiveConnection();
 
   const el = document.createElement('div');
   el.id = 'crc-conn-widget';
@@ -102,30 +123,10 @@ export function showConnWidget() {
   document.getElementById('conn-cancel').addEventListener('click', () => el.remove());
   el.addEventListener('click', (e) => { if (e.target === el) el.remove(); });
 
-  document.getElementById('conn-reset').addEventListener('click', () => {
-    for (const key of Object.values(CONN_OVERRIDE_KEYS)) {
-      try { localStorage.removeItem(key); } catch (_) {}
-    }
-    window.location.reload();
-  });
-
+  document.getElementById('conn-reset').addEventListener('click', resetConnection);
   document.getElementById('conn-save').addEventListener('click', () => {
-    const url = document.getElementById('conn-url').value.trim();
-    const casdoorEndpoint = document.getElementById('conn-casdoor-endpoint').value.trim();
-    const casdoorClient   = document.getElementById('conn-casdoor-client').value.trim();
-
-    if (!/^wss?:\/\/.+/.test(url)) { showErr('CRC-SYNC URL must start with ws:// or wss://'); return; }
-    if (casdoorEndpoint && !/^https?:\/\/.+/.test(casdoorEndpoint)) { showErr('Casdoor endpoint must start with http:// or https://'); return; }
-
-    try {
-      localStorage.setItem(CONN_OVERRIDE_KEYS.crcSyncUrl, url);
-      localStorage.setItem(CONN_OVERRIDE_KEYS.casdoorEndpoint, casdoorEndpoint);
-      localStorage.setItem(CONN_OVERRIDE_KEYS.casdoorClientId, casdoorClient);
-    } catch (_) {}
-
-    // A full reload keeps this simple and robust — every other piece of
-    // code (WS connection, login popup, proxies) just re-reads the new
-    // values from scratch instead of needing live hot-swap logic.
-    window.location.reload();
+    const typed = (id) => document.getElementById(id).value;
+    const wrong = saveConnection({ crcSyncUrl: typed('conn-url'), casdoorEndpoint: typed('conn-casdoor-endpoint'), casdoorClientId: typed('conn-casdoor-client') });
+    if (wrong) showErr(wrong);
   });
 }

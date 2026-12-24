@@ -198,7 +198,7 @@ test('module graph: no module reads another module\'s export without importing i
     for (const m of src.matchAll(/^\s*export\s*\{([^}]*)\}\s*from/gm)) for (const x of m[1].split(',')) { const t = x.trim().split(/\s+as\s+/).pop(); if (t) imported.add(t); }
     const local = localNames(code);
     const allow = new Set(SHADOW_ALLOW[f] || []);
-    for (const m of code.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)(?!\s*:(?!:))/g)) {
+    for (const m of code.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)(?![\w$])(?!\s*:(?!:))/g)) {
       const n = m[1], o = owner.get(n);
       if (!o || o === f || imported.has(n) || local.has(n) || allow.has(n)) continue;
       missed.push(`${f}: ${n} (exported by ${o})`);

@@ -3,7 +3,7 @@
 // A window PTT key chooser for SETUP (the PTT key, and the intercom PTT key, docs/adr/0166 §1): click, then press the
 // key or a mouse button (middle, Mouse 4, Mouse 5: radio/ptt-mouse.js; capture phase, before any PTT handler sees it);
 // Escape leaves it as it was. With `clearable`, a CLEAR button sets
-// it to none. `choose(code)` stores the key and returns false when it was refused (it is the other PTT's key), which
+// it to none while there is one. `choose(code)` stores the key and returns false when it was refused (it is the other PTT's key), which
 // shows `refusedText` under the row until the next choice.
 
 import { everyDocument } from '../windows.js';
@@ -31,8 +31,10 @@ export function buildPttKeyButton({ current, choose, clearable = false, refusedT
   const note = el('div', 'radio-note');
   note.hidden = true;
   let listening = false;
+  const clear = clearable ? el('button', 'radio-small-btn', 'CLEAR', { type: 'button', title: 'No key' }) : null;
+  const draw = () => { button.textContent = keyLabel(current()); if (clear) clear.hidden = !current(); };
   const show = (refused) => {
-    button.textContent = keyLabel(current());
+    draw();
     note.textContent = refused ? refusedText : '';
     note.hidden = !refused;
   };
@@ -57,15 +59,11 @@ export function buildPttKeyButton({ current, choose, clearable = false, refusedT
   everyDocument.addEventListener('keydown', onKey, true);
   everyDocument.addEventListener('mousedown', onMouse, true);
   button.addEventListener('auxclick', swallowAux);
-  const controls = [button];
-  if (clearable) {
-    const clear = el('button', 'radio-small-btn', 'CLEAR', { type: 'button', title: 'No key' });
-    clear.addEventListener('click', () => { listening = false; button.classList.remove('radio-listening'); choose(null); show(false); });
-    controls.push(clear);
-  }
+  clear?.addEventListener('click', () => { listening = false; button.classList.remove('radio-listening'); choose(null); show(false); });
+  draw();
   return {
-    controls, note,
-    refresh() { if (!listening) button.textContent = keyLabel(current()); },
+    controls: clear ? [clear, button] : [button], note,
+    refresh() { if (!listening) draw(); },
     dispose() { everyDocument.removeEventListener('keydown', onKey, true); everyDocument.removeEventListener('mousedown', onMouse, true); },
   };
 }

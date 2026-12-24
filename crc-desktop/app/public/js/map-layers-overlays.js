@@ -178,8 +178,8 @@ export function addOverlayLayers(map) {
   });
 
   // ── Short-term conflict overlay (docs/adr/0058) ──────────────────────
-  // Predicted paths to the closest point, the line between the two closest
-  // points, and the countdown there. Orange-red, the conflict colour on the
+  // Predicted paths to the closest point and the line between the two closest
+  // points. Orange-red, the conflict colour on the
   // Strips too; not the attention red §7.7 rule 4 reserves.
   map.addSource('conflictAlert', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
@@ -191,24 +191,6 @@ export function addOverlayLayers(map) {
     id: 'conflict-alert-cpa-line', type: 'line', source: 'conflictAlert',
     filter: ['==', ['get', 'kind'], 'cpa-line'],
     paint: { 'line-color': '#ff8a4c', 'line-width': 1 },
-  });
-  map.addLayer({
-    id: 'conflict-alert-cpa', type: 'circle', source: 'conflictAlert',
-    filter: ['==', ['get', 'kind'], 'cpa'],
-    paint: {
-      'circle-radius': 12, 'circle-color': 'rgba(255,138,76,0.12)',
-      'circle-stroke-color': '#ff8a4c', 'circle-stroke-width': 1,
-    },
-  });
-  map.addLayer({
-    id: 'conflict-alert-cpa-label', type: 'symbol', source: 'conflictAlert',
-    filter: ['==', ['get', 'kind'], 'cpa'],
-    layout: {
-      'text-field': ['get', 'label'], 'text-font': ['Roboto Regular', 'Noto Sans Regular'],
-      'text-size': TEXT_SIZE_PX, 'text-anchor': 'left', 'text-offset': [1.4, -0.8],
-      'text-allow-overlap': true, 'text-ignore-placement': true,
-    },
-    paint: { 'text-color': '#ffd2bd' },
   });
 
   // ── Airport labels ───────────────────────────────────────────────────

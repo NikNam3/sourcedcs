@@ -51,17 +51,6 @@ test('held: together with Positions of Facilities that list none (an airport Pos
   assert.equal(airportSurfaceHeld(byFacility, (f) => holding[f] || []), false);
 });
 
-test('visibility: switch on and held; black scope or not; switch off or not held hides it', async () => {
-  const { airportSurfaceVisibility } = await freshGraph().import('airport-surface.js');
-  for (const black of [false, true]) {
-    assert.equal(airportSurfaceVisibility({ enabled: true, held: true, black }), 'visible', `black ${black}`);
-    assert.equal(airportSurfaceVisibility({ enabled: undefined, held: true, black }), 'visible', 'default on');
-    assert.equal(airportSurfaceVisibility({ enabled: false, held: true, black }), 'none');
-    assert.equal(airportSurfaceVisibility({ enabled: true, held: false, black }), 'none');
-    assert.equal(airportSurfaceVisibility({ enabled: true, black }), 'none', 'held must be said');
-  }
-});
-
 test('the snapshot table: set, read per Facility, replaced whole, cleared', async () => {
   const g = freshGraph();
   const surface = await g.import('airport-surface.js');
@@ -87,27 +76,12 @@ test('the snapshot fills the table, and a reset clears it', async () => {
   assert.deepEqual(surface.getAirportSurfacePositions(), {});
 });
 
-test('paint: on black every surface layer is dim grey or darker, never brighter than the runways; off black the theme\'s', async () => {
+test('paint: both themes paint every surface layer, and the same properties', async () => {
   const { airportSurfacePaint, AIRPORT_SURFACE_LAYERS } = await freshGraph().import('airport-surface.js');
-  const { ATC_DIM_GRAY } = await freshGraph().import('atc-scope.js');
-  const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255); };
-  const black = airportSurfacePaint({ black: true, gray: ATC_DIM_GRAY });
-  assert.deepEqual([...new Set(black.map(([id]) => id))].sort(), [...AIRPORT_SURFACE_LAYERS].sort(), 'every surface layer painted');
-  for (const [id, prop, value] of black) {
-    assert.equal(typeof value, 'string', `${id} ${prop}`);
-    const grey = /^#([0-9A-F]{2})\1\1$/i.test(value);
-    assert.ok(grey, `${id} ${prop} ${value} is a grey`);
-    assert.ok(lum(value) <= lum(ATC_DIM_GRAY), `${id} ${prop} ${value} not brighter than the runways`);
-  }
-  const fill = black.find(([id, prop]) => id === 'Airport pavement' && prop === 'fill-color')[2];
-  const outline = black.find(([id, prop]) => id === 'Airport pavement' && prop === 'fill-outline-color')[2];
-  assert.ok(lum(fill) < lum(outline), 'pavement a dark fill with a lighter outline');
-  for (const light of [false, true]) {
-    const theme = airportSurfacePaint({ black: false, light });
-    assert.deepEqual(theme.map(([id, prop]) => `${id}|${prop}`), black.map(([id, prop]) => `${id}|${prop}`), 'restores every property black set');
-    assert.notDeepEqual(theme, black);
-  }
-  assert.notDeepEqual(airportSurfacePaint({ black: false, light: true }), airportSurfacePaint({ black: false, light: false }));
+  const dark = airportSurfacePaint({ light: false }), light = airportSurfacePaint({ light: true });
+  assert.deepEqual([...new Set(dark.map(([id]) => id))].sort(), [...AIRPORT_SURFACE_LAYERS].sort());
+  assert.deepEqual(light.map(([id, prop]) => `${id}|${prop}`), dark.map(([id, prop]) => `${id}|${prop}`));
+  assert.notDeepEqual(light, dark);
 });
 
 /** A stub MapLibre map that records layout and paint, with every layer present. */
@@ -123,17 +97,16 @@ function stubMap() {
   };
 }
 
-test('the map follows the snapshot table and sign-on/off live, and greys the surface on black, restoring the theme after', async () => {
+test('the map follows the snapshot table and sign-on/off live', async () => {
   const g = freshGraph();
   const views = await g.import('maps/views.js');
   const m = stubMap();
   const view = views.createView({ id: 'map', container: null, map: m }); view.ready = true; views.addView(view);
-  const style = await g.import('map-style.js');
+  await g.import('map-style.js');
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const bus = await g.import('panels/efsp/efsp-change-bus.js');
-  const { AIRPORT_SURFACE_LAYERS, airportSurfacePaint } = await g.import('airport-surface.js');
-  const { ATC_DIM_GRAY } = await g.import('atc-scope.js');
+  const { AIRPORT_SURFACE_LAYERS } = await g.import('airport-surface.js');
   const vis = () => AIRPORT_SURFACE_LAYERS.map(id => m.layout.get(`${id}|visibility`));
   const all = (v) => AIRPORT_SURFACE_LAYERS.map(() => v);
   const { byFacility } = generated();
@@ -146,21 +119,6 @@ test('the map follows the snapshot table and sign-on/off live, and greys the sur
   assert.deepEqual(vis(), all('none'), 'only a Facility that lists none');
   signOn('FAC6', ['F6P2']);
   assert.deepEqual(vis(), all('visible'), 'a listed Position held');
-  // the black scope keeps it, in grey
-  style.applyAirportSurface(true);
-  assert.deepEqual(vis(), all('visible'));
-  for (const [id, prop, value] of airportSurfacePaint({ black: true, gray: ATC_DIM_GRAY })) assert.deepEqual(m.paint.get(`${id}|${prop}`), value, `${id} ${prop}`);
-  // the background back: the theme's paint (applyMapTheme redraws icons on a canvas)
-  const createElement = document.createElement;
-  document.createElement = (t) => { const el = createElement(t); if (t === 'canvas') el.getContext = () => permissive(); return el; };
-  try { style.applyAtcBackground(false); } finally { document.createElement = createElement; }
-  for (const [id, prop, value] of airportSurfacePaint({ light: false })) assert.deepEqual(m.paint.get(`${id}|${prop}`), value, `${id} ${prop} restored`);
-  assert.deepEqual(vis(), all('visible'));
-  // the switch off hides it though held
-  const { settings } = await g.import('settings.js');
-  settings.airportSurface = false; style.applyAirportSurface();
-  assert.deepEqual(vis(), all('none'));
-  settings.airportSurface = true; style.applyAirportSurface();
   // signing off hides it
   signOn('FAC6', []);
   assert.deepEqual(vis(), all('none'), 'signed off');

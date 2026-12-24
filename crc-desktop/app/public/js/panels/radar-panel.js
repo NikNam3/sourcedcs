@@ -146,7 +146,7 @@ export function renderCoverageList() {
 }
 
 
-const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par'];
+const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par', 'altitude'];
 
 /** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */
 function openRow(name, { open, fixed = false, set, buttons = [] }) {
@@ -182,6 +182,14 @@ function panelRow(id) {
 
 const mapRow = ({ map, label, open, full, stays }) => openRow(label, { open, fixed: open ? stays : full, set: (on) => showMap(map, on), buttons: open ? [anotherButton(label, { full, add: () => addMap(map) })] : [] });
 
+/** The radio without the maps, the client's other window (docs/adr/0161 §1). Electron only. */
+function radioOnlyButton() {
+  const button = document.createElement('button'); button.type = 'button'; button.className = 'panel-row-btn panel-radio-only'; button.id = 'set-radio-only'; button.textContent = 'RADIO ONLY';
+  button.title = 'Closes the maps and the panels and opens the radio alone';
+  button.addEventListener('click', () => window.crcLaunch.switchTo('radio'));
+  return button;
+}
+
 let drawn = '';
 
 export function renderPanelControls() {
@@ -196,7 +204,8 @@ export function renderPanelControls() {
   box.replaceChildren(
     ...PANEL_ROWS.map(panelRow),
     ...(maps.length ? [title] : []),
-    ...maps.map(mapRow));
+    ...maps.map(mapRow),
+    ...(window.crcLaunch ? [radioOnlyButton()] : []));
 }
 
 // Now a normal dockview panel, reached via the topbar Panels-control button

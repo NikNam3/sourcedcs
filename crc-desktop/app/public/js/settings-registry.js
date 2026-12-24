@@ -1,6 +1,6 @@
 'use strict';
 // The Settings panel's tab registry. A panel that has settings registers a tab here; the Settings panel
-// (panels/settings-panel.js) draws every registered tab and never needs editing for a new one. A leaf: it imports only
+// (panels/settings/) draws every registered tab, in DISPLAY, and never needs editing for a new one. A leaf: it imports only
 // settings.js (itself a leaf), so a panel module can register at load without a cycle.
 //
 //   registerSettingsTab('par', [

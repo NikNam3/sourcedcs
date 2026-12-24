@@ -4,7 +4,7 @@
 // alerts and the picture.
 
 import { atpaFeatures } from './atpa-display.js';
-import { atcPalette } from './atc-scope.js';
+import { ATC_PALETTES } from './atc-scope.js';
 import { alertsOfKind, isAlertSuppressed } from './panels/efsp/alerts-state.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { tracks } from './picture.js';
@@ -19,5 +19,5 @@ export function addAtpaLayer(map) {
 onEfspChanged(['alerts', 'map'], () => {
   const posOf = (id) => { const t = tracks.get(String(id)); return t ? { lat: t.lat, lon: t.lon } : null; };
   const alerts = alertsOfKind('ATPA').map(a => ({ ...a, suppressed: isAlertSuppressed(a) }));
-  setSourceData('atpa-cones', atpaFeatures(alerts, posOf, atcPalette()));
+  setSourceData('atpa-cones', atpaFeatures(alerts, posOf, ATC_PALETTES.MAP));
 });

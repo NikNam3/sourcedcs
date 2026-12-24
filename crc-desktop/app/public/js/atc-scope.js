@@ -16,8 +16,6 @@ import { centerBlockLines } from './maps/center-label.js';
 import { groundBox } from './maps/ground-symbols.js';
 import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
 import { readyViews } from './maps/views.js';
-import { getScale, symbolTextSize } from './scope-constants.js';
-import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
 // H41 variant B, H47, H48, H50, H71).
@@ -43,11 +41,11 @@ import { settings } from './settings.js';
 // block is track-label.js's (atcBlockLines); geojson.js and map-setup.js draw
 // it.
 
-// ── Colours (H41 variant B, and A for the black scope) ────────────────────
+// ── Colours (H41 variant B, and A for the Approach map) ────────────────────
 //
-// MAP  — the app's dark map ("ATC map background" on): the approved variant B
+// MAP  — an ATC contact on the tactical map: the approved variant B
 //        values, softened for a non-black background, with a text halo.
-// BLACK — the setting off: strict STARS, the measured TCW values (FAA
+// BLACK — what APPROACH is made of: strict STARS, the measured TCW values (FAA
 //        DOT/FAA/TC-08/15 Table 1), no halo. This is the cited palette.
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the MAP palette is our softened
 // variant of the BLACK one, chosen for the dark map; it is not a STARS value.
@@ -76,7 +74,6 @@ ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALE
   offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout, symbol: ATC_PALETTES.BLACK.other };
 // GROUND — the Ground map (docs/adr/0201): white on the colour of a departure or an arrival.
 ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
-export const ATC_DIM_GRAY = '#8C8C8C';
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
 // publishes no blink or time-share period we could cite, and the coast rule is
@@ -177,22 +174,12 @@ export function atcView(t, rel, env) {
 
 export { noteOwnership as atcNoteOwnership };
 
-// ── The session and the background ────────────────────────────────────────
-
 /** Every radar this controller looks through is an ATC radar, and there is no datalink (H50: an ATC-only session). */
 export function atcOnlySession() {
   const radars = coverageRadars;
   const datalink = coverageDatalink;
   return radars.length > 0 && radars.every(r => r.presentation === 'ATC') && !datalink;
 }
-
-/** The black strict-STARS scope: the personal setting is off, and only while the session is ATC-only (H71, question 1). */
-export function atcBlackScope() {
-  const s = settings || {};
-  return s.atcMapBackground === false && atcOnlySession();
-}
-
-export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC_PALETTES.MAP; }
 
 // ── The picture, as geojson.js asks for it ────────────────────────────────
 
@@ -236,7 +223,7 @@ function receivedKey(t, assignedCode) {
 }
 
 /** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text @param {Function} [placeAt] atc-relation.js's */
-export function atcDisplay(id, t, now = Date.now(), palette = atcPalette(), placeAt = undefined) {
+export function atcDisplay(id, t, now = Date.now(), palette = ATC_PALETTES.MAP, placeAt = undefined) {
   const { record, rel } = _flightOf(id, now, placeAt);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
@@ -327,39 +314,16 @@ export function _resetAtcScopeForTest() {
   _atcAcked.clear(); _atcFirstSeen.clear(); _resetContactStatesForTest();
 }
 
-// ── The redraw clock and the background ───────────────────────────────────
+// ── The redraw clock ───────────────────────────────────
 //
 // An ATC scope changes with time even when nothing arrives: blinks, the
 // speed/type time-share, the post-accept blink window, coasting. So while any
 // ATC contact is on the map, the map is redrawn on the same 500 ms beat as
-// the app's own pulse. The black background is applied here too, so a change
-// of Positions (coverage) or of the setting takes effect on the next beat.
-let _atcBlackApplied = null;
-
+// the app's own pulse.
 export function atcTick() {
   if (!readyViews().length) return;
-  const black = atcBlackScope();
-  if (black !== _atcBlackApplied) {
-    // Set after applying: restoring the theme marks the background dirty
-    // (applyMapTheme -> atcBackgroundDirty), and that must not loop.
-    markEfspChanged('atcBackground');
-    _atcBlackApplied = black;
-  }
-  // The block follows the app's label scale (applyScale sets it on the
-  // tactical label layer only).
-  for (const { map } of readyViews()) {
-    if (!map.getLayer('atc-labels') || !map.getLayer('unit-labels')) continue;
-    const size = map.getLayoutProperty('unit-labels', 'text-size');
-    if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
-      map.setLayoutProperty('atc-labels', 'text-size', size);
-      map.setLayoutProperty('atc-symbols', 'text-size', symbolTextSize(size));
-      map.setLayoutProperty('center-targets', 'icon-size', getScale());
-    }
-  }
   for (const t of tracks.values()) {
     if (t.scheme === 'ATC') { markEfspChanged('map'); return; }
   }
 }
 
-/** Forces the background to be re-applied on the next beat (after the base theme repainted it). */
-export function atcBackgroundDirty() { _atcBlackApplied = null; }

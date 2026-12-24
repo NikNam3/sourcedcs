@@ -10,7 +10,7 @@ import { alertsForTrack, isAlertSuppressed } from './efsp/efsp-state.js';
 import { laInhibitAction, runwayInhibitAction, toggleLaInhibit, toggleRunwayInhibit } from './alert-inhibits.js';
 import { getActingPositions } from './efsp/efsp-ws.js';
 import { history, tracks } from '../picture.js';
-import { settings } from '../settings.js';
+import { IFF_COLOURS } from '../colours.js';
 import { everyDocument, isActiveElement } from '../windows.js';
 import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
 
@@ -31,14 +31,6 @@ export function initTrackPanel() {
   if (!$panel) return;
 
   // IFF buttons
-  const iffColors = () => ({
-    friendly: settings.colFriendly || '#4488cc',
-    bogey:    settings.colBogey    || '#ccaa00',
-    neutral:  settings.colNeutral  || '#888888',
-    bandit:   settings.colBandit   || '#cc6600',
-    hostile:  settings.colHostile  || '#cc2222',
-  });
-
   $panel.querySelectorAll('.tp-iff-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -84,7 +76,7 @@ export function initTrackPanel() {
   $renameInput.addEventListener('click', e => e.stopPropagation());
 
   function _refreshIffButtons() {
-    const cols = iffColors();
+    const cols = IFF_COLOURS;
     // Fresh (non-sweep-gated) lookup: an IFF declaration is crc-sync's
     // shared state, not a radar return, so it should reflect immediately —
     // not wait for the simulated radar beam to next illuminate this track.

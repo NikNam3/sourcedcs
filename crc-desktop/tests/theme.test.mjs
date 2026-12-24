@@ -34,7 +34,7 @@ test('no stylesheet but the theme writes a grey', () => {
 
 test('a theme is no more than its ground, its two text colours and how strong the mixes are', () => {
   for (const selector of ['body', 'body.black-white', 'body.black-white.light', '#sign-on']) {
-    const rule = theme.match(new RegExp(`(?:^|\\})\\s*${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`))[1];
+    const rule = theme.match(new RegExp(`(?:^|\\})\\s*${selector.replaceAll('.', '\\.')}(?:, [^{,]+)? \\{([^}]*)\\}`))[1];
     const names = [...rule.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]);
     assert.deepEqual(names.filter(n => !['--bg', '--text', '--text-hi', '--raised', '--dim'].includes(n)), [], selector);
   }

@@ -5,26 +5,13 @@
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initToolsTab } from '../app/public/js/panels/tools-panel.js';
+import { indicatedToApi } from '../app/public/js/panels/altitude-panel.js';
 import { buildExtendedCenterline } from '../app/public/js/geojson.js';
 import { setCenterlines } from '../app/public/js/view-state.js';
 import { _setCoverageRadars } from '../app/public/js/picture.js';
 
-test('the Tools tab altitude calculator runs: 10,000 ft indicated at QNH 29.92 and 15 C is about 10,000 ft true', () => {
-  const values = { 'tool-alt-temp': '15', 'tool-alt-qnh': '29.92', 'tool-alt-ind': '10000' };
-  const handlers = {};
-  const els = {};
-  for (const id of ['set-conn-settings', 'tool-alt-calc', 'tool-alt-result', ...Object.keys(values)]) {
-    els[id] = { value: values[id] ?? '', textContent: '', addEventListener: (type, fn) => { handlers[`${id}:${type}`] = fn; } };
-  }
-  const real = document.getElementById;
-  document.getElementById = (id) => els[id] || null;
-  try {
-    initToolsTab();
-    handlers['tool-alt-calc:click']();
-  } finally { document.getElementById = real; }
-  assert.match(els['tool-alt-result'].textContent, /^[\d,.   ]+ ft$/, `result was ${els['tool-alt-result'].textContent}`);
-  const ft = Number(els['tool-alt-result'].textContent.replace(/[^\d]/g, ''));
+test('the altitude calculator: 10,000 ft indicated at QNH 29.92 and 15 C is about 10,000 ft true', () => {
+  const ft = indicatedToApi(10000, 29.92 * 3386.389, 288.15);
   assert.ok(ft > 9500 && ft < 10600, `${ft} ft is not near 10,000`);
 });
 
@@ -34,7 +21,8 @@ test('the extended centreline draws with its ticks, and each tick is perpendicul
   setCenterlines([{ apt, trueDeg: RWY_TRUE }, { apt: { ...apt, name: 'Elsewhere' }, trueDeg: 10 }]); // the second has no radar we look through
   _setCoverageRadars([{ id: 'app:Incirlik', type: 'approach', airport: 'Incirlik' }]);
   try {
-    const fc = buildExtendedCenterline(8);
+    const fc = buildExtendedCenterline(8, 25);
+    assert.deepEqual([buildExtendedCenterline(8, 0).features, buildExtendedCenterline(8, undefined).features], [[], []], 'switched off, and on a map without one');
     const line = fc.features.filter(f => f.properties.kind === 'centerline');
     const ticks = fc.features.filter(f => f.properties.kind === 'tick');
     assert.equal(line.length, 1, 'the centreline itself is drawn');

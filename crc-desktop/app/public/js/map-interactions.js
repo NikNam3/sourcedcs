@@ -1,7 +1,7 @@
 'use strict';
 import { keepLabelDistance, updateMap } from './geojson.js';
 import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './panels/topbar.js';
-import { applyBullseyePick } from './panels/settings-panel.js';
+import { applyBullseyePick } from './bullseye-override.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel } from './panels/track-panel.js';

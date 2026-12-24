@@ -5,6 +5,7 @@
 // Everything else a map has is away, and stays away: a layer added later shows here only when SHOWN says so.
 
 import { AERODROME_SOURCE } from '../airport-surface.js';
+import { litColours } from './radar-colours.js';
 
 const COLOURS = { outside: '#000000', grass: '#323232', shoulder: '#5a5a5a', pavement: '#000000', centreline: '#5c5c00', name: '#00b4b4' };
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
@@ -53,6 +54,9 @@ export function registerGroundLayers(map, lat) {
 }
 
 const NAMES = ['ground-surface-names', 'ground-end-names'];
+/** What the switch `bright` changes. The pavement is black at any brightness. */
+const LIT = [['ground-grass-taxiways', 'line-color', 'grass'], ['ground-grass-aprons', 'line-color', 'grass'], ['ground-grass-inside', 'fill-color', 'grass'], ['ground-grass-runways', 'line-color', 'grass'],
+  ['ground-shoulders', 'line-color', 'shoulder'], ['ground-centrelines', 'line-color', 'centreline'], ...NAMES.map(id => [id, 'text-color', 'name'])];
 
 const opposite = (name) => String(((parseInt(name, 10) + 17) % 36) + 1).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[name.at(-1)] ?? '');
 /** One line per runway, between its two ends. */
@@ -68,6 +72,8 @@ export function paintGroundMap({ map, show }, ends) {
   see('ground-centrelines', show.centrelines);
   for (const id of NAMES) see(id, show.names);
   map.setPaintProperty('Background', 'background-color', COLOURS.outside);
+  const colours = litColours(COLOURS, show.bright);
+  for (const [id, property, name] of LIT) map.setPaintProperty(id, property, colours[name]);
   map.getSource('ground-strips').setData({ type: 'FeatureCollection', features: runwayLines(ends).map(coordinates => ({ type: 'Feature', properties: {},
     geometry: { type: 'LineString', coordinates } })) });
   map.getSource('ground-ends').setData({ type: 'FeatureCollection', features: ends.map(({ name, lat, lon }) => ({ type: 'Feature',

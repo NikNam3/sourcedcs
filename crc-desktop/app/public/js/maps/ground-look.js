@@ -4,6 +4,7 @@
 // layers, targets and labels, by the same code. `view.look` is then the Ground map it stands for (views.js lookOf): the view with a Ground map's
 // type, airfield and switches, everything else its own.
 
+import { markEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { groundOf } from '../panels/efsp/facility-topology.js';
 import { flightHats } from '../panels/flight/flight-store.js';
 import { drawGroundMap, openGroundMap } from './ground-map.js';
@@ -56,4 +57,4 @@ export function updateGroundLook(view) {
 /** Draws a radar map's background as what it shows now. */
 export function drawRadarOrGround(view) { if (view.look) drawGroundMap(view.look); else drawRadarMap(view); }
 
-onMapSettings((type) => { if (isGroundType(type)) for (const { look } of readyViews()) if (look) { look.show = showOf(); drawGroundMap(look); } });
+onMapSettings((type) => { if (isGroundType(type)) for (const { look } of readyViews()) if (look) { look.show = showOf(); drawGroundMap(look); markEfspChanged('map'); } });

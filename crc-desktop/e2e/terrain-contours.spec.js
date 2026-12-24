@@ -38,7 +38,7 @@ test('the contour overlay is traced from the DCS grid crc-sync serves, with no M
   expect(await page.evaluate(([lat, lon]) => crc.terrainGrid.terrainHeightAt(lat, lon), [CONE.lat, CONE.lon])).toBeGreaterThan(2900);
 
   await page.evaluate(([lat, lon]) => {
-    crc.settings.settings.showElevation = true;
+    crc.maps.lastUsedView().show.contours = true;
     crc.maps.lastUsedView().map.jumpTo({ center: [lon, lat], zoom: 10 });
     return crc.elevation.updateElevationContours();
   }, [CONE.lat, CONE.lon]);

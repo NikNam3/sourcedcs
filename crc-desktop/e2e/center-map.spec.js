@@ -115,9 +115,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
 
   // a setting holds for the open map at once
   await page.locator('#btn-settings').click();
-  await page.locator('.stab', { hasText: 'MAPS' }).click();
-  const names = page.locator('#stab-maps .setting-row', { hasText: 'Names' }).first().locator('input');
-  await names.evaluate(n => n.click());
+  await page.locator('[data-set="CENTER names"]').click();
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews()[1].show.names)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('settings.png') });
   await page.locator('#btn-settings').click();

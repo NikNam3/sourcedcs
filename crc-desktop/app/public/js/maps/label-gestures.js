@@ -38,11 +38,12 @@ function valueUnder({ map, openLabel }, id, point) {
 }
 
 /** From the contact to its label, in degrees. */
-function labelOffset({ map, labelOffsets }, id, track) {
+function labelOffset(view, id, track) {
+  const { map, labelOffsets } = view;
   const kept = labelOffsets.get(id);
   if (kept) return kept;
   const { x, y } = map.project([track.lon, track.lat]);
-  const at = map.unproject([x + TEXT_OFFSET_EM[0] * getTextSizePx(), y + TEXT_OFFSET_EM[1] * getTextSizePx()]);
+  const at = map.unproject([x + TEXT_OFFSET_EM[0] * getTextSizePx(view), y + TEXT_OFFSET_EM[1] * getTextSizePx(view)]);
   return [at.lat - track.lat, at.lng - track.lon];
 }
 

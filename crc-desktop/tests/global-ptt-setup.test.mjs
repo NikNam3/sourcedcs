@@ -20,7 +20,7 @@ async function rig(status, capture = async () => null) {
   await flush();
   const rows = seen.filter(k => k.label);
   const note = seen.find(k => !k.label);
-  return { s, seen, note, enable: rows[0]?.controls[0], name: rows[1]?.controls[0], bind: rows[1]?.controls[1], icName: rows[2]?.controls[0], icBind: rows[2]?.controls[1], bridge };
+  return { s, seen, note, enable: rows[0]?.controls[0], bind: rows[1]?.controls[0], icClear: rows[2]?.controls[0], icBind: rows[2]?.controls[1], bridge };
 }
 const UIOHOOK = { available: true, kind: 'uiohook' };
 const PORTAL = { available: true, kind: 'portal' };
@@ -42,7 +42,10 @@ test('not the radio client: the section is hidden', () => {
 test('off by default: the capture button is disabled and nothing is asked', async (t) => {
   const r = await rig(UIOHOOK);
   t.after(() => r.s.dispose());
-  assert.equal(r.enable.checked, false);
+  assert.equal(r.enable.textContent, 'OFF');
+  click(r.enable);
+  assert.equal(getRadioPrefs().globalPtt.enabled, true);
+  click(r.enable);
   assert.equal(r.bind.disabled, true);
   assert.equal(r.note.hidden, true);
 });
@@ -59,8 +62,7 @@ test('the bound input shows by name', async (t) => {
   const r = await rig(UIOHOOK);
   t.after(() => r.s.dispose());
   updateRadioPrefs(p => withGlobalPtt(p, { enabled: true, uiohook: F13 }));
-  assert.equal(r.name.textContent, 'F13');
-  assert.equal(r.bind.textContent, 'PRESS A KEY');
+  assert.equal(r.bind.textContent, 'F13');
   assert.equal(r.note.hidden, true);
 });
 
@@ -84,11 +86,11 @@ test('a refused input stores nothing and says what is allowed', async (t) => {
   assert.match(r.note.textContent, /F1 to F24/);
 });
 
-test('portal: CONFIGURE, and a line that the desktop owns the key', async (t) => {
+test('portal: configure, and a line that the desktop owns the key', async (t) => {
   const r = await rig(PORTAL);
   t.after(() => r.s.dispose());
   updateRadioPrefs(p => withGlobalPtt(p, { enabled: true }));
-  assert.equal(r.bind.textContent, 'CONFIGURE');
+  assert.equal(r.bind.textContent, 'configure');
   assert.match(r.note.textContent, /desktop owns this key/);
 });
 
@@ -105,14 +107,15 @@ test('the intercom PTT: its own row, its capture is asked for the intercom and s
   const r = await rig(UIOHOOK, async () => F14);
   t.after(() => r.s.dispose());
   updateRadioPrefs(p => withGlobalPtt(p, { enabled: true, uiohook: F13 }));
-  assert.equal(r.icName.textContent, '');
+  assert.deepEqual([r.icBind.textContent, r.icClear.hidden], ['none', true]);
   click(r.icBind);
   await flush();
   assert.deepEqual(r.bridge.channels, ['intercom']);
   assert.deepEqual(getRadioPrefs().globalPtt.intercom.uiohook, F14);
   assert.deepEqual(getRadioPrefs().globalPtt.uiohook, F13);
-  assert.equal(r.icName.textContent, 'F14');
-  assert.equal(r.name.textContent, 'F13');
+  assert.deepEqual([r.bind.textContent, r.icBind.textContent, r.icClear.hidden], ['F13', 'F14', false]);
+  click(r.icClear);
+  assert.equal(getRadioPrefs().globalPtt.intercom.uiohook, null);
 });
 
 test('the intercom PTT: the PTT input is refused there, and the line says why', async (t) => {

@@ -1,14 +1,16 @@
 'use strict';
 
-// Keeps the airspace, the airways and the minimum altitudes of every Center and Approach map as the server says they are: at each airspace frame, when the
+// Keeps the airspace of every map, and the airways and the minimum altitudes of the Center and Approach maps, as the server says they are: at each airspace frame, when the
 // charts come, at a change of my Positions, at a switch, and once a minute because "hot within the hour" moves with the clock.
 
 import { airspaceAreas, airspaceRows } from '../panels/airspace/airspace-store.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
-import { facilityOfPosition, facilityTopology } from '../panels/efsp/facility-topology.js';
+import { facilityOfPosition } from '../panels/efsp/facility-topology.js';
 import { flightHats } from '../panels/flight/flight-store.js';
 import { missionNow } from '../mission-clock.js';
 import { getActiveRadars } from '../picture.js';
+import { refreshAirspaceLayers } from '../airspace-layer.js';
+import { missionHhmm, worksAirports } from './airspace-facts.js';
 import { approachRadars } from './approach-radars.js';
 import { chartFeatures, chartsOf, onCharts } from './charts.js';
 import { isRadarType } from './map-types.js';
@@ -20,11 +22,6 @@ import { readyViews } from './views.js';
 
 const MINUTE_MS = 60_000;
 
-function worksAirports(positionId) {
-  const home = facilityOfPosition(positionId);
-  return facilityTopology().some(f => f.facilityId === home && f.airports.length > 0);
-}
-
 const FIT_PADDING_PX = 40;
 /** Of my airspace, what a new map is opened on: on a Facility's own map that Facility's, whatever else I hold. */
 export const airspaceToFit = (features, facility) => (facility ? features.filter(f => f.properties.owners.some(p => facilityOfPosition(p) === facility)) : features);
@@ -35,8 +32,7 @@ function fitTo({ map }, features) {
 
 function drawAirspace(view) {
   const { map, show } = view;
-  const now = new Date(missionNow()).toISOString().slice(11, 16).replace(':', '');
-  const drawn = buildRadarAirspace(airspaceAreas(), airspaceRows(), { hats: flightHats(), show, now, worksAirports });
+  const drawn = buildRadarAirspace(airspaceAreas(), airspaceRows(), { hats: flightHats(), show, now: missionHhmm(), worksAirports });
   const charted = chartOutlines(chartFeatures('AIRSPACE'), show);
   drawn.lines.features.unshift(...charted.lines); drawn.names.features.push(...charted.names);
   for (const part of ['fills', 'lines', 'names']) map.getSource(`radar-${part}`).setData(drawn[part]);
@@ -60,7 +56,7 @@ export function fitOwnAirspace(view) {
 /** After a switch, and when the map opens. */
 export function drawRadarMap(view) { paintRadarMap(view); drawAirspace(view); }
 
-function redraw() { radarViews().forEach(drawAirspace); }
+function redraw() { radarViews().forEach(drawAirspace); refreshAirspaceLayers(); }
 onCharts(redraw);
 let lastMinute = 0;
 onEfspChanged(['airspace', 'positions', 'snapshot'], redraw);

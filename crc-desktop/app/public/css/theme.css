@@ -1,21 +1,21 @@
 /* Every ground, line and text colour of the client. A theme is `--bg`, `--text` and `--text-hi`; the rest is mixed from them, so a
    new one is three values. No other file writes a grey (tests/theme.test.mjs). The maps have colours of their own (js/map-style.js). */
 
-body {
+body, .theme-tile { /* .theme-tile: the settings show each theme in its own colours */
   --bg: #0e1114;
   --text: #d8e0e6;
   --text-hi: #fff;          /* the one thing to read first, and what the pointer is on */
   --raised: 7%;             /* how far a box stands off the ground, in per cent of the text colour */
   --dim: 62%;               /* how much of the text colour a label or a remark has */
 }
-body.light { --bg: #edecea; --text: #1a1917; --text-hi: #000; }
+body.light, .theme-tile.light { --bg: #edecea; --text: #1a1917; --text-hi: #000; }
 /* Black and white: one ground and one text colour. Lines, a pressed or hovered thing and what is off are the only greys left. */
-body.black-white { --bg: #000; --text: #fff; --raised: 0%; --dim: 100%; }
-body.black-white.light { --bg: #fff; --text: #000; }
+body.black-white, .theme-tile.black-white { --bg: #000; --text: #fff; --raised: 0%; --dim: 100%; }
+body.black-white.light, .theme-tile.black-white.light { --bg: #fff; --text: #000; }
 /* The sign-on map is black, white and grey in every theme. */
 #sign-on { --bg: #000; --text: #ccc; --text-hi: #fff; --raised: 7%; --dim: 62%; }
 
-body, #sign-on {
+body, #sign-on, .theme-tile {
   --bg-2: color-mix(in srgb, var(--text) var(--raised), var(--bg));  /* a box: a strip, a chip, a tab */
   --bg-3: color-mix(in srgb, var(--text) 14%, var(--bg));            /* pressed, picked or under the pointer */
   --line: color-mix(in srgb, var(--text) 18%, var(--bg));

@@ -5,9 +5,9 @@ import { addOverlayLayers } from './map-layers-overlays.js';
 import { addTrackLayers } from './map-layers-tracks.js';
 import { addGestureLayers } from './map-layers-gestures.js';
 import { wireMapInteractions } from './map-interactions.js';
-import { initElevationContours } from './elevation.js';
+import { initElevationContours, updateElevationContours } from './elevation.js';
 import { applyMapTheme } from './map-style.js';
-import { mountAirspaceMenuButton, refreshAirspaceLayers } from './airspace-layer.js';
+import { refreshAirspaceLayers } from './airspace-layer.js';
 import { refreshPublishedPoints } from './published-points-layer.js';
 import { mountScopeLists } from './scope-lists/index.js';
 import { addRunwayAlertLayer } from './alerts-layer.js';
@@ -19,11 +19,12 @@ import { addView, createView, removeView, setSourceData, useView } from './maps/
 import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
 import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
-import { isGroundType, isRadarType, isTacticalType, listsOf } from './maps/map-types.js';
+import { isGroundType, isRadarType } from './maps/map-types.js';
 import { drawRadarOrGround } from './maps/ground-look.js';
 import { fitOwnAirspace } from './maps/radar-map.js';
+import { showTacticalMap } from './maps/radar-layers.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
-import { applyScale, updateMap } from './geojson.js';
+import { updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { DRAG_PX } from './maps/label-machine.js';
 import { windowOf } from './windows.js';
@@ -65,14 +66,17 @@ export function drawMission() {
   setSourceData('text-marks', buildTextMarks());
 }
 
+/** What the tactical map's switches say; its colours are the theme's (map-style.js). */
+function drawTacticalMap(view) { showTacticalMap(view); refreshAirspaceLayers(); updateElevationContours(); }
+
 /**
  * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
- * @param {{ id: string, container: HTMLElement, buttons: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
+ * @param {{ id: string, container: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
  *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
  *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
  * @returns {{ resize: () => void, refresh: () => void, setVisible: (visible: boolean) => void, setFacility: (facility: string|null) => void, close: () => void }} `refresh`: a switch changed
  */
-export function openMapView({ id, container, buttons, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
+export function openMapView({ id, container, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
   const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
@@ -84,9 +88,9 @@ export function openMapView({ id, container, buttons, type, field = null, facili
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
     clickTolerance: DRAG_PX,
   });
-  const view = createView({ id, container, buttons, map, type, field, facility, show, save });
+  const view = createView({ id, container, map, type, field, facility, show, save });
   const radar = isRadarType(type);
-  const draw = radar ? drawRadarOrGround : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
+  const draw = radar ? drawRadarOrGround : isGroundType(type) ? drawGroundMap : drawTacticalMap;
   addView(view);
   const undo = [];
   const follow = followWindow(map);
@@ -124,19 +128,16 @@ export function openMapView({ id, container, buttons, type, field = null, facili
     wireMapInteractions(view);
 
     view.ready = true;
-    view.refresh = () => { if (view.ready && draw) { draw(view); updateMap(); } };
+    view.refresh = () => { if (view.ready) { draw(view); updateMap(); } };
     if (radar) useView(view); // the top bar shows the map just opened
-    applyScale();
     applyMapTheme();
     initElevationContours(map);
     drawMission();
     refreshPublishedPoints();
     if (radar) wireBorderTooltip(view);
     if (radar && fresh) fitOwnAirspace(view);
-    if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
-    if (listsOf(type).length > 0) undo.push(mountScopeLists(view));
-    refreshAirspaceLayers();
-    if (draw) view.refresh();
+    undo.push(mountScopeLists(view));
+    view.refresh();
     updateZoomLimits(view);
     // How far out a map goes depends on the panel's size, and one opened behind another tab has none until it is shown.
     map.on('resize', () => { updateZoomLimits(view); if (view.fitOwn) view.refresh(); });

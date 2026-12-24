@@ -2,12 +2,12 @@
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanShow, cleanType, MAP_TYPES, stepped, typedLevel } from '../app/public/js/maps/map-types.js';
-import { onMapSettings, sharedShow } from '../app/public/js/maps/map-settings.js';
+import { cleanShow, cleanType, GROUPS, MAP_TYPES, stepped, SWITCHES, typedLevel } from '../app/public/js/maps/map-types.js';
+import { isChanged, onMapSettings, resetShared, sharedShow, stepShared } from '../app/public/js/maps/map-settings.js';
 import { setSetting } from '../app/public/js/settings-registry.js';
 import { migrateMapPanels } from '../app/public/js/maps/saved-maps.js';
 import { buildRadarAirspace } from '../app/public/js/maps/radar-features.js';
-import { RADAR_COLOURS } from '../app/public/js/maps/radar-colours.js';
+import { litColours, RADAR_COLOURS } from '../app/public/js/maps/radar-colours.js';
 import { centerBlockLines } from '../app/public/js/maps/center-label.js';
 import { fieldAt } from '../app/public/js/maps/label-fields.js';
 import { groundBlockLines, groundHeading, groundShows } from '../app/public/js/maps/ground-traffic.js';
@@ -38,7 +38,29 @@ test('a map setting holds for its type alone, tells the open maps, and leaves wh
   const { vector, low, high, ...shared } = MAP_TYPES.CENTER.defaults;
   assert.deepEqual(sharedShow('CENTER'), { ...shared, borders: true, history: 2 });
   assert.equal(sharedShow('APPROACH').borders, false);
-  assert.deepEqual(sharedShow('TACTICAL'), {});
+  assert.equal(isChanged('APPROACH'), false);
+  assert.equal(isChanged('CENTER'), true);
+  resetShared('CENTER');
+  assert.deepEqual([sharedShow('CENTER'), isChanged('CENTER')], [shared, false]);
+});
+
+test('a click on a setting goes a value on, a right click back, round at the ends', () => {
+  const after = (key, by) => { stepShared('APPROACH', key, by); return sharedShow('APPROACH')[key]; };
+  assert.deepEqual([after('final', 1), after('final', 1), after('final', -1), after('water', 1), after('history', 1)], [40, 0, 40, false, 0]);
+  resetShared('APPROACH');
+});
+
+test('every switch a type names exists, starts at one of its values, and stands in a group of the settings or in the top bar', () => {
+  for (const [type, { defaults }] of Object.entries(MAP_TYPES)) for (const [key, value] of Object.entries(defaults)) {
+    const s = SWITCHES.find(x => x.key === key);
+    assert.ok(s && (s.level || s.values.includes(value)), `${type} ${key}`);
+    assert.ok(s.own || GROUPS.includes(s.group), key);
+  }
+});
+
+test('brightness changes the lines and names, and 3 is as delivered', () => {
+  assert.equal(litColours(RADAR_COLOURS, 3), RADAR_COLOURS);
+  assert.deepEqual([litColours({ a: '#406080' }, 1), litColours({ a: '#406080' }, 5)], [{ a: '#203040' }, { a: '#6da3da' }]);
 });
 
 const SHOW = { ...MAP_TYPES.CENTER.defaults, ctr: true };

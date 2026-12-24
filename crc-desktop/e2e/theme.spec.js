@@ -23,8 +23,10 @@ test('grey, black and white, light: the ground and the text follow, and the pane
     }
   };
   await shot('grey');
+  const theme = async (name) => { await page.locator('.dv-tab', { hasText: 'SETTINGS' }).first().click(); await page.locator('.stab[data-pane="theme"]').click(); await page.locator(`.theme-tile[data-theme="${name}"]`).click(); };
 
-  await page.locator('label:has(#set-black-white)').click();
+  await theme('BLACK');
+  await page.locator('#settings-panel').screenshot({ path: test.info().outputPath('tiles.png') });
   await expect(page.locator('body')).toHaveClass(/black-white/);
   const strips = await colours(page, '#strips-panel');
   expect(channels(strips.backgroundColor)).toEqual([0, 0, 0]);
@@ -32,16 +34,8 @@ test('grey, black and white, light: the ground and the text follow, and the pane
   expect(channels((await colours(page, '#topbar')).backgroundColor)).toEqual([0, 0, 0]);
   await shot('black');
 
-  await page.locator('label:has(#set-light-mode)').click();
+  await theme('WHITE');
   expect(channels((await colours(page, '#strips-panel')).backgroundColor)).toEqual([255, 255, 255]);
-  await page.locator('label:has(#set-black-white)').click();
+  await theme('LIGHT');
   await shot('light');
-});
-
-test('a map\'s buttons stand side by side, whatever they say', async ({ page }) => {
-  await openPanel(page, { signedOn: ['AP'] });
-  const buttons = page.locator('.map-panel .map-buttons button');
-  await expect(buttons).toHaveCount(2);
-  const [a, b] = [await buttons.nth(0).boundingBox(), await buttons.nth(1).boundingBox()];
-  expect(b.x + b.width).toBeLessThanOrEqual(a.x);
 });

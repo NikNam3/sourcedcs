@@ -1,6 +1,5 @@
 'use strict';
-import { readyViews, setSourceData } from './maps/views.js';
-import { settings } from './settings.js';
+import { readyViews } from './maps/views.js';
 import { terrainGrid, onTerrainGrid } from './terrain-grid.js';
 
 // ── Elevation contour overlay ────────────────────────────────────────────
@@ -134,9 +133,8 @@ function elevEmptyFC() {
   return { type: 'FeatureCollection', features: [] };
 }
 
-export function clearElevationContours() {
-  setSourceData('elevation-contours', elevEmptyFC());
-  setSourceData('elevation-contour-labels', elevEmptyFC());
+function elevClear(map) {
+  for (const id of ['elevation-contours', 'elevation-contour-labels']) map.getSource(id).setData(elevEmptyFC());
 }
 
 /** The blocks covering a lon/lat box at a stride, or null when more than ELEV_MAX_BLOCKS (too far out). */
@@ -155,10 +153,8 @@ export function elevBlocksFor(g, stride, west, south, east, north) {
 }
 
 export function updateElevationContours() {
-  if (!settings.showElevation) return;
   const g = terrainGrid();
-  if (!g) { clearElevationContours(); return; }
-  for (const view of readyViews()) elevDraw(view.map, g);
+  for (const { map, show } of readyViews()) { if (g && show.contours) elevDraw(map, g); else elevClear(map); }
 }
 
 function elevDraw(map, g) {

@@ -1,7 +1,7 @@
 'use strict';
 import { COALITION_COLOR, LIGHT_COALITION_COLOR } from './scope-constants.js';
 import { readyViews } from './maps/views.js';
-import { settings } from './settings.js';
+import { EMERGENCY_COLOURS, FIX_COLOUR, IFF_COLOURS } from './colours.js';
 
 // ── Track icon factories ───────────────────────────────────────────────────
 // Each function renders to a canvas and returns raw ImageData for MapLibre.
@@ -165,28 +165,16 @@ export function initIcons(map) {
   map.addImage('ship-blue',    createShipIcon('#4488cc'));
   map.addImage('be-blue',      createBullseyeIcon('#4488cc'));
   map.addImage('be-red',       createBullseyeIcon('#cc4444'));
-  map.addImage('navpt', createNavpointIcon((settings && settings.colNavpoint) || '#3a5a3a'), { pixelRatio: FIX_RATIO });
-  map.addImage('navaid', createNavaidIcon((settings && settings.colNavpoint) || '#3a5a3a'));
+  map.addImage('navpt', createNavpointIcon(FIX_COLOUR), { pixelRatio: FIX_RATIO });
+  map.addImage('navaid', createNavaidIcon(FIX_COLOUR));
 
-  // ── IFF state icons — colours read from settings at init time ────────────
-  _registerIffIcons(map, 'add');
+  _registerIffIcons(map);
 }
 
-// Registers or updates all IFF + emergency icons using current settings.
-// mode: 'add' (first load) | 'update' (after colour change)
-function _registerIffIcons(map, mode) {
-  const fn = mode === 'add'
-    ? (name, data) => map.addImage(name, data)
-    : (name, data) => map.updateImage(name, data);
-
-  const fr = (settings && settings.colFriendly)    || '#4488cc';
-  const bo = (settings && settings.colBogey)       || '#ccaa00';
-  const ne = (settings && settings.colNeutral)     || '#888888';
-  const ba = (settings && settings.colBandit)      || '#cc6600';
-  const ho = (settings && settings.colHostile)     || '#cc2222';
-  const eg = (settings && settings.colEmergGen)    || '#cc2222';
-  const er = (settings && settings.colEmergRadio)  || '#b8a000';
-  const eh = (settings && settings.colEmergHijack) || '#cc6600';
+function _registerIffIcons(map) {
+  const fn = (name, data) => map.addImage(name, data);
+  const { friendly: fr, bogey: bo, neutral: ne, bandit: ba, hostile: ho } = IFF_COLOURS;
+  const { general: eg, radio: er, hijack: eh } = EMERGENCY_COLOURS;
 
   // Triangles — bandit / hostile (all categories)
   fn('tri-iff-bandit',    createTriangleIcon(ba));
@@ -207,11 +195,6 @@ function _registerIffIcons(map, mode) {
   fn('emerg-gen',    createEmergencySquare(eg));
   fn('emerg-radio',  createEmergencySquare(er));
   fn('emerg-hijack', createEmergencySquare(eh));
-}
-
-// Called whenever IFF / emergency colours change.
-export function updateIffIcons() {
-  for (const { map } of readyViews()) _registerIffIcons(map, 'update');
 }
 
 // Re-colour theme-sensitive icons when switching light / dark mode.
