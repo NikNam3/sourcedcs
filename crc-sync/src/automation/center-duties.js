@@ -17,6 +17,7 @@
 // The time of 0 is `local`: 10-3-1 gives an unreported aircraft 30 minutes, but of this one it is certain. Only the holder ends it.
 // An offer goes back before the path changes (5-4-5 b: no change while a handoff is open, unless the receiver approves).
 // An UNABLE stands until the hold after it was given again: no new offer before 5 minutes before the EFC (4-6-1).
+// Taken early over a corner of its airspace, a flight is not given back while it still flies where it came from: the two would pass it to and fro.
 // 6 waits until somebody was asked: a flight whose last fix is near when the next Center comes into reach is offered first.
 
 const { isOpen } = require('../flight/requests.js');
@@ -72,7 +73,8 @@ function keep({ pos, facts, requests, items, way, offers, now }) {
   const open = made.find(isOpen);
   const efcNear = holding && (hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS);
   if (holding && open) return efcNear ? { answer: 'withdraw', requestId: open.id } : null;
-  const { next, lastFix, minutesToLastFix, side, rest } = way();
+  const { next: ahead, back, lastFix, minutesToLastFix, side, rest } = way();
+  const next = back ? null : ahead; // whoever it came from has it again only when it has left there
   const due = holding ? efcNear : near(minutesToLastFix);
   if (open) return due ? { answer: 'withdraw', requestId: open.id } : null;
   const onward = rest.length ? { enter: `VIA ${rest.join(' ')}` } : null;

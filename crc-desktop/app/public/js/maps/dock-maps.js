@@ -7,8 +7,10 @@ import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
 import { listenForNextMap } from './next-map.js';
-import { mapsAfter, rowMaps, withFacility } from './position-maps.js';
+import { followMapTabs } from './map-tabs.js';
+import { mapsAfter, once, rowMaps, withFacility } from './position-maps.js';
 import { cleanMap, freeCopy, isMapId, mapLabel, mapParams, mapTitle, MAX_MAPS, nextMapId, sameMap } from './saved-maps.js';
+import { highestMaps } from './top-down.js';
 import { lastUsedView } from './views.js';
 import { everyDocument, focusAcross } from '../windows.js';
 
@@ -52,6 +54,9 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
 
   function close(id) { const panel = dock.api.getPanel(id); if (panel) dock.api.removePanel(panel); }
 
+  /** Is it the highest map of the Positions held, so one of it stays open? */
+  const isHighest = (map) => highestMaps(getSignedOnPositions()).some(h => sameMap(h, map));
+
   /** A map from a layout that did not say its Facility. */
   function nameFacilities(positions) {
     for (const { id, ...map } of opened()) {
@@ -68,6 +73,7 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
     const now = getSignedOnPositions();
     nameFacilities(now);
     const change = mapsAfter(held, now, opened());
+    change.open = once([...change.open, ...highestMaps(now).filter(h => !opened().some(o => sameMap(o, h)))]);
     held = now;
     if (!change.open.length && !change.close.length) return;
     const typedIn = everyDocument.activeElement;
@@ -80,6 +86,7 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
   }
   onEfspChanged(['positions', 'snapshot'], follow);
   listenForNextMap(dock);
+  followMapTabs(dock, { maps: opened, stays(id) { const open = opened(), map = open.find(o => o.id === id); return isHighest(map) && open.filter(o => sameMap(o, map)).length === 1; } });
 
   /** The map's row: off closes every copy. */
   function show(map, on) {
@@ -97,11 +104,11 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
       return map ? { referencePanel: map, direction } : { direction };
     },
     list: () => panels().map(({ id, title }) => ({ id, title })),
-    /** The PANELS panel's rows, open or not, `full`: no more can be opened. */
+    /** The PANELS panel's rows, open or not, `full`: no more can be opened; `stays`: it cannot be closed. */
     rows() {
       const open = opened(), full = open.length >= MAX_MAPS;
       rows = rowMaps(rows, getSignedOnPositions(), open);
-      return rows.map(map => ({ map, label: mapLabel(map), open: open.some(o => sameMap(o, map)), full }));
+      return rows.map(map => ({ map, label: mapLabel(map), open: open.some(o => sameMap(o, map)), full, stays: isHighest(map) }));
     },
   };
 }

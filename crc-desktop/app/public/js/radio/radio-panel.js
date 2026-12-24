@@ -31,6 +31,7 @@ import { buildFoldRow, paintFoldHeard } from './fold-row.js';
 import { buildGroupCreate, buildGroupHeader } from './link-group-editor.js';
 import { buildManualRadioForm, parseManualFrequency } from './manual-radio-form.js';
 import { frequencyPicks } from './frequency-picks.js';
+import { followDevices } from './device-follower.js';
 import { buildRadioSetup } from './radio-setup.js';
 import { createRadioPtt, setRadioPanelIsClient } from './radio-ptt.js';
 import { createEngineSync } from './radio-engine-sync.js';
@@ -231,12 +232,10 @@ function buildHeader(ptt) {
   for (const ev of ['mouseup', 'mouseleave']) _pttBtn.addEventListener(ev, up);
   _pttBtn.addEventListener('touchstart', down, { passive: false });
   for (const ev of ['touchend', 'touchcancel']) _pttBtn.addEventListener(ev, up, { passive: false });
-  const setupBtn = el('button', 'radio-small-btn', 'SETUP', { type: 'button', title: 'Devices, PTT key, sound' });
-  head.append(_pttBtn, _lineEl, setupBtn);
-  return { head, setupBtn };
+  head.append(_pttBtn, _lineEl);
+  return head;
 }
 
-/** The dock's init (dock.js mountExistingPanel), once. */
 // The name in the SRS client list: the Positions this session works, e.g. "CRC LC+GC" (S-RADIO-1 RQ3).
 function srsNameFor(staffed) {
   if (_radioOnly) return RADIO_ONLY_SRS_NAME;
@@ -244,6 +243,17 @@ function srsNameFor(staffed) {
   return ids.length ? `CRC ${ids.join('+')}`.slice(0, 32) : 'CRC';
 }
 
+/** The radio-only window has no settings panel: the setup folds out of the panel (docs/adr/0161 §2). */
+function setupSection(head) {
+  const { element } = buildRadioSetup(engine);
+  const button = el('button', 'radio-small-btn', 'SETUP', { type: 'button', title: 'Devices, PTT key, sound' });
+  element.hidden = true;
+  button.addEventListener('click', () => { element.hidden = !element.hidden; button.classList.toggle('radio-small-btn-on', !element.hidden); });
+  head.append(button);
+  return element;
+}
+
+/** The dock's init (dock.js mountExistingPanel), once. */
 export function initRadioPanel({ engine: injected, radioOnly = false } = {}) {
   _root = document.getElementById('radio-panel');
   if (!_root) return null;
@@ -258,12 +268,10 @@ export function initRadioPanel({ engine: injected, radioOnly = false } = {}) {
     engine, getTarget: () => _target, setActive: (on) => _pttBtn && _pttBtn.classList.toggle('radio-ptt-held', on),
     getIntercomTarget: () => (_set.radios.some(r => r.id === INTERCOM_RADIO_ID) ? INTERCOM_RADIO_ID : null),
   });
-  const { head, setupBtn } = buildHeader(ptt);
+  const head = buildHeader(ptt);
   _bodyEl = el('div', 'radio-body');
-  const setup = buildRadioSetup(engine);
-  setup.element.hidden = true;
-  setupBtn.addEventListener('click', () => { setup.element.hidden = !setup.element.hidden; setupBtn.classList.toggle('radio-small-btn-on', !setup.element.hidden); });
-  _root.replaceChildren(head, setup.element, _bodyEl);
+  _root.replaceChildren(head, ...(_radioOnly ? [setupSection(head)] : []), _bodyEl);
+  followDevices(engine);
   onRadioPrefsChanged(() => render());
   engine.onState((s) => {
     const clientsBefore = JSON.stringify(srsClientsOf(_engineState));

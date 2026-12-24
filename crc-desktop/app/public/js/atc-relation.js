@@ -32,26 +32,30 @@ function pointOuts(requests, relations) {
  * @param {Set<string>} acting the Positions this controller acts as
  * @param {(positionId: string) => string|null} letterOf what the scope draws for a Position (panels/efsp/scope-symbol.js),
  *   never one made up
- * @returns {{ associated: boolean, flightId: string|null, owner: string|null, ownerLetter: string|null, mine: boolean,
+ * @param {(positionId: string) => 'OWN'|'TAKEN'|'ASIDE'} [placeAt] what the map is to the flights of a Position this controller works
+ *   (maps/top-down.js): an offer to one worked on another map is not shown on this one
+ * @returns {{ associated: boolean, flightId: string|null, owner: string|null, ownerLetter: string|null, mine: boolean, place: 'OWN'|'TAKEN'|'ASIDE'|null,
  *   handoffIn: object|null, handoffOut: { recipientLetter: string }|null,
  *   poIn: { id, state: 'PROPOSED'|'APPROVED', request }|null,
  *   poOut: { id, state: 'PROPOSED'|'APPROVED'|'REFUSED', recipientLetter: string }|null }} `handoffIn` is the request
  */
-export function atcRelation(record, { requests = [], relations = [] } = {}, acting, letterOf) {
-  const rel = { associated: record !== null, flightId: record?.id ?? null, owner: null, ownerLetter: null, mine: false,
+export function atcRelation(record, { requests = [], relations = [] } = {}, acting, letterOf, placeAt = () => 'OWN') {
+  const rel = { associated: record !== null, flightId: record?.id ?? null, owner: null, ownerLetter: null, mine: false, place: null,
     handoffIn: null, handoffOut: null, poIn: null, poOut: null };
   if (!record) return rel;
   rel.owner = ownerOf(record.facts.control.values);
   rel.mine = acting.has(rel.owner);
+  if (rel.mine) rel.place = placeAt(rel.owner);
   rel.ownerLetter = rel.owner && letterOf(rel.owner);
 
   const offers = requests.filter(r => r.fact === 'control');
-  rel.handoffIn = offers.find(r => acting.has(r.to)) ?? null;
+  const isHere = (p) => acting.has(p) && placeAt(p) !== 'ASIDE';
+  rel.handoffIn = offers.find(r => isHere(r.to)) ?? null;
   const out = offers.find(r => acting.has(r.from) && !acting.has(r.to));
   if (out) rel.handoffOut = { recipientLetter: letterOf(out.to) ?? '' };
 
   const points = pointOuts(requests, relations);
-  const asked = points.find(p => acting.has(p.to) && p.state !== 'REFUSED');
+  const asked = points.find(p => isHere(p.to) && p.state !== 'REFUSED');
   if (asked) rel.poIn = { id: asked.id, state: asked.state, request: asked.request };
   const sent = points.find(p => acting.has(p.from) && !acting.has(p.to));
   if (sent) rel.poOut = { id: sent.id, state: sent.state, recipientLetter: letterOf(sent.to) ?? '' };

@@ -3,7 +3,7 @@
 // What a radar map draws of the charts (charts.js): TMAs and control zones as the lines of the airspaces are, and the airways of one half
 // of the sky, on a Center map inside my own airspace only. Pure.
 
-import { RADAR_COLOURS } from './radar-colours.js';
+import { litColours, RADAR_COLOURS } from './radar-colours.js';
 
 const line = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } });
 const collection = (features) => ({ type: 'FeatureCollection', features });
@@ -15,12 +15,12 @@ const middleOf = (ring) => [0, 1].map(i => (Math.min(...ring.map(p => p[i])) + M
  * @param {{ tma: boolean, ctr: boolean, names: boolean }} show
  */
 export function chartOutlines(features, show) {
-  const lines = [], names = [];
+  const lines = [], names = [], colours = litColours(RADAR_COLOURS, show.bright);
   for (const { properties: { type, name, limits }, geometry: { coordinates: [ring] } } of features) {
     const zone = type === 'CTR';
     if (!(zone ? show.ctr : show.tma)) continue;
-    lines.push(line(ring, { id: name, colour: zone ? RADAR_COLOURS.sector : RADAR_COLOURS.tma, dashed: zone, hot: false, tip: [name, limits].filter(Boolean).join('\n') }));
-    if (show.names && name) names.push({ type: 'Feature', properties: { id: name, text: name, colour: RADAR_COLOURS.text }, geometry: { type: 'Point', coordinates: middleOf(ring) } });
+    lines.push(line(ring, { id: name, colour: zone ? colours.sector : colours.tma, dashed: zone, hot: false, tip: [name, limits].filter(Boolean).join('\n') }));
+    if (show.names && name) names.push({ type: 'Feature', properties: { id: name, text: name, colour: colours.text }, geometry: { type: 'Point', coordinates: middleOf(ring) } });
   }
   return { lines, names };
 }

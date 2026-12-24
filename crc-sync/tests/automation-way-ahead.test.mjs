@@ -28,7 +28,7 @@ test('the route counts, not the nose; beyond 60 NM there is nobody', () => {
   const south = wayAhead({ track: track({ courseDeg: 180 }), fixes: ['THERE'], pointOf, areas, isOwn: own('A') });
   assert.equal(south.next, 'B_CTR');
   assert.equal(south.lastFix, 'THERE', 'no fix on this side: the next one it meets');
-  const nobody = { next: null, boundaryNm: null, lastFix: null, minutesToLastFix: null, side: null };
+  const nobody = { next: null, boundaryNm: null, lastFix: null, minutesToLastFix: null, side: null, back: false };
   assert.deepStrictEqual(wayAhead({ track: track({ lon: 28.7 }), fixes: ['THERE'], pointOf, areas, isOwn: own('A') }), nobody);
   assert.deepStrictEqual(wayAhead({ track: track(), fixes: ['SOUTH'], pointOf, areas, isOwn: own('A') }), nobody);
 });
@@ -76,4 +76,13 @@ test('sectors on top of each other: the way climbs to the cleared altitude, and 
   assert.equal(way('LOW', 300).next, 'EAST');
   assert.equal(way('HIGH', 360).next, 'EAST', 'taken over early: the layer below is not ahead of it');
   assert.equal(way('HIGH', 300).next, 'LOW', 'one that will not come up goes back');
+});
+
+test('a corner of its airspace: back to whoever it came from only when the flight has left there', () => {
+  const corner = { areaAt: ({ lon }) => { const id = lon >= 29.5 && lon < 29.8 ? 'B' : 'A'; return [{ facilityId: id, ownerPositionIds: [`${id}_CTR`] }]; } };
+  const way = (lon, facility) => { const { next, back } = wayAhead({ track: track({ lon }), fixes: ['THERE'], pointOf, areas: corner, isOwn: own(facility) }); return [next, back]; };
+  assert.deepStrictEqual(way(29.2, 'A'), ['B_CTR', false], 'over to the corner');
+  assert.deepStrictEqual(way(29.2, 'B'), ['A_CTR', true], 'taken early: not back yet');
+  assert.deepStrictEqual(way(29.6, 'B'), ['A_CTR', false], 'in the corner: on');
+  assert.deepStrictEqual(way(29.9, 'B'), ['A_CTR', false], 'past it, still held: on');
 });

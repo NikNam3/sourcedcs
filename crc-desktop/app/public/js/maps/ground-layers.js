@@ -5,12 +5,14 @@
 // Everything else a map has is away, and stays away: a layer added later shows here only when SHOWN says so.
 
 import { AERODROME_SOURCE } from '../airport-surface.js';
+import { litColours } from './radar-colours.js';
 
 const COLOURS = { outside: '#000000', grass: '#323232', shoulder: '#5a5a5a', pavement: '#000000', centreline: '#5c5c00', name: '#00b4b4' };
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
 const MIDDLE = [0, 0.15]; // MapLibre puts Roboto's capitals and figures that much too high, in text heights
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const SHOWN = /^(Background|ground-(?!ring)|leader-lines|unit-|atc-|center-targets|trail-dots|measure-|runway-alerts|conflict-alert|scope-gesture)/;
+const OWN = /^ground-(?!ring)/;
 const BELOW_TRACKS = 'Country labels'; // the first of the style's name layers: under everything the app adds
 
 const M_PER_PX_AT_0 = 78271.517; // at the equator, with MapLibre's 512 px tiles
@@ -52,6 +54,9 @@ export function registerGroundLayers(map, lat) {
 }
 
 const NAMES = ['ground-surface-names', 'ground-end-names'];
+/** What the switch `bright` changes. The pavement is black at any brightness. */
+const LIT = [['ground-grass-taxiways', 'line-color', 'grass'], ['ground-grass-aprons', 'line-color', 'grass'], ['ground-grass-inside', 'fill-color', 'grass'], ['ground-grass-runways', 'line-color', 'grass'],
+  ['ground-shoulders', 'line-color', 'shoulder'], ['ground-centrelines', 'line-color', 'centreline'], ...NAMES.map(id => [id, 'text-color', 'name'])];
 
 const opposite = (name) => String(((parseInt(name, 10) + 17) % 36) + 1).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[name.at(-1)] ?? '');
 /** One line per runway, between its two ends. */
@@ -63,10 +68,12 @@ export const runwayLines = (ends) => ends.flatMap((a) => {
 /** @param {{ map: object, show: object }} view @param {{ name: string, lat: number, lon: number }[]} ends the airfield's runway ends */
 export function paintGroundMap({ map, show }, ends) {
   const see = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  for (const { id } of map.getStyle().layers) if (!SHOWN.test(id)) see(id, false);
+  for (const { id } of map.getStyle().layers) if (!SHOWN.test(id)) see(id, false); else if (OWN.test(id)) see(id, true);
   see('ground-centrelines', show.centrelines);
   for (const id of NAMES) see(id, show.names);
   map.setPaintProperty('Background', 'background-color', COLOURS.outside);
+  const colours = litColours(COLOURS, show.bright);
+  for (const [id, property, name] of LIT) map.setPaintProperty(id, property, colours[name]);
   map.getSource('ground-strips').setData({ type: 'FeatureCollection', features: runwayLines(ends).map(coordinates => ({ type: 'Feature', properties: {},
     geometry: { type: 'LineString', coordinates } })) });
   map.getSource('ground-ends').setData({ type: 'FeatureCollection', features: ends.map(({ name, lat, lon }) => ({ type: 'Feature',

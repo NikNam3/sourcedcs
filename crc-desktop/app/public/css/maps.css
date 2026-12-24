@@ -6,6 +6,7 @@
 
 /* The maps' rows in the PANELS panel. */
 .panel-maps-title { margin: 14px 0 0; }
-/* The buttons in a map's corner, side by side however long their words are. */
-.map-buttons { position: absolute; z-index: 25; top: 8px; right: 8px; display: flex; flex-direction: row-reverse; gap: 6px; }
-.map-buttons button { background: var(--bg); border: 1px solid var(--line-2); color: inherit; font: inherit; font-size: 11px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+
+/* The tab of a map (js/maps/map-tabs.js): one that stays open cannot be closed; one behind another tab with an offer on it. */
+.dv-tab .dv-default-tab.map-tab-stays .dv-default-tab-action { display: none; }
+.map-tab-offer { color: var(--attn); }

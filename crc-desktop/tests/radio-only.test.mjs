@@ -297,18 +297,19 @@ test('with no chosen radio PTT keys nothing, and the button says so', async () =
   assert.deepEqual(ptts, [], 'a press keys nothing, least of all 243.000');
 });
 
-test('Settings offers RADIO ONLY in Electron, and hides it elsewhere', async () => {
-  const tools = await freshGraph().import('panels/tools-panel.js');
-  const btn = makeElement('button');
-  btn.hidden = true;
-  document.getElementById = (id) => (id === 'set-radio-only' ? btn : permissive());
-  tools.initToolsTab();
-  assert.equal(btn.hidden, true);
+test('PANELS offers RADIO ONLY in Electron, and not elsewhere', async () => {
+  const box = makeElement('div');
+  const buttonIn = async () => {
+    const g = freshGraph();
+    const { renderPanelControls } = await g.import('panels/radar-panel.js');
+    (await g.import('dock-handle.js')).registerDockActions({ mapRows: () => [], isDockPanelOpen: () => false, hasRoomForCopy: () => null });
+    document.getElementById = (id) => (id === 'panel-controls' ? box : permissive());
+    renderPanelControls();
+    return box.children.find(n => n.id === 'set-radio-only');
+  };
+  assert.equal(await buttonIn(), undefined);
   const asked = [];
   window.crcLaunch = { switchTo: (m) => asked.push(m) };
-  tools.initToolsTab();
-  assert.equal(btn.hidden, false);
-  for (const fn of btn._listeners.click) fn();
+  try { for (const fn of (await buttonIn())._listeners.click) fn(); } finally { delete window.crcLaunch; }
   assert.deepEqual(asked, ['radio']);
-  delete window.crcLaunch;
 });

@@ -1,12 +1,13 @@
 'use strict';
 import { keepLabelDistance, updateMap } from './geojson.js';
 import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './panels/topbar.js';
-import { applyBullseyePick } from './panels/settings-panel.js';
+import { applyBullseyePick } from './bullseye-override.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel } from './panels/track-panel.js';
 import { wireLabelGestures } from './maps/label-gestures.js';
 import { useView } from './maps/views.js';
+import { clearSelection } from './panels/flight/selection.js';
 import { bullseyePickTarget } from './view-state.js';
 import { missionData } from './picture.js';
 
@@ -39,7 +40,7 @@ export function wireMapInteractions(view) {
   // as a zoom gesture settles, rather than waiting for the next track tick.
   map.on('zoomend', () => updateMap());
 
-  // Click on empty map → close track panel + weather panel
+  // Click on empty map → close track panel + weather panel, no strip selected
   // (or, in bullseye pick mode, set the target coalition's override position)
   map.on('click', (e) => {
     if (bullseyePickTarget) {
@@ -49,6 +50,7 @@ export function wireMapInteractions(view) {
     if (!e.defaultPrevented) {
       closeTrackPanel();
       closeAptWeatherPanel();
+      clearSelection();
     }
   });
 

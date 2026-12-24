@@ -9,7 +9,7 @@ import { STALE_MS } from '../scope-constants.js';
 import { getBullseye } from '../picture.js';
 import { grpcStatus, lastUpdateMs, noRadarsActive, selectedApt, srsStatus } from '../view-state.js';
 import { setSourceData } from '../maps/views.js';
-import { settings } from '../settings.js';
+import { BULLSEYE_CURSOR_COLOUR } from '../colours.js';
 import { placeInWindowOf, windowOf } from '../windows.js';
 import { atcOnlySession } from '../atc-scope.js';
 
@@ -163,7 +163,7 @@ export function updateBullseyeCursor(map, e) {
 
   placeInWindowOf($cursorBra, map.getCanvas());
   $cursorBra.textContent = `${hdg}/${Math.round(distNm).toString().padStart(3, '0')}`;
-  $cursorBra.style.color = settings.braColor;
+  $cursorBra.style.color = BULLSEYE_CURSOR_COLOUR;
   $cursorBra.classList.add('visible');
 
   const offX = 14, offY = 14;

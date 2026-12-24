@@ -56,7 +56,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   expect(c.units.every(u => u.disc === false && u.symbol.startsWith('center/'))).toBe(true);
   expect((await seen(page, 'TACTICAL')).units.every(u => u.symbol === '')).toBe(true);
 
-  await expect(page.locator('.scope-lists-btn'), 'each radar map has its lists').toHaveCount(2);
+  await expect(page.locator('.scope-list[data-list="alerts"]'), 'each radar map has its lists').toHaveCount(2);
   await expect(page.locator('[data-map-type="CENTER"] .scope-list[data-list="runway"]'), 'no runway box at a Center').toHaveCount(0);
 
   // the top bar's cells are the Center map's: the last one opened, until another is clicked
@@ -115,9 +115,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
 
   // a setting holds for the open map at once
   await page.locator('#btn-settings').click();
-  await page.locator('.stab', { hasText: 'MAPS' }).click();
-  const names = page.locator('#stab-maps .setting-row', { hasText: 'Names' }).first().locator('input');
-  await names.evaluate(n => n.click());
+  await page.locator('[data-set="CENTER names"]').click();
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews()[1].show.names)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('settings.png') });
   await page.locator('#btn-settings').click();

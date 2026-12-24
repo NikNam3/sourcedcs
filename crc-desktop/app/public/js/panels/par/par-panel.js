@@ -30,11 +30,12 @@ import { drawScope } from './par-scope.js';
 
 const TICK_MS = 500;
 
+const tolerance = (key, label, choices, fallback) => ({ key, type: 'select', label, title: 'Degrees', options: choices.map(v => [v, String(v)]), default: fallback, onChange: () => parPanels.renderAll() });
 registerSettingsTab('par', [
-  { key: 'parAutoscale', type: 'toggle', label: 'Autoscale', default: PAR_DEFAULTS.autoscale, onChange: () => { parPanels.all().forEach(p => p.resume()); parPanels.renderAll(); } },
-  { key: 'parTolElHigh', type: 'number', label: 'Elevation tolerance above', unit: '°', default: PAR_DEFAULTS.tolElHighDeg, min: 0.1, max: 3, step: 0.1, onChange: () => parPanels.renderAll() },
-  { key: 'parTolElLow', type: 'number', label: 'Elevation tolerance below', unit: '°', default: PAR_DEFAULTS.tolElLowDeg, min: 0.1, max: 3, step: 0.1, onChange: () => parPanels.renderAll() },
-  { key: 'parTolAz', type: 'number', label: 'Azimuth tolerance ±', unit: '°', default: PAR_DEFAULTS.tolAzDeg, min: 0.1, max: 5, step: 0.1, onChange: () => parPanels.renderAll() },
+  { key: 'parAutoscale', heading: 'SCOPE', type: 'toggle', label: 'Autoscale', default: PAR_DEFAULTS.autoscale, onChange: () => { parPanels.all().forEach(p => p.resume()); parPanels.renderAll(); } },
+  { heading: 'LIMITS', ...tolerance('parTolElHigh', 'Above glidepath', [0.5, 0.75, 1, 1.25, 1.5, 2], PAR_DEFAULTS.tolElHighDeg) },
+  tolerance('parTolElLow', 'Below glidepath', [0.25, 0.5, 0.75, 1], PAR_DEFAULTS.tolElLowDeg),
+  tolerance('parTolAz', 'Beside course', [0.5, 0.75, 1, 1.5, 2], PAR_DEFAULTS.tolAzDeg),
 ], { label: 'PAR' }); // the settings tab's label, not a Position id
 
 const _firstSeen = new Map();   // flightId -> when it first came (no plot for 3 s since then is amber)

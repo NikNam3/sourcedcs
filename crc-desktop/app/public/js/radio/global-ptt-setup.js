@@ -1,11 +1,12 @@
 'use strict';
 
-// Global PTT's part of the SETUP section (docs/adr/0161 §3, S-RO-1 RO11–13): the enable checkbox, the bound input by
-// name with a capture button (CONFIGURE on the portal, where the desktop owns the key), the same for the intercom PTT
+// Global PTT's part of the SETUP section (docs/adr/0161 §3, S-RO-1 RO11–13): the ON/OFF button, a button with the
+// bound input's name that captures another (`configure` on the portal, where the desktop owns the key), the same for the intercom PTT
 // (docs/adr/0166 §1, none until set), and one grey line when there is something to say. It only reads and writes the prefs and asks for a capture; radio-ptt.js tells the main process what
 // to listen for.
 
 import { everyDocument } from '../windows.js';
+import { onOffButton } from '../value-button.js';
 import { el } from './radio-dom.js';
 import { globalPttBridge } from './global-ptt-bridge.js';
 import { isRadioPanelClient } from './radio-ptt.js';
@@ -37,11 +38,10 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
   const notAvailable = (text) => root.replaceChildren(el('div', 'radio-note', text));
   if (!bridge) { notAvailable(NOT_AVAILABLE); return { element: root, dispose() {} }; }
 
-  const enable = el('input', null, null, { type: 'checkbox', 'aria-label': 'Global PTT' });
-  const channels = {
-    ptt: { name: el('span', 'radio-vol-lbl'), bind: el('button', 'radio-small-btn radio-ptt-key', null, { type: 'button' }) },
-    intercom: { name: el('span', 'radio-vol-lbl'), bind: el('button', 'radio-small-btn radio-ptt-key', null, { type: 'button' }) },
-  };
+  const enable = onOffButton({ read: () => globalPttEnabled(getRadioPrefs()), set: on => updateRadioPrefs(p => withGlobalPtt(p, { enabled: on })), label: 'Global PTT', title: 'Keys that also work while DCS or another program is in front' });
+  const bindButton = () => el('button', 'radio-small-btn radio-ptt-key', null, { type: 'button' });
+  const channels = { ptt: { bind: bindButton() }, intercom: { bind: bindButton() } };
+  const clear = el('button', 'radio-small-btn', 'CLEAR', { type: 'button', title: 'No key' });
   const note = el('div', 'radio-note');
   let capturing = null, refused = null, failed = false, kind = null; // capturing: the channel being chosen
   const bindingOf = (prefs, channel) => (channel === 'intercom' ? prefs.globalPtt.intercom[kind] : prefs.globalPtt[kind]);
@@ -58,15 +58,16 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
     if (!kind) return;
     const prefs = getRadioPrefs();
     const on = globalPttEnabled(prefs);
-    enable.checked = on;
-    for (const [channel, { name, bind }] of Object.entries(channels)) {
+    enable.draw();
+    clear.hidden = !bindingOf(prefs, 'intercom');
+    clear.disabled = !on || !!capturing;
+    for (const [channel, { bind }] of Object.entries(channels)) {
       const binding = bindingOf(prefs, channel);
       const mine = capturing === channel;
       bind.disabled = !on || (!!capturing && !mine);
       bind.classList.toggle('radio-listening', mine);
-      name.textContent = binding ? binding.label : '';
       if (mine) bind.textContent = kind === 'portal' ? 'see the desktop dialog' : 'press a key';
-      else bind.textContent = kind === 'portal' ? 'CONFIGURE' : 'PRESS A KEY';
+      else bind.textContent = binding ? binding.label : kind === 'portal' ? 'configure' : 'none';
     }
     note.textContent = noteText(prefs, on);
     note.hidden = !note.textContent;
@@ -75,7 +76,7 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
   // After a change, whether the listener really started.
   const refreshFailed = () => Promise.resolve(bridge.status()).then((st) => { failed = !!(st && st.failed); paint(); }).catch(() => {});
 
-  enable.addEventListener('change', () => updateRadioPrefs(p => withGlobalPtt(p, { enabled: enable.checked })));
+  clear.addEventListener('click', () => updateRadioPrefs(p => withGlobalIntercomBinding(p, kind, null)));
   for (const [channel, { bind }] of Object.entries(channels)) {
     bind.addEventListener('click', () => {
       if (capturing) { bridge.cancelCapture(); return; }
@@ -102,9 +103,9 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
     kind = st.kind;
     failed = !!st.failed;
     root.replaceChildren(
-      settingRow('Global PTT', enable),
-      settingRow('Global PTT input', channels.ptt.name, channels.ptt.bind),
-      settingRow('Global intercom PTT', channels.intercom.name, channels.intercom.bind),
+      settingRow('Global PTT', enable.element),
+      settingRow('Global PTT input', channels.ptt.bind),
+      settingRow('Global intercom PTT', clear, channels.intercom.bind),
       note,
     );
     paint();

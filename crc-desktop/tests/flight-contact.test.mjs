@@ -41,7 +41,7 @@ test('the block shows the assigned altitude, heading and code of the record, and
 test('a contact without a strip this session sees has no facts; its block stays limited', async () => {
   const p = await scope(['LC']);
   p.picture.tracks.set('7', contact('7'));
-  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', speedText: '' });
+  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '' });
   assert.equal(p.atc.atcDisplay('7', contact('7')).view.kind, 'LDB');
 });
 
@@ -107,10 +107,10 @@ test('binding: the next click on a target sends it, a refusal is said and the st
   assert.equal(p.bind.bindingStrip(), null);
 });
 
-test('the selected strip\'s route: its ends and the way between, as it stands on the strip', async () => {
+test('a flight under VFR has its mark for the label', async () => {
   const p = await scope(['CD'], { filed: { f1: { route: 'KOZAN DCT ADANA', departure: 'LTAG', destination: 'LTAF', altitude: '18000', eobtReal: null, eobtMission: null } } });
   const id = p.create(p.me, 'CD', 'VIPER11');
-  assert.deepEqual(p.facts.selectedRoute(), []);
-  p.selection.selectStrip(id, 'CD');
-  assert.deepEqual(p.facts.selectedRoute(), ['LTAG', 'KOZAN', 'ADANA', 'LTAF']);
+  const record = p.store.flightRecord(id);
+  const markUnder = (state) => p.facts.contactFacts({ ...record, facts: { ...record.facts, rules: { ...record.facts.rules, state } } }).rulesMark;
+  assert.deepEqual(['IFR', 'VFR', 'SVFR'].map(markUnder), ['', 'V', 'V']);
 });

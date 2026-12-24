@@ -10,6 +10,7 @@
 //   setIdentity({name})                        the name in the SRS client list (default "CRC")
 //   setIntercomUnit(unitId|null)               join that SRS client's intercom (H183; state.srsClients lists them)
 //   testMic() -> Promise<{peak, blocks}>
+//   onInputLevel(fn) -> stop                   the microphone's level, while someone looks at it
 //   onState(fn) -> unsubscribe                 radio-engine-state.js has the fields
 
 import { SAMPLE_RATE, BLOCK_MS, DEFAULT_INPUT_GAIN, DEFAULT_OUTPUT_GAIN, GAIN_MAX } from './radio-audio-constants.js';
@@ -24,7 +25,7 @@ import { createMicCapture } from './mic-capture.js';
 import { createVoiceProcessor } from './voice-processor.js';
 import { txRadioIdsFor } from './tx-group.js';
 import { pickDevice } from './device-pick.js';
-import { runMicTest } from './mic-test.js';
+import { peakOf, runMicTest } from './mic-test.js';
 
 const TICK_MS = 50;
 const clampGain = (g, d) => (Number.isFinite(Number(g)) ? Math.max(0, Math.min(GAIN_MAX, Number(g))) : d);
@@ -35,6 +36,7 @@ let name = 'CRC';
 let devices = { inputId: null, outputId: null, inputLabel: null, outputLabel: null };
 const options = { inputGain: DEFAULT_INPUT_GAIN, outputGain: DEFAULT_OUTPUT_GAIN, soundSet: DEFAULT_SOUND_SET, noise: true };
 let micTap = null;
+let onLevel = null; // who draws the input level (onInputLevel)
 let micDeviceId = null;
 let intercomUnit = null;
 
@@ -73,6 +75,7 @@ function build() {
   const mic = createMicCapture((raw) => {
     const block = processor.process(raw); // always, as audio.py: the limiter's gain follows the voice
     if (micTap) micTap(block);
+    if (onLevel) onLevel(peakOf([block]));
     tx.block(block);
   });
   setInterval(() => { rx.tick(); setEngineState({ rxRadioIds: rx.rxRadioIds() }); }, TICK_MS);
@@ -90,7 +93,7 @@ function onServerState(m) {
     invalidRadioIds: m.invalidRadioIds || [],
     srsClients: m.srsClients || [], intercomUnitId: m.unitId || null,
   });
-  if (m.connected) openMic(); else closeMic();
+  if (m.connected) openMic(); else if (!onLevel) closeMic();
 }
 
 async function devicesNow() {
@@ -170,6 +173,20 @@ export function setIdentity(id) {
 export function setIntercomUnit(unitId) {
   intercomUnit = Number.isInteger(unitId) && unitId > 0 ? unitId : null;
   engine().socket.send({ type: 'intercom-unit', unitId: intercomUnit });
+}
+
+/**
+ * The loudest sample of each 20 ms block from the microphone, 0 to 1, after the input gain. Opens the microphone, also while the radio is not connected.
+ * @param {(peak: number) => void} fn @returns {() => void} stops it
+ */
+export function onInputLevel(fn) {
+  onLevel = fn;
+  openMic();
+  return () => {
+    if (onLevel !== fn) return;
+    onLevel = null;
+    if (!getEngineState().connected) closeMic();
+  };
 }
 
 export async function testMic() {

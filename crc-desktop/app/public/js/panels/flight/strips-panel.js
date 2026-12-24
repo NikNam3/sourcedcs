@@ -15,7 +15,7 @@ import { openFileStereo } from './file-stereo.js';
 import { openNewStrip } from './new-strip.js';
 import { openRunwayMenu } from './runway-menu.js';
 import { createSectionView } from './section-view.js';
-import { selectStrip, selectedStrip } from './selection.js';
+import { clearSelection, selectStrip, selectedStrip } from './selection.js';
 import { createCommandLine, focusCommandLine } from './command-line-view.js';
 import { checkIn, grantRequest } from './strip-actions.js';
 import { shownBays, stripHat } from './strip-bays.js';
@@ -56,7 +56,7 @@ export function initStripsPanel() {
 
   const drag = createStripDrag(shownRows, () => { _moved = true; });
   const renderStrips = createSectionView(list, {
-    select: (model) => { selectStrip(model.id, model.hat); focusCommandLine(); },
+    select: (model) => { const s = selectedStrip(); if (s?.id === model.id && s.hat === model.hat) clearSelection(); else selectStrip(model.id, model.hat); focusCommandLine(); },
     grant: (model, requestId) => { const r = openRequestsFor(model.id).find(o => o.id === requestId); if (r) grantRequest(r.to, r); },
     checkIn: (model) => checkIn(model.checkIn, model.id),
     field: (model, fact, anchor) => { selectStrip(model.id, model.hat); openFieldEditor(model, fact, anchor); },

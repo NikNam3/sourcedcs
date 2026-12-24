@@ -17,6 +17,7 @@
 //     dl: { lock } | null }
 
 import { aircraftTypes } from './picture.js';
+import { EMERGENCY_COLOURS } from './colours.js';
 import { settings } from './settings.js';
 import { isAltitudeLimit, limitFt, limitTrend } from './altitude-limit.js';
 
@@ -28,10 +29,9 @@ function _settings() {
 
 /** Emergency colours, from the user's settings. */
 export function emergencyColor(kind) {
-  const s = _settings();
-  if (kind === 'HIJACK')  return s.colEmergHijack || '#cc6600';
-  if (kind === 'RADIO')   return s.colEmergRadio  || '#b8a000';
-  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return s.colEmergGen || '#cc2222';
+  if (kind === 'HIJACK')  return EMERGENCY_COLOURS.hijack;
+  if (kind === 'RADIO')   return EMERGENCY_COLOURS.radio;
+  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return EMERGENCY_COLOURS.general;
   return '';
 }
 
@@ -303,6 +303,7 @@ export function atcType(t) {
  *   remarks: the owned Strip's remarks (panels/efsp/track-remarks.js), the FDB's last line in remarksColor() (docs/adr/0165);
  *   typePhase: the half of the time-share that shows the type instead of the speed;
  *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText);
+ *   rulesMark: 'V' for a flight under VFR, behind the callsign;
  *   atpa: `{ text, color }`, the ATPA distance to the leader, last on line 3 (atpa-display.js; S4 Task 20)
  * @returns {Array<Array<{text:string,color:string|null,blink:boolean}>>}
  */
@@ -340,6 +341,7 @@ export function atcBlockLines(t, v, info = {}) {
 
   // FDB
   const l1 = [seg(trackName(t), info.highlight || null)]; // the Strip's HIGHLIGHT (panels/efsp/track-highlight.js)
+  if (info.rulesMark) l1.push(seg(` ${info.rulesMark}`));
   for (const item of v.l1Suffix || []) l1.push(seg(' '), seg(item.text, item.color || null, !!item.blink));
   lines.push(l1);
   const l2 = [seg(`${alt || '   '} `)];

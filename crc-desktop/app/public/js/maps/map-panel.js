@@ -29,9 +29,7 @@ export function createMapPanel(id) {
   element.className = 'map-panel';
   const container = document.createElement('div');
   container.className = 'map-container';
-  const buttons = document.createElement('div');
-  buttons.className = 'map-buttons';
-  container.append(noCoverageNote(), buttons);
+  container.append(noCoverageNote());
   element.append(container);
   let view = null, api = null, place = null, type = null, field = null, facility = null, show = null, fresh = false;
   const follows = [];
@@ -49,7 +47,7 @@ export function createMapPanel(id) {
       fresh = !saved;
       place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
       // Into a window of its own, or back: dockview says so before the element stands there.
-      const moved = () => queueMicrotask(() => view?.resize());
+      const moved = () => queueMicrotask(() => { view?.setVisible(api.isVisible); view?.resize(); });
       for (const event of [api.onDidLocationChange, api.onDidVisibilityChange]) if (event) follows.push(event(moved));
     },
     /** The Facility of a map saved without one is found when the Positions are known (dock-maps.js). */
@@ -63,7 +61,8 @@ export function createMapPanel(id) {
     layout(width, height) {
       if (view) { view.resize(); return; }
       if (!(width > 0 && height > 0)) return;
-      view = openMapView({ id, container, buttons, type, field, facility, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+      view = openMapView({ id, container, type, field, facility, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+      view.setVisible(api.isVisible !== false);
     },
     dispose() { follows.forEach(f => f.dispose()); stopSettings(); view?.close(); view = null; },
   };

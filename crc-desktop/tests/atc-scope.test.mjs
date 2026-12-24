@@ -260,21 +260,16 @@ test('coast: a correlated contact loses its disc; an uncorrelated one never coas
   assert.equal(A.atcView(unc, seen(null, APP), env({ coast: true })).disc, true);
 });
 
-test('the black scope needs the setting off AND an ATC-only session (H71 question 1)', () => {
+test('an ATC-only session has ATC radars alone and no datalink (H50)', () => {
   _setCoverageDatalink(false);
   _setCoverageRadars([{ presentation: 'ATC', sweepMs: 3000 }, { presentation: 'ATC', sweepMs: 2000 }]);
-  settings.atcMapBackground = undefined;
-  assert.equal(A.atcBlackScope(), false, 'on by default');
-  settings.atcMapBackground = false;
-  assert.equal(A.atcBlackScope(), true);
-  assert.equal(A.atcPalette().name, 'BLACK');
+  assert.equal(A.atcOnlySession(), true);
   assert.equal(A.atcCoastAfterMs(), 6000, 'two of the slowest ATC radar\'s sweeps');
   _setCoverageRadars([{ presentation: 'ATC' }, { presentation: 'TACTICAL' }]);
-  assert.equal(A.atcBlackScope(), false, 'a mixed session keeps the map');
+  assert.equal(A.atcOnlySession(), false);
   _setCoverageRadars([{ presentation: 'ATC' }]);
   _setCoverageDatalink(true);
-  assert.equal(A.atcBlackScope(), false, 'the datalink is tactical');
-  delete settings.atcMapBackground;
+  assert.equal(A.atcOnlySession(), false, 'the datalink is tactical');
   _setCoverageRadars([]); _setCoverageDatalink(false);
 });
 
@@ -293,4 +288,15 @@ test('a transfer without an offer (LC -> AP inside a Facility) blinks at the sen
   A._resetAtcScopeForTest();
   rel = seen(held('AP'), TWR, {}, 1000);
   assert.equal(A.atcView(contact(), rel, env()).kind, 'PDB');
+});
+
+test('on an Approach map the character on the blue disc is green whoever has the flight; the block keeps its colour', () => {
+  const on = env({ palette: A.ATC_PALETTES.APPROACH }), green = A.ATC_PALETTES.BLACK.other;
+  const mine = A.atcView(contact(), seen(held('AP'), APP), on);
+  const theirs = A.atcView(contact(), seen({ ...held('CTR'), id: 'f2' }, APP), on);
+  const star = A.atcView(contact(), seen(null, APP), on);
+  const plus = A.atcView(contact({ sources: ['PSR'] }), seen(null, APP), on);
+  assert.deepEqual([star.posChar, plus.posChar], ['*', '+']);
+  assert.deepEqual([mine, theirs, star, plus].map(v => v.posColor), [green, green, green, green]);
+  assert.equal(mine.color, A.ATC_PALETTES.APPROACH.own);
 });

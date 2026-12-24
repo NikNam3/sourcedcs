@@ -24,12 +24,13 @@ test('a Position brings its map, losing it takes the map away, and only the maps
   await expect(isOn('APPROACH INCIRLIK')).not.toBeChecked();
   await slider('APPROACH INCIRLIK').click();
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'GROUND LTAG']);
-  await slider('GROUND LTAG').click();
-  await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK']);
-  await expect(rows, 'a slider turned off keeps its row').toHaveText(['GROUND LTAG', 'APPROACH INCIRLIK']);
-  await expect(isOn('GROUND LTAG')).not.toBeChecked();
+  await expect(isOn('GROUND LTAG'), 'the highest map stays').toBeDisabled();
+  await expect(page.locator('.dv-tab', { hasText: 'GROUND LTAG' }).locator('.dv-default-tab-action')).toBeHidden();
   await page.locator('#radars-panel').screenshot({ path: test.info().outputPath('panels.png') });
-  await slider('GROUND LTAG').click();
+  await slider('APPROACH INCIRLIK').click();
+  await expect.poll(() => maps(page)).toEqual(['GROUND LTAG']);
+  await expect(rows, 'a slider turned off keeps its row').toHaveText(['GROUND LTAG', 'APPROACH INCIRLIK']);
+  await slider('APPROACH INCIRLIK').click();
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'GROUND LTAG']);
 
   await take(page, 'ANKARA', ['S15L']);

@@ -1,17 +1,20 @@
 'use strict';
 
-// The radio panel's SETUP section, ported from the old panel's SRS settings tab (S-RADIO-2 RQ18, everything but
+// The radio's setup: the settings' RADIO tab, and the SETUP section of the radio-only window. Ported from the old panel's SRS settings tab (S-RADIO-2 RQ18, everything but
 // intercom): microphone and speaker (with TEST), input and output gain, the PTT key, the intercom PTT key (none until
 // set, docs/adr/0166 §1) and the maximum transmit time, the TX sound set and the background noise. Built once per mount and kept (the rows above it are rebuilt, this is not),
-// so a select being used is never redrawn under the pointer. The device list is refreshed on `devicechange`.
+// so a select being used is never redrawn under the pointer. The devices follow what is plugged in (device-follower.js).
 
 import { el } from './radio-dom.js';
-import { devicesByKind, deviceSelection, resolveDevice } from './device-choice.js';
+import { resolveDevice } from './device-choice.js';
+import { followDevices } from './device-follower.js';
 import {
   GAIN_MAX, GAIN_MIN, SOUND_SETS, getRadioPrefs, onRadioPrefsChanged, updateRadioPrefs, withAudioOptions, withDevices,
   withIntercomPttKey, withMaxTx, withPttKey,
 } from './radio-prefs.js';
+import { onOffButton } from '../value-button.js';
 import { buildGlobalPttSetup } from './global-ptt-setup.js';
+import { buildInputLevel } from './input-level.js';
 import { buildPttKeyButton } from './ptt-key-button.js';
 import { PTT_MAX_TX_DEFAULT_S, PTT_MAX_TX_MAX_S, PTT_MAX_TX_MIN_S, clampMaxTxSeconds } from '../ptt-controller.js';
 
@@ -24,13 +27,15 @@ function settingRow(label, ...controls) {
   return row;
 }
 
-function gainControl(value, onChange) {
-  const s = el('input', 'radio-gain', null, { type: 'range', min: GAIN_MIN, max: GAIN_MAX, step: 0.1, value });
-  const lbl = el('span', 'radio-vol-lbl', `${Number(value).toFixed(1)}x`);
-  s.addEventListener('input', () => { lbl.textContent = `${Number(s.value).toFixed(1)}x`; });
+function slider(label, value, { min, max, step, text }, onChange) {
+  const s = el('input', 'radio-gain', null, { type: 'range', 'aria-label': label, min, max, step, value });
+  const lbl = el('span', 'radio-vol-lbl', text(Number(value)));
+  s.addEventListener('input', () => { lbl.textContent = text(Number(s.value)); });
   s.addEventListener('change', () => onChange(Number(s.value)));
   return [s, lbl];
 }
+const GAIN = { min: GAIN_MIN, max: GAIN_MAX, step: 0.1, text: v => `${v.toFixed(1)}×` };
+const MAX_TX = { min: PTT_MAX_TX_MIN_S, max: PTT_MAX_TX_MAX_S, step: 5, text: v => `${v} s` };
 
 /**
  * @param {object} engine  setDevices, setAudioOptions, testMic
@@ -39,43 +44,35 @@ function gainControl(value, onChange) {
 export function buildRadioSetup(engine) {
   const root = el('div', 'radio-setup');
   const prefs = getRadioPrefs();
-  let present = { inputs: [], outputs: [] };
-  const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : null;
 
   const mic = el('select', 'radio-select', null, { 'aria-label': 'Microphone' });
   const spk = el('select', 'radio-select', null, { 'aria-label': 'Speaker' });
   const notes = el('div', 'radio-setup-notes');
   const test = el('button', 'radio-small-btn', 'TEST', { type: 'button', title: 'Record a moment and play it back' });
-  test.addEventListener('click', () => engine.testMic());
+  test.addEventListener('click', () => {
+    test.disabled = true;
+    Promise.resolve(engine.testMic()).catch(() => {}).then(() => { test.disabled = false; });
+  });
 
   function fill(sel, list, saved) {
     sel.replaceChildren(el('option', null, 'default', { value: '' }), ...list.map(d => el('option', null, d.label || d.deviceId.slice(0, 12), { value: d.deviceId })));
     sel.value = resolveDevice(saved, list).deviceId || '';
   }
-  function applyDevices() {
-    const p = getRadioPrefs();
-    fill(mic, present.inputs, p.devices.input);
-    fill(spk, present.outputs, p.devices.output);
-    const sel = deviceSelection(p.devices, present);
-    notes.replaceChildren(...sel.notes.map(t => el('div', 'radio-note', t)));
-    engine.setDevices(sel.engine);
-  }
-  async function refresh() {
-    if (!media || !media.enumerateDevices) { applyDevices(); return; }
-    try { present = devicesByKind(await media.enumerateDevices()); } catch { present = { inputs: [], outputs: [] }; }
-    applyDevices();
-  }
+  const follower = followDevices(engine, ({ present, devices, notes: said }) => {
+    fill(mic, present.inputs, devices.input);
+    fill(spk, present.outputs, devices.output);
+    notes.replaceChildren(...said.map(t => el('div', 'radio-note', t)));
+  });
   const pick = (sel, list, key) => () => {
     const d = list().find(x => x.deviceId === sel.value);
     updateRadioPrefs(p => withDevices(p, { [key]: d ? { deviceId: d.deviceId, label: d.label } : null }));
-    applyDevices();
+    follower.apply();
   };
-  mic.addEventListener('change', pick(mic, () => present.inputs, 'input'));
-  spk.addEventListener('change', pick(spk, () => present.outputs, 'output'));
-  if (media && media.addEventListener) media.addEventListener('devicechange', refresh);
+  mic.addEventListener('change', pick(mic, () => follower.present().inputs, 'input'));
+  spk.addEventListener('change', pick(spk, () => follower.present().outputs, 'output'));
 
-  const [inGain, inLbl] = gainControl(prefs.inputGain, v => updateRadioPrefs(p => withAudioOptions(p, { inputGain: v })));
-  const [outGain, outLbl] = gainControl(prefs.outputGain, v => updateRadioPrefs(p => withAudioOptions(p, { outputGain: v })));
+  const [inGain, inLbl] = slider('Input gain', prefs.inputGain, GAIN, v => updateRadioPrefs(p => withAudioOptions(p, { inputGain: v })));
+  const [outGain, outLbl] = slider('Output gain', prefs.outputGain, GAIN, v => updateRadioPrefs(p => withAudioOptions(p, { outputGain: v })));
 
   // The PTT key keys the PTT target; the intercom PTT key only the intercom. One key is never both: the main key taking
   // the intercom's clears the intercom's (radio-prefs.js), the intercom key is refused the main one.
@@ -94,15 +91,8 @@ export function buildRadioSetup(engine) {
   });
   const offKeys = onRadioPrefsChanged(() => { pttKey.refresh(); icKey.refresh(); });
 
-  const maxTx = el('input', 'radio-number', null, {
-    type: 'number', min: PTT_MAX_TX_MIN_S, max: PTT_MAX_TX_MAX_S, step: 1, value: clampMaxTxSeconds(prefs.maxTxS ?? PTT_MAX_TX_DEFAULT_S),
-    title: 'Longest continuous transmission, seconds',
-  });
-  maxTx.addEventListener('change', () => {
-    const v = clampMaxTxSeconds(Number(maxTx.value));
-    maxTx.value = String(v);
-    updateRadioPrefs(p => withMaxTx(p, v));
-  });
+  const [maxTx, maxTxLbl] = slider('Max transmit', clampMaxTxSeconds(prefs.maxTxS ?? PTT_MAX_TX_DEFAULT_S), MAX_TX, v => updateRadioPrefs(p => withMaxTx(p, clampMaxTxSeconds(v))));
+  const level = buildInputLevel(engine.onInputLevel);
 
   const globalPtt = buildGlobalPttSetup(settingRow);
 
@@ -110,32 +100,34 @@ export function buildRadioSetup(engine) {
   sound.append(...SOUND_SETS.map(s => el('option', null, s, { value: s })));
   sound.value = prefs.soundSet;
   sound.addEventListener('change', () => updateRadioPrefs(p => withAudioOptions(p, { soundSet: sound.value })));
-  const noise = el('input', null, null, { type: 'checkbox', 'aria-label': 'Background noise' });
-  noise.checked = prefs.noise;
-  noise.addEventListener('change', () => updateRadioPrefs(p => withAudioOptions(p, { noise: noise.checked })));
+  const noise = onOffButton({ read: () => getRadioPrefs().noise, set: on => updateRadioPrefs(p => withAudioOptions(p, { noise: on })), label: 'Background noise' });
 
+  const heading = (text) => el('div', 'radio-setup-heading', text);
   root.append(
+    heading('DEVICES'),
     settingRow('Microphone', mic, test),
     settingRow('Input gain', inGain, inLbl),
+    settingRow('Input level', level.element),
     settingRow('Speaker', spk),
     settingRow('Output gain', outGain, outLbl),
     notes,
+    heading('PUSH TO TALK'),
     settingRow('PTT key', ...pttKey.controls),
     settingRow('Intercom PTT', ...icKey.controls),
     icKey.note,
     globalPtt.element,
-    settingRow('Max transmit (s)', maxTx),
+    settingRow('Max transmit', maxTx, maxTxLbl),
+    heading('SOUND'),
     settingRow('TX sound', sound),
-    settingRow('Background noise', noise),
+    settingRow('Background noise', noise.element),
   );
-  refresh();
 
   return {
     element: root,
     dispose() {
       pttKey.dispose(); icKey.dispose(); offKeys();
-      globalPtt.dispose();
-      if (media && media.removeEventListener) media.removeEventListener('devicechange', refresh);
+      globalPtt.dispose(); level.dispose();
+      follower.dispose();
     },
   };
 }

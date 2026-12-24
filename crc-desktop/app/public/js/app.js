@@ -9,7 +9,7 @@ import { kinematics } from './geo.js';
 import { settings, loadSettings } from './settings.js';
 import { forgetLabel, forgetLabels, readyViews, setSourceData } from './maps/views.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
-import { FADE_DURATION_MS, HISTORY_MAX } from './scope-constants.js';
+import { FADE_DURATION_MS, FADE_GRACE_MS, HISTORY_GAP_MS, HISTORY_MAX } from './scope-constants.js';
 import {
   coverageDatalink, coverageRadars, coverageSignedOnPositions, history, lastSweepMs, latestFromServer,
   setAircraftTypes, setCoverage, setMissionData, tracks, zeroSpeedSinceMs
@@ -32,7 +32,7 @@ import { mountMapCells } from './maps/top-bar-cells.js';
 import { initFlightCell } from './panels/top-bar-flight.js';
 import { checkStale, initUpdateStatus, initZuluClock, updateNoAwacsUI, updateStatusUI, updateTopbarUI } from './panels/topbar.js';
 import { updateGameTime } from './mission-clock.js';
-import { applyLightMode } from './panels/settings-panel.js';
+import { applyTheme } from './map-style.js';
 import {
   refreshRadarPanelData
 } from './panels/radar-panel.js';
@@ -88,13 +88,12 @@ async function loadStaticData(token) {
 function pushHistory(id, track) {
   if (!history.has(id)) history.set(id, []);
   const h        = history.get(id);
-  const minGapMs = settings.trailIntervalMs ?? 5000;
+  const minGapMs = HISTORY_GAP_MS;
   const now      = Date.now();
   // Drop the new point if the last stored dot is too recent
   if (h.length > 0 && now - h[h.length - 1].timestamp < minGapMs) return;
   h.push({ lat: track.lat, lon: track.lon, altFt: track.altitude ? track.altitude.ft : null, timestamp: now });
-  const max = settings.trailLength ?? HISTORY_MAX;
-  if (h.length > max) h.splice(0, h.length - max);
+  if (h.length > HISTORY_MAX) h.splice(0, h.length - HISTORY_MAX);
 }
 
 // ── The picture, as delivered ─────────────────────────────────────────────
@@ -132,7 +131,7 @@ setInterval(() => {
   }
 
   // Remove fully-faded contacts.
-  const totalTrackLifeMs = FADE_DURATION_MS + (settings.fadeGraceMs ?? 10000);
+  const totalTrackLifeMs = FADE_DURATION_MS + FADE_GRACE_MS;
   for (const [id] of tracks) {
     const sinceLastSweep = now - (lastSweepMs.get(id) || 0);
     const zeroSince      = zeroSpeedSinceMs.get(id);
@@ -450,9 +449,9 @@ _startMaintenanceBeats();
 loadSettings();
 loadUserCoalition();
 // Settings is now a lazily-mounted dockable panel (see dock.js) — it may
-// never mount if the user never opens it, but the light/dark theme it
+// never mount if the user never opens it, but the theme it
 // controls is app-wide and must apply unconditionally at boot.
-applyLightMode();
+applyTheme();
 initDock();
 initUpdateStatus();
 initAptSelector();

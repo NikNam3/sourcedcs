@@ -21,6 +21,12 @@ const SCOPE_MARK = { DISTRESS: 'EM', URGENCY: 'EM', MINIMUM_FUEL: 'MF' };
 /** 'EM', 'MF' or '' for a flight's facts (atc-scope.js's line 0). */
 export function scopeMarkOf(facts) { return SCOPE_MARK[facts?.emergency?.state] ?? ''; }
 
+// Flown by eye, for a label behind the callsign; a flight under IFR has none.
+const RULES_MARK = { VFR: 'V', SVFR: 'V' };
+
+/** 'V' or '' for a flight's facts. */
+export const rulesMarkOf = (facts) => RULES_MARK[facts?.rules?.state] ?? '';
+
 const RADAR = {
   CONTACT_LOST: mark('RADAR LOST', 'attn', 'radar contact lost'),
   TERMINATED: quiet('X RC', 'radar service terminated'),

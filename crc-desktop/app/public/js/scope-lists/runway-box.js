@@ -22,7 +22,7 @@ const towerActing = () => towerPositions().find(p => getActingPositions().includ
 export function mountRunwayBox(view) {
   return mountListFrame(view, {
     key: 'runway', fallback: { x: 8, y: 240 },
-    keepsEmpty: () => true, // its ARR OFF key
+    keepsEmpty: () => arrivalAlertsOffAt().length > 0, // its ARR ON key
     present: () => towerPositions().length > 0,
     title: () => (arrivalAlertsOffAt().length ? 'RWY  ARR OFF' : 'RWY'),
     rows: () => runwayBoxRows(alertsOfKind('RUNWAY')).map(r => ({ ...r, cls: acked.has(r.id) ? '' : 'scope-list-row-new' })),

@@ -1,6 +1,6 @@
 'use strict';
 import { sendToSync } from './sync.js';
-import { settings } from './settings.js';
+import { IFF_COLOURS } from './colours.js';
 
 // ── IFF state constants ────────────────────────────────────────────────────
 // Keep this list byte-identical to crc-sync/src/surveillance/iff.js's IFF_STATES
@@ -10,15 +10,6 @@ import { settings } from './settings.js';
 // reachable from this UI.
 
 const IFF_STATES = ['friendly', 'neutral', 'bogey', 'bandit', 'hostile'];
-
-// Fallback colors — real values come from settings.col* at runtime.
-const IFF_COLOR_DEFAULTS = {
-  friendly: '#4488cc',
-  bogey:    '#ccaa00',
-  neutral:  '#888888',
-  bandit:   '#cc6600',
-  hostile:  '#cc2222',
-};
 
 // ── User coalition ────────────────────────────────────────────────────────
 // 3 = BLUE (default), 2 = RED. A local display preference (which side's
@@ -68,17 +59,4 @@ export function getIff(track) {
   return (track && track.iffState) || 'neutral';
 }
 
-// CSS colour for an IFF state — reads live from settings so colour picker
-// changes take effect immediately without a page reload.
-export function iffColor(state) {
-  // settings is defined in app.js; safe to read here because iffColor is
-  // only ever called at runtime (never at parse time).
-  const col = {
-    friendly: settings.colFriendly || IFF_COLOR_DEFAULTS.friendly,
-    bogey:    (settings.colBogey)    || IFF_COLOR_DEFAULTS.bogey,
-    neutral:  (settings.colNeutral)  || IFF_COLOR_DEFAULTS.neutral,
-    bandit:   (settings.colBandit)   || IFF_COLOR_DEFAULTS.bandit,
-    hostile:  (settings.colHostile)  || IFF_COLOR_DEFAULTS.hostile,
-  };
-  return col[state] || '#888888';
-}
+export const iffColor = (state) => IFF_COLOURS[state] ?? IFF_COLOURS.neutral;

@@ -5,40 +5,17 @@
    "AIRPORT_SURFACE_LAYERS",
    "airportSurfaceHeld",
    "airportSurfacePaint",
-   "airportSurfaceVisibility",
    "getAirportSurfacePositions",
    "setAirportSurfacePositions"
   ],
   "airspace-attribution.js": [
    "AIRSPACE_ATTRIBUTION"
   ],
-  "airspace-layer-menu.js": [
-   "LAYER_LABELS",
-   "MENU_KINDS",
-   "MENU_LAYERS",
-   "MENU_STATES",
-   "checklistGroups",
-   "decide",
-   "defaultMenu",
-   "isDefaultMenu",
-   "kindOf",
-   "mountAirspaceLayerMenu",
-   "overrideOf",
-   "pruneOverrides",
-   "resetMenu",
-   "sanitizeMenu",
-   "setKind",
-   "setLayer",
-   "setOverride",
-   "setState",
-   "stateOf"
-  ],
   "airspace-layer.js": [
    "OUTLINE_COLOUR",
    "buildAirspaceFeatures",
    "currentTheater",
    "lastAirspaceFeatures",
-   "mountAirspaceMenuButton",
    "refreshAirspaceLayers",
    "registerAirspaceLayers"
   ],
@@ -80,23 +57,20 @@
   ],
   "atc-scope.js": [
    "ATC_ALERT_FLASH_MS",
-   "ATC_DIM_GRAY",
    "ATC_PALETTES",
    "ATC_SENDER_BLINK_MS",
    "ATC_TIMESHARE_MS",
    "_resetAtcScopeForTest",
    "atcApplyClick",
-   "atcBackgroundDirty",
-   "atcBlackScope",
    "atcCoastAfterMs",
    "atcDisplay",
    "atcNoteOwnership",
    "atcOnlySession",
-   "atcPalette",
    "atcTargetClick",
    "atcTick",
    "atcView",
-   "coastingTracks"
+   "coastingTracks",
+   "offeredPositions"
   ],
   "atpa-display.js": [
    "atpaBlockSeg",
@@ -114,6 +88,20 @@
    "createBasemapFallback",
    "pointBasemap",
    "shouldFallBack"
+  ],
+  "bullseye-override.js": [
+   "applyBullseyePick",
+   "isMoved",
+   "moveBullseye",
+   "onBullseyeChanged",
+   "pickBullseye",
+   "useMissionBullseye"
+  ],
+  "colours.js": [
+   "BULLSEYE_CURSOR_COLOUR",
+   "EMERGENCY_COLOURS",
+   "FIX_COLOUR",
+   "IFF_COLOURS"
   ],
   "contact-state.js": [
    "CONTACT_STATES",
@@ -161,7 +149,6 @@
    "drawingGeometry"
   ],
   "elevation.js": [
-   "clearElevationContours",
    "elevBlocksFor",
    "elevMarchSquares",
    "elevStrideFor",
@@ -182,7 +169,6 @@
   "geojson.js": [
    "ATC_MAX_SEGMENTS",
    "_setUpdateMapForTest",
-   "applyScale",
    "buildAirports",
    "buildBullseye",
    "buildConflictAlertOverlay",
@@ -205,8 +191,7 @@
    "createNavaidIcon",
    "createNavpointIcon",
    "initIcons",
-   "updateIcons",
-   "updateIffIcons"
+   "updateIcons"
   ],
   "iff.js": [
    "clearIffOverride",
@@ -262,9 +247,12 @@
   ],
   "map-style.js": [
    "applyAirportSurface",
-   "applyAtcBackground",
-   "applyColors",
-   "applyMapTheme"
+   "applyMapTheme",
+   "applyTheme"
+  ],
+  "maps/airspace-facts.js": [
+   "missionHhmm",
+   "worksAirports"
   ],
   "maps/approach-radars.js": [
    "approachRadars"
@@ -293,6 +281,10 @@
    "paintGroundMap",
    "registerGroundLayers",
    "runwayLines"
+  ],
+  "maps/ground-look.js": [
+   "drawRadarOrGround",
+   "updateGroundLook"
   ],
   "maps/ground-map.js": [
    "drawGroundMap",
@@ -338,13 +330,21 @@
    "createMapPanel"
   ],
   "maps/map-settings.js": [
+   "isChanged",
    "onMapSettings",
-   "sharedShow"
+   "resetShared",
+   "sharedShow",
+   "stepShared"
+  ],
+  "maps/map-tabs.js": [
+   "followMapTabs"
   ],
   "maps/map-types.js": [
    "FIRST_TYPE",
+   "GROUPS",
    "MAP_TYPES",
    "MAX_LEVEL",
+   "SCALE_OF_SIZE",
    "SWITCHES",
    "cleanShow",
    "cleanType",
@@ -355,6 +355,7 @@
    "isTacticalType",
    "listsOf",
    "opensLabels",
+   "rankOf",
    "stepped",
    "typedLevel"
   ],
@@ -368,8 +369,10 @@
   "maps/position-maps.js": [
    "mapsAfter",
    "offeredMaps",
+   "once",
    "rowMaps",
-   "withFacility"
+   "withFacility",
+   "workedAt"
   ],
   "maps/radar-charts.js": [
    "airwayLines",
@@ -378,16 +381,20 @@
    "legInside"
   ],
   "maps/radar-colours.js": [
-   "RADAR_COLOURS"
+   "RADAR_COLOURS",
+   "litColours"
   ],
   "maps/radar-features.js": [
-   "buildRadarAirspace"
+   "buildRadarAirspace",
+   "shownAs"
   ],
   "maps/radar-layers.js": [
    "RADAR_BORDER_LAYERS",
    "RADAR_POINT_LAYERS",
    "paintRadarMap",
-   "registerRadarLayers"
+   "registerRadarLayers",
+   "showPoints",
+   "showTacticalMap"
   ],
   "maps/radar-map.js": [
    "airspaceToFit",
@@ -399,8 +406,8 @@
   ],
   "maps/route-times.js": [
    "routeAheadOf",
-   "routeTimes",
-   "timePoints"
+   "routeFeatures",
+   "routeTimes"
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
@@ -418,16 +425,24 @@
   "maps/top-bar-cells.js": [
    "mountMapCells"
   ],
+  "maps/top-down.js": [
+   "highestMaps",
+   "homeMaps",
+   "placeOf",
+   "standpointOf"
+  ],
   "maps/views.js": [
    "addView",
    "createView",
    "forgetLabel",
    "forgetLabels",
    "lastUsedView",
+   "lookOf",
    "readyViews",
    "removeView",
    "setSourceData",
-   "useView"
+   "useView",
+   "visibleViews"
   ],
   "maps/zoom-limits.js": [
    "approachLimits",
@@ -549,6 +564,10 @@
    "runwayInhibitAction",
    "toggleLaInhibit",
    "toggleRunwayInhibit"
+  ],
+  "panels/altitude-panel.js": [
+   "indicatedToApi",
+   "initAltitudePanel"
   ],
   "panels/efsp/acting-pick.js": [
    "pickActing"
@@ -760,7 +779,6 @@
    "destinationOf",
    "flowOf",
    "hatOf",
-   "selectedRoute",
    "selectedTrack"
   ],
   "panels/flight/contact-values.js": [
@@ -903,6 +921,7 @@
    "fieldTone",
    "marksOf",
    "requestButton",
+   "rulesMarkOf",
    "runwayChip",
    "scopeMarkOf",
    "sectorTip",
@@ -1015,10 +1034,33 @@
    "renderPanelControls",
    "setRadarListExpanded"
   ],
-  "panels/settings-panel.js": [
-   "applyBullseyePick",
-   "applyLightMode",
+  "panels/settings/index.js": [
    "initSettings"
+  ],
+  "panels/settings/maps-tab.js": [
+   "buildMapsTab"
+  ],
+  "panels/settings/mission-tab.js": [
+   "buildMissionTab"
+  ],
+  "panels/settings/parts.js": [
+   "backButton",
+   "settingButton",
+   "settingHeading",
+   "settingRow",
+   "textField"
+  ],
+  "panels/settings/radio-tab.js": [
+   "buildRadioTab"
+  ],
+  "panels/settings/registered-tab.js": [
+   "buildRegisteredTab"
+  ],
+  "panels/settings/server-tab.js": [
+   "buildServerTab"
+  ],
+  "panels/settings/theme-tab.js": [
+   "buildThemeTab"
   ],
   "panels/sign-on/ask.js": [
    "drawAsks"
@@ -1096,9 +1138,6 @@
   "panels/station-select.js": [
    "createStationSelect"
   ],
-  "panels/tools-panel.js": [
-   "initToolsTab"
-  ],
   "panels/top-bar-flight.js": [
    "initFlightCell"
   ],
@@ -1147,6 +1186,10 @@
    "tracks",
    "zeroSpeedSinceMs"
   ],
+  "position-text.js": [
+   "axisText",
+   "typedAxis"
+  ],
   "ptt-controller.js": [
    "PTT_MAX_TX_DEFAULT_S",
    "PTT_MAX_TX_MAX_S",
@@ -1161,8 +1204,7 @@
    "PUBLISHED_NAME_LAYERS",
    "PUBLISHED_POINT_LAYERS",
    "refreshPublishedPoints",
-   "registerPublishedPointLayers",
-   "showPublishedPoints"
+   "registerPublishedPointLayers"
   ],
   "published-points.js": [
    "oncePerName",
@@ -1178,6 +1220,9 @@
    "deviceSelection",
    "devicesByKind",
    "resolveDevice"
+  ],
+  "radio/device-follower.js": [
+   "followDevices"
   ],
   "radio/device-pick.js": [
    "pickDevice"
@@ -1201,6 +1246,10 @@
   ],
   "radio/global-ptt-setup.js": [
    "buildGlobalPttSetup"
+  ],
+  "radio/input-level.js": [
+   "buildInputLevel",
+   "levelPercent"
   ],
   "radio/intercom-unit-select.js": [
    "buildIntercomUnitSelect",
@@ -1301,6 +1350,7 @@
    "createEngineSync"
   ],
   "radio/radio-engine.js": [
+   "onInputLevel",
    "onState",
    "setAudioOptions",
    "setDevices",
@@ -1466,13 +1516,14 @@
    "createVoiceProcessor"
   ],
   "route-line.js": [
-   "routeLine",
    "routePlaces"
   ],
   "scope-constants.js": [
    "COALITION_COLOR",
    "CRC_RANGE_M",
    "FADE_DURATION_MS",
+   "FADE_GRACE_MS",
+   "HISTORY_GAP_MS",
    "HISTORY_MAX",
    "LABEL_EDGE_MARGIN",
    "LIGHT_COALITION_COLOR",
@@ -1503,13 +1554,14 @@
   "scope-lists/list-frame.js": [
    "boxDrawn",
    "clampPlace",
-   "listShown",
-   "mountListFrame",
-   "setListShown"
+   "mountListFrame"
   ],
   "scope-lists/runway-box.js": [
    "mountRunwayBox",
    "runwayBoxRows"
+  ],
+  "settings-migrate.js": [
+   "migrateSettings"
   ],
   "settings-registry.js": [
    "getSetting",
@@ -1519,6 +1571,8 @@
    "settingsTabs"
   ],
   "settings.js": [
+   "THEMES",
+   "isLight",
    "loadSettings",
    "migratePar",
    "saveSettings",
@@ -1529,6 +1583,9 @@
   ],
   "sync-connection.js": [
    "applyConnOverrides",
+   "effectiveConnection",
+   "resetConnection",
+   "saveConnection",
    "showConnWidget"
   ],
   "sync.js": [
@@ -1595,6 +1652,10 @@
    "isUpdateRequiredShown",
    "showUpdateRequired",
    "viewFor"
+  ],
+  "value-button.js": [
+   "onOffButton",
+   "valueButton"
   ],
   "view-state.js": [
    "_pulseBright",

@@ -4,7 +4,7 @@
 // outline or a fill, never both: hot is filled, hot within the hour is dashed, always active is outlined. Pure.
 
 import { corridorRing, ringOf } from '../airspace-shapes.js';
-import { RADAR_COLOURS } from './radar-colours.js';
+import { litColours, RADAR_COLOURS } from './radar-colours.js';
 
 const TRAINING = ['MOA', 'ATCAA'];
 const CONTROL_ZONE_CLASS = 'D';
@@ -24,7 +24,7 @@ function layerOf(area, worksAirports) {
   if (area.kind === 'JURISDICTION') return !area.owners.some(worksAirports) ? 'sectors' : area.airspaceClass === CONTROL_ZONE_CLASS ? 'ctr' : 'tma';
   return area.kind === 'ROUTE' || TRAINING.includes(area.type) ? 'training' : 'areas';
 }
-const COLOUR = { ctr: RADAR_COLOURS.sector, tma: RADAR_COLOURS.tma, sectors: RADAR_COLOURS.sector, areas: RADAR_COLOURS.area, training: RADAR_COLOURS.area };
+const COLOUR_OF = { ctr: 'sector', tma: 'tma', sectors: 'sector', areas: 'area', training: 'area' };
 
 /** HOT, SOON with its row, PERMANENT, or COLD. */
 function stateOf(area, rows, now) {
@@ -42,6 +42,15 @@ function shows(layer, state, show) {
   return show[layer] && state.is !== 'COLD';
 }
 
+/**
+ * What stands on a map with these switches, and its state: the one rule for every type of map.
+ * @returns {{ layer: string, is: string, text?: string[] } | null}
+ */
+export function shownAs(area, rows, { show, now, worksAirports }) {
+  const layer = layerOf(area, worksAirports), state = stateOf(area, rows, now);
+  return shows(layer, state, show) ? { layer, ...state } : null;
+}
+
 function ringFor(area) {
   if (area.kind !== 'ROUTE') return ringOf(area.geometry);
   return area.legs.length < 2 ? null : corridorRing(area.legs.map(l => ({ lat: l.fix.lat, lon: l.fix.lon, widthNm: l.widthNm })), area.defaultWidthNm);
@@ -56,21 +65,22 @@ const limitsOf = (area) => area.limits ?? [...new Set(area.legs.slice(0, -1).map
  * @returns {{ own: object, fills: object, lines: object, names: object }} GeoJSON. Every line has its `tip`, for the border tooltip
  */
 export function buildRadarAirspace(areas, rows, { hats, show, now, worksAirports }) {
+  const colours = litColours(RADAR_COLOURS, show.bright);
   const own = [], fills = [], lines = [], names = [];
   for (const area of areas) {
     const ring = ringFor(area);
     if (!ring) continue;
     const closed = [...ring, ring[0]].map(lonLat);
     if (area.kind === 'JURISDICTION' && area.owners.some(p => hats.includes(p))) own.push(feature('Polygon', [closed], { id: area.id, owners: area.owners }));
-    const layer = layerOf(area, worksAirports);
-    const state = stateOf(area, rows, now);
-    if (!shows(layer, state, show)) continue;
+    const state = shownAs(area, rows, { show, now, worksAirports });
+    if (!state) continue;
+    const { layer } = state;
     const hot = state.is === 'HOT';
     if (hot) fills.push(feature('Polygon', [closed], { id: area.id }));
     const tip = [area.id, area.name !== area.id && area.name, ...(state.text ?? [limitsOf(area)])].filter(Boolean).join('\n');
-    lines.push(feature('LineString', closed, { id: area.id, colour: COLOUR[layer], dashed: layer === 'ctr' || state.is === 'SOON', hot, tip }));
+    lines.push(feature('LineString', closed, { id: area.id, colour: colours[COLOUR_OF[layer]], dashed: layer === 'ctr' || state.is === 'SOON', hot, tip }));
     if (state.text || show.names) {
-      names.push(feature('Point', lonLat(middleOf(ring)), { id: area.id, text: [area.id, ...(state.text ?? [])].join('\n'), colour: state.text ? RADAR_COLOURS.hotName : RADAR_COLOURS.text }));
+      names.push(feature('Point', lonLat(middleOf(ring)), { id: area.id, text: [area.id, ...(state.text ?? [])].join('\n'), colour: state.text ? colours.hotName : colours.text }));
     }
   }
   return { own: collection(own), fills: collection(fills), lines: collection(lines), names: collection(names) };

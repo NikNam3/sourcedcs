@@ -1,3 +1,18 @@
+### Changed in 2.11.0
+- **Each map is its own Position's.** On Center and Approach maps cyan is a flight of that map's Position, teal one of another Position you hold, grey somebody else's
+- **A map you close is taken over by the next higher one:** without the Ground map the Approach map works the tower's flights, without that the Center map. Zoomed in on the airfield it becomes the Ground map
+- **The map of your highest Position stays open.** Behind another tab, its tab turns orange when a flight is offered to you
+- **Routes:** right click an aircraft or its label to show what is left of its route, with times and miles, on that map only. Right click the empty map to clear them. Selecting a strip draws no route any more
+- **Unselect a strip** by clicking it again, or by clicking the empty map
+- **V** behind a callsign is a VFR flight
+- **SETTINGS is new.** DISPLAY has one table for all maps, the PAR and four themes; RADIO has the whole radio setup; MISSION the bullseyes. Click a value to change it, right click to go back. `Lists`, `Airspaces` and the RADIO panel's SETUP are gone from the maps and panels
+- **On the tactical map** fixes are off at first: SETTINGS → MAPS → Fixes. Single airspaces can no longer be switched
+- **RADIO ONLY and the altitude calculator** are in PANELS
+- The letters on the Approach map's blue targets are green
+- The RWY box only shows when it has something to say
+- Fixed: a transmission no longer loses its rest when the connection slows down in the middle of it
+- Fixed: two automatic sectors no longer hand a flight to and fro over a corner
+
 ### Changed in 2.10.0
 - **Panels in windows of their own.** The button at the right of a panel's tab row moves it to another screen. The windows come back after a restart
 - **More than one of a panel.** **+** in PANELS opens another map, PAR or AIRPORT panel, each with its own view. PAR and AIRPORT name their station in the tab, and a dropdown changes it

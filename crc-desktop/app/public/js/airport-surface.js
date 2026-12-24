@@ -48,31 +48,10 @@ export function airportSurfaceHeld(byFacility, signedOnOf) {
   return false;
 }
 
-/**
- * 'visible' or 'none' for every surface layer: shown while the controller's "Airport surface" switch (Settings → Declutter,
- * on by default) is on and they hold a surface Position (airportSurfaceHeld). The black ATC scope does not hide it (H162);
- * it only greys it (airportSurfacePaint).
- * @param {{ enabled?: boolean, held?: boolean }} o
- */
-export function airportSurfaceVisibility({ enabled, held } = {}) {
-  return enabled !== false && held === true ? 'visible' : 'none';
-}
-
-/**
- * The surface layers' paint, as `[layerId, property, value]`. On the black ATC scope (`black`) the video map's dim grey
- * (`gray`, atc-scope.js ATC_DIM_GRAY, the runways' colour) and darker: pavement a dark grey fill with a grey outline,
- * taxiway lines and names grey, nothing brighter than the runways (dark cockpit). Otherwise the theme's (`light` or dark;
- * the dark values are the style file's). Both lists set the same properties, so the theme's restores what black set.
- * @param {{ black?: boolean, light?: boolean, gray?: string }} o
- */
-export function airportSurfacePaint({ black = false, light = false, gray = '#8C8C8C' } = {}) {
+/** The surface layers' paint, as `[layerId, property, value]`: the theme's. */
+export function airportSurfacePaint({ light = false } = {}) {
   let p;
-  if (black) {
-    p = {
-      pavementFill: '#1A1A1A', pavementOutline: '#4A4A4A', taxiway: '#5A5A5A',
-      label: { strong: gray, mid: gray, weak: '#6E6E6E', halo: '#000000' },
-    };
-  } else if (light) {
+  if (light) {
     p = {
       pavementFill: ['match', ['get', 'class'], 'runway', '#b4b8b2', 'taxiway', '#c8cbc6', '#dcdbd6'], pavementOutline: '#b4b8b2', taxiway: '#aabaa8',
       label: { strong: '#2a2a2a', mid: '#3a3a3a', weak: '#4a4a4a', halo: '#ffffff' },

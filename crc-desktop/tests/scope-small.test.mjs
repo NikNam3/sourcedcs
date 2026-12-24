@@ -1,5 +1,4 @@
-// U-SCOPE-SMALL (live test 2026-10-20): Settings → Declutter's "DCS drawings" and "Airport surface" switches, and the
-// airport surface layers of the scope style.
+// U-SCOPE-SMALL (live test 2026-10-20): the mission's drawings, and the airport surface layers of the scope style.
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,42 +14,12 @@ const DRAWINGS = [
   { primitiveType: 'Polygon', polygonMode: 'circle', lat: 36.5, lon: 35.5, radius: 10000, name: 'RING', layerName: 'Red' },
 ];
 
-async function drawingsWith(drawingsEnabled) {
+test('every shape is drawn; a text box is not a shape', async () => {
   const g = freshGraph();
-  const { settings } = await g.import('settings.js');
-  const picture = await g.import('picture.js');
-  const { buildDrawings } = await g.import('geojson.js');
-  if (drawingsEnabled !== undefined) settings.drawingsEnabled = drawingsEnabled;
-  picture.setMissionData({ drawings: DRAWINGS });
-  return buildDrawings();
-}
-
-test('the drawings and airport surface switches are on by default, in the Declutter tab with the text marks', async () => {
-  const { settings } = await freshGraph().import('settings.js');
-  assert.equal(settings.drawingsEnabled, true);
-  assert.equal(settings.airportSurface, true);
-  assert.equal(settings.textMarksEnabled, false);
-  const html = fs.readFileSync(path.join(CLIENT_JS, '../index.html'), 'utf8');
-  const declutter = html.slice(html.indexOf('id="stab-radar"'), html.indexOf('id="stab-tools"'));
-  for (const id of ['set-drawings', 'set-text-marks', 'set-airport-surface']) assert.match(declutter, new RegExp(`id="${id}"`));
-  assert.equal(html.match(/id="set-text-marks"/g).length, 1);
-});
-
-test('drawings on: every shape is drawn; a text box is not a shape', async () => {
-  const fc = await drawingsWith(undefined);
-  assert.deepEqual(fc.features.map(f => f.geometry.type), ['Polygon', 'LineString', 'Polygon']);
-});
-
-test('drawings off: no shape is drawn', async () => {
-  assert.deepEqual((await drawingsWith(false)).features, []);
-});
-
-test('airport surface: shown when on and a surface Position is held, on any background (H162); off or not held hides it', async () => {
-  const { airportSurfaceVisibility } = await freshGraph().import('airport-surface.js');
-  assert.equal(airportSurfaceVisibility({ enabled: true, held: true }), 'visible');
-  assert.equal(airportSurfaceVisibility({ enabled: undefined, held: true }), 'visible');
-  assert.equal(airportSurfaceVisibility({ enabled: false, held: true }), 'none');
-  assert.equal(airportSurfaceVisibility({ enabled: true, held: false }), 'none');
+  (await g.import('picture.js')).setMissionData({ drawings: DRAWINGS });
+  const { buildDrawings, buildTextMarks } = await g.import('geojson.js');
+  assert.deepEqual(buildDrawings().features.map(f => f.geometry.type), ['Polygon', 'LineString', 'Polygon']);
+  assert.deepEqual(buildTextMarks().features.map(f => f.properties.text), ['hello']);
 });
 
 test('the scope style has every surface layer on the aeroway source-layer; the runway lines are not one of them', async () => {
@@ -61,7 +30,7 @@ test('the scope style has every surface layer on the aeroway source-layer; the r
   for (const id of AIRPORT_SURFACE_LAYERS) {
     assert.ok(byId.has(id), id);
     assert.equal(byId.get(id)['source-layer'], 'aeroway', id);
-    assert.notEqual((byId.get(id).layout || {}).visibility, 'none', `${id} starts visible: the switch is on by default`);
+    assert.notEqual((byId.get(id).layout || {}).visibility, 'none', `${id} starts visible`);
   }
   assert.ok(!AIRPORT_SURFACE_LAYERS.includes('Aeroway'));
   assert.deepEqual(byId.get('Aeroway').filter, ['all', ['==', '$type', 'LineString'], ['==', 'class', 'runway']]);

@@ -1,0 +1,56 @@
+/* Which map a held flight is worked on (docs/adr/0210): its Position's own, else the next higher one that can be seen. */
+import './helpers/client-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { contactState, noteOwnership } from '../app/public/js/contact-state.js';
+import { highestMaps, placeOf, standpointOf } from '../app/public/js/maps/top-down.js';
+import { mapLabel } from '../app/public/js/maps/saved-maps.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+const ground = (field) => ({ type: 'GROUND', field, at: { lat: 37, lon: 35 }, ends: [] });
+const facility = (facilityId, displayOrder, positions) => ({ facilityId, displayOrder, positions: Object.entries(positions).map(([positionId, maps]) => ({ positionId, maps })) });
+setFacilityTopology([
+  facility('NORTH', 1, { NG: [ground('AAAA')], NL: [ground('AAAA'), { type: 'APPROACH' }], NA: [{ type: 'APPROACH' }] }),
+  facility('SOUTH', 2, { SG: [ground('BBBB')], SA: [{ type: 'APPROACH' }] }),
+  facility('MID', 3, { M1: [{ type: 'CENTER' }], M2: [{ type: 'CENTER' }] }),
+  facility('WING', 4, { TC: [{ type: 'TACTICAL' }] }),
+]);
+const G = { type: 'GROUND', field: 'AAAA' }, A = { type: 'APPROACH', facility: 'NORTH' }, S = { type: 'APPROACH', facility: 'SOUTH' }, C = { type: 'CENTER' };
+/** What each visible map is to the Position. */
+const on = (position, ...visible) => visible.map(m => placeOf(position, m, visible)).join(' ');
+
+test('its own map while it can be seen, else the next higher one alone', () => {
+  assert.equal(on('NL', G, A, C), 'OWN ASIDE ASIDE');
+  assert.equal(on('NL', A, C), 'TAKEN ASIDE');
+  assert.equal(on('NL', C), 'TAKEN');
+  assert.equal(on('NA', C), 'TAKEN');
+  assert.equal(on('M1', C), 'OWN');
+});
+
+test('never a lower map, nor another Facility\'s', () => {
+  assert.equal(on('M1', A, G), 'ASIDE ASIDE');
+  assert.equal(on('NL', S, C), 'ASIDE TAKEN');
+  assert.equal(on('SG', A), 'ASIDE');
+  assert.equal(on('TC', A, C), 'ASIDE ASIDE');
+});
+
+test('the highest map stays: one for both Centers, and one each where neither is above the other', () => {
+  const highest = (...positions) => highestMaps(positions).map(mapLabel);
+  assert.deepEqual(highest('NG', 'NA', 'M1', 'M2'), ['CENTER']);
+  assert.deepEqual(highest('NG', 'NA', 'SA'), ['APPROACH NORTH', 'APPROACH SOUTH']);
+  assert.deepEqual(highest('NL', 'SA'), ['GROUND AAAA', 'APPROACH SOUTH']);
+  assert.deepEqual(highest('TC', 'M1'), ['TACTICAL', 'CENTER'].map(t => mapLabel({ type: t })));
+  assert.deepEqual(highest(), []);
+});
+
+test('Ground and tactical maps do not tell the controller\'s Positions apart', () => {
+  assert.equal(standpointOf(G, [G, A])('NA'), 'OWN');
+  assert.equal(standpointOf(A, [G, A])('NL'), 'ASIDE');
+});
+
+test('mine on another map is short, and one offered to the Position of this map is an offer', () => {
+  const rel = (more) => noteOwnership({ associated: true, flightId: 'f', mine: true, place: 'OWN', ...more }, 0);
+  assert.equal(contactState(rel({ place: 'ASIDE' }), true, 0), 'ASIDE');
+  assert.equal(contactState(rel({ place: 'TAKEN' }), true, 0), 'MINE');
+  assert.equal(contactState(rel({ place: 'ASIDE', handoffIn: {} }), true, 0), 'OFFERED');
+});

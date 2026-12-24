@@ -101,12 +101,12 @@ test('the key chooser: Escape keeps it, CLEAR clears it, the PTT key is refused 
       return true;
     },
   });
-  const [button, clear] = b.controls;
-  assert.equal(button.textContent, 'none');
+  const [clear, button] = b.controls;
+  assert.deepEqual([button.textContent, clear.hidden], ['none', true]);
   const press = (code) => { button._listeners.click[0](); r.key('keydown', code); };
   press('KeyI');
   assert.equal(getRadioPrefs().intercomPttKey, 'KeyI');
-  assert.equal(button.textContent, 'I');
+  assert.deepEqual([button.textContent, clear.hidden], ['I', false]);
   press('Escape');
   assert.equal(getRadioPrefs().intercomPttKey, 'KeyI');
   press('Space');

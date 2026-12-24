@@ -1,8 +1,8 @@
 'use strict';
 
-// The selected strip's route as a line on the map: its names looked up among the mission's airports and navpoints, then the
+// Where a route goes: its names looked up among the mission's airports and navpoints, then the
 // published points (crc-sync docs/adr/0193). The first of a name wins, as on the server. An airway or a fix nobody has is
-// left out: there is nothing to draw it against.
+// left out.
 
 /**
  * The route's names that have a place, in order.
@@ -25,16 +25,4 @@ function placesOf(mission, published) {
   for (const p of [...(mission?.waypoints ?? []), ...published]) add(p.name, p);
   known = { mission, published, places };
   return places;
-}
-
-/**
- * @param {string[]} names the departure, the way, the destination
- * @param {{ waypoints?: object[], airports?: object[] }|null} mission
- * @param {{ name: string, lat: number, lon: number }[]} [published] published-points.js's
- * @returns {object} a FeatureCollection: one line, or nothing with fewer than two places known
- */
-export function routeLine(names, mission, published = []) {
-  const coordinates = routePlaces(names, mission, published).map(p => [p.lon, p.lat]);
-  return { type: 'FeatureCollection',
-    features: coordinates.length < 2 ? [] : [{ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: {} }] };
 }

@@ -26,28 +26,27 @@ const drawn = (page, layers) => page.evaluate((ids) => crc.maps.lastUsedView().m
 const PUBLISHED = ['pubpt-icons', 'pubpt-names', 'pubpt-names-boundary'];
 const ICONS = ['navpt-icons', 'pubpt-icons'];
 
-async function open(page) {
+async function open(page, first) {
   await openPanel(page);
   await page.waitForFunction(() => !!crc.maps.lastUsedView(), null, { timeout: 20000 });
   await waitForTheater(page, expect);
-  await expect.poll(() => drawn(page, ['navpt-icons']), { timeout: 20000 }).toEqual(['MANAZ']);
+  await expect.poll(() => drawn(page, ICONS), { timeout: 20000 }).toEqual(first);
 }
 
-test('the Points switch draws the published points, and a name the mission has too is drawn once', async ({ page }) => {
-  await open(page);
+test('the switch Fixes draws the published points, and a name the mission has too is drawn once', async ({ page }) => {
+  await open(page, []);
   expect(await drawn(page, PUBLISHED)).toEqual([]);
 
-  await page.locator('.airspace-menu-map-btn').click();
-  const points = page.locator('.map-panel .airspace-menu-pop').getByRole('checkbox', { name: 'Points' });
-  await expect(points).not.toBeChecked();
-  await points.check();
+  await page.evaluate(() => crc.dock.toggleDockPanel('settings', true));
+  const points = page.locator('[data-set="TACTICAL points"]');
+  await expect(points).toHaveText('OFF');
+  await points.click();
   await expect.poll(() => drawn(page, ICONS)).toEqual(['MANAZ', 'QQAAA', 'QQBBB']);
   await expect.poll(() => drawn(page, ['pubpt-names', 'pubpt-names-boundary'])).toEqual(['QQAAA', 'QQBBB']);
-  await page.locator('.airspace-menu-map-btn').click();
   await page.evaluate(() => crc.maps.lastUsedView().map.jumpTo({ zoom: 6.5 }));
   await expect.poll(() => drawn(page, ['pubpt-names', 'pubpt-names-boundary']), { message: 'further out only the boundary points have names' }).toEqual(['QQAAA']);
 
   await page.reload();
-  await open(page);
+  await open(page, ['MANAZ', 'QQAAA', 'QQBBB']);
   await expect.poll(() => drawn(page, ICONS)).toEqual(['MANAZ', 'QQAAA', 'QQBBB']);
 });

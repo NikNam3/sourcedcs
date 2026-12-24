@@ -8,10 +8,10 @@ import { isFacilityType } from './map-types.js';
 import { mapParams, sameMap } from './saved-maps.js';
 
 const without = (list, others) => list.filter(m => !others.some(o => sameMap(o, m)));
-const once = (list) => list.filter((m, i) => list.findIndex(o => sameMap(o, m)) === i);
+export const once = (list) => list.filter((m, i) => list.findIndex(o => sameMap(o, m)) === i);
 
 /** A Position's maps; one of a type each Facility has its own of is its Facility's. */
-const workedAt = (positionId) => mapsOf(positionId).map(m => (isFacilityType(m.type) ? { ...m, facility: facilityOfPosition(positionId) } : m));
+export const workedAt = (positionId) => mapsOf(positionId).map(m => (isFacilityType(m.type) ? { ...m, facility: facilityOfPosition(positionId) } : m));
 
 /** @param {string[]} positions @returns {{ type: string, field?: string, facility?: string }[]} what may be opened, each once */
 export const offeredMaps = (positions) => once(positions.flatMap(workedAt));
