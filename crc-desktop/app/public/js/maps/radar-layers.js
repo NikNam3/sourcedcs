@@ -5,6 +5,7 @@
 import { AIRSPACE_ATTRIBUTION } from '../airspace-attribution.js';
 import { createNavaidIcon, createNavpointIcon } from '../icons.js';
 import { NAVAID_LAYERS, PUBLISHED_POINT_LAYERS } from '../published-points-layer.js';
+import { backgroundShow } from './approach-look.js';
 import { litColours, RADAR_COLOURS } from './radar-colours.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -61,11 +62,11 @@ export function showTacticalMap(view) {
 
 /** Paints a radar map's background and shows what its switches say. */
 export function paintRadarMap(view) {
-  const { map, show } = view, colours = litColours(RADAR_COLOURS, show.bright);
+  const { map } = view, show = backgroundShow(view), colours = litColours(RADAR_COLOURS, show.bright);
   see(map, [...LAND, ...TACTICAL_ONLY], false);
   see(map, ['Water'], show.water);
   see(map, ['Country border'], show.borders);
-  showPoints(view);
+  showPoints({ map, show });
   see(map, ['radar-airway-names'], show.names);
   map.setPaintProperty('Background', 'background-color', colours.ground);
   map.setPaintProperty('Water', 'fill-color', 'rgba(0,0,0,0)');

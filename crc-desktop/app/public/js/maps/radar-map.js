@@ -11,6 +11,7 @@ import { missionNow } from '../mission-clock.js';
 import { getActiveRadars } from '../picture.js';
 import { refreshAirspaceLayers } from '../airspace-layer.js';
 import { missionHhmm, worksAirports } from './airspace-facts.js';
+import { backgroundShow, minimumsTaken } from './approach-look.js';
 import { approachRadars } from './approach-radars.js';
 import { chartFeatures, chartsOf, onCharts } from './charts.js';
 import { isRadarType } from './map-types.js';
@@ -31,12 +32,15 @@ function fitTo({ map }, features) {
 }
 
 function drawAirspace(view) {
-  const { map, show } = view;
+  const { map } = view, show = backgroundShow(view), radarsOf = (facility) => approachRadars(getActiveRadars(), facility);
   const drawn = buildRadarAirspace(airspaceAreas(), airspaceRows(), { hats: flightHats(), show, now: missionHhmm(), worksAirports });
   const charted = chartOutlines(chartFeatures('AIRSPACE'), show);
   drawn.lines.features.unshift(...charted.lines); drawn.names.features.push(...charted.names);
   for (const part of ['fills', 'lines', 'names']) map.getSource(`radar-${part}`).setData(drawn[part]);
-  map.getSource('radar-minimums').setData(minimumFeatures(show.minimums ? chartsOf('MINIMUM_ALTITUDES') : [], view.type, approachRadars(getActiveRadars(), view.facility)));
+  const charts = chartsOf('MINIMUM_ALTITUDES'), minimums = view.show.minimums ? [minimumFeatures(charts, view.type, radarsOf(view.facility))] : [];
+  const taken = minimumsTaken(view);
+  if (taken.length) minimums.push(minimumFeatures(charts, 'APPROACH', taken.flatMap(radarsOf)));
+  map.getSource('radar-minimums').setData({ type: 'FeatureCollection', features: minimums.flatMap(m => m.features) });
   // A Center map shows the airways its controller works; with none held yet, all of them.
   const own = drawn.own.features.map(f => f.geometry.coordinates[0]);
   map.getSource('radar-airways').setData(airwayLines(chartFeatures('AIRWAYS'), show.routes, view.type === 'CENTER' && own.length ? own : null));

@@ -7,6 +7,7 @@
 
 import { alertsOfKind, arrivalAlertsOffAt, towerPositions } from '../panels/efsp/alerts-state.js';
 import { getActingPositions, sendAlertInhibit } from '../panels/efsp/efsp-ws.js';
+import { takesRunwayBox } from '../maps/approach-look.js';
 import { mountListFrame } from './list-frame.js';
 
 const acked = new Set();
@@ -23,6 +24,7 @@ export function mountRunwayBox(view) {
   return mountListFrame(view, {
     key: 'runway', fallback: { x: 8, y: 240 },
     keepsEmpty: () => arrivalAlertsOffAt().length > 0, // its ARR ON key
+    shown: () => view.show.runway ?? takesRunwayBox(view), // a Center map has it for an Approach map alone
     present: () => towerPositions().length > 0,
     title: () => (arrivalAlertsOffAt().length ? 'RWY  ARR OFF' : 'RWY'),
     rows: () => runwayBoxRows(alertsOfKind('RUNWAY')).map(r => ({ ...r, cls: acked.has(r.id) ? '' : 'scope-list-row-new' })),

@@ -3,7 +3,9 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contactState, noteOwnership } from '../app/public/js/contact-state.js';
-import { highestMaps, placeOf, standpointOf } from '../app/public/js/maps/top-down.js';
+import { highestMaps, placeOf, standpointOf, takenOver } from '../app/public/js/maps/top-down.js';
+import { withTaken } from '../app/public/js/maps/approach-look.js';
+import { MAP_TYPES } from '../app/public/js/maps/map-types.js';
 import { mapLabel } from '../app/public/js/maps/saved-maps.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
@@ -32,6 +34,20 @@ test('never a lower map, nor another Facility\'s', () => {
   assert.equal(on('NL', S, C), 'ASIDE TAKEN');
   assert.equal(on('SG', A), 'ASIDE');
   assert.equal(on('TC', A, C), 'ASIDE ASIDE');
+});
+
+test('what a map stands in for: every closed map below it, but none another one has', () => {
+  const taken = (map, ...visible) => takenOver(map, visible, ['NL', 'NA', 'SA', 'M1']).map(mapLabel);
+  assert.deepEqual(taken(C, C), ['GROUND AAAA', 'APPROACH NORTH', 'APPROACH SOUTH']);
+  assert.deepEqual(taken(C, C, A), ['APPROACH SOUTH']);
+  assert.deepEqual(taken(A, C, A), ['GROUND AAAA']);
+  assert.deepEqual(taken(C, C, G, A, S), []);
+});
+
+test('a Center map draws what it or the Approach map it stands in for has on', () => {
+  const center = { ...MAP_TYPES.CENTER.defaults, final: 0, routes: 'Low' }, approach = { ...MAP_TYPES.APPROACH.defaults, sectors: false, routes: 'High', water: false };
+  const { ctr, final, sectors, routes, water, minimums } = withTaken(center, approach);
+  assert.deepEqual({ ctr, final, sectors, routes, water, minimums }, { ctr: true, final: 25, sectors: true, routes: 'Low', water: true, minimums: false });
 });
 
 test('the highest map stays: one for both Centers, and one each where neither is above the other', () => {

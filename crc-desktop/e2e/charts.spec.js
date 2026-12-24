@@ -53,3 +53,29 @@ test('an Approach map shows the minimum altitudes round its radar, until the set
   await page.evaluate(() => crc.settingsRegistry.setSetting('mapAPPROACHminimums', false));
   await expect.poll(seen).toEqual([]);
 });
+
+test('a Center map shows them, and the control zones, once the Approach map is closed and it is zoomed in', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['S15L'], 'taken-mva', { facilityId: 'ANKARA' });
+  await waitForTheater(page, expect);
+  await page.evaluate(() => crc.ws.sendEfspSetPositions('INCIRLIK', ['AP']));
+  await expect.poll(() => page.evaluate(() => crc.maps.readyViews().map(v => v.type).sort()), { timeout: 30000 }).toEqual(['APPROACH', 'CENTER']);
+  const zoom = (z) => page.evaluate((to) => { crc.maps.readyViews().find(v => v.type === 'CENTER').map.jumpTo({ center: [35.4, 37.2], zoom: to }); }, z);
+  const seen = () => page.evaluate(() => {
+    const { map } = crc.maps.readyViews().find(v => v.type === 'CENTER');
+    return [map.getSource('radar-minimums')._data.features.map(f => f.properties.text).filter(Boolean).sort().join(' '), map.getSource('radar-lines')._data.features.some(f => f.properties.tip.startsWith('QQXX CTR'))];
+  });
+  const closed = (on) => page.evaluate((o) => crc.dock.showMap({ type: 'APPROACH', facility: 'INCIRLIK' }, o), !on);
+  await zoom(8);
+  await expect.poll(() => page.evaluate(() => crc.maps.readyViews().find(v => v.type === 'APPROACH').map.getSource('radar-minimums')._data.features.length), { message: 'the Approach map has them itself', timeout: 20000 }).toBeGreaterThan(0);
+  expect(await seen()).toEqual(['', false]);
+  await closed(true);
+  await expect.poll(seen, { timeout: 15000 }).toEqual(['144 22', true]);
+  await page.screenshot({ path: test.info().outputPath('taken-over.png') });
+  await zoom(6);
+  await expect.poll(seen).toEqual(['', false]);
+  await zoom(8);
+  await expect.poll(seen).toEqual(['144 22', true]);
+  await closed(false);
+  await expect.poll(seen, { timeout: 15000 }).toEqual(['', false]);
+  expect(errors()).toEqual([]);
+});

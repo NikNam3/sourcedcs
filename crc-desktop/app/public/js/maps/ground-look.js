@@ -7,12 +7,12 @@
 import { markEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { groundOf } from '../panels/efsp/facility-topology.js';
 import { flightHats } from '../panels/flight/flight-store.js';
+import { updateApproachLook } from './approach-look.js';
 import { drawGroundMap, openGroundMap } from './ground-map.js';
 import { onMapSettings, sharedShow } from './map-settings.js';
 import { isGroundType, isRadarType, MAP_TYPES } from './map-types.js';
 import { drawRadarMap } from './radar-map.js';
-import { sameMap } from './saved-maps.js';
-import { homeMaps, placeOf } from './top-down.js';
+import { takenOver } from './top-down.js';
 import { readyViews, visibleViews } from './views.js';
 
 const FROM_ZOOM = 13; // the airfield fills the map; further out its aircraft are one heap
@@ -24,8 +24,7 @@ const showOf = () => ({ ...MAP_TYPES.GROUND.defaults, ...sharedShow('GROUND') })
 function fieldIn(view) {
   if (!isRadarType(view.type) || !view.visible || view.map.getZoom() < FROM_ZOOM) return null;
   const visible = visibleViews(), bounds = view.map.getBounds();
-  const taken = flightHats().filter(p => placeOf(p, view, visible) === 'TAKEN').flatMap(homeMaps).filter(m => !visible.some(v => sameMap(v, m)));
-  return taken.find(({ type, field }) => { const at = isGroundType(type) && groundOf(field)?.at; return at && bounds.contains([at.lon, at.lat]); })?.field ?? null;
+  return takenOver(view, visible, flightHats()).find(({ type, field }) => { const at = isGroundType(type) && groundOf(field)?.at; return at && bounds.contains([at.lon, at.lat]); })?.field ?? null;
 }
 
 function enter(view, field) {
@@ -46,9 +45,9 @@ function leave(view) {
 }
 
 /** Before each drawing. */
-export function updateGroundLook(view) {
-  const field = fieldIn(view);
-  if (field === (view.look?.field ?? null)) return;
+export function updateLook(view) {
+  const field = fieldIn(view), background = updateApproachLook(view);
+  if (field === (view.look?.field ?? null)) { if (background) drawRadarOrGround(view); return; }
   if (view.look) leave(view);
   if (field) enter(view, field);
   view.labelOffsets.clear(); // a label stands elsewhere there
