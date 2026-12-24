@@ -3,6 +3,8 @@
 // One field of a row, typed over: its text, the change it asks for, and the input element. What is valid is the server's to say. Pure
 // but for the input. A field is `{ kind: 'block'|'start'|'end' }` or `{ kind: 'callsign', from }`; `from` null adds one.
 
+import { isActiveElement } from '../../windows.js';
+
 const LABELS = { block: 'Block', start: 'From', end: 'Until', callsign: 'Callsign' };
 
 const plain = (text) => text.trim().toUpperCase().replace(/\s*[–-]\s*/g, '-');
@@ -43,10 +45,10 @@ export function editInput(label, value, on) {
 
 /** Does `put()`, which may move the input to a new row, and gives it its focus and caret back. */
 export function keepingCaret(input, put) {
-  const had = input !== null && document.activeElement === input;
+  const had = input !== null && isActiveElement(input);
   const [from, to] = had ? [input.selectionStart, input.selectionEnd] : [];
   put();
-  if (!had || document.activeElement === input) return;
+  if (!had || isActiveElement(input)) return;
   input.focus();
   input.setSelectionRange(from, to);
 }

@@ -60,6 +60,22 @@ test('each kind takes its own types, on the geometry they have', () => {
   refuses(chart('AIRWAYS', feature('LOW', 'LineString', [[37, 95]])), /must be a LineString/);
 });
 
+test('a minimum altitude has its number, and a place for it inside its one ring; no other chart has them', () => {
+  const sector = (more: Obj, rings: unknown = [RING], type = 'MVA'): Obj =>
+    chart(
+      'MINIMUM_ALTITUDES',
+      feature(type, 'Polygon', rings, { name: null, altitudeFt: 2200, labelAt: [35.8, 37.3], ...more }),
+    );
+  for (const type of ['MVA', 'MIA']) {
+    const checked = validateChart('Syria/QQ-MVA', sector({}, [RING], type));
+    assert.ok(checked.ok, checked.ok ? '' : checked.detail);
+  }
+  for (const altitudeFt of [undefined, 0, -100, 2250, 22.5, '2200']) refuses(sector({ altitudeFt }), /altitudeFt/);
+  for (const labelAt of [undefined, [35.1, 37.9], [37, 37.3], 'x']) refuses(sector({ labelAt }), /labelAt/);
+  refuses(sector({}, [RING, RING]), /one ring/);
+  refuses(chart('AIRSPACE', feature('TMA', 'Polygon', [RING], { altitudeFt: 2200 })), /unknown property altitudeFt/);
+});
+
 test('the record, its key and its properties', () => {
   refuses(chart('AIRSPACE', TMA), /^key/, 'Syria/qq');
   refuses(chart('NOTAM', TMA), /^kind must be one of AIRSPACE, AIRWAYS, AIRFIELD/);

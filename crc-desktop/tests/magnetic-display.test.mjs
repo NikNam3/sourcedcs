@@ -78,7 +78,7 @@ test('magnetic runway courses are converted by crc-sync, and the map draws only 
   assert.match(read('js/panels/airport/centerline.js'), /requestTrueFromMagnetic\(magDeg, apt\.lat, apt\.lon, end\)/);
   const geo = read('js/geojson.js');
   assert.match(geo, /const course {5}= approachRwyCourseTrue;/);
-  assert.match(geo, /const reciprocal {2}= \(_airportPanelRwyTrueDeg \+ 180\) % 360;/);
+  assert.match(geo, /const reciprocal {2}= \(trueDeg \+ 180\) % 360;/);
   assert.equal(require('../app/proxy-routes').resolveProxyPath('/api/magnetic/to-true?mag=90', 'GET'), '/api/magnetic/to-true?mag=90');
 });
 

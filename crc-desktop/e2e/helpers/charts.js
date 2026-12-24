@@ -11,6 +11,11 @@ const CHARTS = {
     feature('TMA', 'QQ TMA', 'Polygon', box(36.4, 37.6, 37.6, 38.5), { limits: '3500FT–FL240' }),
     feature('CTR', 'QQXX CTR', 'Polygon', box(36.8, 37.9, 37.1, 38.1), { limits: 'SFC–4000FT' }),
   ]),
+  // Two sectors: Incirlik's radars stand in the first
+  'Syria/XX-MVA': chart('MINIMUM_ALTITUDES', [
+    feature('MVA', null, 'Polygon', box(34.9, 36.5, 35.9, 37.4), { altitudeFt: 2200, labelAt: [35.6, 36.8] }),
+    feature('MVA', null, 'Polygon', box(34.9, 37.4, 35.9, 37.9), { altitudeFt: 14400, labelAt: [35.4, 37.7] }),
+  ]),
   'Syria/XX-AIRWAYS': chart('AIRWAYS', [
     feature('LOW', 'QA1', 'LineString', [[33.8, 37.7], [35.4, 37.5], [37.2, 38.0], [39.6, 38.3]]),
     feature('LOW', 'QA2', 'LineString', [[34.6, 38.9], [35.4, 37.5], [37.2, 38.0]]),

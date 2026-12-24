@@ -122,9 +122,8 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
   await expect.poll(black).toBe(true); // the background follows on atc-scope.js's next 500 ms beat, not at once
 
-  // the map background back: the theme's paint returns
+  // the map background back: the theme's paint returns, on the same black ground
   await page.evaluate(() => { crc.settings.settings.atcMapBackground = true; });
-  await expect.poll(black).toBe(false);
   await expect.poll(() => paintOf(page, 'Taxiway', 'line-color')).not.toBe('#5A5A5A');
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
 

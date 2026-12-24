@@ -1,14 +1,14 @@
 'use strict';
 
 // The STRIPS panel (STATE-MODEL-PLAN-S3 Task 8; docs/wip/DES-STATE-MODEL.md §6.1, the approved mockup): the header, the
-// strips of every Position this session covers, and the line that says why an entry was not taken. It mounts the views and
+// strips of every Position this session covers (strip-bays.js), and the line that says why an entry was not taken. It mounts the views and
 // redraws them from the flight store; what each shows is theirs, what a click sends is strip-actions.js's.
 
-import { sectionsOf, facilityOfPosition } from '../efsp/facility-topology.js';
+import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { setSignOnNoticeListener } from '../efsp/efsp-ws.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from './element.js';
-import { flightHats, flightRecords, openRequestsFor, sectionAt, viewMarksAt } from './flight-store.js';
+import { flightRecords, openRequestsFor, sectionAt, viewMarksAt } from './flight-store.js';
 import { openFieldEditor } from './field-editor.js';
 import { renderHead } from './head-view.js';
 import { openFileStereo } from './file-stereo.js';
@@ -18,6 +18,7 @@ import { createSectionView } from './section-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
 import { createCommandLine, focusCommandLine } from './command-line-view.js';
 import { checkIn, grantRequest } from './strip-actions.js';
+import { shownBays, stripHat } from './strip-bays.js';
 import { createStripDrag } from './strip-drag.js';
 import { sayOnStripLine, stripLine } from './strip-line.js';
 import { openStripMenu } from './strip-menu.js';
@@ -26,6 +27,7 @@ import { stripRows } from './strip-rows.js';
 
 const STORE = {
   get records() { return flightRecords(); },
+  hatOf: stripHat,
   sectionAt,
   orderAt: (id, hat) => viewMarksAt(facilityOfPosition(hat), id)?.order ?? null,
 };
@@ -34,7 +36,7 @@ let _moved = false; // a drag was taken: the order it made is shown at the next 
 let _held = null; // the strip keys in the order they stood when the pointer came over the list
 
 /** The strips in the order the panel shows them. */
-export const shownRows = () => stripRows({ hats: flightHats(), sectionsOf, store: STORE, held: _held });
+export const shownRows = () => stripRows({ bays: shownBays(), store: STORE, held: _held });
 const shownKeys = () => shownRows().flatMap(r => r.strips.map(s => s.key));
 
 function holdOrder(list, redraw) {
@@ -55,15 +57,15 @@ export function initStripsPanel() {
   const drag = createStripDrag(shownRows, () => { _moved = true; });
   const renderStrips = createSectionView(list, {
     select: (model) => { selectStrip(model.id, model.hat); focusCommandLine(); },
-    grant: (model, requestId) => grantRequest(model.hat, openRequestsFor(model.id).find(r => r.id === requestId)),
-    checkIn: (model) => checkIn(model.hat, model.id),
+    grant: (model, requestId) => { const r = openRequestsFor(model.id).find(o => o.id === requestId); if (r) grantRequest(r.to, r); },
+    checkIn: (model) => checkIn(model.checkIn, model.id),
     field: (model, fact, anchor) => { selectStrip(model.id, model.hat); openFieldEditor(model, fact, anchor); },
     menu: (model, anchor) => { selectStrip(model.id, model.hat); openStripMenu(model, anchor); },
     drag,
   });
   const drawStrips = () => {
     if (_moved) { _moved = false; if (_held) { _held = null; _held = shownKeys(); } }
-    const s = selectedStrip(); renderStrips(shownRows(), stripModel, s && `${s.id}@${s.hat}`);
+    const s = selectedStrip(); renderStrips(shownRows(), stripModel, (strip) => strip.id === s?.id && strip.hats.includes(s.hat));
   };
   const drawHead = () => renderHead(head, { runway: openRunwayMenu, file: openFileStereo, add: openNewStrip });
   const drawLine = () => { line.textContent = stripLine(); };
@@ -72,7 +74,7 @@ export function initStripsPanel() {
   holdOrder(list, drawStrips);
   setSignOnNoticeListener(sayOnStripLine);
   onEfspChanged(['flights', 'snapshot', 'positions'], () => { drawHead(); drawStrips(); }, { order: ORDER.PANEL });
-  onEfspChanged('selection', drawStrips, { order: ORDER.PANEL });
+  onEfspChanged(['selection', 'asks'], drawStrips, { order: ORDER.PANEL });
   onEfspChanged('stripLine', drawLine, { order: ORDER.PANEL });
   draw();
   return { onShow: draw };

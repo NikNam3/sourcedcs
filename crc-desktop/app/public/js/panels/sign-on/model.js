@@ -7,8 +7,11 @@
 //     AIRSPACE  the Positions whose areas share an outline, from the ground up
 //     AIRPORT   a field with the Positions that work it, `at` where the mission has it, else null
 //     LIST      a Facility's Positions with neither (no mission, no SOT): only FIND shows them
+//   A sector is named by its Position ids (`S15`, its layer `S15L`), never by its number alone: this map shows every Center, and a
+//   number is one sector's only inside its own (crc-sync facility/sector-names.js). FIND takes the number too.
 //   a pick is `{ <facilityId>: [positionId, ...] }`
 
+const SECTOR = /^([A-Z]\d+)[A-Z]?$/; // a Center's letter, the number, the layer
 const outlineKey = (area) => JSON.stringify(area.geometry);
 const commonStart = (words) => words.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); });
 const byFloor = (a, b) => a.floorFt - b.floorFt;
@@ -24,33 +27,32 @@ function sharingOutlines(positions, areasOf) {
   return groups.map(g => g.positions);
 }
 
-function airspacePlace(facilityId, group, areasOf, lettersOf) {
+function airspacePlace(facilityId, group, areasOf) {
   const lowest = (p) => Math.min(...areasOf(p).map(a => a.floorFt));
   const positions = [...group].sort((a, b) => lowest(a) - lowest(b));
   const all = positions.flatMap(areasOf);
-  const start = commonStart(positions.map(lettersOf));
+  const start = commonStart(positions);
   const several = positions.length > 1 && start !== '';
-  // A sector of one layer today is numbered like the others: the digits of its letters.
-  const id = several ? start : /^\d+/.exec(lettersOf(positions[0]))?.[0] ?? positions[0];
+  // A sector of one layer today is named like the others: without its layer.
+  const id = several ? start : SECTOR.exec(positions[0])?.[1] ?? positions[0];
   const layers = positions.map((positionId) => {
     const own = areasOf(positionId).sort(byFloor);
-    return { positionId, letter: lettersOf(positionId).slice(id.length) || lettersOf(positionId), limits: `${own[0].limits.split('–')[0]}–${own.at(-1).limits.split('–')[1]}` };
+    return { positionId, letter: positionId.slice(id.length) || positionId, limits: `${own[0].limits.split('–')[0]}–${own.at(-1).limits.split('–')[1]}` };
   });
   return { kind: 'AIRSPACE', facilityId, id, name: facilityId, at: null, positions, layers, outlines: [...new Map(all.map(a => [outlineKey(a), a.geometry])).values()] };
 }
 
 /**
- * @param {{ topology: object[], letters: object, areas: object[], airports: object[] }} d the snapshot's facilityTopology and
- *   positionLetters, the airspace snapshot's areas, the mission's airports
+ * @param {{ topology: object[], areas: object[], airports: object[] }} d the snapshot's facilityTopology, the airspace
+ *   snapshot's areas, the mission's airports
  * @returns {Place[]} every Position in exactly one
  */
-export function placesOf({ topology, letters, areas, airports }) {
+export function placesOf({ topology, areas, airports }) {
   const owned = areas.filter(a => a.kind === 'JURISDICTION' && a.geometry);
   const areasOf = (p) => owned.filter(a => a.owners.includes(p));
   return topology.flatMap(({ facilityId, positions, airports: fields = [] }) => {
     const left = new Set(positions.map(p => p.positionId ?? p));
     const take = (ids) => ids.filter(p => left.delete(p));
-    const lettersOf = (p) => letters[facilityId]?.[p] ?? p;
     const out = [];
     for (const { field, positions: working } of fields) {
       const mine = take(working);
@@ -59,7 +61,7 @@ export function placesOf({ topology, letters, areas, airports }) {
       out.push({ kind: 'AIRPORT', facilityId, id: field, name: found?.name ?? facilityId, at: found ? { lat: found.lat, lon: found.lon } : null,
         positions: mine, layers: [], outlines: mine.flatMap(areasOf).map(a => a.geometry) });
     }
-    for (const group of sharingOutlines([...left].filter(p => areasOf(p).length), areasOf)) out.push(airspacePlace(facilityId, take(group), areasOf, lettersOf));
+    for (const group of sharingOutlines([...left].filter(p => areasOf(p).length), areasOf)) out.push(airspacePlace(facilityId, take(group), areasOf));
     if (left.size) out.push({ kind: 'LIST', facilityId, id: facilityId, name: facilityId, at: null, positions: [...left], layers: [], outlines: [] });
     return out;
   });
@@ -73,8 +75,7 @@ export function find(places, text) {
   const words = text.trim().toUpperCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return places.flatMap(place => place.positions.map((positionId) => {
-    const layer = place.layers.find(l => l.positionId === positionId);
-    const names = [positionId, place.id, place.facilityId, place.name.toUpperCase(), ...(layer ? [`${place.id}${layer.letter}`] : [])];
+    const names = [positionId, place.id, place.facilityId, place.name.toUpperCase(), ...(SECTOR.test(positionId) ? [positionId.slice(1)] : [])];
     return { place, facilityId: place.facilityId, positionId, fits: words.every(w => names.some(n => n.startsWith(w))) };
   })).filter(f => f.fits).map(({ fits, ...f }) => f);
 }

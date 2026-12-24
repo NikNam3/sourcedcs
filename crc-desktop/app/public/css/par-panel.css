@@ -1,52 +1,53 @@
 /* The PAR panel (crc-sync docs/adr/0190; decisions H115, H116; ADR 0123). Dark cockpit: grey unless a problem. Red
-   (--efsp-danger) outside the controller's tolerance above DA; amber (--efsp-attn) only for no plot; orange-red (--efsp-bad)
+   (--danger) outside the controller's tolerance above DA; amber (--attn) only for no plot; orange-red (--bad)
    for an INOP scope. The track is style E (magenta, drawn in par-scope.js). The font is the app's own. */
 
-#par-panel {
+.par-panel {
   display: flex; flex-direction: column; height: 100%; overflow: auto;
-  color: var(--efsp-text, #d8e0e6); background: #14181c;
+  color: var(--text); background: var(--bg);
   font-family: 'Consolas', 'DejaVu Sans Mono', monospace; font-size: 11px; font-variant-numeric: tabular-nums;
 }
-#par-panel [hidden] { display: none; }
+.par-panel [hidden] { display: none; }
 
-.par-head { border-bottom: 1px solid var(--efsp-line, #2e3740); }
+.par-head { border-bottom: 1px solid var(--line); }
+.par-station { display: flex; align-items: center; gap: 8px; padding: 4px 8px 0; }
+.par-elsewhere { color: var(--text-dim); }
 .par-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px 0; }
-.par-chip { font: inherit; color: var(--efsp-muted, #8c9aa6); background: var(--efsp-strip, #1c2228); border: 1px solid var(--efsp-line, #2e3740);
+.par-chip { font: inherit; color: var(--text-dim); background: var(--bg-2); border: 1px solid var(--line);
   border-radius: 3px; padding: 2px 10px; min-height: 24px; cursor: pointer; }
-.par-chip[aria-pressed="true"] { color: #fff; border-color: var(--efsp-line-2, #4a5560); }
-.par-chip.par-in-use { border-bottom: 2px solid var(--efsp-line-2, #4a5560); }
+.par-chip[aria-pressed="true"] { color: var(--text-hi); border-color: var(--line-2); }
 
 .par-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 5px 8px; }
-.par-k { color: var(--efsp-muted, #8c9aa6); font-size: 10px; letter-spacing: .05em; margin-right: 4px; }
-.par-v { color: var(--efsp-text, #d8e0e6); }
+.par-k { color: var(--text-dim); font-size: 10px; letter-spacing: .05em; margin-right: 4px; }
+.par-v { color: var(--text); }
 .par-value[data-editable="1"] { cursor: text; }
-.par-value[data-editable="1"]:hover { outline: 1px solid var(--efsp-line-2, #4a5560); outline-offset: 1px; }
-.par-value.par-set { text-decoration: underline dotted var(--efsp-muted, #8c9aa6); text-underline-offset: 3px; }
+.par-value[data-editable="1"]:hover { outline: 1px solid var(--line-2); outline-offset: 1px; }
+.par-value.par-set { text-decoration: underline dotted var(--text-dim); text-underline-offset: 3px; }
 .par-edit { display: inline-flex; flex-direction: column; }
-.par-input { font: inherit; color: var(--efsp-text, #d8e0e6); background: #0b0e11; border: 1px solid var(--efsp-line-2, #4a5560);
+.par-input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-2);
   border-radius: 2px; padding: 0 3px; }
-.par-refusal { color: var(--efsp-muted, #8c9aa6); font-size: 10px; }
+.par-refusal { color: var(--text-dim); font-size: 10px; }
 .par-refusal:empty { display: none; }
 
-.par-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 5px 8px; border-bottom: 1px solid var(--efsp-line, #2e3740); }
-.par-cs { font: inherit; font-size: 15px; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; }
+.par-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.par-cs { font: inherit; font-size: 15px; color: var(--text-hi); background: none; border: 0; padding: 0; cursor: pointer; }
 .par-right { margin-left: auto; }
-.par-range span { font-size: 24px; color: #fff; line-height: 1; }
-.par-range small { font-size: 11px; color: var(--efsp-muted, #8c9aa6); margin-left: 4px; }
+.par-range span { font-size: 24px; color: var(--text-hi); line-height: 1; }
+.par-range small { font-size: 11px; color: var(--text-dim); margin-left: 4px; }
 
-.par-dev { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 4px 8px; color: var(--efsp-muted, #8c9aa6); }
-.par-dev b { font-weight: 400; color: var(--efsp-text, #d8e0e6); }
-.par-dev .par-danger, .par-dev .par-danger b { color: var(--efsp-danger, #ff5c5c); }
+.par-dev { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 4px 8px; color: var(--text-dim); }
+.par-dev b { font-weight: 400; color: var(--text); }
+.par-dev .par-danger, .par-dev .par-danger b { color: var(--danger); }
 .par-msg { margin: 0 8px 6px; padding: 4px 8px; border: 1px solid; font-size: 11.5px; }
 .par-msg:empty { display: none; }
-.par-msg.par-attn { color: var(--efsp-attn-text, #ffe0a8); border-color: var(--efsp-attn, #e0a83c); }
+.par-msg.par-attn { color: var(--attn-text); border-color: var(--attn); }
 
 .par-scopes { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; flex: 1; min-height: 220px; }
-.par-scope { position: relative; background: #0b0e11; border: 1px solid var(--efsp-line, #2e3740); user-select: none; min-height: 90px; }
+.par-scope { position: relative; background: #0b0e11; border: 1px solid var(--line); user-select: none; min-height: 90px; }
 .par-scope[data-par-scope="el"] { flex: 3; }
 .par-scope[data-par-scope="az"] { flex: 2; }
-.par-scope[data-inop="1"] { border-color: var(--efsp-bad, #ff8a4c); }
+.par-scope[data-inop="1"] { border-color: var(--bad); }
 .par-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .par-svg text { font-family: 'Consolas', 'DejaVu Sans Mono', monospace; font-size: 10px; pointer-events: none; }
-.par-cap { position: absolute; left: 6px; top: 3px; color: var(--efsp-faint, #56616c); font-size: 10px; letter-spacing: .06em; pointer-events: none; z-index: 1; }
-.par-win { position: absolute; right: 6px; top: 3px; color: var(--efsp-faint, #56616c); font-size: 10px; pointer-events: none; z-index: 1; }
+.par-cap { position: absolute; left: 6px; top: 3px; color: var(--text-off); font-size: 10px; letter-spacing: .06em; pointer-events: none; z-index: 1; }
+.par-win { position: absolute; right: 6px; top: 3px; color: var(--text-off); font-size: 10px; pointer-events: none; z-index: 1; }

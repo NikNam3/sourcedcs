@@ -3,6 +3,7 @@
 // The AIRSPACE panel (docs/wip/DES-AIRSPACE.md §3.7): the rows as the server ordered them. One field is typed in at a time, and a change
 // shows when the server has answered. A row is drawn again only when it changed, so nothing moves under the pointer.
 
+import { everyDocument } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from '../flight/element.js';
 import { refusalWords } from '../flight/refusal-words.js';
@@ -21,6 +22,7 @@ export function initAirspacePanel(host) {
   let edit = null;                 // { key, row, field, input }: the field being typed in, and its row as it was when opened
   let said = null;                 // { key, text }: the last refusal, under its row
   const underWay = new Set();      // keys of the rows whose change has no answer yet
+  const nothing = { noData: element('div', 'air-none', 'NO AIRSPACE DATA'), noRows: element('div', 'air-none', 'NONE HOT OR BOOKED') };
   let drawn = new Map();           // key -> { from, el }: what each row was drawn from
 
   /** @param {object} [typed] the edit the change came from */
@@ -63,7 +65,8 @@ export function initAirspacePanel(host) {
 
   function putRows() {
     drawn = new Map(airspaceRows().map(r => [r.key, drawRow(r)]));
-    const els = airspaceState() === 'NONE' ? [element('div', 'air-none', 'NO AIRSPACE DATA')] : [...drawn.values()].map(d => d.el);
+    const els = [...drawn.values()].map(d => d.el);
+    if (els.length === 0 && airspaceState()) els.push(nothing[airspaceState() === 'NONE' ? 'noData' : 'noRows']);
     if (els.length !== list.children.length || els.some((el, i) => el !== list.children[i])) list.replaceChildren(...els);
   }
 
@@ -84,7 +87,7 @@ export function initAirspacePanel(host) {
 
   const draw = () => { drawHead(); drawRows(); };
   // Before the click itself: a press elsewhere gives the field up, then does what it does.
-  document.addEventListener('click', (e) => { if (edit && e.target !== edit.input) close(); }, true);
+  everyDocument.addEventListener('click', (e) => { if (edit && e.target !== edit.input) close(); }, true);
   onEfspChanged(['airspace', 'snapshot'], draw, { order: ORDER.PANEL });
   draw();
   return { onShow: draw };

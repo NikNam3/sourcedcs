@@ -2,11 +2,11 @@
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shippedTopology, shippedFacility } from './helpers/topology-fixture.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { changesOf, find, layersOf, placesOf, startDraft, toggle } from '../app/public/js/panels/sign-on/model.js';
+import { namesOf } from '../app/public/js/panels/sign-on/view.js';
 
 const topology = shippedTopology();
-const letters = shippedFacility().directory.positionLetters();
 const ring = (n) => ({ source: 'POLYGON', points: [[n, 30], [n + 1, 30], [n + 1, 31]] });
 const area = (id, owners, geometry, floorFt, limits) => ({ id, kind: 'JURISDICTION', owners, geometry, floorFt, limits });
 const areas = [
@@ -16,14 +16,14 @@ const areas = [
   { id: 'MOAE', kind: 'AREA', geometry: ring(5), limits: '5000–15000' },
 ];
 const airports = [{ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4 }, { name: 'Adana', icao: 'LTAF', lat: 36.9, lon: 35.2 }];
-const places = placesOf({ topology, letters, areas, airports });
+const places = placesOf({ topology, areas, airports });
 const place = (id) => places.find(p => p.id === id);
 
 test('the places: the layers of one outline are one, an airport has its Positions, what has neither is still there', () => {
-  assert.deepEqual([place('15').kind, place('15').facilityId, place('15').positions], ['AIRSPACE', 'ANKARA', ['S15L', 'S15U']]);
-  assert.deepEqual(place('14').positions, ['S14L']);
+  assert.deepEqual([place('S15').kind, place('S15').facilityId, place('S15').positions], ['AIRSPACE', 'ANKARA', ['S15L', 'S15U']]);
+  assert.deepEqual(place('S14').positions, ['S14L']);
   assert.deepEqual([place('NIC').kind, place('NIC').outlines], ['AIRSPACE', [ring(4)]]);
-  assert.equal(place('15').outlines.length, 1);
+  assert.equal(place('S15').outlines.length, 1);
   const ltag = place('LTAG');
   assert.deepEqual([ltag.kind, ltag.facilityId, ltag.name, ltag.at, ltag.positions], ['AIRPORT', 'INCIRLIK', 'Incirlik', { lat: 37, lon: 35.4 }, ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']]);
   assert.deepEqual(ltag.outlines, [ring(3)], 'an approach\'s airspace belongs to its airport');
@@ -34,11 +34,21 @@ test('the places: the layers of one outline are one, an airport has its Position
 });
 
 test('the layers of a place, from the ground up, each with its letter and its limits', () => {
-  assert.deepEqual(layersOf(place('15')), [{ positionId: 'S15L', letter: 'L', limits: 'GND–FL325' }, { positionId: 'S15U', letter: 'U', limits: 'FL325–FL660' }]);
+  assert.deepEqual(layersOf(place('S15')), [{ positionId: 'S15L', letter: 'L', limits: 'GND–FL325' }, { positionId: 'S15U', letter: 'U', limits: 'FL325–FL660' }]);
+});
+
+test('two Centers with a sector of the same number: two places, two names; FIND by the number has both', () => {
+  const north = { facilityId: 'NORTH', positions: ['N15L', 'N15U'].map(positionId => ({ positionId })), airports: [] };
+  const both = placesOf({ topology: [...topology, north], airports, areas: [...areas,
+    area('N-15L', ['N15L'], ring(6), 0, 'GND–FL325'), area('N-15U', ['N15U'], ring(6), 32500, 'FL325–FL660')] });
+  assert.deepEqual(both.filter(p => /15$/.test(p.id)).map(p => [p.facilityId, p.id]), [['ANKARA', 'S15'], ['NORTH', 'N15']]);
+  assert.equal(namesOf(both, ['S15L', 'S15U', 'N15L']), 'S15 N15L');
+  assert.deepEqual(find(both, '15u').map(f => f.positionId), ['S15U', 'N15U']);
+  assert.deepEqual(find(both, 'N15').map(f => f.positionId), ['N15L', 'N15U']);
 });
 
 test('with no areas and no airports every Position is still found', () => {
-  const bare = placesOf({ topology, letters, areas: [], airports: [] });
+  const bare = placesOf({ topology, areas: [], airports: [] });
   assert.deepEqual(find(bare, 'S15').map(f => f.positionId), ['S15L', 'S15U']);
   assert.deepEqual(find(bare, 'LTAG LC').map(f => f.positionId), ['LC']);
   assert.equal(find(bare, '').length, 0);
@@ -48,6 +58,8 @@ test('find: a number, an airport with a Position, a Facility', () => {
   const ids = (text) => find(places, text).map(f => f.positionId);
   assert.deepEqual(ids('15'), ['S15L', 'S15U']);
   assert.deepEqual(ids('15u'), ['S15U']);
+  assert.deepEqual(ids('s15u'), ['S15U']);
+  assert.deepEqual(ids('ankara 14'), ['S14L', 'S14U'], 'its layer with no airspace here too');
   assert.deepEqual(ids('ltag lc'), ['LC']);
   assert.deepEqual(ids('INC'), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
   assert.deepEqual(ids('nic'), ['NIC']);

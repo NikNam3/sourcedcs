@@ -28,3 +28,8 @@ export function getScale()         { return settings.scale || 1.0; }
 export function getTextSizePx()    { return TEXT_SIZE_PX    * getScale(); }
 export function getLeaderIconGap() { return LEADER_ICON_GAP * getScale(); }
 export function getLabelHalfW()    { return LABEL_HALF_W    * getScale(); }
+
+/** The `*` of an uncorrelated beacon against the other position symbols: how much larger, and how far down in its own text heights. */
+export const STAR = { scale: 2.2, down: 0.29 };
+/** The position symbols' text size on a map, where the other text is `px`. */
+export const symbolTextSize = (px) => ['match', ['get', 'posChar'], '*', px * STAR.scale, px];

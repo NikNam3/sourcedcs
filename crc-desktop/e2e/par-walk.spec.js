@@ -62,7 +62,7 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
   const ctr = await sit(browser, ['S15L'], 'p-ctr', { facilityId: 'ANKARA' });
   const [ap, par, gc] = [await sit(browser, ['AP'], 'p-ap'), await sit(browser, ['PAR'], 'p-par'), await sit(browser, ['GC'], 'p-gc')];
   await toThePar(ctr, ap, par);
-  const panel = par.page.locator('#par-panel');
+  const panel = par.page.locator('.par-panel');
   await expect(panel.locator('[data-par="callsign"]')).toHaveText('VIPER11', { timeout: 20000 });
   await expect(panel.locator('[data-par-plot="el"]')).toHaveCount(1);
   await expect(panel.locator('[data-par="range"]')).toHaveText(/^[45]\.\d$/);
@@ -101,4 +101,27 @@ test('a PAR missed approach goes back to approach', async ({ browser }) => {
   await par.type('AP');
   await ap.take('VIPER11');
   await expect(ap.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
+});
+
+test('two PAR panels, each on an approach of its own', async ({ browser }) => {
+  const par = await sit(browser, ['PAR'], 't-par');
+  const { page } = par;
+  await page.evaluate(() => crc.dock.toggleDockPanel('par', true));
+  await page.evaluate(() => crc.dock.addPanelCopy('par'));
+  const panels = page.locator('.par-panel');
+  await expect(panels).toHaveCount(2);
+  const select = (i) => panels.nth(i).locator('select.station-select');
+  const shown = (i) => select(i).evaluate(s => s.selectedOptions[0].textContent.replace(' · IN USE', ''));
+  await expect(select(0)).toBeVisible();
+  await expect(select(1)).toBeVisible();
+  expect(await shown(0)).not.toBe(await shown(1));
+  const tabs = page.locator('.dv-default-tab', { hasText: /^PAR/ });
+  const names = async () => (await tabs.allTextContents()).map(t => t.trim()).sort();
+  const wanted = async () => [await shown(0), await shown(1)].map(t => `PAR ${t}`).sort();
+  await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
+  const before = await select(0).inputValue();
+  await select(0).selectOption({ index: await select(0).evaluate(s => (s.selectedIndex + 1) % s.options.length) }); // the tab follows a pick
+  expect(await select(0).inputValue()).not.toBe(before);
+  await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(await wanted())).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('two-par.png') });
 });

@@ -38,15 +38,15 @@ const leave = (page) => page.evaluate(() => { for (const f of crc.topology.facil
 test('two sectors by a click each, nothing sent before SIGN ON, then the scope over them; the button names them', async ({ page }) => {
   await login(page, 'ann');
   await expect(go(page)).toBeDisabled();
-  await sector(page, '14').locator('.sign-on-number').click();
+  await sector(page, 'S14').locator('.sign-on-number').click();
   await expect(yours(page)).toContainText('14');
-  await sector(page, '15').locator('.sign-on-number').click();
+  await sector(page, 'S15').locator('.sign-on-number').click();
   await expect(yours(page)).toContainText('15');
   expect(await acked(page)).toEqual([]);
   await go(page).click();
   await expect(page.locator('#sign-on')).toBeHidden();
   await expect.poll(() => acked(page)).toEqual(['S14L', 'S14U', 'S15L', 'S15U']);
-  await expect(page.locator('#btn-positions')).toHaveText(/POSITIONS\s+14 15/);
+  await expect(page.locator('#btn-positions')).toHaveText(/POSITIONS\s+S14 S15/);
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().map(v => v.type)), 'the sectors bring their map').toEqual(['CENTER']);
   const seen = await page.evaluate(() => { const b = crc.maps.lastUsedView().map.getBounds(); return [b.getWest(), b.getEast()]; });
   expect(seen[0]).toBeLessThan(36.1);
@@ -65,7 +65,7 @@ test('two sectors by a click each, nothing sent before SIGN ON, then the scope o
 
 test('nothing of the scope lies on the sign-on map, and what is picked stays in sight with a long list above it', async ({ page }) => {
   await login(page, 'ann');
-  for (const n of ['14', '15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
+  for (const n of ['S14', 'S15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
   await page.locator('.sign-on-find').fill('s');
   const covered = await page.evaluate(() => {
     const box = document.getElementById('sign-on').getBoundingClientRect(), on = new Set();
@@ -89,7 +89,7 @@ test('a single layer by its box; a sector that does not touch is dark and not ta
   await expect(yours(page)).toContainText('L');
   await expect(page.locator('.sign-on-list')).toContainText('GND–FL325');
   await page.locator('i[data-position=S16U]').click();
-  await expect(page.locator('.sign-on-list')).toContainText('16U');
+  await expect(page.locator('.sign-on-list')).toContainText('S16U');
   await expect(yours(page)).not.toContainText('16');
 });
 
@@ -107,7 +107,7 @@ test('FIND takes any Position, a whole Center and an airport\'s at once', async 
 test('dragging moves the map and picks nothing; the wheel zooms', async ({ page }) => {
   await login(page, 'ann');
   const zoom = () => page.evaluate(async () => (await import('/js/panels/sign-on/start.js')).signOnMap().getZoom());
-  const at = await sector(page, '15').locator('.sign-on-number').boundingBox();
+  const at = await sector(page, 'S15').locator('.sign-on-number').boundingBox();
   await page.mouse.move(at.x + 5, at.y + 5);
   await page.mouse.down();
   await page.mouse.move(at.x + 80, at.y + 60, { steps: 5 });
@@ -120,18 +120,18 @@ test('dragging moves the map and picks nothing; the wheel zooms', async ({ page 
 
 test('a second window asks for a sector: the first sees it with the map closed, and what goes along, and gives it', async ({ page, browser }) => {
   await login(page, 'ann');
-  for (const n of ['14', '15', '16']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
+  for (const n of ['S14', 'S15', 'S16']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
   await go(page).click();
   await expect.poll(() => acked(page)).toHaveLength(6);
   const other = await (await browser.newContext()).newPage();
   await login(other, 'bob');
-  await expect(sector(other, '15')).toContainText('ann');
-  await sector(other, '15').locator('.sign-on-number').click();
+  await expect(sector(other, 'S15')).toContainText('ann');
+  await sector(other, 'S15').locator('.sign-on-number').click();
   await expect(go(other)).toHaveText('ASK');
   await go(other).click();
   await expect(page.locator('#btn-positions')).toHaveClass(/asked/);
   await page.locator('#btn-positions').click();
-  await expect(page.locator('.sign-on-ask')).toContainText('bob asks 15');
+  await expect(page.locator('.sign-on-ask')).toContainText('bob asks S15');
   await page.getByRole('button', { name: 'GIVE' }).click();
   await expect.poll(async () => { const p = await primaries(page); return [p.S15L, p.S15U]; }).toEqual(['bob', 'bob']);
   await expect(page.locator('.sign-on-ask')).toHaveCount(0);
@@ -142,7 +142,7 @@ test('a second window asks for a sector: the first sees it with the map closed, 
 
 test('KEEP ends the request and changes nothing; OBS signs on as Observer without asking', async ({ page, browser }) => {
   await login(page, 'ann');
-  await sector(page, '15').locator('.sign-on-number').click();
+  await sector(page, 'S15').locator('.sign-on-number').click();
   await expect(yours(page)).toContainText('15');
   await go(page).click();
   await expect.poll(() => acked(page)).toHaveLength(2);
@@ -165,7 +165,7 @@ test('KEEP ends the request and changes nothing; OBS signs on as Observer withou
 
 test('a restart has the last Positions picked, without one somebody took; a dropped connection opens nothing', async ({ page, browser }) => {
   await login(page, 'ann');
-  for (const n of ['14', '15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
+  for (const n of ['S14', 'S15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
   await go(page).click();
   await expect.poll(() => acked(page)).toHaveLength(4);
   await page.evaluate(() => {
@@ -182,7 +182,7 @@ test('a restart has the last Positions picked, without one somebody took; a drop
   await leave(page);
   const other = await (await browser.newContext()).newPage();
   await login(other, 'bob');
-  await sector(other, '14').locator('.sign-on-number').click();
+  await sector(other, 'S14').locator('.sign-on-number').click();
   await expect(yours(other)).toContainText('14');
   await go(other).click();
   await expect.poll(() => acked(other)).toHaveLength(2);

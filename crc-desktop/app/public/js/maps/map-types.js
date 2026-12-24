@@ -4,7 +4,8 @@
 // it has and what they start as. The server still says per contact whether it is an ATC or a tactical one (`scheme`); a type only
 // chooses how an ATC contact and the background look. A further type is an entry here. Pure, and a leaf.
 
-const MAX_LEVEL = 600; // hundreds of feet
+export const MAX_LEVEL = 660; // hundreds of feet: no upper limit
+const OLD_MAX_LEVEL = 600;    // what `no upper limit` was in maps saved by v2.9.0
 const ON_OFF = [false, true];
 const AIRWAYS = ['Off', 'Low', 'High'];
 
@@ -17,6 +18,7 @@ export const SWITCHES = [
   { key: 'sectors', label: 'Sectors', values: ON_OFF },
   { key: 'tma', label: 'TMA', values: ON_OFF, title: 'Approach airspace' },
   { key: 'ctr', label: 'CTR', values: ON_OFF, title: 'Control zones' },
+  { key: 'minimums', label: 'MVA', values: ON_OFF, title: 'Lowest altitudes to vector an IFR flight at, in hundreds of feet' },
   { key: 'areas', label: 'P/R/D', values: ON_OFF, title: 'Areas that are hot, hot within the hour or always active' },
   { key: 'training', label: 'Training', values: ON_OFF, title: 'Training areas and military routes, also while they are cold' },
   { key: 'routes', label: 'Airways', values: AIRWAYS, title: 'On a Center map inside your own airspace' },
@@ -31,9 +33,9 @@ export const SWITCHES = [
 const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, areas: true, training: false, routes: 'Off', navaids: true, water: true, borders: false, names: false };
 
 export const MAP_TYPES = {
-  TACTICAL: { label: 'TACTICAL', defaults: {} },
-  CENTER: { label: 'CENTER', radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  TACTICAL: { label: 'TACTICAL', lists: ['alerts', 'coast', 'runway'], defaults: {} },
+  CENTER: { label: 'CENTER', radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, minimums: false, points: true } },
+  APPROACH: { label: 'APPROACH', radar: true, perFacility: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, minimums: true, points: false } },
   GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
@@ -43,11 +45,13 @@ export const cleanType = (raw) => (Object.hasOwn(MAP_TYPES, raw) ? raw : FIRST_T
 export const isRadarType = (type) => MAP_TYPES[type].radar === true;
 /** The map as it was: its background follows the theme. The other types draw their own. */
 export const isTacticalType = (type) => type === FIRST_TYPE;
+/** One map per Facility: two approach controls held at once are two maps, each round its own radars. */
+export const isFacilityType = (type) => MAP_TYPES[type].perFacility === true;
 export const isGroundType = (type) => type === 'GROUND';
 /** Does the pointer on a contact open its label? */
 export const opensLabels = (type) => MAP_TYPES[type].opens === true;
-/** The STARS lists belong to the STARS look; a Center label carries its alerts itself. */
-export const hasLists = (type) => isTacticalType(type) || type === 'APPROACH';
+/** The lists on a map of this type (scope-lists/): a label shows its own alert, a list also the one off the screen. */
+export const listsOf = (type) => MAP_TYPES[type].lists ?? [];
 /** Has the type a switch of this name? */
 export const hasSwitch = (type, key) => key in MAP_TYPES[type].defaults;
 
@@ -56,7 +60,7 @@ const allowed = (s, v) => (s.level ? isLevel(v) : s.values.includes(v));
 
 /** A map's switches read back from storage: what is missing or not a value of the switch is `defaults`'. */
 export function cleanShow(type, raw, defaults = MAP_TYPES[type].defaults) {
-  return Object.fromEntries(SWITCHES.filter(s => hasSwitch(type, s.key)).map(s => [s.key, allowed(s, raw?.[s.key]) ? raw[s.key] : defaults[s.key]]));
+  return Object.fromEntries(SWITCHES.filter(s => hasSwitch(type, s.key)).map(s => [s.key, allowed(s, raw?.[s.key]) && !(s.key === 'high' && raw.high === OLD_MAX_LEVEL) ? raw[s.key] : defaults[s.key]]));
 }
 
 /** The value a click steps to, or a right click back to. */

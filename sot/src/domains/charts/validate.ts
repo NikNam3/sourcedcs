@@ -1,7 +1,8 @@
 // A chart record's checks (docs/adr/0202). The key is <theater>/<name>. The GeoJSON is a FeatureCollection whose features
 // have a `type` the chart's kind knows, on the geometry that type has, a `name`, and where it helps `limits` (as printed)
 // and a `source` of their own: one airfield mixes shapes from DCS, OpenStreetMap and by hand. Airfield types are the names
-// of the aerodrome mapping standard (AMDB). Any other property is refused by name.
+// of the aerodrome mapping standard (AMDB). A minimum altitude's sector (docs/adr/0209) also has its `altitudeFt` and where
+// the number stands, `labelAt`. Any other property is refused by name.
 
 import { type Checked, fail, isObject, isText, unknownKey } from '../checks.ts';
 import { isCycleDate, isSource } from '../publication.ts';
@@ -21,13 +22,21 @@ export const FEATURE_TYPES = {
     TaxiwayHoldingPosition: LINE,
     ParkingStandLocation: POINT,
   },
+  MINIMUM_ALTITUDES: { MVA: POLYGON, MIA: POLYGON }, // an approach's, a Center's
 } as const;
 export type ChartKind = keyof typeof FEATURE_TYPES;
 
 type Position = [number, number]; // [lon, lat]
 export type ChartFeature = {
   type: 'Feature';
-  properties: { type: string; name: string | null; limits?: string; source?: string };
+  properties: {
+    type: string;
+    name: string | null;
+    limits?: string;
+    source?: string;
+    altitudeFt?: number;
+    labelAt?: Position;
+  };
   geometry: { type: string; coordinates: unknown };
 };
 export type Chart = {
@@ -69,12 +78,40 @@ function hasForm(type: string, coordinates: unknown): boolean {
 
 const isShort = (value: unknown): boolean => isText(value) && value.length <= MAX_TEXT;
 
+function isInside([x, y]: Position, ring: Position[]): boolean {
+  let inside = false;
+  let [bx, by] = ring[ring.length - 1] as Position;
+  for (const [ax, ay] of ring) {
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    [bx, by] = [ax, ay];
+  }
+  return inside;
+}
+
+/** What is wrong with a minimum altitude's own properties, or undefined. */
+function minimumFault(altitudeFt: unknown, labelAt: unknown, rings: Position[][]): string | undefined {
+  if (!Number.isInteger(altitudeFt) || (altitudeFt as number) <= 0 || (altitudeFt as number) % 100 !== 0) {
+    return 'altitudeFt must be whole hundreds of feet';
+  }
+  const [outline] = rings;
+  if (rings.length !== 1 || outline === undefined) return 'a sector is one ring';
+  if (!isPosition(labelAt) || !isInside(labelAt, outline)) return 'labelAt must be a [lon, lat] inside the sector';
+  return undefined;
+}
+
 /** What is wrong with a feature, or undefined. */
 function featureFault(feature: unknown, kind: ChartKind): string | undefined {
   if (!isObject(feature) || feature['type'] !== 'Feature') return 'must be a GeoJSON Feature';
   const { properties, geometry } = feature;
   if (!isObject(properties) || !isObject(geometry)) return 'needs properties and a geometry';
-  const extra = Object.keys(properties).find((name) => !['type', 'name', 'limits', 'source'].includes(name));
+  const known = [
+    'type',
+    'name',
+    'limits',
+    'source',
+    ...(kind === 'MINIMUM_ALTITUDES' ? ['altitudeFt', 'labelAt'] : []),
+  ];
+  const extra = Object.keys(properties).find((name) => !known.includes(name));
   if (extra !== undefined) return `has an unknown property ${extra}`;
   const forms: Readonly<Record<string, string>> = FEATURE_TYPES[kind];
   const { type, name, limits, source } = properties;
@@ -85,6 +122,9 @@ function featureFault(feature: unknown, kind: ChartKind): string | undefined {
   if (source !== undefined && !isSource(source)) return 'source is not a source name';
   if (geometry['type'] !== form || !hasForm(form, geometry['coordinates'])) {
     return `a ${String(type)} must be a ${form} of [lon, lat] points${form === POLYGON ? ', each ring closed' : ''}`;
+  }
+  if (kind === 'MINIMUM_ALTITUDES') {
+    return minimumFault(properties['altitudeFt'], properties['labelAt'], geometry['coordinates'] as Position[][]);
   }
   return undefined;
 }

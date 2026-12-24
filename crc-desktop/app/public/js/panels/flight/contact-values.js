@@ -47,7 +47,7 @@ function listOf(trackId, field) {
 export function editContactValue(trackId, field, box, onClose, refused = null) {
   const strip = stripOf(trackId);
   if (!strip) return false;
-  const anchor = { getBoundingClientRect: () => box };
+  const anchor = { getBoundingClientRect: () => box, ownerDocument: box.ownerDocument }; // the map's own window
   const stays = () => mayEditContact(trackId, field); // handed on meanwhile: closed
   if (MENUS[field]) openHandoffMenu(strip, anchor, { ...MENUS[field], first: flightByTrack(String(trackId)).ahead?.position ?? null, stays, onClose });
   else openFieldEditor(strip, field, anchor, { list: listOf(trackId, field), refused, stays, onClose });

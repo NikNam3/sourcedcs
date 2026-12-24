@@ -1,7 +1,7 @@
     /* ── Settings panel ── */
     /* Position/visibility now owned by dockview (dock.js). */
     #settings-panel {
-      background: var(--ui-bg-solid);
+      background: var(--bg);
       width: 100%; height: 100%;
       padding: 0;
       overflow: hidden;
@@ -12,7 +12,7 @@
     /* Tabs */
     .settings-tabs {
       display: flex;
-      border-bottom: 1px solid var(--ui-border-4);
+      border-bottom: 1px solid var(--line);
       flex-shrink: 0;
     }
     .stab {
@@ -20,7 +20,7 @@
       background: none;
       border: none;
       border-bottom: 2px solid transparent;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       font-family: inherit;
       font-size: 10px;
       letter-spacing: 0.1em;
@@ -28,8 +28,8 @@
       cursor: pointer;
       text-transform: uppercase;
     }
-    .stab:hover  { color: var(--ui-text-bright); }
-    .stab.active { color: var(--ui-active); border-bottom-color: var(--ui-active); }
+    .stab:hover  { color: var(--text); }
+    .stab.active { color: var(--text-hi); border-bottom-color: var(--text-hi); }
 
     .stab-pane {
       flex: 1;
@@ -42,7 +42,7 @@
     .setting-label {
       font-size: 10px;
       letter-spacing: 0.1em;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       text-transform: uppercase;
       margin-bottom: 8px;
     }
@@ -65,8 +65,8 @@
     .toggle-slider {
       position: absolute;
       inset: 0;
-      background: var(--ui-border);
-      border: 1px solid var(--ui-border-2);
+      background: var(--line);
+      border: 1px solid var(--line-2);
       border-radius: 10px;
       transition: 0.2s;
     }
@@ -75,20 +75,20 @@
       position: absolute;
       width: 14px; height: 14px;
       top: 2px; left: 2px;
-      background: var(--ui-text-dim);
+      background: var(--text-dim);
       border-radius: 50%;
       transition: 0.2s;
     }
-    .toggle input:checked + .toggle-slider { background: var(--ui-border-3); border-color: var(--ui-active); }
+    .toggle input:checked + .toggle-slider { background: var(--line-2); border-color: var(--text-hi); }
     .toggle input:checked + .toggle-slider::before {
       transform: translateX(16px);
-      background: var(--ui-active);
+      background: var(--text-hi);
     }
 
     input[type="number"], input[type="range"] {
-      background: var(--ui-bg-input);
-      border: 1px solid var(--ui-border-2);
-      color: var(--ui-text);
+      background: var(--bg);
+      border: 1px solid var(--line-2);
+      color: var(--text-dim);
       font-family: inherit;
       font-size: 11px;
       padding: 3px 6px;
@@ -97,54 +97,54 @@
     input[type="range"] {
       width: 120px;
       padding: 0;
-      accent-color: var(--ui-active);
+      accent-color: var(--text-hi);
     }
     input[type="color"] {
-      background: var(--ui-bg-input);
-      border: 1px solid var(--ui-border-2);
+      background: var(--bg);
+      border: 1px solid var(--line-2);
       padding: 1px;
       width: 34px;
       height: 22px;
       cursor: pointer;
     }
 
-    .hr { border: none; border-top: 1px solid var(--ui-border-4); margin: 16px 0; }
+    .hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
 
     .setting-select {
-      background: var(--ui-bg-2);
-      border: 1px solid var(--ui-border-3);
-      color: var(--ui-text-bright);
+      background: var(--bg-2);
+      border: 1px solid var(--line-2);
+      color: var(--text);
       font-family: inherit;
       font-size: 10px;
       padding: 2px 4px;
       max-width: 160px;
       cursor: pointer;
     }
-    .setting-select:focus { outline: none; border-color: var(--ui-active); }
+    .setting-select:focus { outline: none; border-color: var(--text-hi); }
 
     .setting-btn {
       background: none;
-      border: 1px solid var(--ui-border-4);
-      color: var(--ui-text-dim);
+      border: 1px solid var(--line);
+      color: var(--text-dim);
       font-family: inherit;
       font-size: 10px;
       padding: 2px 7px;
       cursor: pointer;
       letter-spacing: 0.06em;
     }
-    .setting-btn:hover { border-color: var(--ui-border-2); color: var(--ui-text-bright); }
-    .setting-btn.active-pick { border-color: var(--ui-active); color: var(--ui-active); }
+    .setting-btn:hover { border-color: var(--line-2); color: var(--text); }
+    .setting-btn.active-pick { border-color: var(--text-hi); color: var(--text-hi); }
 
     /* Colour tab */
     .col-group { margin-bottom: 18px; }
     .col-group-label {
       font-size: 9px;
       letter-spacing: 0.12em;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       text-transform: uppercase;
       margin-bottom: 8px;
       padding-bottom: 4px;
-      border-bottom: 1px solid var(--ui-border-4);
+      border-bottom: 1px solid var(--line);
     }
     .col-row {
       display: flex;
@@ -156,7 +156,7 @@
     .col-swatch {
       width: 14px; height: 14px;
       border-radius: 2px;
-      border: 1px solid var(--ui-border-2);
+      border: 1px solid var(--line-2);
       display: inline-block;
       margin-right: 6px;
       vertical-align: middle;
@@ -166,15 +166,15 @@
     .col-reset {
       background: none;
       border: none;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       font-family: inherit;
       font-size: 9px;
       cursor: pointer;
       padding: 0 4px;
       letter-spacing: 0.04em;
     }
-    .col-reset:hover { color: var(--ui-text-bright); }
+    .col-reset:hover { color: var(--text); }
 
 
-    .setting-heading { margin: 12px 0 4px; font-size: 10px; letter-spacing: 0.1em; color: var(--ui-text-dim); }
+    .setting-heading { margin: 12px 0 4px; font-size: 10px; letter-spacing: 0.1em; color: var(--text-dim); }
     .setting-heading:first-child { margin-top: 0; }

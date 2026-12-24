@@ -4,6 +4,7 @@
 // (the menu's Bind) that target, else it selects the contact's strip and puts the cursor in the command line. Accepting
 // a handoff or a point-out by a click on the target is atc-scope.js's. The values of its opened label are contact-values.js's.
 
+import { everyDocument } from '../../windows.js';
 import { bindingStrip, stopBinding } from './bind-pick.js';
 import { focusCommandLine } from './command-line-view.js';
 import { hatOf } from './contact-facts.js';
@@ -30,7 +31,7 @@ export function selectContact(trackId) {
   return true;
 }
 
-document.addEventListener('keydown', (e) => {
+everyDocument.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !bindingStrip()) return;
   e.preventDefault();
   e.stopImmediatePropagation();

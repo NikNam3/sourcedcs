@@ -1,12 +1,14 @@
 'use strict';
 
 // The one selected strip, shared by the strip panel, the command line and the scope (STATE-MODEL-PLAN-S3 Task 5). It is
-// a strip as one hat sees it: the same flight may stand on the panel once per hat. When the strip goes because the flight
+// a strip as one hat sees it: the same flight may stand on the panel once per bay (strip-bays.js), and within one its hat is
+// the one it is worked as now. When the strip goes because the flight
 // went to another of the controller's own hats, the selection goes with it (one person works on). Otherwise a strip that
 // went (ended, handed to somebody else) is no longer selected, and stays unselected when it comes back.
 
 import { markEfspChanged } from '../efsp/efsp-change-bus.js';
 import { flightHats, flightRecord, sectionAt } from './flight-store.js';
+import { hatInBay } from './strip-bays.js';
 
 let _selected = null; // { id, hat }
 
@@ -32,8 +34,8 @@ function hatNow(id) {
 
 /** @returns {{ id: string, hat: string }|null} */
 export function selectedStrip() {
-  if (_selected && !sectionAt(_selected.id, _selected.hat)) {
-    const hat = hatNow(_selected.id);
+  if (_selected) {
+    const hat = hatInBay(_selected.id, _selected.hat) ?? hatNow(_selected.id);
     _selected = hat && { id: _selected.id, hat };
   }
   return _selected && { ..._selected };

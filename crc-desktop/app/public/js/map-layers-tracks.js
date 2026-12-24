@@ -1,6 +1,6 @@
 'use strict';
 import { ATC_MAX_SEGMENTS } from './geojson.js';
-import { TEXT_SIZE_PX } from './scope-constants.js';
+import { STAR, symbolTextSize, TEXT_SIZE_PX } from './scope-constants.js';
 
 // The scope's track sources and layers (DESK-SPLIT, split out of map-setup.js's initMap): leader lines, track icons, the emergency
 // square, ATC targets, labels and ATC data blocks. Run once per map, from its 'load', after the overlays.
@@ -82,8 +82,11 @@ export function addTrackLayers(map) {
       // MapLibre centres the line box, not the ink: a capital's ink sits 0.15 em above the
       // anchor (measured on the bundled Roboto, l22-stars-scope.spec.js), so push it down
       // onto the disc's centre (H163). In ems, so it holds at any text size.
-      'text-size': TEXT_SIZE_PX, 'text-anchor': 'center', 'text-offset': [0, 0.15],
-      'text-allow-overlap': true, 'text-ignore-placement': true,
+      // The star is drawn as an accent: half a capital's height, and its ink 0.29 em above the anchor (the bundled font's
+      // own measures; map-symbols.test.mjs). So it is larger and goes down further.
+      'text-size': symbolTextSize(TEXT_SIZE_PX),
+      'text-offset': ['match', ['get', 'posChar'], '*', ['literal', [0, STAR.down]], ['literal', [0, 0.15]]],
+      'text-anchor': 'center', 'text-allow-overlap': true, 'text-ignore-placement': true,
     },
     paint: { 'text-color': ['get', 'posColor'], 'text-opacity': ['get', 'posOpacity'] },
   });

@@ -10,21 +10,25 @@ import { RADAR_COLOURS } from './radar-colours.js';
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const LINE_PX = 1; // every line has one width (human)
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
-/** The lines the border tooltip looks for; hot areas have theirs too, unseen. */
+/** The lines the border tooltip looks for; hot areas have theirs too, unseen. Not the minimum altitudes': at a border it could not say which side. */
 export const RADAR_BORDER_LAYERS = ['radar-lines', 'radar-lines-dashed', 'radar-lines-hot', 'radar-airways'];
 const FIX_LAYERS = ['pubpt-icons', 'navpt-icons'];
 export const RADAR_POINT_LAYERS = [NAVAID_LAYERS.icons, ...FIX_LAYERS];
 
 const line = (id, filter, paint = {}) => ({ id, type: 'line', source: 'radar-lines', filter, paint: { 'line-color': ['get', 'colour'], 'line-width': LINE_PX, ...paint } });
 
-/** One registration line in map-layers-overlays.js: below the tracks, the own airspace below the water. */
+/** One registration line in map-layers-overlays.js: below the tracks, the airways below the water. */
 export function registerRadarLayers(map) {
-  for (const id of ['radar-own', 'radar-fills', 'radar-lines', 'radar-names']) map.addSource(id, { type: 'geojson', data: EMPTY, attribution: AIRSPACE_ATTRIBUTION });
-  map.addLayer({ id: 'radar-own', type: 'fill', source: 'radar-own', paint: { 'fill-color': RADAR_COLOURS.own, 'fill-antialias': false } }, 'Water');
+  for (const id of ['radar-fills', 'radar-lines', 'radar-names']) map.addSource(id, { type: 'geojson', data: EMPTY, attribution: AIRSPACE_ATTRIBUTION });
   map.addSource('radar-airways', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'radar-airways', type: 'line', source: 'radar-airways', paint: { 'line-color': RADAR_COLOURS.airway, 'line-width': LINE_PX } }, 'Water');
   map.addLayer({ id: 'radar-airway-names', type: 'symbol', source: 'radar-airways',
     layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'tip'], 'text-font': FONT, 'text-size': 10, 'text-rotation-alignment': 'viewport' },
+    paint: { 'text-color': RADAR_COLOURS.text } });
+  map.addSource('radar-minimums', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'radar-minimums', type: 'line', source: 'radar-minimums', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': RADAR_COLOURS.minimum, 'line-width': LINE_PX } });
+  map.addLayer({ id: 'radar-minimum-numbers', type: 'symbol', source: 'radar-minimums', filter: ['==', ['geometry-type'], 'Point'],
+    layout: { 'text-field': ['get', 'text'], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
     paint: { 'text-color': RADAR_COLOURS.text } });
   map.addLayer({ id: 'radar-fills', type: 'fill', source: 'radar-fills', paint: { 'fill-color': RADAR_COLOURS.hot, 'fill-antialias': false } });
   map.addLayer(line('radar-lines', ['all', ['!', ['get', 'dashed']], ['!', ['get', 'hot']]]));
@@ -51,7 +55,7 @@ export function paintRadarMap({ map, show }) {
   see([NAVAID_LAYERS.icons], show.navaids);
   see([NAVAID_LAYERS.names], show.navaids && show.names);
   see(['radar-airway-names'], show.names);
-  map.setPaintProperty('Background', 'background-color', RADAR_COLOURS.outside);
+  map.setPaintProperty('Background', 'background-color', RADAR_COLOURS.ground);
   map.setPaintProperty('Water', 'fill-color', 'rgba(0,0,0,0)');
   map.setPaintProperty('Water', 'fill-outline-color', RADAR_COLOURS.water);
   map.setPaintProperty('Country border', 'line-color', RADAR_COLOURS.border);

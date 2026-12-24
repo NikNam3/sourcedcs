@@ -55,3 +55,20 @@ test('review: a departure climbing out past the far threshold is inside the airp
   const past23 = { lat: T23.lat + 0.5 * (1 / 60) * Math.cos(H), lon: T23.lon + 0.5 * (1 / 60) * Math.sin(H) / Math.cos(37 * Math.PI / 180) };
   assert.deepEqual(find(track(past23, FIELD_M / 0.3048 + 300)), []);
 });
+
+test('a VFR flight raises none, on final or away from it, until its controller switches it on (5-14-7 a); IFR again, it does', () => {
+  let rules = 'VFR';
+  const flightOfTrack = () => ({ ...FLIGHT, facts: { ...FLIGHT.facts, rules: { state: rules, values: {} } } });
+  const kind = createLowAltitudeKind({ terrainStore: terrain(), directory, flightOfTrack, modeCFt: (x) => x._modeC,
+    missionData: () => ({ airports: [] }), convergenceAt: () => 0, config: CFG });
+  const away = track({ lat: 37.3, lon: 35.9 }, 400, 0), low = track(before05(5), FIELD_M / 0.3048 + GP_FT(5) - 500);
+  assert.deepEqual([find(away, { kind }), find(low, { kind })], [[], []]);
+  assert.deepEqual(kind.inhibitedTracks(), ['9'], 'said to the client, which offers LA ON');
+  kind.inhibitTrack('9', false);
+  assert.equal(find(away, { kind }).length, 1, 'the pilot asked for it');
+  assert.deepEqual(kind.inhibitedTracks(), []);
+  kind.forget(new Set());
+  assert.deepEqual(find(away, { kind }), [], 'another track of that id starts afresh');
+  rules = 'IFR';
+  assert.equal(find(away, { kind }).length, 1, 'a pop-up clearance');
+});

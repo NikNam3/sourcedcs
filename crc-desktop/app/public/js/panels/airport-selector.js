@@ -6,6 +6,7 @@ import { requestTrueFromMagnetic } from '../magnetic.js';
 import { $aptDisplay, updateAptDisplay, updateTopbarUI } from './topbar.js';
 import { _setApproachRwyCourse, _setApproachRwyCourseTrue, _setSelectedApt, approachRwyCourse, selectedApt } from '../view-state.js';
 import { missionData } from '../picture.js';
+import { everyDocument, placeInWindowOf, windowOf } from '../windows.js';
 import { observationOf, weatherReason } from './airport/airport-state.js';
 import { reasonText, weatherLine } from './airport/weather-text.js';
 
@@ -98,7 +99,7 @@ export function initAptSelector() {
     if ($dd.classList.contains('open')) { $dd.classList.remove('open'); return; }
     openAptDropdown();
   });
-  document.addEventListener('click', () => $dd.classList.remove('open'));
+  everyDocument.addEventListener('click', () => $dd.classList.remove('open'));
 
   // Live search filtering — stop propagation so the document click doesn't close
   $search.addEventListener('input', () => populateAptDropdown($dd));
@@ -141,9 +142,12 @@ export function initRwyInput() {
 // the mission's weather (the airport-state message, panels/airport/airport-state.js; docs/adr/0189), in the airport
 // panel's words (weather-text.js). An airport without an ICAO, or no weather: why, in grey.
 
-export function showAptWeatherPanel(label, icao, clientX, clientY) {
-  const panel = document.getElementById('apt-weather-panel');
+/** @param {HTMLElement} [host] the map clicked: the popup opens in its window */
+export function showAptWeatherPanel(label, icao, clientX, clientY, host) {
+  const panel = everyDocument.getElementById('apt-weather-panel');
   if (!panel) return;
+  if (host) placeInWindowOf(panel, host);
+  const { innerWidth, innerHeight } = windowOf(panel);
 
   panel.innerHTML =
     `<div class="awp-header"><span class="awp-label">${escapeHtml(label)}</span>` +
@@ -154,15 +158,15 @@ export function showAptWeatherPanel(label, icao, clientX, clientY) {
   const W = 170, H = 120;
   let left = clientX + 12;
   let top  = clientY + 12;
-  if (left + W > window.innerWidth)  left = clientX - W - 4;
-  if (top  + H > window.innerHeight) top  = clientY - H - 4;
+  if (left + W > innerWidth)  left = clientX - W - 4;
+  if (top  + H > innerHeight) top  = clientY - H - 4;
   panel.style.left    = left + 'px';
   panel.style.top     = top  + 'px';
   panel.style.display = 'block';
 
-  document.getElementById('awp-close').addEventListener('click', closeAptWeatherPanel);
+  everyDocument.getElementById('awp-close').addEventListener('click', closeAptWeatherPanel);
 
-  const body = document.getElementById('awp-body');
+  const body = everyDocument.getElementById('awp-body');
   const o = observationOf(icao);
   const row = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
   if (!o) {
@@ -176,6 +180,6 @@ export function showAptWeatherPanel(label, icao, clientX, clientY) {
 }
 
 export function closeAptWeatherPanel() {
-  const panel = document.getElementById('apt-weather-panel');
+  const panel = everyDocument.getElementById('apt-weather-panel');
   if (panel) panel.style.display = 'none';
 }

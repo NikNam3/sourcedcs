@@ -1,6 +1,6 @@
 // The flight wire's test kit (STATE-MODEL-PLAN-S2 Task 12): a real flight store over the store kit (temp state dir, the
 // Incirlik and Center fixture directory), the fixture Lookups (every flight filed from LTAG, so CAF clears; `over`
-// replaces members, `roles` the Position -> role map), a fake staffing whose hats the test sets per controller, a fake
+// replaces members, `roles` the Position -> role map; `directory` another facility directory), a fake staffing whose hats the test sets per controller, a fake
 // plan link, the store kit's real CodeAllocator, a fake world feed (`feed.bindByHand` records each call, answers
 // `feed.answer` when the test sets one, else binds through the store and answers true), and the wire.
 // `session(controllerId, hats)` makes a hub-like session and gives it its snapshot; `send(session, type, body)` is one
@@ -13,8 +13,8 @@ import { fixtureLookups } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { createFlightWire } = require('../../src/flight-runtime/wire/index.js');
 
-export function wireKit({ over = {}, filed = {}, notes = {} } = {}) {
-  const kit = storeKit();
+export function wireKit({ over = {}, filed = {}, notes = {}, directory } = {}) {
+  const kit = storeKit({ directory });
   const lookupsFor = () => fixtureLookups({ filedPlan: () => ({ departure: 'LTAG', destination: null }),
     staffed: (p) => kit.staffed.has(p), ...over });
   const store = kit.make({ lookupsFor });

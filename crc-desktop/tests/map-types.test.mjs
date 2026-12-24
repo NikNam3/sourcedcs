@@ -26,9 +26,9 @@ test('a map from before there were types stays the tactical one, and nonsense in
   assert.deepEqual(cleanShow('CENTER', null), MAP_TYPES.CENTER.defaults);
 });
 
-test('a switch steps round both ways, and a level is three digits up to FL600', () => {
+test('a switch steps round both ways, and a level is three digits up to FL660', () => {
   assert.deepEqual([stepped('vector', 240), stepped('vector', 0, -1), stepped('vector', 30), stepped('names', false)], [0, 240, 60, true]);
-  assert.deepEqual(['90', '090', '601', '-5', '', 'FL9'].map(typedLevel), [90, 90, null, null, null, null]);
+  assert.deepEqual(['90', '090', '661', '-5', '', 'FL9'].map(typedLevel), [90, 90, null, null, null, null]);
 });
 
 test('a map setting holds for its type alone, tells the open maps, and leaves what a map keeps itself', () => {
@@ -114,11 +114,11 @@ test('the value of an opened label under the pointer', () => {
   assert.deepEqual(fieldAt(label, { x: 72, y: 60 }, () => 0.5), { field: 'heading', left: 70, right: 90, top: 56, bottom: 68 });
 });
 
-const types = (maps) => maps.map(m => [m.type, m.field].filter(Boolean).join(' '));
+const types = (maps) => maps.map(m => [m.type, m.field, m.facility].filter(Boolean).join(' '));
 test('the maps offered are those the held Positions work on, each once', () => {
   setFacilityTopology(shippedTopology());
-  assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH']);
-  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH']);
+  assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
+  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH INCIRLIK']);
   assert.deepEqual(offeredMaps([]), []);
 });
 
@@ -126,8 +126,8 @@ test('the PANELS panel has a row for each map offered, open or not, and keeps th
   setFacilityTopology(shippedTopology());
   const ground = { id: 'map', type: 'GROUND', field: 'LTAG' };
   const rows = rowMaps([], ['LC'], [ground, { ...ground, id: 'map-2' }]);
-  assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH']);
-  assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH']);
+  assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH INCIRLIK']);
+  assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
   assert.deepEqual(types(rowMaps(rows, ['S15L'], [])), ['CENTER']);
 });
 
@@ -160,4 +160,11 @@ test('one strip per runway, between the ends that belong together', () => {
   assert.deepEqual(runwayLines([end('05', 1), end('23', 2)]), [[[35, 1], [35, 2]]]);
   assert.deepEqual(runwayLines([end('18L', 1), end('18R', 2), end('36L', 3), end('36R', 4)]), [[[35, 1], [35, 4]], [[35, 2], [35, 3]]]);
   assert.deepEqual(runwayLines([end('05', 1)]), []);
+});
+
+test('levels reach FL660; a map saved when FL600 was the top has no upper limit', () => {
+  assert.equal(typedLevel('660'), 660);
+  assert.equal(typedLevel('661'), null);
+  assert.equal(cleanShow('CENTER', { high: 600 }).high, 660);
+  assert.equal(cleanShow('CENTER', { high: 590 }).high, 590);
 });

@@ -8,8 +8,8 @@ body { display: flex; flex-direction: column; }
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
   padding: 4px 8px;
   font-family: 'Courier New', monospace;
-  background: var(--ui-bg-solid);
-  border-bottom: 1px solid var(--efsp-line, #2e3740);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 .radio-only-line { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.05em; }
 

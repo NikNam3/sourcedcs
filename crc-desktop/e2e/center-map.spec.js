@@ -17,7 +17,7 @@ const seen = (page, type) => page.evaluate((k) => {
   const of = (source) => view.map.getSource(source)._data.features;
   const segments = (p) => Array.from({ length: 24 }, (_, i) => p[`s${i}`]).join('');
   return { labels: of('labels').map(f => segments(f.properties)), units: of('units').map(f => f.properties), vectors: of('ppl').length,
-    fills: of('radar-fills').map(f => f.properties.id), dashed: of('radar-lines').filter(f => f.properties.dashed).map(f => f.properties.id), own: of('radar-own').length };
+    fills: of('radar-fills').map(f => f.properties.id), dashed: of('radar-lines').filter(f => f.properties.dashed).map(f => f.properties.id) };
 }, type);
 
 let flying = null;
@@ -52,19 +52,19 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   const c = await seen(page, 'CENTER');
   expect(c.fills).toEqual(['MOAE']);
   expect(c.dashed).toContain('MOAN');
-  expect(c.own).toBeGreaterThan(0);
   await expect.poll(async () => (await seen(page, 'CENTER')).vectors, { message: 'a line of one minute ahead of each', timeout: 30000 }).toBe(2); // a speed takes two sweeps
   expect(c.units.every(u => u.disc === false && u.symbol.startsWith('center/'))).toBe(true);
   expect((await seen(page, 'TACTICAL')).units.every(u => u.symbol === '')).toBe(true);
 
-  await expect(page.locator('.scope-lists-btn'), 'the STARS lists are not on a Center map').toHaveCount(1);
+  await expect(page.locator('.scope-lists-btn'), 'each radar map has its lists').toHaveCount(2);
+  await expect(page.locator('[data-map-type="CENTER"] .scope-list[data-list="runway"]'), 'no runway box at a Center').toHaveCount(0);
 
   // the top bar's cells are the Center map's: the last one opened, until another is clicked
   const high = page.locator('[data-level="high"]');
   await high.fill('050'); await high.press('Enter');
   await expect.poll(async () => (await seen(page, 'CENTER')).units.length, 'above FL050 and not mine: gone, on this map only').toBe(1);
   expect((await seen(page, 'TACTICAL')).units.length).toBe(2);
-  await high.fill('600'); await high.press('Enter');
+  await high.fill('660'); await high.press('Enter');
   await expect(page.locator('#bar-vector')).toContainText('60 s');
   await page.locator('#bar-vector').click();
   await expect(page.locator('#bar-vector')).toContainText('120 s');

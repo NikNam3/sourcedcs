@@ -46,6 +46,7 @@
       "main.js",
       "patch-notes.js",
       "external-link.js",
+      "popout-window.js",
       "launch-mode.js",
       "global-ptt/**/*",
       "config.json",

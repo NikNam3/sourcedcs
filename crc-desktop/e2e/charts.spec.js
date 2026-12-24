@@ -40,3 +40,16 @@ test('a Center map draws the charts its settings show', async ({ browser, baseUR
   }
   await page.screenshot({ path: test.info().outputPath('charts.png') });
 });
+
+test('an Approach map shows the minimum altitudes round its radar, until the setting is off', async ({ browser, baseURL }) => {
+  const { page } = await stripsController(browser, baseURL, ['AP'], 'mva');
+  await waitForTheater(page, expect);
+  await page.evaluate(() => crc.dock.addMap({ type: 'APPROACH' }));
+  await page.waitForFunction(() => crc.maps.lastUsedView()?.type === 'APPROACH', null, { timeout: 20000 });
+  const seen = () => page.evaluate(() => crc.maps.lastUsedView().map.queryRenderedFeatures({ layers: ['radar-minimum-numbers'] }).map(f => f.properties.text).sort());
+  await page.evaluate(() => crc.maps.lastUsedView().map.jumpTo({ center: [35.4, 37.2], zoom: 8 }));
+  await expect.poll(seen, { timeout: 20000 }).toEqual(['144', '22']);
+  await page.screenshot({ path: test.info().outputPath('minimums.png') });
+  await page.evaluate(() => crc.settingsRegistry.setSetting('mapAPPROACHminimums', false));
+  await expect.poll(seen).toEqual([]);
+});

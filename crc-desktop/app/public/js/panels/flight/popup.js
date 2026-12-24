@@ -6,6 +6,7 @@
 // that comes late closes only the popup it was sent from (`closePopup(handle)`), never one opened since.
 
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
+import { everyDocument, onWindowClosing, windowOf } from '../../windows.js';
 import { element } from './element.js';
 
 const GAP = 2;
@@ -25,10 +26,11 @@ export function closePopup(which) {
 
 /** Under the anchor, above it when there is no room below, never outside the window. */
 function place(box, anchor) {
+  const { innerWidth, innerHeight } = windowOf(anchor);
   const at = anchor.getBoundingClientRect();
   const own = box.getBoundingClientRect();
-  const below = at.bottom + own.height + EDGE <= window.innerHeight;
-  box.style.left = `${Math.max(EDGE, Math.min(at.left, window.innerWidth - own.width - EDGE))}px`;
+  const below = at.bottom + own.height + EDGE <= innerHeight;
+  box.style.left = `${Math.max(EDGE, Math.min(at.left, innerWidth - own.width - EDGE))}px`;
   box.style.top = `${Math.max(EDGE, below ? at.bottom + GAP : at.top - own.height - GAP)}px`;
 }
 
@@ -44,13 +46,17 @@ export function openPopup(anchor, content, { onClose = null, stays = () => true,
   const box = element('div', 'strips-popup');
   backdrop.addEventListener('mousedown', (e) => { e.preventDefault(); closePopup(); });
   box.append(...content);
-  document.body.append(backdrop, box);
+  const win = windowOf(anchor); // the panel's own, which may be a popped-out one
+  win.document.body.append(backdrop, box);
+  if (win !== window) win.focus(); // the click that opened it may have given the keyboard to the strips' window
   _open = { box, backdrop, onClose, stays, redraw };
   place(box, anchor);
   return _open;
 }
 
-document.addEventListener('keydown', (e) => {
+onWindowClosing((win) => { if (_open && windowOf(_open.box) === win) closePopup(); });
+
+everyDocument.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !_open) return;
   e.preventDefault();
   e.stopImmediatePropagation();

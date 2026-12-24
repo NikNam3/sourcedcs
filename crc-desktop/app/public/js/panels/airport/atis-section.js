@@ -5,9 +5,10 @@
 // frequencies. Open: the whole broadcast as spoken, and the field's two ATIS frequency records (UHF, optional VHF),
 // which these inputs set in the SOT (`aptAtisFrequencySet`, atis-freqs.js). Off the air is amber: it runs staffed or not,
 // so off always has a reason to fix.
-// The inputs are made once per field and kept, so a redraw never takes away what the controller is typing.
+// A panel makes its inputs once per field and keeps them (atisInputs), so a redraw never takes away what the controller is typing.
 
 import { sendToSync } from '../../sync.js';
+import { isActiveElement } from '../../windows.js';
 import { refusalWords } from '../flight/refusal-words.js';
 import { element } from '../flight/element.js';
 import { flightPlaces } from '../flight/flight-store.js';
@@ -16,7 +17,6 @@ import { atisFreqProblem, atisFrequencySetMessage, atisInputText, atisRecordOf, 
 import { airportSection } from './section.js';
 import { reasonText } from './weather-text.js';
 
-const _inputs = new Map(); // field -> { UHF, VHF } input elements
 const _sends = new Map(); // requestId -> { input, band }
 const _refused = new WeakMap(); // input -> crc-sync's refusal, kept until the controller types in it again
 
@@ -32,8 +32,11 @@ function markInput(input, band) {
   input.title = problem || (mark ? mark.title : '');
 }
 
-function inputsOf(field) {
-  if (_inputs.has(field)) return _inputs.get(field);
+/** One panel's inputs. @returns {Map<string, { UHF: HTMLInputElement, VHF: HTMLInputElement }>} by field, as they are needed */
+export const atisInputs = () => new Map();
+
+function inputsOf(kept, field) {
+  if (kept.has(field)) return kept.get(field);
   const make = (band) => {
     const input = element('input', 'ap-freq');
     input.type = 'text';
@@ -51,7 +54,7 @@ function inputsOf(field) {
     return input;
   };
   const inputs = { UHF: make('UHF'), VHF: make('VHF') };
-  _inputs.set(field, inputs);
+  kept.set(field, inputs);
   return inputs;
 }
 
@@ -64,13 +67,21 @@ export function applyAptAtisFrequencyAck(msg) {
   markInput(sent.input, sent.band);
 }
 
-function frequencyRows(field) {
+/** Puts the records back into a field's inputs: signed off there, a half-typed value is not to be sent as the input goes. */
+export function dropTypedAtis(kept, field) {
+  const inputs = kept.get(field);
+  if (!inputs) return;
+  const { uhf, vhf } = atisRecordOf(field);
+  for (const [input, mhz] of [[inputs.UHF, uhf], [inputs.VHF, vhf]]) { _refused.delete(input); input.value = atisInputText(mhz); }
+}
+
+function frequencyRows(kept, field) {
   const record = atisRecordOf(field);
-  const inputs = inputsOf(field);
+  const inputs = inputsOf(kept, field);
   const rows = element('div', 'ap-freqs');
   for (const band of ['UHF', 'VHF']) {
     const input = inputs[band];
-    if (document.activeElement !== input) input.value = atisInputText(band === 'UHF' ? record.uhf : record.vhf);
+    if (!isActiveElement(input)) input.value = atisInputText(band === 'UHF' ? record.uhf : record.vhf);
     markInput(input, band);
     const label = element('label', 'ap-freq-row');
     label.append(element('span', 'ap-t', band), input);
@@ -79,8 +90,8 @@ function frequencyRows(field) {
   return rows;
 }
 
-/** @param {string} field the field's ICAO @param {{ open: boolean, onToggle }} ui */
-export function atisSection(field, ui) {
+/** @param {string} field the field's ICAO @param {{ open: boolean, onToggle }} ui @param {ReturnType<typeof atisInputs>} kept the panel's */
+export function atisSection(field, ui, kept) {
   const fact = flightPlaces().find(p => p.id === field)?.facts.atis ?? null;
   const off = atisOffReason(field);
   const onAir = !!fact && fact.state === 'ON_AIR' && off === null;
@@ -93,7 +104,7 @@ export function atisSection(field, ui) {
     tone: onAir ? '' : 'attn',
     detail: () => [
       ...(onAir ? [element('div', 'ap-pre', fact.values.text)] : []),
-      frequencyRows(field),
+      frequencyRows(kept, field),
     ],
   });
 }

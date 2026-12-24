@@ -1,7 +1,7 @@
 'use strict';
 
-// The PAR panel's header (crc-sync docs/adr/0190, V26-PLAN-PAR §4.7): the approach chips, the flight chips when more than
-// one flight is worked, then the values row `TDZE 238 · TCH 50 · DH 200 · GPA 3.00 · DA 438 · CRS 049`.
+// The PAR panel's header (crc-sync docs/adr/0190, V26-PLAN-PAR §4.7): the approach dropdown with the count of flights on the
+// others, the flight chips when more than one flight is worked, then the values row `TDZE 238 · TCH 50 · DH 200 · GPA 3.00 · DA 438 · CRS 049`.
 //
 // A value is grey; one the PAR controller set has a dotted underline, its file value in the tooltip (never amber: a set
 // value is not a problem). A click on a value opens a small field; Enter sends `<word> <typed>` as a flight-entry on the
@@ -10,6 +10,9 @@
 // checks nothing the server checks. A value is editable only when the place's field description lets one of this
 // session's hats write `parApproach` (the server's options, `writable`); else its reason is the tooltip.
 
+import { element } from '../flight/element.js';
+import { isActiveElement } from '../../windows.js';
+import { createStationSelect } from '../station-select.js';
 import { valuesOf } from './par-model.js';
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -21,13 +24,21 @@ export function valueText(key, v) {
   return key === 'gpaDeg' ? v.toFixed(2) : String(Math.round(v));
 }
 
-/** The approach chips: `05 LTAG`, the shown one marked, the one in use marked. */
-export function approachChips(approaches, shownId) {
+/** `05 LTAG`: an approach's runway end and field, in the dropdown and in the panel's tab. */
+export const approachName = (a) => `${a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id} ${a.field}`;
+
+const flightsAt = (a, nameOf) => (a.flights ?? []).map(f => nameOf(f.flightId) || f.flightId);
+
+/** The dropdown's approaches: `05 LTAG`, one not shown with its flights `05 LTAG VIPER11`, the one in use marked. */
+export function approachOptions(approaches, shownId, nameOf = () => '') {
   return (approaches ?? []).map(a => ({
-    id: a.id, text: [a.id.startsWith(`${a.field}/`) ? a.id.slice(a.field.length + 1) : a.id, a.field].join(' '),
-    shown: a.id === shownId, inUse: a.inUse === true,
+    id: a.id, text: [approachName(a), ...(a.id === shownId ? [] : flightsAt(a, nameOf)), ...(a.inUse === true ? ['· IN USE'] : [])].join(' '),
   }));
 }
+
+/** The flights on the approaches this panel does not show: `05 LTAG VIPER11` each. */
+export const flightsElsewhere = (approaches, shownId, nameOf = () => '') =>
+  (approaches ?? []).filter(a => a.id !== shownId).flatMap(a => flightsAt(a, nameOf).map(name => `${approachName(a)} ${name}`));
 
 /** The flight chips, only with more than one worked flight: `[{ flightId, text, shown }]`. */
 export function flightChips(approach, shownId, nameOf) {
@@ -75,18 +86,33 @@ export function valueEditor(placeId, hats, optionsAt) {
 
 // ── The DOM ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-let _editing = null; // { approachId, key, refusal, typed? } while a value is being typed
+const _typing = new WeakMap(); // root -> { approachId, key, refusal, typed? } while a value is being typed in that header
 const _said = new WeakMap(); // root -> what its header says: a press must find the same element at its release
 
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
+const _tops = new WeakMap(); // root -> its dropdown's row, which stays, and what is drawn anew below it
+
+function topOf(root) {
+  if (_tops.has(root)) return _tops.get(root);
+  const row = element('div', 'par-station'), elsewhere = element('span', 'par-elsewhere'), below = element('div', 'par-below');
+  const top = { on: null, row, elsewhere, below, select: createStationSelect({ label: 'Approach', onPick: (id) => top.on.pickApproach(id) }) };
+  row.append(top.select.element, elsewhere);
+  root.replaceChildren(row, below);
+  _tops.set(root, top);
+  return top;
 }
 
-function chip(text, pressed, onClick, extra = '') {
-  const b = el('button', `par-chip${extra}`, text);
+function drawTop(root, m, on) {
+  const top = topOf(root), others = flightsElsewhere(m.approaches, m.approach?.id, m.nameOf);
+  top.on = on;
+  top.select.update(approachOptions(m.approaches, m.approach?.id, m.nameOf), m.approach?.id ?? null);
+  top.elsewhere.textContent = others.length ? `+${others.length}` : '';
+  top.elsewhere.title = others.join('\n');
+  top.row.hidden = m.approaches.length < 2;
+  return top;
+}
+
+function chip(text, pressed, onClick) {
+  const b = element('button', 'par-chip', text);
   b.type = 'button';
   b.setAttribute('aria-pressed', String(pressed));
   b.addEventListener('click', onClick);
@@ -94,27 +120,29 @@ function chip(text, pressed, onClick, extra = '') {
 }
 
 function editField(cell, approach, on) {
-  const box = el('span', 'par-edit');
-  const input = el('input', 'par-input');
+  const { root } = on, editing = _typing.get(root);
+  const box = element('span', 'par-edit');
+  const input = element('input', 'par-input');
   input.type = 'text';
   input.size = 6;
-  input.value = _editing.typed ?? (cell.text === '—' ? '' : cell.text);
+  input.value = editing.typed ?? (cell.text === '—' ? '' : cell.text);
   input.dataset.parInput = cell.key;
   input.setAttribute('aria-label', cell.word);
-  const refusal = el('span', 'par-refusal', _editing.refusal || '');
+  const refusal = element('span', 'par-refusal', editing.refusal || '');
   input.addEventListener('keydown', async (e) => {
     e.stopPropagation(); // the app's shortcuts must not see the typing
-    if (e.key === 'Escape') { e.preventDefault(); _editing = null; on.redraw(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); _typing.delete(root); on.redraw(); return; }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const ack = await on.send(on.editor.hat, approach.id, entryText(cell, input.value));
-    if (!_editing || _editing.key !== cell.key) return;
-    if (ack?.ok) _editing = null;
-    else Object.assign(_editing, { refusal: on.refusalText(ack), typed: input.value });
+    const now = _typing.get(root);
+    if (now?.key !== cell.key) return;
+    if (ack?.ok) _typing.delete(root);
+    else Object.assign(now, { refusal: on.refusalText(ack), typed: input.value });
     on.redraw();
   });
   input.addEventListener('blur', () => setTimeout(() => {
-    if (_editing && _editing.key === cell.key && document.activeElement !== input) { _editing = null; on.redraw(); }
+    if (_typing.get(root)?.key === cell.key && !isActiveElement(input)) { _typing.delete(root); on.redraw(); }
   }, 0));
   box.append(input, refusal);
   setTimeout(() => { input.focus(); input.select(); }, 0);
@@ -129,46 +157,44 @@ function editField(cell, approach, on) {
  * @param {object} on { pickApproach(id), pickFlight(id), send(hat, placeId, text) => Promise<ack>, refusalText(ack), redraw(), editor }
  */
 export function renderHeader(root, m, on) {
-  if (_editing && (!m.approach || _editing.approachId !== m.approach.id || !m.editor.hat)) _editing = null;
-  const chips = approachChips(m.approaches, m.approach?.id);
+  const typed = _typing.get(root);
+  if (typed && (!m.approach || typed.approachId !== m.approach.id || !m.editor.hat)) _typing.delete(root);
+  const editing = _typing.get(root);
+  const { below } = drawTop(root, m, on);
   const flightsShown = flightChips(m.approach, m.flight?.flightId, m.nameOf);
   const cells = valueCells(m.approach, m.editor);
   const fixed = fixedCells(m.approach);
-  const says = _editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, chips, flightsShown, cells, fixed]);
+  const says = editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, flightsShown, cells, fixed]);
   if (says !== null && _said.get(root) === says) return valuesOf(m.approach);
   _said.set(root, says);
-  const approaches = el('div', 'par-chips');
-  for (const c of chips) {
-    approaches.append(chip(c.text, c.shown, () => on.pickApproach(c.id), c.inUse ? ' par-in-use' : ''));
-  }
-  const flights = el('div', 'par-chips');
+  const flights = element('div', 'par-chips');
   for (const c of flightsShown) flights.append(chip(c.text, c.shown, () => on.pickFlight(c.flightId)));
-  const values = el('div', 'par-values');
+  const values = element('div', 'par-values');
   for (const c of cells) {
-    const item = el('span', 'par-value-item');
-    item.append(el('span', 'par-k', c.word));
-    if (_editing && _editing.key === c.key) {
-      item.append(editField(c, m.approach, { ...on, editor: m.editor }));
+    const item = element('span', 'par-value-item');
+    item.append(element('span', 'par-k', c.word));
+    if (editing?.key === c.key) {
+      item.append(editField(c, m.approach, { ...on, root, editor: m.editor }));
     } else {
-      const v = el('span', `par-v par-value${c.set ? ' par-set' : ''}`, c.text);
+      const v = element('span', `par-v par-value${c.set ? ' par-set' : ''}`, c.text);
       v.dataset.parValue = c.key;
       v.dataset.editable = c.editable ? '1' : '';
       if (c.title) v.title = c.title;
-      if (c.editable) v.addEventListener('click', () => { _editing = { approachId: m.approach.id, key: c.key, refusal: '' }; on.redraw(); });
+      if (c.editable) v.addEventListener('click', () => { _typing.set(root, { approachId: m.approach.id, key: c.key, refusal: '' }); on.redraw(); });
       item.append(v);
     }
     values.append(item);
   }
   for (const c of fixed) {
-    const item = el('span', 'par-value-item');
-    item.append(el('span', 'par-k', c.label), el('span', 'par-v', c.text));
+    const item = element('span', 'par-value-item');
+    item.append(element('span', 'par-k', c.label), element('span', 'par-v', c.text));
     item.dataset.parFixed = c.key;
     values.append(item);
   }
   flights.hidden = flights.childElementCount === 0;
-  root.replaceChildren(approaches, flights, values);
+  below.replaceChildren(flights, values);
   return valuesOf(m.approach);
 }
 
-/** Whether a value is being typed (the panel then leaves the header alone between frames). */
-export const parHeaderEditing = () => _editing !== null;
+/** The approach a value is being typed for in this header, or null: its panel stays on it and leaves the header alone between frames. */
+export const parEditedApproach = (root) => _typing.get(root)?.approachId ?? null;

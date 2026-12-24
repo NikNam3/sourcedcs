@@ -20,7 +20,7 @@ import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from '
 import {
   CRC_RANGE_M, FADE_DURATION_MS, getLabelHalfW, getLeaderIconGap, getScale, getTextSizePx, HISTORY_MAX, LABEL_EDGE_MARGIN, MIN_SPD_KT_PPL, STALE_MS, TEXT_OFFSET_EM
 } from './scope-constants.js';
-import { _airportPanelRwyTrueDeg, _airportPanelApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
+import { _pulseBright, approachRwyCourse, approachRwyCourseTrue, centerlines, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
 import {
   coverageApproachFor, getActiveRadars, getBullseye, history, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
@@ -628,11 +628,11 @@ function buildApproachVector() {
 }
 
 // Extended centerline for AP-control: independent of the topbar-driven
-// buildApproachVector() above (different airport-selection state — the airport
-// panel's field, _airportPanelApt, not the topbar's selectedApt/approachRwyCourse —
+// buildApproachVector() above (different airport-selection state — the fields
+// the airport panels show, not the topbar's selectedApt/approachRwyCourse —
 // and no real runway geometry exists to unify them on). Only drawn when an
-// AP radar for the airport panel's field is enabled and one of its ends is in
-// use for landing (panels/airport/centerline.js).
+// AP radar for such a field is enabled and one of its ends is in use for
+// landing (panels/airport/centerline.js).
 // Distance-tick spacing in nm, coarser at low zoom so ticks don't merge into
 // noise once the centerline's whole length is only a few screen pixels long.
 // majorNm is always a multiple of minorNm, marking the round-number distances
@@ -644,27 +644,28 @@ function _extCenterlineTickPlan(zoom) {
   return { minorNm: 10, majorNm: 20 };
 }
 
-export function buildExtendedCenterline(zoom) {
-  if (!_airportPanelApt || _airportPanelRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
+export const buildExtendedCenterline = (zoom) => ({ type: 'FeatureCollection', features: centerlines.flatMap(c => _centerlineOf(c, zoom)) });
+
+function _centerlineOf({ apt, trueDeg }, zoom) {
   // Only drawn for an airfield whose approach radar we are actually looking
   // through. Asked by airport rather than by radar id, because the id used to
   // be built here as `'app:' + name` and crc-sync's CVN approach radars once
   // shared that prefix (its docs/adr/0042 renamed them `cvapp:`).
-  if (!coverageApproachFor(_airportPanelApt.name)) return { type: 'FeatureCollection', features: [] };
+  if (!coverageApproachFor(apt.name)) return [];
 
   // True: the runway end's own true heading from the Facility's file, which
   // crc-sync answers for an end it knows (docs/adr/0139), else the runway
   // number as magnetic, converted by crc-sync (panels/airport/centerline.js).
-  const reciprocal  = (_airportPanelRwyTrueDeg + 180) % 360;
+  const reciprocal  = (trueDeg + 180) % 360;
 
   const lengthNm = settings.extCenterlineNm || 25;
   const lengthM  = lengthNm * NM_M;
-  const [startLat, startLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, lengthM);
+  const [startLat, startLon] = projectPos(apt.lat, apt.lon, reciprocal, lengthM);
   const color = settings.lightMode ? 'rgba(40,40,40,0.7)' : 'rgba(255,255,255,0.5)';
 
   const features = [{
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [_airportPanelApt.lon, _airportPanelApt.lat]] },
+    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [apt.lon, apt.lat]] },
     properties: { color, kind: 'centerline' },
   }];
 
@@ -676,9 +677,9 @@ export function buildExtendedCenterline(zoom) {
     const d       = i * minorNm;
     const isMajor = (i * minorNm) % majorNm === 0; // majorNm is always a multiple of minorNm
     const halfWidthM = isMajor ? MAJOR_HALF_WIDTH_M : MINOR_HALF_WIDTH_M;
-    const [tLat, tLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, d * NM_M);
-    const [aLat, aLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 90) % 360, halfWidthM);
-    const [bLat, bLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 270) % 360, halfWidthM);
+    const [tLat, tLon] = projectPos(apt.lat, apt.lon, reciprocal, d * NM_M);
+    const [aLat, aLon] = projectPos(tLat, tLon, (trueDeg + 90) % 360, halfWidthM);
+    const [bLat, bLon] = projectPos(tLat, tLon, (trueDeg + 270) % 360, halfWidthM);
     features.push({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: [[aLon, aLat], [bLon, bLat]] },
@@ -686,7 +687,7 @@ export function buildExtendedCenterline(zoom) {
     });
   }
 
-  return { type: 'FeatureCollection', features };
+  return features;
 }
 
 function _makeRing(lat, lon, radiusM, ringType) {

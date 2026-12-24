@@ -2,7 +2,8 @@
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
-import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
+import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
+import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
@@ -15,7 +16,7 @@ import { centerBlockLines } from './maps/center-label.js';
 import { groundBox } from './maps/ground-symbols.js';
 import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
 import { readyViews } from './maps/views.js';
-import { getScale } from './scope-constants.js';
+import { getScale, symbolTextSize } from './scope-constants.js';
 import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
@@ -196,7 +197,8 @@ export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC
 /** The contact's flight as this session sees it, or null, and this controller's relation to it. */
 function _flightOf(id, now) {
   const record = flightByTrack(String(id));
-  const rel = atcRelation(record, aroundOf(record), new Set(flightHats()), getEfspPositionLetter);
+  const hats = flightHats();
+  const rel = atcRelation(record, aroundOf(record), new Set(hats), (p) => scopeSymbolOf(p, hats));
   return { record, rel: noteOwnership(rel, now) };
 }
 
@@ -342,7 +344,7 @@ export function atcTick() {
     const size = map.getLayoutProperty('unit-labels', 'text-size');
     if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
       map.setLayoutProperty('atc-labels', 'text-size', size);
-      map.setLayoutProperty('atc-symbols', 'text-size', size);
+      map.setLayoutProperty('atc-symbols', 'text-size', symbolTextSize(size));
       map.setLayoutProperty('center-targets', 'icon-size', getScale());
     }
   }

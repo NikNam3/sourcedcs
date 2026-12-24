@@ -103,7 +103,7 @@
     "S21U": ["inbound", "outbound", "transit"]
   },
   "create": ["S1L", "S1U", "S2L", "S2U", "S3L", "S3U", "S4L", "S4U", "S5L", "S5U", "S6L", "S6U", "S7L", "S7U", "S8L", "S8U", "S9L", "S9U", "S10L", "S10M", "S10U", "S11L", "S11M", "S11U", "S12L", "S12M", "S12U", "S13L", "S13M", "S13U", "S14L", "S14U", "S15L", "S15U", "S16L", "S16U", "S17L", "S17U", "S18L", "S18M", "S18U", "S19L", "S19M", "S19U", "S20L", "S20U", "S21L", "S21U"],
-  "file": [],
+  "file": ["S1L", "S1U", "S2L", "S2U", "S3L", "S3U", "S4L", "S4U", "S5L", "S5U", "S6L", "S6U", "S7L", "S7U", "S8L", "S8U", "S9L", "S9U", "S10L", "S10M", "S10U", "S11L", "S11M", "S11U", "S12L", "S12M", "S12U", "S13L", "S13M", "S13U", "S14L", "S14U", "S15L", "S15U", "S16L", "S16U", "S17L", "S17U", "S18L", "S18M", "S18U", "S19L", "S19M", "S19U", "S20L", "S20U", "S21L", "S21U"],
   "fields": {},
   "transfers": [],
   "outbound": {

@@ -1,6 +1,7 @@
 'use strict';
 import { showConnWidget } from '../sync-connection.js';
 import { apiToIndicated } from '../altimetry.js';
+import { everyDocument } from '../windows.js';
 
 // ── Tools tab: DCS altitude calculator ────────────────────────────────────
 // Split out of the former ui.js "god file" (history).
@@ -15,18 +16,18 @@ export function initToolsTab() {
   // (removed; the Connection button now lives here) — both panels involved
   // are normal dockview panels rather than fixed-position divs with a
   // hand-tracked height relationship between them.
-  const btnConn = document.getElementById('set-conn-settings');
+  const btnConn = everyDocument.getElementById('set-conn-settings');
   if (btnConn) btnConn.addEventListener('click', showConnWidget);
 
   // The radio without the map (docs/adr/0161 §1): a logged-in controller never sees the login gate's button. Electron only.
-  const btnRadioOnly = document.getElementById('set-radio-only');
+  const btnRadioOnly = everyDocument.getElementById('set-radio-only');
   if (btnRadioOnly && window.crcLaunch) {
     btnRadioOnly.hidden = false;
     btnRadioOnly.addEventListener('click', () => window.crcLaunch.switchTo('radio'));
   }
 
-  const btnCalc = document.getElementById('tool-alt-calc');
-  const result  = document.getElementById('tool-alt-result');
+  const btnCalc = everyDocument.getElementById('tool-alt-calc');
+  const result  = everyDocument.getElementById('tool-alt-result');
 
   const INHG_TO_PA = 3386.389;
 
@@ -51,9 +52,9 @@ export function initToolsTab() {
   }
 
   function calculate() {
-    const tempC = parseFloat(document.getElementById('tool-alt-temp').value);
-    const qnhInhg = parseFloat(document.getElementById('tool-alt-qnh').value);
-    const indFt = parseFloat(document.getElementById('tool-alt-ind').value);
+    const tempC = parseFloat(everyDocument.getElementById('tool-alt-temp').value);
+    const qnhInhg = parseFloat(everyDocument.getElementById('tool-alt-qnh').value);
+    const indFt = parseFloat(everyDocument.getElementById('tool-alt-ind').value);
     if (isNaN(tempC) || isNaN(qnhInhg) || isNaN(indFt)) {
       result.textContent = 'ERR';
       return;
@@ -65,7 +66,7 @@ export function initToolsTab() {
   }
 
   btnCalc.addEventListener('click', calculate);
-  document.getElementById('tool-alt-ind').addEventListener('keydown', e => {
+  everyDocument.getElementById('tool-alt-ind').addEventListener('keydown', e => {
     if (e.key === 'Enter') calculate();
   });
 }

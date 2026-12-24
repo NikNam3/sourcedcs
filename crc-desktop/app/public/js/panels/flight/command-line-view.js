@@ -6,10 +6,12 @@
 // text, the caret or the highlighted chip. It takes the focus only when focusCommandLine() is called (a click on a strip
 // or its target).
 
+import { focusAcross } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { matchLine, matchWords, normal, stripsNamed } from './command-line-model.js';
 import { element } from './element.js';
 import { flightHats, flightRecord } from './flight-store.js';
+import { shownBays } from './strip-bays.js';
 import { advance, finishedHere, runLine, stripsOf } from './line-runner.js';
 import { clearSelection, selectStrip, selectedStrip } from './selection.js';
 import { undo, versionsNow } from './strip-actions.js';
@@ -22,7 +24,7 @@ const CHIPS_SHOWN = 40;
 let _input = null;
 
 /** The keyboard goes to the line, the caret where it was. */
-export function focusCommandLine() { _input?.focus(); }
+export function focusCommandLine() { focusAcross(_input); }
 
 /**
  * @param {HTMLElement} box
@@ -46,7 +48,7 @@ export function createCommandLine(box, shownRows) {
   let seen = null;       // the selected strip's versions when the line was last typed in
 
   const isEmpty = () => input.value.trim() === '';
-  const stripChip = (s, then) => ({ key: `strip ${s.id}@${s.hat}`, label: flightHats().length > 1 ? `${s.callsign} ${s.hat}` : s.callsign, tip: 'select', strip: s, then });
+  const stripChip = (s, then) => ({ key: `strip ${s.id}@${s.hat}`, label: shownBays().length > 1 ? `${s.callsign} ${s.hat}` : s.callsign, tip: 'select', strip: s, then });
   const entryChip = (text) => ({ key: `entry ${text}`, label: text, tip: wordNote(text), text });
   const wordChip = (w) => ({ key: `word ${w.before}${w.text}`, label: w.open ? `${w.text.trim()} …` : w.text, tip: wordNote(w.text, w), text: `${w.before}${w.text}`, open: w.open });
 

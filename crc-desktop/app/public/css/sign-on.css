@@ -1,58 +1,58 @@
 /* The sign-on map (js/panels/sign-on/): black, white and grey only, in both themes. */
-#sign-on { display: none; position: absolute; inset: 0; z-index: 1000; /* over the dock's floating panels, 999 */ background: #0a0a0a; color: #bbb; grid-template-columns: minmax(0, 1fr) 270px; font-size: 12px; letter-spacing: .03em; }
+#sign-on { display: none; position: absolute; inset: 0; z-index: 1000; /* over the dock's floating panels, 999 */ background: var(--bg); color: var(--text); grid-template-columns: minmax(0, 1fr) 270px; font-size: 12px; letter-spacing: .03em; }
 #sign-on.open { display: grid; }
-#sign-on button, #sign-on input { font: inherit; background: #111; color: #ccc; border: 1px solid #444; padding: 5px 8px; }
+#sign-on button, #sign-on input { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line-2); padding: 5px 8px; }
 #sign-on button { cursor: pointer; }
-#sign-on button:hover:not(:disabled) { background: #222; color: #fff; }
+#sign-on button:hover:not(:disabled) { background: var(--bg-3); color: var(--text-hi); }
 #sign-on button:disabled { opacity: .35; cursor: default; }
 #sign-on [hidden] { display: none; }
 .sign-on-map { position: relative; min-width: 0; }
-.sign-on-side { border-left: 1px solid #444; display: flex; flex-direction: column; min-height: 0; }
-#sign-on .sign-on-find { border: 0; border-bottom: 1px solid #444; padding: 9px 10px; outline: 0; }
-#sign-on .sign-on-find:focus { background: #181818; color: #fff; }
-.sign-on-list { flex: 1 1 auto; min-height: 90px; overflow: auto; padding: 8px 0; border-bottom: 1px solid #333; }
+.sign-on-side { border-left: 1px solid var(--line-2); display: flex; flex-direction: column; min-height: 0; }
+#sign-on .sign-on-find { border: 0; border-bottom: 1px solid var(--line-2); padding: 9px 10px; outline: 0; }
+#sign-on .sign-on-find:focus { background: var(--bg-3); color: var(--text-hi); }
+.sign-on-list { flex: 1 1 auto; min-height: 90px; overflow: auto; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .sign-on-yours { flex: 0 0 auto; max-height: 40%; overflow: auto; padding: 8px 0; }
-.sign-on-head { display: flex; justify-content: space-between; margin: 0 10px 6px; color: #fff; }
-.sign-on-head span { color: #888; }
+.sign-on-head { display: flex; justify-content: space-between; margin: 0 10px 6px; color: var(--text-hi); }
+.sign-on-head span { color: var(--text-dim); }
 .sign-on-row { display: flex; gap: 8px; align-items: center; padding: 5px 10px; cursor: pointer; }
-.sign-on-row:hover { background: #1c1c1c; color: #fff; }
-.sign-on-row.mine { color: #fff; }
+.sign-on-row:hover { background: var(--bg-3); color: var(--text-hi); }
+.sign-on-row.mine { color: var(--text-hi); }
 .sign-on-row.stuck { cursor: not-allowed; }
-.sign-on-row.no { color: #666; }
-.sign-on-box { width: 11px; height: 11px; border: 1px solid #888; flex: none; }
-.sign-on-row.mine .sign-on-box { background: #fff; border-color: #fff; }
-.sign-on-row.asked .sign-on-box { border: 1px dashed #fff; }
-.sign-on-row.no .sign-on-box { border-color: #444; }
+.sign-on-row.no { color: var(--text-off); }
+.sign-on-box { width: 11px; height: 11px; border: 1px solid var(--text-dim); flex: none; }
+.sign-on-row.mine .sign-on-box { background: var(--text-hi); border-color: var(--text-hi); }
+.sign-on-row.asked .sign-on-box { border: 1px dashed var(--text-hi); }
+.sign-on-row.no .sign-on-box { border-color: var(--line-2); }
 .sign-on-name { min-width: 0; }
-.sign-on-name small { display: block; color: #888; font-size: 10px; }
-.sign-on-detail { margin-left: auto; color: #999; white-space: nowrap; }
+.sign-on-name small { display: block; color: var(--text-dim); font-size: 10px; }
+.sign-on-detail { margin-left: auto; color: var(--text-dim); white-space: nowrap; }
 #sign-on .sign-on-observe { padding: 1px 4px; font-size: 10px; }
 .sign-on-quick, .sign-on-buttons { display: flex; gap: 6px; padding: 8px 10px; }
 .sign-on-quick button, .sign-on-buttons button { flex: 1; }
 #sign-on .sign-on-go { flex: 2; }
-#sign-on .sign-on-go:not(:disabled) { background: #fff; color: #000; border-color: #fff; }
-.sign-on-line { padding: 0 10px; color: #fff; }
-.sign-on-ask { background: #fff; color: #000; padding: 10px; border-bottom: 1px solid #444; }
+#sign-on .sign-on-go:not(:disabled) { background: var(--text-hi); color: var(--bg); border-color: var(--text-hi); }
+.sign-on-line { padding: 0 10px; color: var(--text-hi); }
+.sign-on-ask { background: var(--text-hi); color: var(--bg); padding: 10px; border-bottom: 1px solid var(--line-2); }
 .sign-on-ask .sign-on-buttons { padding: 8px 0 0; }
-.sign-on-ask .sign-on-line { padding: 4px 0 0; color: #000; }
-#sign-on .sign-on-ask button { background: #fff; color: #000; border-color: #000; }
-#sign-on .sign-on-ask button:hover { background: #000; color: #fff; }
+.sign-on-ask .sign-on-line { padding: 4px 0 0; color: var(--bg); }
+#sign-on .sign-on-ask button { background: var(--text-hi); color: var(--bg); border-color: var(--bg); }
+#sign-on .sign-on-ask button:hover { background: var(--bg); color: var(--text-hi); }
 
-.sign-on-sector { display: flex; align-items: center; gap: 3px; color: #aaa; cursor: pointer; }
+.sign-on-sector { display: flex; align-items: center; gap: 3px; color: var(--text-dim); cursor: pointer; }
 .sign-on-number { font-size: 14px; }
-.sign-on-sector.no { color: #555; }
-.sign-on-sector.mine, .sign-on-sector.part { color: #fff; }
+.sign-on-sector.no { color: var(--text-off); }
+.sign-on-sector.mine, .sign-on-sector.part { color: var(--text-hi); }
 .sign-on-sector.mine .sign-on-number { font-weight: bold; }
 .sign-on-boxes { display: flex; flex-direction: column; gap: 1px; }
-.sign-on-boxes i { display: block; width: 16px; height: 6px; background: #000; border: 1px solid #888; }
-.sign-on-boxes i:hover { border-color: #fff; }
-.sign-on-boxes i.no { border-color: #3a3a3a; }
-.sign-on-boxes i.mine { background: #fff; border-color: #fff; }
-.sign-on-boxes i.other { background: #666; border-color: #666; }
-.sign-on-boxes i.asked { border: 1px dashed #fff; }
-.sign-on-who { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: 10px; color: #999; white-space: nowrap; pointer-events: none; }
+.sign-on-boxes i { display: block; width: 16px; height: 6px; background: var(--bg); border: 1px solid var(--text-dim); }
+.sign-on-boxes i:hover { border-color: var(--text-hi); }
+.sign-on-boxes i.no { border-color: var(--line-2); }
+.sign-on-boxes i.mine { background: var(--text-hi); border-color: var(--text-hi); }
+.sign-on-boxes i.other { background: var(--text-off); border-color: var(--text-off); }
+.sign-on-boxes i.asked { border: 1px dashed var(--text-hi); }
+.sign-on-who { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-dim); white-space: nowrap; pointer-events: none; }
 
 
-#sign-on .maplibregl-ctrl-attrib { background: #111; color: #888; }
-#sign-on .maplibregl-ctrl-attrib a { color: #aaa; }
+#sign-on .maplibregl-ctrl-attrib { background: var(--bg); color: var(--text-dim); }
+#sign-on .maplibregl-ctrl-attrib a { color: var(--text-dim); }
 #sign-on .maplibregl-ctrl-attrib-button { filter: invert(1); }

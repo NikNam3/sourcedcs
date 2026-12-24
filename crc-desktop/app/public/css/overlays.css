@@ -12,7 +12,7 @@
       z-index: 25;
       display: none;
     }
-    #stale-banner.visible { display: block; }
+    body.data-stale #stale-banner { display: block; }
 
     /* ── Bullseye pick banner ── */
     #pick-banner {
@@ -43,14 +43,14 @@
       opacity: 0;
       transition: opacity 0.3s;
     }
-    #disc-overlay.visible { opacity: 1; }
+    body.dcs-gone #disc-overlay { opacity: 1; }
     /* Contrast (lane 1's F-106). This was #6a3a3a, which against its own
        rgba(13,13,13,.9) box composited on black — the kindest assumption,
        since what is behind the box is an rgba(0,0,0,.5) scrim over a dark UI
        — is 2.13:1. It is 13px body text, so the WCAG 4.5:1 floor applies, and
        it is shown exactly when something has gone wrong. #d96a6a is 5.80:1.
 
-       Deliberately NOT one of base.css's --ui-text-* tokens: that set is the
+       Deliberately NOT one of theme.css's text colours: that set is the
        interface's single green/neutral ramp, and the alarm hue is the signal
        here — a green "GRD DISCONNECTED" would clear the floor and say the
        wrong thing. The border is lifted with it (#3a1a1a was invisible

@@ -11,6 +11,7 @@ import { laInhibitAction, runwayInhibitAction, toggleLaInhibit, toggleRunwayInhi
 import { getActingPositions } from './efsp/efsp-ws.js';
 import { history, tracks } from '../picture.js';
 import { settings } from '../settings.js';
+import { everyDocument, isActiveElement } from '../windows.js';
 import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
 
 // ── Track info panel ─────────────────────────────────────────────────────
@@ -26,7 +27,7 @@ import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
 let _trackPanelId = null; // currently displayed track id (string), or null
 
 export function initTrackPanel() {
-  const $panel   = document.getElementById('track-panel');
+  const $panel   = everyDocument.getElementById('track-panel');
   if (!$panel) return;
 
   // IFF buttons
@@ -48,7 +49,7 @@ export function initTrackPanel() {
     });
   });
 
-  document.getElementById('tp-iff-clr').addEventListener('click', (e) => {
+  everyDocument.getElementById('tp-iff-clr').addEventListener('click', (e) => {
     e.stopPropagation();
     if (_trackPanelId == null) return;
     clearIffOverride(_trackPanelId);
@@ -58,17 +59,17 @@ export function initTrackPanel() {
 
   // Tag controls: a name for a contact nothing else identifies. Disabled
   // while the contact's flight (or its datalink report) names it.
-  const $renameInput = document.getElementById('tp-rename-input');
+  const $renameInput = everyDocument.getElementById('tp-rename-input');
   const commitRename = () => {
     if (_trackPanelId == null) return;
     setTrackRename(_trackPanelId, $renameInput.value);
     markEfspChanged('map');
     _refreshCallsign();
   };
-  document.getElementById('tp-rename-set').addEventListener('click', (e) => {
+  everyDocument.getElementById('tp-rename-set').addEventListener('click', (e) => {
     e.stopPropagation(); commitRename();
   });
-  document.getElementById('tp-rename-clr').addEventListener('click', (e) => {
+  everyDocument.getElementById('tp-rename-clr').addEventListener('click', (e) => {
     e.stopPropagation();
     if (_trackPanelId == null) return;
     clearTrackRename(_trackPanelId);
@@ -101,7 +102,7 @@ export function initTrackPanel() {
   function _refreshCallsign() {
     if (_trackPanelId == null) return;
     const t = getLatestTrack(_trackPanelId);
-    if (t) document.getElementById('tp-callsign').textContent = trackName(t);
+    if (t) everyDocument.getElementById('tp-callsign').textContent = trackName(t);
   }
 
   // Expose so updateTrackPanel can call them
@@ -113,7 +114,7 @@ export function initTrackPanel() {
 function _refreshIffState(t) {
   const state  = getIff(t);
   const col    = iffColor(state);
-  const $badge = document.getElementById('tp-iff-state');
+  const $badge = everyDocument.getElementById('tp-iff-state');
   if (!$badge) return;
   $badge.innerHTML = '';
   const span = document.createElement('span');
@@ -166,7 +167,7 @@ export function trackAlertLines(trackId, alerts = alertsForTrack(trackId), actin
 }
 
 function _refreshTrackAlerts(trackId) {
-  const $alerts = document.getElementById('tp-alerts');
+  const $alerts = everyDocument.getElementById('tp-alerts');
   if (!$alerts) return;
   $alerts.innerHTML = '';
   for (const l of trackAlertLines(trackId)) {
@@ -213,20 +214,20 @@ export function updateTrackPanel() {
   const fpm      = verticalFpm(hist);
 
   // Header
-  document.getElementById('tp-callsign').textContent = trackName(fresh);
-  document.getElementById('tp-type').textContent     = typeText(fresh);
+  everyDocument.getElementById('tp-callsign').textContent = trackName(fresh);
+  everyDocument.getElementById('tp-type').textContent     = typeText(fresh);
 
   // Properties — only what a sensor gives; '—' for the rest.
-  document.getElementById('tp-alt').textContent = altitudeLong(t);
-  document.getElementById('tp-vs').textContent  = fpm == null ? '—'
+  everyDocument.getElementById('tp-alt').textContent = altitudeLong(t);
+  everyDocument.getElementById('tp-vs').textContent  = fpm == null ? '—'
     : Math.abs(fpm) < 50 ? 'level' : `${fpm > 0 ? '+' : ''}${Math.round(fpm)} fpm`;
   // kinematics() gives a TRUE course over the ground (from lat/lon deltas);
   // shown magnetic, like every heading (magnetic.js, crc-sync docs/adr/0085).
-  document.getElementById('tp-hdg').textContent  =
+  everyDocument.getElementById('tp-hdg').textContent  =
     `${magneticText(heading, t.lat, t.lon)}°`;
-  document.getElementById('tp-spd').textContent  =
+  everyDocument.getElementById('tp-spd').textContent  =
     `${Math.round(speedKt)} kt`;
-  document.getElementById('tp-sqwk').textContent = (t.ssr && t.ssr.code) || '—';
+  everyDocument.getElementById('tp-sqwk').textContent = (t.ssr && t.ssr.code) || '—';
 
   // IFF state badge
   _refreshIffState(fresh);
@@ -239,12 +240,12 @@ export function updateTrackPanel() {
 
   // Tag input (only pre-fill if it's not focused); disabled while the
   // contact's flight or datalink report names it.
-  const $ri = document.getElementById('tp-rename-input');
+  const $ri = everyDocument.getElementById('tp-rename-input');
   if ($ri) {
     const editable = tagEditable(fresh);
     $ri.disabled = !editable;
     $ri.placeholder = editable ? 'tag…' : `named by its ${fresh.label.source === 'DATALINK' ? 'datalink report' : 'flight'}`;
-    if (document.activeElement !== $ri) $ri.value = (fresh.label && fresh.label.tag) || '';
+    if (!isActiveElement($ri)) $ri.value = (fresh.label && fresh.label.tag) || '';
   }
 }
 

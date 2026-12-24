@@ -2,22 +2,38 @@
 
 // What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure.
 
+import { copyIds, copyTitle, freeNumber } from '../panel-copies.js';
 import { cleanType, FIRST_TYPE, isTacticalType, MAP_TYPES } from './map-types.js';
 
 export const MAX_MAPS = 8;
 const FIRST = 'map'; // the id the one map had before there were several, so a saved layout still finds it
-const IDS = Array.from({ length: MAX_MAPS }, (_, i) => (i === 0 ? FIRST : `${FIRST}-${i + 1}`));
+const IDS = copyIds(FIRST, MAX_MAPS);
 const MAX_ZOOM = 22;
 
 export const isMapId = (id) => IDS.includes(id);
 /** The lowest id no open map has; null when there are MAX_MAPS. */
 export const nextMapId = (openIds) => IDS.find(id => !openIds.includes(id)) ?? null;
-/** `GROUND LTAG`, `TACTICAL` */
-export const mapLabel = ({ type, field }) => [MAP_TYPES[type].label, field].filter(Boolean).join(' ');
-/** `MAP`, `MAP 2` for a tactical map, by its id; for another type its own name, with the airfield it shows. */
-export function mapTitle(id, type = FIRST_TYPE, field = '') {
-  if (!isTacticalType(type)) return mapLabel({ type, field });
-  return id === FIRST ? 'MAP' : `MAP ${id.slice(FIRST.length + 1)}`;
+const WHICH = ['field', 'facility'];
+/** The same map: its type, and the airfield or the Facility of a type that has one map for each. Several copies of it may be open. */
+export const sameMap = (a, b) => a.type === b.type && WHICH.every(k => (a[k] ?? null) === (b[k] ?? null));
+const nameOf = (v) => (typeof v === 'string' && v ? v : undefined);
+/** Which map a panel's saved parameters say it is; `copy` 1 for the first of its kind. */
+export function cleanMap(params) {
+  const copy = params?.copy;
+  return { type: cleanType(params?.type), field: nameOf(params?.field), facility: nameOf(params?.facility), copy: Number.isInteger(copy) && copy > 1 && copy <= MAX_MAPS ? copy : 1 };
+}
+/** What of a map goes into its panel's parameters. */
+export const mapParams = ({ type, field, facility, copy = 1 }) => ({ type, ...(field && { field }), ...(facility && { facility }), ...(copy > 1 && { copy }) });
+/** The lowest number no open copy of this map has. */
+export const freeCopy = (map, open) => freeNumber(open.filter(o => sameMap(o, map)).map(o => o.copy));
+
+/** `GROUND LTAG`, `APPROACH INCIRLIK`, `CENTER` */
+export const mapLabel = ({ type, field, facility }) => [MAP_TYPES[type].label, field, facility].filter(Boolean).join(' ');
+/** `MAP`, `MAP 2` for a tactical map, by its id; for another type its own name, with its number from the second copy on. */
+export function mapTitle(id, map = {}) {
+  const { type = FIRST_TYPE, copy = 1 } = map;
+  if (!isTacticalType(type)) return mapLabel({ ...map, type }) + (copy > 1 ? ` ${copy}` : '');
+  return copyTitle('MAP', id);
 }
 
 const within = (v, limit) => Number.isFinite(v) && Math.abs(v) <= limit;
@@ -30,12 +46,17 @@ export function cleanPlace(raw) {
   return { center: [center[0], center[1]], zoom };
 }
 
-/** A layout saved while the map could not be closed: its tab had no close button and its title was the bare id. Changed in place. */
+/** A layout saved while the map could not be closed: its tab had no close button and its title was the bare id. And one from before copies
+ * had numbers: the second of the same map gets one. Changed in place. */
 export function migrateMapPanels(layout) {
+  const before = [];
   for (const panel of Object.values(layout?.panels ?? {})) {
     if (panel?.contentComponent !== 'map') continue;
     if (panel.tabComponent === 'no-close') delete panel.tabComponent;
-    panel.title = mapTitle(panel.id, cleanType(panel.params?.type), panel.params?.field);
+    const map = cleanMap(panel.params);
+    if (before.some(o => sameMap(o, map) && o.copy === map.copy)) { map.copy = freeCopy(map, before); panel.params = { ...panel.params, copy: map.copy }; }
+    before.push(map);
+    panel.title = mapTitle(panel.id, map);
   }
   return layout;
 }

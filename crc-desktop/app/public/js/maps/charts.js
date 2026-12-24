@@ -1,6 +1,6 @@
 'use strict';
 
-// The theater's drawn charts (crc-sync docs/adr/0202): the published airspace no Position owns, and the airways. Fetched from GET
+// The theater's drawn charts (crc-sync docs/adr/0202): the published airspace no Position owns, the airways and the minimum altitudes. Fetched from GET
 // /api/charts when a `theater` message arrives and kept in memory; a failure is tried again by itself. A leaf: the caller gives the auth
 // headers. A new chart reaches a client at its next connection.
 
@@ -12,8 +12,10 @@ let loadedFor = null;
 let timer = null;
 const listeners = [];
 
+/** The shapes of each chart of one kind, chart by chart. */
+export const chartsOf = (kind) => charts.filter(c => c.kind === kind).map(c => c.geojson.features);
 /** Every shape of the charts of one kind. */
-export const chartFeatures = (kind) => charts.filter(c => c.kind === kind).flatMap(c => c.geojson.features);
+export const chartFeatures = (kind) => chartsOf(kind).flat();
 /** Runs `fn` each time the charts changed. */
 export function onCharts(fn) { listeners.push(fn); }
 

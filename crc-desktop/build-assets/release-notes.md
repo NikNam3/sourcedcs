@@ -1,3 +1,17 @@
+### Changed in 2.10.0
+- **Panels in windows of their own.** The button at the right of a panel's tab row moves it to another screen. The windows come back after a restart
+- **More than one of a panel.** **+** in PANELS opens another map, PAR or AIRPORT panel, each with its own view. PAR and AIRPORT name their station in the tab, and a dropdown changes it
+- **Ctrl+Tab** goes through the maps stacked in one place
+- **AIRPORT** opens when you take the tower or approach and stays until you hold no airfield. PIN is gone
+- **Black maps.** Center, Approach and tactical maps are full black. A Black and White theme for everything else is in SETTINGS
+- **Approach maps** belong to one approach control, keep to its radars and show 60 NM. The lowest vectoring altitudes (MVA) show on them once the server has them
+- **RADIO and FREQUENCIES fold by Facility**, and FIND in FREQUENCIES looks through all of them
+- **Combined sectors share one bay**, and runways are always named with their airfield
+- **Every Position can file a flight plan.** Levels go up to FL660
+- **No low altitude alert for VFR flights**, unless the controller switches it on
+- The star of a Mode C target on the STARS maps is centered and larger
+- Fixed: the PAR scopes no longer leave the approach being worked when another field gets a flight
+
 ### Changed in 2.9.0
 - **Several maps at once.** Every map is a panel you can close. Your Positions bring their own: Center, Approach, or the Ground map of your airport. Turn them on and off in **PANELS**
 - **New Center and Approach maps.** Center looks like EuroScope, Approach keeps the STARS symbols. Your own flights are cyan, flights offered to you orange

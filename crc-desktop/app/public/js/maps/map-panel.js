@@ -6,8 +6,8 @@
 import { openMapView } from '../map-setup.js';
 import { groundPlace } from './ground-map.js';
 import { onMapSettings, sharedShow } from './map-settings.js';
-import { cleanShow, cleanType } from './map-types.js';
-import { cleanPlace } from './saved-maps.js';
+import { cleanShow } from './map-types.js';
+import { cleanMap, cleanPlace } from './saved-maps.js';
 
 let lastPlace = null; // where a new map opens: the place a map was last moved to
 
@@ -21,7 +21,7 @@ function noCoverageNote() {
 }
 
 /**
- * The dockview content renderer of one map panel. Its parameters, saved with the layout: `type`, `field` (a Ground map's airfield), `place` and `show` (what its switches
+ * The dockview content renderer of one map panel. Its parameters, saved with the layout: `type`, `field` (a Ground map's airfield), `facility` (an Approach map's), `copy` (its number, from the second of the same map on), `place` and `show` (what its switches
  * say; map-types.js). A layout from before there were types has none, and is the tactical map it was.
  */
 export function createMapPanel(id) {
@@ -29,9 +29,12 @@ export function createMapPanel(id) {
   element.className = 'map-panel';
   const container = document.createElement('div');
   container.className = 'map-container';
-  container.append(noCoverageNote());
+  const buttons = document.createElement('div');
+  buttons.className = 'map-buttons';
+  container.append(noCoverageNote(), buttons);
   element.append(container);
-  let view = null, api = null, place = null, type = null, field = null, show = null, fresh = false;
+  let view = null, api = null, place = null, type = null, field = null, facility = null, show = null, fresh = false;
+  const follows = [];
   const save = () => api.updateParameters({ type, show });
 
   const stopSettings = onMapSettings((changed) => { if (changed === type) { Object.assign(show, sharedShow(type)); view?.refresh(); } });
@@ -40,19 +43,28 @@ export function createMapPanel(id) {
     element,
     init(panel) {
       api = panel.api;
-      type = cleanType(panel.params?.type);
-      field = panel.params?.field ?? null;
+      ({ type, field = null, facility = null } = cleanMap(panel.params));
       show = { ...panel.params?.show, ...cleanShow(type, panel.params?.show), ...sharedShow(type) };
       const saved = cleanPlace(panel.params?.place);
       fresh = !saved;
       place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
+      // Into a window of its own, or back: dockview says so before the element stands there.
+      const moved = () => queueMicrotask(() => view?.resize());
+      for (const event of [api.onDidLocationChange, api.onDidVisibilityChange]) if (event) follows.push(event(moved));
+    },
+    /** The Facility of a map saved without one is found when the Positions are known (dock-maps.js). */
+    update({ params }) {
+      const now = cleanMap(params).facility ?? null;
+      if (now === facility) return;
+      facility = now;
+      view?.setFacility(now);
     },
     // MapLibre measures its container when it is made, and init() may come before dockview has attached the element.
     layout(width, height) {
       if (view) { view.resize(); return; }
       if (!(width > 0 && height > 0)) return;
-      view = openMapView({ id, container, type, field, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+      view = openMapView({ id, container, buttons, type, field, facility, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
     },
-    dispose() { stopSettings(); view?.close(); view = null; },
+    dispose() { follows.forEach(f => f.dispose()); stopSettings(); view?.close(); view = null; },
   };
 }

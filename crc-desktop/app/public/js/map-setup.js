@@ -19,11 +19,14 @@ import { addView, createView, removeView, setSourceData, useView } from './maps/
 import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
 import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
-import { hasLists, isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { isGroundType, isRadarType, isTacticalType, listsOf } from './maps/map-types.js';
 import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
+import { updateZoomLimits } from './maps/zoom-limits.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { DRAG_PX } from './maps/label-machine.js';
+import { windowOf } from './windows.js';
+import { followWindow } from './maps/map-windows.js';
 
 // ── Map initialisation ────────────────────────────────────────────────────
 // Sets up all MapLibre sources, layers, and event handlers.
@@ -63,12 +66,12 @@ export function drawMission() {
 
 /**
  * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
- * @param {{ id: string, container: HTMLElement, type: string, field: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
+ * @param {{ id: string, container: HTMLElement, buttons: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
  *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
  *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
- * @returns {{ resize: () => void, refresh: () => void, close: () => void }} `refresh`: a switch changed
+ * @returns {{ resize: () => void, refresh: () => void, setFacility: (facility: string|null) => void, close: () => void }} `refresh`: a switch changed
  */
-export function openMapView({ id, container, type, field = null, show, place, fresh = false, onPlace, save }) {
+export function openMapView({ id, container, buttons, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
   const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
@@ -80,11 +83,13 @@ export function openMapView({ id, container, type, field = null, show, place, fr
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
     clickTolerance: DRAG_PX,
   });
-  const view = createView({ id, container, map, type, field, show, save });
+  const view = createView({ id, container, buttons, map, type, field, facility, show, save });
   const radar = isRadarType(type);
   const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
   addView(view);
   const undo = [];
+  const follow = followWindow(map);
+  if (windowOf(container) !== window) follow(); // it opened as a tab of a popped-out window
 
   const notice = createBasemapNotice(container);
   const basemap = createBasemapFallback({
@@ -128,16 +133,20 @@ export function openMapView({ id, container, type, field = null, show, place, fr
     if (radar) wireBorderTooltip(view);
     if (radar && fresh) fitOwnAirspace(view);
     if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
-    if (hasLists(type)) undo.push(mountScopeLists(container));
+    if (listsOf(type).length > 0) undo.push(mountScopeLists(view));
     refreshAirspaceLayers();
     if (draw) view.refresh();
+    updateZoomLimits(view);
+    // How far out a map goes depends on the panel's size, and one opened behind another tab has none until it is shown.
+    map.on('resize', () => { updateZoomLimits(view); if (view.fitOwn) view.refresh(); });
     markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now
     map.on('moveend', () => { const { lng, lat } = map.getCenter(); onPlace({ center: [lng, lat], zoom: map.getZoom() }); });
   });
 
   return {
-    resize: () => map.resize(),
+    resize: follow,
     refresh: () => view.refresh(),
+    setFacility(now) { view.facility = now; if (view.ready) updateZoomLimits(view); },
     close() {
       clearInterval(nudge);
       removeView(view);

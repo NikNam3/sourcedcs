@@ -7,8 +7,12 @@ import { _showMutationError } from './panel/refusal.js';
 import { refusalWords } from '../flight/refusal-words.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
 import { freqActing, freqAsSelect, freqHeld } from './frequency-as.js';
+import { drawnSections, hasSfaPool } from './frequency-sections.js';
+import { isSearching, matchingSections } from './frequency-search.js';
+import { foldToggle } from '../../radio/fold-toggle.js';
+import { el } from '../../radio/radio-dom.js';
 import {
-  addFrequencyOp, frequencyFacilityIds, frequencyRowKey, frequencyRowName, frequencyRowWho, frequencySections, frequencySetNote,
+  addFrequencyOp, frequencyRowKey, frequencyRowName, frequencyRowWho, frequencySetNote,
   frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyEditable, isFrequencyRemovable, parseFrequencyInput,
   parseFrequencyService, removeFrequencyOp, setFrequencyOp,
 } from './frequency-state.js';
@@ -38,22 +42,12 @@ const OTHER = 'OTHER'; // the section of the records no Facility owns
 
 let _freqListEl = null;
 let _freqEmptyEl = null;
+let _freqFindEl = null;
 let _freqEdit = null;    // { key, text, error, fresh }: the one row being typed in, kept across the re-renders a delta causes
 let _freqPending = new Set(); // row keys with a request in flight
 let _freqErrors = new Map();  // row key -> a refusal not typed in (REMOVE), kept in its row until the next send
+const _freqOpen = new Map(); // facilityId -> whether the controller opened or folded it, for as long as the app runs
 let _freqAdd = null;     // { facilityId, owner (SFA_TARGET: the SFA pool), service, mhz, error, fresh, pending }: the one add line open
-
-function _freqEl(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
-
-/** Whether the Facility has an SFA pool (crc-sync docs/adr/0117): it has SFA rows (the snapshot carries no Bays any more). */
-function _freqHasSfa(facilityId) {
-  return getFrequencyRows(facilityId).some(r => r.kind === 'SFA');
-}
 
 function _freqSend(row, op) {
   const key = frequencyRowKey(row);
@@ -99,9 +93,9 @@ function _freqCommit(row, pool) {
 
 function _freqValueCell(row, pool, canEdit) {
   const key = frequencyRowKey(row);
-  const cell = _freqEl('div', 'freq-value-cell');
+  const cell = el('div', 'freq-value-cell');
   if (canEdit && _freqEdit && _freqEdit.key === key) {
-    const input = _freqEl('input', 'freq-input');
+    const input = el('input', 'freq-input');
     input.type = 'text';
     input.inputMode = 'decimal';
     input.value = _freqEdit.text;
@@ -123,7 +117,7 @@ function _freqValueCell(row, pool, canEdit) {
     }
     return cell;
   }
-  const value = _freqEl(canEdit ? 'button' : 'span', 'freq-value', frequencyText(row.mhz));
+  const value = el(canEdit ? 'button' : 'span', 'freq-value', frequencyText(row.mhz));
   if (canEdit) {
     value.type = 'button';
     value.title = 'Click to set';
@@ -136,16 +130,16 @@ function _freqValueCell(row, pool, canEdit) {
 
 function _freqRow(row, pool, canEdit, old) {
   const key = frequencyRowKey(row);
-  const line = _freqEl('div', `freq-row${old ? ' freq-row-old' : ''}`);
+  const line = el('div', `freq-row${old ? ' freq-row-old' : ''}`);
   line.dataset.key = key;
-  line.append(_freqEl('span', 'freq-name', frequencyRowName(row)));
+  line.append(el('span', 'freq-name', frequencyRowName(row), { title: frequencyRowName(row) }));
   line.append(_freqValueCell(row, pool, canEdit && isFrequencyEditable(row)));
-  const tail = _freqEl('div', 'freq-tail');
-  tail.append(_freqEl('span', 'freq-who', frequencyRowWho(row)));
+  const tail = el('div', 'freq-tail');
+  tail.append(el('span', 'freq-who', frequencyRowWho(row), { title: frequencyRowWho(row) }));
   const note = frequencySetNote(row);
-  if (note) tail.append(_freqEl('span', 'freq-note', note));
+  if (note) tail.append(el('span', 'freq-note', note, { title: note }));
   if (canEdit && isFrequencyRemovable(row)) {
-    const remove = _freqEl('button', 'freq-remove', 'REMOVE');
+    const remove = el('button', 'freq-remove', 'REMOVE');
     remove.type = 'button';
     remove.title = 'Remove this frequency';
     remove.disabled = _freqPending.has(key);
@@ -158,7 +152,7 @@ function _freqRow(row, pool, canEdit, old) {
   line.append(tail);
   // A refused value's reason, under the value, across the row (the panel's only amber).
   const error = _freqEdit && _freqEdit.key === key && _freqEdit.error ? _freqEdit.error : _freqErrors.get(key);
-  if (error) line.append(_freqEl('div', 'freq-error', error));
+  if (error) line.append(el('div', 'freq-error', error));
   return line;
 }
 
@@ -166,6 +160,7 @@ function _freqRow(row, pool, canEdit, old) {
 
 function _freqStartAdd(facilityId, owners) {
   _freqEdit = null;
+  _freqOpen.set(facilityId, true);
   _freqAdd = { facilityId, owner: owners[0] || SFA_TARGET, service: '', mhz: '', error: null, fresh: true, pending: false };
   renderFrequencyPanel();
 }
@@ -201,30 +196,42 @@ function _freqCommitAdd() {
 
 // ── the panel ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The sections to draw: the rows', and an own Facility with none yet (so one can be added). */
-function _freqSections() {
-  const sections = frequencySections(getFrequencyRows());
-  for (const facilityId of frequencyFacilityIds()) {
-    if (sections.some(s => s.facilityId === facilityId) || !freqHeld(facilityId).length) continue;
-    if (getFrequencyOwners(facilityId).length || _freqHasSfa(facilityId)) sections.push({ facilityId, owners: [] });
-  }
-  // File order, OTHER last: an empty own Facility goes where the file puts it.
-  const order = frequencyFacilityIds();
-  return sections.sort((x, y) => (x.facilityId === null) - (y.facilityId === null) || order.indexOf(x.facilityId) - order.indexOf(y.facilityId));
+// A Facility opens and closes by its arrow, as in the RADIO panel. All start folded (human, 2026-12-24); FIND opens what
+// it finds. A refusal is never folded away.
+
+function _freqRefusedIn(s) {
+  return !!(_freqAdd && _freqAdd.facilityId === s.facilityId && _freqAdd.error)
+    || s.owners.some(g => g.rows.some(r => _freqErrors.has(frequencyRowKey(r))));
 }
 
-function _freqSection(s, old) {
+function _freqToggleFold(s, open) {
+  _freqOpen.set(s.facilityId, !open);
+  if (open) {
+    if (_freqAdd && _freqAdd.facilityId === s.facilityId && !_freqAdd.pending) _freqAdd = null;
+    for (const r of s.owners.flatMap(g => g.rows)) {
+      const key = frequencyRowKey(r);
+      _freqErrors.delete(key);
+      if (_freqEdit && _freqEdit.key === key) _freqEdit = null;
+    }
+  }
+  renderFrequencyPanel();
+}
+
+function _freqSection(s, old, searching) {
   const canEdit = freqHeld(s.facilityId).length > 0;
-  const box = _freqEl('div', 'freq-facility');
+  const box = el('div', 'freq-facility');
   box.dataset.facilityId = s.facilityId === null ? OTHER : s.facilityId;
-  const head = _freqEl('div', 'freq-facility-head');
-  head.append(_freqEl('div', 'freq-facility-id', s.facilityId === null ? OTHER : s.facilityId));
-  if (old) head.append(_freqEl('span', 'freq-old', 'OLD'));
+  const head = el('div', 'freq-facility-head');
+  const name = s.facilityId === null ? OTHER : s.facilityId;
+  const open = searching || _freqOpen.get(s.facilityId) === true || _freqRefusedIn(s);
+  if (!searching) head.append(foldToggle({ open, label: name, onToggle: () => _freqToggleFold(s, open) }));
+  head.append(el('div', 'freq-facility-id', name));
+  if (old) head.append(el('span', 'freq-old', 'OLD'));
   if (freqHeld(s.facilityId).length > 1) head.append(freqAsSelect(s.facilityId, renderFrequencyPanel));
   const owners = getFrequencyOwners(s.facilityId);
-  const hasSfa = _freqHasSfa(s.facilityId);
+  const hasSfa = hasSfaPool(s.facilityId);
   if (canEdit && (owners.length || hasSfa)) {
-    const add = _freqEl('button', 'freq-add', 'ADD');
+    const add = el('button', 'freq-add', 'ADD');
     add.type = 'button';
     add.title = 'Add a frequency';
     add.disabled = !!(_freqAdd && _freqAdd.facilityId === s.facilityId);
@@ -232,14 +239,15 @@ function _freqSection(s, old) {
     head.append(add);
   }
   box.append(head);
+  if (!open) return box;
   if (canEdit && _freqAdd && _freqAdd.facilityId === s.facilityId) box.append(frequencyAddLine(_freqAdd, {
     facilityId: s.facilityId, owners, hasSfa, onCommit: _freqCommitAdd, onRender: renderFrequencyPanel,
     onCancel: () => { _freqAdd = null; renderFrequencyPanel(); },
   }));
   const pool = getFrequencyRows(s.facilityId).filter(r => r.kind === 'SFA');
   for (const g of s.owners) {
-    const group = _freqEl('div', 'freq-group');
-    group.append(_freqEl('div', 'freq-group-id', g.owner));
+    const group = el('div', 'freq-group');
+    group.append(el('div', 'freq-group-id', g.owner));
     for (const r of g.rows) group.append(_freqRow(r, pool, canEdit, old));
     box.append(group);
   }
@@ -254,21 +262,32 @@ export function renderFrequencyPanel() {
     _freqAdd = null;
     _freqEdit = null;
     _freqEmptyEl.hidden = true;
-    frag.append(_freqEl('div', 'freq-unavailable', 'FREQUENCIES UNAVAILABLE'));
+    frag.append(el('div', 'freq-unavailable', 'FREQUENCIES UNAVAILABLE'));
     _freqListEl.replaceChildren(frag);
     return;
   }
-  const sections = _freqSections();
+  const sections = drawnSections();
   _freqEmptyEl.hidden = sections.length > 0;
-  if (sections.length && !sections.some(s => freqHeld(s.facilityId).length)) frag.append(_freqEl('div', 'freq-readonly', 'Sign on to a Position to set frequencies.'));
+  if (sections.length && !sections.some(s => freqHeld(s.facilityId).length)) frag.append(el('div', 'freq-readonly', 'Sign on to a Position to set frequencies.'));
   if (_freqAdd && !freqHeld(_freqAdd.facilityId).length) _freqAdd = null; // signed off meanwhile
-  for (const s of sections) frag.append(_freqSection(s, state === 'OLD'));
+  const text = _freqFindEl.value;
+  const found = matchingSections(sections, text);
+  if (sections.length && !found.length) frag.append(el('div', 'freq-unavailable', 'NO MATCH'));
+  for (const s of found) frag.append(_freqSection(s, state === 'OLD', isSearching(text)));
   _freqListEl.replaceChildren(frag);
 }
 
 export function initFrequencyPanel() {
   _freqListEl = document.getElementById('frequency-list');
   _freqEmptyEl = document.getElementById('frequency-empty');
+  _freqFindEl = document.getElementById('frequency-find');
+  _freqFindEl.addEventListener('input', renderFrequencyPanel);
+  _freqFindEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    _freqFindEl.value = '';
+    renderFrequencyPanel();
+  });
   renderFrequencyPanel();
   return { onShow: () => renderFrequencyPanel() };
 }

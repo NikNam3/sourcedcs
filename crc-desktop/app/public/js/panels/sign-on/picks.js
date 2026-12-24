@@ -7,7 +7,7 @@
 import { airspaceAreas } from '../airspace/airspace-store.js';
 import { heldByOtherText } from '../efsp/combination-rules.js';
 import { markEfspChanged } from '../efsp/efsp-change-bus.js';
-import { getAllEfspPositions, getEfspPosition, getEfspSelf, positionLetters } from '../efsp/efsp-state.js';
+import { getAllEfspPositions, getEfspPosition, getEfspSelf } from '../efsp/efsp-state.js';
 import { getSignedOnPositions, sendEfspSetPositions, sendForAnswer } from '../efsp/efsp-ws.js';
 import { combinesNeighbours, facilityIds, facilityTopology } from '../efsp/facility-topology.js';
 import { refusalWords } from '../flight/refusal-words.js';
@@ -33,7 +33,7 @@ export const picked = () => ({ draft, asked, answers, holderOf, watched });
 export const focused = () => focus;
 export const pickLine = () => line;
 export const setFocus = (place) => { focus = place && { facilityId: place.facilityId, id: place.id }; markEfspChanged('signOn'); };
-export const places = () => placesOf({ topology: facilityTopology(), letters: positionLetters(), areas: airspaceAreas(), airports: missionData?.airports ?? [] });
+export const places = () => placesOf({ topology: facilityTopology(), areas: airspaceAreas(), airports: missionData?.airports ?? [] });
 export const signedOnNow = () => Object.fromEntries(facilityIds().map(f => [f, getSignedOnPositions(f)]).filter(([, ids]) => ids.length));
 const flat = (picks) => Object.values(picks).flat();
 

@@ -46,6 +46,10 @@ async function openFrequencies(page) {
   await page.evaluate(() => crc.dock.dock.api.getPanel('radars').api.setActive());
   await page.locator('#panel-controls .panel-ctrl-label', { hasText: /^FREQUENCIES/ }).click();
   await expect(page.locator('#frequency-panel')).toBeVisible();
+  await expect(page.locator('#frequency-panel .freq-facility').first()).toBeVisible();
+  await expect(page.locator('#frequency-panel .freq-row'), 'all start folded').toHaveCount(0);
+  const own = page.locator('#frequency-panel .freq-facility', { has: page.locator('.freq-add') });
+  await own.locator('.radio-fold-toggle').click();
 }
 
 const rowOf = (page, key) => page.locator(`#frequency-panel .freq-row[data-key="${key}"]`);
@@ -90,9 +94,10 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   await expect(lcGnd.locator('.freq-value')).toHaveText('371.375');
   await expect(lcGnd.locator('.freq-note')).toContainText('freq-gc');
   await expect.poll(() => lc.page.evaluate(() => crc.state.getEfspPosition('GC').frequencies[0].mhz)).toBe(371.375);
-  // Grey, not a colour: the note is the muted text token.
-  const color = await lcGnd.locator('.freq-note').evaluate(el => getComputedStyle(el).color);
-  expect(color).toBe('rgb(140, 154, 166)');
+  // Grey, not a colour: the note is the muted text token, a mix (`color(srgb r g b)`).
+  const [r, g, b] = await lcGnd.locator('.freq-note').evaluate(el => getComputedStyle(el).color.match(/[\d.]+/g).map(Number));
+  expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.1);
+  expect(r).toBeLessThan(0.7);
   await shot(lc.page, 'freq-set-seen');
 
   // Back to the imported value (no RESET: the SOT keeps one value), from the other Position of the Facility.
@@ -104,6 +109,28 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
 
   expect(appErrors(gc.consoleErrors)).toEqual([]);
   expect(appErrors(lc.consoleErrors)).toEqual([]);
+});
+
+test('at every width nothing runs out of the grey box, and the service and its value are whole', async ({ browser }) => {
+  const { page } = await controller(browser, ['GC', 'LC'], 'freq-narrow');
+  await openFrequencies(page);
+  await page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] .freq-add').click();
+  await rowOf(page, 'LTAG/ATIS').waitFor();
+  for (const width of [600, 420, 360, 300, 240, 180, 140]) {
+    const out = await page.evaluate((w) => {
+      const list = document.getElementById('frequency-list');
+      list.style.width = `${w}px`;
+      const wrong = [];
+      for (const box of list.querySelectorAll('.freq-group, .freq-facility')) {
+        const right = box.getBoundingClientRect().right;
+        for (const n of box.querySelectorAll('*')) if (n.getBoundingClientRect().right > right + 0.5) wrong.push(`${n.className} "${n.textContent}"`);
+      }
+      for (const n of list.querySelectorAll('.freq-name, .freq-value')) if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth) wrong.push(`cut: ${n.textContent}`);
+      return wrong;
+    }, width);
+    expect(out, `${width}px`).toEqual([]);
+    await shot(page, `freq-width-${width}`);
+  }
 });
 
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
@@ -135,15 +162,19 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   await shot(gc.page, 'freq-added');
 
   // ANKARA's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
+  await ctr.page.locator('#frequency-find').fill('ltag clr'); // INCIRLIK is not its own: folded, FIND opens it
   const seen = rowOf(ctr.page, 'LTAG/CLR');
   await expect(seen.locator('.freq-value')).toHaveText('251.650');
-  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button')).toHaveCount(0);
+  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button:not(.radio-fold-toggle)')).toHaveCount(0);
   await expect(ctr.page.locator('#frequency-panel .freq-readonly')).toHaveCount(0);
   // Its own Facility can be added to.
+  await ctr.page.locator('#frequency-find').press('Escape');
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="ANKARA"] .freq-add')).toBeVisible();
   await expect(rowOf(ctr.page, 'LTAA/CTR').locator('.freq-value')).toHaveText('380.250');
   await shot(ctr.page, 'freq-other-facility');
 
+  await ctr.page.locator('#frequency-find').fill('ltag clr');
+  await expect(seen).toHaveCount(1);
   await clr.locator('.freq-remove').click();
   await expect(clr).toHaveCount(0);
   await expect(seen).toHaveCount(0);

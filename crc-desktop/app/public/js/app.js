@@ -26,7 +26,8 @@ import { getUserCoalition, loadUserCoalition, toggleUserCoalition } from './iff.
 import { trackEmergency, trackIsIdent } from './track-label.js';
 import { buildRadarDebug, updateMap } from './geojson.js';
 import { drawMission } from './map-setup.js';
-import { initDock, notifyCoverageChanged } from './dock.js';
+import { initDock } from './dock.js';
+import { openForNewRadars } from './panels/airport/auto-open.js';
 import { mountMapCells } from './maps/top-bar-cells.js';
 import { initFlightCell } from './panels/top-bar-flight.js';
 import { checkStale, initUpdateStatus, initZuluClock, updateNoAwacsUI, updateStatusUI, updateTopbarUI } from './panels/topbar.js';
@@ -262,9 +263,7 @@ export function applyCoverage(msg) {
 
   refreshRadarPanelData();
   readyViews().forEach(updateZoomLimits);
-  // Taking Tower or Approach is what opens the Airport panel now — see
-  // dock.js's notifyCoverageChanged.
-  notifyCoverageChanged();
+  openForNewRadars(); // taking Tower or Approach opens the airport panel
   updateMap();
 }
 

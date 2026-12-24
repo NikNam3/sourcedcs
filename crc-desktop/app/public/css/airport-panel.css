@@ -1,56 +1,51 @@
 /* The airport panel (panels/airport/, V26-PLAN-4A step 9; mockup docs/wip/V26-AIRPORT-mockup.html). Dark cockpit: each
    section one grey line; its left edge amber when it is degraded or waits (.attn), orange when it cannot be used (.bad);
-   the EFSP tokens (efsp-panel.css). */
-#airport-panel {
-  background: var(--efsp-strip);
-  color: var(--efsp-text);
+   the theme's (theme.css). */
+.airport-panel {
+  background: var(--bg-2);
+  color: var(--text);
   width: 100%; height: 100%;
   overflow-y: auto;
   font-size: 11px;
 }
-.ap-tabs { display: flex; border-bottom: 1px solid var(--efsp-line); background: var(--efsp-tab); }
-.ap-tab {
-  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--efsp-muted);
-  font: inherit; font-weight: 600; padding: 6px 12px; cursor: pointer;
-}
-.ap-tab.on { color: var(--efsp-text); border-bottom-color: var(--efsp-line-2); }
-.ap-hdr { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px 6px; border-bottom: 1px solid var(--efsp-line); }
+.airport-panel [hidden] { display: none; }
+.ap-hdr { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); }
 .ap-id { font-weight: 700; letter-spacing: 0.06em; }
-.ap-sub, .ap-x, .ap-theater, .ap-none { color: var(--efsp-muted); }
+.ap-sub, .ap-x, .ap-theater, .ap-none { color: var(--text-dim); }
 .ap-none { padding: 14px 10px; letter-spacing: 0.06em; }
 
-.ap-sec { border-bottom: 1px solid var(--efsp-line); border-left: 3px solid transparent; }
-.ap-sec.attn { border-left-color: var(--efsp-attn); }
-.ap-sec.bad { border-left-color: var(--efsp-bad); }
-.ap-sec.attn .ap-v { color: var(--efsp-attn-text); }
-.ap-sec.bad .ap-v { color: var(--efsp-bad-text); }
+.ap-sec { border-bottom: 1px solid var(--line); border-left: 3px solid transparent; }
+.ap-sec.attn { border-left-color: var(--attn); }
+.ap-sec.bad { border-left-color: var(--bad); }
+.ap-sec.attn .ap-v { color: var(--attn-text); }
+.ap-sec.bad .ap-v { color: var(--bad-text); }
 .ap-sh {
   display: flex; gap: 8px; align-items: baseline; width: 100%; min-height: 28px;
   background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 5px 10px; cursor: pointer;
 }
-.ap-sh:hover { background: var(--efsp-strip-2); }
-.ap-t { width: 56px; flex-shrink: 0; color: var(--efsp-muted); font-size: 9px; letter-spacing: 0.12em; }
-.ap-v { font-family: var(--ui-mono, monospace); }
-.ap-x { margin-left: auto; font-family: var(--ui-mono, monospace); }
-.ap-sd { padding: 0 10px 8px 74px; color: var(--efsp-muted); display: flex; flex-direction: column; gap: 3px; }
-.ap-pre { padding: 0 10px 8px 74px; white-space: pre-wrap; font-family: var(--ui-mono, monospace); color: var(--efsp-muted); }
+.ap-sh:hover { background: var(--bg-3); }
+.ap-t { width: 56px; flex-shrink: 0; color: var(--text-dim); font-size: 9px; letter-spacing: 0.12em; }
+.ap-v { font-family: monospace; }
+.ap-x { margin-left: auto; font-family: monospace; }
+.ap-sd { padding: 0 10px 8px 74px; color: var(--text-dim); display: flex; flex-direction: column; gap: 3px; }
+.ap-pre { padding: 0 10px 8px 74px; white-space: pre-wrap; font-family: monospace; color: var(--text-dim); }
 
 .ap-end { display: flex; gap: 8px; align-items: center; }
 .ap-chip {
-  font: inherit; font-family: var(--ui-mono, monospace); color: var(--efsp-text);
-  background: var(--efsp-tab); border: 1px solid var(--efsp-line); padding: 2px 8px; min-width: 64px; text-align: left;
+  font: inherit; font-family: monospace; color: var(--text);
+  background: var(--bg-2); border: 1px solid var(--line); padding: 2px 8px; min-width: 64px; text-align: left;
 }
 button.ap-chip { cursor: pointer; }
-button.ap-chip:hover { border-color: var(--efsp-line-2); }
-.ap-chip.attn { border-color: var(--efsp-attn); color: var(--efsp-attn-text); }
+button.ap-chip:hover { border-color: var(--line-2); }
+.ap-chip.attn { border-color: var(--attn); color: var(--attn-text); }
 
 .ap-freqs { padding: 0 10px 8px 74px; display: flex; flex-direction: column; gap: 4px; }
 .ap-freq-row { display: flex; gap: 8px; align-items: center; }
 .ap-freq-row .ap-t { width: 28px; }
 .ap-freq {
-  width: 90px; background: var(--efsp-tab); border: 1px solid var(--efsp-line); color: var(--efsp-text);
-  font: inherit; font-family: var(--ui-mono, monospace); padding: 2px 6px;
+  width: 90px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text);
+  font: inherit; font-family: monospace; padding: 2px 6px;
 }
-.ap-freq.bad { border-color: var(--efsp-attn); }
-.ap-freq.stale { color: var(--efsp-faint); }
-.ap-theater { padding: 8px 10px; font-family: var(--ui-mono, monospace); }
+.ap-freq.bad { border-color: var(--attn); }
+.ap-freq.stale { color: var(--text-off); }
+.ap-theater { padding: 8px 10px; font-family: monospace; }

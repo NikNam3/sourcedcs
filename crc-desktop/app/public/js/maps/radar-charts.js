@@ -25,7 +25,8 @@ export function chartOutlines(features, show) {
   return { lines, names };
 }
 
-function isInside([x, y], ring) {
+/** Is the point inside the ring? Both [lon, lat]. */
+export function isInside([x, y], ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [ax, ay] = ring[i], [bx, by] = ring[j];

@@ -210,7 +210,7 @@ test('the head: OLD while the SOT is away, NO AIRSPACE DATA when nothing is know
   assert.equal(p.text(p.host), 'NO AIRSPACE DATA');
   const other = await panel({ hats: ['GC'] });
   other.show();
-  assert.equal(other.text(other.host), '');
+  assert.equal(other.text(other.host), 'NONE HOT OR BOOKED', 'and no +');
 });
 
 test('+ lists what may go hot, then takes a block and an end; the whole area and no end are the server\'s to fill', async () => {

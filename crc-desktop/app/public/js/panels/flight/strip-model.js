@@ -6,7 +6,8 @@
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { altFieldText, factText, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
-import { fieldTone, marksOf, requestButton, sentHere } from './strip-marks.js';
+import { fieldTone, marksOf, requestButton, sectorTip, sentHere } from './strip-marks.js';
+import { asksToMe } from '../sign-on/asks-state.js';
 import { tracks } from '../../picture.js';
 import { altitudeShort, receivedCodeText } from '../../track-label.js';
 import { flightRecord, itemsOf, openRequestsFor, optionsAt, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
@@ -56,28 +57,43 @@ function routeOf(record, options, dimmed) {
   return now || text || writable ? { now, text, writable } : null;
 }
 
+/** Is somebody asking this controller for that Position? */
+const isAskedFor = (hat) => asksToMe().some(a => [...a.positions, ...(a.along ?? [])].includes(hat));
+
+/** Which of the bay's sectors: a tooltip, and on the strip only while that sector may be given away. */
+function sectorOf(record, hat, hats) {
+  return hats.length < 2 ? { sector: '', sectorTip: '' } : { sector: isAskedFor(hat) ? hat : '', sectorTip: sectorTip(record, hat) };
+}
+
+/** A request's button; with several sectors its tooltip says to which. */
+function buttonOf(r, hats) {
+  const { label, tip } = requestButton(r);
+  return { id: r.id, label, tip: hats.length > 1 ? `${tip}, to ${r.to}` : tip };
+}
+
 /**
- * @param {{ id: string, hat: string, key: string }} row strip-rows.js
+ * @param {{ id: string, hat: string, hats: string[], key: string }} row strip-rows.js
  * @returns {object} what strip-view.js draws
  */
-export function stripModel({ id, hat, key }) {
+export function stripModel({ id, hat, hats, key }) {
   const record = flightRecord(id);
   const options = optionsAt(id, hat);
   const { dimmed } = sectionAt(id, hat);
   const requests = openRequestsFor(id);
   const marks = viewMarksAt(facilityOfPosition(hat), id) ?? {};
   const { type, wake } = record.aircraft;
-  const mine = requests.filter(r => r.to === hat);
+  const mine = requests.filter(r => hats.includes(r.to));
   const holder = record.facts.control.values.holder;
+  const called = sentHere(record, hats);
   return {
-    key, id, hat, dimmed, mine: holder === hat, holder, colour: marks.colour ?? null, remarks: marks.remarks ?? '',
+    key, id, hat, ...sectorOf(record, hat, hats), dimmed, mine: hats.includes(holder), holder, colour: marks.colour ?? null, remarks: marks.remarks ?? '',
     callsign: record.callsign, typeLine: [[type, wake].filter(Boolean).join('/'), record.beacon].filter(Boolean).join(' '),
     received: stripReceivedCode(record),
     rules: factText('rules', record), proposed: proposedText(record),
     fields: fieldList(record, onGround(record)).map(f => fieldOf(f, record, options, dimmed, itemsOf(id))).filter(Boolean),
-    marks: marksOf(record, hat, { requests, relations: relationsOf(id), nameOf: (other) => flightRecord(other)?.callsign ?? null }),
+    marks: marksOf(record, hats, { requests, relations: relationsOf(id), nameOf: (other) => flightRecord(other)?.callsign ?? null }),
     route: routeOf(record, options, dimmed),
-    requests: mine.map(r => ({ id: r.id, ...requestButton(r) })),
-    checkIn: mine.length === 0 && sentHere(record, hat) && options?.frequency?.writable === true,
+    requests: mine.map(r => buttonOf(r, hats)),
+    checkIn: mine.length === 0 && called !== null && optionsAt(id, called)?.frequency?.writable === true ? called : null,
   };
 }

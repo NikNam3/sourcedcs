@@ -10,6 +10,7 @@ import { getBullseye } from '../picture.js';
 import { grpcStatus, lastUpdateMs, noRadarsActive, selectedApt, srsStatus } from '../view-state.js';
 import { setSourceData } from '../maps/views.js';
 import { settings } from '../settings.js';
+import { placeInWindowOf, windowOf } from '../windows.js';
 import { atcOnlySession } from '../atc-scope.js';
 
 // ── Topbar chrome: status dots, update banner, patch notes, Zulu clock,
@@ -45,14 +46,12 @@ export function updateTopbarUI() {
 const $dotGrpc  = document.getElementById('dot-grpc');
 const $dotSrs   = document.getElementById('dot-srs');
 const $lblGrpc  = document.getElementById('lbl-grpc');
-const $discOver = document.getElementById('disc-overlay');
-const $stale    = document.getElementById('stale-banner');
 
 export function updateStatusUI() {
   $dotGrpc.className   = 'dot ' + grpcStatus;
   $dotSrs.className    = 'dot ' + srsStatus;
   $lblGrpc.textContent = grpcStatus === 'connected' ? 'DCS' : `DCS ${grpcStatus.toUpperCase()}`;
-  $discOver.classList.toggle('visible', grpcStatus === 'disconnected');
+  document.body.classList.toggle('dcs-gone', grpcStatus === 'disconnected'); // on the body: every window has it (windows.js)
 }
 
 export function updateNoAwacsUI() {
@@ -133,8 +132,8 @@ export function checkStale() {
   const isStale  = grpcStatus === 'reconnecting'
     && lastUpdateMs != null
     && Date.now() - lastUpdateMs > STALE_MS;
-  const wasStale = $stale.classList.contains('visible');
-  $stale.classList.toggle('visible', isStale);
+  const wasStale = document.body.classList.contains('data-stale');
+  document.body.classList.toggle('data-stale', isStale);
   if (isStale !== wasStale) markEfspChanged('map');
 }
 
@@ -162,12 +161,13 @@ export function updateBullseyeCursor(map, e) {
   const distNm = haversineM(be.lat, be.lon, cursor.lat, cursor.lng) / NM_M;
   const hdg    = magneticText(bearingDeg(be.lat, be.lon, cursor.lat, cursor.lng), be.lat, be.lon);
 
+  placeInWindowOf($cursorBra, map.getCanvas());
   $cursorBra.textContent = `${hdg}/${Math.round(distNm).toString().padStart(3, '0')}`;
   $cursorBra.style.color = settings.braColor;
   $cursorBra.classList.add('visible');
 
   const offX = 14, offY = 14;
-  const nearRight = e.clientX + offX + 80 > window.innerWidth;
+  const nearRight = e.clientX + offX + 80 > windowOf($cursorBra).innerWidth;
   $cursorBra.style.left = (nearRight ? e.clientX - 80 : e.clientX + offX) + 'px';
   $cursorBra.style.top  = (e.clientY + offY) + 'px';
 }

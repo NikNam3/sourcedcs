@@ -73,20 +73,20 @@ export function applyMapTheme() {
 
 function paintTheme(map, light) {
   // Background (land)
-  map.setPaintProperty('Background', 'background-color', light ? '#f4f3f0' : '#141414');
+  map.setPaintProperty('Background', 'background-color', light ? '#f4f3f0' : '#000000');
 
   // Water — in dark mode use a distinct dark blue-grey so land/water are easy to tell apart
   map.setPaintProperty('Water', 'fill-color', light ? '#c0d8e8' : '#07111a');
 
   // Rivers
-  map.setPaintProperty('River', 'line-color', light ? '#a0c0d8' : '#0f0f0f');
+  map.setPaintProperty('River', 'line-color', light ? '#a0c0d8' : '#07111a');
 
   // Country borders
   map.setPaintProperty('Country border', 'line-color', light ? '#9a9690' : '#2a2a2a');
 
   // Airport zone fill, and the airport surface (U-SCOPE-SMALL): pavement a shade off the land, taxiways a shade above it,
   // runways brightest; names in the label grey (airport-surface.js airportSurfacePaint).
-  map.setPaintProperty('Airport zone', 'fill-color', light ? '#e8e6e2' : '#111111');
+  map.setPaintProperty('Airport zone', 'fill-color', light ? '#e8e6e2' : '#000000');
   paintAirportSurface(map, airportSurfacePaint({ light }));
   // Runways (the video map's runways: always drawn, surface switch or not)
   map.setPaintProperty('Aeroway', 'line-color', light ? '#8a9a8a' : '#4a5a4a');

@@ -123,28 +123,39 @@
    "contactState",
    "noteOwnership"
   ],
+  "dock-copies.js": [
+   "createDockCopies"
+  ],
   "dock-handle.js": [
    "PANEL_TITLES",
    "addMap",
+   "addPanelCopy",
+   "besidePanel",
    "closeMap",
    "dock",
    "ensureTrackPanel",
+   "hasRoomForCopy",
+   "inMainWindow",
    "isDockPanelOpen",
-   "isPanelPinned",
    "mapRows",
    "openMaps",
    "registerDockActions",
    "setDock",
-   "setPanelPinned",
    "showMap",
    "toggleDockPanel"
+  ],
+  "dock-layout-popouts.js": [
+   "cleanBox",
+   "dockPopouts"
   ],
   "dock-layout-prune.js": [
    "pruneDockLayout"
   ],
+  "dock-popouts.js": [
+   "createDockPopouts"
+  ],
   "dock.js": [
-   "initDock",
-   "notifyCoverageChanged"
+   "initDock"
   ],
   "drawing-geometry.js": [
    "drawingGeometry"
@@ -255,6 +266,9 @@
    "applyColors",
    "applyMapTheme"
   ],
+  "maps/approach-radars.js": [
+   "approachRadars"
+  ],
   "maps/border-tooltip.js": [
    "wireBorderTooltip"
   ],
@@ -268,6 +282,7 @@
   ],
   "maps/charts.js": [
    "chartFeatures",
+   "chartsOf",
    "loadCharts",
    "onCharts"
   ],
@@ -283,6 +298,11 @@
    "drawGroundMap",
    "groundPlace",
    "openGroundMap"
+  ],
+  "maps/ground-names.js": [
+   "followGroundNames",
+   "groundNames",
+   "piecesOf"
   ],
   "maps/ground-symbols.js": [
    "groundBox",
@@ -324,27 +344,37 @@
   "maps/map-types.js": [
    "FIRST_TYPE",
    "MAP_TYPES",
+   "MAX_LEVEL",
    "SWITCHES",
    "cleanShow",
    "cleanType",
-   "hasLists",
    "hasSwitch",
+   "isFacilityType",
    "isGroundType",
    "isRadarType",
    "isTacticalType",
+   "listsOf",
    "opensLabels",
    "stepped",
    "typedLevel"
+  ],
+  "maps/map-windows.js": [
+   "followWindow"
+  ],
+  "maps/next-map.js": [
+   "listenForNextMap",
+   "nextMap"
   ],
   "maps/position-maps.js": [
    "mapsAfter",
    "offeredMaps",
    "rowMaps",
-   "sameMap"
+   "withFacility"
   ],
   "maps/radar-charts.js": [
    "airwayLines",
    "chartOutlines",
+   "isInside",
    "legInside"
   ],
   "maps/radar-colours.js": [
@@ -360,8 +390,12 @@
    "registerRadarLayers"
   ],
   "maps/radar-map.js": [
+   "airspaceToFit",
    "drawRadarMap",
    "fitOwnAirspace"
+  ],
+  "maps/radar-minimums.js": [
+   "minimumFeatures"
   ],
   "maps/route-times.js": [
    "routeAheadOf",
@@ -370,12 +404,16 @@
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
+   "cleanMap",
    "cleanPlace",
+   "freeCopy",
    "isMapId",
    "mapLabel",
+   "mapParams",
    "mapTitle",
    "migrateMapPanels",
-   "nextMapId"
+   "nextMapId",
+   "sameMap"
   ],
   "maps/top-bar-cells.js": [
    "mountMapCells"
@@ -392,6 +430,7 @@
    "useView"
   ],
   "maps/zoom-limits.js": [
+   "approachLimits",
    "updateZoomLimits"
   ],
   "maptiler-key.js": [
@@ -411,6 +450,11 @@
    "missionNow",
    "updateGameTime",
    "wallClockTitle"
+  ],
+  "panel-copies.js": [
+   "copyIds",
+   "copyTitle",
+   "freeNumber"
   ],
   "panels/airport-selector.js": [
    "closeAptWeatherPanel",
@@ -437,14 +481,20 @@
   ],
   "panels/airport/atis-section.js": [
    "applyAptAtisFrequencyAck",
-   "atisSection"
+   "atisInputs",
+   "atisSection",
+   "dropTypedAtis"
+  ],
+  "panels/airport/auto-open.js": [
+   "openForNewRadars"
   ],
   "panels/airport/centerline.js": [
    "forgetCenterline",
    "noteCenterline"
   ],
   "panels/airport/index.js": [
-   "initAirportPanel"
+   "airportPanels",
+   "shownField"
   ],
   "panels/airport/runway-section.js": [
    "fieldEnds",
@@ -565,8 +615,7 @@
    "getEfspPosition",
    "getEfspPositionLetter",
    "getEfspSelf",
-   "isAlertSuppressed",
-   "positionLetters"
+   "isAlertSuppressed"
   ],
   "panels/efsp/efsp-ws.js": [
    "_resetEfspAcksForTest",
@@ -621,6 +670,14 @@
    "initFrequencyPanel",
    "renderFrequencyPanel"
   ],
+  "panels/efsp/frequency-search.js": [
+   "isSearching",
+   "matchingSections"
+  ],
+  "panels/efsp/frequency-sections.js": [
+   "drawnSections",
+   "hasSfaPool"
+  ],
   "panels/efsp/frequency-state.js": [
    "FREQUENCY_LIMITS",
    "_resetFrequencyStateForTest",
@@ -655,6 +712,9 @@
    "dismissEfspRefusal",
    "getCurrentEfspRefusal"
   ],
+  "panels/efsp/scope-symbol.js": [
+   "scopeSymbolOf"
+  ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
    "getSignedOnPositions",
@@ -667,6 +727,9 @@
   "panels/efsp/stereo-routes.js": [
    "setStereoRoutes",
    "stereoRoutes"
+  ],
+  "panels/flight/agency-pick.js": [
+   "createAgencyPick"
   ],
   "panels/flight/bind-pick.js": [
    "bindingStrip",
@@ -795,6 +858,12 @@
   "panels/flight/runway-menu.js": [
    "openRunwayMenu"
   ],
+  "panels/flight/runway-names.js": [
+   "fieldOfRunway",
+   "runwayName",
+   "severalFields",
+   "typedRunway"
+  ],
   "panels/flight/section-view.js": [
    "createSectionView"
   ],
@@ -815,6 +884,13 @@
    "undo",
    "versionsNow"
   ],
+  "panels/flight/strip-bays.js": [
+   "bayHats",
+   "baysOf",
+   "hatInBay",
+   "shownBays",
+   "stripHat"
+  ],
   "panels/flight/strip-drag.js": [
    "createStripDrag",
    "movedOrders"
@@ -829,6 +905,7 @@
    "requestButton",
    "runwayChip",
    "scopeMarkOf",
+   "sectorTip",
    "sentHere",
    "triggerText"
   ],
@@ -874,11 +951,13 @@
    "showLosProfile"
   ],
   "panels/par/par-header.js": [
-   "approachChips",
+   "approachName",
+   "approachOptions",
    "entryText",
    "fixedCells",
    "flightChips",
-   "parHeaderEditing",
+   "flightsElsewhere",
+   "parEditedApproach",
    "renderHeader",
    "valueCells",
    "valueEditor",
@@ -913,8 +992,7 @@
    "zoomView"
   ],
   "panels/par/par-panel.js": [
-   "initParPanel",
-   "renderParPanel"
+   "parPanels"
   ],
   "panels/par/par-readout.js": [
    "renderReadout"
@@ -925,10 +1003,8 @@
   "panels/par/par-store.js": [
    "applyParPicture",
    "clearParPicture",
-   "parPicks",
-   "parPicture",
-   "pickParApproach",
-   "pickParFlight"
+   "openParPicks",
+   "parPicture"
   ],
   "panels/radar-panel.js": [
    "initRadarPanel",
@@ -1017,6 +1093,9 @@
    "placeState",
    "positionState"
   ],
+  "panels/station-select.js": [
+   "createStationSelect"
+  ],
   "panels/tools-panel.js": [
    "initToolsTab"
   ],
@@ -1104,10 +1183,14 @@
    "pickDevice"
   ],
   "radio/fold-row.js": [
-   "buildFoldRow"
+   "buildFoldRow",
+   "paintFoldHeard"
   ],
   "radio/fold-rows.js": [
    "foldRows"
+  ],
+  "radio/fold-toggle.js": [
+   "foldToggle"
   ],
   "radio/frequency-picks.js": [
    "buildFrequencyPickSelect",
@@ -1395,12 +1478,14 @@
    "LIGHT_COALITION_COLOR",
    "MIN_SPD_KT_PPL",
    "STALE_MS",
+   "STAR",
    "TEXT_OFFSET_EM",
    "TEXT_SIZE_PX",
    "getLabelHalfW",
    "getLeaderIconGap",
    "getScale",
-   "getTextSizePx"
+   "getTextSizePx",
+   "symbolTextSize"
   ],
   "scope-lists/alert-list.js": [
    "alertListRows",
@@ -1416,6 +1501,7 @@
    "mountScopeLists"
   ],
   "scope-lists/list-frame.js": [
+   "boxDrawn",
    "clampPlace",
    "listShown",
    "mountListFrame",
@@ -1437,6 +1523,9 @@
    "migratePar",
    "saveSettings",
    "settings"
+  ],
+  "station-panels.js": [
+   "createStationPanels"
   ],
   "sync-connection.js": [
    "applyConnOverrides",
@@ -1508,11 +1597,7 @@
    "viewFor"
   ],
   "view-state.js": [
-   "_airportPanelApt",
-   "_airportPanelRwyTrueDeg",
    "_pulseBright",
-   "_setAirportPanelApt",
-   "_setAirportPanelRwyTrueDeg",
    "_setApproachRwyCourse",
    "_setApproachRwyCourseTrue",
    "_setBullseyePickTarget",
@@ -1520,11 +1605,13 @@
    "approachRwyCourse",
    "approachRwyCourseTrue",
    "bullseyePickTarget",
+   "centerlines",
    "grpcStatus",
    "lastUpdateMs",
    "noRadarsActive",
    "selectedApt",
    "selectedRef",
+   "setCenterlines",
    "setGrpcStatus",
    "setLastUpdateMs",
    "setNoRadarsActive",
@@ -1532,6 +1619,18 @@
    "setSelectedRef",
    "setSrsStatus",
    "srsStatus"
+  ],
+  "windows.js": [
+   "everyDocument",
+   "everyWindow",
+   "focusAcross",
+   "isActiveElement",
+   "onWindowClosing",
+   "placeInWindowOf",
+   "rectIn",
+   "windowClosing",
+   "windowOf",
+   "windowOpened"
   ],
   "wire-protocol.js": [
    "WIRE_PROTOCOL"

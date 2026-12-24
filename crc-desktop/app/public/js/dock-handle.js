@@ -26,6 +26,12 @@ export const PANEL_TITLES = {
   par:      'PAR',            // the PAR scope (crc-sync docs/adr/0190); not a Position id: the panel's title
 };
 
+/** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */
+export const inMainWindow = (panel) => !!panel && panel.api.location.type !== 'popout';
+
+/** The place beside a panel of the grid, on its longer side. */
+export const besidePanel = ({ id, api }) => ({ referencePanel: id, direction: api.group.api.height > api.group.api.width ? 'below' : 'right' });
+
 export let dock = null;
 export function setDock(d) { dock = d; }
 
@@ -39,10 +45,11 @@ function act(name) {
 export function ensureTrackPanel(...args) { return act('ensureTrackPanel')(...args); }
 export function isDockPanelOpen(...args) { return act('isDockPanelOpen')(...args); }
 export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args); }
-export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
 export function openMaps(...args) { return act('openMaps')(...args); }
 export function addMap(...args) { return act('addMap')(...args); }
+/** For a panel that may be open several times (dock-copies.js): whether another can be opened; null for the others. */
+export function hasRoomForCopy(...args) { return act('hasRoomForCopy')(...args); }
+export function addPanelCopy(...args) { return act('addPanelCopy')(...args); }
 export function mapRows(...args) { return act('mapRows')(...args); }
 export function showMap(...args) { return act('showMap')(...args); }
 export function closeMap(...args) { return act('closeMap')(...args); }
-export function setPanelPinned(...args) { return act('setPanelPinned')(...args); }

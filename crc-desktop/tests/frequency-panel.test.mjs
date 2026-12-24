@@ -15,11 +15,13 @@ const byClass = (root, c) => all(root).filter(n => hasClass(n, c));
 const texts = (root, c) => byClass(root, c).map(n => n.textContent);
 const rowOf = (root, key) => byClass(root, 'freq-row').find(n => n.dataset.key === key);
 
-async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['GC'] } } = {}) {
+async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['GC'] }, folded = false } = {}) {
   const server = serverFrequencyRows(extra, { old });
   const list = makeElement('div');
   const empty = makeElement('div');
-  const els = { 'frequency-list': list, 'frequency-empty': empty };
+  const find = makeElement('input');
+  find.value = '';
+  const els = { 'frequency-list': list, 'frequency-empty': empty, 'frequency-find': find };
   document.getElementById = (id) => els[id] || null;
   document.createDocumentFragment = () => makeElement('#fragment');
   const g = freshGraph();
@@ -41,11 +43,13 @@ async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['
     frequencyOwnersByFacility: server.owners,
   });
   panel.initFrequencyPanel();
-  return { list, empty, sent, panel, efsp, g };
+  if (!folded && facilityBox(list, 'INCIRLIK')) clickFold(list, 'INCIRLIK');
+  return { list, empty, find, sent, panel, efsp, g };
 }
 
 test('the panel shows OTHER read-only and last', async () => {
   const { list } = await mount({ extra: { 'UGTB/ATIS': 270.1 } });
+  clickFold(list, 'OTHER');
   const facilities = byClass(list, 'freq-facility');
   assert.deepEqual(facilities.map(f => f.dataset.facilityId), ['INCIRLIK', 'OTHER']);
   const other = facilities.at(-1);
@@ -194,4 +198,56 @@ test('two held at the Facility and no tab clicked: a grey "as" select with nothi
   assert.equal(input.value, '276.1');
   input._listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
   assert.equal(sent.find(x => x.type === 'efsp-frequency-mutation').actingPositionId, 'LC');
+});
+
+const facilityBox = (list, id) => byClass(list, 'freq-facility').find(f => f.dataset.facilityId === id);
+const clickFold = (list, id) => byClass(facilityBox(list, id), 'radio-fold-toggle')[0]._listeners.click[0]();
+
+test('every Facility starts folded, one\'s own too; the arrow and ADD open one', async () => {
+  const { list } = await mount({ extra: { 'UGTB/ATIS': 270.1 }, folded: true });
+  assert.deepEqual(byClass(list, 'freq-row'), []);
+  clickFold(list, 'OTHER');
+  clickFold(list, 'INCIRLIK');
+  assert.ok(rowOf(list, 'LTAG/GND'));
+  clickFold(list, 'INCIRLIK');
+  assert.equal(rowOf(list, 'LTAG/GND'), undefined);
+  assert.deepEqual(texts(facilityBox(list, 'INCIRLIK'), 'freq-facility-id'), ['INCIRLIK']);
+  assert.ok(rowOf(list, 'UGTB/ATIS'), 'the other stays open');
+  byClass(facilityBox(list, 'INCIRLIK'), 'freq-add')[0]._listeners.click[0]();
+  assert.ok(rowOf(list, 'LTAG/GND'));
+  assert.equal(byClass(list, 'freq-add-line').length, 1);
+});
+
+test('a refusal that arrives after the Facility was folded opens it', async () => {
+  const { list, sent, g } = await mount();
+  typeInto(list, 'LTAG/GND', '276.1');
+  clickFold(list, 'INCIRLIK');
+  assert.equal(rowOf(list, 'LTAG/GND'), undefined);
+  const m = sent.find(x => x.type === 'efsp-frequency-mutation');
+  const registry = await g.import('panels/efsp/efsp-message-registry.js');
+  registry.dispatchEfspMessage({ type: 'efsp-frequency-ack', clientMutationId: m.clientMutationId, ok: false, refusal: { code: 'SOT_UNAVAILABLE' } });
+  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-error'), ['no SOT answer, not changed']);
+});
+
+test('both selectors of the panel have the app\'s selector style', async () => {
+  const { list } = await mount({ signedOn: { INCIRLIK: ['GC', 'LC'] } });
+  byClass(facilityBox(list, 'INCIRLIK'), 'freq-add')[0]._listeners.click[0]();
+  for (const c of ['freq-as', 'freq-add-where']) assert.ok(hasClass(byClass(list, c)[0], 'radio-select'), c);
+});
+
+test('FIND leaves the rows with every typed word, opens their Facility, and Escape brings all back', async () => {
+  const { list, find } = await mount({ extra: { 'UGTB/ATIS': 270.1 } });
+  const type = (text) => { find.value = text; find._listeners.input[0](); };
+  const keys = () => byClass(list, 'freq-row').map(r => r.dataset.key);
+  type('ugtb 270.1');
+  assert.deepEqual(keys(), ['UGTB/ATIS'], 'a folded Facility opens');
+  assert.deepEqual(byClass(list, 'freq-facility').map(f => f.dataset.facilityId), ['OTHER']);
+  type('incirlik gnd');
+  assert.deepEqual(keys(), ['LTAG/GND']);
+  type('zzz');
+  assert.deepEqual(texts(list, 'freq-unavailable'), ['NO MATCH']);
+  find._listeners.keydown[0]({ key: 'Escape', stopPropagation() {} });
+  assert.equal(find.value, '');
+  assert.ok(rowOf(list, 'LTAG/GND'));
+  assert.equal(rowOf(list, 'UGTB/ATIS'), undefined, 'folded as before');
 });

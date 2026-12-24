@@ -5,7 +5,7 @@ import './helpers/client-env.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHeader } from '../app/public/js/panels/par/par-header.js';
+import { parEditedApproach, renderHeader } from '../app/public/js/panels/par/par-header.js';
 import { renderReadout } from '../app/public/js/panels/par/par-readout.js';
 
 const { makeElement, descendants } = createRequire(import.meta.url)('./helpers/dom-stub.js');
@@ -29,7 +29,10 @@ test('a redraw that says nothing new keeps the header\'s values and chips', () =
   const [value, buttons] = [valueOf(root), chips(root)];
   renderHeader(root, model(), handlers());
   assert.ok(valueOf(root) === value); // not assert.equal: printing two trees of the stub never ends
-  assert.deepEqual(chips(root).map((b, i) => b === buttons[i]), [true, true, true]);
+  assert.deepEqual(chips(root).map((b, i) => b === buttons[i]), [true, true]);
+  const pick = descendants(root).find(n => n.tagName === 'select');
+  renderHeader(root, model({ gpa: 3.2 }), handlers());
+  assert.ok(descendants(root).find(n => n.tagName === 'select') === pick, 'new values leave an open dropdown alone');
 });
 
 test('the header shows a new value, a new flight and a hat that may no longer write', () => {
@@ -38,7 +41,7 @@ test('the header shows a new value, a new flight and a hat that may no longer wr
   renderHeader(root, model({ gpa: 3.1, set: true }), handlers());
   assert.equal(valueOf(root).textContent, '3.10');
   renderHeader(root, model({ flights: [{ flightId: 'f1' }] }), handlers());
-  assert.equal(chips(root).length, 1);
+  assert.equal(chips(root).length, 0);
   renderHeader(root, model({ editor: { hat: null, reason: 'no PAR' } }), handlers());
   assert.equal(valueOf(root).title, 'no PAR');
 });
@@ -50,8 +53,23 @@ test('a click opens the field, and Esc brings the same value back', () => {
   valueOf(root).fire('click');
   const input = descendants(root).find(n => n.dataset.parInput === 'gpaDeg');
   assert.ok(input);
+  assert.equal(parEditedApproach(root), 'LTAG/05');
+  assert.equal(parEditedApproach(makeElement('div')), null, 'typed in this panel only');
   input.fire('keydown', { key: 'Escape' });
+  assert.equal(parEditedApproach(root), null);
   assert.equal(valueOf(root).textContent, '3.00');
+});
+
+test('a field open for an approach that went is closed: nothing is typed for one field under the scopes of another', () => {
+  const root = makeElement('div');
+  const draw = () => renderHeader(root, model(), handlers({ redraw: draw }));
+  draw();
+  valueOf(root).fire('click');
+  const other = model();
+  other.approach.id = 'LTAN/19';
+  renderHeader(root, other, handlers());
+  assert.equal(parEditedApproach(root), null);
+  assert.ok(!descendants(root).some(n => n.dataset.parInput));
 });
 
 const readout = (callsign, range) => ({ callsign, type: 'F16', beacon: '4321', gs: '140', vs: '-700', range, el: '0.1°', elSev: '', az: '0.0°', azSev: '', alt: '1900', noPlot: '' });

@@ -1,44 +1,44 @@
-/* The AIRSPACE panel (panels/airspace/). Tokens: efsp-panel.css. Dark cockpit: grey throughout, hot rows on a lighter ground, bright
+/* The AIRSPACE panel (panels/airspace/). Colours: theme.css. Dark cockpit: grey throughout, hot rows on a lighter ground, bright
    for a flight inside; only a refusal has a colour. */
-#airspace-panel { display: flex; flex-direction: column; background: #0e1114; color: var(--efsp-text); font-size: 13px; line-height: 1.4; }
+#airspace-panel { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4; }
 #airspace-panel.dock-unmounted { display: none; }
 #airspace-panel button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
-#airspace-panel button:focus-visible { outline: 1px solid #6fb3ff; outline-offset: 1px; }
+#airspace-panel button:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
 
-.air-head { display: flex; align-items: center; padding: 5px 8px; background: var(--efsp-tab); border-bottom: 1px solid var(--efsp-line); }
+.air-head { display: flex; align-items: center; padding: 5px 8px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
 .air-head:empty { display: none; }
-.air-old, .air-none { color: var(--efsp-muted); }
+.air-old, .air-none { color: var(--text-dim); }
 .air-none { padding: 8px; }
-#airspace-panel .air-plus { margin-left: auto; padding: 0 8px; font-size: 16px; line-height: 20px; color: var(--efsp-muted); }
-#airspace-panel .air-plus:hover { color: #fff; }
+#airspace-panel .air-plus { margin-left: auto; padding: 0 8px; font-size: 16px; line-height: 20px; color: var(--text-dim); }
+#airspace-panel .air-plus:hover { color: var(--text-hi); }
 
 .air-list { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 6px 12px; }
 .air-row {
   display: grid; grid-template-columns: minmax(72px, 110px) minmax(96px, 130px) 88px 48px 16px; gap: 0 8px; align-items: center;
-  min-height: 28px; padding: 2px 6px; color: var(--efsp-muted); border-left: 3px solid transparent;
+  min-height: 28px; padding: 2px 6px; color: var(--text-dim); border-left: 3px solid transparent;
 }
-.air-row.is-hot { margin-bottom: 2px; background: var(--efsp-strip); border-left-color: #9aa5b0; color: var(--efsp-text); }
+.air-row.is-hot { margin-bottom: 2px; background: var(--bg-2); border-left-color: var(--text-dim); color: var(--text); }
 .air-code { font-weight: 600; overflow-wrap: anywhere; }
 .air-block, .air-times { white-space: nowrap; }
 #airspace-panel .air-field { border-bottom: 1px dotted transparent; }
-#airspace-panel .air-field:hover { border-color: var(--efsp-text); color: #fff; }
+#airspace-panel .air-field:hover { border-color: var(--text); color: var(--text-hi); }
 .air-state { padding: 1px 4px; border: 1px solid transparent; text-align: center; }
 #airspace-panel .air-switch { padding: 1px 4px; border: 1px solid transparent; text-align: center; }
-.air-row:hover .air-switch, #airspace-panel .air-switch:focus-visible { border-color: var(--efsp-line-2); }
-#airspace-panel .air-switch:hover { background: var(--efsp-line); color: #fff; }
+.air-row:hover .air-switch, #airspace-panel .air-switch:focus-visible { border-color: var(--line-2); }
+#airspace-panel .air-switch:hover { background: var(--line); color: var(--text-hi); }
 
-.air-callsigns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; padding-bottom: 2px; color: var(--efsp-muted); }
-#airspace-panel .air-callsigns .is-inside { color: #fff; }
+.air-callsigns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; padding-bottom: 2px; color: var(--text-dim); }
+#airspace-panel .air-callsigns .is-inside { color: var(--text-hi); }
 #airspace-panel .air-callsigns .is-waiting { opacity: 0.6; }
-#airspace-panel .air-add { color: var(--efsp-muted); text-align: center; }
+#airspace-panel .air-add { color: var(--text-dim); text-align: center; }
 #airspace-panel .air-row:not(.is-hot, :hover) .air-add:not(:focus-visible) { opacity: 0; }
-.air-said { grid-column: 1 / -1; color: var(--efsp-bad); font-size: 12px; overflow-wrap: anywhere; }
+.air-said { grid-column: 1 / -1; color: var(--bad); font-size: 12px; overflow-wrap: anywhere; }
 
 .air-input {
-  box-sizing: border-box; width: 100%; padding: 1px 4px; background: #0e1114; border: 1px solid var(--efsp-line-2); outline: none;
-  color: var(--efsp-text); font: inherit; text-transform: uppercase;
+  box-sizing: border-box; width: 100%; padding: 1px 4px; background: var(--bg); border: 1px solid var(--line-2); outline: none;
+  color: var(--text); font: inherit; text-transform: uppercase;
 }
-.air-input:focus { border-color: var(--efsp-go); }
+.air-input:focus { border-color: var(--go); }
 .air-times .air-input { width: 44px; }
 .air-callsigns .air-input { width: 11ch; }
 .air-new { display: grid; grid-template-columns: auto 130px 64px auto; gap: 8px; align-items: center; padding: 3px; }

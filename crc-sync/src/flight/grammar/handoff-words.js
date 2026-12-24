@@ -2,12 +2,14 @@
 
 // The words after FC / MON / HO (STATE-MODEL-PLAN-S1 Task 7; questions.md Q5, Q18): the receiver, then options in any
 // order, each at most once: `@<FIX>|@<hhmm>|@<alt>` (time.js atWord), `NR` (not released, HO only), `SFA` / `GA` (the
-// route's `when`). The receiver passes when it is a Position or an outside agency a route from the hat names; `ADV` is
-// the field's advisory frequency (outside 'ADVISORY'), where the caller allows it.
+// route's `when`). The receiver passes when it is a Position or an outside agency a route from the hat names; a sector of
+// the hat's own Center may be its number alone (sector-word.js); `ADV` is the field's advisory frequency (outside
+// 'ADVISORY'), where the caller allows it.
 
 const { refuse } = require('../refusal.js');
 const { atWord } = require('./time.js');
 const { ROLES } = require('../../facility/roles.js');
+const { positionWord } = require('./sector-word.js');
 const { knownReceiver, WHEN_WORDS } = require('../route-pick.js');
 
 const ADVISORY = 'ADVISORY';
@@ -29,7 +31,7 @@ function receivers({ lookups, hat }) {
 function receiverWord(word, ctx, { advisory = false } = {}) {
   if (!word) return refuse('BAD_ARGS', { detail: 'no receiver' });
   if (advisory && word === ADV) return { outside: ADVISORY };
-  return knownReceiver(ctx.lookups, ctx.hat, word) ?? refuse('UNKNOWN_POSITION', { detail: word });
+  return knownReceiver(ctx.lookups, ctx.hat, positionWord(word, ctx)) ?? refuse('UNKNOWN_POSITION', { detail: word });
 }
 
 /**

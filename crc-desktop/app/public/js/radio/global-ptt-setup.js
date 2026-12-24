@@ -5,6 +5,7 @@
 // (docs/adr/0166 §1, none until set), and one grey line when there is something to say. It only reads and writes the prefs and asks for a capture; radio-ptt.js tells the main process what
 // to listen for.
 
+import { everyDocument } from '../windows.js';
 import { el } from './radio-dom.js';
 import { globalPttBridge } from './global-ptt-bridge.js';
 import { isRadioPanelClient } from './radio-ptt.js';
@@ -93,7 +94,7 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
   }
   // While an input is being chosen, the window's own PTT does not see it.
   const holdKeys = (e) => { if (capturing) { e.preventDefault(); e.stopPropagation(); } };
-  document.addEventListener('keydown', holdKeys, true);
+  everyDocument.addEventListener('keydown', holdKeys, true);
   const offPrefs = onRadioPrefsChanged(() => { paint(); refreshFailed(); });
 
   Promise.resolve(bridge.status()).catch(() => null).then((st) => {
@@ -112,7 +113,7 @@ export function buildGlobalPttSetup(settingRow, bridge = globalPttBridge()) {
   return {
     element: root,
     dispose() {
-      document.removeEventListener('keydown', holdKeys, true);
+      everyDocument.removeEventListener('keydown', holdKeys, true);
       offPrefs();
       if (capturing) bridge.cancelCapture();
     },

@@ -1,6 +1,6 @@
 'use strict';
 
-// The Coast/Suspend list (TC-17-61; vNAS): this controller's own tracks that have coasted for 30 s or more, oldest
+// The Coast list (STARS's Coast/Suspend, TC-17-61; nothing is suspended here): this controller's own tracks that have coasted for 30 s or more, oldest
 // first, with the time since their last radar return.
 
 import { coastingTracks } from '../atc-scope.js';
@@ -17,10 +17,10 @@ export function coastListRows(entries) {
     .map(e => ({ text: `${e.callsign} ${clock(e.sinceMs)}` }));
 }
 
-export function mountCoastList(container) {
-  return mountListFrame(container, {
+export function mountCoastList(view) {
+  return mountListFrame(view, {
     key: 'coast', fallback: { x: 8, y: 160 },
-    title: () => 'COAST/SUSPEND',
+    title: () => 'COAST',
     rows: () => coastListRows(coastingTracks()),
   });
 }

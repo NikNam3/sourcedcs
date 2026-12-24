@@ -6,6 +6,7 @@
 // works either way. The intercom PTT key (docs/adr/0166 §1) has a controller of its own, keying only the intercom;
 // radio-ptt-arbiter.js decides which of the two transmits when both are held.
 
+import { everyDocument, everyWindow } from '../windows.js';
 import { createPttController, PTT_MAX_TX_DEFAULT_S } from '../ptt-controller.js';
 import {
   getRadioPrefs, globalPttEnabled, onRadioPrefsChanged, updateRadioPrefs, withGlobalIntercomBinding, withGlobalPtt,
@@ -20,7 +21,7 @@ export function setRadioPanelIsClient(on) { _isClient = !!on; }
 export function isRadioPanelClient() { return _isClient; }
 
 function isTyping() {
-  const tag = String((document.activeElement && document.activeElement.tagName) || '').toUpperCase();
+  const tag = String(everyDocument.activeElement?.tagName || '').toUpperCase();
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
@@ -75,8 +76,8 @@ export function createRadioPtt({ engine, getTarget, getIntercomTarget = () => nu
     setActive: paint,
     getKey: () => (_isClient ? getKey() || '' : ''),
     isTyping,
-    win: window,
-    doc: document,
+    win: everyWindow, // the key works in a popped-out panel's window too
+    doc: everyDocument,
     getMaxTxSeconds: () => getRadioPrefs().maxTxS ?? PTT_MAX_TX_DEFAULT_S,
     log: (m) => console.warn(`[radio-ptt ${channel}] ${m}`),
     onFuse: () => { const b = globalPttBridge(); if (b) b.fuseFired(channel); },

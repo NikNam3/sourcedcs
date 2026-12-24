@@ -125,20 +125,19 @@ function createTriangleIcon(color, size = 14) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-// Small hollow upward-pointing triangle — nav/waypoints
-export function createNavpointIcon(color, size = 11) {
+const FIX_RATIO = 2; // drawn at twice its size, so that a line thinner than a pixel stays sharp
+
+/** A fix: a small open triangle in a thin line. Added with `pixelRatio: FIX_RATIO`; an update keeps it. */
+export function createNavpointIcon(color) {
+  const size = 7 * FIX_RATIO;
   const canvas = document.createElement('canvas');
-  canvas.width  = size;
-  canvas.height = size;
+  canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const m   = 1;
+  ctx.scale(FIX_RATIO, FIX_RATIO);
   ctx.strokeStyle = color;
-  ctx.lineWidth   = 1;
-  ctx.lineJoin    = 'miter';
+  ctx.lineWidth = 0.75;
   ctx.beginPath();
-  ctx.moveTo(size / 2, m);           // apex
-  ctx.lineTo(size - m, size - m);    // bottom-right
-  ctx.lineTo(m,        size - m);    // bottom-left
+  ctx.moveTo(3.5, 1); ctx.lineTo(6, 5.5); ctx.lineTo(1, 5.5);
   ctx.closePath();
   ctx.stroke();
   return ctx.getImageData(0, 0, size, size);
@@ -166,7 +165,7 @@ export function initIcons(map) {
   map.addImage('ship-blue',    createShipIcon('#4488cc'));
   map.addImage('be-blue',      createBullseyeIcon('#4488cc'));
   map.addImage('be-red',       createBullseyeIcon('#cc4444'));
-  map.addImage('navpt', createNavpointIcon((settings && settings.colNavpoint) || '#3a5a3a'));
+  map.addImage('navpt', createNavpointIcon((settings && settings.colNavpoint) || '#3a5a3a'), { pixelRatio: FIX_RATIO });
   map.addImage('navaid', createNavaidIcon((settings && settings.colNavpoint) || '#3a5a3a'));
 
   // ── IFF state icons — colours read from settings at init time ────────────

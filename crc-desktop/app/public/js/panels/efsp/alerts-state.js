@@ -8,7 +8,7 @@ let efspAlerts = [];
 let flashMs = null; // crc-sync's alerting.json display.flashSec, as the frame says it
 let laOff = false;  // crc-sync says LA is off (no terrain cache for the theater)
 let tower = { at: [], inhibited: new Set(), arrivalsOff: [] }; // crc-sync alerts/inhibit-wire.js towerState (S4 Task 13)
-let laInhibited = new Set(); // the tracks whose LA a controller inhibited (S4 Task 15)
+let laInhibited = new Set(); // the tracks whose LA is inhibited: by a controller, or as VFR
 
 /** Applies an efsp-alerts message: the complete current list. */
 export function applyEfspAlerts(msg) {
@@ -19,7 +19,7 @@ export function applyEfspAlerts(msg) {
   laInhibited = new Set(msg?.laInhibited ?? []);
 }
 
-/** Whether a controller inhibited this track's low-altitude alert (STARS's per-track LA inhibit). */
+/** Whether this track's low-altitude alert is inhibited: by a controller (STARS's per-track LA inhibit), or as VFR. */
 export function isLaInhibited(trackId) { return laInhibited.has(String(trackId)); }
 
 /** This controller's tower Positions (LC) the runway safety logic is shown at; [] when it holds none. */

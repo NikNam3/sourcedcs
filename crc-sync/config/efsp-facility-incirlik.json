@@ -12,7 +12,7 @@
     "PAR": ["inbound"]
   },
   "create": ["CD", "LC", "AP"],
-  "file": ["OPS"],
+  "file": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
   "fields": {
     "LTAG": {
       "towered": true,
