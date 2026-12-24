@@ -19,7 +19,8 @@ import { turnToward } from './heading-turn.js';
 import { fieldAt, glyphWidths } from './label-fields.js';
 import { DRAG_PX, litField, step } from './label-machine.js';
 import { opensLabels } from './map-types.js';
-import { readyViews } from './views.js';
+import { standpointOf } from './top-down.js';
+import { lookOf, readyViews, visibleViews } from './views.js';
 
 const HOVER_PX = 3;
 const LABEL_FONT = 'Roboto Mono Regular,Noto Sans Regular'; // map-layers-tracks.js atc-labels
@@ -60,6 +61,7 @@ export function wireLabelGestures(view) {
   };
   const onPage = (box) => { const { left, top } = canvas.getBoundingClientRect(); return rectIn(canvas, new DOMRect(left + box.left, top + box.top, box.right - box.left, box.bottom - box.top)); };
   const pointOf = (e) => { const { left, top } = canvas.getBoundingClientRect(); return { x: e.clientX - left, y: e.clientY - top }; };
+  const near = ({ x, y }, layers) => map.queryRenderedFeatures([[x - HOVER_PX, y - HOVER_PX], [x + HOVER_PX, y + HOVER_PX]], { layers });
   const clearTurn = () => { view.turn = null; setGestureDrawing(map, null); };
 
   // ── A press: a click, the label moved, or a heading drawn ──
@@ -135,7 +137,7 @@ export function wireLabelGestures(view) {
     const id = String(e.features[0].properties.id);
     if (bindContact(id)) return;
     const value = valueUnder(view, id, e.point); // before the click changes what I may write
-    if (!value && tracks.get(id)?.scheme === 'ATC') atcTargetClick(id);
+    if (!value && tracks.get(id)?.scheme === 'ATC') atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
     selectContact(id);
     if (!coverageAtc) showTrackPanel(id);
     if (value) {
@@ -144,6 +146,16 @@ export function wireLabelGestures(view) {
     }
     updateMap();
   }
+
+  // ── The right button: a contact's route on this map, shown or not; beside every contact, none any more. Dragged, it measures ──
+  let pressedAt = null;
+  map.on('mousedown', (e) => { if (e.originalEvent.button === 2) pressedAt = e.point; });
+  map.on('contextmenu', (e) => {
+    if (pressedAt && pressedAt.dist(e.point) >= DRAG_PX) return;
+    const id = near(e.point, [...LABELS, ...TARGETS])[0]?.properties.id;
+    if (id === undefined) view.routes.clear(); else if (!view.routes.delete(String(id))) view.routes.add(String(id));
+    updateMap();
+  });
 
   setCursor(view);
   for (const layer of LABELS) {
@@ -156,8 +168,8 @@ export function wireLabelGestures(view) {
   if (!opensLabels(view.type)) return;
   map.on('mousemove', ({ point: { x, y }, originalEvent }) => {
     if (originalEvent.buttons) return;
-    const near = map.queryRenderedFeatures([[x - HOVER_PX, y - HOVER_PX], [x + HOVER_PX, y + HOVER_PX]], { layers: ['atc-labels', ...TARGETS] });
-    const id = near.length ? String((near.find(f => f.properties.id === view.label.id) ?? near[0]).properties.id) : null;
+    const under = near({ x, y }, ['atc-labels', ...TARGETS]);
+    const id = under.length ? String((under.find(f => f.properties.id === view.label.id) ?? under[0]).properties.id) : null;
     go('point', { id, field: id === null ? null : valueUnder(view, id, { x, y })?.field });
   });
   map.on('mouseout', () => go('point', {}));

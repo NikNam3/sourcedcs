@@ -44,12 +44,13 @@ test('a layout from before copies and Facilities: two of the same map get number
 /** As much of dockview as the maps ask for. */
 function fakeDock(width, height) {
   const panels = [];
-  const api = { panels, getPanel: (id) => panels.find(p => p.id === id) };
+  const api = { panels, getPanel: (id) => panels.find(p => p.id === id), onDidLayoutChange() {} };
   return { api, added: [], removePanel(p) { panels.splice(panels.indexOf(p), 1); },
     addPanel(o) {
       this.added.push(o);
-      const panel = { id: o.id, title: o.title, params: o.params };
-      panel.api = { location: { type: 'grid' }, group: { api: { width, height } }, updateParameters: (p) => Object.assign(panel.params, p), setTitle: (t) => { panel.title = t; } };
+      const classes = new Set(), classList = { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) };
+      const panel = { id: o.id, title: o.title, params: o.params, classes, view: { tab: { element: { classList } } } };
+      panel.api = { isVisible: true, location: { type: 'grid' }, group: { api: { width, height } }, updateParameters: (p) => Object.assign(panel.params, p), setTitle: (t) => { panel.title = t; } };
       panels.push(panel);
     } };
 }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/client-env.mjs';
 import { turnToward } from '../app/public/js/maps/heading-turn.js';
-import { routeTimes, timePoints } from '../app/public/js/maps/route-times.js';
+import { routeFeatures, routeTimes } from '../app/public/js/maps/route-times.js';
 
 const NOW = Date.UTC(2026, 0, 1, 17, 0);
 const PLACES = [{ name: 'LTAG', lat: 36, lon: 35 }, { name: 'KEMER', lat: 37, lon: 35 }, { name: 'ERGEP', lat: 38, lon: 35 }];
@@ -19,7 +19,14 @@ test('no next fix, or one nobody has: nothing; hardly moving: no times', () => {
   assert.deepEqual(routeTimes(PLACES, 'NOWHERE', at, NOW), []);
   const still = routeTimes(PLACES, 'KEMER', { ...at, speedMs: 0 }, NOW);
   assert.deepEqual(still.map(p => p.time), ['', '']);
-  assert.deepEqual(timePoints(still).map(f => f.properties.label), ['KEMER', 'ERGEP']);
+  assert.deepEqual(routeFeatures(at, still, '#fff').slice(1).map(f => f.properties.label), ['KEMER\n30', 'ERGEP\n90']);
+});
+
+test('a route is drawn from the aircraft over the fixes ahead, each with its time and the miles to it', () => {
+  const [line, ...fixes] = routeFeatures(at, routeTimes(PLACES, 'KEMER', at, NOW), '#5fe3f2');
+  assert.deepEqual(line.geometry.coordinates, [[35, 36.5], [35, 37], [35, 38]]);
+  assert.deepEqual(fixes.map(f => f.properties), [{ color: '#5fe3f2', label: 'KEMER\n1705 30' }, { color: '#5fe3f2', label: 'ERGEP\n1715 90' }]);
+  assert.deepEqual(routeFeatures(at, [], '#fff'), []);
 });
 
 test('a drawn heading is magnetic, to 5 degrees, north is 360, and its line lies on it', () => {

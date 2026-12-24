@@ -12,7 +12,7 @@ const po = (from, to, state, n = 1) => ({ id: `rel${n}`, kind: 'pointOut', state
 const rel = (record, around, ...hats) => atcRelation(record, around, new Set(hats), letterOf);
 
 test('no record this session sees: not associated, whatever name the contact has', () => {
-  assert.deepEqual(rel(null, {}, 'AP'), { associated: false, flightId: null, owner: null, ownerLetter: null, mine: false,
+  assert.deepEqual(rel(null, {}, 'AP'), { associated: false, flightId: null, owner: null, ownerLetter: null, mine: false, place: null,
     handoffIn: null, handoffOut: null, poIn: null, poOut: null });
 });
 
@@ -32,6 +32,14 @@ test('an offer is in or out by whose it is; inside my own Positions it is in', (
   assert.deepEqual([third.handoffIn, third.handoffOut], [null, null]);
   const both = rel(held('CTR'), { requests }, 'CTR', 'AP');
   assert.deepEqual([both.handoffIn, both.handoffOut], [requests[0], null]);
+});
+
+test('an offer to a Position worked on another map is not shown on this one', () => {
+  const on = (places) => atcRelation(held('CTR'), { requests: [offer('CTR', 'AP')] }, new Set(['CTR', 'AP']), letterOf, (p) => places[p]);
+  const seen = (r) => [!!r.handoffIn, r.place];
+  assert.deepEqual(seen(on({ CTR: 'ASIDE', AP: 'OWN' })), [true, 'ASIDE']);
+  assert.deepEqual(seen(on({ CTR: 'OWN', AP: 'ASIDE' })), [false, 'OWN']);
+  assert.deepEqual(seen(on({ CTR: 'OWN', AP: 'TAKEN' })), [true, 'OWN']);
 });
 
 test('an accepted handoff shows the receiver from the accept, also while control is still to move', () => {

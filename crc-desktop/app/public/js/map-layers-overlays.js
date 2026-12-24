@@ -118,20 +118,24 @@ export function addOverlayLayers(map) {
   registerAirspaceLayers(map);
   registerRadarLayers(map);
 
-  // ── The selected strip's route (route-line.js) ───────────────────
+  // ── The routes the controller asked for (maps/route-times.js) ────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'filed-route-line', type: 'line', source: 'filed-route',
     paint: {
-      'line-color':     '#cc66cc',
-      'line-width':     1.5,
-      'line-opacity':   0.85,
+      'line-color':     ['get', 'color'],
+      'line-width':     1,
+      'line-opacity':   0.8,
     },
   });
-  map.addLayer({ // the times over the fixes, while one is picked from an opened label (maps/route-times.js)
+  map.addLayer({
+    id: 'filed-route-fixes', type: 'circle', source: 'filed-route', filter: ['has', 'label'],
+    paint: { 'circle-radius': 2.5, 'circle-color': '#000000', 'circle-stroke-width': 1, 'circle-stroke-color': ['get', 'color'] },
+  });
+  map.addLayer({
     id: 'filed-route-times', type: 'symbol', source: 'filed-route', filter: ['has', 'label'],
-    layout: { 'text-field': ['get', 'label'], 'text-font': ['Roboto Mono Regular', 'Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': '#e6e6e6', 'text-halo-color': '#000000', 'text-halo-width': 1 },
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Roboto Mono Regular', 'Noto Sans Regular'], 'text-size': 11, 'text-justify': 'left', 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#000000', 'text-halo-width': 1 },
   });
 
   // ── Nav/waypoints ─────────────────────────────────────────────────────

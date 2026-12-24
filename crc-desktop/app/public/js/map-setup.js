@@ -20,7 +20,8 @@ import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
 import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
 import { isGroundType, isRadarType, isTacticalType, listsOf } from './maps/map-types.js';
-import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
+import { drawRadarOrGround } from './maps/ground-look.js';
+import { fitOwnAirspace } from './maps/radar-map.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
@@ -69,7 +70,7 @@ export function drawMission() {
  * @param {{ id: string, container: HTMLElement, buttons: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
  *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
  *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
- * @returns {{ resize: () => void, refresh: () => void, setFacility: (facility: string|null) => void, close: () => void }} `refresh`: a switch changed
+ * @returns {{ resize: () => void, refresh: () => void, setVisible: (visible: boolean) => void, setFacility: (facility: string|null) => void, close: () => void }} `refresh`: a switch changed
  */
 export function openMapView({ id, container, buttons, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
   const map = new maplibregl.Map({
@@ -85,7 +86,7 @@ export function openMapView({ id, container, buttons, type, field = null, facili
   });
   const view = createView({ id, container, buttons, map, type, field, facility, show, save });
   const radar = isRadarType(type);
-  const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
+  const draw = radar ? drawRadarOrGround : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
   addView(view);
   const undo = [];
   const follow = followWindow(map);
@@ -140,17 +141,20 @@ export function openMapView({ id, container, buttons, type, field = null, facili
     // How far out a map goes depends on the panel's size, and one opened behind another tab has none until it is shown.
     map.on('resize', () => { updateZoomLimits(view); if (view.fitOwn) view.refresh(); });
     markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now
+    map.on('zoomend', updateMap); // zoomed in on an airfield it may show its ground (maps/ground-look.js)
     map.on('moveend', () => { const { lng, lat } = map.getCenter(); onPlace({ center: [lng, lat], zoom: map.getZoom() }); });
   });
 
   return {
     resize: follow,
     refresh: () => view.refresh(),
+    /** Another map takes over what this one shows while it cannot be seen (maps/top-down.js). */
+    setVisible(now) { if (view.visible === now) return; view.visible = now; markEfspChanged('map'); },
     setFacility(now) { view.facility = now; if (view.ready) updateZoomLimits(view); },
     close() {
       clearInterval(nudge);
       removeView(view);
-      markEfspChanged('scope'); // the top bar's cells follow the map now in use
+      markEfspChanged('scope', 'map'); // the top bar's cells follow the map now in use, and another map takes over what this one showed
       basemaps.delete(view);
       for (const f of undo) f();
       map.remove();

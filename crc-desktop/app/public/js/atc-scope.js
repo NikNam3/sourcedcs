@@ -6,7 +6,7 @@ import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/e
 import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
-import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
+import { flightByTrack, flightHats, flightRecords } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { _resetContactStatesForTest, answeredAt, clickState, CONTACT_STATES, contactState, noteOwnership } from './contact-state.js';
@@ -64,15 +64,15 @@ export const ATC_PALETTES = {
     history: ['#1E50C8', '#4646AA', '#323282', '#28286E', '#1E1E5A'], historyOpacity: 1,
   },
 };
-// CENTER — the Center map (docs/adr/0200), EuroScope's: mine cyan, another's grey, what is offered to me orange. Cyan, because green
+// CENTER — the Center map (docs/adr/0200), EuroScope's: mine cyan, at another of my Positions teal (`also`, docs/adr/0210), another's grey, what is offered to me orange. Cyan, because green
 //        means "another's" on a STARS scope.
 ATC_PALETTES.CENTER = {
-  name: 'CENTER', own: '#5fe3f2', other: '#9a9a9a', offer: '#f0a060', pointout: '#f0a060', alert: '#ff3c3c', sa: '#ffff00', caution: '#e0a83c',
+  name: 'CENTER', own: '#5fe3f2', also: '#4d9e9a', other: '#9a9a9a', offer: '#f0a060', pointout: '#f0a060', alert: '#ff3c3c', sa: '#ffff00', caution: '#e0a83c',
   target: 'rgba(0,0,0,0)', targetOpacity: 0, otherOpacity: 1, halo: 1, history: [], historyOpacity: 1,
 };
 // APPROACH — the Approach map: STARS on black, with the Center map's colours for whose flight it is (human), so a colour means one thing.
 //        `symbol`: the character on the blue disc is green whoever's flight it is; cyan and grey cannot be read there (human, 2026-12-24).
-ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, other: ATC_PALETTES.CENTER.other,
+ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALETTES.CENTER.own, also: ATC_PALETTES.CENTER.also, other: ATC_PALETTES.CENTER.other,
   offer: ATC_PALETTES.CENTER.offer, pointout: ATC_PALETTES.CENTER.pointout, symbol: ATC_PALETTES.BLACK.other };
 // GROUND — the Ground map (docs/adr/0201): white on the colour of a departure or an arrival.
 ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
@@ -144,7 +144,8 @@ export function atcView(t, rel, env) {
   const state = contactState(rel, hasSsr, now);
   const { block, colour, flash = false, tag = '' } = CONTACT_STATES[state];
   const kind = forced && block === 'PDB' ? 'FDB' : block; // a red or yellow item opens it
-  const color = P[colour] ?? P.own;
+  const isElsewhere = colour === 'own' && rel.mine && rel.place !== 'OWN';
+  const color = (isElsewhere && P.also) || (P[colour] ?? P.own);
   // Handed off by me and accepted: it blinks for a few seconds, and stays full until it is clicked down.
   const blinkBlock = flash || (state === 'SENT' && now - rel.transferredAt < ATC_SENDER_BLINK_MS);
   const l1Suffix = tag ? [{ text: tag }] : [];
@@ -168,7 +169,7 @@ export function atcView(t, rel, env) {
     state, kind, color, blinkBlock, line0, l1Suffix, recipient,
     coast: !!env.coast && rel.associated,
     posChar,
-    posColor: P.symbol ?? (fdb ? color : P.other),
+    posColor: P.symbol ?? (fdb || isElsewhere ? color : P.other),
     opacity: fdb ? 1 : P.otherOpacity,
     disc: !(env.coast && rel.associated),
   };
@@ -196,11 +197,17 @@ export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC
 // ── The picture, as geojson.js asks for it ────────────────────────────────
 
 /** The contact's flight as this session sees it, or null, and this controller's relation to it. */
-function _flightOf(id, now) {
+function _flightOf(id, now, placeAt) {
   const record = flightByTrack(String(id));
   const hats = flightHats();
-  const rel = atcRelation(record, aroundOf(record), new Set(hats), (p) => scopeSymbolOf(p, hats));
+  const rel = atcRelation(record, aroundOf(record), new Set(hats), (p) => scopeSymbolOf(p, hats), placeAt);
   return { record, rel: noteOwnership(rel, now) };
+}
+
+/** The Positions of this controller a handoff or point-out waits at. */
+export function offeredPositions() {
+  const rels = flightRecords().map(r => atcRelation(r, aroundOf(r), new Set(flightHats()), () => null));
+  return rels.flatMap(({ handoffIn, poIn }) => [handoffIn?.to, poIn?.request?.to]).filter(Boolean);
 }
 
 /** How long after its last return a correlated ATC contact starts to coast. */
@@ -228,9 +235,9 @@ function receivedKey(t, assignedCode) {
   return code ? `RC:${t.id}:${code}` : null;
 }
 
-/** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text */
-export function atcDisplay(id, t, now = Date.now(), palette = atcPalette()) {
-  const { record, rel } = _flightOf(id, now);
+/** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text @param {Function} [placeAt] atc-relation.js's */
+export function atcDisplay(id, t, now = Date.now(), palette = atcPalette(), placeAt = undefined) {
+  const { record, rel } = _flightOf(id, now, placeAt);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
 
@@ -269,10 +276,10 @@ export function atcDisplay(id, t, now = Date.now(), palette = atcPalette()) {
  * acknowledge what is blinking, step a finished exchange down, else toggle the
  * PDB open into an FDB and back. Returns what it did, for tests and logs.
  */
-export function atcTargetClick(id, now = Date.now()) {
+export function atcTargetClick(id, now = Date.now(), placeAt = undefined) {
   const t = tracks.get(String(id));
   if (!t) return 'NONE';
-  const { record, rel } = _flightOf(id, now);
+  const { record, rel } = _flightOf(id, now, placeAt);
   return atcApplyClick(t, rel, now, {
     accept: (request) => grantRequest(request.to, request),
     alerts: alertsForTrack(id).filter(a => !isAlertSuppressed(a)).map(a => a.id),

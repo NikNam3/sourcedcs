@@ -1,15 +1,15 @@
 'use strict';
 
 // What a strip gives the scope (STATE-MODEL-PLAN-S3 Task 11): the assigned values, code, remarks and colour for the data
-// block of its contact, which contact is the selected strip's, and where its flight goes. The scope reads it
+// block of its contact, and which contact is the selected strip's. The scope reads it
 // (geojson.js, atc-scope.js); the text of the block is track-label.js's.
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { factText, routeText } from './fact-text.js';
+import { factText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
 import { stripHat } from './strip-bays.js';
-import { scopeMarkOf } from './strip-marks.js';
+import { rulesMarkOf, scopeMarkOf } from './strip-marks.js';
 
 const feet = (hundreds) => (hundreds === null ? null : hundreds * 100);
 
@@ -28,10 +28,10 @@ export const hatOf = (record) => stripHat(record.id, flightHats(), selectedStrip
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {
-  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', speedText: '' };
+  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '' };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
   return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
-    flightMark: scopeMarkOf(record.facts), speedText: factText('speed', record) };
+    flightMark: scopeMarkOf(record.facts), rulesMark: rulesMarkOf(record.facts), speedText: factText('speed', record) };
 }
 
 /** The flight's destination, or ''. */
@@ -56,6 +56,3 @@ const selectedRecord = () => { const at = selectedStrip(); return at && flightRe
 
 /** The selected strip's contact, or null. */
 export const selectedTrack = () => selectedRecord()?.bindings.track ?? null;
-
-/** The names along the selected strip's route, from its departure to its destination. */
-export const selectedRoute = () => { const r = selectedRecord(); return r ? routeText(r).split(' ').filter(Boolean) : []; };

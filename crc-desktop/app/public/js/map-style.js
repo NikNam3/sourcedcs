@@ -6,7 +6,7 @@ import { createNavaidIcon, createNavpointIcon, updateIcons, updateIffIcons } fro
 import { refreshAirspaceLayers } from './airspace-layer.js';
 import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
 import { isRadarType, isTacticalType } from './maps/map-types.js';
-import { drawRadarMap } from './maps/radar-map.js';
+import { drawRadarOrGround } from './maps/ground-look.js';
 import { readyViews, setSourceData } from './maps/views.js';
 import { settings } from './settings.js';
 import { missionData } from './picture.js';
@@ -28,7 +28,7 @@ export function applyColors() {
   const ring = settings.colRangeRing || '#8aaa6a';
   const nav  = settings.colNavpoint  || '#3a5a3a';
   for (const { map } of readyViews()) paintColors(map, ring, nav);
-  radarViews().forEach(drawRadarMap);
+  radarViews().forEach(drawRadarOrGround);
 
   // IFF + emergency icon images
   updateIffIcons();
@@ -58,7 +58,7 @@ function paintColors(map, ring, nav) {
 export function applyMapTheme() {
   const light = settings.lightMode;
   for (const { map } of tacticalViews()) paintTheme(map, light);
-  radarViews().forEach(drawRadarMap);
+  radarViews().forEach(drawRadarOrGround);
   if (missionData) { // the drawings' line colour follows the theme
     setSourceData('drawings', buildDrawings());
     setSourceData('text-marks', buildTextMarks());

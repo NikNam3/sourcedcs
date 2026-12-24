@@ -49,7 +49,7 @@ export function createMapPanel(id) {
       fresh = !saved;
       place = saved ?? (field ? groundPlace(field) : null) ?? lastPlace;
       // Into a window of its own, or back: dockview says so before the element stands there.
-      const moved = () => queueMicrotask(() => view?.resize());
+      const moved = () => queueMicrotask(() => { view?.setVisible(api.isVisible); view?.resize(); });
       for (const event of [api.onDidLocationChange, api.onDidVisibilityChange]) if (event) follows.push(event(moved));
     },
     /** The Facility of a map saved without one is found when the Positions are known (dock-maps.js). */
@@ -64,6 +64,7 @@ export function createMapPanel(id) {
       if (view) { view.resize(); return; }
       if (!(width > 0 && height > 0)) return;
       view = openMapView({ id, container, buttons, type, field, facility, show, place, fresh, save, onPlace(now) { lastPlace = now; api.updateParameters({ place: now }); } });
+      view.setVisible(api.isVisible !== false);
     },
     dispose() { follows.forEach(f => f.dispose()); stopSettings(); view?.close(); view = null; },
   };

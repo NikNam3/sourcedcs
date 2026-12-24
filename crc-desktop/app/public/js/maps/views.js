@@ -15,6 +15,9 @@ export function createView({ id, container, buttons = null, map, field = null, f
     id, container, buttons, map, ready: false, // `buttons`: the corner its buttons stand in (map-panel.js)
     type, field, facility, show,    // map-types.js: its type, the airfield of a Ground map, the Facility of an Approach map, and what its switches say
     save,                    // keeps `show` with the panel, after a change
+    visible: true,           // false behind another tab (map-panel.js)
+    look: null,              // the Ground map it is drawn as (ground-look.js)
+    routes: new Set(),       // the tracks whose route it shows (label-gestures.js)
     refresh: () => {},       // draws the map again after `show` changed (map-setup.js)
     label: IDLE,             // what the pointer does with a label (label-machine.js)
     openLabel: null,         // { id, lines, x, y, sizePx }: that label as last drawn (label-fields.js)
@@ -35,6 +38,11 @@ export function removeView(view) {
 }
 
 export function readyViews() { return [...views].filter(v => v.ready); }
+/** Those the controller can see. */
+export function visibleViews() { return readyViews().filter(v => v.visible); }
+
+/** What a map is drawn as: the Ground map it stands for, else itself. */
+export const lookOf = (view) => view?.look ?? view;
 
 /** The pointer was on this map. */
 export function useView(view) { used = view; }

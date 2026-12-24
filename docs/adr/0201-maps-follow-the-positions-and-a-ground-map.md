@@ -1,7 +1,7 @@
 # 0201: The maps follow the Positions held, a Ground map, and a label with all its values
 
 **Status.** Accepted (2026-12-23), after the human's second try-out of [0199](0199-several-maps-each-a-panel-of-its-own.md) and
-[0200](0200-map-types-and-the-center-look.md). Amends 0199 §2 (which maps can be opened, and from where) and 0043 (Ground has a radar now).
+[0200](0200-map-types-and-the-center-look.md). §1 amended by [0210](0210-a-map-from-its-own-position-top-down.md): the highest map cannot be closed. Amends 0199 §2 (which maps can be opened, and from where) and 0043 (Ground has a radar now).
 
 ## Decision
 

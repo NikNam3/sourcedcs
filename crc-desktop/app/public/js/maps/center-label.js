@@ -56,10 +56,11 @@ export function centerBlockLines(t, v, info, opened = false) {
   const now = v.coast ? 'CST' : atcAltitude(t) || '---';
   const ident = trackIsIdent(t) ? [seg('ID', null, true)] : [];
   const name = valued('callsign', trackName(t), info.highlight || null);
-  if (v.kind === 'PDB' && !opened) return [...warnings, [name], spaced([seg(now + trend(info.fpm)), ...ident])];
+  const rules = info.rulesMark ? [seg(info.rulesMark)] : [];
+  if (v.kind === 'PDB' && !opened) return [...warnings, spaced([name, ...rules]), spaced([seg(now + trend(info.fpm)), ...ident])];
 
   const toward = v.recipient ? `→${v.recipient}` : info.nextPosition || (opened ? '--' : '');
-  const first = spaced([name, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), valued('next', toward), seg(atcType(t))].filter(s => s.text));
+  const first = spaced([name, ...rules, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), valued('next', toward), seg(atcType(t))].filter(s => s.text));
   const going = [seg(now + trend(info.fpm)), valued('direct', info.next || (opened ? '---' : '')), seg(`N${Math.round(info.speedKt)}`), seg(info.destination ?? '')];
   const second = spaced([...going.filter(s => s.text), ...ident, ...(t.ssr?.duplicate ? [seg('DB', info.white || null)] : [])]);
   const cleared = clearedLine(t, info, opened);

@@ -34,9 +34,9 @@ const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, a
 
 export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', lists: ['alerts', 'coast', 'runway'], defaults: {} },
-  CENTER: { label: 'CENTER', radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, minimums: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, perFacility: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, minimums: true, points: false } },
-  GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
+  CENTER: { label: 'CENTER', rank: 3, radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, minimums: false, points: true } },
+  APPROACH: { label: 'APPROACH', rank: 2, radar: true, perFacility: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, minimums: true, points: false } },
+  GROUND: { label: 'GROUND', rank: 1, opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
 
@@ -47,6 +47,8 @@ export const isRadarType = (type) => MAP_TYPES[type].radar === true;
 export const isTacticalType = (type) => type === FIRST_TYPE;
 /** One map per Facility: two approach controls held at once are two maps, each round its own radars. */
 export const isFacilityType = (type) => MAP_TYPES[type].perFacility === true;
+/** How high its Positions stand, for what is worked top down (top-down.js); 0: it has no part in that. */
+export const rankOf = (type) => MAP_TYPES[type].rank ?? 0;
 export const isGroundType = (type) => type === 'GROUND';
 /** Does the pointer on a contact open its label? */
 export const opensLabels = (type) => MAP_TYPES[type].opens === true;

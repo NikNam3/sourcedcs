@@ -149,14 +149,14 @@ export function renderCoverageList() {
 const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par'];
 
 /** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */
-function openRow(name, { open, full = false, set, buttons = [] }) {
+function openRow(name, { open, fixed = false, set, buttons = [] }) {
   const row = document.createElement('div'); row.className = 'panel-ctrl-row'; row.dataset.panel = name;
   const label = document.createElement('span'); label.className = 'panel-ctrl-label'; label.textContent = name;
   const toggle = document.createElement('label'); toggle.className = 'toggle';
-  const on = document.createElement('input'); on.type = 'checkbox'; on.checked = open; on.disabled = full;
+  const on = document.createElement('input'); on.type = 'checkbox'; on.checked = open; on.disabled = fixed;
   const slider = document.createElement('span'); slider.className = 'toggle-slider';
   const change = (to) => { set(to); renderPanelControls(); };
-  label.addEventListener('click', () => { if (!full) change(!open); });
+  label.addEventListener('click', () => { if (!fixed) change(!open); });
   on.addEventListener('change', () => change(on.checked));
   toggle.append(on, slider);
   row.append(label, ...buttons, toggle);
@@ -180,7 +180,7 @@ function panelRow(id) {
   return openRow(PANEL_TITLES[id], { open, set: (on) => toggleDockPanel(id, on), buttons });
 }
 
-const mapRow = ({ map, label, open, full }) => openRow(label, { open, full: full && !open, set: (on) => showMap(map, on), buttons: open ? [anotherButton(label, { full, add: () => addMap(map) })] : [] });
+const mapRow = ({ map, label, open, full, stays }) => openRow(label, { open, fixed: open ? stays : full, set: (on) => showMap(map, on), buttons: open ? [anotherButton(label, { full, add: () => addMap(map) })] : [] });
 
 let drawn = '';
 

@@ -96,7 +96,8 @@
    "atcTargetClick",
    "atcTick",
    "atcView",
-   "coastingTracks"
+   "coastingTracks",
+   "offeredPositions"
   ],
   "atpa-display.js": [
    "atpaBlockSeg",
@@ -294,6 +295,10 @@
    "registerGroundLayers",
    "runwayLines"
   ],
+  "maps/ground-look.js": [
+   "drawRadarOrGround",
+   "updateGroundLook"
+  ],
   "maps/ground-map.js": [
    "drawGroundMap",
    "groundPlace",
@@ -341,6 +346,9 @@
    "onMapSettings",
    "sharedShow"
   ],
+  "maps/map-tabs.js": [
+   "followMapTabs"
+  ],
   "maps/map-types.js": [
    "FIRST_TYPE",
    "MAP_TYPES",
@@ -355,6 +363,7 @@
    "isTacticalType",
    "listsOf",
    "opensLabels",
+   "rankOf",
    "stepped",
    "typedLevel"
   ],
@@ -368,8 +377,10 @@
   "maps/position-maps.js": [
    "mapsAfter",
    "offeredMaps",
+   "once",
    "rowMaps",
-   "withFacility"
+   "withFacility",
+   "workedAt"
   ],
   "maps/radar-charts.js": [
    "airwayLines",
@@ -399,8 +410,8 @@
   ],
   "maps/route-times.js": [
    "routeAheadOf",
-   "routeTimes",
-   "timePoints"
+   "routeFeatures",
+   "routeTimes"
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
@@ -418,16 +429,24 @@
   "maps/top-bar-cells.js": [
    "mountMapCells"
   ],
+  "maps/top-down.js": [
+   "highestMaps",
+   "homeMaps",
+   "placeOf",
+   "standpointOf"
+  ],
   "maps/views.js": [
    "addView",
    "createView",
    "forgetLabel",
    "forgetLabels",
    "lastUsedView",
+   "lookOf",
    "readyViews",
    "removeView",
    "setSourceData",
-   "useView"
+   "useView",
+   "visibleViews"
   ],
   "maps/zoom-limits.js": [
    "approachLimits",
@@ -760,7 +779,6 @@
    "destinationOf",
    "flowOf",
    "hatOf",
-   "selectedRoute",
    "selectedTrack"
   ],
   "panels/flight/contact-values.js": [
@@ -903,6 +921,7 @@
    "fieldTone",
    "marksOf",
    "requestButton",
+   "rulesMarkOf",
    "runwayChip",
    "scopeMarkOf",
    "sectorTip",
@@ -1466,7 +1485,6 @@
    "createVoiceProcessor"
   ],
   "route-line.js": [
-   "routeLine",
    "routePlaces"
   ],
   "scope-constants.js": [

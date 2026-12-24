@@ -10,10 +10,9 @@ import { centerSymbol, LABEL_BOX } from './maps/center-symbols.js';
 import { groundHeading, groundShows, TARGET_COLOUR, TRAIL_COLOURS } from './maps/ground-traffic.js';
 import { groundSymbol } from './maps/ground-symbols.js';
 import { isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
-import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/contact-facts.js';
+import { contactFacts, selectedTrack } from './panels/flight/contact-facts.js';
 import { flightByTrack } from './panels/flight/flight-store.js';
-import { routeLine } from './route-line.js';
-import { oncePerName, publishedPoints } from './published-points.js';
+import { oncePerName } from './published-points.js';
 import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
 import { losVisibleRangeM } from './los.js';
 import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from './panels/efsp/efsp-state.js';
@@ -25,8 +24,10 @@ import {
   coverageApproachFor, getActiveRadars, getBullseye, history, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
 import { litField, step } from './maps/label-machine.js';
-import { routeAheadOf, timePoints } from './maps/route-times.js';
-import { readyViews, setSourceData } from './maps/views.js';
+import { updateGroundLook } from './maps/ground-look.js';
+import { routeAheadOf, routeFeatures } from './maps/route-times.js';
+import { standpointOf } from './maps/top-down.js';
+import { lookOf, readyViews, setSourceData, visibleViews } from './maps/views.js';
 import { updateZoomLimits } from './maps/zoom-limits.js';
 import { settings } from './settings.js';
 import { drawingGeometry } from './drawing-geometry.js';
@@ -139,10 +140,11 @@ function _paletteOf(view) {
 function _atcDisplayFor(id, t, view = null) {
   const now = Date.now();
   const palette = _paletteOf(view);
-  if (!_atcFrame || now - _atcFrame.at > 50) _atcFrame = { at: now, byId: new Map() };
-  const key = `${palette.name}:${id}`;
+  if (!_atcFrame || now - _atcFrame.at > 50) _atcFrame = { at: now, byId: new Map(), placeAt: new Map() };
+  const mapKey = `${palette.name}:${view?.field ?? ''}:${view?.facility ?? ''}`, key = `${mapKey}:${id}`;
+  if (view && !_atcFrame.placeAt.has(mapKey)) _atcFrame.placeAt.set(mapKey, standpointOf(view, visibleViews()));
   let d = _atcFrame.byId.get(key);
-  if (!d) { d = atcDisplay(id, t, now, palette); _atcFrame.byId.set(key, d); }
+  if (!d) { d = atcDisplay(id, t, now, palette, _atcFrame.placeAt.get(mapKey)); _atcFrame.byId.set(key, d); }
   return d;
 }
 
@@ -910,33 +912,45 @@ function _doUpdateMap() {
   if (!views.length) return;
   setSourceData('range-ring', buildRangeRing());
   setSourceData('ref-dot', buildRefDot());
-  const picking = views.find(v => v.label.at === 'MENU' && v.label.field === 'direct'); // a fix is being picked: with the times
-  const route = routeLine(selectedRoute(), missionData, publishedPoints());
-  if (picking) route.features.push(...timePoints(routeAheadOf(picking.label.id)));
-  setSourceData('filed-route', route);
   setSourceData('conflictAlert', buildConflictAlertOverlay());
   setSourceData('bullseye', buildBullseye());
   setSourceData('approach-vec', buildApproachVector());
   setSourceData('datalink-locks', buildDatalinkLines());
   if (!settings.radarDebug) setSourceData('radar-debug', { type: 'FeatureCollection', features: [] });
+  views.forEach(updateGroundLook);
   const targets = new Map(); // maps of one type with the same switches draw the same targets
   for (const view of views) {
-    const key = JSON.stringify([view.type, view.field, view.show.low, view.show.high, view.show.history, view.show.vector]);
-    if (!targets.has(key)) targets.set(key, { trails: buildTrails(view), ppl: buildPPL(view), units: buildDots(view) });
+    const look = lookOf(view);
+    const key = JSON.stringify([look.type, look.field, look.facility, look.show.low, look.show.high, look.show.history, look.show.vector]);
+    if (!targets.has(key)) targets.set(key, { trails: buildTrails(look), ppl: buildPPL(look), units: buildDots(look) });
     for (const [source, data] of Object.entries(targets.get(key))) view.map.getSource(source).setData(data);
     drawLabels(view);
+    view.map.getSource('filed-route').setData(buildRoutes(look));
     view.map.getSource('ext-centerline').setData(buildExtendedCenterline(view.map.getZoom()));
     updateZoomLimits(view);
   }
   markEfspChanged('scope'); // the topbar, the radar badge and the track panel follow (efsp-change-bus.js)
 }
 
+/** The routes this map was asked for, and the one a fix is being picked from: from each aircraft over what is left of its way. */
+function buildRoutes(view) {
+  for (const id of view.routes) if (!tracks.has(id)) view.routes.delete(id);
+  const picking = view.label.at === 'MENU' && view.label.field === 'direct' ? [view.label.id] : [];
+  const features = [...new Set([...view.routes, ...picking])].filter(id => tracks.has(id)).flatMap(id => {
+    const t = tracks.get(id);
+    return routeFeatures(t, routeAheadOf(id), _isAtc(t) ? _atcDisplayFor(id, t, view).view.color : trackColor(t));
+  });
+  return { type: 'FeatureCollection', features };
+}
+
 /** What stands at a distance in pixels from its target, so differs with the zoom. The labels first: they fill the view's labelOffsets. */
 function drawLabels(view) {
+  const look = lookOf(view);
   const at = view.label.id === null ? null : tracks.get(view.label.id);
-  if (!at || _isFilteredOut(view, view.label.id, at)) view.label = step(view.label, 'gone');
-  view.map.getSource('labels').setData(buildLabels(view));
-  view.map.getSource('leaders').setData(buildLeaders(view));
+  if (!at || _isFilteredOut(look, view.label.id, at)) view.label = step(view.label, 'gone');
+  view.map.getSource('labels').setData(buildLabels(look));
+  view.openLabel = look.openLabel;
+  view.map.getSource('leaders').setData(buildLeaders(look));
 }
 
 /** On a radar or Ground map a label keeps its distance in pixels while the map zooms by `levels`; on the tactical map its place on the ground. */

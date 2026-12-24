@@ -11,6 +11,7 @@ const FONT = ['Roboto Regular', 'Noto Sans Regular'];
 const MIDDLE = [0, 0.15]; // MapLibre puts Roboto's capitals and figures that much too high, in text heights
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const SHOWN = /^(Background|ground-(?!ring)|leader-lines|unit-|atc-|center-targets|trail-dots|measure-|runway-alerts|conflict-alert|scope-gesture)/;
+const OWN = /^ground-(?!ring)/;
 const BELOW_TRACKS = 'Country labels'; // the first of the style's name layers: under everything the app adds
 
 const M_PER_PX_AT_0 = 78271.517; // at the equator, with MapLibre's 512 px tiles
@@ -63,7 +64,7 @@ export const runwayLines = (ends) => ends.flatMap((a) => {
 /** @param {{ map: object, show: object }} view @param {{ name: string, lat: number, lon: number }[]} ends the airfield's runway ends */
 export function paintGroundMap({ map, show }, ends) {
   const see = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  for (const { id } of map.getStyle().layers) if (!SHOWN.test(id)) see(id, false);
+  for (const { id } of map.getStyle().layers) if (!SHOWN.test(id)) see(id, false); else if (OWN.test(id)) see(id, true);
   see('ground-centrelines', show.centrelines);
   for (const id of NAMES) see(id, show.names);
   map.setPaintProperty('Background', 'background-color', COLOURS.outside);

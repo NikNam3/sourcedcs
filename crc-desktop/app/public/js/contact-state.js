@@ -16,6 +16,7 @@ export const CONTACT_STATES = Object.freeze({
   OPENED:          { block: 'FDB', colour: 'other', click: 'COLLAPSE', opens: false },                              // the same, opened by a click
   OFFERED:         { block: 'FDB', colour: 'offer', flash: true, click: 'ACCEPT_HANDOFF' },                         // [transfer to me]
   MINE:            { block: 'FDB', colour: 'own' },                                                                 // [assumed]
+  ASIDE:           { block: 'PDB', colour: 'own' },                                                                 // mine, worked on another map (maps/top-down.js)
   SENT:            { block: 'FDB', colour: 'own', click: 'HANDOFF_GREEN', reads: 'sent' },                          // just left me [redundant]
   SENT_READ:       { block: 'FDB', colour: 'other', click: 'HANDOFF_PDB', reads: 'sent' },
   POINTED_OUT:     { block: 'FDB', colour: 'pointout', flash: true, tag: 'PO', click: 'ACCEPT_POINT_OUT' },
@@ -64,7 +65,7 @@ export function contactState(rel, hasCode, now) {
   if (rel.handoffIn) return 'OFFERED';
   if (pointOut === 'PROPOSED') return 'POINTED_OUT';
   if (pointOut === 'NEW') return 'POINT_OUT_TAKEN';
-  if (rel.mine) return 'MINE';
+  if (rel.mine) return rel.place === 'ASIDE' ? 'ASIDE' : 'MINE';
   if (sent === 'NEW') return 'SENT';
   if (sent === 'READ') return 'SENT_READ';
   if (pointOut === 'READ') return 'POINT_OUT_READ';
