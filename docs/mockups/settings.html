@@ -52,6 +52,8 @@ td.c button.wait,.row button.wait{box-shadow:inset 0 0 0 1px #6fb3ff;color:var(-
 body.t-black{--bg:#000;--text:#fff;--hi:#fff;--bg2:#000;--bg3:#242424;--line:#2e2e2e;--line2:#525252;--dim:#fff;--off:#616161}
 body.t-light{--bg:#edecea;--text:#1a1917;--hi:#000;--bg2:#dedddb;--bg3:#cfcecc;--line:#c7c6c4;--line2:#a9a8a6;--dim:#6a6967;--off:#9d9c9a}
 body.t-white{--bg:#fff;--text:#000;--hi:#000;--bg2:#fff;--bg3:#dbdbdb;--line:#d1d1d1;--line2:#adadad;--dim:#000;--off:#9e9e9e}
+#stabs{display:flex}#stabs button{flex:0 0 auto;padding-left:18px;padding-right:18px}#stabs button.minor{margin-left:auto;font-size:10px;opacity:.7}#stabs button.minor.on{opacity:1}
+.second{display:flex;gap:2px;padding:10px 0 6px}.second button{padding:4px 12px;color:var(--dim);font-size:11px}.second button.on{background:var(--bg3);color:var(--hi)}
 </style></head><body>
 <div class="app">
  <div class="mapside"><div class="tabs" id="maptabs"></div>
@@ -71,7 +73,7 @@ const L=[
 ['alerts','Alerts','LISTS',OO,[true,true,X,true,X]],['coast','Coast','LISTS',OO,[true,true,X,true,X]],['runway','Runway','LISTS',OO,[X,true,X,true,X]],
 ['auto','Autoscale','SCOPE',OO,[X,X,X,X,true]],['up','Above glidepath','LIMITS',[.5,.75,1,1.25,1.5,2],[X,X,X,X,1],'Degrees'],['down','Below glidepath','LIMITS',[.25,.5,.75,1],[X,X,X,X,.5],'Degrees'],['az','Beside course','LIMITS',[.5,.75,1,1.5,2],[X,X,X,X,1],'Degrees']];
 const st={},def={};T.forEach((t,i)=>{def[t]=Object.fromEntries(L.filter(l=>l[4][i]!==null).map(l=>[l[0],l[4][i]]));st[t]={...def[t]}});
-let cur='CENTER',tab='MAPS',theme='grey',level=0;
+let cur='CENTER',tab='DISPLAY',theme='grey',level=0;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const isOn=v=>v!==false&&v!=='Off'&&v!==0, text=v=>v===true?'ON':v===false||v===0||v==='Off'?'–':String(v).toUpperCase();
 function step(t,k,by){const v=L.find(l=>l[0]===k)[3];st[t][k]=v[(v.indexOf(st[t][k])+by+v.length)%v.length];draw()}
@@ -104,8 +106,11 @@ document.querySelector('.map').onclick=()=>{if(!placing)return;bull[placing]=['N
 function screen(){const g=el('div','themes');for(const [k,n,bg,fg,box] of [['grey','Grey','#0e1114','#d8e0e6','#2a2f33'],['black','Black','#000','#fff','#242424'],['light','Light','#edecea','#1a1917','#cfcecc'],['white','White','#fff','#000','#dbdbdb']]){const b=el('button',theme===k?'on':'');b.style.cssText=`background:${bg};color:${fg}`;const i=el('i','','A1');i.style.background=box;b.append(el('span','',n),i);b.onclick=()=>{theme=k;draw()};g.append(b)}
  const c=el('input');c.type='color';c.value=set.remarks;c.onchange=()=>set.remarks=c.value;return [sub('THEME'),g,row('Remarks colour','The last line of the label of a flight you own',c)]}
 function server(){const f=k=>{const i=el('input');i.type='text';i.value=set[k];return i};return [sub('CONNECTION'),row('CRC server','',f('url')),row('Login','',f('login')),row('Client ID','',f('client')),row('','',but('RESET',true,()=>{}),but('CONNECT',true,()=>{}))]}
-function settings(){const tabs={MAPS:maps,PAR:one('PAR'),MISSION:mission,RADIO:radio,SCREEN:screen,SERVER:server};document.getElementById('stabs').replaceChildren(...Object.keys(tabs).map(t=>{const b=el('button',t===tab?'on':'',t);b.onclick=()=>{tab=t;if(st[t])cur=t;draw()};return b}));
- document.getElementById('body').replaceChildren(...tabs[tab]());document.body.className='t-'+theme}
+const TABS={DISPLAY:{MAPS:maps,PAR:one('PAR'),THEME:screen},RADIO:radio,MISSION:mission,SERVER:server}; let sub2='MAPS';
+function settings(){const now=TABS[tab],inner=typeof now==='object';
+ document.getElementById('stabs').replaceChildren(...Object.keys(TABS).map(t=>{const b=el('button',(t===tab?'on':'')+(t==='SERVER'?' minor':''),t);b.onclick=()=>{tab=t;draw()};return b}));
+ const second=el('div','second');if(inner)second.append(...Object.keys(now).map(t=>{const b=el('button',t===sub2?'on':'',t);b.onclick=()=>{sub2=t;if(t==='PAR')cur='PAR';else if(t==='MAPS'&&cur==='PAR')cur='CENTER';draw()};return b}));
+ document.getElementById('body').replaceChildren(...(inner?[second,...now[sub2]()]:now()));document.body.className='t-'+theme}
 setInterval(()=>{const l=document.getElementById('lvl');if(l)l.style.width=(testing?35+Math.random()*50:Math.random()*8)+'%'},120);
 function pic(){const s=st[cur];let o='';const P=(d,c,w=1,x='')=>o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`,X=(x,y,t,c,z=11)=>o+=`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-family="monospace">${t}</text>`;
  const plane=(x,y,c,l,dx,dy)=>{for(let i=1;i<=(s.history||0);i++)o+=`<circle cx="${x-dx*i*9}" cy="${y-dy*i*9}" r="1.6" fill="${c}" opacity="${.9-.13*i}"/>`;o+=`<path d="M${x} ${y-6}l6 6l-6 6l-6-6z" fill="none" stroke="${c}"/>`;l.forEach((t,i)=>X(x+18,y-22+i*13,t,c))};
