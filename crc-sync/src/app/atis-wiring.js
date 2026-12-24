@@ -4,7 +4,8 @@
 // (sim/weather-follower.js, started with the other SOT followers), every mission airport's observation
 // (sim/field-observations.js) and the official one the ATIS says (atis/official-observations.js), the ATIS frequency
 // records (atis/frequencies.js), the runway in use from the wind once a mission (flight-runtime/runway-from-wind.js) and
-// the ATIS loop with its transmitter (atis/loop.js, atis/transmitter.js).
+// the ATIS loop with its transmitter (atis/loop.js, atis/transmitter.js), which speaks through the piper container
+// (atis/speech.js) on SRS connections of its own; without CRCSYNC_PIPER_URL nothing is transmitted.
 // One ticker, `atis`, runs the wind pick, then the loop, then sends the airport-state message when it says something new.
 // A `state/apt-config.json` left from the client's ATIS (the old APRT runway, letter and manual weather) is not read: it
 // is warned about once at start, never refused (nothing in it is needed).
@@ -16,6 +17,10 @@ const { createWeatherFollower } = require('../sim/weather-follower');
 const { createFieldObservations } = require('../sim/field-observations');
 const { createAtisFrequencies } = require('../atis/frequencies');
 const { createTransmitter } = require('../atis/transmitter');
+const { createAtisSpeech } = require('../atis/speech');
+const { createPiper, piperUrlOf } = require('../speech/piper');
+const SrsClient = require('../srs-client');
+const { createRelaySrsClient, srsCoalitionOf } = require('../radio/relay-srs-client');
 const { createOfficialObservations } = require('../atis/official-observations');
 const { createAtisLoop } = require('../atis/loop');
 const { unobservedReason } = require('../atis/on-air');
@@ -24,10 +29,21 @@ const { createRunwayFromWind } = require('../flight-runtime/runway-from-wind');
 const OLD_APT_CONFIG = 'apt-config.json';
 const ATIS_TICK_MS = 1000;
 
+/** atis/transmitter.js, or without a text to speech one that says so once and sends nothing. */
+function buildTransmitter({ env, ownCoalition, wallClock, log }) {
+  const url = piperUrlOf(env);
+  if (url === null) {
+    let isSaid = false;
+    return { stop() {}, stopAll() {}, keep() { if (!isSaid) log.warn('no CRCSYNC_PIPER_URL: the ATIS is not transmitted'); isSaid = true; } };
+  }
+  const srs = { ...SrsClient.endpointOf(env), coalition: srsCoalitionOf(ownCoalition) };
+  return createTransmitter({ speech: createAtisSpeech({ piper: createPiper({ url, log }) }), wallClock, log,
+    createConnection: (o) => createRelaySrsClient({ ...srs, ...o }) });
+}
+
 /**
  * @param {object} d
  * @param {NodeJS.ProcessEnv} d.env
- * @param {{ transmitAtis: Function }} d.grpcClient
  * @param {{ missionId(): string|null }} d.missionSession
  * @param {{ store: object }} d.flight the flight runtime
  * @param {object} d.directory the facility directory
@@ -58,10 +74,10 @@ function buildAtis(d) {
     return o ? { fromDegTrue: o.wind.fromTrue, speedKt: o.wind.speedKt } : null;
   };
   const runwayFromWind = createRunwayFromWind({ store: flight.store, directory, windOf, log });
+  const transmitter = buildTransmitter(d);
   const loop = createAtisLoop({
     directory, store: flight.store, frequencies, observations, official, weatherReason: () => weather.reason(),
-    transmitter: createTransmitter({ grpcClient: d.grpcClient, coalition: d.ownCoalition, wallClock, log }),
-    clock: d.missionClock, wallClock, log,
+    transmitter, clock: d.missionClock, wallClock, log,
   });
 
   const leftover = path.join(dirs(env).stateDir, OLD_APT_CONFIG);
@@ -79,6 +95,8 @@ function buildAtis(d) {
     observationOf: (field) => observations.of(field),
     airportState: () => ({ observations: observations.all(), weather: weather.reason(), atisOff: loop.view() }),
     ticker: { name: 'atis', periodMs: ATIS_TICK_MS, tick: () => { runwayFromWind.run(); loop.tick(); note(); } },
+    /** Closes the SRS connections. */
+    stop: () => transmitter.stopAll(),
   };
 }
 

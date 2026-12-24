@@ -5,7 +5,6 @@ const protoLoader = require('@grpc/proto-loader');
 const path = require('path');
 const { tokenOptions } = require('./dcs-grpc-token');
 const log = require('./log').logger('grpc');
-const srsLog = require('./log').logger('srs');
 
 const PROTO_ROOT = process.env.DCS_GRPC_PROTO_PATH ||
   path.join(__dirname, '..', '..', 'dcs-grpc-protos');
@@ -800,39 +799,6 @@ return net.lua2json(result)
       log.info('connection state', { state });
       this.emit('status', state);
     }
-  }
-
-  // Transmit ATIS text via SRS TTS.
-  // opts: { text, frequencyHz, coalition, lat, lon, alt, clientName }
-  // Returns { call, promise } rather than just a promise — the caller (the
-  // ATIS transmitter, atis/transmitter.js) needs the ClientUnaryCall handle to
-  // cancel an in-flight transmit when the field's ATIS goes off the air.
-  transmitAtis(opts) {
-    if (!this._srsSvc) return { call: null, promise: Promise.reject(new Error('not connected')) };
-    const coalMap = { 2: 2, 3: 3 }; // red=2, blue=3
-    const req = {
-      ssml:            opts.ssml || opts.text,
-      plaintext:       opts.ssml || opts.text,
-      frequency:       opts.frequency || opts.frequencyHz,
-      srs_client_name: opts.clientName || 'ATIS',
-      async:           false,
-      coalition:       coalMap[opts.coalition] || 0,
-    };
-    const pos = opts.position || opts;
-    if (pos.lat != null && pos.lon != null) {
-      req.position = { lat: pos.lat, lon: pos.lon, alt: pos.alt || 0 };
-    }
-    // Debug only: the ATIS transmitter (atis/transmitter.js) plays every field again and again and warns a failure once.
-    srsLog.debug('Transmit req', { req });
-    let call;
-    const promise = new Promise((resolve, reject) => {
-      call = this._srsSvc.Transmit(req, (err, res) => {
-        if (err) { srsLog.debug('Transmit error', { error: err.message }); return reject(err); }
-        srsLog.debug('Transmit ok', { res });
-        resolve(res);
-      });
-    });
-    return { call, promise };
   }
 
   getStatus() { return this._state; }

@@ -192,7 +192,7 @@ function createApp(deps = {}) {
   wireMissionReset({ missionSession, store: flight.store, planLink: flight.planLink });
 
   // ── The mission's weather and the automatic ATIS (docs/adr/0188, 0189): app/atis-wiring.js ──────────────────────
-  const atis = buildAtis({ env, grpcClient, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
+  const atis = buildAtis({ env, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
     hubLink, missionClock, wallClock, ownCoalition, log: require('./log').logger('atis') });
   // The airports' METAR, TAF, ATIS and hourly forecast for the website, through the SOT (docs/adr/0192).
   const reports = buildReports({ directory, atis, store: flight.store, missionClock, wallClock, theaterContext, log: require('./log').logger('reports') });
@@ -293,6 +293,7 @@ function createApp(deps = {}) {
     wsHub.stop();
     relayService.stop();
     voices.stop();
+    atis.stop();
     traffic.stop();
   }
 

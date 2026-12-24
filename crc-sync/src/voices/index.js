@@ -1,12 +1,12 @@
 'use strict';
 
 // The voices of the simulated pilots (docs/adr/0196): a hub that reads the flight store and sends sound. It writes no fact and
-// keeps no strip state. One way through: the strips (pilots.js, calls.js, phrases.js) -> the text to speech (piper.js) -> SRS
+// keeps no strip state. One way through: the strips (pilots.js, calls.js, phrases.js) -> the text to speech (speech/piper.js) -> SRS
 // (radio.js), driven by speaker.js on one ticker.
 
 const { createPilots } = require('./pilots.js');
 const { createCalls } = require('./calls.js');
-const { createPiper } = require('./piper.js');
+const { createPiper } = require('../speech/piper.js');
 const { createPilotRadio } = require('./radio.js');
 const { createSpeaker } = require('./speaker.js');
 
