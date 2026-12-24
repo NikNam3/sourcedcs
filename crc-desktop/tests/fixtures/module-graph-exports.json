@@ -456,9 +456,6 @@
    "copyTitle",
    "freeNumber"
   ],
-  "panel-tab.js": [
-   "stationTab"
-  ],
   "panels/airport-selector.js": [
    "closeAptWeatherPanel",
    "initAptSelector",
@@ -496,7 +493,7 @@
    "noteCenterline"
   ],
   "panels/airport/index.js": [
-   "createAirportPanel",
+   "airportPanels",
    "shownField"
   ],
   "panels/airport/runway-section.js": [
@@ -995,7 +992,7 @@
    "zoomView"
   ],
   "panels/par/par-panel.js": [
-   "createParPanel"
+   "parPanels"
   ],
   "panels/par/par-readout.js": [
    "renderReadout"
@@ -1526,6 +1523,9 @@
    "migratePar",
    "saveSettings",
    "settings"
+  ],
+  "station-panels.js": [
+   "createStationPanels"
   ],
   "sync-connection.js": [
    "applyConnOverrides",

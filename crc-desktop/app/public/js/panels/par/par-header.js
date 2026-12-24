@@ -10,6 +10,7 @@
 // checks nothing the server checks. A value is editable only when the place's field description lets one of this
 // session's hats write `parApproach` (the server's options, `writable`); else its reason is the tooltip.
 
+import { element } from '../flight/element.js';
 import { isActiveElement } from '../../windows.js';
 import { createStationSelect } from '../station-select.js';
 import { valuesOf } from './par-model.js';
@@ -88,18 +89,11 @@ export function valueEditor(placeId, hats, optionsAt) {
 const _typing = new WeakMap(); // root -> { approachId, key, refusal, typed? } while a value is being typed in that header
 const _said = new WeakMap(); // root -> what its header says: a press must find the same element at its release
 
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-}
-
 const _tops = new WeakMap(); // root -> its dropdown's row, which stays, and what is drawn anew below it
 
 function topOf(root) {
   if (_tops.has(root)) return _tops.get(root);
-  const row = el('div', 'par-station'), elsewhere = el('span', 'par-elsewhere'), below = el('div', 'par-below');
+  const row = element('div', 'par-station'), elsewhere = element('span', 'par-elsewhere'), below = element('div', 'par-below');
   const top = { on: null, row, elsewhere, below, select: createStationSelect({ label: 'Approach', onPick: (id) => top.on.pickApproach(id) }) };
   row.append(top.select.element, elsewhere);
   root.replaceChildren(row, below);
@@ -118,7 +112,7 @@ function drawTop(root, m, on) {
 }
 
 function chip(text, pressed, onClick) {
-  const b = el('button', 'par-chip', text);
+  const b = element('button', 'par-chip', text);
   b.type = 'button';
   b.setAttribute('aria-pressed', String(pressed));
   b.addEventListener('click', onClick);
@@ -127,14 +121,14 @@ function chip(text, pressed, onClick) {
 
 function editField(cell, approach, on) {
   const { root } = on, editing = _typing.get(root);
-  const box = el('span', 'par-edit');
-  const input = el('input', 'par-input');
+  const box = element('span', 'par-edit');
+  const input = element('input', 'par-input');
   input.type = 'text';
   input.size = 6;
   input.value = editing.typed ?? (cell.text === '—' ? '' : cell.text);
   input.dataset.parInput = cell.key;
   input.setAttribute('aria-label', cell.word);
-  const refusal = el('span', 'par-refusal', editing.refusal || '');
+  const refusal = element('span', 'par-refusal', editing.refusal || '');
   input.addEventListener('keydown', async (e) => {
     e.stopPropagation(); // the app's shortcuts must not see the typing
     if (e.key === 'Escape') { e.preventDefault(); _typing.delete(root); on.redraw(); return; }
@@ -173,16 +167,16 @@ export function renderHeader(root, m, on) {
   const says = editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, flightsShown, cells, fixed]);
   if (says !== null && _said.get(root) === says) return valuesOf(m.approach);
   _said.set(root, says);
-  const flights = el('div', 'par-chips');
+  const flights = element('div', 'par-chips');
   for (const c of flightsShown) flights.append(chip(c.text, c.shown, () => on.pickFlight(c.flightId)));
-  const values = el('div', 'par-values');
+  const values = element('div', 'par-values');
   for (const c of cells) {
-    const item = el('span', 'par-value-item');
-    item.append(el('span', 'par-k', c.word));
+    const item = element('span', 'par-value-item');
+    item.append(element('span', 'par-k', c.word));
     if (editing?.key === c.key) {
       item.append(editField(c, m.approach, { ...on, root, editor: m.editor }));
     } else {
-      const v = el('span', `par-v par-value${c.set ? ' par-set' : ''}`, c.text);
+      const v = element('span', `par-v par-value${c.set ? ' par-set' : ''}`, c.text);
       v.dataset.parValue = c.key;
       v.dataset.editable = c.editable ? '1' : '';
       if (c.title) v.title = c.title;
@@ -192,8 +186,8 @@ export function renderHeader(root, m, on) {
     values.append(item);
   }
   for (const c of fixed) {
-    const item = el('span', 'par-value-item');
-    item.append(el('span', 'par-k', c.label), el('span', 'par-v', c.text));
+    const item = element('span', 'par-value-item');
+    item.append(element('span', 'par-k', c.label), element('span', 'par-v', c.text));
     item.dataset.parFixed = c.key;
     values.append(item);
   }

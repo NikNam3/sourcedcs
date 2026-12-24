@@ -11,7 +11,8 @@
 // (Settings -> PAR) keeps the track at the golden-ratio point until the window is 10 NM; a manual zoom of what autoscale
 // sets pauses it and a double-click resumes it. The no-plot age grows between frames, so the panel redraws twice a second.
 
-import { stationTab } from '../../panel-tab.js';
+import { element } from '../flight/element.js';
+import { createStationPanels } from '../../station-panels.js';
 import { getSetting, registerSettingsTab } from '../../settings-registry.js';
 import { onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { flightHats, flightRecord, optionsAt } from '../flight/flight-store.js';
@@ -30,27 +31,19 @@ import { drawScope } from './par-scope.js';
 const TICK_MS = 500;
 
 registerSettingsTab('par', [
-  { key: 'parAutoscale', type: 'toggle', label: 'Autoscale', default: PAR_DEFAULTS.autoscale, onChange: () => { _panels.forEach(p => p.resume()); renderParPanels(); } },
-  { key: 'parTolElHigh', type: 'number', label: 'Elevation tolerance above', unit: '°', default: PAR_DEFAULTS.tolElHighDeg, min: 0.1, max: 3, step: 0.1, onChange: () => renderParPanels() },
-  { key: 'parTolElLow', type: 'number', label: 'Elevation tolerance below', unit: '°', default: PAR_DEFAULTS.tolElLowDeg, min: 0.1, max: 3, step: 0.1, onChange: () => renderParPanels() },
-  { key: 'parTolAz', type: 'number', label: 'Azimuth tolerance ±', unit: '°', default: PAR_DEFAULTS.tolAzDeg, min: 0.1, max: 5, step: 0.1, onChange: () => renderParPanels() },
+  { key: 'parAutoscale', type: 'toggle', label: 'Autoscale', default: PAR_DEFAULTS.autoscale, onChange: () => { parPanels.all().forEach(p => p.resume()); parPanels.renderAll(); } },
+  { key: 'parTolElHigh', type: 'number', label: 'Elevation tolerance above', unit: '°', default: PAR_DEFAULTS.tolElHighDeg, min: 0.1, max: 3, step: 0.1, onChange: () => parPanels.renderAll() },
+  { key: 'parTolElLow', type: 'number', label: 'Elevation tolerance below', unit: '°', default: PAR_DEFAULTS.tolElLowDeg, min: 0.1, max: 3, step: 0.1, onChange: () => parPanels.renderAll() },
+  { key: 'parTolAz', type: 'number', label: 'Azimuth tolerance ±', unit: '°', default: PAR_DEFAULTS.tolAzDeg, min: 0.1, max: 5, step: 0.1, onChange: () => parPanels.renderAll() },
 ], { label: 'PAR' }); // the settings tab's label, not a Position id
 
-const _panels = new Set();     // the open ones
 const _firstSeen = new Map();   // flightId -> when it first came (no plot for 3 s since then is amber)
-
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-}
 
 const num = (key, fallback) => { const v = getSetting(key); return typeof v === 'number' && Number.isFinite(v) ? v : fallback; };
 const nameOf = (flightId) => flightRecord(flightId)?.callsign ?? '';
 
-/** One panel in `root`, an element of its own. @returns {{ render: () => void, shown: () => object|null, resume: () => void, close: () => void }} `resume`: autoscale goes on */
-function openPanel(root) {
+/** One panel in `root` (station-panels.js). @returns {{ render: () => void, resume: () => void, close: () => void }} `resume`: autoscale goes on */
+function openPanel(root, nameTab) {
   const picks = openParPicks();
   let els = null;
   let resize = null;   // the scopes' ResizeObserver, one at a time
@@ -61,12 +54,12 @@ function openPanel(root) {
   const editedHere = () => (els ? parEditedApproach(els.header) : null);
 
   function scope(kind) {
-    const box = el('div', 'par-scope');
+    const box = element('div', 'par-scope');
     box.dataset.parScope = kind;
-    const win = el('span', 'par-win', '');
+    const win = element('span', 'par-win', '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'par-svg');
-    box.append(el('span', 'par-cap', kind === 'el' ? 'ELEVATION' : 'AZIMUTH'), win, svg);
+    box.append(element('span', 'par-cap', kind === 'el' ? 'ELEVATION' : 'AZIMUTH'), win, svg);
     box.addEventListener('wheel', (e) => {
       e.preventDefault();
       view = zoomView(view, kind, e.shiftKey, e.deltaY);
@@ -83,9 +76,9 @@ function openPanel(root) {
   }
 
   function build() {
-    const header = el('div', 'par-head');
-    const readout = el('div', 'par-readout');
-    const scopes = el('div', 'par-scopes');
+    const header = element('div', 'par-head');
+    const readout = element('div', 'par-readout');
+    const scopes = element('div', 'par-scopes');
     const elScope = scope('el');
     const azScope = scope('az');
     scopes.append(elScope.box, azScope.box);
@@ -135,6 +128,7 @@ function openPanel(root) {
     const { approaches, receivedAt } = parPicture();
     const approach = shownApproach(approaches, editedHere() ?? picks.approach, picks.shown, picks.others());
     root.dataset.empty = approach ? '' : '1';
+    nameTab(approach && approachName(approach));
     if (!approach) { els = null; root.replaceChildren(); return; }
     picks.shown = approach.id;
     if (!els) build();
@@ -174,36 +168,8 @@ function openPanel(root) {
     }
   }
 
-  return { render, shown: () => parPicture().approaches.find(a => a.id === picks.shown) ?? null, resume() { paused = false; }, close() { resize?.disconnect(); picks.close(); } };
+  return { render, resume() { paused = false; }, close() { resize?.disconnect(); picks.close(); } };
 }
 
-const renderParPanels = () => _panels.forEach(p => p.render());
-
-let _timer = null;
-
-/** The dockview content renderer of one PAR panel. Its tab names the approach it shows (`PAR 05 LTAG`); with none it is `PAR`, `PAR 2`. */
-export function createParPanel(id) {
-  const element = el('div', 'par-panel dock-panel');
-  const scopes = openPanel(element);
-  const tab = stationTab('par', id);
-  const panel = { ...scopes, render() { scopes.render(); const a = scopes.shown(); tab.name(a && approachName(a)); } };
-  return {
-    element,
-    init({ api }) {
-      _panels.add(panel);
-      tab.attach(api);
-      panel.render();
-      _timer ??= setInterval(renderParPanels, TICK_MS);
-    },
-    dispose() {
-      tab.detach();
-      panel.close();
-      _panels.delete(panel);
-      if (_panels.size) return;
-      clearInterval(_timer);
-      _timer = null;
-    },
-  };
-}
-
-onEfspChanged(['par', 'flights', 'selection'], renderParPanels);
+export const parPanels = createStationPanels('par', { open: openPanel, tickMs: TICK_MS });
+onEfspChanged(['par', 'flights', 'selection'], parPanels.renderAll);

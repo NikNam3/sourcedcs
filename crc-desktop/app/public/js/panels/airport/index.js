@@ -10,9 +10,9 @@
 // is no longer held: what was typed is dropped.
 
 import { magneticVariationAt } from '../../magnetic.js';
-import { stationTab } from '../../panel-tab.js';
 import { missionData } from '../../picture.js';
 import { settings } from '../../settings.js';
+import { createStationPanels } from '../../station-panels.js';
 import { windowOf } from '../../windows.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from '../flight/element.js';
@@ -24,7 +24,6 @@ import { landingEnd, runwaySection } from './runway-section.js';
 import { weatherSection } from './weather-section.js';
 
 const FT_PER_M = 3.28084;
-const _panels = new Set(); // the open ones, in the order they were opened
 
 const fieldsHeld = () => flightPlaces().filter(p => p.placeKind === 'field').map(p => p.id).sort();
 const airportOf = (icao) => (missionData?.airports ?? []).find(a => a.icao === icao) ?? null;
@@ -45,7 +44,7 @@ export const shownField = (fields, kept, others) => (fields.includes(kept) ? kep
 
 const typingIn = (root) => { const at = windowOf(root).document.activeElement; return at?.tagName === 'INPUT' && root.contains(at); };
 
-function openPanel(root, tab) {
+function openPanel(root, nameTab) {
   const open = new Set(['atis']), inputs = atisInputs();
   const picker = createStationSelect({ label: 'Airfield', onPick: (field) => { panel.field = field; draw(); } });
   const head = element('div', 'ap-hdr'), id = element('span', 'ap-id'), sub = element('span', 'ap-sub'), body = element('div', 'ap-body');
@@ -56,9 +55,9 @@ function openPanel(root, tab) {
   /** With no field held (signed off, the link gone) it keeps in mind which it was. */
   function draw() {
     const fields = fieldsHeld();
-    if (fields.length) panel.field = shownField(fields, panel.field, [..._panels].filter(p => p !== panel).map(p => p.field));
+    if (fields.length) panel.field = shownField(fields, panel.field, airportPanels.all().filter(p => p !== panel).map(p => p.field));
     const field = fields.length ? panel.field : null;
-    tab.name(field);
+    nameTab(field);
     const apt = field ? airportOf(field) : null;
     noteCenterline(panel, apt, field ? landingEnd(field) : null);
     head.hidden = !field;
@@ -79,29 +78,11 @@ function openPanel(root, tab) {
     held = false;
     draw();
   }
-  root.addEventListener('focusout', () => { if (held) setTimeout(() => { if (_panels.has(panel)) panel.render(); }); });
+  root.addEventListener('focusout', () => { if (held) setTimeout(() => { if (airportPanels.all().includes(panel)) panel.render(); }); });
 
-  const panel = { field: null, render };
+  const panel = { field: null, render, close() { noteCenterline(panel, null, null); } };
   return panel;
 }
 
-/** The dockview content renderer of one airport panel. Its tab names the field it shows (`AIRPORT LTAG`). */
-export function createAirportPanel(id) {
-  const root = element('div', 'airport-panel dock-panel');
-  const tab = stationTab('airport', id), panel = openPanel(root, tab);
-  return {
-    element: root,
-    init({ api }) {
-      _panels.add(panel);
-      tab.attach(api);
-      panel.render();
-    },
-    dispose() {
-      _panels.delete(panel);
-      tab.detach();
-      noteCenterline(panel, null, null);
-    },
-  };
-}
-
-onEfspChanged(['flights', 'snapshot', 'airport'], () => _panels.forEach(p => p.render()), { order: ORDER.PANEL });
+export const airportPanels = createStationPanels('airport', { open: openPanel });
+onEfspChanged(['flights', 'snapshot', 'airport'], airportPanels.renderAll, { order: ORDER.PANEL });

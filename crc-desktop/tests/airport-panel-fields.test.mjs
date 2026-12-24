@@ -14,7 +14,7 @@ async function setup() {
   document.activeElement = null;
   const flights = await g.import('panels/flight/flight-store.js');
   const { markEfspChanged } = await g.import('panels/efsp/efsp-change-bus.js');
-  const { createAirportPanel } = await g.import('panels/airport/index.js');
+  const { airportPanels } = await g.import('panels/airport/index.js');
   let seq = 0;
   const hold = (...fields) => {
     flights.applyFlightSnapshot({ flightSeq: ++seq, flightEpoch: 'e', hats: [], records: [], relations: [], requests: [], items: [], views: {}, sections: {}, options: {},
@@ -22,7 +22,7 @@ async function setup() {
     markEfspChanged('flights');
   };
   const open = async (id) => {
-    const content = createAirportPanel(id), root = content.element, api = { title: '', setTitle(t) { api.title = t; } };
+    const content = airportPanels.create(id), root = content.element, api = { title: '', setTitle(t) { api.title = t; } };
     content.init({ api });
     await null;
     const byClass = (name) => descendants(root).filter(n => n.className.split(' ').includes(name));

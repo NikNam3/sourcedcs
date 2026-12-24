@@ -5,10 +5,10 @@
 
 import { airspaceState } from '../panels/airspace/airspace-store.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
+import { element } from '../panels/flight/element.js';
 import { isRadarType, stepped, SWITCHES, typedLevel, MAX_LEVEL } from './map-types.js';
 import { lastUsedView } from './views.js';
 
-const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
 const threes = (n) => String(n).padStart(3, '0');
 const titleOf = (key) => SWITCHES.find(s => s.key === key).title;
 const STATE_TEXT = { NONE: 'NO AIRSPACE DATA', OLD: 'AIRSPACES OLD' };
@@ -23,9 +23,9 @@ function change(key, value) {
 }
 
 function vectorCell(redraw) {
-  const cell = el('button', 'bar-cell'); cell.type = 'button'; cell.id = 'bar-vector'; cell.title = `${titleOf('vector')}. Right click: back`;
-  const value = el('b');
-  cell.append(el('i', '', 'VECTOR'), value);
+  const cell = element('button', 'bar-cell'); cell.type = 'button'; cell.id = 'bar-vector'; cell.title = `${titleOf('vector')}. Right click: back`;
+  const value = element('b');
+  cell.append(element('i', '', 'VECTOR'), value);
   const step = (by) => { const view = usedRadarMap(); if (view) change('vector', stepped('vector', view.show.vector, by)); redraw(); };
   cell.addEventListener('click', () => step(1));
   cell.addEventListener('contextmenu', (e) => { e.preventDefault(); step(-1); });
@@ -33,7 +33,7 @@ function vectorCell(redraw) {
 }
 
 function levelInput(key, redraw) {
-  const input = el('input'); input.maxLength = 3; input.inputMode = 'numeric'; input.spellcheck = false; input.dataset.level = key; input.title = titleOf(key);
+  const input = element('input'); input.maxLength = 3; input.inputMode = 'numeric'; input.spellcheck = false; input.dataset.level = key; input.title = titleOf(key);
   input.addEventListener('focus', () => input.select());
   input.addEventListener('change', () => { const level = typedLevel(input.value); if (level !== null) change(key, level); redraw(true); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
@@ -43,9 +43,9 @@ function levelInput(key, redraw) {
 /** @param {HTMLElement} host */
 export function mountMapCells(host) {
   const vector = vectorCell(() => draw()), low = levelInput('low', (f) => draw(f)), high = levelInput('high', (f) => draw(f));
-  const levels = el('div', 'bar-cell'); levels.id = 'bar-levels';
-  levels.append(el('i', '', 'LEVELS'), low.input, '–', high.input);
-  const note = el('span', 'bar-cell bar-warn');
+  const levels = element('div', 'bar-cell'); levels.id = 'bar-levels';
+  levels.append(element('i', '', 'LEVELS'), low.input, '–', high.input);
+  const note = element('span', 'bar-cell bar-warn');
   host.append(vector.cell, levels, note);
 
   function draw(force = false) {

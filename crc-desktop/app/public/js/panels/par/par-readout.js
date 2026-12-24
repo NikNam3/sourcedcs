@@ -5,18 +5,13 @@
 // a field wind). Grey unless a problem: red outside the controller's tolerance above DA, amber NO PLOT. A click on the
 // callsign selects the strip. No call is offered here: the calls are typed on the STRIPS command line (ADR 0178 §5).
 
-function el(tag, className, text) {
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text != null) n.textContent = text;
-  return n;
-}
+import { element } from '../flight/element.js';
 
 function item(label, value, level = '', key = label) {
-  const s = el('span', `par-dev-item${level ? ` par-${level}` : ''}`);
+  const s = element('span', `par-dev-item${level ? ` par-${level}` : ''}`);
   s.dataset.parDev = key.toLowerCase().replace(/\s+/g, '-');
   s.dataset.level = level;
-  s.append(document.createTextNode(`${label} `), el('b', null, value));
+  s.append(document.createTextNode(`${label} `), element('b', null, value));
   return s;
 }
 
@@ -26,7 +21,7 @@ const _rows = new WeakMap(); // root -> { flight, cs, onCallsign }: the callsign
 function rowOf(root) {
   let row = _rows.get(root);
   if (!row) {
-    row = { flight: el('div', 'par-row par-flight'), cs: el('button', 'par-cs'), onCallsign: null };
+    row = { flight: element('div', 'par-row par-flight'), cs: element('button', 'par-cs'), onCallsign: null };
     row.cs.type = 'button';
     row.cs.dataset.par = 'callsign';
     row.cs.addEventListener('click', () => row.onCallsign());
@@ -51,22 +46,22 @@ export function renderReadout(root, ro, hd, onCallsign) {
   const { flight, cs } = row;
   row.onCallsign = onCallsign;
   if (cs.textContent !== ro.callsign) cs.textContent = ro.callsign;
-  flight.append(el('span', 'par-v', ro.type));
-  if (ro.beacon) flight.append(el('span', 'par-v par-beacon', ro.beacon));
+  flight.append(element('span', 'par-v', ro.type));
+  if (ro.beacon) flight.append(element('span', 'par-v par-beacon', ro.beacon));
   flight.append(item('GS', ro.gs), item('VS', ro.vs));
-  const range = el('span', 'par-right par-range');
-  const big = el('span', null, ro.range);
+  const range = element('span', 'par-right par-range');
+  const big = element('span', null, ro.range);
   big.dataset.par = 'range';
-  range.append(big, el('small', null, 'NM'));
+  range.append(big, element('small', null, 'NM'));
   flight.append(range);
 
-  const dev = el('div', 'par-dev');
+  const dev = element('div', 'par-dev');
   dev.append(item('EL', ro.el, ro.elSev), item('AZ', ro.az, ro.azSev), item('ALT', ro.alt));
   const fin = item('FIN HDG', hd.needed || '—');
   const now = item('HDG', hd.current || '—');
   fin.title = hd.title;
   dev.append(fin, now);
-  const msg = el('div', ro.noPlot ? 'par-msg par-attn' : 'par-msg', ro.noPlot);
+  const msg = element('div', ro.noPlot ? 'par-msg par-attn' : 'par-msg', ro.noPlot);
   msg.dataset.par = 'msg';
   root.append(dev, msg);
 }

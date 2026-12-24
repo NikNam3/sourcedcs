@@ -1,5 +1,6 @@
 'use strict';
 import { getActingPositions } from './efsp-ws.js';
+import { element } from '../flight/element.js';
 import { pickActing } from './acting-pick.js';
 
 // Whom the FREQUENCIES panel sends an edit as (DES-ROLES §8b, ROLES-PLAN-S6 C4a): any Position held at the row's Facility
@@ -19,21 +20,14 @@ export function freqActing(facilityId) {
   return pickActing({ held: freqHeld(facilityId), prefer: _as.get(facilityId) || null, clicked: null });
 }
 
-const _el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-};
-
 /** The grey "as" select for a section where two or more are held; `onChange` redraws the panel. */
 export function freqAsSelect(facilityId, onChange) {
-  const sel = _el('select', 'radio-select freq-as');
+  const sel = element('select', 'radio-select freq-as');
   sel.title = 'The Position a change here is sent as';
-  const none = _el('option', null, 'as…');
+  const none = element('option', null, 'as…');
   none.value = '';
   sel.append(none);
-  for (const p of freqHeld(facilityId)) { const o = _el('option', null, p); o.value = p; sel.append(o); }
+  for (const p of freqHeld(facilityId)) { const o = element('option', null, p); o.value = p; sel.append(o); }
   sel.value = freqActing(facilityId).positionId || '';
   sel.addEventListener('change', () => { _as.set(facilityId, sel.value || null); onChange(); });
   return sel;

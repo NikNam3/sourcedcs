@@ -2,7 +2,7 @@
 
 // What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure.
 
-import { copyIds, freeNumber } from '../panel-copies.js';
+import { copyIds, copyTitle, freeNumber } from '../panel-copies.js';
 import { cleanType, FIRST_TYPE, isTacticalType, MAP_TYPES } from './map-types.js';
 
 export const MAX_MAPS = 8;
@@ -33,7 +33,7 @@ export const mapLabel = ({ type, field, facility }) => [MAP_TYPES[type].label, f
 export function mapTitle(id, map = {}) {
   const { type = FIRST_TYPE, copy = 1 } = map;
   if (!isTacticalType(type)) return mapLabel({ ...map, type }) + (copy > 1 ? ` ${copy}` : '');
-  return id === FIRST ? 'MAP' : `MAP ${id.slice(FIRST.length + 1)}`;
+  return copyTitle('MAP', id);
 }
 
 const within = (v, limit) => Number.isFinite(v) && Math.abs(v) <= limit;

@@ -7,6 +7,7 @@
 // on and, where it can be hot or cold, its state. By default everything is on but the classes (they would crowd the scope) and the
 // centrelines. The published points are a layer here too (published-points-layer.js) and touch no airspace. A per-user display preference (`settings.airspaceMenu`), the own switches keyed by theater. Never on the wire.
 
+import { element } from './panels/flight/element.js';
 import { windowOf } from './windows.js';
 
 export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines', 'points'];
@@ -107,8 +108,6 @@ export function checklistGroups(areas, query) {
 
 // ── the DOM half ────────────────────────────────────────────────────────────────────────────────
 
-const _el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-
 /**
  * Draw the menu into `host` and keep it in step. `setMenu(menu)` stores it and redraws the map.
  * @returns {{ refresh() }} to call when the airspaces change
@@ -116,57 +115,57 @@ const _el = (tag, cls, text) => { const e = document.createElement(tag); if (cls
 export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAreas, getRows, getTheater }) {
   let query = '';
   host.classList.add('aslm');
-  const root = _el('div', 'aslm-body');
+  const root = element('div', 'aslm-body');
   host.appendChild(root);
   const change = (menu) => { setMenu(menu); render(); };
 
   const check = (label, checked, onToggle, dotted) => {
-    const l = _el('label', 'aslm-check');
+    const l = element('label', 'aslm-check');
     const i = document.createElement('input'); i.type = 'checkbox'; i.checked = checked;
     i.addEventListener('change', () => onToggle(i.checked));
     l.append(i, document.createTextNode(label));
-    if (dotted) l.appendChild(_el('span', 'aslm-dot', '•'));
+    if (dotted) l.appendChild(element('span', 'aslm-dot', '•'));
     return l;
   };
 
   function head(menu) {
-    const bar = _el('div', 'aslm-head');
-    const reset = _el('button', 'aslm-reset', 'Reset'); reset.type = 'button';
+    const bar = element('div', 'aslm-head');
+    const reset = element('button', 'aslm-reset', 'Reset'); reset.type = 'button';
     reset.disabled = isDefaultMenu(menu);
     reset.addEventListener('click', () => change(resetMenu()));
-    bar.append(_el('span', 'aslm-title', 'ON THE MAP'), reset);
+    bar.append(element('span', 'aslm-title', 'ON THE MAP'), reset);
     return bar;
   }
 
   function section(title, group, keys, set, labels = {}) {
     const menu = getMenu();
-    const row = _el('div', 'aslm-checks');
+    const row = element('div', 'aslm-checks');
     for (const k of keys) row.appendChild(check(labels[k] ?? k, menu[group][k], (on) => change(set(getMenu(), k, on)), menu[group][k] !== defaultMenu()[group][k]));
-    return [_el('div', 'aslm-section', title), row];
+    return [element('div', 'aslm-section', title), row];
   }
 
   function areaRow(area, menu, theater) {
     const state = stateOf(area, getRows());
     const dec = decide(area, state, menu, theater);
-    const row = _el('div', 'aslm-row');
-    const name = _el('div', 'aslm-name'); name.title = area.name;
-    name.append(_el('div', '', area.id), _el('div', 'aslm-sub', state ?? ''));
-    const seg = _el('span', 'aslm-seg');
+    const row = element('div', 'aslm-row');
+    const name = element('div', 'aslm-name'); name.title = area.name;
+    name.append(element('div', '', area.id), element('div', 'aslm-sub', state ?? ''));
+    const seg = element('span', 'aslm-seg');
     for (const [v, label] of [['filter', 'Filter'], ['on', 'On'], ['off', 'Off']]) {
-      const b = _el('button', 'aslm-seg-btn', label); b.type = 'button';
+      const b = element('button', 'aslm-seg-btn', label); b.type = 'button';
       b.setAttribute('aria-pressed', String(dec.override === v));
       b.addEventListener('click', () => change(setOverride(getMenu(), theater, area.id, v)));
       seg.appendChild(b);
     }
-    row.append(name, seg, _el('span', 'aslm-word', dec.word));
+    row.append(name, seg, element('span', 'aslm-word', dec.word));
     return row;
   }
 
   function list(menu, theater) {
-    const box = _el('div', 'aslm-list');
+    const box = element('div', 'aslm-list');
     const areas = getAreas();
-    if (areas.length === 0) box.appendChild(_el('div', 'aslm-empty', 'No airspaces.'));
-    for (const g of checklistGroups(areas, query)) box.append(_el('div', 'aslm-group', g.kind), ...g.areas.map(a => areaRow(a, menu, theater)));
+    if (areas.length === 0) box.appendChild(element('div', 'aslm-empty', 'No airspaces.'));
+    for (const g of checklistGroups(areas, query)) box.append(element('div', 'aslm-group', g.kind), ...g.areas.map(a => areaRow(a, menu, theater)));
     return box;
   }
 
@@ -174,10 +173,10 @@ export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAreas, getRo
     const menu = getMenu(); const theater = getTheater();
     const at = windowOf(root).document.activeElement;
     const keepSearch = at?.classList?.contains('aslm-search') && root.contains(at);
-    const search = _el('input', 'aslm-search'); search.type = 'text'; search.placeholder = 'Search by code or name'; search.value = query;
+    const search = element('input', 'aslm-search'); search.type = 'text'; search.placeholder = 'Search by code or name'; search.value = query;
     search.addEventListener('input', () => { query = search.value; render(); });
     root.replaceChildren(head(menu), ...section('LAYERS', 'layers', MENU_LAYERS, setLayer, LAYER_LABELS), ...section('KIND', 'kinds', MENU_KINDS, setKind),
-      ...section('STATE', 'states', MENU_STATES, setState), _el('div', 'aslm-section', `EACH AIRSPACE · ${theater || 'no mission'}`), search, list(menu, theater));
+      ...section('STATE', 'states', MENU_STATES, setState), element('div', 'aslm-section', `EACH AIRSPACE · ${theater || 'no mission'}`), search, list(menu, theater));
     if (keepSearch) { search.focus(); search.setSelectionRange(query.length, query.length); }
   }
   render();

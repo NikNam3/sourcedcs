@@ -19,7 +19,7 @@ sure you don't duplicate any structure for that, we have many things that need t
    One opens by itself when a Position with an airfield's radar is taken, and all close when no airfield is held any more; between the two the
    controller's choice stands, over a lost link and a restart too (2026-12-24, human). The PIN button, which only held off the old closing with the
    radar, is gone.
-5. **Tabs** name the station shown (`PAR 05 LTAG`, `AIRPORT LTAG`), and follow it (`panel-tab.js`).
+5. **Tabs** name the station shown (`PAR 05 LTAG`, `AIRPORT LTAG`), and follow it (`station-panels.js`, which also keeps the open ones of PAR and AIRPORT).
 6. The alert, coast and runway-safety lists are switched per map. Ground maps have no runway-safety box (human).
 
 ## Does this duplicate an existing system?

@@ -3,11 +3,11 @@ import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
-import { createAirportPanel } from './panels/airport/index.js';
+import { airportPanels } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
-import { createParPanel } from './panels/par/par-panel.js';
+import { parPanels } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { createDockCopies } from './dock-copies.js';
 import { createDockMaps } from './maps/dock-maps.js';
@@ -50,13 +50,13 @@ const PANEL_COMPONENTS = {
   map:         (id) => createMapPanel(id),
   track:       () => mountExistingPanel('track-panel', initTrackPanel),
   settings:    () => mountExistingPanel('settings-panel', initSettings),
-  airport:     (id) => createAirportPanel(id),
+  airport:     airportPanels.create,
   radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
   radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
-  par:         (id) => createParPanel(id),
+  par:         parPanels.create,
 };
 
 export function initDock() {
@@ -172,6 +172,12 @@ function leftGroupAnchor(excludeId) {
   return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => inMainWindow(dock.api.getPanel(id)));
 }
 
+/** A panel of the left cluster: a tab beside its siblings, else a column of its own, as wide as that side last was. */
+function leftPanelOptions(id) {
+  const anchor = leftGroupAnchor(id);
+  return withRememberedPlacement(id, { id, component: id, title: PANEL_TITLES[id], position: anchor ? { referencePanel: anchor } : besideMap('left') }, !anchor);
+}
+
 // Which "side" each closable panel belongs to — see the big comment above
 // PANEL_SIDE_SIZES below for why sizing is tracked per side rather than per
 // panel. The maps aren't listed: they take the room the others leave.
@@ -187,11 +193,7 @@ const PANEL_SIDE = {
 function ensureTrackPanel() {
   const existing = dock.api.getPanel('track');
   if (existing) return existing;
-  const anchor = leftGroupAnchor('track');
-  return dock.addPanel(withRememberedPlacement('track', {
-    id: 'track', component: 'track', title: PANEL_TITLES.track,
-    position: anchor ? { referencePanel: anchor } : besideMap('left'),
-  }, !anchor));
+  return dock.addPanel(leftPanelOptions('track'));
 }
 
 // The Radars/Panels control itself — reached only via the topbar button
@@ -199,13 +201,7 @@ function ensureTrackPanel() {
 // checkbox. (Internal id/component/DOM-id stay "radars" — only the
 // user-facing name changed; renaming those too would touch a lot of
 // references for zero user-visible benefit.)
-function radarsPanelOptions() {
-  const anchor = leftGroupAnchor('radars');
-  return withRememberedPlacement('radars', {
-    id: 'radars', component: 'radars', title: PANEL_TITLES.radars,
-    position: anchor ? { referencePanel: anchor } : besideMap('left'),
-  }, !anchor);
-}
+const radarsPanelOptions = () => leftPanelOptions('radars');
 
 function wirePanelButtons() {
   for (const [buttonId, panelId, options] of [['btn-radars', 'radars', radarsPanelOptions], ['btn-settings', 'settings', DOCKABLE_PANELS.settings]]) {
@@ -252,36 +248,7 @@ const DOCKABLE_PANELS = {
     id: 'settings', component: 'settings', title: PANEL_TITLES.settings,
     position: besideMap('right'),
   }, true),
-  airport: () => {
-    const anchor = leftGroupAnchor('airport');
-    return withRememberedPlacement('airport', {
-      id: 'airport', component: 'airport', title: PANEL_TITLES.airport,
-      position: anchor ? { referencePanel: anchor } : besideMap('left'),
-    }, !anchor);
-  },
-  airspace: () => {
-    const anchor = leftGroupAnchor('airspace');
-    return withRememberedPlacement('airspace', {
-      id: 'airspace', component: 'airspace', title: PANEL_TITLES.airspace,
-      position: anchor ? { referencePanel: anchor } : besideMap('left'),
-    }, !anchor);
-  },
-  // The station frequencies the controllers set (crc-sync docs/adr/0131). Everyone reads; any Primary edits.
-  frequencies: () => {
-    const anchor = leftGroupAnchor('frequencies');
-    return withRememberedPlacement('frequencies', {
-      id: 'frequencies', component: 'frequencies', title: PANEL_TITLES.frequencies,
-      position: anchor ? { referencePanel: anchor } : besideMap('left'),
-    }, !anchor);
-  },
-  // The PAR scope (crc-sync docs/adr/0190): the final controller's, in the left cluster.
-  par: () => {
-    const anchor = leftGroupAnchor('par');
-    return withRememberedPlacement('par', {
-      id: 'par', component: 'par', title: PANEL_TITLES.par,
-      position: anchor ? { referencePanel: anchor } : besideMap('left'),
-    }, !anchor);
-  },
+  ...Object.fromEntries(['airport', 'airspace', 'frequencies', 'par'].map(id => [id, () => leftPanelOptions(id)])),
   // The radio (docs/adr/0158). No referencePanel/referenceGroup at all — dockview interprets a bare
   // `direction` as relative to the whole grid (confirmed against its
   // source: it hits the "orthogonalize" branch rather than splitting a
