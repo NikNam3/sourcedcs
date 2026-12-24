@@ -69,12 +69,11 @@
     }
     .panel-ctrl-row:last-child { border-bottom: none; }
     .panel-ctrl-label { flex: 1; cursor: pointer; }
-    .panel-pin-btn {
+    .panel-row-btn {
       background: none; border: 1px solid var(--line-2); color: var(--text-dim);
       font-family: inherit; font-size: 9px; letter-spacing: 0.08em;
       padding: 2px 6px; cursor: pointer;
     }
-    .panel-pin-btn:hover { border-color: var(--text); color: var(--text); }
-    .panel-pin-btn:disabled { opacity: 0.4; cursor: default; }
-    .panel-pin-btn.pinned { border-color: var(--text-hi); color: var(--text-hi); }
+    .panel-row-btn:hover { border-color: var(--text); color: var(--text); }
+    .panel-row-btn:disabled { opacity: 0.4; cursor: default; }
 

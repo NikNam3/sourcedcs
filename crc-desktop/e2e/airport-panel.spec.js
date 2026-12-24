@@ -70,3 +70,22 @@ test('a redraw never takes an ATIS frequency the controller is typing (V26-PLAN-
   await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.775');
   expect(errors()).toEqual([]);
 });
+
+test('it opens as the tower is taken, stays for Ground, and goes when nothing is held', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-auto');
+  await waitForTheater(page, expect);
+  const panel = page.locator('.airport-panel');
+  const hold = async (...ids) => {
+    await page.evaluate((p) => crc.ws.sendEfspSetPositions('INCIRLIK', p), ids);
+    await expect.poll(() => page.evaluate(() => crc.picture.coverageSignedOnPositions.map(p => p.positionId))).toEqual(ids);
+  };
+  await expect(panel).toHaveCount(1, { timeout: 20000 });
+  await hold('GC');
+  await expect(panel).toHaveCount(1);
+  await page.locator('#btn-radars').click();
+  await expect(page.locator('[data-panel="AIRPORT"]').getByRole('button')).toHaveText(['+']);
+  await page.locator('#radars-panel').screenshot({ path: test.info().outputPath('panels.png') });
+  await hold();
+  await expect(panel).toHaveCount(0);
+  expect(errors()).toEqual([]);
+});

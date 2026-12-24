@@ -45,7 +45,6 @@ function act(name) {
 export function ensureTrackPanel(...args) { return act('ensureTrackPanel')(...args); }
 export function isDockPanelOpen(...args) { return act('isDockPanelOpen')(...args); }
 export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args); }
-export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
 export function openMaps(...args) { return act('openMaps')(...args); }
 export function addMap(...args) { return act('addMap')(...args); }
 /** For a panel that may be open several times (dock-copies.js): whether another can be opened; null for the others. */
@@ -54,4 +53,3 @@ export function addPanelCopy(...args) { return act('addPanelCopy')(...args); }
 export function mapRows(...args) { return act('mapRows')(...args); }
 export function showMap(...args) { return act('showMap')(...args); }
 export function closeMap(...args) { return act('closeMap')(...args); }
-export function setPanelPinned(...args) { return act('setPanelPinned')(...args); }

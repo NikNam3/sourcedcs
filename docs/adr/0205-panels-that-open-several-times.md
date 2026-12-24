@@ -16,6 +16,9 @@ sure you don't duplicate any structure for that, we have many things that need t
    The approach is picked in a dropdown (`station-select.js`), beside it the count of flights on the approaches not shown.
 4. **AIRPORT.** Each panel has its own field, open sections and typed frequencies. A new one starts on a field no other shows, and stays on its field
    while that is held. The same dropdown picks it. The map draws an extended centreline for each field shown, so none with no AIRPORT panel open.
+   One opens by itself when a Position with an airfield's radar is taken, and all close when no airfield is held any more; between the two the
+   controller's choice stands, over a lost link and a restart too (2026-12-24, human). The PIN button, which only held off the old closing with the
+   radar, is gone.
 5. **Tabs** name the station shown (`PAR 05 LTAG`, `AIRPORT LTAG`), and follow it (`panel-tab.js`).
 6. The alert, coast and runway-safety lists are switched per map. Ground maps have no runway-safety box (human).
 

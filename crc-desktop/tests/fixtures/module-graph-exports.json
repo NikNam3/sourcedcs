@@ -137,12 +137,10 @@
    "hasRoomForCopy",
    "inMainWindow",
    "isDockPanelOpen",
-   "isPanelPinned",
    "mapRows",
    "openMaps",
    "registerDockActions",
    "setDock",
-   "setPanelPinned",
    "showMap",
    "toggleDockPanel"
   ],
@@ -157,8 +155,7 @@
    "createDockPopouts"
   ],
   "dock.js": [
-   "initDock",
-   "notifyCoverageChanged"
+   "initDock"
   ],
   "drawing-geometry.js": [
    "drawingGeometry"
@@ -490,6 +487,9 @@
    "atisInputs",
    "atisSection",
    "dropTypedAtis"
+  ],
+  "panels/airport/auto-open.js": [
+   "openForNewRadars"
   ],
   "panels/airport/centerline.js": [
    "forgetCenterline",

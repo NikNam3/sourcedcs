@@ -9,7 +9,6 @@ import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { createParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
-import { getActiveRadars } from './picture.js';
 import { createDockCopies } from './dock-copies.js';
 import { createDockMaps } from './maps/dock-maps.js';
 import { createMapPanel } from './maps/map-panel.js';
@@ -20,7 +19,7 @@ import { pruneDockLayout } from './dock-layout-prune.js';
 import { createDockPopouts } from './dock-popouts.js';
 import { everyDocument, focusAcross } from './windows.js';
 
-registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
+registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel,
   openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id),
   hasRoomForCopy: (id) => COPIES[id]?.hasRoom() ?? null, addPanelCopy: (id) => COPIES[id].add(),
   mapRows: () => _maps.rows(), showMap: (map, on) => _maps.show(map, on) });
@@ -235,7 +234,7 @@ function toggleOrFocusPanel(id, addOptionsFn) {
 // Optional panels toggled from the radars-panel's "Panels" section (see
 // initRadarPanel() in panels/radar-panel.js) — off by default so the map keeps maximum
 // space until the user actually asks for one. Airport is additionally
-// driven by radar coverage (see notifyCoverageChanged) — Settings/Squawk C/S
+// driven by the Positions held (panels/airport/auto-open.js) — Settings/Squawk C/S
 // have no radar tie and are purely manual. Future dockable panels (the new
 // PAR scope, marshal stack, LSO, chat) register here too.
 const DOCKABLE_PANELS = {
@@ -308,9 +307,9 @@ function isDockPanelOpen(id) {
 }
 
 // `preserveFocus`: dockview's addPanel() focuses whatever it just added by
-// default — fine for a deliberate "open this" click (Panels checkbox/pin),
+// default — fine for a deliberate "open this" click (Panels checkbox),
 // but wrong for a panel opening as a *side effect* of something else (radar
-// implication, see notifyCoverageChanged): confirmed firsthand that gaining an
+// implication, see panels/airport/auto-open.js): confirmed firsthand that gaining an
 // airport radar yanked focus away from the panel the user was working in to
 // the newly-opened Airport panel. It matters more now, not less — coverage can
 // change because a colleague took a Position, i.e. with no local input at all.
@@ -475,75 +474,6 @@ function withRememberedPlacement(id, options, allowGridSize) {
     return opts;
   }
   return options;
-}
-
-// ── Coverage-driven panel visibility ────────────────────────────────────
-// Holding a Position that grants a radar implying a panel (currently just
-// airport-type radars → the Airport panel) opens it automatically; losing the
-// last radar that implies it closes it again — unless the user has pinned it,
-// which keeps it open until explicitly unpinned.
-//
-// The trigger used to be a user ticking a radar checkbox. Coverage follows the
-// Positions the controller is signed on to now (crc-sync's docs/adr/0042), so the implication fires when
-// a controller takes Tower or Approach — which is when they want the Airport
-// panel anyway, and is a better signal than the one it replaced.
-// Settings/Squawk C/S have no radar tie and aren't affected by any of this.
-const RADAR_TYPE_TO_PANEL = { airport: 'airport' };
-
-const PINNED_PANELS_KEY = 'crc-desktop-pinned-panels';
-
-function _loadPinnedPanels() {
-  try {
-    const raw = localStorage.getItem(PINNED_PANELS_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch (_) {
-    return {};
-  }
-}
-
-let _pinnedPanels = _loadPinnedPanels();
-
-function isPanelPinned(id) {
-  return !!_pinnedPanels[id];
-}
-
-function setPanelPinned(id, pinned) {
-  _pinnedPanels[id] = pinned;
-  try {
-    localStorage.setItem(PINNED_PANELS_KEY, JSON.stringify(_pinnedPanels));
-  } catch (_) {}
-  // Clicking PIN happens from inside the radars-panel's Panels section —
-  // preserve focus there too, same reasoning as notifyCoverageChanged.
-  if (pinned) toggleDockPanel(id, true, { preserveFocus: true });
-  else if (!isPanelImplied(id)) toggleDockPanel(id, false);
-}
-
-/** True if any radar in our current coverage implies this panel. */
-function isPanelImplied(panelId) {
-  for (const r of getActiveRadars()) {
-    if (RADAR_TYPE_TO_PANEL[r.type] === panelId) return true;
-  }
-  return false;
-}
-
-// Called once per `coverage` message. Unlike the per-radar hook it replaces,
-// this sees the whole set at once rather than one radar's transition — so it
-// compares against what the implication last said and only acts on a change,
-// which keeps the "manually closing an implied-open panel is not fought"
-// property the old hook had for the same reason.
-const _impliedPanelState = new Map(); // panelId -> was implied
-
-export function notifyCoverageChanged() {
-  for (const panelId of new Set(Object.values(RADAR_TYPE_TO_PANEL))) {
-    const implied = isPanelImplied(panelId);
-    if (implied === _impliedPanelState.get(panelId)) continue;
-    _impliedPanelState.set(panelId, implied);
-    if (implied) {
-      toggleDockPanel(panelId, true, { preserveFocus: true });
-    } else if (!isPanelPinned(panelId)) {
-      toggleDockPanel(panelId, false);
-    }
-  }
 }
 
 // ── Legacy-panel adapter ───────────────────────────────────────────────────

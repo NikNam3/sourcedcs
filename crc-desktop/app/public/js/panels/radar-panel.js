@@ -1,7 +1,7 @@
 'use strict';
 import { NM_M } from '../geo.js';
 import { everyDocument } from '../windows.js';
-import { PANEL_TITLES, addMap, addPanelCopy, hasRoomForCopy, isDockPanelOpen, isPanelPinned, mapRows, setPanelPinned, showMap, toggleDockPanel } from '../dock-handle.js';
+import { PANEL_TITLES, addMap, addPanelCopy, hasRoomForCopy, isDockPanelOpen, mapRows, showMap, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -147,7 +147,6 @@ export function renderCoverageList() {
 
 
 const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par'];
-const PINNABLE = 'airport'; // the one panel the coverage opens and closes by itself (dock.js notifyCoverageChanged)
 
 /** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */
 function openRow(name, { open, full = false, set, buttons = [] }) {
@@ -164,18 +163,10 @@ function openRow(name, { open, full = false, set, buttons = [] }) {
   return row;
 }
 
-function pinButton(id) {
-  const pin = document.createElement('button'); pin.type = 'button'; pin.textContent = 'PIN';
-  pin.className = 'panel-pin-btn' + (isPanelPinned(id) ? ' pinned' : '');
-  pin.title = 'Keep open regardless of radar state';
-  pin.addEventListener('click', () => { setPanelPinned(id, !isPanelPinned(id)); renderPanelControls(); });
-  return pin;
-}
-
 /** `+` beside the slider of a map or panel that is open and may be open several times. Each one closes by the X on its tab. */
 function anotherButton(name, { full, add }) {
   const button = document.createElement('button'); button.type = 'button'; button.textContent = '+';
-  button.className = 'panel-pin-btn';
+  button.className = 'panel-row-btn';
   button.title = `Another ${name}, with a view of its own`;
   button.disabled = full;
   button.addEventListener('click', () => { add(); renderPanelControls(); });
@@ -185,7 +176,7 @@ function anotherButton(name, { full, add }) {
 /** @param {string} id */
 function panelRow(id) {
   const open = isDockPanelOpen(id), room = hasRoomForCopy(id);
-  const buttons = [...(id === PINNABLE ? [pinButton(id)] : []), ...(open && room !== null ? [anotherButton(PANEL_TITLES[id], { full: !room, add: () => addPanelCopy(id) })] : [])];
+  const buttons = open && room !== null ? [anotherButton(PANEL_TITLES[id], { full: !room, add: () => addPanelCopy(id) })] : [];
   return openRow(PANEL_TITLES[id], { open, set: (on) => toggleDockPanel(id, on), buttons });
 }
 
@@ -198,7 +189,7 @@ export function renderPanelControls() {
   if (!box) return;
   const maps = mapRows();
   // Asked at every layout change: rows made anew under the pointer would lose a click.
-  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), isPanelPinned(id), hasRoomForCopy(id)]), maps]);
+  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), hasRoomForCopy(id)]), maps]);
   if (now === drawn) return;
   drawn = now;
   const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps'; title.title = 'Ctrl+Tab: the next of the maps stacked in one place';
@@ -219,9 +210,9 @@ export function initRadarPanel() {
 
   return {
     // Refresh every time the tab becomes active — coverage, panel statuses and
-    // pins may all have drifted while this panel was in the background (a
+    // rows may all have drifted while this panel was in the background (a
     // colleague taking a Position changes what an Observer here can see, and a
-    // panel may have been closed or pinned from its own tab).
+    // panel may have been closed from its own tab).
     onShow: () => {
       renderCoverageList();
       renderPanelControls();
