@@ -264,7 +264,6 @@ test('an ATC-only session has ATC radars alone and no datalink (H50)', () => {
   _setCoverageDatalink(false);
   _setCoverageRadars([{ presentation: 'ATC', sweepMs: 3000 }, { presentation: 'ATC', sweepMs: 2000 }]);
   assert.equal(A.atcOnlySession(), true);
-  assert.equal(A.atcCoastAfterMs(), 6000, 'two of the slowest ATC radar\'s sweeps');
   _setCoverageRadars([{ presentation: 'ATC' }, { presentation: 'TACTICAL' }]);
   assert.equal(A.atcOnlySession(), false);
   _setCoverageRadars([{ presentation: 'ATC' }]);

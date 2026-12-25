@@ -62,14 +62,12 @@
    "ATC_TIMESHARE_MS",
    "_resetAtcScopeForTest",
    "atcApplyClick",
-   "atcCoastAfterMs",
    "atcDisplay",
    "atcNoteOwnership",
    "atcOnlySession",
    "atcTargetClick",
    "atcTick",
    "atcView",
-   "coastingTracks",
    "offeredPositions"
   ],
   "atpa-display.js": [
@@ -1552,7 +1550,6 @@
    "mountAlertList"
   ],
   "scope-lists/coast-list.js": [
-   "COAST_LIST_AFTER_MS",
    "coastListRows",
    "mountCoastList"
   ],

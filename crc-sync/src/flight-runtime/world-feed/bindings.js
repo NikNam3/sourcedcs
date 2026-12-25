@@ -14,16 +14,23 @@
 //               answer, or a lead that is not a candidate: no binding, logged once per flight and code (local; 5-3-4 a:
 //               the automation acquires the target squawking the code, a second one makes it a guess; never a first
 //               match). A ground vehicle is never a candidate (correlation-match.js).
+//               Asked of the radars (docs/adr/0213), only a contact they have now counts.
 //   kept        once made, a binding follows its track, not the code (local: the automation tracks the target it
 //               acquired; an aircraft squawking 7700, 7600 or 7500, or one not yet on a newly assigned code, is still
-//               the same aircraft, 5-2-3 to 5-2-5). An automatic binding moves only when its own track no longer
-//               squawks the flight's code and exactly one unclaimed track does (the code found the aircraft again).
-//   by hand     `bindByHand` (flight-bind, Task 12): kept while its track lives, whatever the code; never moved by
-//               code (Q37). A track binds at most one flight: a track hand-bound to another flight is BAD_ARGS "bound
-//               to <callsign>", one bound to another flight by code is taken and that flight unbinds (Q37).
-//   gone        one silence timer, the track store's (tracks.js STALE_MS, 12 s): a bound track the store has dropped is
-//               gone at once, and `reconcile` answers its flights for the feed to drop (`drop`: radarId lost first,
-//               ticker.js). No silence is counted while the track source is not live (end review R3a I3): from the
+//               the same aircraft, 5-2-3 to 5-2-5). An automatic binding moves when its own track no longer squawks the
+//               flight's code and exactly one unclaimed track does (the code found the aircraft again).
+//   followed    (docs/adr/0213) the track is what the radars of the controlling Facility return, tracker/ decides which: the
+//               contact squawking the flight's own code is always its, and without the code the return nearest the
+//               predicted place, which may be another aircraft. The binding names the contact of the last return. It goes
+//               as the track starts to coast, and the track is `lost` when it goes to the Coast list; while it coasts a
+//               return near its predicted place takes the binding up again, and its code does at any time.
+//   by hand     `bindByHand` (flight-bind, Task 12): never moved by code while bound (Q37). A track binds at most one flight:
+//               a track hand-bound to another flight is BAD_ARGS "bound to <callsign>", one bound to another flight by
+//               code is taken and that flight unbinds (Q37).
+//   gone        where no radar is asked (nobody works the Facility, or it has none) the strip follows its aircraft: a bound
+//               track the track store has dropped (tracks.js STALE_MS, 12 s) is gone at once, and `reconcile` answers its
+//               flights for the feed to drop (`drop`: radarId lost first, ticker.js).
+//   filling     no silence is counted, and no track ages, while the track source is not live (end review R3a I3): from the
 //               feed's start or a track-store clear (tracks.js `clears`: a gRPC connect, a mission load, which keep
 //               the DCS unit ids, ADR 0094) until the picture has refilled, STALE_MS after the first pass that has any
 //               track again (the source's first update; local; simulated aircraft are not the source's). Until then a bound track missing from the picture is
@@ -35,6 +42,8 @@ const { codeHeldBy } = require('../../flight/world-reads.js');
 const { compareIds } = require('../../flight/requests.js');
 const { refuse } = require('../../flight/refusal.js');
 
+const GROUND_UNIT = 3;    // DCS unit categories (grpc-client.js)
+const SHIP = 4;
 const STALE_MS = 12000; // tracks.js STALE_MS: the track store drops a track not updated within it
 
 const boundCode = (fl) => fl.facts.clearance?.values?.code ?? fl.beacon ?? null;
@@ -71,19 +80,25 @@ function groupLeads(tracks) {
 }
 
 /**
- * @param {{ store, trackStore: { get(id), clears: number }, lookupsFor: (world) => object, wallClock: { now() }, log: { warn } }} deps
- * @returns {{ reconcile(tracks, views): string[], drop(flightId): void, bindByHand(flightId, trackId): true|object,
+ * @param {{ store, trackStore: { get(id), clears: number }, tracker: object (tracker/index.js), viewOf: (trackId) => object|null,
+ *   lookupsFor: (world) => object, wallClock: { now() }, log: { warn } }} deps
+ * @returns {{ reconcile(tracks, views): { gone: string[], lost: string[] }, drop(flightId): void, bindByHand(flightId, trackId): true|object,
  *   handBound(flightId): boolean }}
  */
-function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
+function createBindings({ store, trackStore, tracker, viewOf, lookupsFor, wallClock, log }) {
   if (!Number.isInteger(trackStore.clears)) throw new Error('createBindings: trackStore.clears is the count of its clear() (tracks.js)');
   const ambiguous = new Set();     // `${flightId} ${code}` logged
   const everSeen = new Set();      // track ids seen in the picture during the refill window
   let clears = null;               // trackStore.clears at the last pass (null: no pass yet)
   let refillFrom = null;           // wall ms of the first pass with a DCS track since the start or the last clear
 
-  const drop = (id) => { store.bind(id, { track: null, byHand: null }); };
-  const bindAuto = (id, trackId) => { store.bind(id, { track: trackId, byHand: null }); };
+  const unbind = (id) => { store.bind(id, { track: null, byHand: null }); };
+  const drop = (id) => { unbind(id); tracker.forget(id); };
+
+  /** The flight's track is at this contact now. */
+  function see(fl, trackId, views, byHand) {
+    tracker.saw(fl, trackId, { track: trackStore.get(trackId), view: views.get(trackId) ?? null, byHand });
+  }
 
   /** @returns {boolean} the track source is live: the picture has refilled since the start or the last clear */
   function sourceLive(tracks, now) {
@@ -99,15 +114,29 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
   /** A bound track not in the picture is gone (see the head). */
   const gone = (t, live) => live || everSeen.has(t);
 
-  /** Existing bindings claim their tracks, hand bindings first (Q37); a second binding on a track unbinds. */
+  /** Whether the radars have the flight's contact and it needs no looking for; a newer return is noted. */
+  function isFollowed(fl, t, views) {
+    const code = boundCode(fl);
+    if (!views.has(t) || !tracker.follows(fl, t, !isHand(fl) && code !== null && views.get(t).code === code)) return false;
+    if (tracker.isNewer(fl, t)) see(fl, t, views, isHand(fl));
+    return true;
+  }
+
+  /**
+   * Existing bindings claim their tracks, hand bindings first (Q37); a second binding on a track unbinds.
+   * @returns {{ claimed: Map<string, string>, gone: string[], open: object[] }} `open` the flights whose next return is to be found
+   */
   function claimBound(flights, views, live) {
     const claimed = new Map();
     const dropped = [];
+    const open = [];
     const bound = flights.filter(fl => trackOfFlight(fl) !== null);
     for (const fl of [...bound.filter(isHand), ...bound.filter(f => !isHand(f))]) {
       const t = trackOfFlight(fl);
-      if (!views.has(t)) {
-        if (gone(t, live)) dropped.push(fl.id); else claimed.set(t, fl.id);
+      const isAsked = tracker.returnsOf(fl) !== null;
+      if (!isAsked && !views.has(t)) {
+        if (gone(t, live)) dropped.push(fl.id);
+        else { tracker.wait(fl, t, isHand(fl)); claimed.set(t, fl.id); }
         continue;
       }
       if (claimed.has(t)) {
@@ -115,14 +144,20 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
         drop(fl.id);
         continue;
       }
+      if (!isAsked) see(fl, t, views, isHand(fl));
+      else if (!isFollowed(fl, t, views)) {
+        if (!live || !tracker.has(fl.id)) tracker.wait(fl, t, isHand(fl));
+        if (live) { open.push(fl); continue; }
+      }
       claimed.set(t, fl.id);
     }
-    return { claimed, dropped };
+    return { claimed, gone: dropped, open };
   }
 
   /** The one unclaimed track squawking `code` or the one leading their group, null with none, 'AMBIGUOUS' with more. */
   function candidateFor(fl, code, byBeacon, claimed, leads) {
-    const free = (byBeacon.get(code) ?? []).filter(t => !claimed.has(t));
+    const isSeen = (t) => tracker.returnsOf(fl) === null || tracker.isThere(fl, t);
+    const free = (byBeacon.get(code) ?? []).filter(t => !claimed.has(t) && isSeen(t));
     if (free.length <= 1) return free.length === 0 ? null : free[0];
     const groups = new Set(free.map(t => leads.groupOf.get(t) ?? null));
     const group = fl.bindings.group ?? (groups.size === 1 ? [...groups][0] : null);
@@ -147,27 +182,64 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
     }
     ambiguous.delete(key);
     if (pick === null) return;
-    if (t !== null) claimed.delete(t);
+    if (claimed.get(t) === fl.id) claimed.delete(t);
     claimed.set(pick, fl.id);
-    bindAuto(fl.id, pick);
+    store.bind(fl.id, { track: pick, byHand: null });
+    see(fl, pick, views, false);
+  }
+
+  /** The next return of the flights nothing claimed yet, and of the coasting ones (tracker/correlate.js). */
+  function search(open, world, lookups, views, claimed) {
+    const settled = new Set(claimed.values());
+    const coasting = activeFlights(world).filter(fl => trackOfFlight(fl) === null && tracker.stateOf(fl.id) === 'CST' && tracker.returnsOf(fl) !== null);
+    const looking = [...open, ...coasting].filter(fl => !settled.has(fl.id));
+    if (looking.length === 0) return;
+    const contactOf = (t) => ([undefined, GROUND_UNIT, SHIP].includes(trackStore.get(t)?.category) ? null : views.get(t) ?? null);
+    const found = tracker.search(looking, claimed, contactOf, (code) => codeHeldBy(world, code, lookups));
+    for (const fl of looking) {
+      const t = found.get(fl.id);
+      if (t === undefined) continue;
+      const byHand = tracker.isByHand(fl.id);
+      if (trackOfFlight(fl) !== t) store.bind(fl.id, { track: t, byHand: byHand ? true : null });
+      claimed.set(t, fl.id);
+      see(fl, t, views, byHand);
+    }
+  }
+
+  /** Every track a pass older but those `gone` already. @returns {string[]} the flights whose radar contact is lost now */
+  function ageAll(goneIds) {
+    const lost = [];
+    for (const fl of activeFlights(store.world()).filter(f => !goneIds.includes(f.id))) {
+      const before = tracker.stateOf(fl.id);
+      const state = tracker.age(fl);
+      if (state === null || state === 'TRACKED') continue;
+      if (trackOfFlight(fl) !== null) unbind(fl.id);
+      if (state !== 'CST' && before !== 'LIST') lost.push(fl.id);
+    }
+    return lost;
   }
 
   /**
    * One pass over the live picture.
    * @param {object[]} tracks the track store's tracks
    * @param {Map<string, object>} views trackId -> the track view of this pass (its `code` is the transponder's)
-   * @returns {string[]} the flights whose bound track is gone: still bound, for the feed to `drop` after radarId lost
+   * @returns {{ gone: string[], lost: string[] }} `gone`: the flights whose bound track the store dropped, still bound, for
+   *   the feed to `drop` after radarId lost; `lost`: those whose track has had no return for too long, unbound already
    */
   function reconcile(tracks, views) {
     const live = sourceLive(tracks, wallClock.now());
     if (!live) for (const t of views.keys()) everSeen.add(t);
     else everSeen.clear();                       // past the refill window every missing track is gone
-    const { claimed, dropped } = claimBound(activeFlights(store.world()), views, live);
+    const flights = activeFlights(store.world());
+    tracker.begin(store.world(), flights);
+    const { claimed, gone: dropped, open } = claimBound(flights, views, live);
     const { byBeacon } = buildTrackIndices(tracks, (track) => views.get(String(track.id))?.code ?? null);
     const leads = groupLeads(tracks);
     const after = store.world();
-    for (const fl of activeFlights(after)) byCode(fl, after, lookupsFor(after), views, byBeacon, claimed, leads);
-    return dropped;
+    const lookups = lookupsFor(after);
+    for (const fl of activeFlights(after)) byCode(fl, after, lookups, views, byBeacon, claimed, leads);
+    search(open, after, lookups, views, claimed);
+    return { gone: dropped, lost: ageAll(dropped) };
   }
 
   /** flight-bind (Task 12; Q37). trackId null unbinds (the code may bind it again). @returns {true|object} or a Refusal */
@@ -186,6 +258,7 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
     if (other && isHand(other)) return refuse('BAD_ARGS', { detail: `bound to ${other.callsign}` });
     if (other) drop(other.id);
     store.bind(flightId, { track: t, byHand: true });
+    see(fl, t, new Map([[t, viewOf(t)]]), true);
     return true;
   }
 

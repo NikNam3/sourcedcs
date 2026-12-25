@@ -1,26 +1,25 @@
 'use strict';
 
-// The Coast list (STARS's Coast/Suspend, TC-17-61; nothing is suspended here): this controller's own tracks that have coasted for 30 s or more, oldest
-// first, with the time since their last radar return.
+// The Coast list (STARS's Coast/Suspend, TC-17-61; nothing is suspended here): this controller's own flights whose coasting track crc-sync has put
+// in it (its docs/adr/0213), oldest first, with the time since their last radar return.
 
-import { coastingTracks } from '../atc-scope.js';
+import { atcRelation } from '../atc-relation.js';
+import { flightHats, flightRecords } from '../panels/flight/flight-store.js';
 import { mountListFrame } from './list-frame.js';
-
-export const COAST_LIST_AFTER_MS = 30000;
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-/** @param {{callsign:string, mine:boolean, coast:boolean, sinceMs:number}[]} entries */
-export function coastListRows(entries) {
-  return entries.filter(e => e.mine && e.coast && e.sinceMs >= COAST_LIST_AFTER_MS)
-    .sort((a, b) => b.sinceMs - a.sinceMs)
-    .map(e => ({ text: `${e.callsign} ${clock(e.sinceMs)}` }));
+/** @param {object[]} records the flights this session sees @param {Set<string>} hats its Positions */
+export function coastListRows(records, hats, now = Date.now()) {
+  return records.filter(r => r.coast?.state === 'LIST' && atcRelation(r, {}, hats, () => null).mine)
+    .sort((a, b) => a.coast.at - b.coast.at)
+    .map(r => ({ text: `${r.callsign} ${clock(Math.max(0, now - r.coast.at))}` }));
 }
 
 export function mountCoastList(view) {
   return mountListFrame(view, {
     key: 'coast', fallback: { x: 8, y: 160 },
     title: () => 'COAST',
-    rows: () => coastListRows(coastingTracks()),
+    rows: () => coastListRows(flightRecords(), new Set(flightHats())),
   });
 }

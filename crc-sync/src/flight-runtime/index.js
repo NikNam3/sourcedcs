@@ -5,6 +5,7 @@
 //   trackView   the radar track as the machines read it (track-view.js, Task 8)
 //   lookups     every question the machines ask of the world outside it (lookups.js, Task 8)
 //   store       the flight world, its history and its file (store/flight-store.js, Task 9)
+//   tracker     where each strip's track is by the radars' returns, coasting without them (tracker/, docs/adr/0213)
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
@@ -21,6 +22,10 @@ const { createTrackView } = require('./track-view.js');
 const { createLookups } = require('./lookups.js');
 const { createStaffing } = require('./staffing.js');
 const { createFlightStore } = require('./store/flight-store.js');
+const { createTracker } = require('./tracker/index.js');
+const { createWhoseRadars } = require('./tracker/whose-radars.js');
+const { loadTrackerSettings } = require('./tracker/settings.js');
+const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
@@ -74,6 +79,8 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {object} d.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {object} d.publishedPoints the SOT's published points (points/published-points.js)
  * @param {object} d.trackStore src/tracks.js
+ * @param {{ now(), of(facilityIds) }} [d.radar] what each Facility's radars have now (tracker/returns.js); without one every
+ *   strip follows its aircraft
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
  * @param {(altM) => number|null} d.pressureAltFt what the altimeter reads at a true altitude (altimetry.js; Mode C)
@@ -91,16 +98,19 @@ function createFlightRuntime(d) {
   const trackView = createTrackView({ directory, missionData: d.missionData, pointIndex, airspaces, phaseConfig,
     transponders: d.transponders, convergenceAt: d.convergenceAt, pressureAltFt: d.pressureAltFt, now: () => clock.now() });
 
+  const staffing = createStaffing({ directory, positionStores: kept.positionStores });
+  const tracker = createTracker({ radar: d.radar ?? noRadars(() => wallClock.now()), trackView, settings: loadTrackerSettings(),
+    whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
+
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
-  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces,
+  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
-  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
+  const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
-  const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
   const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
@@ -108,7 +118,7 @@ function createFlightRuntime(d) {
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, commands });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, commands, tracker });
 
   const identity = identityFeed(store);
   const adapters = {
@@ -122,7 +132,7 @@ function createFlightRuntime(d) {
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
+  return { directory, tracker, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };

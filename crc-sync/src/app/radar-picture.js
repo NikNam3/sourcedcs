@@ -17,6 +17,7 @@ const { buildRadars, loadSensorSpecs } = require('../radars');
 const { TerrainStore } = require('../terrain');
 const { CoverageEngine } = require('../coverage');
 const { PositionCoverage } = require('../positions/position-coverage');
+const { createRadarReturns } = require('../flight-runtime/tracker/returns.js');
 const { DatalinkFeed } = require('../surveillance/datalink');
 const { createSurveillance } = require('../surveillance');
 
@@ -34,8 +35,9 @@ const { createSurveillance } = require('../surveillance');
  * @param {object} deps.srsClient
  * @param {object} deps.grpcClient
  * @param {object} deps.theaterContext
+ * @param {{now: () => number}} deps.wallClock
  */
-function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext }) {
+function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext, wallClock }) {
   const sensorSpecs  = loadSensorSpecs(undefined, env);
   const terrainStore = new TerrainStore({ env });
   const coverageEngine = new CoverageEngine({ terrain: terrainStore });
@@ -73,8 +75,18 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directo
       return result;
     },
     illuminated: () => coverageEngine.illuminatedNow,
+    coasting: () => flightLink.get().tracker.coasting(), // the strips' tracks without a return (docs/adr/0213)
     radars: currentRadars,
   };
+
+  // What each Facility's radars have now, for the strips' tracks (flight-runtime/tracker/, docs/adr/0213).
+  const returns = createRadarReturns({ illuminated: picture.illuminated, facilityRadars: (f) => positionCoverage.facilityRadars(f), now: () => wallClock.now() });
+
+  /** The radars somebody looks through, and those of the Facilities whose strips are tracked. */
+  function sweptRadars() {
+    const radars = [...positionCoverage.activeRadars(), ...flightLink.get().tracker.facilities().flatMap(f => positionCoverage.facilityRadars(f))];
+    return [...new Map(radars.map(r => [r.id, r])).values()];
+  }
 
   // The datalink feed: own participants report themselves, and what their radar is locked on (docs/adr/0059). Ticked with
   // the hub; locks polled from the mission on their own, slower, rhythm.
@@ -102,7 +114,7 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directo
     env: () => ({ weather: grpcClient.getWeather(), transitionAltFt: theaterContext.transitionAltFt() }),
   });
 
-  return { sensorSpecs, terrainStore, coverageEngine, currentRadars, positionCoverage, picture, datalink, surveillance };
+  return { sensorSpecs, terrainStore, coverageEngine, currentRadars, positionCoverage, picture, returns, sweptRadars, datalink, surveillance };
 }
 
 module.exports = { buildRadarPicture };

@@ -4,8 +4,8 @@
 // Q35-Q37): what the world tells the flight store, once a second.
 //   onTracks()  the picture: every track in the track store passes the track view once (`trackView.trackOf`, the one
 //               sample a pass: the turn window and every lookup of the pass read it; a track that left is forgotten),
-//               then the bindings (bindings.js; a flight whose track the store dropped gets `radarId lost`, then is
-//               unbound), then each ACTIVE flight's contact and track events (track-events.js)
+//               then the bindings (bindings.js; a flight whose track is gone or has had no return for too long gets
+//               `radarId lost`), then each ACTIVE flight's contact and track events (track-events.js)
 //   tick()      onTracks(), then the clock (clock-events.js): the void times, `store.recheck()` over every ACTIVE flight
 //               (triggers and voids, Q29), `store.staffingChanged()` (the H189 revert once the H190 grace is over,
 //               Q33), the permissions to enter an airspace that are over or due (airspace/grants.js), then the NO_PARTY ends
@@ -14,33 +14,40 @@
 // `{ name: 'flight-recheck', periodMs: 1000, tick }` for app/tickers.js buildTickers (Task 14).
 
 const { createBindings, trackOfFlight } = require('./bindings.js');
-const { trackInputs, contactInputs } = require('./track-events.js');
+const { trackInputs, lostInputs, regainedInputs } = require('./track-events.js');
 const { voidInputs, createNoParty } = require('./clock-events.js');
 const { createWorldSend } = require('./world-send.js');
 const { overEntries, dueGrants } = require('../../airspace/grants.js');
+const { ROLES } = require('../../facility/roles.js');
 
 const TICK_MS = 1000;
-const DEPS = ['store', 'trackStore', 'trackView', 'lookupsFor', 'airspaces', 'clock', 'wallClock', 'log'];
+const DEPS = ['store', 'trackStore', 'trackView', 'tracker', 'lookupsFor', 'airspaces', 'clock', 'wallClock', 'log'];
 
 const activeFlights = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE');
 
 /**
  * @param {{ store, trackStore: { getAll(), get(id) }, trackView: { trackOf(track), forget(trackId) },
- *   lookupsFor: (world) => object, airspaces: object (airspace/areas.js), clock: { now() } (mission time), wallClock: { now() }, log: { warn } }} deps
+ *   tracker: object (tracker/index.js), lookupsFor: (world) => object, airspaces: object (airspace/areas.js), clock: { now() } (mission time), wallClock: { now() }, log: { warn } }} deps
  * @returns {{ tick(): void, onTracks(): void, bindByHand(flightId, trackId): true|object, handBound(flightId): boolean }}
  */
 function createWorldFeed(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
   if (missing.length) throw new Error(`createWorldFeed: missing ${missing.join(', ')}`);
-  const { store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log } = deps;
-  const bindings = createBindings({ store, trackStore, lookupsFor, wallClock, log });
+  const { store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log } = deps;
+  const bindings = createBindings({ store, trackStore, tracker, viewOf: trackView.viewOf, lookupsFor, wallClock, log });
   const trackSend = createWorldSend({ store, log });
   const clockSend = createWorldSend({ store, log });
   const noParty = createNoParty();
   let seen = new Set();      // track ids the view has a memory of
-  let wasBound = null;       // flight ids bound at the end of the last pass (null: no pass yet)
 
-  const boundNow = () => new Set(activeFlights(store.world()).filter(f => trackOfFlight(f) !== null).map(f => f.id));
+  /**
+   * A flight back on its track is identified by the automation at a Center, whose label is tied to the assigned code
+   * (5-3-3 d), and where no radar is asked: nobody looks at one there who could.
+   */
+  function isIdentifiedByItself(fl) {
+    const { holder } = fl.facts.control.values;
+    return tracker.returnsOf(fl) === null || (holder !== null && lookupsFor(store.world()).roleOf(holder) === ROLES.CTR);
+  }
 
   /** One sample per track (see the head); the tracks that left are forgotten. */
   function sample(tracks) {
@@ -67,20 +74,19 @@ function createWorldFeed(deps) {
   function onTracks() {
     const tracks = trackStore.getAll();
     const views = sample(tracks);
-    const before = wasBound ?? boundNow();
-    for (const id of bindings.reconcile(tracks, views)) {     // the track store dropped their tracks: lost, then unbound
-      sendFor(id, (f) => contactInputs(f, true, false));
+    const { gone, lost } = bindings.reconcile(tracks, views);
+    for (const id of gone) {     // the track store dropped their tracks: lost, then unbound
+      sendFor(id, lostInputs);
       bindings.drop(id);
     }
-    const bound = boundNow();
+    for (const id of lost) sendFor(id, lostInputs);
     for (const fl of activeFlights(store.world())) {
-      sendFor(fl.id, (f) => contactInputs(f, before.has(f.id), bound.has(f.id)));
       const t = trackOfFlight(fl);
+      if (t !== null && isIdentifiedByItself(fl)) sendFor(fl.id, regainedInputs);
       const view = t !== null ? views.get(t) : undefined;
       if (view) sendFor(fl.id, (f) => trackInputs(f, view));
     }
     trackSend.endPass();
-    wasBound = boundNow();
   }
 
   /** The permissions over, then those due: a flight booked in two blocks gets the second as the first one ends. */

@@ -2,6 +2,7 @@
 
 const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
+const { coastContactsFor } = require('./surveillance/coast-contact');
 const { createSurveillance } = require('./surveillance');
 const { duplicateCodes } = require('./surveillance/duplicate-beacon');
 const { createAtisFrequencies } = require('./atis/frequencies');
@@ -33,6 +34,7 @@ const NO_AIRPORT_STATE = () => ({ observations: {}, weather: null, atisOff: {} }
 const NO_PICTURE = {
   coverageFor: () => ({ radars: [], radarIds: new Set(), signedOnPositions: [], radarBearingPositions: [], datalink: false }),
   illuminated: () => new Map(),
+  coasting: () => [],
   radars: () => [],
 };
 
@@ -523,6 +525,11 @@ class WsHub {
     });
   }
 
+  /** The strips' tracks without a return, where this session's radars are the ones they are made of (docs/adr/0213). */
+  _coastingFor(session) {
+    return coastContactsFor(this._picture.coasting ? this._picture.coasting() : [], session);
+  }
+
   /** A full track snapshot, scoped to what this session can see. */
   _pictureSnapshot(session) {
     const visible = this._visibleTo(session);
@@ -535,6 +542,10 @@ class WsHub {
       tracks.push(wire);
       session.lastSent.set(id, hit.at);
       session.labelRevs.set(id, (this._labels.get(id) || {}).rev);
+    }
+    for (const [id, wire] of this._coastingFor(session)) {
+      tracks.push(wire);
+      session.lastSent.set(id, wire.illuminatedAt);
     }
     return { version: VERSION, type: 'snapshot', time: Date.now() / 1000, tracks };
   }
@@ -773,8 +784,14 @@ class WsHub {
       else relabeled.push(labelPart(wire));
       labelRevs.set(trackId, rev);
     }
+    const coasting = this._coastingFor(session);
+    for (const [id, wire] of coasting) {
+      if (lastSent.get(id) === wire.illuminatedAt) continue;
+      updated.push(wire);
+      lastSent.set(id, wire.illuminatedAt);
+    }
     for (const trackId of [...lastSent.keys()]) {
-      if (visible.has(trackId)) continue;
+      if (visible.has(trackId) || coasting.has(trackId)) continue;
       gone.push(trackId);
       lastSent.delete(trackId);
       labelRevs.delete(trackId);
