@@ -22,7 +22,7 @@ real time.
    | Item | Sender | Read by |
    | --- | --- | --- |
    | `request` | sourcedcs-web | weather, sourcedcs-web |
-   | `plan` | weather | sourcedcs-web (admins only) |
+   | `plan` | weather | sourcedcs-web (admins and squadron leads only) |
    | `forecast` | weather | crc-sync |
    | `package` | weather | sourcedcs-web, for the DCS machine |
    | `start` | sourcedcs-web, for the DCS machine | weather, sourcedcs-web |
