@@ -1,6 +1,6 @@
 // The simulated pilots on the air (docs/adr/0196), over the real flight runtime: who is answered, what is dropped, and when a
 // call may start. helpers/voices-kit.mjs has the Centers, their frequencies and the fakes; every readback is due 2 s after the
-// entry, every first call 5 s after the frequency change.
+// entry. The calls a pilot makes unasked: voices-own-calls.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { voicesKit } from './helpers/voices-kit.mjs';
@@ -227,94 +227,11 @@ test('SRS down: nothing is sent and nothing waits for ever', async () => {
   assert.deepEqual(k.sent, []);
 });
 
-/** A flight in West on its way to Mid, sent there: by a human at West, or by the automatic Center. */
-async function sentOn({ humans }) {
-  const k = voicesKit();
-  k.signOn(...humans);
-  const id = k.fly({ callsign: 'THY643', pos: WEST, route: ROUTE.slice(1), at: { lat: 35, lon: 29.3 } });
-  await k.pass(3);
-  return { ...k, id };
-}
-
-test('human to human: the frequency change is read back to the old Position, then the pilot calls the new one, once', async () => {
-  const k = await sentOn({ humans: [WEST, MID] });
-  assert.equal(k.type(WEST, k.id, 'HO CTR_MID').ok, true);
-  assert.equal(k.answer(MID, k.offer(k.id).id, 'grant').ok, true);
-  assert.equal(k.type(WEST, k.id, 'FC CTR_MID').ok, true);
-  await k.pass(20);
-  assert.deepEqual(k.texts(), ['Contact mid center, one three two point eight five, turkish six four three.',
-    'Mid center, turkish six four three, flight level three five zero.']);
-  assert.deepEqual(k.heard(), [120300, 132850]);
-  assert.equal(k.type(MID, k.id, 'CI').ok, true);
-  await k.pass(10);
-  assert.equal(k.heard().length, 2, 'the confirmation is no instruction');
-});
-
-test('from the automatic Center to a human: only the first call; the other way: only the readback', async () => {
-  const toHuman = await sentOn({ humans: [MID] });
-  await toHuman.pass(400, () => { const o = toHuman.offer(toHuman.id); if (o?.to === MID) toHuman.answer(MID, o.id, 'grant'); });
-  assert.deepEqual([...new Set(toHuman.heard())], [132850]);
-  assert.match(toHuman.texts()[0], /^Mid center, turkish six four three, flight level/);
-
-  const fromHuman = await sentOn({ humans: [WEST] });
-  assert.equal(fromHuman.type(WEST, fromHuman.id, 'HO CTR_MID').ok, true);
-  await fromHuman.pass(20);
-  assert.equal(fromHuman.type(WEST, fromHuman.id, 'FC CTR_MID').ok, true);
-  await fromHuman.pass(20);
-  assert.deepEqual(fromHuman.heard(), [120300]);
-});
-
-test('a first call is dropped when the new Position confirms the flight before it is made', async () => {
-  const k = await sentOn({ humans: [WEST, MID] });
-  k.type(WEST, k.id, 'HO CTR_MID');
-  k.answer(MID, k.offer(k.id).id, 'grant');
-  k.type(WEST, k.id, 'FC CTR_MID');
-  await k.pass(4);
-  assert.equal(k.type(MID, k.id, 'CI').ok, true);
-  await k.pass(20);
-  assert.deepEqual(k.heard(), [120300]);
-});
-
 /** The aircraft climbs 6,000 ft a minute from `fromFt`, whatever its strip says: call it every quarter second. */
 function climbing(k, id, fromFt) {
   const start = k.t.wall;
   return () => { k.acOf(id).levelFt = fromFt + (k.t.wall - start) / 10; };
 }
-const levelIn = (text) => Number(text.match(/leaving flight level (\w+) (\w+) (\w+)/).slice(1).map(w => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'].indexOf(w)).join(''));
-
-/** A flight in a fast climb to FL410 that was just sent to Mid; the text to speech takes 5 s a call. */
-async function sentInAClimb() {
-  const k = await sentOn({ humans: [WEST, MID] });
-  const climb = climbing(k, k.id, 12_000);
-  k.type(WEST, k.id, '410');
-  k.type(WEST, k.id, 'HO CTR_MID');
-  k.answer(MID, k.offer(k.id).id, 'grant');
-  await k.pass(8, climb);
-  k.piper.takesMs = 5000;
-  k.asked.length = 0;
-  k.type(WEST, k.id, 'FC CTR_MID');
-  return { ...k, climb, checkIns: () => k.texts().filter(x => x.startsWith('Mid center')), saidOnMid: () => k.heard().filter(khz => khz === 132850).length };
-}
-
-test('a fast climb and a slow text to speech: the first call goes out once, on time, and its sound is made once', async () => {
-  const k = await sentInAClimb();
-  await k.pass(20, k.climb); // readback after 5 s of making it, first call 5 s later
-  assert.equal(k.saidOnMid(), 1);
-  assert.equal(k.checkIns().length, 1);
-  await k.pass(30, k.climb);
-  assert.deepEqual([k.saidOnMid(), k.checkIns().length], [1, 1]);
-});
-
-test('a first call that waits long for a gap says a newer altitude', async () => {
-  const k = await sentInAClimb();
-  await k.pass(50, () => { k.climb(); k.conns.forEach(c => c.hear(132850)); });
-  assert.equal(k.saidOnMid(), 0);
-  await k.pass(10, k.climb);
-  assert.equal(k.saidOnMid(), 1);
-  const texts = k.checkIns();
-  assert.equal(texts.length, 2, 'made anew once, not every hundred feet');
-  assert.ok(levelIn(texts[1]) - levelIn(texts[0]) >= 25, texts.join(' '));
-});
 
 test('a readback while the aircraft reaches the altitude: its words stay, and its sound is made once', async () => {
   const k = await atWork();

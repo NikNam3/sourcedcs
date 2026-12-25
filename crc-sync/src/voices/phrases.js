@@ -5,6 +5,7 @@
 //   readbackOf   the difference between the facts the pilot last heard and the facts now, in the order a controller gives them:
 //                clearance, route or heading, altitude, speed, code, frequency; then the identification (AIM 4-4-7 b). A change
 //                that was undone is no difference and is not said.
+//   fixReportOf  AIM 5-3-3 a 6
 //   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
@@ -13,7 +14,8 @@
 // (speed), 5-2-1 (code), 2-1-17 (frequency). What has no words here is named in `wordless`, never made up: approaches, climb-outs,
 // VFR-on-top, "descend via" (the strip does not name the arrival).
 //
-//   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
+//   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
+//         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
 //         placeName(name): string, a fix, an airway, or an airport by its name }
 
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -136,20 +138,32 @@ function readbackOf(before, now, ctx) {
   const said = { route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [] };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
   for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now);
+  if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
   said.wordless.push(...changed.filter(fact => !WORDS[fact]));
   const parts = [...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
   return { text: parts.length ? W.asSentence([...parts, ctx.callsign].join(', ')) : null, wordless: said.wordless };
 }
 
-/** @returns {string|null} the first call on a new frequency; null while the aircraft's altitude is not known */
-function checkInOf(pos, { vertical }, ctx) {
+/** The altitude the aircraft is at: the assigned one when it is as good as there, else what the altimeter shows. */
+function levelNow({ vertical: { values: { alt } } }, ctx) {
+  const isThere = known(alt) && direction(alt, ctx) === null;
+  return W.spokenAltitude(isThere ? alt : Math.round(ctx.altFt / 100), ctx.transitionAltFt);
+}
+
+/** On reaching a holding fix or the clearance limit: time and altitude (AIM 5-3-3 a 6). Null while the altitude is not known. */
+function fixReportOf(fix, atMs, facts, ctx) {
   if (ctx.altFt === null) return null;
-  const exact = Math.round(ctx.altFt / 100);
-  const to = vertical.values.alt;
+  return W.asSentence([`${ctx.placeName(fix)} AT ${W.spokenTime(atMs)}`, levelNow(facts, ctx), ctx.callsign].join(', '));
+}
+
+/** @returns {string|null} the first call on a new frequency; null while the aircraft's altitude is not known */
+function checkInOf(pos, facts, ctx) {
+  if (ctx.altFt === null) return null;
+  const to = facts.vertical.values.alt;
   const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
   const way = known(to) ? direction(to, ctx) : null;
-  const altitude = way ? `LEAVING ${say(exact)}, ${way}ING TO ${say(to)}` : say(known(to) ? to : exact);
+  const altitude = way ? `LEAVING ${levelNow(facts, ctx)}, ${way}ING TO ${say(to)}` : levelNow(facts, ctx);
   return W.asSentence([ctx.nameOf(pos), ctx.callsign, altitude].join(', '));
 }
 
-module.exports = { QUIET, isSame, readbackOf, checkInOf };
+module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf };
