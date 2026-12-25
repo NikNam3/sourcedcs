@@ -1,7 +1,8 @@
 # 0214: Every transition says what a simulated pilot does with it
 
 **Status.** Accepted (2026-12-25). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-25-simulated-pilots-design.md`, approved by the
-human on 2026-12-25 ("make sure you stay FAA correct all the way"), its step 1. Built on branch `arrivals`. **Amends**
+human on 2026-12-25 ("make sure you stay FAA correct all the way"), its step 1. Built on branch `arrivals`, flown
+in the live DCS on 2026-12-25 with a stand-in for the radio (crossings, a hold, a clearance limit, the automatic Center clearing it on). **Amends**
 [0196](0196-the-simulated-pilots-talk-on-srs-from-what-their-strips-say.md) (the words, and who makes which call) and
 [0197](0197-inside-the-map-dcs-flies-the-overflights.md) (when DCS gets a new way).
 
@@ -41,5 +42,6 @@ silence. The arrivals add approaches, landings and go-arounds to that.
 ## Consequences
 
 - A new flight transition or relation needs its word, and an example in `docs/strip-commands.md` or a line in the contract test.
+- A crossing at the fix a flight holds at counts for as long as it holds: it crosses the fix on every turn. A new altitude ends it.
 - A human Center that types a limit on an overflight must clear it on, as with a real one.
 - Not said yet: position, ATIS and request on the first call to an Approach. That comes with the arrivals.
