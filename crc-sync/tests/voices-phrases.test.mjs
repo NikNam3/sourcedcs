@@ -179,3 +179,11 @@ test('an approach clearance given with the way to it is read back with it, not a
   assert.equal(cleared({ heading: 30 }, heading(30, null)), 'cleared i l s runway zero five approach');
   assert.equal(cleared(null, direct('OSLUP')), 'cleared i l s runway zero five approach');
 });
+
+test('resume normal speed on an approach is read back; a speed the approach clearance itself ended is not named (5-7-1)', () => {
+  const [on, fast] = [approach(), speed({ kt: 220, mod: '+' })];
+  assert.equal(said({ speed: speed(), lateral: on }, { speed: fast, lateral: on }), 'resume normal speed');
+  assert.equal(said({ speed: speed(), lateral: on }, { speed: fast }), 'cleared low tacan runway two three approach');
+  const via = vertical(null, 'CLIMB_VIA');
+  assert.equal(said({ speed: speed(), vertical: via }, { speed: fast, vertical: via }), 'resume normal speed');
+});

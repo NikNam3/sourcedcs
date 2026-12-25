@@ -145,11 +145,12 @@ function verticalWords(before, { state, values: v }, said, ctx) {
   if (known(v.expectAlt)) said.altitude.push(`EXPECT ${say(v.expectAlt)}${when(v.expectAt, ctx)}`);
 }
 
-function speedWords(before, { state, values: v }, said, _ctx, now) {
+function speedWords(before, { state, values: v }, said, _ctx, now, changed) {
+  const isEndedBy = (fact, states) => changed.includes(fact) && states.includes(now[fact].state); // by itself (5-7-1 e)
   if (state === 'ASSIGNED') {
     said.speed.push(v.mod === '-' ? `DO NOT EXCEED ${W.spokenSpeed(v)}` : `MAINTAIN ${W.spokenSpeed(v)}${v.mod === '+' ? ' OR GREATER' : ''}`);
-  } else if (before?.state === 'ASSIGNED' && !['CLIMB_VIA', 'DESCEND_VIA'].includes(now.vertical.state) && now.lateral.state !== 'APPROACH_CLEARED') {
-    said.speed.push('RESUME NORMAL SPEED'); // those cancel a speed by themselves (5-7-1 e)
+  } else if (before?.state === 'ASSIGNED' && !isEndedBy('vertical', ['CLIMB_VIA', 'DESCEND_VIA']) && !isEndedBy('lateral', ['APPROACH_CLEARED'])) {
+    said.speed.push('RESUME NORMAL SPEED');
   }
 }
 
@@ -177,7 +178,7 @@ const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameVa
 function readbackOf(before, now, ctx) {
   const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
-  for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now);
+  for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now, changed);
   if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
   said.wordless.push(...changed.filter(fact => !WORDS[fact]));
   const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
