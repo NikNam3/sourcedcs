@@ -48,7 +48,7 @@ test('a Facility signed on before the topology is kept, and the radio inputs lis
 });
 
 // The shipped Facilities in display order: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5).
-const SHIPPED = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+const SHIPPED = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA'];
 
 test('the shipped topology: Facilities in display order, roles, positions', () => {
   topo.setFacilityTopology(shippedTopology());
@@ -61,15 +61,15 @@ test('the shipped topology: Facilities in display order, roles, positions', () =
   assert.deepEqual(topo.positionsOf('NICOSIA'), ['NIC']);
 });
 
-test('an added Facility (KONYA, display order 100) shows in its place, no code change', () => {
+test('an added Facility (ADANA, display order 100) shows in its place, no code change', () => {
   const list = shippedTopology();
   list.unshift({
-    facilityId: 'KONYA', displayOrder: 100, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
+    facilityId: 'ADANA', displayOrder: 100, positions: [{ positionId: 'ADA_TWR', role: 'LC', receives: [] }], consolidation: {},
   });
   topo.setFacilityTopology(list);
-  assert.deepEqual(topo.facilityIds(), [...SHIPPED, 'KONYA']);
-  assert.equal(topo.roleOf('KNY_TWR'), 'LC');
-  assert.deepEqual(topo.positionsWithRole('KONYA', 'LC'), ['KNY_TWR']);
+  assert.deepEqual(topo.facilityIds(), [...SHIPPED, 'ADANA']);
+  assert.equal(topo.roleOf('ADA_TWR'), 'LC');
+  assert.deepEqual(topo.positionsWithRole('ADANA', 'LC'), ['ADA_TWR']);
 });
 
 test('which Facility combines neighbours, and the airports its Positions work', () => {
