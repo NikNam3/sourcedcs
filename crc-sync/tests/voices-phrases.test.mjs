@@ -187,3 +187,13 @@ test('resume normal speed on an approach is read back; a speed the approach clea
   const via = vertical(null, 'CLIMB_VIA');
   assert.equal(said({ speed: speed(), vertical: via }, { speed: fast, vertical: via }), 'resume normal speed');
 });
+
+test('a speed or an altitude the aircraft cannot fly: unable, with the limit (AIM 4-4-12, P/CG UNABLE)', () => {
+  const limited = (o) => ({ speed: null, altitude: null, ...o });
+  const max = limited({ speed: { limitKt: 330, limitMach: null, isMax: true } });
+  assert.equal(said({ speed: speed({ kt: 350, mod: '+' }) }, { speed: speed() }, { limited: max }), 'unable three five zero knots, maximum speed three three zero knots');
+  const min = limited({ speed: { limitKt: 150, limitMach: null, isMax: false } });
+  assert.equal(said({ speed: speed({ kt: 120 }) }, { speed: speed() }, { limited: min }), 'unable one two zero knots, minimum speed one five zero knots');
+  const low = limited({ altitude: { floorFt: 1210 } });
+  assert.equal(said({ vertical: vertical(1) }, { vertical: vertical(80) }, { limited: low, altFt: 8000 }), 'unable one hundred, minimum altitude one thousand three hundred');
+});

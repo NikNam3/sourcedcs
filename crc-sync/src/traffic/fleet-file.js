@@ -18,8 +18,11 @@ const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
 const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS', 'field']);
 /** What a file from before the arrivals does not have (docs/adr/0218). */
 const BEFORE = Object.freeze({ field: null, step: FLYING, stillS: 0 });
+const SPEED = Object.freeze(['version', 'keepKt', 'limitKt', 'limitMach', 'isMax']);
+const ALTITUDE = Object.freeze(['version', 'keepFt', 'floorFt']);
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix'),
-  step: anyOf('name', 'end', 'forS'), approach: anyOf('version', 'end', 'start', 'fix', 'leg') }) });
+  step: anyOf('name', 'end', 'forS'), approach: anyOf('version', 'end', 'start', 'fix', 'leg'),
+  limited: { speed: anyOf(...SPEED), altitude: anyOf(...ALTITUDE) } }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
 function flownProblem(flown) {
@@ -39,6 +42,18 @@ function approachProblem(approach) {
   return [approach.start, approach.fix].every(v => v === null || typeof v === 'string') ? null : 'approach.start or approach.fix is not a name or null';
 }
 
+/** limits.js's Limited; no key before its first look, and none for a fact the strip does not have. */
+function limitedProblem(limited) {
+  if (limited === undefined) return null;
+  if (limited === null || typeof limited !== 'object') return 'limited is not what its pilot is unable to do';
+  const isNumberOrNull = (v) => v === null || Number.isFinite(v);
+  for (const [key, keys] of [['speed', SPEED], ['altitude', ALTITUDE]]) {
+    const it = limited[key];
+    if (it !== undefined && !(it !== null && typeof it === 'object' && keys.every(k => (k === 'isMax' ? typeof it[k] === 'boolean' : isNumberOrNull(it[k]))))) return `limited.${key} is not a limit`;
+  }
+  return null;
+}
+
 /** phase.js's Step. */
 function stepProblem(step) {
   if (step === null || typeof step !== 'object' || !STEPS.includes(step.name)) return 'step is not one of its steps';
@@ -55,7 +70,7 @@ function aircraftProblem(ac) {
   if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
   if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
   if (ac.field !== null && (typeof ac.field !== 'string' || !ac.field)) return 'field is not a field or null';
-  return stepProblem(ac.step) ?? flownProblem(ac.flown) ?? approachProblem(ac.approach);
+  return stepProblem(ac.step) ?? flownProblem(ac.flown) ?? approachProblem(ac.approach) ?? limitedProblem(ac.limited);
 }
 
 /** @param {{ env: object, log: { error } }} d */

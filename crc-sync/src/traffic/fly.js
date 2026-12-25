@@ -9,7 +9,8 @@
 //     and `groundKt` what the wind makes of it; `flown` cleared-path.js's Flown, null before its first step; `approach`
 //     flight/approach-path.js's Leg, there only while it is on a published approach
 // A heading (VECTORED) is held by the nose, and the wind takes the aircraft where it will; to a fix the nose is turned into the
-// wind. A speed on the strip is indicated or a Mach number, and flown only as far as the aircraft can (`minKt`, `maxMach`).
+// wind. A speed on the strip is indicated or a Mach number, and flown only as far as the aircraft can (`minKt`, `maxMach`). A speed or
+// an altitude its pilot refuses is not flown at all: it keeps what it has (limits.js, `limited`).
 // The hold (4-6-1; AIM 5-3-8) is a racetrack read from place and heading alone: inbound to the fix, a turn to the
 // assigned side over it, outbound for the leg, the same turn back in. `dir` is the side of the fix it holds on; a hold
 // without one is flown south of the fix. A leg in minutes is flown at the present speed; with neither, the AIM's one
@@ -22,6 +23,7 @@ const { STILL, headingFor, overGround } = require('../wind.js');
 const { MS_PER_KT } = require('../units.js');
 const { PASSED_NM, clearedPath, flownOn } = require('../flight/cleared-path.js');
 const { approachOn, approachWay } = require('../flight/approach-path.js');
+const { limitedOn, flyable } = require('./limits.js');
 const { wantedAltFt, neededFtMin, nmAlong } = require('../flight/crossings.js');
 
 const M_PER_NM = 1852;
@@ -136,7 +138,9 @@ function pathWay(ac, path, { pointOf, magVarAt }, rates) {
  * The true airspeed the path asks for: its Mach number or indicated speed as far as the aircraft can, else its cruise, and in a
  * hold, or near it, no more than a holding speed.
  */
-function pathKt(ac, { kt, mach, hold, fixes }, { pointOf }, { minKt, maxMach }) {
+function pathKt(ac, { kt, mach, keepKt = null, hold, fixes }, { pointOf, limitsOf }, rates) {
+  const { minKt, maxMach } = limitsOf?.(ac) ?? rates;
+  if (keepKt !== null) return keepKt;
   const isNear = () => (nmAlong(ac, fixes.filter(pointOf), hold.fix, pointOf) ?? 0) / (ac.groundKt ?? ac.kt) * 60 <= HOLD_SLOW_MIN;
   if (kt === null && mach === null) return hold && isNear() ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
   const asked = mach === null ? trueOfIndicated(kt, ac.levelFt) : trueOfMach(mach, ac.levelFt);
@@ -193,10 +197,12 @@ function approachStep(ac, on, facts, path, env, dtS) {
 /** The aircraft after `dtS` of doing what its strip says: along the path its facts clear it on, `flown` and `approach` kept up. */
 function follow(ac, facts, env, dtS) {
   const flown = flownOn(facts, ac.flown, ac, env.pointOf);
-  const path = clearedPath(facts, flown, env.pointOf, ac);
+  const told = clearedPath(facts, flown, env.pointOf, ac);
+  const limited = limitedOn(ac, facts, told.altFt, env);
+  const path = flyable(told, limited);
   const on = approachOf(ac, facts, env);
   const next = on ? approachStep(ac, on, facts, path, env, dtS) : step(ac, path, env, dtS);
-  return onApproach({ ...next, flown }, on);
+  return onApproach({ ...next, flown, limited }, on);
 }
 
 /** `ac` with the leg it is on, without one when it is on none. */

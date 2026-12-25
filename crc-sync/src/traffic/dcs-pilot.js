@@ -14,11 +14,12 @@
 //          does not take it over. Unreported for GONE_S with the link up it is not there any more: another mission, or taken away
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
-const { flownOn } = require('../flight/cleared-path.js');
+const { flownOn, assignedAltFt } = require('../flight/cleared-path.js');
 const { shortLimitOf } = require('../flight/clearance-limit.js');
 const { MS_PER_KT } = require('../units.js');
 const { throughAir } = require('../wind.js');
 const { approachOf, onApproach } = require('./fly.js');
+const { limitedOn } = require('./limits.js');
 const { lookAhead } = require('./look-ahead.js');
 const { isDcsOwn } = require('./phase.js');
 const { landLua, breakLua } = require('./dcs-landing-lua.js');
@@ -71,7 +72,8 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     const groundKt = unit.groundSpeed === null ? ac.groundKt : (unit.groundSpeed ?? 0) / MS_PER_KT;
     const there = { ...ac, lat, lon, levelFt, hdg, course, groundKt, kt: throughAir(course, groundKt, windOver(levelFt)).kt,
       flown: facts ? flownBy(ac, facts, { lat, lon }) : ac.flown };
-    return !facts ? there : onApproach(there, approachOf(there, facts, geometry));
+    if (!facts) return there;
+    return onApproach({ ...there, limited: limitedOn(there, facts, assignedAltFt(facts), geometry) }, approachOf(there, facts, geometry));
   }
 
   /** What it has flown over: by where it is, or by its points where DCS cut a corner. */

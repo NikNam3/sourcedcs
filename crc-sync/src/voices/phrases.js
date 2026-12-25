@@ -137,17 +137,22 @@ function verticalWords(before, { state, values: v }, said, ctx) {
   for (const c of v.crossings) { // before the altitude, 4-5-7 d
     if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`${ctx.unable.includes(c.fix) ? 'UNABLE TO CROSS' : 'CROSS'} ${ctx.placeName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
   }
-  if (isAssigned && !ASSIGNED[state]) said.wordless.push(`vertical ${state}`);
+  if (isAssigned && ctx.limited?.altitude && (known(v.alt) || known(v.lo))) {
+    said.altitude.push(`UNABLE ${say(v.alt ?? v.lo)}`, `MINIMUM ALTITUDE ${say(Math.ceil(ctx.limited.altitude.floorFt / 100))}`);
+  } else if (isAssigned && !ASSIGNED[state]) said.wordless.push(`vertical ${state}`);
   else if (isAssigned && (known(v.alt) || known(v.lo) || state === 'CLIMB_VIA')) said.altitude.push(ASSIGNED[state](v, say, ctx));
-  const left = isAssigned ? leftAlt(before, v, ctx) : null;
+  const left = isAssigned && !ctx.limited?.altitude ? leftAlt(before, v, ctx) : null;
   if (left !== null) said.altitude.push(`LEAVING ${say(left)}`);
   if (v.expectAlt === (was.expectAlt ?? null) && sameValues(v.expectAt, was.expectAt ?? null)) return;
   if (known(v.expectAlt)) said.altitude.push(`EXPECT ${say(v.expectAlt)}${when(v.expectAt, ctx)}`);
 }
 
-function speedWords(before, { state, values: v }, said, _ctx, now, changed) {
+function speedWords(before, { state, values: v }, said, { limited }, now, changed) {
   const isEndedBy = (fact, states) => changed.includes(fact) && states.includes(now[fact].state); // by itself (5-7-1 e)
-  if (state === 'ASSIGNED') {
+  if (state === 'ASSIGNED' && limited?.speed) {
+    const { limitKt: kt, limitMach: mach, isMax } = limited.speed;
+    said.speed.push(`UNABLE ${W.spokenSpeed(v)}`, `${isMax ? 'MAXIMUM' : 'MINIMUM'} SPEED ${W.spokenSpeed({ kt, mach })}`); // AIM 4-4-12
+  } else if (state === 'ASSIGNED') {
     said.speed.push(v.mod === '-' ? `DO NOT EXCEED ${W.spokenSpeed(v)}` : `MAINTAIN ${W.spokenSpeed(v)}${v.mod === '+' ? ' OR GREATER' : ''}`);
   } else if (before?.state === 'ASSIGNED' && !isEndedBy('vertical', ['CLIMB_VIA', 'DESCEND_VIA']) && !isEndedBy('lateral', ['APPROACH_CLEARED'])) {
     said.speed.push('RESUME NORMAL SPEED');

@@ -8,6 +8,7 @@
 //                on that one; null when the SOT has none for it
 //   unableAt     the fixes the flight cannot cross as told: not on its way, or not in time at the rates it flies (4-5-7; P/CG
 //                UNABLE). On a heading it cannot know yet, and takes the restriction
+//   limited      the speed or altitude it cannot fly as told, as its aircraft found (traffic/limits.js)
 //   inbound      what the pilot of an arrival says of itself (inbound.js)
 //   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
@@ -64,6 +65,13 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     return given.map(c => c.fix).filter(fix => !crossings.some(c => c.fix === fix && canMake(c)));
   }
 
+  /** The limits its pilot is unable to go beyond, of the speed and the altitude the strip has now; null where it can. */
+  function limitedNow({ id, facts }) {
+    const { speed, altitude } = trackOf(id)?.limited ?? {};
+    const refuses = (it, fact, kept) => (it && it.version === fact.version && it[kept] !== null ? it : null);
+    return { speed: refuses(speed, facts.speed, 'keepKt'), altitude: refuses(altitude, facts.vertical, 'keepFt') };
+  }
+
   return {
     voiceOf,
     trackOf,
@@ -85,7 +93,7 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     nmTo,
     /** @param {{ altFt: number|null, unable: string[], inbound: object|null }} seen what the pilot last saw: altFtOf, unableAt, inbound.of */
     wordsFor(flight, { altFt, unable, inbound: arriving }) {
-      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, roleOf: directory.roleOf,
+      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, limited: limitedNow(flight), roleOf: directory.roleOf,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };
