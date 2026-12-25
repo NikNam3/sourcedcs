@@ -54,7 +54,8 @@ function hourOf(source, field, ends, calmWindEnd, at) {
   if (!observation) return null;
   const weather = forecastWeather(source, at);
   const { wind } = observation;
-  const [runway] = endsIntoWind({ ends: ends.map(e => ({ end: e.id, headingTrue: e.headingTrue })), windFromTrue: wind.fromTrue, speedKt: wind.speedKt, calmWindEnd });
+  const into = endsIntoWind({ ends: ends.map(e => ({ end: e.id, headingTrue: e.headingTrue })), windFromTrue: wind.fromTrue, speedKt: wind.speedKt, calmWindEnd });
+  const runway = into.find(id => ends.find(e => e.id === id).windUse !== 'DEPARTURES'); // where one lands
   const chance = source.forecast.chances.find(c => c.fromZuluMs < at + HOUR_MS && c.untilZuluMs > at);
   const maybe = chance && chanceAt(source, field, chance);
   return {
@@ -79,7 +80,7 @@ function sunAfter(field, from) {
  * @param {object} i
  * @param {string} i.icao
  * @param {{ name: string, elev: number, lat: number, lon: number }} i.airport the mission picture's airport
- * @param {Array<{ id: string, headingTrue: number, approaches: string[] }>} i.ends the field's runway ends ("05")
+ * @param {Array<{ id: string, headingTrue: number, approaches: string[], windUse?: string }>} i.ends the field's runway ends ("05")
  * @param {string|null} i.calmWindEnd
  * @param {string[]} i.inUse the ends aircraft land on now, by id
  * @param {{ observedAt: number, observation: object }|null} i.official

@@ -70,7 +70,7 @@ class WsHub {
    * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
    * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the airport-state message
-   *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
+   *   carries (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none.
    * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    * @param {() => object} [deps.publishedPoints] the published-points frame (points/points-frame.js, docs/adr/0193). Absent: no point.
@@ -412,13 +412,6 @@ class WsHub {
     this._broadcast(frame);
   }
 
-  /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
-  async _setAtisFrequency(ws, session, msg) {
-    const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
-    if (ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ok: outcome.ok,
-      ...(outcome.ok ? {} : { refusal: wireRefusal(outcome.refusal) }) }));
-  }
   _initMsg() {
     return {
       version:   VERSION,
@@ -864,12 +857,6 @@ class WsHub {
       const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : refused('VALIDATION_ERROR', 'this server raises no runway alerts');
       ws.send(JSON.stringify(alertInhibitAck(msg, result)));
       if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
-      return;
-    }
-
-    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): any connected session.
-    if (msg.type === 'aptAtisFrequencySet') {
-      this._setAtisFrequency(ws, session, msg).catch(err => log.error('ATIS frequency set failed', { error: err && err.message }));
       return;
     }
 

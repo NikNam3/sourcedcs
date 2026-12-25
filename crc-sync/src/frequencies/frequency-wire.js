@@ -10,8 +10,7 @@
 //   AddFrequency { sfa: true, mhz }  the next free SFA service of the acting Facility's pool, expect 'absent' (§5.2a)
 //   RemoveFrequency { key }          { op: 'delete', key }; never a Position's own service (a key any facility file's
 //                                    positionServices names): its frequency is changed instead
-// An ATIS key (<ICAO>/ATIS, <ICAO>/ATIS-VHF) is refused by all three: the airport panel is its only editor
-// (atis/frequencies.js). The acting Position must be one the session works (flight-runtime/staffing.js hatsOf: Primary or
+// An airport's VHF ATIS (<ICAO>/ATIS-VHF) must be in the VHF band (atis/frequencies.js). The acting Position must be one the session works (flight-runtime/staffing.js hatsOf: Primary or
 // covering it), as on every other wire. The ack carries no row: the delta follows the re-read of the SOT's answer
 // (service-frequencies.js, efsp/index.js).
 
@@ -20,7 +19,7 @@ const { splitKey } = require('./frequency-config');
 const { sendOwnChange } = require('./frequency-send');
 const { outcomeOf } = require('../wire/sot-outcome');
 const { refused } = require('../wire/refusals');
-const { isAtisKey } = require('../atis/frequencies');
+const { atisBandProblem } = require('../atis/frequencies');
 const { answerFrame } = require('../wire/answer');
 const { createAnsweredOnce } = require('../wire/replay');
 
@@ -42,9 +41,9 @@ function positionsWorking(directory, key) {
 }
 
 /**
- * The change one op sends, `{ key, body }`, or `{ outcome }` (a refusal). Order (§5.3): the op's form, an ATIS key, the
+ * The change one op sends, `{ key, body }`, or `{ outcome }` (a refusal). Order (§5.3): the op's form, the
  * key's owner in the acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), the SFA
- * rules, then on a remove a Position's own service.
+ * rules, then on a remove a Position's own service, else the VHF ATIS's band.
  */
 function plan({ directory, serviceFrequencies }, msg) {
   const op = opOf(msg);
@@ -64,7 +63,6 @@ function plan({ directory, serviceFrequencies }, msg) {
   }
   const split = splitKey(key);
   if (!split) return no('VALIDATION_ERROR', `key ${JSON.stringify(key)} is not <owner>/<service>`);
-  if (isAtisKey(key)) return no('VALIDATION_ERROR', `${key} is an ATIS frequency: set it on the APRT panel`);
   if (!directory.frequencyOwnersOf(home).includes(split.owner)) {
     return no('FACILITY_MISMATCH', `${key}: ${split.owner} is not one of ${home}'s frequency owners; set it from a Position of its own Facility`);
   }
@@ -77,6 +75,8 @@ function plan({ directory, serviceFrequencies }, msg) {
     if (working.length) return no('VALIDATION_ERROR', `${key} is worked by ${working.join(' ')}: only a service no Position works is removed; change its frequency instead`);
     return { key, body: { op: 'delete', key } };
   }
+  const bandProblem = Number.isFinite(op.mhz) ? atisBandProblem(key, op.mhz) : null; // no number: the SOT's refusal
+  if (bandProblem) return no('VALIDATION_ERROR', bandProblem);
   return { key, body: { op: 'put', key, record: { mhz: op.mhz }, expect: op.kind === 'SetFrequency' ? 'present' : 'absent' } };
 }
 

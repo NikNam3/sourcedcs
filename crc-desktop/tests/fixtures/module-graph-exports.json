@@ -492,19 +492,11 @@
    "weatherReason"
   ],
   "panels/airport/atis-freqs.js": [
-   "atisFreqProblem",
-   "atisFrequencySetMessage",
-   "atisInputText",
-   "atisRecordOf",
-   "atisRecordsMark",
-   "atisRecordsState",
+   "atisFrequencyText",
    "setAtisRecords"
   ],
   "panels/airport/atis-section.js": [
-   "applyAptAtisFrequencyAck",
-   "atisInputs",
-   "atisSection",
-   "dropTypedAtis"
+   "atisSection"
   ],
   "panels/airport/auto-open.js": [
    "openForNewRadars"
@@ -515,7 +507,7 @@
   ],
   "panels/airport/index.js": [
    "airportPanels",
-   "shownField"
+   "ownField"
   ],
   "panels/airport/runway-section.js": [
    "fieldEnds",
@@ -719,8 +711,6 @@
    "getFrequencyOwners",
    "getFrequencyRows",
    "getFrequencyState",
-   "isAtisRow",
-   "isFrequencyEditable",
    "isFrequencyRemovable",
    "parseFrequencyInput",
    "parseFrequencyService",

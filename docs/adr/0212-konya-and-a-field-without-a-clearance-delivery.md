@@ -12,6 +12,9 @@ selection), JO 7210.3 2-6-5 (combined positions). **Amends** [0175](0175-filed-p
    posting). Two of the role that counts still stop start-up.
 3. **Parallel runways are into the wind together**: 01L and 01R both come into use at the mission's start, where a tie used to pick none. Two
    *directions* equally aligned is still no pick.
+   **Amended 2026-12-25** (human): one lands and the other departs. An end's `windUse` (`ARRIVALS` or `DEPARTURES`; none is both) says how the wind pick
+   uses it; the file check wants both among parallel ends. Konya lands on 01L/19R, 01L having the only ILS, and departs 01R/19L; its calm-wind
+   end is 01L, which brings 01R with it. The tower changes it by hand as before.
 4. **Its airspace is Incirlik's pattern**: `KONYA-CTR` (the published circle, class D) and `KONYA-MTMA` (the published outline, its floor lowered from
    6,500 ft to the surface, the zone cut out). With the published floor an aircraft on final outside the zone would be the Center's. Both are cut out of the
    Center sector round them. `tools/fir_outlines/own_areas.py` reads them from the AIP's text; no number is in the repo (ADR 0193 §6).

@@ -51,9 +51,11 @@ test('runwayUse: set and fromWind', (t) => factTable(t, runwayUse, [
   // one direction on a pavement at a time
   [CITE, ['NONE'], 'set', { use: 'BOTH' }, 'OPPOSITE_END_IN_USE', on05({ use23: 'DEPARTURES' })],
   [CITE, ['NONE'], 'set', { use: 'NONE' }, ['NONE'], on05({ use23: 'BOTH' })],
-  [CITE, ['NONE'], 'fromWind', {}, ['BOTH', { approach: null }], on05()],
-  [CITE, ['NONE'], 'fromWind', {}, 'OPPOSITE_END_IN_USE', on05({ use23: 'BOTH' })],
-  [CITE, ['NONE'], 'fromWind', { use: 'BOTH' }, 'BAD_ARGS', on05()],
+  [CITE, ['NONE'], 'fromWind', { use: 'BOTH' }, ['BOTH', { approach: null }], on05()],
+  [CITE, ['NONE'], 'fromWind', { use: 'DEPARTURES' }, ['DEPARTURES', { approach: null }], on05()],
+  [CITE, ['NONE'], 'fromWind', { use: 'BOTH' }, 'OPPOSITE_END_IN_USE', on05({ use23: 'BOTH' })],
+  [CITE, ['NONE'], 'fromWind', { use: 'NONE' }, 'BAD_ARGS', on05()],
+  [CITE, ['NONE'], 'fromWind', {}, 'BAD_ARGS', on05()],
 ]));
 
 test('runwayUse: writers, initial, registered, on runway ends only', () => {

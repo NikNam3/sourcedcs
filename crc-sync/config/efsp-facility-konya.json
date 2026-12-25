@@ -16,6 +16,7 @@
       "towered": true,
       "positions": ["KY_OPS", "KY_GC", "KY_LC", "KY_AP"],
       "surface": { "movementArea": "KY_GC", "runways": "KY_LC" },
+      "calmWindEnd": "01L",
       "runways": [
         {
           "id": "01L/19R",
@@ -27,6 +28,7 @@
               "fafNm": null,
               "glidepath": { "angleDeg": 3, "tchFt": 51 },
               "approaches": ["ILS", "VR", "NDB"],
+              "windUse": "ARRIVALS",
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             },
             "19R": {
@@ -34,6 +36,7 @@
               "headingTrue": 196.7,
               "fafNm": null,
               "approaches": ["VR", "NDB"],
+              "windUse": "ARRIVALS",
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             }
           }
@@ -47,6 +50,7 @@
               "headingTrue": 16.7,
               "fafNm": null,
               "approaches": ["VR", "NDB"],
+              "windUse": "DEPARTURES",
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             },
             "19L": {
@@ -54,6 +58,7 @@
               "headingTrue": 196.7,
               "fafNm": null,
               "approaches": ["VR", "NDB"],
+              "windUse": "DEPARTURES",
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             }
           }
