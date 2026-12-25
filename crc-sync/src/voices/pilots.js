@@ -9,7 +9,7 @@
 //   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
 const { bandOf } = require('../radio/bands');
-const { spokenCallsign, spokenPosition } = require('./words.js');
+const { spokenCallsign, spokenName, spokenPlace, spokenPosition } = require('./words.js');
 
 /**
  * @param {object} d
@@ -17,9 +17,10 @@ const { spokenCallsign, spokenPosition } = require('./words.js');
  * @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => Record<string, { mhz: number }[]>} d.positionFrequencies frequencies/service-frequencies.js
  * @param {() => number|null} d.transitionAltFt
+ * @param {(icao: string) => string|null} d.airportName the name of an airport's code, null for any other word
  * @param {object} d.settings settings.js
  */
-function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, settings }) {
+function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings }) {
   const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
   const isPilot = (f) => f?.life.state === 'ACTIVE' && trackOf(f.id)?.simulated === true;
   const voiceOf = (flight) => (flight.aircraft.military ? settings.military : settings.civil);
@@ -49,6 +50,7 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     wordsFor(flight, altFt) {
       return { transitionAltFt: transitionAltFt(), altFt,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
+        placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };
     },
   };

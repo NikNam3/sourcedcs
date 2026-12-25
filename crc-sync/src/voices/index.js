@@ -15,13 +15,15 @@ const { createSpeaker } = require('./speaker.js');
  * @param {{ url: string, fetch? }} d.piper @param {object} d.settings settings.js
  * @param {{ store, lookupsFor, directory }} d.flight the flight runtime @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => object} d.positionFrequencies @param {() => number|null} d.transitionAltFt
+ * @param {(icao: string) => string|null} d.airportName
  * @param {Function} d.createConnection radio.js's @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
  * @param {() => number} d.random @param {object} [d.timers] @param {{ warn, info }} d.log
  * @returns {{ tick(): void, stop(): void }}
  */
-function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, createConnection, clock, wallClock, random, timers, log }) {
+function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, createConnection, clock, wallClock,
+  random, timers, log }) {
   const { store, lookupsFor, directory } = flight;
-  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, settings });
+  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings });
   const calls = createCalls({ pilots, settings, clock, wallClock, random, log });
   const radio = createPilotRadio({ createConnection, wallClock, timers });
   const speaker = createSpeaker({ calls, pilots, piper: createPiper({ ...piper, log }), radio, settings, wallClock });

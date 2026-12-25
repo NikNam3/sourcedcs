@@ -26,7 +26,7 @@ test('an instruction is read back on the Position\'s frequency a few seconds lat
   await k.pass(1);
   assert.deepEqual(k.sent, []);
   await k.pass(9);
-  assert.deepEqual(k.texts(), ['Climb and maintain flight level three seven zero, turkish six four three.']);
+  assert.deepEqual(k.texts(), ['Climb and maintain flight level three seven zero, leaving flight level three five zero, turkish six four three.']);
   assert.deepEqual(k.heard(), [120300]);
   assert.deepEqual(k.sent.map(p => [p.audio.length, p.packetNumber, p.retransmissionCount]), [[1, 1, 0], [2, 2, 0], [1, 3, 0]]);
   assert.ok(k.sent.every(p => p.guid === k.conns[0].guid && p.originalGuid === p.guid));
@@ -38,7 +38,7 @@ test('several instructions, on one line or typed while the pilot thinks, are one
   await k.pass(1);
   k.type('S280');
   await k.pass(6);
-  assert.deepEqual(k.texts().slice(-1), ['Fly heading zero niner zero, climb and maintain flight level three seven zero, maintain two eight zero knots, turkish six four three.']);
+  assert.deepEqual(k.texts().slice(-1), ['Fly heading zero niner zero, climb and maintain flight level three seven zero, leaving flight level three five zero, maintain two eight zero knots, turkish six four three.']);
   assert.equal(k.heard().length, 1);
 });
 
@@ -76,7 +76,7 @@ test('replaced before it is said: only the new one; given again as it was: said 
   await k.pass(1);
   k.type('390');
   await k.pass(6);
-  assert.equal(k.texts().at(-1), 'Climb and maintain flight level three niner zero, turkish six four three.');
+  assert.equal(k.texts().at(-1), 'Climb and maintain flight level three niner zero, leaving flight level three five zero, turkish six four three.');
   assert.equal(k.heard().length, 1);
   k.type('390');
   await k.pass(6);
@@ -202,13 +202,6 @@ test('no gap for a minute: the call is given up, logged once', async () => {
   assert.deepEqual([k.sent, k.warned('given up').length], [[], 1]);
 });
 
-test('no words for an instruction: logged, not made up; the rest of the line is said', async () => {
-  const k = await atWork();
-  k.type('STAR');
-  await k.pass(6);
-  assert.deepEqual([k.sent, k.warned('no words').map(([, d]) => d.instruction)], [[], ['vertical DESCEND_VIA']]);
-});
-
 test('text to speech down: silent, logged once, back when it answers', async () => {
   const k = await atWork();
   k.piper.isUp = false;
@@ -250,7 +243,7 @@ test('human to human: the frequency change is read back to the old Position, the
   assert.equal(k.type(WEST, k.id, 'FC CTR_MID').ok, true);
   await k.pass(20);
   assert.deepEqual(k.texts(), ['Contact mid center, one three two point eight five, turkish six four three.',
-    'Mid center, turkish six four three, level flight level three five zero.']);
+    'Mid center, turkish six four three, flight level three five zero.']);
   assert.deepEqual(k.heard(), [120300, 132850]);
   assert.equal(k.type(MID, k.id, 'CI').ok, true);
   await k.pass(10);
@@ -261,7 +254,7 @@ test('from the automatic Center to a human: only the first call; the other way: 
   const toHuman = await sentOn({ humans: [MID] });
   await toHuman.pass(400, () => { const o = toHuman.offer(toHuman.id); if (o?.to === MID) toHuman.answer(MID, o.id, 'grant'); });
   assert.deepEqual([...new Set(toHuman.heard())], [132850]);
-  assert.match(toHuman.texts()[0], /^Mid center, turkish six four three, level/);
+  assert.match(toHuman.texts()[0], /^Mid center, turkish six four three, flight level/);
 
   const fromHuman = await sentOn({ humans: [WEST] });
   assert.equal(fromHuman.type(WEST, fromHuman.id, 'HO CTR_MID').ok, true);

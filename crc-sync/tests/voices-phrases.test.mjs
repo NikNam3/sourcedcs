@@ -19,7 +19,8 @@ const clearance = (o = {}) => ({ state: 'CLEARED', values: { asFiled: false, rou
 const FACTS = { vertical: vertical(350), lateral: lateral(), speed: speed(), frequency: frequency(), clearance: clearance() };
 const heading = (h, turn) => lateral('VECTORED', { heading: h, instruction: { kind: 'heading', heading: h, turn, alt: null } });
 
-const ctx = { transitionAltFt: 10_000, altFt: 35_000, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3 };
+const ctx = { transitionAltFt: 10_000, altFt: 35_000, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3,
+  placeName: (name) => (name === 'LTAG' ? 'INCIRLIK' : W.spokenName(name)) };
 /** The readback without the identification at its end. */
 const said = (now, before = {}, o = {}) => {
   const was = Object.fromEntries(Object.keys(now).map(f => [f, Object.hasOwn(before, f) ? before[f] : FACTS[f]]));
@@ -29,15 +30,37 @@ const said = (now, before = {}, o = {}) => {
 };
 
 test('altitudes: 4-5-7, 2-4-17', () => {
-  assert.equal(said({ vertical: vertical(370) }), 'climb and maintain flight level three seven zero');
-  assert.equal(said({ vertical: vertical(90) }), 'descend and maintain niner thousand');
-  assert.equal(said({ vertical: vertical(179) }, {}, { transitionAltFt: 18_000 }), 'descend and maintain one seven thousand niner hundred');
-  assert.equal(said({ vertical: vertical(100) }), 'descend and maintain flight level one zero zero');
+  assert.equal(said({ vertical: vertical(370) }), 'climb and maintain flight level three seven zero, leaving flight level three five zero');
+  assert.equal(said({ vertical: vertical(90) }), 'descend and maintain niner thousand, leaving flight level three five zero');
+  assert.equal(said({ vertical: vertical(179) }, {}, { transitionAltFt: 18_000 }), 'descend and maintain one seven thousand niner hundred, leaving flight level three five zero');
+  assert.equal(said({ vertical: vertical(100) }), 'descend and maintain flight level one zero zero, leaving flight level three five zero');
   assert.equal(said({ vertical: vertical(350) }, { vertical: null }), 'maintain flight level three five zero');
   assert.equal(said({ vertical: vertical(null, 'BLOCK', { lo: 350, hi: 370 }) }), 'maintain block flight level three five zero through flight level three seven zero');
-  assert.equal(said({ vertical: vertical(240, 'PILOT_DISCRETION') }), "descend at pilot's discretion, maintain flight level two four zero");
+  assert.equal(said({ vertical: vertical(240, 'PILOT_DISCRETION') }), "descend at pilot's discretion, maintain flight level two four zero, leaving flight level three five zero");
   assert.equal(said({ vertical: vertical(350, 'ASSIGNED', { crossings: [{ fix: 'KEMER', alt: 330, mode: 'AT_OR_BELOW' }] }) }), 'cross kemer at or below flight level three three zero');
   assert.equal(said({ vertical: vertical(350, 'ASSIGNED', { expectAlt: 390, expectAt: { atFix: 'KEMER' } }) }), 'expect flight level three niner zero at kemer');
+});
+
+test('leaving: only the altitude it was assigned and is at, AIM 5-3-3 a 1', () => {
+  assert.equal(said({ vertical: vertical(240) }, {}, { altFt: 28_000 }), 'descend and maintain flight level two four zero', 'on its way already');
+  assert.equal(said({ vertical: vertical(240) }, {}, { altFt: null }), 'maintain flight level two four zero');
+  assert.equal(said({ vertical: vertical(240) }, { vertical: vertical(null, 'BLOCK', { lo: 330, hi: 370 }) }), 'descend and maintain flight level two four zero', 'no one altitude was assigned');
+});
+
+test('a crossing comes before the altitude, 4-5-7 d', () => {
+  const crossings = [{ fix: 'KEMER', alt: 200, mode: 'AT_OR_ABOVE' }];
+  assert.equal(said({ vertical: vertical(60, 'ASSIGNED', { crossings }) }),
+    'cross kemer at or above flight level two zero zero, descend and maintain six thousand, leaving flight level three five zero');
+});
+
+test('an expected altitude taken back: nothing to read back', () => {
+  assert.equal(said({ vertical: vertical(350) }, { vertical: vertical(350, 'ASSIGNED', { expectAlt: 390 }) }), null);
+});
+
+test('an airport by its name, 4-2-1', () => {
+  assert.equal(said({ clearance: clearance({ asFiled: true, limit: 'LTAG' }) }), 'cleared to incirlik as filed');
+  assert.equal(said({ lateral: lateral('DIRECT', { instruction: { kind: 'direct', fix: 'LTAG' } }) }), 'cleared direct incirlik');
+  assert.deepEqual(['Beirut-Rafic Hariri', 'H4', 'Deir ez-Zor', "Tha'lah"].map(W.spokenPlace), ['BEIRUT RAFIC HARIRI', 'HOTEL FOUR', 'DEIR EZ ZOR', "THA'LAH"]);
 });
 
 test('route, headings, holds: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4', () => {
@@ -57,7 +80,7 @@ test('speeds: 5-7-2, 5-7-4', () => {
   assert.equal(said({ speed: speed({ kt: 250, mod: '-' }) }), 'do not exceed two five zero knots');
   assert.equal(said({ speed: speed({ mach: 0.8 }) }), 'maintain mach point eight zero');
   assert.equal(said({ speed: speed() }, { speed: speed({ kt: 250 }) }), 'resume normal speed');
-  assert.equal(said({ speed: speed(), vertical: vertical(230, 'CLIMB_VIA') }, { speed: speed({ kt: 250 }) }), 'climb via sid except maintain flight level two three zero', 'the clearance cancels the speed itself (5-7-1 e)');
+  assert.equal(said({ speed: speed(), vertical: vertical(230, 'CLIMB_VIA') }, { speed: speed({ kt: 250 }) }), 'climb via sid except maintain flight level two three zero, leaving flight level three five zero', 'the clearance cancels the speed itself (5-7-1 e)');
 });
 
 test('frequency changes: 2-1-17', () => {
@@ -66,11 +89,13 @@ test('frequency changes: 2-1-17', () => {
   assert.equal(said({ frequency: frequency('SENT', { ...sent, at: { atFix: 'KEMER' } }) }), 'contact beirut center, one two zero point three at kemer');
   assert.equal(said({ frequency: frequency('ON_FREQUENCY', { ...sent, mode: 'MONITOR' }) }), 'monitor beirut center, one two zero point three');
   assert.equal(said({ frequency: frequency('ON_FREQUENCY', sent) }, { frequency: frequency('SENT', sent) }), null, 'only confirmed');
+  assert.equal(said({ frequency: frequency('SENT', { outside: 'ADVISORY', mode: 'CONTACT' }) }), 'change to advisory frequency approved', '4-8-8');
+  assert.equal(said({ frequency: frequency('SENT', { ...sent, mode: 'STAYS' }) }), null, 'the pilot keeps the frequency and is told nothing');
 });
 
 test('several instructions are one call; nothing changed is none; no words is named, never made up', () => {
   assert.equal(said({ lateral: heading(90, 'R'), vertical: vertical(370), speed: speed({ kt: 280 }), clearance: clearance({ code: '4512' }) }),
-    'turn right heading zero niner zero, climb and maintain flight level three seven zero, maintain two eight zero knots, squawk four five one two');
+    'turn right heading zero niner zero, climb and maintain flight level three seven zero, leaving flight level three five zero, maintain two eight zero knots, squawk four five one two');
   assert.equal(said({ vertical: vertical(350) }), null);
   assert.deepEqual(said({ vertical: vertical(null, 'DESCEND_VIA') }), { wordless: ['vertical DESCEND_VIA'] });
   assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'approach' } }) }), { wordless: ['lateral approach'] });
@@ -78,7 +103,7 @@ test('several instructions are one call; nothing changed is none; no words is na
 
 test('the first call: AIM 5-3-1 b 2', () => {
   const call = (alt, altFt) => checkInOf('MID', { ...FACTS, vertical: vertical(alt) }, { ...ctx, altFt });
-  assert.equal(call(350, 35_040), 'Mid center, turkish six four three, level flight level three five zero.');
+  assert.equal(call(350, 35_040), 'Mid center, turkish six four three, flight level three five zero.', 'the altitude alone: nobody says "level" (human)');
   assert.equal(call(370, 35_640), 'Mid center, turkish six four three, leaving flight level three five six, climbing to flight level three seven zero.');
   assert.equal(call(90, 35_000), 'Mid center, turkish six four three, leaving flight level three five zero, descending to niner thousand.');
   assert.equal(call(350, null), null);
