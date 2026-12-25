@@ -19,10 +19,13 @@ async function sendTo(k, id, from, to) {
 }
 
 test('the first call to an approach control: position, altitude, ATIS code, request', async () => {
-  for (const [isAtisOnAir, code] of [[() => false, ''], [() => true, ' information alfa,']]) {
-    const k = kitOf({ isAtisOnAir });
+  for (const [atis, code] of [[[], ''], [['broadcast'], ' information alfa,'], [['broadcast', 'offAir'], '']]) {
+    const k = kitOf();
     k.signOn(MID, APPROACH);
-    k.flight.store.apply({ source: 'world', subjectId: 'QQQQ', fact: 'atis', kind: 'broadcast', args: { letter: 'A', key: 'k', observedAt: k.t.now, text: 'x' } });
+    for (const kind of atis) {
+      const args = kind === 'offAir' ? { at: k.t.wall } : { letter: 'A', key: 'k', observedAt: k.t.now, text: 'x' };
+      must(k.flight.store.apply({ source: 'world', subjectId: 'QQQQ', fact: 'atis', kind, args }));
+    }
     const id = k.arrive({ nm: 20 });
     await k.pass(5);
     await sendTo(k, id, MID, APPROACH);

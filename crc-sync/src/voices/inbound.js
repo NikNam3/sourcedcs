@@ -15,13 +15,12 @@ const WANTED = Object.freeze(['ILS', 'TAC', 'LOC']);
 /**
  * @param {object} d
  * @param {{ world() }} d.store @param {Function} d.lookupsFor @param {object} d.directory the flight runtime's
- * @param {(field: string) => boolean} d.isAtisOnAir
  */
-function createInbound({ store, lookupsFor, directory, isAtisOnAir }) {
+function createInbound({ store, lookupsFor, directory }) {
   const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
 
   function letterAt(field) {
-    const atis = isAtisOnAir(field) ? atisOf(store.world(), field) : null;
+    const atis = atisOf(store.world(), field);
     return atis?.state === 'ON_AIR' ? atis.letter : null;
   }
 

@@ -17,7 +17,7 @@ export const bodyOf = (frames) => Buffer.concat(frames.flatMap(f => { const n = 
 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setImmediate); };
 
-export function voicesKit({ createConnection, frequencies = FREQUENCIES, kit = flyingKit, isAtisOnAir = () => false, ...options } = {}) {
+export function voicesKit({ createConnection, frequencies = FREQUENCIES, kit = flyingKit, ...options } = {}) {
   const k = kit(options);
   const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed, sound }`
   const piper = { isUp: true, frames: FRAMES, takesMs: 0 };
@@ -44,7 +44,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, kit = f
     } },
     settings, flight: k.flight, whoWorks: k.whoWorks,
     positionFrequencies: (facilityId) => Object.fromEntries(k.directory.positionsOf(facilityId).map(p => [p, frequencies[p].map(mhz => ({ label: '', mhz }))])),
-    transitionAltFt: () => 10_000, airportName: () => null, isAtisOnAir, createConnection: createConnection ?? fakeConnection, clock: k.clock, wallClock: k.wallClock, random: () => 0,
+    transitionAltFt: () => 10_000, airportName: () => null, createConnection: createConnection ?? fakeConnection, clock: k.clock, wallClock: k.wallClock, random: () => 0,
     timers: { setTimeout: (fn, ms) => { const x = { fn, at: k.t.wall + ms }; timers.push(x); return x; }, clearTimeout: (x) => { timers.splice(timers.indexOf(x), 1); } },
     log: k.log });
 

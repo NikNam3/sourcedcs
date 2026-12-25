@@ -21,16 +21,15 @@ const { createSpeaker } = require('./speaker.js');
  * @param {{ store, lookupsFor, directory }} d.flight the flight runtime @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => object} d.positionFrequencies @param {() => number|null} d.transitionAltFt
  * @param {(icao: string) => string|null} d.airportName
- * @param {(field: string) => boolean} d.isAtisOnAir
  * @param {Function} d.createConnection radio.js's @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
  * @param {() => number} d.random @param {object} [d.timers] @param {{ warn, info }} d.log
  * @returns {{ tick(): void, stop(): void }}
  */
-function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, isAtisOnAir, createConnection, clock, wallClock,
+function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, createConnection, clock, wallClock,
   random, timers, log }) {
   const { store, lookupsFor, directory } = flight;
   const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings,
-    inbound: createInbound({ store, lookupsFor, directory, isAtisOnAir }),
+    inbound: createInbound({ store, lookupsFor, directory }),
     pointOf: (name) => fixAt(flight.pointIndex(), name) });
   const saying = createSaying({ pilots, settings, wallClock, random, log });
   const readbacks = createCalls({ pilots, saying, settings, reportedFix: (id) => own.reportedFix(id), log });
