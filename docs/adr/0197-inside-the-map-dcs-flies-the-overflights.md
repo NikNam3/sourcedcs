@@ -1,6 +1,6 @@
 # 0197: Inside the map DCS flies the overflights
 
-**Status.** Accepted (2026-12-22). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-22-center-overflights-design.md` §6 and
+**Status.** Accepted (2026-12-22), amended by [0214](0214-every-transition-says-what-a-simulated-pilot-does.md). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-22-center-overflights-design.md` §6 and
 `docs/superpowers/plans/2026-12-22-center-overflights-2-and-4.md`, "Step 2", with what the trial in the live mission settled
 (`2026-12-22-center-overflights-2-dcs-brief.md`). Built on branch `dcs-aircraft`. Not flown in the live mission yet.
 **Extends** [0194](0194-an-automatic-controller-types-on-strips-and-traffic-is-simulated-by-crc-sync.md) and

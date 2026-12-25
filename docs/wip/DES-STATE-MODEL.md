@@ -159,7 +159,8 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   missed approach unless approved (4-8-11 e).
 - MISSED APPROACH (E or C) → VECTORED/HOLDING/new limit (AIM 5-4-21). A go-around on an instrument approach is its
   missed approach (P/CG GO AROUND; not on a visual or contact approach; H229) → fan-out. CLIMB OUT: climb-out
-  instructions before final descent (4-8-12).
+  instructions before final descent (4-8-12), kept beside the approach until the threshold; a go-around or missed approach
+  before it flies the published one.
 - Divert / return to field (today's ConvertToArrival, divert): a **new clearance limit** and destination (C5); no
   strip-type change.
 

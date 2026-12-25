@@ -8,6 +8,7 @@
 //   2  the flight was sent to this Center                          CI
 //   3  accepted by the next Center, holding or on a heading        VIA <the rest of the route> CW <it>
 //   4  accepted by the next Center, not sent there yet             FC <it>
+//   -  cleared short of the end of its route, no offer open        C <its last fix>: nothing keeps it here, and it would hold (4-6-1)
 //   5  offered, 5 minutes or less to the last fix on this side     withdraws the offer
 //   6  asked in vain (UNABLE or withdrawn), as near to that fix    H <fix> … EFC in 15 minutes
 //   7  holding and offered, 5 minutes or less to the EFC           withdraws the offer
@@ -66,11 +67,12 @@ function handOver({ frequency, lateral }, to, way) {
 }
 
 /** Duties 5 to 10: this Center holds control. */
-function keep({ pos, facts, requests, items, way, offers, now }) {
+function keep({ pos, facts, requests, items, way, offers, clearedTo, now }) {
   const { state, values: { hold } } = facts.lateral;
   const holding = state === 'HOLDING';
   const made = requests.filter(r => isOffer(r) && r.from === pos);
   const open = made.find(isOpen);
+  if (clearedTo !== null && !open) return { enter: `C ${clearedTo}` };
   const efcNear = holding && (hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS);
   if (holding && open) return efcNear ? { answer: 'withdraw', requestId: open.id } : null;
   const { next: ahead, back, lastFix, minutesToLastFix, side, rest } = way();
@@ -96,10 +98,11 @@ function keep({ pos, facts, requests, items, way, offers, now }) {
  * @param {number|null} q.lostS the seconds since its aircraft was lost, null when it is not
  * @param {() => object} q.way way-ahead.js's wayOf, asked only when a duty needs it
  * @param {(to: string) => boolean} q.offers whether the strips offer the Position a handoff now
+ * @param {string|null} q.clearedTo the last fix of its route when its clearance ends short of it (flight/clearance-limit.js), else null
  * @param {number} q.now mission ms
  * @returns {{ enter: string } | { end: true } | { answer: string, requestId: string } | null} the first duty due, or null
  */
-function centerDuty({ pos, flight, requests, items, lostS, way, offers, now }) {
+function centerDuty({ pos, flight, requests, items, lostS, way, offers, clearedTo, now }) {
   const { facts } = flight;
   if (lostS !== null) return lostS >= DROP_S && facts.control.values.holder === pos ? { end: true } : null;
   const offered = requests.find(r => isOffer(r) && isOpen(r) && r.to === pos);
@@ -109,7 +112,7 @@ function centerDuty({ pos, flight, requests, items, lostS, way, offers, now }) {
   if (values.holder !== pos) return null;
   const to = state === 'TRANSFER_AGREED' ? values.receiving.position ?? null : null;
   if (to !== null) return handOver(facts, to, way);
-  return state === 'HELD' ? keep({ pos, facts, requests, items, way, offers, now }) : null;
+  return state === 'HELD' ? keep({ pos, facts, requests, items, way, offers, clearedTo, now }) : null;
 }
 
 module.exports = { centerDuty };

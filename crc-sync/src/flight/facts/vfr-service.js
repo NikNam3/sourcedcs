@@ -54,6 +54,7 @@ module.exports = defineFact({
     remainOutside: '3-1-13, 7-8-4',
     mayEnter: '7-9-2, 3-1-13, 7-8-4',
   },
+  pilot: { terminate: 'NOTHING', mayEnter: 'NOTHING', provide: 'CANNOT', remainOutside: 'CANNOT' },
   persist: {
     version: 1,
     check: ({ values: v }) => keysProblem(v, ['remainOutside'])

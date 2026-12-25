@@ -19,6 +19,7 @@ const { trueOfIndicated, trueOfMach } = require('../airspeed.js');
 const { STILL, headingFor, overGround } = require('../wind.js');
 const { MS_PER_KT } = require('../units.js');
 const { PASSED_NM, clearedPath, flownOn } = require('../flight/cleared-path.js');
+const { wantedAltFt, neededFtMin, nmAlong } = require('../flight/crossings.js');
 
 const M_PER_NM = 1852;
 const RAD = Math.PI / 180;
@@ -28,11 +29,13 @@ const G = 9.80665;
 // How fast an airliner climbs through a level, ft/min; above the last one 700
 const CLIMBS = Object.freeze([[10000, 2500], [24000, 2000], [30000, 1500], [36000, 1000]]);
 const DESCENT_FT_MIN = 1800;
+const MOST_DESCENT_FT_MIN = 3000; // to make a crossing (local)
 
-/** What an airliner can do. `upFtPerS` and `downFtPerS` take its level, `degPerS` its true airspeed. */
+/** What an airliner can do. `mostDownFtMin` only to make a crossing. `upFtPerS` and `downFtPerS` take its level, `degPerS` its true airspeed. */
 const RATES = Object.freeze({
   upFtPerS: (levelFt) => (CLIMBS.find(([below]) => levelFt < below)?.[1] ?? 700) / 60,
   downFtPerS: () => DESCENT_FT_MIN / 60,
+  mostDownFtMin: MOST_DESCENT_FT_MIN,
   degPerS: (kt) => Math.min(FASTEST_TURN, G * Math.tan(BANK_DEG * RAD) / (kt * MS_PER_KT) / RAD),
   ktPerS: 1,
   minKt: 200,     // indicated
@@ -42,6 +45,7 @@ const HOLD_SIDE_DEG = Object.freeze({ N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 
 const HOLD_NEAR_NM = 15;   // farther out it flies straight to the fix
 const HIGH_HOLD_FT = 14000;
 const HOLD_KT = 240;       // indicated; 265 at most above 14,000 ft (AIM 5-3-8)
+const HOLD_SLOW_MIN = 3;   // before the fix it slows down for the hold (AIM 5-3-8)
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
 /** Signed turn from `a` to `b`, [-180, 180). */
@@ -59,7 +63,7 @@ function turned(hdg, want, side, stepDeg) {
 
 /**
  * `ac` a moment later: turning to the heading `want.hdg`, or to the one that makes good `want.course`, climbing or descending
- * to `want.altFt`, changing to the true airspeed `want.kt`.
+ * to `want.altFt` (down at `want.downFtMin` where the usual rate is too slow), changing to the true airspeed `want.kt`.
  */
 function steer(ac, want, dtS, rates = RATES, wind = STILL) {
   const kt = towards(ac.kt, want.kt, rates.ktPerS * dtS);
@@ -67,7 +71,7 @@ function steer(ac, want, dtS, rates = RATES, wind = STILL) {
   const over = overGround(hdg, kt, wind);
   const way = overGround(ac.hdg + turnTo(ac.hdg, hdg) / 2, kt, wind); // the arc of the step, not the tangent at its end
   const [lat, lon] = projectPos(ac.lat, ac.lon, way.deg, (way.kt * dtS / 3600) * M_PER_NM);
-  const ftPerS = want.altFt > ac.levelFt ? rates.upFtPerS(ac.levelFt) : rates.downFtPerS(ac.levelFt);
+  const ftPerS = want.altFt > ac.levelFt ? rates.upFtPerS(ac.levelFt) : Math.max(rates.downFtPerS(ac.levelFt), (want.downFtMin ?? 0) / 60);
   return { ...ac, lat, lon, hdg, kt, course: over.deg, groundKt: over.kt, levelFt: towards(ac.levelFt, want.altFt, ftPerS * dtS) };
 }
 
@@ -113,17 +117,24 @@ function pathWay(ac, path, { pointOf, magVarAt }, rates) {
 
 /**
  * The true airspeed the path asks for: its Mach number or indicated speed as far as the aircraft can, else its cruise, and in a
- * hold no more than a holding speed.
+ * hold, or near it, no more than a holding speed.
  */
-function pathKt(ac, { kt, mach, hold }, { minKt, maxMach }) {
-  if (kt === null && mach === null) return hold ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
+function pathKt(ac, { kt, mach, hold, fixes }, { pointOf }, { minKt, maxMach }) {
+  const isNear = () => (nmAlong(ac, fixes.filter(pointOf), hold.fix, pointOf) ?? 0) / (ac.groundKt ?? ac.kt) * 60 <= HOLD_SLOW_MIN;
+  if (kt === null && mach === null) return hold && isNear() ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
   const asked = mach === null ? trueOfIndicated(kt, ac.levelFt) : trueOfMach(mach, ac.levelFt);
   return Math.min(trueOfMach(maxMach, ac.levelFt), Math.max(trueOfIndicated(minKt, ac.levelFt), asked));
 }
 
+/** The altitude the path asks for now, `{ altFt, downFtMin }`: for the crossings ahead first, as steeply as they need. */
+function pathLevel(ac, { altFt, crossings, fixes }, { pointOf }, { mostDownFtMin }) {
+  const needs = crossings.map(c => neededFtMin(ac.levelFt, c, (nmAlong(ac, fixes, c.fix, pointOf) ?? 0) - PASSED_NM, ac.groundKt ?? ac.kt));
+  return { altFt: wantedAltFt(altFt ?? ac.levelFt, crossings), downFtMin: Math.min(mostDownFtMin, Math.max(0, ...needs)) };
+}
+
 /**
  * @param {object} ac an Aircraft (see the head)
- * @param {{ headingMag, fixes, hold, altFt, kt, mach }} path flight/cleared-path.js's answer for the aircraft
+ * @param {{ headingMag, fixes, hold, altFt, kt, mach, crossings }} path flight/cleared-path.js's answer for the aircraft
  * @param {{ pointOf: (name) => { lat, lon }|null, magVarAt: (lat, lon) => number|null,
  *   windOver?: (levelFt) => { eastKt, northKt }, rates?: object }} env an unknown variation flies an assigned heading as true
  * @param {number} dtS seconds
@@ -131,14 +142,14 @@ function pathKt(ac, { kt, mach, hold }, { minKt, maxMach }) {
  */
 function step(ac, path, env, dtS) {
   const rates = env.rates ?? RATES;
-  const want = { ...pathWay(ac, path, env, rates), altFt: path.altFt ?? ac.levelFt, kt: pathKt(ac, path, rates) };
+  const want = { ...pathWay(ac, path, env, rates), ...pathLevel(ac, path, env, rates), kt: pathKt(ac, path, env, rates) };
   return steer(ac, want, dtS, rates, env.windOver?.(ac.levelFt));
 }
 
 /** The aircraft after `dtS` of doing what its strip says: `step` along the path its facts clear it on, `flown` kept up. */
 function follow(ac, facts, env, dtS) {
   const flown = flownOn(facts, ac.flown, ac, env.pointOf);
-  return { ...step(ac, clearedPath(facts, flown, env.pointOf), env, dtS), flown };
+  return { ...step(ac, clearedPath(facts, flown, env.pointOf, ac), env, dtS), flown };
 }
 
 module.exports = { RATES, follow, step, steer };

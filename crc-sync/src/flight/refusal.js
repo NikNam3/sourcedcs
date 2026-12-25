@@ -35,6 +35,8 @@ const CODES = [
   'UNKNOWN_AIRSPACE', 'AIRSPACE_COLD', 'NO_PERMISSION_NEEDED',
   // beacon codes (ADR 0175 §7: a code another flight holds, questions.md Q35; one a controller never assigns, 5-2-3..5-2-6)
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
+  // no simulated pilot can do it (pilot-word.js; ADR 0214)
+  'PILOT_UNABLE',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

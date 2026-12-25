@@ -184,5 +184,9 @@ module.exports = defineFact({
     landed: '3-10-5, 3-8-2; the world names the end and the type: 3-10-5, 5-1-9 b (questions.md Q36)',
     park: 'DES §5.1 life',
   },
+  pilot: {
+    airborne: 'NOTHING', landed: 'NOTHING', park: 'NOTHING',
+    taxi: 'CANNOT', holdShort: 'CANNOT', luaw: 'CANNOT', takeoff: 'CANNOT', cancelTakeoff: 'CANNOT', land: 'CANNOT', continue: 'CANNOT',
+  },
   persist: { version: 1, check },
 });
