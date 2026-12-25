@@ -65,7 +65,15 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
   const panel = par.page.locator('.par-panel');
   await expect(panel.locator('[data-par="callsign"]')).toHaveText('VIPER11', { timeout: 20000 });
   await expect(panel.locator('[data-par-plot="el"]')).toHaveCount(1);
-  await expect(panel.locator('[data-par="range"]')).toHaveText(/^[45]\.\d$/);
+  // The window never moves by itself (ADR 0215), only by the wheel, and a double-click brings 10 NM back.
+  const milesShown = () => panel.locator('[data-par-scope="az"] text[text-anchor="middle"]').evaluateAll(all => Math.max(...all.map(t => Number(t.textContent)).filter(Number.isFinite).filter(n => n < 45)));
+  expect(await milesShown()).toBe(10);
+  await panel.locator('[data-par-scope="el"]').hover();
+  for (let i = 0; i < 5; i++) await par.page.mouse.wheel(0, 100);
+  await expect.poll(milesShown).toBe(20);
+  await panel.locator('[data-par-scope="el"]').dblclick();
+  await expect.poll(milesShown).toBe(10);
+  await par.page.screenshot({ path: test.info().outputPath('par-scope.png') });
   await expect(panel.locator('[data-par-value="gpaDeg"]')).toHaveText('3.00');
 
   // A slow press: the panel redraws twice a second and on every frame meanwhile, and the click still counts.

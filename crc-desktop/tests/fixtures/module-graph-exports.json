@@ -980,15 +980,14 @@
   ],
   "panels/par/par-messages.js": [],
   "panels/par/par-model.js": [
-   "AUTOSCALE_FLOOR_NM",
    "DEFAULT_VIEW",
    "FT_PER_NM",
+   "FT_SHOWN_PER_NM",
    "LIMITS",
    "NO_PLOT_MS",
    "PAR_DEFAULTS",
-   "PHI",
+   "TRAIL_STEP_NM",
    "ZOOM_STEP",
-   "autoscaleView",
    "azAxisLabel",
    "clampTo",
    "gpHeightFt",
@@ -1002,8 +1001,8 @@
    "severity",
    "shownApproach",
    "shownFlight",
+   "trailDots",
    "valuesOf",
-   "zoomPausesAutoscale",
    "zoomView"
   ],
   "panels/par/par-panel.js": [

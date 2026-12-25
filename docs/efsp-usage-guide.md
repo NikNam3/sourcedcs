@@ -315,7 +315,8 @@ approaches of your fields and the flights you work on them.
   underlined. A new mission resets them all.
 - **The scopes**: elevation over azimuth, touchdown on the left. Red is outside your tolerance above DA; amber `NO PLOT`
   is three seconds without one; `EL INOP` or `AZ INOP` says that part is out. Grey squares are other aircraft the PAR sees.
-  The wheel zooms the range, Shift+wheel the height or the angle; a double-click goes back to autoscale.
-- **Settings → PAR**: autoscale and your three tolerances.
+  The scopes show 10 NM and never zoom by themselves. The wheel zooms range and height together, Shift+wheel on the
+  azimuth scope its angle; a double-click goes back. The cross is your aircraft, the dots behind it where it came from.
+- **Settings → PAR**: your three tolerances.
 - **Talk-down headings are spoken, not typed.** A heading typed on the strip (`H048`, or `MA 040 R230`) vectors the
   flight off the approach and it leaves your scope.

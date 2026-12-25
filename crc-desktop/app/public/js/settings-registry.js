@@ -4,7 +4,7 @@
 // settings.js (itself a leaf), so a panel module can register at load without a cycle.
 //
 //   registerSettingsTab('par', [
-//     { key: 'parAutoscale', type: 'toggle', label: 'Autoscale', default: true },
+//     { key: 'exampleOn', type: 'toggle', label: 'Example', default: true },
 //     { key: 'parGpa', type: 'number', label: 'Default glideslope', unit: '°', default: 3.06, min: 2, max: 4, step: 0.01 },
 //     { key: 'parMode', type: 'select', label: 'Mode', default: 'a', options: [['a', 'A'], ['b', 'B']] },
 //   ], { label: 'PAR' });     // a field may also have a `title` (tooltip) and a `heading` (a line above it)

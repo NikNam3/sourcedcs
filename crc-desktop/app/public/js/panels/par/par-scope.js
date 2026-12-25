@@ -4,19 +4,21 @@
 // azimuth (degrees off the course seen from touchdown) against range from touchdown, touchdown at the left, mile marks.
 //
 // Elevation: the glidepath (the "A" cursor) from TCH over the threshold, the dashed tolerance lines from DA outward, a DA
-// tick. Azimuth: the course at 0°, the dashed ±tolerance lines, a plot past the window's edge drawn on it hollow, the
-// heading tick at the top. The shown flight: a magenta diamond and trail (track style E); another worked flight: a smaller
-// grey diamond with its callsign; other returns: grey squares, no label (the human's ruling Q3: a PAR identifies nobody).
-// Red only above DA outside the controller's tolerance; amber for no plot; an INOP scope orange-red with its reason.
+// tick. Azimuth: the course at 0°, the dashed ±tolerance lines, the heading tick at the top. The shown flight: a magenta
+// cross with a trail of TRAIL_DOTS that says where it is going, and an arrowhead at the window's edge when it is past it
+// (ADR 0215); another worked flight: a grey diamond with its callsign; other returns: grey squares, no label (the human's ruling Q3: a PAR identifies nobody).
+// Red, the cross and never its trail, only above DA outside the controller's tolerance; amber for no plot; an INOP scope orange-red with its reason.
 
-import { azAxisLabel, clampTo, gpHeightFt, niceStep } from './par-model.js';
+import { azAxisLabel, clampTo, gpHeightFt, niceStep, trailDots } from './par-model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COL = Object.freeze({
-  grid: '#181e24', faint: '#56616c', ref: '#5f6b76', refDash: '#46505a', plot: '#e58bff', halo: '#0b0e11',
+  grid: '#181e24', faint: '#56616c', ref: '#5f6b76', refDash: '#46505a', plot: '#e58bff',
   other: '#6c7782', danger: '#ff5c5c', attn: '#e0a83c', bad: '#ff8a4c',
 });
 const PAD = Object.freeze({ L: 44, R: 8, T: 18, B: 16 });
+const TRAIL_DOTS = 5;
+const TRAIL_CLEAR_PX = 11;    // a trail dot nearer to the cross is under it
 const HDG_TICK_SPAN_DEG = 10; // the heading tick's scale: ±10° around the needed heading
 
 function sv(name, attrs, text) {
@@ -47,6 +49,9 @@ function headingTick(g, h, { L, R, T }) {
   g.appendChild(tick);
 }
 
+/** The shown flight's cross; past the window's edge an arrowhead on it, pointing out (`edge` -1 the top, 1 the bottom). */
+const cross = (x, y) => `M${x - 6} ${y}H${x + 6}M${x} ${y - 6}V${y + 6}`;
+const arrowhead = (x, y, edge) => `M${x - 6} ${y - 7 * edge}L${x} ${y - edge}L${x + 6} ${y - 7 * edge}`;
 const diamond = (x, y, s) => `M${x} ${y - s}L${x + s} ${y}L${x} ${y + s}L${x - s} ${y}Z`;
 
 /**
@@ -127,7 +132,7 @@ export function drawScope(scope, kind, c) {
     headingTick(g, c.headings, { L, R, T });
   }
 
-  const yOf = (p) => (kind === 'el' ? p.heightFt : (Number.isFinite(p.azDeg) ? clampTo(p.azDeg, lo, hi) : NaN));
+  const yOf = (p) => { const y = kind === 'el' ? p.heightFt : p.azDeg; return Number.isFinite(y) ? clampTo(y, lo, hi) : NaN; };
   const ok = (p) => p && Number.isFinite(p.rangeNm) && Number.isFinite(yOf(p));
   for (const o of (c.others || []).filter(ok)) {
     const x = X(o.rangeNm);
@@ -140,23 +145,18 @@ export function drawScope(scope, kind, c) {
     pg.appendChild(sv('path', { d: diamond(x, y, 4), fill: COL.other, 'data-par-flight': kind }));
     pg.appendChild(sv('text', { x: x + 6, y: y - 4, fill: COL.other }, f.name));
   }
-  const sev = kind === 'el' ? c.sev.el : c.sev.az;
-  const colour = sev === 'danger' ? COL.danger : COL.plot;
+  if (!ok(c.plot)) return;
+  const x = X(c.plot.rangeNm);
+  const y = Y(yOf(c.plot));
   const trail = sv('g', { 'data-par-trail': kind });
-  const pts = (c.trail || []).filter(ok);
-  pts.forEach((p, i) => {
-    trail.appendChild(sv('circle', { cx: X(p.rangeNm), cy: Y(yOf(p)), r: 1.9, fill: colour, opacity: (0.18 + (i + Math.max(0, 12 - pts.length)) * 0.06).toFixed(2) }));
-  });
+  const dots = trailDots((c.trail || []).filter(ok)).map(p => [X(p.rangeNm), Y(yOf(p))]).filter(([tx, ty]) => Math.hypot(tx - x, ty - y) > TRAIL_CLEAR_PX);
+  for (const [cx, cy] of dots.slice(-TRAIL_DOTS)) trail.appendChild(sv('circle', { cx, cy, r: 1.9, fill: COL.plot, opacity: 0.6 }));
   pg.appendChild(trail);
-  if (ok(c.plot)) {
-    const x = X(c.plot.rangeNm);
-    const y = Y(yOf(c.plot));
-    const fill = c.noPlot ? COL.attn : colour;
-    const clamped = kind === 'az' && Math.abs(c.plot.azDeg) > hi; // past the window's edge: drawn on it, hollow
-    const hollow = c.noPlot || clamped;
-    pg.appendChild(sv('path', {
-      d: diamond(x, y, 6), fill: hollow ? 'none' : fill, stroke: hollow ? fill : COL.halo, 'stroke-width': hollow ? 1.6 : 2.5,
-      'paint-order': 'stroke', 'data-par-plot': kind, 'data-level': c.noPlot ? 'attn' : (sev || ''), ...(clamped ? { 'data-clamped': '1' } : {}),
-    }));
-  }
+  const sev = kind === 'el' ? c.sev.el : c.sev.az;
+  const value = kind === 'el' ? c.plot.heightFt : c.plot.azDeg;
+  const edge = value > hi ? -1 : value < lo ? 1 : 0;
+  pg.appendChild(sv('path', {
+    d: edge ? arrowhead(x, y, edge) : cross(x, y), fill: 'none', stroke: c.noPlot ? COL.attn : sev === 'danger' ? COL.danger : COL.plot, 'stroke-width': 1.8,
+    'data-par-plot': kind, 'data-level': c.noPlot ? 'attn' : (sev || ''), ...(edge ? { 'data-clamped': '1' } : {}),
+  }));
 }
