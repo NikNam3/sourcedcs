@@ -4,14 +4,15 @@
 // `inbound` half, are the candidates. The halves come from the facility fixtures (Task 3) or, where a row needs other
 // values, from stubs.
 import { test } from 'node:test';
+import { fixtureCtx, fixtureLookups } from './helpers/flight-lookups.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fixtureLookups } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
-const { crossFacilityRoutes, nextOwners, PROJECT_NM } = require('../src/flight/receivers.js');
+const { crossFacilityRoutes, nextOwners, noRouteBecause, PROJECT_NM } = require('../src/flight/receivers.js');
+const control = require('../src/flight/facts/control.js');
 const { pickRoute } = require('../src/flight/route-pick.js');
 const { createDirectory } = require('../src/facility/directory.js');
 
@@ -199,4 +200,21 @@ test('level on the dividing level one sector has it, all along the way', () => {
 
 test('an own sector of another Facility is still a receiver: an approach is no part of a combination', () => {
   assert.deepEqual(routesFrom({ hats: ['AP', 'CTR'] }).map(r => r.to), ['CTR']);
+});
+
+test('why there is no route: still too far, or another airspace first; nothing to say otherwise', () => {
+  const why = (to, areas, over = {}) => noRouteBecause({ from: 'AP', fromFacility: 'INCIRLIK', track: EAST, areas, ...halves, ...over }, to);
+  assert.deepEqual(why('CTR', areasOf(box(-20, 74.5, 'INCIRLIK', ['AP', 'PAR']), box(74.5, 200, 'CENTER', ['CTR']))), { to: ['CTR'], nm: 75 });
+  assert.equal(why('CTR', areasOf(RAPCON, CENTER)), null, 'within reach: there is a route');
+  assert.equal(why('CTR', areasOf(RAPCON)), null, 'nobody ahead');
+  assert.equal(why('CTR', areasOf(RAPCON, CENTER), { track: null }), null, 'no track');
+  assert.equal(why('GC', areasOf(RAPCON, CENTER)), null, 'the airspace hands nothing to a ground control');
+});
+
+test('the refused offer says it', () => {
+  const offerTo = (next) => control.transitions.offer({ state: 'HELD', values: { holder: 'AP' } }, { to: 'LC' },
+    fixtureCtx({ hat: 'AP', lookups: fixtureLookups({ routes: () => [], noRouteWhy: () => next }) }));
+  assert.deepEqual(offerTo({ to: ['LC'], nm: 63 }), { refusal: 'TOO_FAR_AHEAD', detail: 'LC is 63 NM ahead, offered from 60 NM' });
+  assert.deepEqual(offerTo({ to: ['CTR'], nm: 20 }), { refusal: 'OTHER_AIRSPACE_NEXT', detail: 'CTR, 20 NM ahead' });
+  assert.equal(offerTo(null).refusal, 'NO_ROUTE');
 });

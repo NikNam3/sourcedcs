@@ -17,6 +17,7 @@ const { refuse } = require('../refusal.js');
 const { keysProblem, textOrNull, numberOrNull, firstProblem } = require('./values-check.js');
 const { triggerProblem } = require('../control-triggers.js');
 const { pickRoute, knownReceiver } = require('../route-pick.js');
+const { PROJECT_NM } = require('../receivers.js');
 const { subjectFlight, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'HELD', 'TRANSFER_AGREED'];
@@ -51,7 +52,16 @@ function offer(fact, args, ctx) {
   if (args.to === from) return refuse('BAD_ARGS', { detail: `${args.to} already holds control` });
   if (!knownReceiver(ctx.lookups, from, args.to)) return refuse('UNKNOWN_POSITION', { detail: String(args.to) });
   const picked = pickRoute({ from, to: args.to, when: args.when, flight: subjectFlight(ctx), world: ctx.world }, ctx);
+  if (picked.refusal === 'NO_ROUTE' && args.when === undefined) return notNow(from, args.to, picked, ctx);
   return picked.refusal ? picked : { state: 'HELD', values: fact.values };
+}
+
+/** No route by the airspace yet, or another Position's comes first: that is said. Else `refused` as it is. */
+function notNow(from, to, refused, ctx) {
+  const next = ctx.lookups.noRouteWhy(from, ctx.subjectId, to);
+  if (next === null) return refused;
+  return next.to.includes(to) ? refuse('TOO_FAR_AHEAD', { detail: `${to} is ${next.nm} NM ahead, offered from ${PROJECT_NM} NM` })
+    : refuse('OTHER_AIRSPACE_NEXT', { detail: `${next.to.join(' or ')}, ${next.nm} NM ahead` });
 }
 
 function receivingProblem(r, lookups) {

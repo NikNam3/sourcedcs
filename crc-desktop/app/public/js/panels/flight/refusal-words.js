@@ -38,6 +38,8 @@ const WORDS = {
   NO_CHART: naming('no chart'),
   CHOOSE: always('more than one fits'),
   NO_ROUTE: always('no handoff that way'),
+  TOO_FAR_AHEAD: (r) => r.detail ?? 'too far ahead',
+  OTHER_AIRSPACE_NEXT: naming('other airspace comes first'),
   REQUEST_CLOSED: always('already answered'),
   NOT_ADDRESSEE: always('asked of another position'),
   NOT_PROPOSER: always('asked by another position'),

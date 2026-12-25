@@ -14,7 +14,7 @@ const CODES = [
   // the grammar (DES §5.7, §7)
   'UNKNOWN_TOKEN', 'AMBIGUOUS_TOKEN', 'UNKNOWN_POSITION', 'UNKNOWN_FIX',
   // routes and choices: never a first match (DES §2 anti-goals)
-  'CHOOSE', 'NO_ROUTE',
+  'CHOOSE', 'NO_ROUTE', 'TOO_FAR_AHEAD', 'OTHER_AIRSPACE_NEXT',
   // requests (DES §5.4)
   'REQUEST_CLOSED', 'NOT_ADDRESSEE', 'NOT_PROPOSER',
   // the runway (3-9-4, 3-10-5, 3-10-10, 3-3-2)
