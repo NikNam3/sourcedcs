@@ -9,8 +9,8 @@
 //   DEPARTURES  departure runway only; no approach
 //   BOTH        landing and departure runway
 // Kinds: `set`, by the runway owner (the tower selects the runway, 3-5-1; the approach control's word on the approach
-// reaches it by landline: the system holds only the result), and `fromWind`, by the world, BOTH with no approach, for
-// the end the world picks into the wind once a mission (flight-runtime/runway-from-wind.js).
+// reaches it by landline: the system holds only the result), and `fromWind`, by the world, with no approach,
+// `use` as the facility file's windUse says (BOTH without), for the ends the world picks into the wind once a mission (flight-runtime/runway-from-wind.js).
 // Rules across places, for every source: an end goes into use only on an OPEN runway (RUNWAY_NOT_OPEN, runwayStatus of
 // its pavement), and never while another end of the same pavement is in use (OPPOSITE_END_IN_USE). Taking an end out
 // of use is always allowed. world-reads.js runwayUseOf / endsInUse read it.
@@ -21,6 +21,7 @@ const { APPROACH_TYPES } = require('../lateral-args.js');
 const { runwayStatusOf, runwayUseOf } = require('../../world-reads.js');
 
 const STATES = ['NONE', 'ARRIVALS', 'DEPARTURES', 'BOTH'];
+const WIND_USES = STATES.filter(s => s !== 'NONE');
 const TAKES_APPROACH = ['ARRIVALS', 'BOTH'];
 const CITE = '3-5-1; 2-9-3 e, f';
 
@@ -45,9 +46,10 @@ function set(fact, args, ctx) {
 }
 
 function fromWind(fact, args, ctx) {
-  const bad = checkArgs(args, {});
+  const bad = checkArgs(args, { required: ['use'] });
   if (bad) return bad;
-  return placeProblem('BOTH', ctx) ?? { state: 'BOTH', values: { approach: null } };
+  if (!WIND_USES.includes(args.use)) return refuse('BAD_ARGS', { detail: `unknown use ${args.use}` });
+  return placeProblem(args.use, ctx) ?? { state: args.use, values: { approach: null } };
 }
 
 module.exports = defineFact({

@@ -269,7 +269,7 @@ source is unreachable: booked times still run and `ENT` still works, but no area
 
 - Click a value of your own Facility, type the new one, Enter. Everybody has it at once.
 - **ADD** takes a new service, **REMOVE** shows only on one no Position works.
-- The ATIS frequencies only read here; they are set in the airport panel.
+- The ATIS frequencies are set here too; the airport panel only shows them.
 - **OLD** means the server's source is unreachable and these are the last known values. **FREQUENCIES UNAVAILABLE**: there are none.
 
 ## 7. Radio

@@ -89,11 +89,13 @@ export function buildRadioRow(radio, ctx) {
   pan.addEventListener('dblclick', () => { pan.value = '0'; ctx.onAudio({ pan: 0 }, true); });
   const mute = el('button', 'radio-mute' + (ctx.audio.muted ? ' radio-mute-on' : ''), ctx.audio.muted ? 'MUTED' : 'MUTE', { type: 'button' });
   mute.addEventListener('click', () => ctx.onAudio({ muted: !ctx.audio.muted }, true));
-  row.append(vol, volLbl, pan, mute);
+  const controls = el('div', 'radio-controls'); // the second line of a narrow panel (radio-panel.css)
+  controls.append(vol, volLbl, pan, mute);
 
   // The intercom is never linked (H183): its unit picker stands where the link menu is.
-  if (radio.kind === 'INTERCOM') row.appendChild(buildIntercomUnitSelect(ctx.srsClients || [], ctx.intercomUnitId ?? null, ctx.onIntercomUnit));
-  else row.appendChild(linkMenu(ctx.linkOptions, ctx.onMove, radio.receiveOnly));
+  if (radio.kind === 'INTERCOM') controls.appendChild(buildIntercomUnitSelect(ctx.srsClients || [], ctx.intercomUnitId ?? null, ctx.onIntercomUnit));
+  else controls.appendChild(linkMenu(ctx.linkOptions, ctx.onMove, radio.receiveOnly));
+  row.appendChild(controls);
 
   if (radio.kind === 'MANUAL' || radio.kind === 'INTERCOM') {
     const rm = el('button', 'radio-remove', '✕', { type: 'button', title: 'Remove this radio' });

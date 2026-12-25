@@ -1,9 +1,8 @@
 {
-  "protocol": 15,
+  "protocol": 16,
   "surface": {
     "clientToServer": [
       "airspace-change",
-      "aptAtisFrequencySet",
       "clearDeclare",
       "clearRename",
       "declare",
@@ -32,7 +31,6 @@
       "airspace-ack",
       "airspace-delta",
       "airspace-snapshot",
-      "apt-atis-frequency-ack",
       "coverage",
       "delta",
       "efsp-alert-inhibit-ack",

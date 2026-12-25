@@ -515,7 +515,7 @@ frequency from the first step until the release: the old crc-sync writes its sta
   file's `positionServices` names; the panel shows no REMOVE on it and crc-sync refuses the op, "change its frequency instead"). To retire one, take
   it out of the facility file first and release, then delete the record: a deleted service that a Position still
   names leaves that Position with no frequency for it. The ATIS records (`<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`) are set in
-  the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
+  the FREQUENCIES panel as the others; crc-sync checks the VHF band. A hand put on `ATIS-VHF` skips that
   check (the ATIS loop then skips an out-of-band value with a warning).
 
 ## Moving the airspaces (ADR 0182): with the v2.6.0 release

@@ -38,7 +38,6 @@ import {
 } from './panels/radar-panel.js';
 import { initAptSelector, initRwyInput, reselectTopbarAirport, resolveApproachCourse } from './panels/airport-selector.js';
 import { setAirportState } from './panels/airport/airport-state.js';
-import { applyAptAtisFrequencyAck } from './panels/airport/atis-section.js';
 import { setAtisRecords } from './panels/airport/atis-freqs.js';
 import { forgetCenterline } from './panels/airport/centerline.js';
 import { dispatchEfspMessage } from './panels/efsp/efsp-message-registry.js';
@@ -376,11 +375,6 @@ async function connect() {
         setAtisRecords(msg);
         setAirportState(msg);
         markEfspChanged('airport');
-        break;
-      case 'apt-atis-frequency-ack':
-        // crc-sync's answer to an ATIS frequency input's aptAtisFrequencySet (atis/frequencies.js): the outcome only;
-        // the record comes with the next airport-state message.
-        applyAptAtisFrequencyAck(msg);
         break;
       // Which radars the Positions we are signed on to let us look through. Arrives before
       // the first snapshot and again whenever the signed-on set changes — see
