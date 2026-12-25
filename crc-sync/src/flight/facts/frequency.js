@@ -103,6 +103,7 @@ module.exports = defineFact({
     lost: '2-1-17 c, 5-2-4',
     regained: '10-4-4',
   },
+  pilot: { send: ({ mode }) => (mode === 'STAYS' ? 'NOTHING' : 'SAYS'), confirm: 'NOTHING', lost: 'NOTHING', regained: 'NOTHING' },
   persist: {
     version: 1,
     check: ({ state, values: v }) => firstProblem(keysProblem(v, ['position', 'outside', 'mode', 'at']), textOrNull('position', v.position),

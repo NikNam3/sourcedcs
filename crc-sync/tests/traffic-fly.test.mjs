@@ -159,3 +159,40 @@ test('a 900 NM leg ends within 1 NM of the fix', () => {
   }
   assert.ok(nearest < 1, `${nearest}`);
 });
+
+const crossing = (fix, alt, mode = 'AT') => ({ fix, alt, mode });
+/** The route with an altitude and crossings. */
+const cleared = (alt, crossings, over = lateral('ROUTE')) => ({ ...over, vertical: { values: { alt, lo: null, hi: null, crossings } } });
+/** Its levels as it is nearest to each fix. */
+function levelsOver(facts, seconds = 1500, ac = AC) {
+  const near = {};
+  const end = fly(ac, facts, seconds, (at) => { for (const [name, p] of Object.entries(POINTS)) { const nm = nmTo(at, p); if (nm < (near[name]?.nm ?? 3)) near[name] = { nm, levelFt: at.levelFt }; } });
+  return { end, over: (name) => near[name]?.levelFt };
+}
+
+test('crosses a fix at its altitude, then goes to the assigned one (4-5-7 c)', () => {
+  const { over, end } = levelsOver(cleared(350, [crossing('BBBBB', 240)]));
+  assert.ok(Math.abs(over('BBBBB') - 24000) <= 200, `${over('BBBBB')}`);
+  assert.equal(end.levelFt, 35000);
+  const down = levelsOver(cleared(100, [crossing('AAAAA', 300, 'AT_OR_ABOVE'), crossing('BBBBB', 200, 'AT_OR_BELOW')]));
+  assert.ok(down.over('AAAAA') >= 29900 && down.over('BBBBB') <= 20100, `${down.over('AAAAA')} ${down.over('BBBBB')}`);
+  assert.equal(down.end.levelFt, 10000);
+});
+
+test('a steep crossing is made steeper than usual, no more than it can', () => {
+  let before = AC; let most = 0;
+  const near = { ...AC, lon: 31.1 }; // 42 NM to BBBBB, 5.6 minutes
+  fly(near, cleared(350, [crossing('BBBBB', 210)], lateral('ROUTE', { route: ['BBBBB', 'CCCCC'] })), 300, (at, t) => { if (t) most = Math.max(most, before.levelFt - at.levelFt); before = at; });
+  assert.ok(most * 60 > 2400 && most * 60 <= 3001, `${most * 60} ft/min`);
+});
+
+test('a crossing at a fix off the route, behind, or while on a heading changes nothing; taken back it climbs at once', () => {
+  const level = (facts, ac = AC) => fly(ac, facts, 200).levelFt;
+  assert.equal(level(cleared(350, [crossing('OFFFF', 240)])), 35000);
+  const past = fly(AC, lateral('ROUTE'), 500);
+  assert.equal(level(cleared(350, [crossing('AAAAA', 240)]), past), 35000);
+  assert.equal(level(cleared(350, [crossing('BBBBB', 240)], lateral('VECTORED', { heading: 85 }))), 35000);
+  const low = fly(AC, cleared(350, [crossing('BBBBB', 240)]), 200);
+  assert.ok(low.levelFt < 30000);
+  assert.ok(fly(low, cleared(350, []), 10).levelFt > low.levelFt);
+});

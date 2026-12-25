@@ -85,14 +85,16 @@ function approachText(a) {
   return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
 }
 
+const climbOutText = (v) => words('CO', v.instruction?.text);
+
 const LATERAL = {
   ROUTE: (v) => (v.instruction?.kind === 'direct' ? `DCT ${v.instruction.fix}` : ''),
   DIRECT: (v) => `DCT ${v.fix}`,
   VECTORED: headingText,
   HOLDING: (v) => holdText(v.hold),
-  APPROACH_CLEARED: (v) => approachText(v.approach),
+  APPROACH_CLEARED: (v) => words(approachText(v.approach), v.instruction?.kind === 'climbOut' && climbOutText(v)),
   MISSED_APPROACH: (v) => words('MA', endName(v.approach?.runwayEnd)),
-  CLIMB_OUT: (v) => words('CO', v.instruction?.text),
+  CLIMB_OUT: climbOutText,
 };
 
 const lateralText = ({ state, values }) => LATERAL[state](values);

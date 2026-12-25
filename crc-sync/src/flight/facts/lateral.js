@@ -10,6 +10,9 @@
 //   hold         HOLDING only: { fix, dir, legNm, legMin, turns, efc, noDelay, via } (lateral-args.js)
 //   approach     APPROACH_CLEARED, and kept through MISSED_APPROACH and CLIMB_OUT: { type, runwayEnd, straightIn,
 //                circling, sidestep, maintainUntilEstablished }
+// Climb-out instructions (4-8-12) are given before the final descent for what follows a low approach or a touch-and-go:
+// they stand beside the approach, as the `instruction` of APPROACH_CLEARED, and the flight stays an arrival on it (a missed
+// approach, a go-around, the cancelled clearance). Past the threshold it is a departure and flies them: CLIMB_OUT.
 // A value belongs to its state: entering another state clears it, except route, sid and (into MISSED_APPROACH and
 // CLIMB_OUT) the approach. Rulings: questions.md Q8 (cancelSid; a vector off a SID with CLIMB_VIA and no top altitude
 // must carry `alt`, 4-3-2 c 1 (a)), Q9 (hold: an EFC or "no delay expected"), Q4 (re-entry, strict args).
@@ -113,7 +116,7 @@ function approach(fact, args, ctx) {
   return value.refusal ? value : next(fact, 'APPROACH_CLEARED', { approach: value, instruction: { kind: 'approach', ...args } });
 }
 
-/** A kind from APPROACH_CLEARED only: cancelApproach (-> VECTORED, approach gone), missed, climbOut (approach kept). */
+/** A kind from APPROACH_CLEARED only: cancelApproach (-> VECTORED, approach gone), missed, climbOut (both keep the approach). */
 function fromApproach(kind, state, { text = false } = {}) {
   return (fact, args) => {
     const refusal = checkArgs(args, text ? { required: ['text'] } : {});
@@ -123,6 +126,15 @@ function fromApproach(kind, state, { text = false } = {}) {
     const keep = state === 'VECTORED' ? {} : { approach: fact.values.approach };
     return next(fact, state, { ...keep, instruction: { kind, ...args } });
   };
+}
+
+/** Past the threshold (4-8-12; effect row 37): the climb-out instructions given before are what it flies now. */
+function flyClimbOut(fact, args) {
+  const refusal = checkArgs(args, {});
+  if (refusal) return refusal;
+  const { approach: cleared, instruction } = fact.values;
+  if (fact.state !== 'APPROACH_CLEARED' || instruction?.kind !== 'climbOut') return wrongState(fact, 'flyClimbOut');
+  return next(fact, 'CLIMB_OUT', { approach: cleared, instruction });
 }
 
 function cancelSid(fact, args) {
@@ -155,12 +167,13 @@ module.exports = defineFact({
     route, direct, heading, runwayHeading, resume, hold, approach,
     cancelApproach: fromApproach('cancelApproach', 'VECTORED'),
     missed: fromApproach('missed', 'MISSED_APPROACH'),
-    climbOut: fromApproach('climbOut', 'CLIMB_OUT', { text: true }),
+    climbOut: fromApproach('climbOut', 'APPROACH_CLEARED', { text: true }),
+    flyClimbOut,
     cancelSid,
   },
   writers: {
     route: ctl, direct: ctl, heading: ctl, runwayHeading: ctl, resume: ctl, hold: ctl,
-    approach: ctl, cancelApproach: ctl, missed: ctlOrWorld, climbOut: ctl, cancelSid: { by: 'world' },
+    approach: ctl, cancelApproach: ctl, missed: ctlOrWorld, climbOut: ctl, flyClimbOut: { by: 'world' }, cancelSid: { by: 'world' },
   },
   cites: {
     route: '4-2-1, 4-4-1',
@@ -173,7 +186,13 @@ module.exports = defineFact({
     cancelApproach: '4-8-1 (cancel approach clearance)',
     missed: 'AIM 5-4-21, TBL 2-3-12 MA',
     climbOut: '4-8-12',
+    flyClimbOut: '4-8-12 (past the landing threshold a departing aircraft)',
     cancelSid: '4-3-2 c 1 (a)',
+  },
+  pilot: {
+    route: 'FLIES', direct: 'FLIES', heading: 'FLIES', runwayHeading: 'FLIES', resume: 'FLIES', hold: 'FLIES',
+    cancelSid: 'NOTHING', flyClimbOut: 'NOTHING',
+    approach: 'CANNOT', cancelApproach: 'CANNOT', missed: 'CANNOT', climbOut: 'CANNOT',
   },
   persist: { version: 1, check },
 });

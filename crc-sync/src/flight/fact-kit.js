@@ -4,6 +4,7 @@
 // Task 1). A fact module is
 //   { name, states, initial(args?) -> Next, transitions: { kind: (fact, args, ctx) -> Next | Refusal },
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
+//     pilot?: { kind: pilot word (pilot-word.js) }, needed by a flight fact (registry), none on a place,
 //     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
 //     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean }
 // `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
@@ -36,6 +37,7 @@ const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayO
   'frequencyAddressee', 'role', 'fieldRole', 'radarFinal', 'anyPosition', 'world']);
 
 const { refuse } = require('./refusal.js');
+const { checkPilotTable } = require('./pilot-word.js');
 
 const STATE_RE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 const KIND_RE = /^[a-z][a-zA-Z0-9]*$/;
@@ -124,6 +126,7 @@ function defineFact(spec) {
     const cite = spec.cites[kind];
     if (typeof cite !== 'string' || !cite.trim()) throw new Error(`defineFact ${name}: kind ${kind} has no cite`);
   }
+  if (spec.pilot !== undefined) checkPilotTable(`defineFact ${name}`, spec.pilot, Object.keys(spec.transitions));
   if (spec.initialNeeds !== undefined) {
     const n = spec.initialNeeds;
     if (!Array.isArray(n) || n.length === 0 || !n.every(a => typeof a === 'string' && a)) {
@@ -144,7 +147,7 @@ function defineFact(spec) {
     if (reason) throw new Error(`defineFact ${name}: initial() answers ${reason}`);
   }
   for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, spec.persist, spec.persist.migrate, spec.initialNeeds,
-    spec.placeKinds]) {
+    spec.placeKinds, spec.pilot]) {
     if (part) Object.freeze(part);
   }
   DEFINED.add(spec);
@@ -171,13 +174,14 @@ function initialOf(mod, args) {
  * @param {string} what 'flight' or 'place', for the message
  * @param {object[]} mods
  * @returns {Readonly<Record<string, object>>}
- * @throws on a module not made by defineFact, or a name listed twice
+ * @throws on a module not made by defineFact, a name listed twice, or a flight fact without its pilot words
  */
 function registry(what, mods) {
   const out = {};
   for (const mod of mods) {
     if (!DEFINED.has(mod)) throw new Error(`${what} facts: ${mod && mod.name} was not made by defineFact`);
     if (Object.hasOwn(out, mod.name)) throw new Error(`${what} facts: ${mod.name} is registered twice`);
+    if (what === 'flight' && mod.pilot === undefined) throw new Error(`${what} facts: ${mod.name} has no pilot table`);
     out[mod.name] = mod;
   }
   return Object.freeze(out);

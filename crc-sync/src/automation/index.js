@@ -16,6 +16,7 @@ const { ROLES } = require('../facility/roles.js');
 const { AUTOMATIC_ROLES } = require('../flight-runtime/who-works.js');
 const { createInputWarnings } = require('../flight-runtime/world-inputs.js');
 const { destinationFieldOf } = require('../flight/world-reads.js');
+const { routeEndPast } = require('../flight/clearance-limit.js');
 const { isOpen, compareIds } = require('../flight/requests.js');
 const { centerDuty } = require('./center-duties.js');
 const { wayOf } = require('./way-ahead.js');
@@ -62,7 +63,7 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
       const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id), lostS: lostS(flight.id),
         way: () => wayOf({ facts: flight.facts, track, pointOf, areas, isOwn: lookups.ownAreas(pos) }),
         offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
-        now: clock.now() });
+        clearedTo: routeEndPast(flight.facts, pointOf), now: clock.now() });
       if (act) return { pos, act };
     }
     return null;
