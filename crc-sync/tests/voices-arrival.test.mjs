@@ -50,6 +50,10 @@ test('the first call to a tower: position, approach, full stop; clear of the run
   assert.equal(k.surface(id).state, 'LANDED');
   await k.pass(60);
   assert.equal(k.texts().filter(t => /^Clear of/.test(t)).length, 1, 'once');
+  const [there] = k.dcs.aircraft.values();
+  Object.assign(there.landing, { leg: 'OFF', offM: -300, course: there.landing.course + 180 });
+  await k.pass(120);
+  assert.equal(k.texts().filter(t => /^Clear of/.test(t)).length, 1, 'not again when it taxies back across the runway');
   assert.deepEqual(saidBy(k, /going around/i), []);
 });
 

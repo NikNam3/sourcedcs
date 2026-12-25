@@ -13,6 +13,7 @@ const { factsByFlight } = require('./saying.js');
 function createArrivalCalls({ pilots, saying, settings }) {
   const calls = new Map(); // flight id -> Call with { textOf(flight, ctx) }
   const rolling = new Set(); // flight ids seen on the runway they landed on
+  const clear = new Set();   // those that have left it since: taxiing back across it is no landing
   let made = 0;
 
   function say(flight, pos, textOf) {
@@ -20,10 +21,15 @@ function createArrivalCalls({ pilots, saying, settings }) {
   }
 
   function lookForClear(flights) {
+    for (const id of clear) if (!pilots.get(id)) clear.delete(id);
     for (const flight of flights) {
       const landed = pilots.inbound.landedOn(flight);
-      if (landed && !landed.isOff) { rolling.add(flight.id); continue; }
-      if (rolling.delete(flight.id) && landed) say(flight, landed.pos, (_flight, ctx) => clearOf(landed.end, ctx));
+      if (!landed) { rolling.delete(flight.id); clear.delete(flight.id); continue; }
+      if (clear.has(flight.id)) continue;
+      if (!landed.isOff) { rolling.add(flight.id); continue; }
+      if (!rolling.delete(flight.id)) continue;
+      clear.add(flight.id);
+      say(flight, landed.pos, (_flight, ctx) => clearOf(landed.end, ctx));
     }
   }
 
@@ -55,7 +61,7 @@ function createArrivalCalls({ pilots, saying, settings }) {
         calls.delete(flightId);
       }
     },
-    clear() { calls.clear(); rolling.clear(); },
+    clear() { for (const kept of [calls, rolling, clear]) kept.clear(); },
   };
 }
 
