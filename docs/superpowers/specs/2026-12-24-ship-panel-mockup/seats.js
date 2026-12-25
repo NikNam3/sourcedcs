@@ -1,0 +1,23 @@
+'use strict';
+// The line every ship Position reads. SHIP is ship.js, PRIFLY prifly.js, MARSHAL marshal.js, FINAL final.js, DEPARTURE departure.js.
+const Seats = (() => {
+  const $ = (id) => document.getElementById(id), s = Sim.s, F = FLIGHTS, f = F.f, R = ['', 'I', 'II', 'III'], old = {}, seen = {}; let tab = 'SHIP', html = {};
+  const put = (id, h) => { if (html[id] !== h) $(id).innerHTML = html[id] = h; }, left = (t) => `${Math.max(0, Math.ceil(t - s.now))} min`;
+  document.querySelector('nav').onclick = (e) => { const t = e.target.dataset.t; if (t) show(t); };
+  function show(t) { tab = t; for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.t === t); for (const p of document.querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== t; Sim.paint?.(); }
+  const later = (w) => s.events.flatMap(e => [e.launch, e.recover]).filter(x => x !== w && x !== F.nextRecovery(s) && x.kind === 'recover' && !x.done && x.len && s.info[x.key] && !s.info[x.key].none).map(x => s.info[x.key].s).filter(t => t > s.now).sort((a, b) => a - b)[0];
+  function line(c) {
+    const w = F.nextRecovery(s), ramp = F.ramp(s), up = F.airborne(), low = Math.min(...up.map(j => j.said ?? 99)), must = c.leg?.on ? c.leg.mustTurn : null, next = later(c.win);
+    const W = PL.wod(c.ship.h, c.ship.kt, s.wind), x9 = Math.round(Math.abs(W.cross)), bad = ['LAUNCH', 'RECOVER'].includes(c.phase) && (W.along < 21.5 || Math.abs(W.cross) > 7), R9 = c.leg ? n3(c.leg.crs + 171) : '-', v = [
+      ['CASE', R[f.cas.recover], 1, 'Recovery'], ['BRC', c.leg ? n3(c.leg.crs) : '-', 1, 'Base recovery course'], ['FB', c.leg ? n3(c.leg.crs - 9) : '-', 1, 'Final bearing'], ['MARSHAL', f.cas.recover === 1 ? 'OVHD' : R9, 1, 'Marshal radial'], ['ALTM', '29.92', 1, 'Altimeter'], ['WIND', `${Math.round(Math.abs(W.along))}${W.along < 0 ? ' TAIL' : ''}${x9 ? ` ${x9}${W.cross > 0 ? 'R' : 'L'}` : ''}`, 0, 'Over the angled deck: along it, across it'], ['DECK', (f.deck === 'LAUNCHING' ? 'LAUNCH' : f.deck) + (f.closing ? ' CLSG' : ''), 0],
+      ['RAMP', w ? hhmm(ramp) : '-', 1, 'Ramp time: the deck is ready for the first jet'], ['NEXT', next ? hhmm(next) : '-', 1, 'The recovery after this one'], ['TURN', must !== null ? hhmm(must) : '-', 0, 'The ship must turn by'], ['LEFT', up.length, 0, 'Jets to come aboard'], ['LOW', low < 99 ? low.toFixed(1) : '-', 0, 'Lowest fuel state reported'], ['DELTA', f.delta ?? '-', 0]];
+    put('line', v.map(([k, x, mark, tip]) => { if (!(k in seen)) seen[k] = String(x); const ch = mark && seen[k] !== String(x); old[k] = String(x); const warn = (k === 'TURN' && must !== null && must - s.now < 10 && up.length) || (k === 'LOW' && low < 3) || (k === 'WIND' && bad); return `<button data-k="${k}" title="${tip ?? ''}" class="${ch ? 'new' : ''} ${warn ? 'warn' : ''}"><i>${k}</i>${x}</button>`; }).join(''));
+  }
+  $('line').addEventListener('pointerdown', (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { seen[k] = old[k]; Sim.paint(); } });
+  $('seats').addEventListener('pointerdown', (e) => { const v = e.target.dataset.v; if (v) { f.auto[v] = !f.auto[v]; Sim.paint(); } });
+  const played = () => put('seats', ['prifly', 'marshal', ...(f.depart ? ['departure'] : [])].map(k => `<button data-a="auto" data-v="${k}" class="${f.auto[k] ? 'on' : ''}" title="Played by the simulation">${k.toUpperCase()} PLAYED</button>`).join(''));
+  function draw(c) { line(c); played(); if (tab === 'SHIP') Ship.draw(c); if (tab === 'RADAR') BridgeRadar.draw(null, c); if (tab === 'PRIFLY') Prifly.draw(c); if (tab === 'MARSHAL') Marshal.draw(); if (tab === 'FINAL') Final.draw(c); if (tab === 'DEPARTURE') Departure.draw(c); }
+  // index.html#MARSHAL: that panel alone
+  const only = location.hash.slice(1); if (only) { document.body.classList.add('only', only); document.querySelector('#test h2').textContent = 'Simulation controls (not part of the panel)'; for (const b of document.querySelectorAll('nav button')) b.hidden = Boolean(b.dataset.t) && b.dataset.t !== only; addEventListener('load', () => { if (only === 'PRIFLY') { f.visit = true; f.cas.launch = 1; F.setCase('recover', 1); } if (only === 'FINAL') { f.cas.launch = 3; F.setCase('recover', 3); for (let i = 0; i < 1500 && !f.jets.some(j => j.state === 'APPROACH' && j.r < 7.5); i++) Sim.tick(0.05); Sim.setRate(5); } if (only === 'DEPARTURE') { f.depart = true; f.cas.launch = 3; F.setCase('recover', 3); DEPARTURES.start(); F.crew(2); for (let i = 0; i < 1500 && f.jets.filter(j => j.launched).length < 5; i++) Sim.tick(0.05); Sim.setRate(5); } show(only); }); }
+  return { draw, show };
+})();

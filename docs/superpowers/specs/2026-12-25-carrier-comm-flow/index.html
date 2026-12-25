@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Carrier comm flow</title>
+<meta name="claude:search" content="Communications flow chart and state machines for carrier operations: launch, return, marshal, approach and landing in Case I, II and III. Pick a Case and the plan view and the radio calls change. Below it, the state machines of the flight and of the ship, who hands to whom, what happens when something goes wrong, and three open decisions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111315);--ink:light-dark(#111,#f1f1ee);--soft:light-dark(#5b5f63,#a9adb1);--line:light-dark(#111,#d8d8d4);--sea:light-dark(#cfe7ee,#13292f);--fac:light-dark(#2743b8,#93a7ff);--str:light-dark(#7a3fa0,#cf9cf0);--mar:light-dark(#b4460a,#ff9c5c);--app:light-dark(#00695c,#5fd0bf);--fin:light-dark(#9a1b1b,#ff8f8f);--twr:light-dark(#111,#f1f1ee);--dep:light-dark(#55606a,#b4bec8);--ga:light-dark(#c4007a,#ff6fc0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip}
+.top{background:var(--sea)}
+.in{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,4vw)}
+.top .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:center}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:600}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:600}
+h3{font-size:20px;margin:26px 0 4px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}
+fieldset{border:0;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{padding:0 0 8px;font-weight:500}
+label{border:2px solid var(--line);min-height:44px;padding:0 14px;display:flex;align-items:center;cursor:pointer}
+label:has(:checked){background:var(--ink);color:var(--bg)}label:has(:focus-visible){outline:3px solid var(--ga);outline-offset:2px}
+input{position:absolute;opacity:0}
+figure{margin:0}figcaption{color:var(--soft);font-size:15px;margin-top:6px}
+svg{width:100%;height:auto;display:block}svg text{font:500 17px Jost,Futura,sans-serif;fill:var(--ink)}
+.st{border-top:3px solid var(--c);padding:14px 0 26px}.st h2{color:var(--c);display:inline}.st small{font-size:17px;color:var(--soft);margin-left:12px}
+.call{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,7fr) 90px;gap:4px 20px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 18%,transparent)}
+.head,thead{color:var(--soft)}.head{border:0}.call p{margin:0 0 3px}.call b{font-weight:600}
+i{font-style:normal;color:var(--soft)}
+.chain{display:flex;flex-wrap:wrap;gap:10px 0;align-items:center;margin:8px 0 6px}
+.chain b{border:2px solid var(--line);padding:6px 12px;font-weight:600}
+.chain span{padding:0 10px;color:var(--soft);font-size:15px;line-height:1.2;max-width:190px;text-align:center}.chain span::after{content:"→";display:block;color:var(--ink);font-size:20px;line-height:.9}
+.scroll{overflow-x:auto}.scroll svg{min-width:860px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.4}td,th{vertical-align:top;text-align:left;padding:8px 16px 8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 18%,transparent)}th{font-weight:500;color:var(--soft)}
+section.b{margin-top:44px}ol{padding-left:1.3em;margin:8px 0;max-width:80ch}li{margin:0 0 12px}
+@media(max-width:800px){.top .in{grid-template-columns:minmax(0,1fr)}.head{display:none}.call{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 18%,transparent)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft)}}
+</style></head><body>
+<header class="top"><div class="in"><div><h1>Carrier comm flow</h1>
+<p>One jet, 405, from the catapult to the wire: who works it, which state changes, and what is said. Draft for the design, nothing is built. The last column says where each call comes from.</p>
+<fieldset><legend>Weather at the ship</legend><div id="who" style="display:contents"></div></fieldset></div>
+<figure><svg viewBox="0 0 620 450" role="img" aria-label="Plan view of a launch and a recovery around the ship, coloured by the station the pilot talks to"><g id="map"></g></svg><figcaption>Ship heading up the page. Not to scale.</figcaption></figure></div></header>
+<main class="in">
+<div class="call head"><div>When</div><div>State changes to</div><div>Said</div><div>Source</div></div><div id="flow"></div>
+<p><i>P-816: the Navy's training manual CNATRA P-816. NATOPS: CV NATOPS, NAVAIR 00-80T-105. Ours: no source found, our own wording or rule.</i></p>
+
+<section class="b"><h2>To decide</h2><ol>
+<li><b>Case I departure: who has the jet until FACSFAC?</b> PRIFLY, as drawn here, because it is visual and quiet on the radio (recommended). Or DEPARTURE, which gives that controller more to do.</li>
+<li><b>Should AI aircraft ever fly from the ship?</b> Not now, but keep it possible (recommended). Or yes, which is a lot more work.</li>
+<li><b>STRIKE as one seat</b>, with the friendly check included, covered by MARSHAL when it is empty. This page assumes it.</li></ol></section>
+
+<section class="b"><h2>A flight on its way home</h2>
+<p>The one new state machine on the strip. Heading, altitude, approach, frequency and controller stay in the states we have.</p>
+<figure><div class="scroll"><svg viewBox="0 0 1160 250" role="img" aria-label="Recovery states: none, checked in, assigned, established, commenced, aboard. A Delta takes a commenced flight above 7,000 feet back to assigned; a bolter keeps it commenced."><defs><marker id="k" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker><marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="var(--ga)"/></marker></defs><g id="sm"></g></svg></div><figcaption>There is no "cleared for approach": the approach time is the clearance to start down.</figcaption></figure></section>
+
+<section class="b"><h2>The ship</h2>
+<h3>Phase, worked out by the planner from the launch and recovery times</h3><div class="chain" data-c="Idle|a window is set|Turning|on course|Steadying|5 min steady, wind in limits|Deck open|window over, nobody left|Turning|short gap|Idle"></div>
+<p>With a long gap it runs back instead of idling. If the bridge takes the ship by hand, the planner waits. The ship never turns with the deck open.</p>
+<h3>Deck, set by PRIFLY</h3><div class="chain" data-c="Closed|PRIFLY|Launching|last launch|Foul|PRIFLY|Ready|last one aboard|Closed"></div>
+<p>Each trap fouls the deck for a moment. That is shown, never typed.</p>
+<h3>Case, set by PRIFLY</h3><div class="chain" data-c="Case I|under 3,000 ft|Case II|under 1,000 ft or 5 NM, or night|Case III"></div>
+<p>One value for launch, one for recovery. Launch III with recovery I or II is refused. Recovery III with launch I or II is allowed (NATOPS 6.2, 6.3, 6.4).</p>
+<h3>Delta, a delay given by MARSHAL</h3><div class="chain" data-c="None|even minutes, at least 4|Delta 6|new times, from the top of the stack down|None"></div>
+<p>In the stack: keep holding. Commenced and above 7,000 ft: level off at the next lower odd altitude and hold. At or below 7,000 ft: continue (NATOPS 6.4.9).</p>
+<h3>Formation, ordered by the bridge</h3><div class="chain" data-c="In station|new formation|Changing|every ship in place|In station"></div>
+<p>If the deck is due to open first, the panel warns. It does not refuse.</p></section>
+
+<section class="b"><h2>Who hands to whom</h2>
+<table class="stack"><thead><tr><th>From</th><th>To</th><th>When</th><th>New frequency</th></tr></thead><tbody id="ho"></tbody></table>
+<p style="margin-top:12px">Approach and final share a frequency. NATOPS 6.4.6 wants every change done by platform, 5,000 ft, so the jet should not switch again for the talkdown. That is a conclusion, not a quote.</p></section>
+
+<section class="b"><h2>Bridge, Air Boss and Marshal among themselves</h2>
+<p>The software shows the result to everybody. Asking, explaining and hurrying are said on the intercom. Only MARSHAL, PRIFLY and the approach controllers talk to pilots, never the software.</p>
+<table class="stack"><thead><tr><th>What happens</th><th>Software shows</th><th>Intercom</th><th>Radio</th></tr></thead><tbody id="tell"></tbody></table>
+<p style="margin-top:12px">Everybody at the ship reads the same line: Case, course, final bearing, altimeter, deck, ramp time, must turn at, next open deck, jets left, lowest fuel. A changed value stays marked until you click it, and whoever changed it sees who has not. The ship never turns under a jet that has started down, unless the bridge does it by hand.</p>
+<p><i>The Navy does it this way: status boards carry the facts (NAVEDTRA 14342), and the Air Boss confirms the recovery time with CATCC and the bridge by voice 15 minutes before (NATOPS 6.5.1). The read marks and the exact fields are ours.</i></p></section>
+
+<section class="b"><h2>When something goes wrong</h2>
+<table class="stack"><thead><tr><th>What</th><th>Then</th><th>Who</th></tr></thead><tbody id="bad"></tbody></table></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),F='Pilot',N='NATOPS',P='P-816',O='ours';
+const st={twr:['PRIFLY','the Air Boss, called "Tower"','--twr'],dep:['DEPARTURE','launch frequency in Case II and III','--dep'],fac:['FACSFAC','owns the airspace, out and back','--fac'],str:['STRIKE','before 50 NM','--str'],mar:['MARSHAL','inside 50 NM','--mar'],app:['APP A or APP B','every other jet','--app'],fin:['FINAL A or FINAL B','same frequency as its approach','--fin'],ga:['Bolter or waveoff','','--ga']};
+// a step: when, state, [speaker, words]..., source
+const facOut=[['handoff to FACSFAC accepted','control FACSFAC, frequency SENT',[['PRIFLY','405, contact FACSFAC, (frequency).']],O],['in the training area','unchanged',[],'']];
+const facOutD=[['handoff to FACSFAC accepted','control FACSFAC, frequency SENT',[['Departure','405, contact FACSFAC, (frequency).']],O],['in the training area','unchanged',[],'']];
+const back=c=>[['before 50 NM','recovery CHECKED IN',[[F,"Strike, 405, Mother's 250 for 55, angels 12, state 2.4. No alibis."],['Strike',`405, sweet/sweet, Mother is ${c}. Contact Marshal.`]],P]];
+const stack=(w,rec,fb,btn)=>[['check-in, inside 50 NM','recovery ASSIGNED, lateral HOLDING, vertical ASSIGNED',[[F,'Marshal, 405, 250 for 42, angels 14, state 2.4.'],['Marshal',`405, Mother's weather is ${w}, altimeter 29.87. ${rec}. Marshal on the 160, 22, angels 7. ${fb} 015, expected approach time 22.${btn}`],[F,'405, altimeter 29.87. Marshal on the 160, 22, angels 7. Expected approach time 22.']],P],['at the fix and altitude','recovery ESTABLISHED',[[F,'405, established angels 7, state 2.3.']],P],['at its approach time','recovery COMMENCED, lateral APPROACH CLEARED',[[F,'405, commencing, 29.88, state 2.2.'],['Marshal','405, roger.']],P]];
+const trap=['in the wire','surface LANDED, recovery ends',[],''];
+const ball=['3/4 NM','the LSO takes it',[['Final','405, three quarter mile, call the ball.'],[F,'405, Goshawk ball, 2.0.'],['LSO','Roger ball.']],P];
+const visual=[['3 NM astern, 800 ft','pattern IN PATTERN after the break',[[F,'405, initial. (only in low visibility or when asked)']],P],['six jets in the pattern already','pattern SPIN, back to the initial',[[F,'405, spinning.']],N],['in the groove','the LSO takes it',[[F,'405, Goshawk ball, 2.2. (not said in zip lip)'],['LSO','Roger ball.']],P],trap];
+const gaV=[['waveoff or missed wire','pattern GO AROUND, then IN PATTERN',[['LSO','Wave off.']],N],['climbs to 600 ft','downwind with its interval',[],N]];
+const depIn=['off the bow','surface AIRBORNE, control DEPARTURE'];
+const popeye=['still in cloud at FL180','vertical ASSIGNED',[[F,'405, popeye, angels eighteen.'],['Departure','405, maintain flight level two two zero.']],'P-816, ours'];
+const kilo=['on top, ready for the mission','unchanged',[[F,'405, on top, angels twelve.'],[F,'Departure, 405, kilo.']],P];
+const show={
+1:[['twr',[['on the launch list','surface PARKED',[],''],['off the bow','surface AIRBORNE, control PRIFLY',[],O],['500 ft along the ship\'s course to 7 NM, then climbs','unchanged',[],N]]],['fac',facOut],['str',back('VFR, Case I')],
+['mar',[['check-in, inside 50 NM','recovery ASSIGNED, holds overhead at 2,000 ft or more',[[F,'Marshal, 405, 250 for 52, angels 9, state 2.4.'],['Marshal','405, Case I. BRC is 015, expected Charlie time 22. Report see me.']],P],['ship in sight, about 10 NM','recovery ESTABLISHED, frequency SENT',[[F,'405, see you at 10.'],['Marshal','405, switch Tower.']],P]]],
+['twr',[['ready deck','pattern INBOUND, leaves the stack from the bottom',[['Tower','99, Charlie. (not said in zip lip)']],P],...visual]],['ga',gaV]],
+2:[['dep',[[...depIn,[],N],['500 ft to 7 NM, then the 10 NM arc to its radial','unchanged',[],N],popeye,kilo]],['fac',facOutD],['str',back('(weather), Case II')],
+['mar',[...stack('1,500 overcast, visibility 5 miles','Case II recovery','BRC is',''),['ship in sight, inside 10 NM','frequency SENT',[[F,'405, see you at 8.'],['Marshal','405, switch Tower.'],[F,'405, switching Tower.']],P],['ship not in sight at 5 NM','control APP, goes on as Case III',[],N]]],
+['twr',visual],['ga',gaV]],
+3:[['dep',[[...depIn,[[F,'Departure, 405, airborne.']],P],['1,500 ft or more at 5 NM, 10 NM arc from 7 NM','unchanged',[[F,'Departure, 405, passing 2.5.'],[F,'Departure, 405, arcing.'],[F,'Departure, 405, established outbound.']],P],popeye,kilo]],['fac',facOutD],['str',back('(weather), Case III')],
+['mar',[...stack('600 overcast, visibility 3 miles','Case III recovery, CV-1 approach','Expected final bearing',' Approach button 18.'),['before platform, 5,000 ft','control APP, frequency SENT',[['Marshal','405, switch Approach, button 18.'],[F,'405, switching button 18.']],P]]],
+['app',[['check-in','frequency ON FREQUENCY',[[F,'405, checking in, state 1.5.'],['Approach','405, final bearing 017.']],P],['5,000 ft and 10 NM','unchanged',[[F,'405, platform.'],[F,'405, ten miles.']],N]]],
+['fin',[['8 to 3.5 NM, on the final bearing','control FINAL, no new frequency',[['Final','405, say needles.'],[F,'405, fly up, on.'],['Final','405, fly your needles.']],P],['without needles','unchanged',[['Final','Talkdown: azimuth, glidepath and range.']],N],ball,trap]],
+['ga',[['climbs straight ahead to 1,200 ft','lateral MISSED APPROACH, control APP',[],N],['by 4 NM ahead','lateral VECTORED',[['Approach','405, turn left heading 195, downwind.']],O],['abeam the ship','unchanged',[[F,'405, abeam, state 1.8.']],'NATOPS, ours'],['4 to 8 NM past abeam, in a gap','lateral APPROACH CLEARED, back to final',[],P]]]]};
+const row=([w,s,t,src])=>`<div class="call"><div>${w}</div><div>${s==='unchanged'?'<i>unchanged</i>':s}</div><div>${t.length?t.map(([a,b])=>`<p><b>${a}</b> ${b}</p>`).join(''):'<i>nothing on the radio</i>'}</div><div><i>${src}</i></div></div>`;
+const ln=(d,k,x='')=>`<path d="${d}" fill="none" stroke="var(${st[k][2]})" stroke-width="6" stroke-linecap="round" ${x}/>`;
+const tx=(x,y,t,k,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" ${k?`style="fill:var(${st[k][2]});font-weight:600"`:''}>${t}</text>`;
+const pt=(x,y)=>`<circle cx="${x}" cy="${y}" r="5.5" fill="var(--bg)" stroke="var(--line)" stroke-width="2.5"/>`;
+const ship='<path d="M300 126L309 140V178H291V140z" fill="var(--ink)"/><path d="M306 176L293 134" stroke="var(--bg)" stroke-width="2"/>';
+const ring='<path d="M96 6A257 257 0 0 0 504 306" fill="none"/><circle cx="300" cy="150" r="250" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="3 6"/>'+tx(66,300,'50 NM');
+const home=ln('M614 232L556 250','fac')+ln('M556 250L516 262','str')+tx(612,218,'FACSFAC','fac','end')+tx(560,282,'STRIKE','str');
+const out=c=>c==1?ln('M300 120V62','twr')+ln('M300 62L540 14','fac')+pt(300,62)+tx(288,58,'7 NM','','end')+tx(312,96,'PRIFLY','twr'):ln('M300 120V70Q340 72 369 110L432 74','dep')+ln('M432 74L545 10','fac')+pt(369,110)+tx(386,122,'10 NM arc')+tx(314,56,'DEPARTURE','dep');
+const race=(k)=>`<rect x="270" y="320" width="30" height="58" rx="15" fill="none" stroke="var(${st[k][2]})" stroke-width="5"/>`;
+const bol='<path d="M288 118C284 66 212 66 212 116V232C212 282 286 286 297 254" fill="none" stroke="var(--ga)" stroke-width="3.5" stroke-dasharray="8 7"/>'+tx(200,180,'Bolter','ga','end');
+const maps={1:ln('M516 262L396 216','mar')+ln('M396 216Q330 196 300 214','twr')+`<ellipse cx="238" cy="150" rx="52" ry="64" fill="none" stroke="var(--twr)" stroke-width="4"/>`+ln('M300 312V190','twr','stroke-dasharray="1 12"')+pt(396,216)+tx(404,206,'10 NM, "see you"')+tx(438,262,'MARSHAL','mar','end')+tx(178,150,'Stack','','end')+pt(300,290)+tx(314,296,'Initial, 3 NM'),
+2:ln('M516 262L300 334V262','mar')+race('mar')+ln('M300 262V190','twr')+pt(300,262)+tx(314,256,'10 NM, ship in sight')+tx(316,226,'PRIFLY','twr')+tx(420,330,'MARSHAL','mar')+tx(258,354,'Stack','','end'),
+3:ln('M516 262L300 334V312','mar')+race('mar')+ln('M300 312V244','app')+ln('M300 244V190','fin')+bol+pt(300,312)+pt(300,244)+tx(286,318,'Platform, 5,000 ft','','end')+tx(314,280,'APP','app')+tx(314,222,'FINAL','fin')+tx(420,330,'MARSHAL','mar')+tx(258,354,'Stack','','end')};
+function draw(c){$('map').innerHTML=ring+out(c)+home+maps[c]+ship;$('flow').innerHTML=show[c].map(([k,r])=>`<section class="st" style="--c:var(${st[k][2]})"><div><h2>${st[k][0]}</h2><small>${st[k][1]}</small></div>${r.map(row).join('')}</section>`).join('')}
+// recovery machine
+const S=[['NONE',10],['CHECKED IN',190],['ASSIGNED',410],['ESTABLISHED',620],['COMMENCED',842],['ABOARD',1050]],W=[80,120,110,130,136,100];
+const L=[['Strike','check-in'],['Marshal: altitude,','time, button'],['pilot: at the','fix'],['pilot: at its','approach time'],['trap','']];
+$('sm').innerHTML=S.map(([n,x],i)=>`<rect x="${x}" y="100" width="${W[i]}" height="48" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="${x+W[i]/2}" y="130" text-anchor="middle" style="font-weight:600">${n}</text>`).join('')
++L.map(([a,b],i)=>{const x=S[i][1]+W[i],y=S[i+1][1],m=(x+y)/2;return `<path d="M${x} 124H${y-3}" stroke="var(--ink)" stroke-width="2" marker-end="url(#k)"/><text x="${m}" y="${b?68:88}" text-anchor="middle" style="font-size:15px">${a}</text><text x="${m}" y="88" text-anchor="middle" style="font-size:15px">${b}</text>`}).join('')
++`<path d="M900 148V196H465V152" fill="none" stroke="var(--ga)" stroke-width="2.5" marker-end="url(#g)"/><text x="682" y="188" text-anchor="middle" style="fill:var(--ga)">Delta, and still above 7,000 ft</text><path d="M925 148V214H955V152" fill="none" stroke="var(--ga)" stroke-width="2.5" marker-end="url(#g)"/><text x="940" y="236" text-anchor="middle" style="fill:var(--ga)">bolter, waveoff</text>`;
+for(const e of document.querySelectorAll('.chain'))e.innerHTML=e.dataset.c.split('|').map((t,i)=>i%2?`<span>${t}</span>`:`<b>${t}</b>`).join('');
+const tab=(id,h,r)=>$(id).innerHTML=r.map(x=>`<tr>${x.map((c,i)=>`<td data-l="${h[i]}">${c}</td>`).join('')}</tr>`).join('');
+tab('ho',['From','To','When','New frequency'],[['PRIFLY','DEPARTURE','at launch, Case II and III','no, launched on it'],['PRIFLY or DEPARTURE','FACSFAC','Case I after 7 NM, else on top','yes, not below 2,500 ft'],['FACSFAC','STRIKE','before 50 NM (ours)','yes'],['STRIKE','MARSHAL','at 50 NM','yes'],['MARSHAL','PRIFLY','ship in sight, inside 10 NM, Case I and II','yes'],['MARSHAL','APP A or B','before platform, Case III','yes'],['APP','FINAL','8 to 3.5 NM','no'],['FINAL','LSO','at the ball','no']]);
+tab('tell',['What happens','Software shows','Intercom','Radio'],[['Turn after the last jet is aboard','countdown','nothing','nothing'],['Must turn in 5 min, jets still in the stack','must turn at, next open deck, jets left','"Marshal, bridge, turning in five, next deck at 42."','"99, Delta 12." Then new times, top of the stack first'],['Recovery later','new ramp time, marked','if it is close','Delta or new times'],['Recovery cancelled','window gone, its approach times marked','always: why, and what now','Delta if there is another deck, else divert'],['New course','final bearing and radial, marked','if jets are holding','"99, new final bearing 020."'],['Deck foul for longer','foul, with minutes','yes','Delta. In Case I from PRIFLY'],['Jet low on fuel','fuel state, minimum fuel','"Bridge, marshal, need the deck at 30."','new approach time']]);
+tab('bad',['What','Then','Who'],[['Low on fuel for its time','minimum fuel on the strip, the stack is put in a new order','MARSHAL'],['Cannot get aboard','diverted with a new clearance','APP or MARSHAL, then FACSFAC'],['No radio in the stack','starts down at the last time it acknowledged (NATOPS 6.4.9); the slot is kept','MARSHAL'],['No radio on the way out','goes to the emergency marshal, 150 degrees from the final bearing (NATOPS 6.4.1.3)','MARSHAL'],['No FACSFAC, due regard','DEPARTURE hands to STRIKE, which answers "Red Crown" first on the way back (ours)','STRIKE'],['Ship has to turn with jets on the way down','the planner refuses, only by hand','BRIDGE']]);
+$('who').innerHTML=['Case I, good','Case II, in between','Case III, bad or night'].map((n,i)=>`<label for="c${i+1}"><input type="radio" name="c" id="c${i+1}" value="${i+1}" ${i==2?'checked':''}>${n}</label>`).join('');
+$('who').addEventListener('change',e=>draw(+e.target.value));draw(3)}
+</script></body></html>
