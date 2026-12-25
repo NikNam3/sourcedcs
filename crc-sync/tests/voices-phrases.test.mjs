@@ -62,6 +62,20 @@ test('cleared as filed again takes a limit away, and is read back', () => {
   assert.equal(said({ clearance: clearance({ asFiled: true, code: '4512' }) }, { clearance: clearance({ asFiled: true }) }), 'squawk four five one two');
 });
 
+test('a new route and a new limit are one clearance, 4-2-1', () => {
+  const route = lateral('ROUTE', { route: ['KEMER', 'MUT', 'LTAG'] });
+  const now = { clearance: clearance({ asFiled: true, limit: 'KEMER' }), lateral: route };
+  assert.equal(said(now, { clearance: clearance({ asFiled: true }), lateral: lateral() }), 'cleared to kemer via kemer, mike uniform tango, incirlik');
+  assert.equal(said({ clearance: now.clearance }, { clearance: clearance({ asFiled: true }) }), 'cleared to kemer');
+});
+
+test('an airfield on the way has its name everywhere: in a crossing and in a hold too', () => {
+  const crossings = [{ fix: 'LTAG', mode: 'AT', alt: 120 }];
+  assert.equal(said({ vertical: vertical(null, 'ASSIGNED', { crossings }) }), 'cross incirlik at flight level one two zero');
+  const hold = { fix: 'LTAG', dir: null, legNm: null, legMin: null, turns: 'R', efc: null, noDelay: true };
+  assert.equal(said({ lateral: lateral('HOLDING', { hold, instruction: { kind: 'hold' } }) }), 'hold at incirlik, no delay expected');
+});
+
 test('an airport by its name, 4-2-1', () => {
   assert.equal(said({ clearance: clearance({ asFiled: true, limit: 'LTAG' }) }), 'cleared to incirlik as filed');
   assert.equal(said({ lateral: lateral('DIRECT', { instruction: { kind: 'direct', fix: 'LTAG' } }) }), 'cleared direct incirlik');

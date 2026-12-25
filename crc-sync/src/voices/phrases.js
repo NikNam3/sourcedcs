@@ -34,7 +34,7 @@ const known = (x) => x !== null && x !== undefined;
 /** "AT KEMER", "AT ONE NINER TWO ZERO", "AT FLIGHT LEVEL TWO FIVE ZERO", or nothing. */
 function when(at, ctx) {
   if (!known(at)) return '';
-  if (known(at.atFix)) return ` AT ${W.spokenName(at.atFix)}`;
+  if (known(at.atFix)) return ` AT ${ctx.placeName(at.atFix)}`;
   if (known(at.atTime)) return ` AT ${W.spokenTime(at.atTime)}`;
   if (known(at.atAltFt)) return ` AT ${W.spokenAltitude(Math.round(at.atAltFt / 100), ctx.transitionAltFt)}`;
   return ` ${W.spokenNumber(at.afterDepartureMin)} MINUTES AFTER DEPARTURE`;
@@ -45,16 +45,16 @@ function clearanceWords(before, { values: v }, said, ctx) {
   const to = known(v.limit) ? [`TO ${ctx.placeName(v.limit)}`] : [];
   const isSameLimit = v.limit === before?.values.limit;
   if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route) && (to.length || isSameLimit)) {
-    if (!isSameLimit) said.route.push(`CLEARED ${to[0]}`);
+    if (!isSameLimit) { said.route.push(`CLEARED ${to[0]}`); said.isLimitOnly = true; }
     return;
   }
   const over = v.asFiled ? ['AS FILED'] : known(v.route) ? [`VIA ${v.route.map(ctx.placeName).join(', ')}`] : [];
   if (to.length + over.length) said.route.push(`CLEARED ${[...to, ...over].join(' ')}`);
 }
 
-function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
+function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }, ctx) {
   const leg = known(legNm) ? `${W.spokenNumber(legNm)} MILE LEG` : known(legMin) ? `${W.spokenNumber(legMin)} MINUTE LEG` : null;
-  return [`HOLD${dir ? ` ${DIRECTIONS[dir]}` : ''} AT ${W.spokenName(fix)}`, leg, turns === 'L' ? 'LEFT TURNS' : null,
+  return [`HOLD${dir ? ` ${DIRECTIONS[dir]}` : ''} AT ${ctx.placeName(fix)}`, leg, turns === 'L' ? 'LEFT TURNS' : null,
     noDelay ? 'NO DELAY EXPECTED' : known(efc) ? `EXPECT FURTHER CLEARANCE ${W.spokenTime(efc)}` : null].filter(Boolean).join(', ');
 }
 
@@ -63,10 +63,12 @@ function lateralWords(before, { state, values: v }, said, ctx) {
   if (kind === 'direct') said.route.push(`CLEARED DIRECT ${ctx.placeName(v.instruction.fix)}`);
   else if (kind === 'heading') said.route.push(`${TURNS[v.instruction.turn] ?? 'FLY HEADING'} ${W.spokenHeading(v.heading)}`);
   else if (kind === 'runwayHeading') said.route.push('FLY RUNWAY HEADING');
-  else if (kind === 'hold') said.route.push(holdWords(v.hold));
+  else if (kind === 'hold') said.route.push(holdWords(v.hold, ctx));
   else if (kind !== null || state !== 'ROUTE') said.wordless.push(`lateral ${kind ?? state}`);
   else if (before && ['VECTORED', 'DIRECT'].includes(before.state) && sameValues(before.values.route, v.route)) said.route.push('RESUME OWN NAVIGATION');
-  else if (!said.route.length && v.route.length) said.route.push(`CLEARED VIA ${v.route.map(ctx.placeName).join(', ')}`);
+  else if (v.route.length && (!said.route.length || said.isLimitOnly)) {
+    said.route = [`${said.route[0] ?? 'CLEARED'} VIA ${v.route.map(ctx.placeName).join(', ')}`]; // 4-2-1: the limit, then the route
+  }
 }
 
 /** CLIMB, DESCEND or neither, from where the aircraft is. */
@@ -96,7 +98,7 @@ function verticalWords(before, { state, values: v }, said, ctx) {
   const was = before?.values ?? {};
   const isAssigned = !before || state !== before.state || ['alt', 'lo', 'hi'].some(k => v[k] !== was[k]);
   for (const c of v.crossings) { // before the altitude, 4-5-7 d
-    if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`${ctx.unable.includes(c.fix) ? 'UNABLE TO CROSS' : 'CROSS'} ${W.spokenName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
+    if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`${ctx.unable.includes(c.fix) ? 'UNABLE TO CROSS' : 'CROSS'} ${ctx.placeName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
   }
   if (isAssigned && !ASSIGNED[state]) said.wordless.push(`vertical ${state}`);
   else if (isAssigned && (known(v.alt) || known(v.lo) || state === 'CLIMB_VIA')) said.altitude.push(ASSIGNED[state](v, say, ctx));
@@ -136,7 +138,7 @@ const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameVa
  * @returns {{ text: string|null, wordless: string[] }} no text: nothing (more) to say
  */
 function readbackOf(before, now, ctx) {
-  const said = { route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [] };
+  const said = { route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
   for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now);
   if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
