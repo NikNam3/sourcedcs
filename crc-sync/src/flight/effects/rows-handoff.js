@@ -5,7 +5,8 @@
 // match: several → the entry is refused CHOOSE (`refuse`), none → the frequency changes alone (H212).
 //   13  a controller's `FC X` / `MON X` along a route to Position X is only the offer (H214): `replace` — the send is
 //       not applied, the handoff request opens instead and carries the frequency's mode and `at`; a send that stands is
-//       refused while the change is restricted (4-7-4; the fact leaves a controller's send to this row)
+//       refused while the change is restricted (4-7-4; the fact leaves a controller's send to this row), and to the Position
+//       whose airspace is next while it is too far ahead to be offered (local)
 //   14  `HO X` (control offer) opens the same request, without a frequency
 //   15  along a route to an outside agency nobody is asked: control agrees at once (H213)
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
@@ -18,7 +19,7 @@
 // the route's (a route between Facilities carries the sender's `outbound` half, S2, questions.md Q31), else released.
 
 const { factOf, factChange, controllerHat, input, relationInput, relationsWhere, flightOf, row } = require('./kit.js');
-const { pickRoute, knownReceiver } = require('../route-pick.js');
+const { pickRoute, knownReceiver, noRouteYet } = require('../route-pick.js');
 const { refuse } = require('../refusal.js');
 const { isOpen, compareIds } = require('../requests.js');
 const { ROLES } = require('../../facility/roles.js');
@@ -40,6 +41,14 @@ function airborneToGround(c, world, ctx, to) {
   const isGround = to !== undefined && ctx.lookups.roleOf(to) === ROLES.GC;
   const isLanded = factOf(world, c.subjectId, 'surface')?.state === 'LANDED';
   return isGround && !isLanded && ctx.lookups.track(c.subjectId)?.airborne === true ? refuse('STILL_AIRBORNE', { detail: to }) : null;
+}
+
+/** The pilot is sent to the Position whose airspace is next, before it can be offered: they would leave and the strip would stay. Else null. */
+function sentTooEarly(c, world, ctx) {
+  const { state, values } = factOf(world, c.subjectId, 'control') ?? {};
+  if (state !== 'HELD' || c.args.position === undefined || c.args.mode === 'STAYS') return null;
+  const why = noRouteYet(values.holder, c.args.position, c.subjectId, ctx.lookups);
+  return why?.refusal === 'TOO_FAR_AHEAD' ? why : null;
 }
 
 /** The open handoff offer of the subject's control to `to`, or null (the oldest, R4). */
@@ -106,6 +115,8 @@ module.exports = [
     const derived = c.args.position === undefined ? []
       : handoff(c, world, ctx, c.args.position, c.args.when, { frequency: { mode: c.args.mode, at: c.args.at ?? null } });
     if (derived.some(d => d.open || d.refuse)) return derived.map(d => (d.open ? { replace: d } : d));
+    const early = sentTooEarly(c, world, ctx);
+    if (early) return [{ refuse: early }];
     const restriction = c.args.mode === 'STAYS' ? null : restrictionOf(c, world, ctx, c.args);
     return restriction ? [{ refuse: restriction }] : derived;
   }),

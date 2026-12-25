@@ -15,6 +15,7 @@
 // (stage 2 start-up check, mid review B9). `when` values are code (DES §6.4): a new one is added here.
 
 const { refuse } = require('./refusal.js');
+const { PROJECT_NM } = require('./receivers.js');
 const { destinationFieldOf } = require('./world-reads.js');
 
 /** when -> its typed word and whether the flight's facts imply it. */
@@ -64,6 +65,14 @@ function pickRoute({ from, to, when, flight = null, world = null }, ctx) {
   return { route: sel[0] };
 }
 
+/** Why the airspace gives no route from `from` to `to`: `to` comes next but is too far ahead still, or another does. Null when it says nothing. */
+function noRouteYet(from, to, flightId, lookups) {
+  const next = lookups.noRouteWhy(from, flightId, to);
+  if (next === null) return null;
+  return next.to.includes(to) ? refuse('TOO_FAR_AHEAD', { detail: `${to} is ${next.nm} NM ahead, offered from ${PROJECT_NM} NM` })
+    : refuse('OTHER_AIRSPACE_NEXT', { detail: `${next.to.join(' or ')}, ${next.nm} NM ahead` });
+}
+
 /** `to` names a Position, or an outside agency a route from `from` names (questions.md Q18). */
 function knownReceiver(lookups, from, to) {
   if (lookups.isPosition(to)) return { position: to };
@@ -71,4 +80,4 @@ function knownReceiver(lookups, from, to) {
   return null;
 }
 
-module.exports = { WHENS, WHEN_WORDS, pickRoute, knownReceiver };
+module.exports = { WHENS, WHEN_WORDS, pickRoute, knownReceiver, noRouteYet };
