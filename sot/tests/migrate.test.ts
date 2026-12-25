@@ -18,6 +18,7 @@ test('migrate applies the shipped migrations once, core first, and the epoch is 
       'core/0001_core.sql',
       'airfields/0001_airfields.sql',
       'airspaces/0001_airspaces.sql',
+      'approaches/0001_approaches.sql',
       'bookings/0001_bookings.sql',
       'bookings/0002_blocks.sql',
       'charts/0001_charts.sql',
