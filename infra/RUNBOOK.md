@@ -661,6 +661,25 @@ the usual one: merge, tag, approve the Deploy ("Wire protocol and the deploy gat
 
 To go back: the older release of crc-sync and CRC, and step 2 and 3 with the file before (its 17 areas in, the 82 out).
 
+### Konya (ADR 0212)
+
+After crc-sync with `KONYA` is up, with nobody controlling. Until step 3 its Positions have no airspace. In `/opt/sourcedcs/infra`:
+
+1. **Copy the areas**: `openaip-cache/konya-2026-12-24/fir-outlines-Syria.json`, 84 areas, as in "Ankara's sectors" step 1. Against the build before it, only
+   `LTAA-9L-E` changed (it leaves Konya's two out), and `KONYA-CTR` and `KONYA-MTMA` are new.
+2. **Dry run**: it must name one delete and three puts. An area stored as the file has it stays, but only when it is named, so name every code but the new two:
+   ```bash
+   R=$(docker compose exec -T sot node -p "JSON.parse(require('fs').readFileSync('/tmp/fir-outlines-Syria.json','utf8')).areas.map(a=>a.record.airspaceId).filter(c=>!c.startsWith('KONYA-')).map(c=>'--replace '+c).join(' ')")
+   docker compose exec -T sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json $R
+   ```
+3. **Import**: the same with `-e SOT_ACTOR_NAME=<your name>` after `exec -T` and `--go` at the end; `--resume` finishes a stopped one.
+4. **The frequencies**, eight records; approach's 362.3 is Incirlik approach's too, on purpose. The ATIS goes on the air on 233.4 and 124.325 as soon as they are in:
+   ```bash
+   docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/import-station-frequencies.ts tools/frequencies-konya.json --go
+   ```
+5. **The drawn chart** has Konya's zone and MTMA too: read the charts again with `--owned "LTAN CTR" --owned "Konya MTMA"` ("The charts") and import them.
+6. **Check** in CRC: Konya is on the sign-on map; sign on as `KY_AP` and `KY_LC`; an aircraft parked on 01L in DCS stands on the drawn runway.
+
 ## Stereo routes (ADR 0187): with the v2.6.0 release
 
 The squadron's stereo routes are SOT records (`routes.stereo`); crc-sync no longer reads a file. Do it before crc-sync's
@@ -780,7 +799,7 @@ repo. Send it when nobody is controlling.
 2. **Read them**, in the repo root:
    ```bash
    python3 -I tools/aip_charts/read.py ~/aip/text ~/aip/out --theater Syria --box 29.5,34.3,41.5,40.6 --cycle <AIRAC date> \
-     --owned "LTAG CTR" --owned "Adana MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP \
+     --owned "LTAG CTR" --owned "Adana MTMA" --owned "LTAN CTR" --owned "Konya MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP \
      --controller LTAITA=S7L --controller LTD-8=S9L --controller LTD-30=S9L --controller LTD-33=S16L
    ```
    `--owned` is what a Position's airspace in the SOT draws already; `--controller` names who makes the areas of that code hot: Incirlik's approach round Adana, elsewhere the

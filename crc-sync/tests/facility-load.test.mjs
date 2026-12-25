@@ -38,7 +38,7 @@ const SHIPPED = () => ({
 });
 
 // The shipped Facilities in displayOrder: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5, H308).
-const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA'];
 
 function throwsFileError(fn, want) {
   assert.throws(fn, (e) => {
@@ -182,10 +182,10 @@ const ACROSS = [
     s.konya.positions.push('KONYA_CD2');
     s.konya.positionRoles.KONYA_CD2 = 'CD';
     s.konya.fields.LTAZ.positions.push('KONYA_CD2');
-  }, /^k\.json fields\.LTAZ: plans post to the one CD working it; it has 2 \(KONYA_CD, KONYA_CD2\)/],
-  ['no CD working a towered field (Q21)', (s) => {
-    s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD');
-  }, /^k\.json fields\.LTAZ: plans post to the one CD working it; it has 0/],
+  }, /^k\.json fields\.LTAZ: plans post to the one CD working it, else to the one GC; it has 2 CD \(KONYA_CD, KONYA_CD2\)/],
+  ['no CD and two GC working a towered field (ADR 0212)', (s) => {
+    s.konya.fields.LTAZ.positions = [...s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD'), 'KONYA_GC1'];
+  }, /^k\.json fields\.LTAZ: plans post to the one CD working it, else to the one GC; it has 2 GC \(KONYA_GC2, KONYA_GC1\)/],
   ['two AP receiving a field they do not tower (ADR 0191)', (s) => {
     s.konya.planFields = ['LTAN', 'LTAZ', 'LTXS'];
     s.konya.positions.push('KONYA_AP2');

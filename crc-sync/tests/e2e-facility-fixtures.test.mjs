@@ -22,7 +22,7 @@ test('the fixture directory holds facility files only', () => {
   for (const n of names) assert.match(n, /^efsp-facility-[a-z0-9-]+\.json$/, n);
 });
 
-test('KONYA starts beside the shipped Facilities, after them', () => {
+test('the fixture KONYA takes the place of the shipped one, after the others', () => {
   const shipped = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
   assert.deepEqual(directory.facilityIds(), [...shipped, 'KONYA']);
 });
