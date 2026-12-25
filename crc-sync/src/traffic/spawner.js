@@ -62,7 +62,7 @@ function createSpawner({ settings, commands, store, lookupsFor, directory, fleet
     const world = store.world();
     const lookups = lookupsFor(world);
     return Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').flatMap(({ id, facts }) => {
-      const track = lookups.track(id);
+      const track = lookups.aircraft(id);
       if (!track?.simulated) return [];
       const ahead = aheadOf({ facts, track, pointOf: geometry.pointOf, ownersAt });
       return [{ ahead, heldFor: heldFor({ facts, ahead }) }];

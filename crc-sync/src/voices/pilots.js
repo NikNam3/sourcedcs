@@ -20,7 +20,7 @@ const { spokenCallsign, spokenPosition } = require('./words.js');
  * @param {object} d.settings settings.js
  */
 function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, settings }) {
-  const trackOf = (id) => lookupsFor(store.world()).track(id);
+  const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
   const isPilot = (f) => f?.life.state === 'ACTIVE' && trackOf(f.id)?.simulated === true;
   const voiceOf = (flight) => (flight.aircraft.military ? settings.military : settings.civil);
 

@@ -1,0 +1,10 @@
+{
+  "_comment": "How a strip's track follows the radar returns (docs/adr/0213). coastAfterSweeps: missed sweeps of the Facility's slowest radar before a track coasts (CST). listAfterSec: since the last return, when a coasting track goes to the Coast list and radar contact is lost; dropAfterSec: when it leaves the list (both vNAS's STARS manual). recentSweeps: how old a return may be, in its radar's sweeps, and still be there. searchNm + half of searchAccelMs2 x time squared, searchMaxNm at most: how far from its predicted place a track takes a return without its code. No FAA text gives the sweeps or the distances: they are ours. Read once at startup; a copy in state/ overrides it key by key.",
+  "coastAfterSweeps": 2,
+  "recentSweeps": 1.5,
+  "listAfterSec": 30,
+  "dropAfterSec": 300,
+  "searchNm": 0.25,
+  "searchAccelMs2": 40,
+  "searchMaxNm": 3
+}

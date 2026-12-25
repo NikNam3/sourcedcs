@@ -124,6 +124,8 @@ function createTrackView(deps) {
 
   return {
     trackOf,
+    /** A view of a track that is no update (a coasting one, tracker/index.js): nothing is kept. */
+    viewAt: (track) => build(track, null),
     viewOf: (trackId) => views.get(String(trackId)) ?? null,
     forget: (trackId) => { samples.delete(String(trackId)); views.delete(String(trackId)); },
   };

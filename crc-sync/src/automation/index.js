@@ -87,7 +87,7 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
     for (const flight of flights) {
       const world = store.world();
       const lookups = lookupsFor(world);
-      const track = lookups.track(flight.id);
+      const track = lookups.aircraft(flight.id);
       const isTraffics = track?.simulated || lostS(flight.id) !== null;
       const due = isTraffics ? dueFor(flight, requests.get(flight.id) ?? [], track, world, lookups) : null;
       if (due) perform(flight, due);

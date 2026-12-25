@@ -50,7 +50,7 @@ module.exports = defineFact({
   cites: {
     identify: '5-3-7 a 1, a 2',
     lost: '5-3-7 b',
-    regained: 'local (automation re-correlation; a controller re-identifies with identify, 5-3-7 a 2)',
+    regained: '5-3-3 d (en route automation; an approach or a tower re-identifies with identify, 5-3-4 a, 5-3-7 a 2)',
     terminate: '5-1-9 a, b',
     handedTo: '5-4-5',
   },

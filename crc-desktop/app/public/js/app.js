@@ -96,6 +96,15 @@ function pushHistory(id, track) {
   if (h.length > HISTORY_MAX) h.splice(0, h.length - HISTORY_MAX);
 }
 
+/** Takes a contact off the scope at once. */
+function _forgetContact(id) {
+  tracks.delete(id);
+  zeroSpeedSinceMs.delete(id);
+  history.delete(id);
+  forgetLabel(id);
+  if (id === selectedRef) setSelectedRef(null);
+}
+
 // ── The picture, as delivered ─────────────────────────────────────────────
 //
 // Everything that used to live here is crc-sync's now: the radar list derived
@@ -137,11 +146,7 @@ setInterval(() => {
     const zeroSince      = zeroSpeedSinceMs.get(id);
     const sinceZeroSpeed = zeroSince ? now - zeroSince : 0;
     if (sinceLastSweep > totalTrackLifeMs || sinceZeroSpeed > totalTrackLifeMs) {
-      tracks.delete(id);
-      zeroSpeedSinceMs.delete(id);
-      history.delete(id);
-      forgetLabel(id);
-      if (id === selectedRef) setSelectedRef(null);
+      _forgetContact(id);
       changed = true;
     }
   }
@@ -201,6 +206,7 @@ function _receiveIllumination(t) {
   if (!Number.isFinite(at)) return false;
   const previous = lastSweepMs.get(t.id) || 0;
   if (at <= previous) return false;
+  if (t.coast && !tracks.has(t.id)) _forgetContact(t.coast); // its label moves on without the return it stood at
   tracks.set(t.id, t);
   lastSweepMs.set(t.id, at);
   // Same 1s floor the local sweep used, so a fast-scanning radar does not
@@ -218,7 +224,9 @@ function applyDelta(updated, relabeled, gone) {
   let changed = false;
 
   for (const id of gone || []) {
+    const isCoasting = !!latestFromServer.get(id)?.coast;
     latestFromServer.delete(id);
+    if (isCoasting) { _forgetContact(id); changed = true; } // no return to fade: the track is back on one, or lost
     // The displayed contact stays in `tracks` and fades out from its last
     // illumination — a contact leaving coverage should decay off the scope,
     // not vanish mid-sweep.

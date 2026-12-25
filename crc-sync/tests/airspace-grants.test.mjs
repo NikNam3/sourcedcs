@@ -1,6 +1,7 @@
 // Permissions that come and go by themselves (docs/wip/DES-AIRSPACE.md §3.3, §3.4): a booked callsign may enter when its block goes
 // hot, once per booking; a permission ends with its block, or when the flight left a place that has no bookings. Over a real
 // flight store, the real world feed and the real airspace reader on a fake SOT.
+import { trackerOf } from './helpers/tracker.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -34,7 +35,7 @@ async function kitAt(hhmm, bookings = []) {
   k.boot = () => {
     k.store = store0.make({ lookupsFor });
     k.feed = createWorldFeed({ store: k.store, trackStore: { getAll: () => [], get: () => null, clears: 0 }, trackView: { trackOf: () => null, forget: () => {} },
-      lookupsFor, airspaces: airspace.areas, clock: { now: () => store0.t.now }, wallClock: { now: () => store0.t.wall }, log });
+      tracker: trackerOf({}, () => store0.t.wall), lookupsFor, airspaces: airspace.areas, clock: { now: () => store0.t.now }, wallClock: { now: () => store0.t.wall }, log });
   };
   k.to = (time) => { const d = at(time) - k.t.wall; k.t.wall += d; k.t.now += d; k.feed.tick(); };
   k.fl = (callsign) => flightNamed(k.store, callsign);

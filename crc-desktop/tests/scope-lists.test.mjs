@@ -1,6 +1,6 @@
 /* The STARS system lists on the scope (STATE-MODEL-PLAN-S4-ALERTS Task 7; TC-17-61, vNAS): the LA/CA/MCI list (one row
    per alert shown at this scope, `LA OFF` in its title when crc-sync says LA is off) and the Coast/Suspend list (own
-   tracks coasting at least 30 s). Rows are pure; the frame is a small draggable box whose place is kept. Ids are test
+   flights crc-sync has put in it). Rows are pure; the frame is a small draggable box whose place is kept. Ids are test
    data only (ADR 0132). */
 
 import './helpers/client-env.mjs';
@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { alertListRows, alertListTitle } from '../app/public/js/scope-lists/alert-list.js';
-import { coastListRows, COAST_LIST_AFTER_MS } from '../app/public/js/scope-lists/coast-list.js';
+import { coastListRows } from '../app/public/js/scope-lists/coast-list.js';
 import { listsOf } from '../app/public/js/maps/map-types.js';
 import { boxDrawn, clampPlace } from '../app/public/js/scope-lists/list-frame.js';
 
@@ -25,14 +25,16 @@ test('LA/CA/MCI: one row per alert of those kinds shown here, kind then callsign
   assert.equal(alertListTitle(true), 'LA/CA/MCI  LA OFF');
 });
 
-test('Coast/Suspend: own tracks coasting 30 s or more, oldest first, with the time since the last return', () => {
-  assert.equal(COAST_LIST_AFTER_MS, 30000);
+test('Coast/Suspend: own flights crc-sync put in it, oldest first, with the time since the last return', () => {
+  const now = 1_000_000;
+  const flight = (callsign, holder, state, sinceMs) => ({ callsign, facts: { control: { values: { holder } } }, ...(state ? { coast: { state, at: now - sinceMs } } : {}) });
   const rows = coastListRows([
-    { callsign: 'VIPER11', mine: true, coast: true, sinceMs: 45000 },
-    { callsign: 'COLT21', mine: true, coast: true, sinceMs: 29000 },
-    { callsign: 'HAWK1', mine: false, coast: true, sinceMs: 90000 },
-    { callsign: 'DUKE1', mine: true, coast: true, sinceMs: 125000 },
-  ]);
+    flight('VIPER11', 'P1', 'LIST', 45000),
+    flight('COLT21', 'P1', 'CST', 29000),
+    flight('HAWK1', 'P2', 'LIST', 90000),
+    flight('DUKE1', 'P1', 'LIST', 125000),
+    flight('SNAKE1', 'P1', null),
+  ], new Set(['P1']), now);
   assert.deepEqual(rows.map(r => r.text), ['DUKE1 2:05', 'VIPER11 0:45']);
 });
 
