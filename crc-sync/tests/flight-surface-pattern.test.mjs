@@ -203,7 +203,7 @@ test('pattern transitions', (t) => factTable(t, pattern, [
   ['AIM 4-3-3 (legs only in the pattern)', ['INBOUND', P()], 'leg', { leg: 'BASE' }, 'BAD_TRANSITION'],
   ['3-8-1', ['INBOUND', P()], 'sequence', { seq: 2 }, ['INBOUND', { seq: 2 }]],
   ['3-8-1 (re-sequenced in the pattern)', ['IN_PATTERN', P({ leg: 'DOWNWIND', seq: 2 })], 'sequence', { seq: 1 }, ['IN_PATTERN', { leg: 'DOWNWIND', seq: 1 }]],
-  ['3-8-1 (not outside the pattern)', ['NONE', P()], 'sequence', { seq: 1 }, 'BAD_TRANSITION'],
+  ['3-8-1 (an instrument arrival, in no pattern)', ['NONE', P({ reports: ['ESTABLISHED'] })], 'sequence', { seq: 1 }, ['INBOUND', P({ seq: 1, reports: ['ESTABLISHED'] })]],
   ['3-8-1 (number 0)', ['INBOUND', P()], 'sequence', { seq: 0 }, 'BAD_ARGS'],
   ['P/CG GO AROUND, 3-8-1', ['IN_PATTERN', P({ leg: 'FINAL', seq: 1, reports: ['R BASE'] })], 'goAround', {},
     ['GO_AROUND', P({ reports: ['R BASE'] })]],

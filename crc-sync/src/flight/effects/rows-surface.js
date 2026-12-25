@@ -36,6 +36,13 @@ module.exports = [
       ? [input(c.subjectId, 'plan', 'close')] : [];
   }),
 
+  // 3-8-1: down for a full stop, the landing sequence is complete; and an arrival that missed its approach is in none.
+  row('38', '3-8-1', (c, world) => {
+    const pattern = stateOf(world, c.subjectId, 'pattern');
+    const isDown = factChange(c, 'surface', ['landed']) && c.to.values.landingType === 'FULL_STOP' && pattern !== 'NONE';
+    return isDown || (factChange(c, 'lateral', ['missed']) && pattern === 'INBOUND') ? [input(c.subjectId, 'pattern', 'leave')] : [];
+  }),
+
   // P/CG GO AROUND, 3-8-1: a go-around leaves the landing clearance (Q15).
   row('23', 'P/CG GO AROUND, 3-8-1', (c, world) => (factChange(c, 'pattern', ['goAround']) ? offTheRunway(c, world) : [])),
 

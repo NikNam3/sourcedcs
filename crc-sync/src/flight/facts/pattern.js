@@ -4,7 +4,7 @@
 //   values { leg, seq, reports: string[] }
 //   leg      IN_PATTERN only: one of LEGS (the rectangular pattern, AIM 4-3-3, and the overhead's INITIAL, BREAK,
 //            HIGHKEY, LOWKEY)
-//   seq      the landing sequence number (3-8-1), any state but NONE; cleared by a go-around (it re-sequences),
+//   seq      the landing sequence number (3-8-1), any state but NONE, which it makes INBOUND: an instrument arrival gets one too; cleared by a go-around (it re-sequences),
 //            closed traffic and a departure
 //   reports  requested reports, "R INITIAL", "R TARSU" (TBL 2-3-12 RP, RX), in any state: whoever controls the flight asks for
 //            one, and an instrument arrival has no pattern. Kept until the flight leaves. "R ESTABLISHED" is on the final approach
@@ -52,7 +52,7 @@ const to = (state) => (fact) => ({ state, values: { ...empty(), reports: fact.va
 
 function sequence(fact, { seq }) {
   if (!Number.isInteger(seq) || seq < 1) return bad('seq is a number from 1');
-  return { state: fact.state, values: { ...fact.values, seq } };
+  return { state: fact.state === 'NONE' ? 'INBOUND' : fact.state, values: { ...fact.values, seq } };
 }
 
 function report(fact, { report: what }) {
@@ -78,7 +78,7 @@ module.exports = defineFact({
     inbound: kind([], ['NONE'], to('INBOUND')),
     enter: kind(['leg'], ['NONE', 'INBOUND', 'CLOSED_TRAFFIC', 'GO_AROUND', 'DEPARTING'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     leg: kind(['leg'], ['IN_PATTERN'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
-    sequence: kind(['seq'], NOT_NONE, sequence),
+    sequence: kind(['seq'], STATES, sequence),
     goAround: kind([], STATES.filter(s => s !== 'GO_AROUND'), to('GO_AROUND')),
     closed: kind([], ['IN_PATTERN', 'GO_AROUND', 'DEPARTING'], to('CLOSED_TRAFFIC')),
     depart: kind([], STATES.filter(s => s !== 'DEPARTING'), to('DEPARTING')),

@@ -52,10 +52,14 @@ test('the first call to a tower: position, approach, full stop; clear of the run
   await k.pass(10);
   await sendTo(k, id, MID, TOWER);
   assert.match(saidBy(k, /^Invented tower/)[0], /^Invented tower, .+, (one two|one one|one zero) miles northeast, tacan runway two three approach, full stop\.$/i);
+  must(k.type(TOWER, id, '#2'));
+  await k.pass(10);
+  assert.equal(saidBy(k, /^Number two, /i).length, 1, k.texts().at(-1));
   must(k.type(TOWER, id, 'LD 23'));
   for (let i = 0; i < 60 && !saidBy(k, /^Clear of/).length; i++) await k.pass(10);
   assert.equal(saidBy(k, /^Clear of runway two three, /).length, 1);
   assert.equal(k.surface(id).state, 'LANDED');
+  assert.equal(k.flight.store.world().flights[id].facts.pattern.state, 'NONE', 'its place in the sequence is over');
   await k.pass(60);
   assert.equal(k.texts().filter(t => /^Clear of/.test(t)).length, 1, 'once');
   const [there] = k.dcs.aircraft.values();
