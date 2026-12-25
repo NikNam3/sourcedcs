@@ -128,7 +128,7 @@ const pattern = (state = 'INBOUND', seq = null) => ({ state, values: { leg: null
 test('approaches: 4-8-1', () => {
   assert.equal(said({ lateral: approach() }), 'cleared low tacan runway two three approach');
   assert.equal(said({ lateral: approach({ type: 'ILS', start: null, runwayEnd: 'LTAG/05', maintainUntilEstablished: 30 }) }),
-    `cleared ${W.spelled('ILS').toLowerCase()} runway zero five approach, maintain three thousand until established`);
+    `cleared i l s runway zero five approach, maintain three thousand until established`);
   assert.equal(said({ lateral: approach({ type: 'LOC', start: null, runwayEnd: 'XXXX/18L' }) }), 'cleared localizer runway one eight left approach');
   assert.equal(said({ lateral: approach({}, 'cancelApproach', 'VECTORED') }), 'cancel approach clearance');
   assert.equal(said({ lateral: approach({}, 'missed', 'MISSED_APPROACH') }), 'missed approach');

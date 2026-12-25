@@ -31,7 +31,7 @@ const QUIET = Object.freeze(['control', 'separation', 'radarId', 'plan', 'emerge
 const DIRECTIONS = Object.freeze({ N: 'NORTH', NE: 'NORTHEAST', E: 'EAST', SE: 'SOUTHEAST', S: 'SOUTH', SW: 'SOUTHWEST', W: 'WEST', NW: 'NORTHWEST' });
 const MODES = Object.freeze({ AT: 'AT', AT_OR_ABOVE: 'AT OR ABOVE', AT_OR_BELOW: 'AT OR BELOW' });
 const TURNS = Object.freeze({ L: 'TURN LEFT HEADING', R: 'TURN RIGHT HEADING' });
-const APPROACHES = Object.freeze({ TAC: 'TACAN', ILS: 'ILS', LOC: 'LOCALIZER' });
+const APPROACHES = Object.freeze({ TAC: 'TACAN', ILS: 'I L S', LOC: 'LOCALIZER' });
 const STARTS = Object.freeze({ HI: 'HIGH ', LO: 'LOW ' });
 const NEAR_HUNDREDS = 2;
 
@@ -64,10 +64,9 @@ function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }, ctx) {
     noDelay ? 'NO DELAY EXPECTED' : known(efc) ? `EXPECT FURTHER CLEARANCE ${W.spokenTime(efc)}` : null].filter(Boolean).join(', ');
 }
 
-/** "TACAN RUNWAY TWO THREE APPROACH" */
+/** "TACAN RUNWAY TWO THREE APPROACH", "I L S RUNWAY ..." (4-8-1): the letters by their names, not the phonetic alphabet. */
 function approachName(type, runwayEnd) {
-  const name = APPROACHES[type] ?? type;
-  return `${name === 'TACAN' || name === 'LOCALIZER' ? name : W.spelled(name)} ${W.spokenRunway(runwayEnd)} APPROACH`;
+  return `${APPROACHES[type] ?? [...type].join(' ')} ${W.spokenRunway(runwayEnd)} APPROACH`;
 }
 
 /** 4-8-1: "CLEARED (type) RUNWAY (number) APPROACH", with the altitude to keep until established. */
