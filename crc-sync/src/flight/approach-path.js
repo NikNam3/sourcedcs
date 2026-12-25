@@ -156,13 +156,17 @@ function wayOf(leg, lateral, ac, magVar, procedure) {
   }
 }
 
+/** Is it on the final approach course, and along it? */
+function isOnCourse(ac, { threshold, courseTrue }) {
+  return Math.abs(onLine(ac, threshold, courseTrue).rightNm) <= ESTABLISHED_NM && Math.abs(turnTo(courseOf(ac), courseTrue)) <= ESTABLISHED_DEG;
+}
+
 /** Is it on a published stretch, so that its altitudes apply (4-8-1)? */
 function isEstablished(leg, ac, procedure) {
-  const { navaid, threshold, courseTrue } = procedure;
+  const { navaid } = procedure;
   if (leg.leg === 'IN') return true;
   if (leg.leg === 'ARC') return Math.abs(nmBetween(navaid, ac) - startOf(leg, procedure).arcNm) <= ESTABLISHED_NM;
-  return leg.leg === 'FINAL' && Math.abs(onLine(ac, threshold, courseTrue).rightNm) <= ESTABLISHED_NM
-    && Math.abs(turnTo(courseOf(ac), courseTrue)) <= ESTABLISHED_DEG;
+  return leg.leg === 'FINAL' && isOnCourse(ac, procedure);
 }
 
 /** The lowest height on the final course `alongNm` from the threshold: the next fix's, then the glidepath. */
@@ -233,4 +237,4 @@ function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, spee
     fafNm: toFafNm(leg, ac, procedure, leg.leg === 'ARC' ? startOf(leg, procedure).arcNm : null) };
 }
 
-module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, lowestFt };
+module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, isOnCourse, lowestFt };

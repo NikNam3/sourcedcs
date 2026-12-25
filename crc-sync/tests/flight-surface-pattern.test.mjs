@@ -43,7 +43,7 @@ test('surface and pattern are registered, start where the spec says, and name th
     land: [ro, { by: 'radarFinal' }], continue: ro, landed: [ro, world], park: [mao, world],
   });
   assert.deepEqual({ ...pattern.writers }, {
-    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: [ro, world], closed: ro, depart: [ro, world], report: ro,
+    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: [ro, world], closed: ro, depart: [ro, world], report: [ctl, ro],
     leave: [ro, world],
   });
   assert.ok(!Object.values(surface.writers).flat().some(w => w.by === ctl.by));
@@ -221,7 +221,7 @@ test('pattern transitions', (t) => factTable(t, pattern, [
     ['IN_PATTERN', { reports: ['R INITIAL', 'R TARSU'] }]],
   ['TBL 2-3-12 RP (the same report again)', ['INBOUND', P({ reports: ['R INITIAL'] })], 'report', { report: 'R INITIAL' },
     ['INBOUND', { reports: ['R INITIAL'] }]],
-  ['TBL 2-3-12 RP (not outside the pattern)', ['NONE', P()], 'report', { report: 'R INITIAL' }, 'BAD_TRANSITION'],
+  ['TBL 2-3-12 RP (an instrument arrival has no pattern)', ['NONE', P()], 'report', { report: 'R ESTABLISHED' }, ['NONE', { reports: ['R ESTABLISHED'] }]],
   ['TBL 2-3-12 RP (a report is text)', ['INBOUND', P()], 'report', { report: '' }, 'BAD_ARGS'],
   ['DES §5.2 pattern', ['IN_PATTERN', P({ leg: 'DOWNWIND', seq: 3, reports: ['R BASE'] })], 'leave', {}, ['NONE', P()]],
   ['DES §5.2 pattern (nothing to leave)', ['NONE', P()], 'leave', {}, 'BAD_TRANSITION'],
@@ -290,6 +290,7 @@ test('pattern grammar', (t) => grammarTable(t, patternGrammar, [
   ['TBL 2-3-12 RP, RX', 'R TARSU', { kind: 'report', args: { report: 'R TARSU', field: 'LTAG' } }],
   ['TBL 2-3-12 RP, RX', 'R HIGH KEY', { kind: 'report', args: { report: 'R HIGH KEY', field: 'LTAG' } }],
   ['TBL 2-3-12 RP, RX', 'R', 'BAD_ARGS'],
+  ['TBL 2-3-12 RP (a report belongs to no field)', 'R ESTABLISHED', { kind: 'report', args: { report: 'R ESTABLISHED' } }, twoFields],
   ['P/CG GO AROUND, 3-8-1', 'GA', { refusal: 'CHOOSE', candidates: ['@LTAG', '@LTAN'] }, twoFields],
   ['P/CG GO AROUND, 3-8-1; H221 (M10)', 'GA', { kind: 'goAround', args: {} }, { hat: 'XYZ' }],
   ['3-8-1 (a sequence of ten and more)', '#12', { kind: 'sequence', args: { seq: 12, field: 'LTAG' } }],

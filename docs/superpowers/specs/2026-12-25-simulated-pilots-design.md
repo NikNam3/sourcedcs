@@ -226,6 +226,7 @@ Searched in `origin/main`, 2026-12-25.
 | goAround | GA | the published missed approach | BREAK, before the release ROUTE | Going around. | build |
 | goAround, with instructions | GA RH 040, GA 030 L090 | flies what was given with it | BREAK, before the release ROUTE | Going around, fly runway heading, climb and maintain four thousand. | build |
 | sequence | #2 | nothing | - | Number two. | build |
+| report | R ESTABLISHED | nothing | - | Report established. On the final approach course: Established. | ok |
 | report | R KEMER | nothing | - | Report KEMER. Over it: KEMER, and the altitude. | build |
 | inbound | inbound to the field | nothing | - | - | - |
 | enter | pattern entry | cannot, IFR only: refused | - | - | build |

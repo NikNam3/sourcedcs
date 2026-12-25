@@ -3,12 +3,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { voicesKit, FREQUENCIES } from './helpers/voices-kit.mjs';
-import { MID, TOWER, arrivalKit, nmTo } from './helpers/arrival-kit.mjs';
+import { createRequire } from 'node:module';
+import { MID, TOWER, arrivalKit, nmTo, onFinal, courseTrue } from './helpers/arrival-kit.mjs';
 
+const { projectPos } = createRequire(import.meta.url)('../src/geo.js');
 const APPROACH = 'QAP';
 const CLEARED = 'TAC QQQQ/23';
 const frequencies = { ...FREQUENCIES, QAP: [284.2], QLC: [257.8] };
 const kitOf = (options) => voicesKit({ kit: arrivalKit, frequencies, ...options });
+/** A place `nm` before the threshold, `rightNm` beside the final course. */
+function projected(nm, rightNm) {
+  const at = onFinal(nm);
+  const [lat, lon] = projectPos(at.lat, at.lon, courseTrue + 90, rightNm * 1852);
+  return { lat, lon };
+}
 const must = ({ ok, refusal }) => assert.ok(ok, JSON.stringify(refusal));
 const saidBy = (k, what) => [...new Set(k.texts())].filter(t => what.test(t));
 
@@ -86,4 +94,23 @@ test('sent to the next controller after going around, the first call says so (AI
     const [call] = saidBy(k, /^Invented (tower|approach)/);
     assert.match(call ?? k.texts().join(' | '), says);
   }
+});
+
+test('told to report established: read back, then said once on the final course, and again only when asked again', async () => {
+  const k = kitOf();
+  k.signOn(MID, TOWER);
+  const id = k.arrive({ nm: 14, from: projected(14, 3) });
+  await k.pass(5);
+  assert.match(JSON.stringify(k.type(MID, id, 'R MIDAA')), /PILOT_UNABLE/, 'no other report');
+  must(k.type(MID, id, `H${String(Math.round(courseTrue - 4 - 30)).padStart(3, '0')}`)); // towards the final course
+  must(k.type(MID, id, 'R ESTABLISHED'));
+  await k.pass(20);
+  assert.equal(saidBy(k, /report established, /i).length, 1, k.texts().join(' | '));
+  assert.deepEqual(saidBy(k, /^Established, /), [], 'not before it is');
+  must(k.type(MID, id, CLEARED));
+  for (let i = 0; i < 60 && !saidBy(k, /^Established, /).length; i++) await k.pass(5);
+  const calls = () => k.texts().filter(t => /^Established, /.test(t)).length;
+  assert.equal(calls(), 1, k.texts().join(' | '));
+  await k.pass(60);
+  assert.equal(calls(), 1, 'once');
 });

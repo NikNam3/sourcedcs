@@ -9,7 +9,7 @@
 //   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
 //                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing
-//   goingAroundOf, clearOf   P/CG GO AROUND; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
+//   goingAroundOf, clearOf, establishedOf   P/CG GO AROUND, ESTABLISHED; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
 // The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
@@ -23,6 +23,7 @@
 
 const { ROLES } = require('../facility/roles.js');
 const { sameValues } = require('../flight/facts/values-check.js');
+const { ESTABLISHED } = require('../flight/facts/pattern-reports.js');
 const { ADVISORY } = require('../flight/grammar/handoff-words.js');
 const W = require('./words.js');
 
@@ -90,6 +91,7 @@ function surfaceWords(_before, { state, values: v }, said) {
 }
 
 function patternWords(before, { state, values: v }, said) {
+  if (v.reports?.includes(ESTABLISHED) && !before?.values.reports?.includes(ESTABLISHED)) said.route.push('REPORT ESTABLISHED');
   if (state === 'GO_AROUND') { if (before?.state !== state) said.runway.push('GOING AROUND'); } else if (known(v.seq) && v.seq !== before?.values.seq) said.runway.push(`NUMBER ${W.spokenNumber(v.seq)}`);
 }
 
@@ -226,6 +228,7 @@ function arriving(role, altitude, inbound) {
 }
 
 const goingAroundOf = (ctx) => W.asSentence(`GOING AROUND, ${ctx.callsign}`);
+const establishedOf = (ctx) => W.asSentence(`ESTABLISHED, ${ctx.callsign}`);
 const clearOf = (runwayEnd, ctx) => W.asSentence(`CLEAR OF ${W.spokenRunway(runwayEnd)}, ${ctx.callsign}`);
 
-module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf };
+module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf };

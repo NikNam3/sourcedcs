@@ -24,6 +24,15 @@ const withField = (parse) => (all, ctx) => {
   return isRefusal(entry) ? entry : withFieldArg(entry, fw.field ?? entryField(ctx));
 };
 
+/** A report belongs to no field: one is named only where there is no choice, for the runway owner's right to ask. */
+function report(all, ctx) {
+  const fw = fieldWord(all, ctx);
+  if (isRefusal(fw)) return fw;
+  const field = fw.field ?? entryField(ctx);
+  return missingWord(fw.words, 1, 'what to report')
+    ?? withFieldArg({ kind: 'report', args: { report: fw.words.join(' ') } }, isRefusal(field) ? null : field);
+}
+
 function leg(words, ctx) {
   const bad = noMoreThan(words, 1);
   if (bad) return bad;
@@ -38,5 +47,5 @@ module.exports = grammarOf('pattern', {
   '^#\\d{1,2}$': withField(oneWord('sequence', (words) => ({ seq: Number(words[0].slice(1)) }))),
   '^GA$': withField(oneWord('goAround')),
   '^CL$': withField(oneWord('closed')),
-  '^R$': withField((words) => missingWord(words, 1, 'what to report') ?? { kind: 'report', args: { report: words.join(' ') } }),
+  '^R$': report,
 });

@@ -123,7 +123,7 @@ test('an airborne arrival: the field-owner probe tries the hat\'s fields (questi
   const ap = opts(world, 'f1', 'AP');
   assert.equal(ap.surface.writable, false);
   assert.equal(ap.surface.reason, 'GC owns the movement area');            // taxi, the first kind, at AP's field LTAG
-  assert.equal(ap.pattern.reason, 'LC owns the runway');
+  assert.equal(ap.pattern.writable, true, 'the holder asks for a report (TBL 2-3-12)');
   // on the ground at a runway end: the flight's own end decides, first
   const ground = authorityWorld({ f1: { control: held('LC'), surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/23' }] } });
   assert.equal(opts(ground, 'f1', 'LC').surface.writable, true);
