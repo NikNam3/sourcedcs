@@ -16,6 +16,7 @@ const { flownOn } = require('../flight/cleared-path.js');
 const { shortLimitOf } = require('../flight/clearance-limit.js');
 const { MS_PER_KT } = require('../units.js');
 const { throughAir } = require('../wind.js');
+const { approachOf, onApproach } = require('./fly.js');
 const { lookAhead } = require('./look-ahead.js');
 
 const IN_NM = 5;
@@ -56,8 +57,9 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     const hdg = unit.heading === null ? ac.hdg : norm(unit.heading + gamma);
     const course = unit.course === null ? hdg : norm(unit.course + gamma);
     const groundKt = unit.groundSpeed === null ? ac.groundKt : unit.groundSpeed / MS_PER_KT;
-    return { ...ac, lat, lon, levelFt, hdg, course, groundKt, kt: throughAir(course, groundKt, windOver(levelFt)).kt,
+    const there = { ...ac, lat, lon, levelFt, hdg, course, groundKt, kt: throughAir(course, groundKt, windOver(levelFt)).kt,
       flown: flownBy(ac, facts, { lat, lon }) };
+    return onApproach(there, approachOf(there, facts, geometry));
   }
 
   /** What it has flown over: by where it is, or by its points where DCS cut a corner. */

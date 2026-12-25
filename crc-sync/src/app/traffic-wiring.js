@@ -30,6 +30,7 @@ const M_PER_FT = 0.3048;
  * @param {object} d.trackStore src/tracks.js
  * @param {{ state() }} d.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {{ all() }} d.publishedPoints points/published-points.js
+ * @param {(type, end) => object|null} d.procedureOf the published approaches (src/approaches/approaches.js)
  * @param {{ variationAt, convergenceAt, entry }} d.theaterContext
  * @param {{ evalLua(lua), linkState }} d.grpcClient @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
  * @param {(altM) => number|null} d.pressureAltFt the altimeter, as the flight runtime has it
@@ -40,13 +41,15 @@ const M_PER_FT = 0.3048;
  * @returns {{ tickers: object[], whoWorks: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
  *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
  */
-function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
+function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
   wallClock, signOnGraceMs, random = Math.random, log }) {
   const { store, commands, lookupsFor, directory, planLink, staffing } = flight;
   const { areas, cover } = lookupsFor;
   const startedWall = wallClock.now();
   const whoWorks = createWhoWorks({ staffed: staffing.staffed, coverOf: cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => graceOver(wallClock.now(), startedWall, signOnGraceMs) });
+  const settings = loadTrafficSettings({ env, facilityIds: directory.facilityIds() });
+  const approachOfType = new Map([...settings.civilTypes, ...settings.militaryTypes].map(t => [t.dcsType, t.approach ?? null]));
   const geometry = {
     ready: () => flight.pointIndex() !== null && airspaces.state() !== 'NONE' && pressureAltFt(0) !== null,
     pointOf: (name) => fixAt(flight.pointIndex(), name),
@@ -56,9 +59,10 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     altMFor: (levelFt) => altMFor(levelFt, pressureAltFt),
     windOver: (levelFt) => windAt(weather(), levelFt * M_PER_FT),
     insideCenters: insideCentersOf(areas),
+    procedureOf,
+    speedsOf: (ac) => approachOfType.get(ac.dcsType) ?? null,
     insideMapNm: (place) => insideMapNm(theaterContext.entry(), place),
   };
-  const settings = loadTrafficSettings({ env, facilityIds: directory.facilityIds() });
   const linkUp = () => grpcClient.linkState === 'connected';
   const dcsAircraft = settings.dcsGroups === null ? null
     : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });

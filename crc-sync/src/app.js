@@ -62,6 +62,7 @@ const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
 const { createCharts } = require('./charts/charts');
+const { createApproaches } = require('./approaches/approaches');
 const { createPublishedPoints } = require('./points/published-points');
 const { pointsFrame } = require('./points/points-frame');
 
@@ -122,7 +123,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints, charts] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints, charts, approaches] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -172,6 +173,9 @@ function createApp(deps = {}) {
   // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
   const charts = createCharts(); // drawn by the clients alone (docs/adr/0202)
   const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
+
+  // The approach charts the simulated aircraft fly (docs/adr/0216).
+  const approaches = createApproaches({ directory, log: require('./log').logger('approaches') });
 
   // What an altimeter reads at a true altitude (altimetry.js): Mode C, and how high a simulated aircraft is at its level.
   const pressureAltFt = (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt());
@@ -229,7 +233,7 @@ function createApp(deps = {}) {
     observationOf: atis.observationOf });
 
   // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
-  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
+  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, procedureOf: approaches.procedureOf, theaterContext, pressureAltFt,
     grpcClient, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
     random: deps.random, log: require('./log').logger('traffic') });
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.

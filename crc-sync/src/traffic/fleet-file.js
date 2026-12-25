@@ -8,13 +8,15 @@
 const fs = require('fs');
 const { writePath } = require('../state-paths');
 const { checkShape, anyOf, arrayOf } = require('../persisted-shape');
+const { LEGS } = require('../flight/approach-path.js');
 const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 
 const VERSION = 1;
 const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS'])
 const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
 const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS']);
-const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix') }) });
+const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix'),
+  approach: anyOf('version', 'end', 'start', 'fix', 'leg') }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
 function flownProblem(flown) {
@@ -25,6 +27,15 @@ function flownProblem(flown) {
   return typeof flown.fix === 'boolean' ? null : 'flown.fix is not true or false';
 }
 
+/** flight/approach-path.js's Leg; no key while the aircraft is on no approach. */
+function approachProblem(approach) {
+  if (approach === undefined) return null;
+  if (approach === null || typeof approach !== 'object') return 'approach is not the leg of one';
+  if (approach.version !== null && !Number.isInteger(approach.version)) return 'approach.version is not a version';
+  if (typeof approach.end !== 'string' || !LEGS.includes(approach.leg)) return 'approach has no runway end or no known leg';
+  return [approach.start, approach.fix].every(v => v === null || typeof v === 'string') ? null : 'approach.start or approach.fix is not a name or null';
+}
+
 function aircraftProblem(ac) {
   if (ac === null || typeof ac !== 'object') return 'not an aircraft';
   const text = TEXTS.find(k => typeof ac[k] !== 'string' || !ac[k]);
@@ -33,7 +44,7 @@ function aircraftProblem(ac) {
   if (number) return `${number} is not a number`;
   if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
   if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
-  return flownProblem(ac.flown);
+  return flownProblem(ac.flown) ?? approachProblem(ac.approach);
 }
 
 /** @param {{ env: object, log: { error } }} d */

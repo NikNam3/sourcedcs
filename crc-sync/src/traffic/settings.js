@@ -6,11 +6,13 @@
 
 const { readShipped, readLayer } = require('../tuning-file');
 const { readPath } = require('../state-paths');
+const { STARTS } = require('../flight/facts/lateral-args.js');
 const { isDesignatorShape } = require('../aircraft/aircraft-data');
 
 const NAME = 'traffic.json';
 const PREFIX_RE = /^[A-Z]{2,4}$/;
-const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints']);
+const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints', 'approach']);
+const APPROACH_KEYS = Object.freeze(['start', 'arcKt', 'finalKt']);
 const DCS_NAME_RE = /^[\w .,'()+-]{1,60}$/; // a type, a paint: the name of a folder
 const GROUP_RE = /^[A-Za-z][A-Za-z0-9]{1,11}$/;
 
@@ -23,15 +25,20 @@ const isDcsName = (v) => typeof v === 'string' && DCS_NAME_RE.test(v);
 const isPaints = (v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0
   && Object.entries(v).every(([prefix, paint]) => PREFIX_RE.test(prefix) && isDcsName(paint));
 
+/** How it flies an approach (docs/adr/0216): its usual start, and its indicated speeds on the arc and on final. */
+const isApproach = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => APPROACH_KEYS.includes(k)) && STARTS.includes(v.start)
+  && isWithin(v.arcKt, 120, 250) && isWithin(v.finalKt, 100, v.arcKt);
+
 function isType(t) {
   return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
     && isWithin(t.cruiseKt, 200, 550) && isLevel(t.minFl) && isLevel(t.maxFl) && t.maxFl - t.minFl >= 20
-    && isDcsName(t.dcsType) && isWithin(t.fuelKg, 1000, 300000) && isPaints(t.paints);
+    && isDcsName(t.dcsType) && isWithin(t.fuelKg, 1000, 300000) && isPaints(t.paints)
+    && (t.approach === undefined || isApproach(t.approach));
 }
 const isTypes = (list) => isFull(list) && list.every(isType);
 
 const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints }, levels 200 to 450 and 20 or more apart, '
-  + 'paints the DCS paint by callsign letters';
+  + 'paints the DCS paint by callsign letters, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt }';
 
 const CHECKS = Object.freeze({
   flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],

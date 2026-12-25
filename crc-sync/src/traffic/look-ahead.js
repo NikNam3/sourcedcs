@@ -2,7 +2,8 @@
 
 // The way an aircraft is about to fly, as points: fly.js's own flight of it, run ahead. DCS flies the leg between two points and
 // climbs as steeply as the next one asks (the trial, docs/adr/0197), so there is a point wherever a turn, a climb or a change of
-// speed begins and ends, more of them inside a turn and a climb, and one every few minutes on a straight leg. Pure.
+// speed begins and ends, more of them inside a turn and a climb, and one every few minutes on a straight leg. An approach's arc
+// (docs/adr/0216) turns too slowly to be a turn; its points stand closer, so that the straight legs between them stay on it. Pure.
 
 const { follow } = require('./fly.js');
 
@@ -11,6 +12,7 @@ const FIRST_S = 10;       // DCS is past anything nearer by the time it has the 
 const LOOK_S = 20 * 60;
 const MOST_POINTS = 60;
 const TURN_DEG = 25;      // between two points of a turn
+const ARC_DEG = 8;        // between two points of an arc: a leg cuts it by 0.04 NM at 15 NM
 const CLIMB_S = 30;       // between two points of a climb
 const LEG_S = 5 * 60;
 const TURNING_DEG = 1;    // a step that turns more is part of a turn
@@ -41,7 +43,8 @@ function lookAhead(ac, facts, env) {
     const [turning, climbing] = [turnBetween(at.course, next.course) > TURNING_DEG, next.levelFt !== at.levelFt];
     const then = doing(at, next);
     const changes = now !== null && then !== now;
-    const due = changes || s - last.s >= LEG_S || (climbing && s - last.s >= CLIMB_S) || (turning && turnBetween(last.course, at.course) >= TURN_DEG);
+    const turned = turnBetween(last.course, at.course);
+    const due = changes || s - last.s >= LEG_S || (climbing && s - last.s >= CLIMB_S) || turned >= (turning ? TURN_DEG : ARC_DEG);
     if (s >= FIRST_S && (points.length === 0 || due)) put(at);
     now = then;
     if (next.flown !== at.flown) over.push({ s, flown: next.flown });
