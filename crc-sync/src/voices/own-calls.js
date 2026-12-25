@@ -67,7 +67,7 @@ function createOwnCalls({ pilots, saying, hasReadback, settings, clock }) {
 
   function reportNow({ pos, fix, atMs, altFt }, flight) {
     if (!pilots.isHeard(pos) || pilots.positionOf(flight.facts) !== pos) return null;
-    return fixReportOf(fix, atMs, flight.facts, pilots.wordsFor(flight, { altFt, unable: [] }));
+    return fixReportOf(fix, atMs, flight.facts, pilots.wordsFor(flight, { altFt, unable: [], inbound: null }));
   }
 
   function reportsWaiting() {

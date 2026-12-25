@@ -1,0 +1,62 @@
+'use strict';
+
+// What the pilot of an arrival says unasked (docs/adr/0217), each once, dropped when it finds no gap:
+//   going around       when it does so by itself: the world's `missed` on its strip (one a controller sent around reads that back, calls.js),
+//                      to whoever it is talking to
+//   clear of runway    once it has left the runway it landed on, to whoever works that runway. Only one seen on the runway: after a
+//                      restart nobody says it late
+
+const { goingAroundOf, clearOf } = require('./phrases.js');
+const { factsByFlight } = require('./saying.js');
+
+/** @param {{ pilots, saying, settings: { readbackS: number[] } }} d pilots.js, saying.js, settings.js */
+function createArrivalCalls({ pilots, saying, settings }) {
+  const calls = new Map(); // flight id -> Call with { textOf(flight, ctx) }
+  const rolling = new Set(); // flight ids seen on the runway they landed on
+  let made = 0;
+
+  function say(flight, pos, textOf) {
+    if (pilots.isHeard(pos)) calls.set(flight.id, { id: `a${made += 1}`, flightId: flight.id, pos, dueAt: saying.later(settings.readbackS), textOf });
+  }
+
+  function lookForClear(flights) {
+    for (const flight of flights) {
+      const landed = pilots.inbound.landedOn(flight);
+      if (landed && !landed.isOff) { rolling.add(flight.id); continue; }
+      if (rolling.delete(flight.id) && landed) say(flight, landed.pos, (_flight, ctx) => clearOf(landed.end, ctx));
+    }
+  }
+
+  return {
+    /** An item of the flight store. */
+    note({ source, changes }) {
+      if (source !== 'world') return;
+      for (const [id, facts] of factsByFlight(changes)) {
+        const flight = pilots.get(id);
+        if (!flight || !facts.some(({ fact, from, to }) => fact === 'lateral' && to.state === 'MISSED_APPROACH' && from.state !== to.state)) continue;
+        say(flight, pilots.positionOf(flight.facts), ({ facts: now }, ctx) => (now.lateral.state === 'MISSED_APPROACH' ? goingAroundOf(ctx) : null));
+      }
+    },
+    /** The calls still to be made. */
+    waiting() {
+      lookForClear(pilots.all());
+      const said = [];
+      for (const [id, call] of calls) {
+        const now = saying.asSaid(call, (c, flight) => (pilots.isHeard(c.pos) ? c.textOf(flight, saying.wordsOf(c, flight)) : null));
+        if (now && !saying.isTooLate(call)) said.push(now); else calls.delete(id);
+      }
+      return said;
+    },
+    /** The call is on the air (`isSaid`), or could not be made. */
+    over(id, { isSaid }) {
+      for (const [flightId, call] of calls) {
+        if (call.id !== id) continue;
+        if (isSaid) saying.onAir(call);
+        calls.delete(flightId);
+      }
+    },
+    clear() { calls.clear(); rolling.clear(); },
+  };
+}
+
+module.exports = { createArrivalCalls };

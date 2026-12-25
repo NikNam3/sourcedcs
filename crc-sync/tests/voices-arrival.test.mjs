@@ -1,0 +1,67 @@
+// What the pilot of an arrival says unasked (src/voices/arrival-calls.js, inbound.js; docs/adr/0217): the first call to an approach control and
+// to a tower, going around by itself, clear of the runway. Over arrival-kit.mjs, runway 23 of an invented field.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { voicesKit, FREQUENCIES } from './helpers/voices-kit.mjs';
+import { MID, TOWER, arrivalKit, nmTo } from './helpers/arrival-kit.mjs';
+
+const APPROACH = 'QAP';
+const CLEARED = 'TAC QQQQ/23';
+const frequencies = { ...FREQUENCIES, QAP: [284.2], QLC: [257.8] };
+const kitOf = (options) => voicesKit({ kit: arrivalKit, frequencies, ...options });
+const must = ({ ok, refusal }) => assert.ok(ok, JSON.stringify(refusal));
+const saidBy = (k, what) => [...new Set(k.texts())].filter(t => what.test(t));
+
+/** Sent from `from` to the frequency of `to`. */
+async function sendTo(k, id, from, to) {
+  must(k.type(from, id, `FC ${to}`));
+  await k.pass(20);
+}
+
+test('the first call to an approach control: position, altitude, ATIS code, request', async () => {
+  for (const [isAtisOnAir, code] of [[() => false, ''], [() => true, ' information alfa,']]) {
+    const k = kitOf({ isAtisOnAir });
+    k.signOn(MID, APPROACH);
+    k.flight.store.apply({ source: 'world', subjectId: 'QQQQ', fact: 'atis', kind: 'broadcast', args: { letter: 'A', key: 'k', observedAt: k.t.now, text: 'x' } });
+    const id = k.arrive({ nm: 20 });
+    await k.pass(5);
+    await sendTo(k, id, MID, APPROACH);
+    const [call] = saidBy(k, /^Invented approach/);
+    assert.match(call, new RegExp(`^Invented approach, .+, two zero miles northeast, four thousand,${code} request `));
+    assert.match(call, /full stop\.$/);
+  }
+});
+
+test('the first call to a tower: position, approach, full stop; clear of the runway once it is', async () => {
+  const k = kitOf();
+  k.signOn(MID, TOWER);
+  const id = k.arrive({ nm: 12 });
+  await k.pass(20);
+  must(k.type(MID, id, CLEARED));
+  await k.pass(10);
+  await sendTo(k, id, MID, TOWER);
+  assert.match(saidBy(k, /^Invented tower/)[0], /^Invented tower, .+, (one two|one one|one zero) miles northeast, tacan runway two three approach, full stop\.$/i);
+  must(k.type(TOWER, id, 'LD 23'));
+  for (let i = 0; i < 60 && !saidBy(k, /^Clear of/).length; i++) await k.pass(10);
+  assert.equal(saidBy(k, /^Clear of runway two three, /).length, 1);
+  assert.equal(k.surface(id).state, 'LANDED');
+  await k.pass(60);
+  assert.equal(k.texts().filter(t => /^Clear of/.test(t)).length, 1, 'once');
+  assert.deepEqual(saidBy(k, /going around/i), []);
+});
+
+test('going around: said once, by itself or as the readback, to whom it talks to; with nobody there not at all', async () => {
+  for (const [how, where] of [['ALONE', TOWER], ['GA', TOWER], ['ALONE', null]]) {
+    const k = kitOf();
+    k.signOn(TOWER, ...(where ? [MID] : []));
+    const id = k.arrive({ nm: 12 });
+    await k.pass(20);
+    must(k.type(MID, id, CLEARED));
+    if (where) await sendTo(k, id, MID, TOWER);
+    for (let i = 0; i < 40 && nmTo(k.trackOf(id)) > 2; i++) await k.pass(5);
+    if (how === 'GA') must(k.type(TOWER, id, 'GA'));
+    await k.pass(40);
+    assert.equal(k.lateral(id), 'MISSED_APPROACH');
+    assert.equal(k.texts().filter(t => /^(Going around|Missed approach)/.test(t)).length, where ? 1 : 0, `${how} ${where}: ${k.texts().join(' | ')}`);
+  }
+});

@@ -7,7 +7,9 @@
 //                that was undone is no difference and is not said.
 //   fixReportOf  AIM 5-3-3 a 6
 //   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
-//                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it
+//                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
+//                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing
+//   goingAroundOf, clearOf   P/CG GO AROUND; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
 // The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
@@ -16,8 +18,10 @@
 //
 //   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
 //         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
-//         placeName(name): string, a fix, an airway, or an airport by its name }
+//         placeName(name): string, a fix, an airway, or an airport by its name,
+//         roleOf(pos): string|null, inbound: object|null (inbound.js `of`) }
 
+const { ROLES } = require('../facility/roles.js');
 const { sameValues } = require('../flight/facts/values-check.js');
 const { ADVISORY } = require('../flight/grammar/handoff-words.js');
 const W = require('./words.js');
@@ -60,10 +64,15 @@ function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }, ctx) {
     noDelay ? 'NO DELAY EXPECTED' : known(efc) ? `EXPECT FURTHER CLEARANCE ${W.spokenTime(efc)}` : null].filter(Boolean).join(', ');
 }
 
+/** "TACAN RUNWAY TWO THREE APPROACH" */
+function approachName(type, runwayEnd) {
+  const name = APPROACHES[type] ?? type;
+  return `${name === 'TACAN' || name === 'LOCALIZER' ? name : W.spelled(name)} ${W.spokenRunway(runwayEnd)} APPROACH`;
+}
+
 /** 4-8-1: "CLEARED (type) RUNWAY (number) APPROACH", with the altitude to keep until established. */
 function approachWords({ type, start, runwayEnd, maintainUntilEstablished: alt }, ctx) {
-  const name = APPROACHES[type] ?? W.spelled(type);
-  return [`CLEARED ${STARTS[start] ?? ''}${name === 'ILS' ? W.spelled(name) : name} ${W.spokenRunway(runwayEnd)} APPROACH`,
+  return [`CLEARED ${STARTS[start] ?? ''}${approachName(type, runwayEnd)}`,
     known(alt) ? `MAINTAIN ${W.spokenAltitude(alt, ctx.transitionAltFt)} UNTIL ESTABLISHED` : null].filter(Boolean).join(', ');
 }
 
@@ -187,7 +196,21 @@ function checkInOf(pos, facts, ctx) {
   const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
   const way = known(to) ? direction(to, ctx) : null;
   const altitude = way ? `LEAVING ${levelNow(facts, ctx)}, ${way}ING TO ${say(to)}` : levelNow(facts, ctx);
-  return W.asSentence([ctx.nameOf(pos), ctx.callsign, altitude].join(', '));
+  return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...arriving(ctx.roleOf(pos), altitude, ctx.inbound)].join(', '));
 }
 
-module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf };
+/** What follows the callsign in a first call: the altitude, and what an arrival tells an approach control or a tower besides. */
+function arriving(role, altitude, inbound) {
+  if (inbound === null || ![ROLES.AP, ROLES.LC].includes(role)) return [altitude];
+  const { nm, dir, letter, approach } = inbound;
+  const miles = role === ROLES.AP && nm > 10 ? Math.round(nm / 5) * 5 : nm;
+  const place = `${W.spokenNumber(miles)} ${miles === 1 ? 'MILE' : 'MILES'} ${DIRECTIONS[dir]}`;
+  const wish = approach && approachName(approach.type, approach.runwayEnd);
+  if (role === ROLES.LC) return [place, approach?.isCleared ? wish : null, 'FULL STOP'].filter(Boolean);
+  return [place, altitude, letter && `INFORMATION ${W.spelled(letter)}`, approach?.isCleared ? wish : `REQUEST ${wish ?? 'APPROACH'}, FULL STOP`].filter(Boolean);
+}
+
+const goingAroundOf = (ctx) => W.asSentence(`GOING AROUND, ${ctx.callsign}`);
+const clearOf = (runwayEnd, ctx) => W.asSentence(`CLEAR OF ${W.spokenRunway(runwayEnd)}, ${ctx.callsign}`);
+
+module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf };
