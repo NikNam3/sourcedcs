@@ -163,7 +163,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `TAC 05` | cleared TACAN approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
-| `CO RWY HDG 030` | climb-out instructions, free text |
+| `CO RWY HDG 030` | climb-out instructions for after a low approach or touch-and-go, free text; the approach clearance stays, so `GA`, `MA` and `X ILS` still work |
 
 The other approaches: `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
 is straight-in, `CIR` circling, `SS` sidestep.

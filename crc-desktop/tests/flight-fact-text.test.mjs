@@ -79,6 +79,7 @@ const ROWS = [
   ['lateral', 'HOLDING', { hold: { ...HOLD, dir: null, legNm: 10, turns: 'L', efc: null, noDelay: true } }, I, 'H TARSU 10NM L NDE'],
   ['lateral', 'APPROACH_CLEARED', { approach: APP }, I, 'ILS 05'],
   ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, circling: true, maintainUntilEstablished: 30 } }, I, 'ILS 05 CIR 030'],
+  ['lateral', 'APPROACH_CLEARED', { approach: APP, instruction: { kind: 'climbOut', text: 'RH 030' } }, I, 'ILS 05 CO RH 030'],
   ['lateral', 'MISSED_APPROACH', { approach: APP }, I, 'MA 05'],
   ['lateral', 'CLIMB_OUT', { approach: APP, instruction: { kind: 'climbOut', text: 'RH 030' } }, I, 'CO RH 030'],
   ['rules', 'IFR', {}, T, ''],

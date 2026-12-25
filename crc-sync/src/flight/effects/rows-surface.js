@@ -3,7 +3,7 @@
 // Effect rows on the airfield: after the touchdown, and leaving a landing clearance by a go-around or a missed approach
 // (docs/wip/DES-STATE-MODEL.md §5.2 surface, plan, pattern, §5.3; STATE-MODEL-PLAN-S1 Task 13; questions.md Q15), and
 // the go-around on an instrument approach that is its missed approach (ruling M19), and the end of the record when the
-// flight parks after a landing (STATE-MODEL-PLAN-S2 Task 2, questions.md Q42 b).
+// flight parks after a landing (STATE-MODEL-PLAN-S2 Task 2, questions.md Q42 b), and the climb-out behind the threshold.
 
 const { factOf, stateOf, factChange, input, row } = require('./kit.js');
 const { endDerived } = require('../engine/end.js');
@@ -58,4 +58,13 @@ module.exports = [
   // the ramp keeps its record. 7110.65 does not say when a strip is removed (2-3-1: strip handling is local).
   row('29', 'local (DES §5.1 life); Q42', (c, world) => (factChange(c, 'surface', ['park']) && afterLanding(c.from)
     ? endDerived(world, c.subjectId, 'PARKED') : [])),
+
+  // 4-8-12: past the threshold a low approach or touch-and-go is a departure, and flies its climb-out instructions. The
+  // controller's or the world's `airborne` says so; the one a go-around or missed approach causes (rows 23, 24) does not.
+  row('37', '4-8-12', (c, world) => {
+    if (!factChange(c, 'surface', ['airborne']) || c.input?.source === 'effect') return [];
+    const lateral = factOf(world, c.subjectId, 'lateral');
+    return lateral?.state === 'APPROACH_CLEARED' && lateral.values.instruction?.kind === 'climbOut'
+      ? [input(c.subjectId, 'lateral', 'flyClimbOut')] : [];
+  }),
 ];

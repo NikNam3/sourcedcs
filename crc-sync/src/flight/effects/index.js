@@ -21,7 +21,8 @@
 // that still refuses is a bug the engine reports as `effect <row>: <code>`. Rows are listed in the brief's numbering;
 // row 9 is gone (M11), 21-27 are the rows added by M2, Q15, Q28, H214 and M19; 30-32 stage 2's (STATE-MODEL-PLAN-S2
 // S12; questions.md Q3, Q8), 33 stage 3's (the cleared route, H195); 18 and 22 are gone, 34 and 35 the
-// airspace permission's (docs/wip/DES-AIRSPACE.md), 36 the VFR to IFR adoption's (H193; ADR 0191 §7).
+// airspace permission's (docs/wip/DES-AIRSPACE.md), 36 the VFR to IFR adoption's (H193; ADR 0191 §7), 37 the
+// climb-out's (4-8-12).
 
 const ROWS = Object.freeze([
   ...require('./rows-path.js'),

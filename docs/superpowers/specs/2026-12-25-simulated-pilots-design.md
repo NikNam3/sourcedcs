@@ -65,6 +65,7 @@ The order knows two things, and a full-stop arrival has only the second:
 
 `CO` has two faults for players: after it `MA` is refused, and `GA` does not become a missed approach, because `CO` takes the strip out of
 "approach cleared". The climb-out is to be **kept beside the approach**, and the strip stays "approach cleared" until the threshold.
+(Built 2026-12-25: step 2, `lateral.js` `climbOut` and `flyClimbOut`, effect row 37, walk `climb-out.json`.)
 
 ## 5. How it is built
 
