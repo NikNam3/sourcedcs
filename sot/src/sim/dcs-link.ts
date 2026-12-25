@@ -1,7 +1,7 @@
 // The SOT's link to DCS-gRPC: what the sim domain needs from DCS, and nothing more. Ported from crc-sync's
 // grpc-client.js (channel options, the time epoch rule, Eval's double-encoded json, the reconnect backoff).
 //
-// One connection at a time: a channel, the three service clients on it, and the event stream. The link is up while
+// One connection at a time: a channel, the four service clients on it, and the event stream. The link is up while
 // the channel is READY. A channel that fails, leaves READY, or is not READY within CONNECT_TIMEOUT_MS is dropped
 // with everything on it, and a fresh one is opened after the backoff: 1 s doubling to 30 s, jittered to 50-100 %
 // and never below 1 s. A connection that was up STABLE_MS starts the backoff over. An event stream that ends or
@@ -22,10 +22,12 @@ import { describeError } from '../error-log.ts';
 import { backoffMs, BACKOFF_CAP_MS, ctor, parseFields } from './dcs-protos.ts';
 import { tokenOptions } from './dcs-token.ts';
 import { LOAD_LUA, type LoadFields } from './load-lua.ts';
+import { scenarioLocalMs, type TimeZero } from './scenario-time.ts';
 
 export type DcsLinkEvents = {
   link: (up: boolean) => void;
-  time: (datetime: string) => void;
+  /** The mission's local time, as epoch ms (scenario-time.ts). */
+  time: (localMs: number) => void;
   'mission-start': () => void;
   load: (theater: string | null, fields: LoadFields | null) => void;
 };
@@ -67,8 +69,11 @@ const CHANNEL_OPTS = {
 type Callback<T> = (error: grpc.ServiceError | null, response?: T) => void;
 type Unary<Req, Res> = (request: Req, callback: Callback<Res>) => grpc.ClientUnaryCall;
 type MissionClient = grpc.Client & {
-  GetScenarioCurrentTime: Unary<object, { datetime?: string }>;
   StreamEvents: (request: object) => grpc.ClientReadableStream<{ mission_start?: object | null }>;
+};
+type TimerClient = grpc.Client & {
+  GetTime: Unary<object, { time?: number }>;
+  GetTimeZero: Unary<object, TimeZero>;
 };
 type WorldClient = grpc.Client & { GetTheatre: Unary<object, { theatre?: string }> };
 type CustomClient = grpc.Client & { Eval: Unary<{ lua: string }, { json?: string }> };
@@ -76,6 +81,7 @@ type CustomClient = grpc.Client & { Eval: Unary<{ lua: string }, { json?: string
 type Connection = {
   channel: grpc.Channel;
   mission: MissionClient;
+  timer: TimerClient;
   world: WorldClient;
   custom: CustomClient;
   calls: Set<grpc.ClientUnaryCall | grpc.ClientReadableStream<unknown>>;
@@ -94,6 +100,7 @@ export function createDcsLink({
   // Loaded here, so a missing proto is a start-up error.
   const ctors = {
     mission: ctor<MissionClient>(protoRoot, 'dcs/mission/v0/mission.proto', ['dcs', 'mission', 'v0', 'MissionService']),
+    timer: ctor<TimerClient>(protoRoot, 'dcs/timer/v0/timer.proto', ['dcs', 'timer', 'v0', 'TimerService']),
     world: ctor<WorldClient>(protoRoot, 'dcs/world/v0/world.proto', ['dcs', 'world', 'v0', 'WorldService']),
     custom: ctor<CustomClient>(protoRoot, 'dcs/custom/v0/custom.proto', ['dcs', 'custom', 'v0', 'CustomService']),
   };
@@ -129,6 +136,7 @@ export function createDcsLink({
     const c: Connection = {
       channel,
       mission: new ctors.mission(host, credentials, options),
+      timer: new ctors.timer(host, credentials, options),
       world: new ctors.world(host, credentials, options),
       custom: new ctors.custom(host, credentials, options),
       calls: new Set(),
@@ -237,11 +245,19 @@ export function createDcsLink({
     if (timeAsked === epoch) return;
     const asked = epoch;
     timeAsked = asked;
-    void ask<{ datetime?: string }>(c, (cb) => c.mission.GetScenarioCurrentTime({}, cb)).then((res) => {
+    void askTime(c).then((localMs) => {
       if (timeAsked === asked) timeAsked = null;
-      const datetime = res?.datetime;
-      if (datetime !== undefined && datetime !== '') emit('time', datetime);
+      if (localMs !== null) emit('time', localMs);
     });
+  }
+
+  async function askTime(c: Connection): Promise<number | null> {
+    const asked = epoch;
+    const zero = await ask<TimeZero>(c, (cb) => c.timer.GetTimeZero({}, cb));
+    // A mission_start or a reconnect in between: the start is the old mission's.
+    if (zero === null || asked !== epoch) return null;
+    const elapsed = await ask<{ time?: number }>(c, (cb) => c.timer.GetTime({}, cb));
+    return elapsed === null ? null : scenarioLocalMs(zero, elapsed.time);
   }
 
   function load(c: Connection): void {
