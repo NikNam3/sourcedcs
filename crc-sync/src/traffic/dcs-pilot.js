@@ -66,10 +66,9 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     const gamma = convergenceAt(lat, lon) ?? 0;
     const levelFt = pressureAltFt(unit.alt);
     const hdg = unit.heading === null ? ac.hdg : norm(unit.heading + gamma);
-    // of one that stands still DCS-gRPC says NaN for the course and the speed
+    // a zero is not on the wire: one that stands still comes with no speed and no course, one without a velocity with null
     const course = Number.isFinite(unit.course) ? norm(unit.course + gamma) : hdg;
-    const speedMps = Number.isNaN(unit.groundSpeed) ? 0 : unit.groundSpeed;
-    const groundKt = speedMps === null ? ac.groundKt : speedMps / MS_PER_KT;
+    const groundKt = unit.groundSpeed === null ? ac.groundKt : (unit.groundSpeed ?? 0) / MS_PER_KT;
     const there = { ...ac, lat, lon, levelFt, hdg, course, groundKt, kt: throughAir(course, groundKt, windOver(levelFt)).kt,
       flown: facts ? flownBy(ac, facts, { lat, lon }) : ac.flown };
     return !facts ? there : onApproach(there, approachOf(there, facts, geometry));

@@ -63,7 +63,7 @@ export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold,
     for (const a of dcs.step(1)) {
       if (!link.up) continue;
       const unit = { id: a.id, name: a.name, callsign: a.name, coalition: 3, type: a.type, lat: a.lat, lon: a.lon, alt: a.alt, heading: a.heading, course: a.course,
-        groundSpeed: a.groundSpeed ?? a.speed, verticalSpeed: 0, player: null, category: 1, group: a.id, numberInGroup: 1 };
+        groundSpeed: a.groundSpeed, verticalSpeed: 0, player: null, category: 1, group: a.id, numberInGroup: 1 };
       if (!traffic.takesUnit(unit)) k.trackStore.update(unit);
     }
     for (const o of others.values()) k.trackStore.update(o);

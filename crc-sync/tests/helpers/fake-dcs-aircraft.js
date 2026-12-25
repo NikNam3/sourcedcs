@@ -64,8 +64,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
     const leg = landing.leg === 'ROLL' && speed < 10 ? 'OFF' : landing.leg === 'OFF' && landing.offM > 300 ? 'STAND' : landing.leg;
     const course = leg === 'OFF' ? norm(landing.course + 90) : landing.course;
     const [lat, lon] = projectPos(a.lat, a.lon, course, speed * dtS);
-    const still = speed === 0; // DCS-gRPC then says NaN for the speed and the course
-    return { ...a, lat, lon, course: still ? NaN : course, heading: course, speed, groundSpeed: still ? NaN : speed, landing: { ...landing, leg, offM: (landing.offM ?? 0) + (leg === 'OFF' ? speed * dtS : 0) } };
+    const still = speed === 0; // a zero is not on the wire: DCS-gRPC then names no speed and no course
+    return { ...a, lat, lon, course: still ? undefined : course, heading: course, speed, groundSpeed: still ? undefined : speed, landing: { ...landing, leg, offM: (landing.offM ?? 0) + (leg === 'OFF' ? speed * dtS : 0) } };
   }
 
   function flown(a, dtS) {
