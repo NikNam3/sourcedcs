@@ -32,7 +32,7 @@ const isPaints = (v) => v !== null && typeof v === 'object' && Object.keys(v).le
  */
 const isApproach = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => APPROACH_KEYS.includes(k)) && STARTS.includes(v.start)
   && isWithin(v.arcKt, 120, 250) && isWithin(v.finalKt, 100, v.arcKt) && isWithin(v.releaseMaxKt, v.finalKt, 250)
-  && isWithin(v.decideNm, 1, 10) && v.decideNm < v.lastReleaseNm && v.lastReleaseNm < v.releaseNm && isWithin(v.releaseNm, 1, 10);
+  && isWithin(v.decideNm, 1.2, 10) && v.decideNm < v.lastReleaseNm && v.lastReleaseNm < v.releaseNm && v.releaseNm <= 10;
 
 function isType(t) {
   return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
@@ -44,7 +44,7 @@ const isTypes = (list) => isFull(list) && list.every(isType);
 
 const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints }, levels 200 to 450 and 20 or more apart, '
   + 'paints the DCS paint by callsign letters, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt, '
-  + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1 to 10, each farther out than the one before }';
+  + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1.2 to 10, each farther out than the one before }';
 
 const CHECKS = Object.freeze({
   flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],
