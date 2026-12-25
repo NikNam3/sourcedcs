@@ -195,3 +195,18 @@ test('DCS gets the arc in points close enough to follow it, and the same path as
   const final = points.filter(at => { const o = onLine(at, p.threshold, p.courseTrue); return o.alongNm > 0.5 && o.alongNm < p.fafNm; });
   assert.ok(final.length > 0 && final.every(at => Math.abs(onLine(at, p.threshold, p.courseTrue).rightNm) < 0.1));
 });
+
+test('told to fly fast it slows down in time by itself, and turns onto the final course without weaving about it', () => {
+  for (const [name, field] of Object.entries(FIELDS)) {
+    const p = procedure(field, 'ILS');
+    const start = p.starts.find(s => s.name === 'HI');
+    const facts = { ...cleared({ type: 'ILS', start: 'HI' }), speed: { version: 1, values: { kt: 330, mach: null, mod: null } } };
+    const way = fly({ ...outOf(start, 60, 15), kt: 370, groundKt: 370 }, facts, envOf(field), { done: toThreshold(p) });
+    const final = way.filter(at => at.approach?.leg === 'FINAL').map(at => ({ at, ...onLine(at, p.threshold, p.courseTrue) }));
+    const side = Math.sign(final[0].rightNm);
+    const beyond = Math.max(...final.map(f => -side * f.rightNm));
+    assert.ok(beyond <= 0.1, `${name}: ${beyond.toFixed(2)} NM through the final course`);
+    const atFaf = final.find(f => f.alongNm <= p.fafNm);
+    assert.ok(atFaf.at.kt <= 170, `${name}: ${atFaf.at.kt.toFixed(0)} kt at the final approach fix`);
+  }
+});

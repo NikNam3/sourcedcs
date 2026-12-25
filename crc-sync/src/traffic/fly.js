@@ -22,7 +22,7 @@ const { trueOfIndicated, trueOfMach } = require('../airspeed.js');
 const { STILL, headingFor, overGround } = require('../wind.js');
 const { MS_PER_KT } = require('../units.js');
 const { PASSED_NM, clearedPath, flownOn } = require('../flight/cleared-path.js');
-const { approachOn, approachWay } = require('../flight/approach-path.js');
+const { SLOW_EARLY_NM, approachOn, approachWay } = require('../flight/approach-path.js');
 const { limitedOn, flyable } = require('./limits.js');
 const { wantedAltFt, neededFtMin, nmAlong } = require('../flight/crossings.js');
 
@@ -51,6 +51,7 @@ const TURN_BEGUN_DEG = 25; // off the outbound course: more than the wind makes 
 const HOLD_NEAR_NM = 15;   // farther out it flies straight to the fix
 const HIGH_HOLD_FT = 14000;
 const HOLD_KT = 240;       // indicated; 265 at most above 14,000 ft (AIM 5-3-8)
+const APPROACH_MOST_KT = 250; // indicated, below 10,000 ft (14 CFR 91.117 a)
 const HOLD_SLOW_MIN = 3;   // before the fix it slows down for the hold (AIM 5-3-8)
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
@@ -175,19 +176,25 @@ function approachOf(ac, facts, env) {
   return on && { ...on, speeds };
 }
 
-/** True airspeed on the approach: the type's, or the strip's until the final approach; far out and in the hold as on any way. */
+/** How far it flies while it slows down to `indicated`. */
+function slowingNm(ac, indicated, rates) {
+  const s = Math.max(0, ac.kt - trueOfIndicated(indicated, ac.levelFt)) / rates.ktPerS;
+  return s / 3600 * (ac.groundKt ?? ac.kt);
+}
+
+/** True airspeed on the approach: the type's, or the strip's until it must slow down for the final approach; far out and in the hold as on any way. */
 function approachKt(ac, way, path, { arcKt, finalKt }, env, rates) {
   if (way.kt === null || way.hold) return pathKt(ac, { ...path, hold: way.hold ?? null, fixes: [] }, env, rates);
-  const isAssigned = way.kt === arcKt && path.kt !== null;
-  return trueOfIndicated(isAssigned ? Math.max(finalKt, path.kt) : way.kt, ac.levelFt);
+  const isInTime = way.fafNm === null || way.fafNm - SLOW_EARLY_NM > slowingNm(ac, arcKt, rates);
+  const isAssigned = way.kt === arcKt && path.kt !== null && isInTime;
+  return trueOfIndicated(isAssigned ? Math.min(APPROACH_MOST_KT, Math.max(finalKt, path.kt)) : way.kt, ac.levelFt);
 }
 
 /** `step` along a published approach. */
 function approachStep(ac, on, facts, path, env, dtS) {
   const rates = env.rates ?? RATES;
-  const slowS = Math.max(0, ac.kt - trueOfIndicated(on.speeds.arcKt, ac.levelFt)) / rates.ktPerS;
   const way = approachWay(on, facts.lateral, ac, { assignedFt: path.altFt, magVar: env.magVarAt(ac.lat, ac.lon) ?? 0, speeds: on.speeds,
-    slowNm: slowS / 3600 * (ac.groundKt ?? ac.kt) + 1 });
+    slowNm: slowingNm(ac, on.speeds.arcKt, rates) + 1 });
   const lead = way.hold ? holdCourse(ac, way.hold, way.hold, rates) : way.to ? directTo(ac, way.to, rates) : way;
   const kt = approachKt(ac, way, path, on.speeds, env, rates);
   return steer(ac, { hdg: lead.hdg, course: lead.course, side: lead.side, altFt: way.altFt,

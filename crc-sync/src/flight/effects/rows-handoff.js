@@ -21,6 +21,7 @@ const { factOf, factChange, controllerHat, input, relationInput, relationsWhere,
 const { pickRoute, knownReceiver } = require('../route-pick.js');
 const { refuse } = require('../refusal.js');
 const { isOpen, compareIds } = require('../requests.js');
+const { ROLES } = require('../../facility/roles.js');
 const { FLIGHT_FACTS } = require('../facts/index.js');
 
 /** The route from the control holder to `to`: `{ holder, route }`, `{ refusal }` (CHOOSE …), or null (none: H212). */
@@ -31,6 +32,14 @@ function routeTo(c, world, ctx, to, when) {
   const picked = pickRoute({ from: holder, to, when, flight: flightOf(world, c.subjectId), world }, ctx);
   if (picked.refusal === 'NO_ROUTE') return null;
   return picked.refusal ? picked : { holder, route: picked.route };
+}
+
+/** Ground control has the airport's surface (3-1-3): nobody hands or sends it an aircraft in the air. Null while that is not known, and once
+ * the strip has it landed, whatever the track still says. */
+function airborneToGround(c, world, ctx, to) {
+  const isGround = to !== undefined && ctx.lookups.roleOf(to) === ROLES.GC;
+  const isLanded = factOf(world, c.subjectId, 'surface')?.state === 'LANDED';
+  return isGround && !isLanded && ctx.lookups.track(c.subjectId)?.airborne === true ? refuse('STILL_AIRBORNE', { detail: to }) : null;
 }
 
 /** The open handoff offer of the subject's control to `to`, or null (the oldest, R4). */
@@ -92,6 +101,8 @@ module.exports = [
   // only once it may (row 26, M15).
   row('13', 'H205, H214; H212 (no route: frequency only); 4-7-4, M15', (c, world, ctx) => {
     if (!factChange(c, 'frequency', ['send']) || controllerHat(c) === null) return [];
+    const no = airborneToGround(c, world, ctx, c.args.position);
+    if (no) return [{ refuse: no }];
     const derived = c.args.position === undefined ? []
       : handoff(c, world, ctx, c.args.position, c.args.when, { frequency: { mode: c.args.mode, at: c.args.at ?? null } });
     if (derived.some(d => d.open || d.refuse)) return derived.map(d => (d.open ? { replace: d } : d));
@@ -102,6 +113,8 @@ module.exports = [
   row('14', '5-4-5, H205', (c, world, ctx) => {
     if (!factChange(c, 'control', ['offer'])) return [];
     const to = offerReceiver(c, world, ctx);
+    const no = to?.position ? airborneToGround(c, world, ctx, to.position) : null;
+    if (no) return [{ refuse: no }];
     return to && to.position ? handoff(c, world, ctx, to.position, c.args.when, c.args) : [];
   }),
 

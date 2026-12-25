@@ -22,6 +22,8 @@ const CODES = [
   'RUNWAY_NOT_OPEN',
   // the runway in use (3-5-1; ADR 0189): one direction on a pavement at a time
   'OPPOSITE_END_IN_USE',
+  // handed or sent to ground control in the air (3-1-3)
+  'STILL_AIRBORNE',
   // the release (P/CG HOLD FOR RELEASE, 4-3-4 f; ruling M18)
   'NOT_RELEASED',
   // instructions (5-7-1 c 4, c 3, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)

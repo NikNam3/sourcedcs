@@ -20,7 +20,8 @@ const { CHART_APPROACHES } = require('./facts/lateral-args.js');
 
 const FT_PER_NM = 1852 / 0.3048;
 const RAD = Math.PI / 180;
-const DEG_PER_NM = 90;          // how hard it turns back to a line it is beside
+const DEG_PER_NM = 90;          // how hard it turns back to a line it is beside,
+const EASY_KT = 180;            // up to this ground speed; faster, by as much less, as its turns are wider
 const MOST_CUT_DEG = 45;
 const ESTABLISHED_NM = 0.5;
 const BESIDE_NM = 0.1;          // on the final course already: this near,
@@ -130,8 +131,8 @@ function approachOn(was, lateral, ac, radiusNm, procedureOf) {
   return leg && { leg: advanced(leg, ac, radiusNm, procedure, isMissed), procedure };
 }
 
-/** Back to a line `rightNm` to the left, `courseTrue` along it. */
-const ontoLine = (courseTrue, rightNm) => norm(courseTrue - clamp(rightNm * DEG_PER_NM, MOST_CUT_DEG));
+/** How far off a line's course it flies to come back to it from `besideNm`. */
+const cutDeg = (besideNm, ac) => clamp(besideNm * DEG_PER_NM * Math.min(1, EASY_KT / (ac.groundKt ?? ac.kt)), MOST_CUT_DEG);
 
 /** Where to, by leg: `{ hdg }`, `{ course }`, `{ to }` a place to fly direct to, or `{ hold }` at a place. */
 function wayOf(leg, lateral, ac, magVar, procedure) {
@@ -147,9 +148,9 @@ function wayOf(leg, lateral, ac, magVar, procedure) {
       const start = startOf(leg, procedure);
       const side = arcSide(procedure, start);
       const outsideNm = nmBetween(navaid, ac) - start.arcNm;
-      return { course: norm(bearing(navaid, ac) + side * (90 + clamp(outsideNm * DEG_PER_NM, MOST_CUT_DEG))) };
+      return { course: norm(bearing(navaid, ac) + side * (90 + cutDeg(outsideNm, ac))) };
     }
-    case 'FINAL': return { course: ontoLine(courseTrue, onLine(ac, threshold, courseTrue).rightNm) };
+    case 'FINAL': return { course: norm(courseTrue - cutDeg(onLine(ac, threshold, courseTrue).rightNm, ac)) };
     case 'HOLD': return { hold: missed.hold };
     default: return { to: missed };
   }
@@ -199,6 +200,15 @@ function downFtMinOf(leg, ac, procedure) {
   return leg.leg === 'FINAL' && alongNm > fafNm ? ftMin(final.find(f => f.fix === faf).minFt, alongNm - fafNm) : 0;
 }
 
+/** How far it is to fly to the final approach fix; null where the way there is not published. */
+function toFafNm(leg, ac, { navaid, final, fafNm, threshold, courseTrue }, startNm) {
+  const alongNm = (place) => onLine(place, threshold, courseTrue).alongNm - fafNm;
+  if (leg.leg === 'FINAL') return alongNm(ac);
+  if (leg.leg === 'IN') return nmBetween(ac, final[0]) + alongNm(final[0]);
+  if (leg.leg !== 'ARC') return null;
+  return Math.abs(turnTo(bearing(navaid, ac), bearing(navaid, final[0]))) * RAD * startNm + alongNm(final[0]);
+}
+
 /** Which of the type's speeds: `arcKt`, `finalKt`, or null while it is still far. */
 function speedOf(leg, ac, procedure, { arcKt, finalKt }, slowNm) {
   const { alongNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
@@ -214,11 +224,13 @@ function speedOf(leg, ac, procedure, { arcKt, finalKt }, slowNm) {
  * @param {object} lateral @param {object} ac with `levelFt`
  * @param {{ assignedFt: number|null, magVar: number, speeds: { arcKt, finalKt }, slowNm: number }} d `slowNm` what it needs to slow
  *   down for the start
- * @returns {{ hdg?, course?, to?, hold?, altFt: number, downFtMin: number, kt: number|null }} `kt` indicated; null: as before the approach
+ * @returns {{ hdg?, course?, to?, hold?, altFt: number, downFtMin: number, kt: number|null }} `kt` indicated; null: as before the approach;
+ *   `fafNm` how far to the final approach fix, null where that is not published
  */
 function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, speeds, slowNm }) {
   return { ...wayOf(leg, lateral, ac, magVar, procedure), altFt: altFtOf(leg, lateral, ac, assignedFt, procedure),
-    downFtMin: downFtMinOf(leg, ac, procedure), kt: speedOf(leg, ac, procedure, speeds, slowNm) };
+    downFtMin: downFtMinOf(leg, ac, procedure), kt: speedOf(leg, ac, procedure, speeds, slowNm),
+    fafNm: toFafNm(leg, ac, procedure, leg.leg === 'ARC' ? startOf(leg, procedure).arcNm : null) };
 }
 
-module.exports = { LEGS, startFor, saysHow, approachOn, approachWay, lowestFt };
+module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, lowestFt };

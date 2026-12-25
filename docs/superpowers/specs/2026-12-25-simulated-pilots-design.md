@@ -185,7 +185,7 @@ Searched in `origin/main`, 2026-12-25.
 
 | Transition | Typed, or when | Aircraft | DCS order | Pilot says | Today |
 |---|---|---|---|---|---|
-| assign | S210, M82, S250+ | changes speed, on an approach until 5 NM | ROUTE | Maintain two one zero knots. | ok |
+| assign | S210, M82, S250+ | changes speed; on an approach 250 kt at most (14 CFR 91.117), and slower by itself in time for the final approach fix. A speed its type cannot fly (`config/traffic.json` `limits`): stays as it was | ROUTE | Maintain two one zero knots. / Unable three five zero knots, maximum speed three three zero knots. | ok |
 | resume | X S | own speed again | ROUTE | Resume normal speed. | ok |
 | clear | by itself | own speed again | ROUTE | - | ok |
 

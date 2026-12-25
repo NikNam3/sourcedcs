@@ -31,6 +31,7 @@ const WORDS = {
   UNKNOWN_AIRSPACE: naming('no such airspace'),
   AIRSPACE_COLD: (r) => r.detail ?? 'the airspace is cold',
   NO_PERMISSION_NEEDED: naming('needs no permission'),
+  STILL_AIRBORNE: always('still airborne'),
   NOTHING_SAID: always('the pilot has said nothing here'),
   PILOT_UNABLE: always('the simulated pilot cannot do that'),
   SAY_HI_OR_LO: always('say HI or LO'),

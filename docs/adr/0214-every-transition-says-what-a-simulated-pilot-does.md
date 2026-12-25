@@ -45,3 +45,11 @@ silence. The arrivals add approaches, landings and go-arounds to that.
 - A crossing at the fix a flight holds at counts for as long as it holds: it crosses the fix on every turn. A new altitude ends it.
 - A human Center that types a limit on an overflight must clear it on, as with a real one.
 - Not said yet: position, ATIS and request on the first call to an Approach. That comes with the arrivals.
+
+## Amendment 2026-12-25: what the aircraft cannot do, and what ground cannot have
+
+- A speed beyond the type (`limits` in `config/traffic.json`) or an altitude below the highest ground within 4 NM plus 1,000 ft
+  (14 CFR 91.177) is answered with "unable" and the limit (P/CG UNABLE). The aircraft goes on as before; the strip keeps what was
+  typed, since that is what the controller said (`src/traffic/limits.js`).
+- Nothing in the air is handed or sent to ground control (`STILL_AIRBORNE`; 3-1-3). Once the strip has it landed it may go,
+  whatever the track says. This holds for every flight, not only a simulated one.
