@@ -107,11 +107,14 @@ function createCalls({ pilots, settings, clock, wallClock, random, log }) {
   const isWithNext = ({ facts: { frequency: f } }, pos) => f.state === 'ON_FREQUENCY' && f.values.mode === 'CONTACT'
     && f.values.position !== pos && pilots.isHeard(f.values.position);
 
-  /** What the words are made of, with the altitude the pilot last looked at. */
+  /** What the words are made of, with what the pilot last saw. */
   function wordsOf(call, flight) {
     const now = wallClock.now();
-    if (!call.seen || call.seen.altFt === null || now - call.seen.at > SEEN_MS) call.seen = { at: now, altFt: pilots.altFtOf(flight) };
-    return pilots.wordsFor(flight, call.seen.altFt);
+    if (!call.seen || call.seen.altFt === null || now - call.seen.at > SEEN_MS) {
+      const altFt = pilots.altFtOf(flight);
+      call.seen = { at: now, altFt, unable: pilots.unableAt(flight, altFt) };
+    }
+    return pilots.wordsFor(flight, call.seen);
   }
 
   /** The readback as it is said now, null when there is nothing to say (any more). */

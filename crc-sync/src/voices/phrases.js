@@ -13,7 +13,7 @@
 // (speed), 5-2-1 (code), 2-1-17 (frequency). What has no words here is named in `wordless`, never made up: approaches, climb-outs,
 // VFR-on-top, "descend via" (the strip does not name the arrival).
 //
-//   Ctx { transitionAltFt, altFt: number|null, callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
+//   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
 //         placeName(name): string, a fix, an airway, or an airport by its name }
 
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -93,7 +93,7 @@ function verticalWords(before, { state, values: v }, said, ctx) {
   const was = before?.values ?? {};
   const isAssigned = !before || state !== before.state || ['alt', 'lo', 'hi'].some(k => v[k] !== was[k]);
   for (const c of v.crossings) { // before the altitude, 4-5-7 d
-    if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`CROSS ${W.spokenName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
+    if (!(was.crossings ?? []).some(o => sameValues(o, c))) said.altitude.push(`${ctx.unable.includes(c.fix) ? 'UNABLE TO CROSS' : 'CROSS'} ${W.spokenName(c.fix)} ${MODES[c.mode]} ${say(c.alt)}`);
   }
   if (isAssigned && !ASSIGNED[state]) said.wordless.push(`vertical ${state}`);
   else if (isAssigned && (known(v.alt) || known(v.lo) || state === 'CLIMB_VIA')) said.altitude.push(ASSIGNED[state](v, say, ctx));

@@ -4,6 +4,7 @@
 // keeps no strip state. One way through: the strips (pilots.js, calls.js, phrases.js) -> the text to speech (speech/piper.js) -> SRS
 // (radio.js), driven by speaker.js on one ticker.
 
+const { fixAt } = require('../flight-runtime/track-geometry.js');
 const { createPilots } = require('./pilots.js');
 const { createCalls } = require('./calls.js');
 const { createPiper } = require('../speech/piper.js');
@@ -23,7 +24,8 @@ const { createSpeaker } = require('./speaker.js');
 function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, createConnection, clock, wallClock,
   random, timers, log }) {
   const { store, lookupsFor, directory } = flight;
-  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings });
+  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings,
+    pointOf: (name) => fixAt(flight.pointIndex(), name) });
   const calls = createCalls({ pilots, settings, clock, wallClock, random, log });
   const radio = createPilotRadio({ createConnection, wallClock, timers });
   const speaker = createSpeaker({ calls, pilots, piper: createPiper({ ...piper, log }), radio, settings, wallClock });

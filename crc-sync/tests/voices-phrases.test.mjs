@@ -19,7 +19,7 @@ const clearance = (o = {}) => ({ state: 'CLEARED', values: { asFiled: false, rou
 const FACTS = { vertical: vertical(350), lateral: lateral(), speed: speed(), frequency: frequency(), clearance: clearance() };
 const heading = (h, turn) => lateral('VECTORED', { heading: h, instruction: { kind: 'heading', heading: h, turn, alt: null } });
 
-const ctx = { transitionAltFt: 10_000, altFt: 35_000, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3,
+const ctx = { transitionAltFt: 10_000, altFt: 35_000, unable: [], callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3,
   placeName: (name) => (name === 'LTAG' ? 'INCIRLIK' : W.spokenName(name)) };
 /** The readback without the identification at its end. */
 const said = (now, before = {}, o = {}) => {

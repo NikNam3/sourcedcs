@@ -327,3 +327,24 @@ test('a readback while the aircraft reaches the altitude: its words stay, and it
   assert.deepEqual(k.texts(), ['Climb and maintain flight level three seven zero, turkish six four three.']);
   assert.equal(k.heard().length, 1);
 });
+
+test('a crossing: read back when it can be made, "unable" when not, and that text stands still', async () => {
+  const far = await atWork();
+  far.type('240 @WESTB'); // 140 NM ahead
+  await far.pass(4);
+  assert.deepEqual(far.texts(), ['Cross westb at flight level two four zero, turkish six four three.']);
+  const near = await atWork();
+  near.piper.takesMs = 5000;
+  near.type('240 @WESTA'); // 49 NM ahead, 6 minutes: made
+  near.type('150 @WESTA'); // 20,000 ft down in them: too much
+  await near.pass(12);
+  assert.deepEqual(near.texts(), ['Unable to cross westa at flight level one five zero, turkish six four three.']);
+  assert.equal(near.heard().length, 1);
+});
+
+test('a crossing where the flight is not going: unable', async () => {
+  const k = await atWork();
+  k.type('240 @EASTA');
+  await k.pass(4);
+  assert.deepEqual(k.texts(), ['Unable to cross easta at flight level two four zero, turkish six four three.']);
+});
