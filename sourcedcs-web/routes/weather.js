@@ -1,7 +1,7 @@
 'use strict';
 /* /api/weather. Public: the airports' reports and the area forecast
    (weather.fields), and nothing of the plan behind them, which would give away how
-   the forecast turns out. Admins: the plan, and their change for the next restart. */
+   the forecast turns out. Admins and squadron leads: the plan, and their change for the next restart. */
 const crypto = require('crypto');
 const express = require('express');
 const auth = require('../auth');
@@ -11,7 +11,7 @@ const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
 const WHAT = 'weather';
-const admin = [writeOpsLimiter, auth.requireAuth, auth.requireAdmin];
+const admin = [writeOpsLimiter, auth.requireAuth, auth.requireBookingAdmin];
 const orNull = (answer) => (answer.state === 'OK' ? answer.value : null);
 
 router.get('/weather', route(async (_req, res) => {
