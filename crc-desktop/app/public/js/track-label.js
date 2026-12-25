@@ -290,6 +290,9 @@ export function atcType(t) {
   return (t && t.type) || '';
 }
 
+/** Before a label's first line while the pilot is on this controller's frequency: ERAM's VCI, a dot here (docs/adr/0203). */
+export const ON_FREQUENCY_MARK = '•';
+
 /**
  * The lines of an ATC data block, each a list of segments `{text, color, blink}`.
  * `color: null` means the block's own colour. The caller (geojson.js) flattens
@@ -304,6 +307,7 @@ export function atcType(t) {
  *   typePhase: the half of the time-share that shows the type instead of the speed;
  *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText);
  *   rulesMark: 'V' for a flight under VFR, behind the callsign;
+ *   onFrequency: the pilot is on this controller's frequency;
  *   atpa: `{ text, color }`, the ATPA distance to the leader, last on line 3 (atpa-display.js; S4 Task 20)
  * @returns {Array<Array<{text:string,color:string|null,blink:boolean}>>}
  */
@@ -321,6 +325,7 @@ export function atcBlockLines(t, v, info = {}) {
   const ident = trackIsIdent(t);
   const alt = v.coast ? 'CST' : atcAltitude(t);
   const gs = atcSpeed(info.speedKt);
+  const here = info.onFrequency ? [seg(ON_FREQUENCY_MARK)] : [];
 
   if (v.kind === 'LDB') {
     const label = t.label || {};
@@ -333,14 +338,14 @@ export function atcBlockLines(t, v, info = {}) {
   }
 
   if (v.kind === 'PDB') {
-    const l = [seg(`${alt || '   '} ${gs}`)];
+    const l = [...here, seg(`${alt || '   '} ${gs}`)];
     if (ident) l.push(seg(' '), seg('ID', null, true));
     lines.push(l);
     return lines;
   }
 
   // FDB
-  const l1 = [seg(trackName(t), info.highlight || null)]; // the Strip's HIGHLIGHT (panels/efsp/track-highlight.js)
+  const l1 = [...here, seg(trackName(t), info.highlight || null)]; // the Strip's HIGHLIGHT (panels/efsp/track-highlight.js)
   if (info.rulesMark) l1.push(seg(` ${info.rulesMark}`));
   for (const item of v.l1Suffix || []) l1.push(seg(' '), seg(item.text, item.color || null, !!item.blink));
   lines.push(l1);

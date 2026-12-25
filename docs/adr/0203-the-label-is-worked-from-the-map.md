@@ -28,6 +28,10 @@ get in each other's way: a click stepped a handoff that was not drawn while the 
 5. **A click on a value that opens something does only that**, and selects the flight. The rest of the label and the target do what they did:
    one click there still accepts a handoff.
 
+**On frequency** (2026-12-25): a `•` begins the label while the pilot is on one of this controller's frequencies (the `frequency` fact is
+`ON_FREQUENCY` there), whoever holds control. It is ERAM's VCI ("checked in on frequency", vNAS CRC's ERAM manual); there the controller sets
+it, here the strip's check-in does. The Ground map has none.
+
 ## Left out
 
 Exit levels and exit points between sectors (an LOA's, said on the landline). The assigned climb rate: no fact holds one. A tag editor:

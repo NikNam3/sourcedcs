@@ -38,10 +38,23 @@ test('the block shows the assigned altitude, heading and code of the record, and
   assert.deepEqual(infoOf().assigned.altBlock, { lowFt: 8000, highFt: 12000 });
 });
 
+test('the pilot is on my frequency from the call-in until sent away, whoever holds control', async () => {
+  const p = await scope(['LC']);
+  const id = p.create(p.me, 'LC', 'VIPER11', airborne);
+  p.act(p.me, 'flight-bind', { hat: 'LC', subjectId: id, trackId: '7' });
+  const record = p.store.flightRecord(id);
+  const withFrequency = (state, position) => p.facts.contactFacts({ ...record,
+    facts: { ...record.facts, frequency: { ...record.facts.frequency, state, values: { ...record.facts.frequency.values, position } } } }).onFrequency;
+  assert.equal(withFrequency('ON_FREQUENCY', 'LC'), true);
+  assert.equal(withFrequency('SENT', 'LC'), false, 'sent here, not called in yet');
+  assert.equal(withFrequency('ON_FREQUENCY', 'AP'), false, 'mine, but still talking to somebody else');
+  assert.equal(withFrequency('LOST', 'LC'), false);
+});
+
 test('a contact without a strip this session sees has no facts; its block stays limited', async () => {
   const p = await scope(['LC']);
   p.picture.tracks.set('7', contact('7'));
-  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '' });
+  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '', onFrequency: false });
   assert.equal(p.atc.atcDisplay('7', contact('7')).view.kind, 'LDB');
 });
 

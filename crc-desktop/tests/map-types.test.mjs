@@ -114,6 +114,11 @@ test('the Center label: somebody else\'s flight has callsign and level, mine its
     ['THY4KP →K A321', '250 KOZAN N452 OLBA'], 'at its cleared level: nothing to read');
 });
 
+test('a dot before the callsign: the pilot is on my frequency', () => {
+  const first = (kind, opened) => text(centerBlockLines(contact, view(kind), { ...INFO, onFrequency: true }, opened))[0];
+  assert.deepEqual([first('FDB'), first('PDB'), first('PDB', true)], ['•THY4KP NIC A321', '•THY4KP', '•THY4KP NIC A321']);
+});
+
 test('under the pointer a label says all there is, whoever has the flight, and empty places as dashes', () => {
   const open = (kind, info) => text(centerBlockLines(contact, view(kind), info, true));
   assert.deepEqual(open('PDB', { ...INFO, crossings: ['120A@KEMER'], assignedCode: '2101' }), ['THY4KP NIC A321', '250↑ KOZAN N452 OLBA', '350 120A@KEMER H090 S280 A2101']);

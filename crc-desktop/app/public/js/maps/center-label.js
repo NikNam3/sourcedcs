@@ -4,7 +4,7 @@
 // it goes, who has the airspace it flies into and what it is cleared to; the one under the pointer all of it, where a value with a `field`
 // can be clicked to change it (label-fields.js). The same views and segments as the STARS block (track-label.js atcBlockLines). Pure.
 
-import { atcAltitude, atcBlockLines, atcType, assignedPreviewText, receivedCodeText, remarksColor, remarksLabelText, trackIsIdent, trackName } from '../track-label.js';
+import { ON_FREQUENCY_MARK, atcAltitude, atcBlockLines, atcType, assignedPreviewText, receivedCodeText, remarksColor, remarksLabelText, trackIsIdent, trackName } from '../track-label.js';
 
 const seg = (text, color = null, blink = false) => ({ text, color, blink });
 const valued = (field, text, color = null) => ({ ...seg(text, color), field });
@@ -57,10 +57,11 @@ export function centerBlockLines(t, v, info, opened = false) {
   const ident = trackIsIdent(t) ? [seg('ID', null, true)] : [];
   const name = valued('callsign', trackName(t), info.highlight || null);
   const rules = info.rulesMark ? [seg(info.rulesMark)] : [];
-  if (v.kind === 'PDB' && !opened) return [...warnings, spaced([name, ...rules]), spaced([seg(now + trend(info.fpm)), ...ident])];
+  const here = info.onFrequency ? [seg(ON_FREQUENCY_MARK)] : [];
+  if (v.kind === 'PDB' && !opened) return [...warnings, [...here, ...spaced([name, ...rules])], spaced([seg(now + trend(info.fpm)), ...ident])];
 
   const toward = v.recipient ? `→${v.recipient}` : info.nextPosition || (opened ? '--' : '');
-  const first = spaced([name, ...rules, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), valued('next', toward), seg(atcType(t))].filter(s => s.text));
+  const first = [...here, ...spaced([name, ...rules, ...v.l1Suffix.map(i => seg(i.text, i.color || null, !!i.blink)), valued('next', toward), seg(atcType(t))].filter(s => s.text))];
   const going = [seg(now + trend(info.fpm)), valued('direct', info.next || (opened ? '---' : '')), seg(`N${Math.round(info.speedKt)}`), seg(info.destination ?? '')];
   const second = spaced([...going.filter(s => s.text), ...ident, ...(t.ssr?.duplicate ? [seg('DB', info.white || null)] : [])]);
   const cleared = clearedLine(t, info, opened);
