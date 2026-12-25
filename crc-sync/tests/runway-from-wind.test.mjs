@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { endIntoWind } = require('../src/flight/suggest/into-wind.js');
+const { endsIntoWind } = require('../src/flight/suggest/into-wind.js');
 const { fromWindInputs } = require('../src/flight-runtime/runway-from-wind.js');
 const { newPlace } = require('../src/flight/record.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
@@ -13,18 +13,18 @@ const { emptyWorld } = require('../src/flight/engine/world.js');
 const ENDS = [{ end: 'LTAG/05', headingTrue: 52.7 }, { end: 'LTAG/23', headingTrue: 232.7 }];
 
 test('5 kt or more: the end most nearly aligned with the wind', () => {
-  assert.equal(endIntoWind({ ends: ENDS, windFromTrue: 40, speedKt: 10, calmWindEnd: null }), 'LTAG/05');
-  assert.equal(endIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 5, calmWindEnd: 'LTAG/05' }), 'LTAG/23');
+  assert.deepEqual(endsIntoWind({ ends: ENDS, windFromTrue: 40, speedKt: 10, calmWindEnd: null }), ['LTAG/05']);
+  assert.deepEqual(endsIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 5, calmWindEnd: 'LTAG/05' }), ['LTAG/23']);
 });
 
 test('under 5 kt: the calm-wind end the facility names, else the end most into the wind', () => {
-  assert.equal(endIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 4, calmWindEnd: 'LTAG/05' }), 'LTAG/05');
-  assert.equal(endIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 4, calmWindEnd: null }), 'LTAG/23');
+  assert.deepEqual(endsIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 4, calmWindEnd: 'LTAG/05' }), ['LTAG/05']);
+  assert.deepEqual(endsIntoWind({ ends: ENDS, windFromTrue: 250, speedKt: 4, calmWindEnd: null }), ['LTAG/23']);
 });
 
 test('a tie is no pick, never a first match; no ends, no pick', () => {
-  assert.equal(endIntoWind({ ends: ENDS, windFromTrue: 142.7, speedKt: 10, calmWindEnd: null }), null);
-  assert.equal(endIntoWind({ ends: [], windFromTrue: 0, speedKt: 10, calmWindEnd: null }), null);
+  assert.deepEqual(endsIntoWind({ ends: ENDS, windFromTrue: 142.7, speedKt: 10, calmWindEnd: null }), []);
+  assert.deepEqual(endsIntoWind({ ends: [], windFromTrue: 0, speedKt: 10, calmWindEnd: null }), []);
 });
 
 function world({ v05 = 0, v23 = 0 } = {}) {
@@ -43,6 +43,14 @@ const directory = {
   endGeometry: (end) => ({ headingTrue: ENDS.find(e => e.end === end).headingTrue }),
   calmWindEnd: () => null,
 };
+
+test('parallel runways are into the wind together (ADR 0212); across them, neither direction', () => {
+  const parallels = [['01L', 16.7], ['19R', 196.7], ['01R', 16.7], ['19L', 196.7]].map(([end, headingTrue]) => ({ end, headingTrue }));
+  const into = (windFromTrue) => endsIntoWind({ ends: parallels, windFromTrue, speedKt: 10, calmWindEnd: null });
+  assert.deepEqual(into(30), ['01L', '01R']);
+  assert.deepEqual(into(180), ['19R', '19L']);
+  assert.deepEqual(into(106.7), []);
+});
 
 test('a field none of whose ends was set this mission gets fromWind on the end into the wind', () => {
   const windOf = (field) => (field === 'LTAG' ? { fromDegTrue: 230, speedKt: 12 } : null);

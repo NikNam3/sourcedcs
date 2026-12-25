@@ -24,6 +24,14 @@ def _rings(geometry_in_plane) -> list:
     return [[[lat, lon] for lon, lat in list(geo.to_lonlat(p).exterior.coords)] for p in geo.parts(geometry_in_plane)]
 
 
+def _points(geometry: dict) -> list:
+    if geometry["source"] == "POLYGON":
+        return geometry["points"]
+    centre = geometry["centre"]
+    ring = geo.to_lonlat(geo.circle(centre["lat"], centre["lon"], geometry["radiusNm"])).exterior.coords
+    return [[round(lat, 5), round(lon, 5)] for lon, lat in ring]
+
+
 def write_map(path: str, result: dict, simplified: dict, countries: dict) -> None:
     firs = []
     for i, fir in enumerate(dict.fromkeys(a["fir"] for a in result["areas"])):
@@ -33,7 +41,7 @@ def write_map(path: str, result: dict, simplified: dict, countries: dict) -> Non
             f"<td>{html.escape(a['record']['airspaceClass'] or a['record']['vfrService'] or '?')}</td>"
             f"<td>{_limit(a['record']['floor']) if a['record']['floor'] else 'GND'}–"
             f"{_limit(a['record']['ceiling']) if a['record']['ceiling'] else 'UNL'}</td>"
-            f"<td>{len(a['record']['geometry']['points'])}</td><td>{a['km2']:,}</td>"
+            f"<td>{len(a['record']['geometry'].get('points', ()))}</td><td>{a['km2']:,}</td>"
             f"<td>{html.escape(', '.join(a['record']['excludes']))}</td>"
             f"<td class=f>{html.escape('; '.join(a['faults']))}</td></tr>"
             for a in areas)
@@ -44,7 +52,7 @@ def write_map(path: str, result: dict, simplified: dict, countries: dict) -> Non
                  f"<th></th></tr>{rows}</table><p>{html.escape(first['sourceText'])}</p>")
         rings = {}
         for a in areas:  # one outline per part; the bands share it
-            pts = a["record"]["geometry"]["points"]
+            pts = _points(a["record"]["geometry"])
             rings[json.dumps(pts[:3])] = pts
         firs.append({"name": fir, "colour": COLOURS[i % len(COLOURS)], "rings": list(rings.values()), "popup": popup})
     land = [{"name": name, "rings": _rings(g.simplify(500))} for name, g in sorted(countries.items())]
