@@ -1,0 +1,68 @@
+name: crc-sync soak (manual)
+
+# crc-sync/tools/soak/README.md. By hand only: four hours of server time take many minutes in fast motion.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutes of server time (120 or more, or memory and speed are not judged)'
+        required: true
+        default: '240'
+      seed:
+        description: 'Seed of the dice'
+        required: true
+        default: '1'
+      flights:
+        description: 'Overflights at once, about'
+        required: true
+        default: '12'
+      realtime:
+        description: 'In real time (240 minutes take four hours)'
+        type: boolean
+        default: false
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: crc-sync
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: crc-sync/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the detectors
+        run: npm run soak:selfcheck
+
+      - name: Soak
+        env:
+          MINUTES: ${{ inputs.minutes }}
+          SEED: ${{ inputs.seed }}
+          FLIGHTS: ${{ inputs.flights }}
+          REALTIME: ${{ inputs.realtime }}
+        run: |
+          args=(--minutes "$MINUTES" --seed "$SEED" --flights "$FLIGHTS" --out "$RUNNER_TEMP/soak")
+          if [ "$REALTIME" = "true" ]; then args+=(--realtime); fi
+          npm run soak -- "${args[@]}"
+
+      - name: Upload the report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-${{ inputs.minutes }}m-seed${{ inputs.seed }}
+          path: ${{ runner.temp }}/soak
+          if-no-files-found: warn

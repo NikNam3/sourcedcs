@@ -1,5 +1,7 @@
 # Lane SOAK: soak harness fixes (crc-sync/tools/soak/ only)
 
+**History**: this is the old harness, deleted with the old Board. The one that exists is `crc-sync/tools/soak/README.md`.
+
 ## 1. `drop-broadcast` selfcheck
 Cause: detector drift, not a detector bug. The injected fault drops one board-delta to one client. The
 detector that fires is `broadcastMissing` (it did), but the selfcheck asks for `silentStaleness`, which was
