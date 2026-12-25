@@ -827,6 +827,21 @@ An approach's minimum vectoring altitudes are a picture in the AIP (`AD 2 <ICAO>
 3. **Import** `mva.json` as `charts.json` in steps 3 and 4 above.
 4. **Check** in CRC: an Approach map shows the sectors with their numbers in hundreds of feet. Compare them with the PDF.
 
+### The approaches (ADR 0215)
+
+What a simulated aircraft flies an instrument approach by. The figures are published data: the file stays out of the repo.
+
+1. **Type each chart** into one file `{ "source", "cycle", "approaches": { "LTAG/23/TAC": { ... } } }`; `sot/src/domains/approaches/validate.ts` says what a chart
+   holds, `sot/tests/helpers/invented-approach.ts` is an example. An ILS chart with `or LOC` in its title is one record, `ILS`.
+2. **Look at it**: `node crc-sync/tools/approach-map.js <file> <out.html>` draws every procedure as it would be flown, beside the runway. Compare with the chart.
+3. **Copy** the file into the sot container, as in "The published points", then compare and send:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-approaches.ts /tmp/approaches.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-approaches.ts /tmp/approaches.json --go
+   ```
+4. **Check** crc-sync's log: a chart that does not lead to its runway end, or that the facility file's `approaches` does not list, is named there and not used.
+5. **Remove the copies** from the server and the container.
+
 ## The traffic (crc-sync ADR 0194): switching the overflights on
 
 Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are
