@@ -31,7 +31,7 @@ the runway; Incirlik, a runway or a type named in the code.
 | Question | Answer (trial) |
 |---|---|
 | How exactly it follows an arc | within 24 m of a 12 NM arc when the whole arc is sent once; no wobble when re-sent every 1 to 20 s |
-| Where DCS takes over | 5 to 7 NM out, at up to about 179 kt over the ground; also 0.5 NM beside, 30 degrees across, 800 ft high |
+| Where DCS takes over | 5 to 7 NM out, at up to 196 kt over the ground (201 and 205 kt were not landed); also 0.5 NM beside, 30 degrees across, 800 ft high |
 | Where it is too late | 3 NM or closer: it goes around |
 | Whose aircraft | the same side as the field: blue at blue, neutral at neutral, red at red (also human) |
 | Which runway | the one DCS uses |
@@ -109,7 +109,7 @@ and one test flight.
 | Value | C-17 to start with |
 |---|---|
 | speed on the arc, on final | 180, 150 kt |
-| release distance, highest ground speed there | 5 NM, 175 kt |
+| release distance, highest ground speed there | 5 NM, 195 kt (C-130 185 kt); a tailwind or a high field takes 150 kt indicated to 180 |
 | last distance to release | 4 NM |
 | decision distance | 1.5 NM |
 | bank, climb, descent | today's: 35 degrees, by level, 1,800 ft/min |

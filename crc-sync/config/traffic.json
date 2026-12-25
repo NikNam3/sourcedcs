@@ -19,18 +19,18 @@
   ],
   "militaryTypes": [
     { "type": "C17", "dcsType": "C-17A", "fuelKg": 80000, "cruiseKt": 450, "minFl": 290, "maxFl": 370,
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 175, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
       "paints": { "RCH": "usaf standard", "RRR": "usaf standard" } },
     { "type": "K35R", "dcsType": "KC-135", "fuelKg": 60000, "cruiseKt": 455, "minFl": 290, "maxFl": 390,
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 175, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
       "paints": { "RCH": "Standard USAF" } },
     { "type": "C130", "dcsType": "C-130", "fuelKg": 18000, "cruiseKt": 320, "minFl": 240, "maxFl": 280,
-      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 5, "releaseMaxKt": 165, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 5, "releaseMaxKt": 185, "lastReleaseNm": 4, "decideNm": 1.5 },
       "paints": { "RCH": "US Air Force", "RRR": "Royal Air Force", "CTM": "French Air Force" } }
   ],
   "arrivalTypes": [
     { "type": "E3TF", "dcsType": "E-3A", "fuelKg": 60000, "cruiseKt": 440, "minFl": 290, "maxFl": 350,
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 175, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
       "paints": { "NATO": "nato" } }
   ],
   "militaryCallsigns": ["RCH", "RRR", "CTM"]
