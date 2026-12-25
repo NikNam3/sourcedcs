@@ -42,6 +42,9 @@ the runway; Incirlik, a runway or a type named in the code.
 | A blue aircraft sent around | the same as a neutral one, at 3 and 1.5 NM |
 | Several in a row | the next is taken once the one ahead is down, also while that one taxis, and after one that went around; behind one still on final DCS flies it on a wide circle first |
 | A landing it does not make | DCS says yes, then speeds up or leaves the course: another aircraft landing, the runway end it does not use, probably also a player's jet on the runway. It is taken back as a go-around ([ADR 0218](../../adr/0218-dcs-lands-an-arrival-and-its-pilot-goes-around.md)) |
+| The other types | KC-135, C-130 and E-3A landed, and were sent around at 1.5 NM, one flight of each at Akrotiri or Konya |
+| crc-sync's own arrival | flown at Konya with a made-up chart: released at 4.8 NM, down on the centreline, clear of the runway 80 s later; sent around at 2 NM and by itself at 1.3 NM with no landing clearance, both on the centreline |
+| Konya on our map | its field lies 22 NM north of Syria's `terrainExtent` in the SOT, so an aircraft there stays simulated and is never given to DCS until that record is wider |
 | A field without a parking place for the type | DCS removes the aircraft seconds after the landing |
 
 One to three flights per case. The runway end is DCS's choice and follows no rule we found: Hatay lands towards 22 with 8 kt of tailwind and refuses 04,
@@ -118,7 +121,7 @@ Bank, climb and descent are one set for all in `fly.js` today. They move into th
 change.
 
 **Per field**, in the same file: arrivals per hour (ships 0), the types and callsigns that go there. Incirlik: C-17, KC-135, C-130 and
-E-3 **(human)**. The E-3 has not flown in any trial; its DCS paints and callsign are settled in step 0.
+E-3 **(human)**. The E-3A flies as `NATO`, paint `nato`, and is never drawn as an overflight (`arrivalTypes`).
 
 **The procedure** is a record in the SOT, domain `approaches`, key `LTAG/23/TAC`, sender `admin`: entry fixes, arc (navaid, distance,
 side), final course, altitudes along it, missed approach with its hold, source and cycle. The figures are published data and
