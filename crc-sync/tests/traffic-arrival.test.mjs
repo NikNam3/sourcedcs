@@ -1,7 +1,10 @@
 // A flight made for a field, from the approach clearance to the parking place (docs/adr/0218), with a DCS that lands it: helpers/arrival-kit.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { MID, TOWER, arrivalKit, nmTo } from './helpers/arrival-kit.mjs';
+
+const { haversineM } = createRequire(import.meta.url)('../src/geo.js');
 
 const MINUTE = 60;
 const CLEARED = 'TAC QQQQ/23';
@@ -176,4 +179,23 @@ test('an overflight takes no approach', async () => {
   const id = k.arrive({ field: null });
   await k.run(5);
   assert.equal(k.type(MID, id, CLEARED).refusal.refusal, 'PILOT_UNABLE');
+});
+
+test('nobody clears it on: it holds at its clearance limit (AIM 5-3-8), and goes on when told', async () => {
+  const k = arrivalKit();
+  const id = k.arrive();
+  must(k.type(MID, id, 'MIDAA'));
+  const nm = () => { const [a, p] = [k.trackOf(id), k.pointOf('MIDAA')]; return haversineM(a.lat, a.lon, p.lat, p.lon) / 1852; };
+  assert.ok(await k.run(40 * MINUTE, () => nm() < 2), 'at the limit');
+  let farthest = 0;
+  let over = 0;
+  let isAway = false;
+  await k.run(30 * MINUTE, () => {
+    farthest = Math.max(farthest, nm());
+    if (nm() > 4) isAway = true; else if (isAway && nm() < 1.5) { over += 1; isAway = false; }
+    return false;
+  });
+  assert.ok(over >= 2 && farthest < 15, `${over} times over it, ${farthest} NM away`);
+  must(k.type(MID, id, 'H090'));
+  assert.ok(await k.run(10 * MINUTE, () => nm() > 20), 'on its way');
 });

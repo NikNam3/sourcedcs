@@ -201,10 +201,13 @@ function approachStep(ac, on, facts, path, env, dtS) {
     downFtMin: Math.min(rates.mostDownFtMin, way.downFtMin), kt }, dtS, rates, env.windOver?.(ac.levelFt));
 }
 
+/** Made to land at a field: it holds at its clearance limit instead of flying on over it. */
+const isToLand = (ac) => (ac.field ?? null) !== null;
+
 /** The aircraft after `dtS` of doing what its strip says: along the path its facts clear it on, `flown` and `approach` kept up. */
 function follow(ac, facts, env, dtS) {
-  const flown = flownOn(facts, ac.flown, ac, env.pointOf);
-  const told = clearedPath(facts, flown, env.pointOf, ac);
+  const flown = flownOn(facts, ac.flown, ac, env.pointOf, isToLand(ac));
+  const told = clearedPath(facts, flown, env.pointOf, ac, isToLand(ac));
   const limited = limitedOn(ac, facts, told.altFt, env);
   const path = flyable(told, limited);
   const on = approachOf(ac, facts, env);

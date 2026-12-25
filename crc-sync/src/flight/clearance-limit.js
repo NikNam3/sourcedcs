@@ -1,8 +1,8 @@
 'use strict';
 
 // A clearance limit short of the end of the route (4-6-1; 4-6-2 a note; AIM 5-3-8): the aircraft holds there, on the course it came
-// by, right turns, until it is cleared on. A limit that is the route's last fix, or an airport beyond it, holds nobody: the
-// overflights are cleared to their last fix, at the edge of the airspace, and fly out over it. Pure.
+// by, right turns, until it is cleared on. A limit that is the route's last fix holds one that is to land (its field is still ahead)
+// and nobody else: the overflights are cleared to their last fix, at the edge of the airspace, and fly out over it. Pure.
 
 const { bearingDeg } = require('../geo.js');
 
@@ -14,6 +14,13 @@ function shortLimitOf(facts, pointOf) {
   const route = facts?.lateral?.values.route ?? [];
   const i = limit === null ? -1 : route.indexOf(limit);
   return i >= 0 && pointOf(limit) && route.slice(i + 1).some(name => pointOf(name)) ? limit : null;
+}
+
+/** The limit a simulated aircraft holds at, or null. `isToLand`: it is made to land at a field, so its route ends short of it. */
+function holdLimitOf(facts, pointOf, isToLand) {
+  const limit = facts?.clearance?.values.limit ?? null;
+  const isLast = isToLand && limit !== null && facts?.lateral?.values.route?.at(-1) === limit && pointOf(limit);
+  return isLast ? limit : shortLimitOf(facts, pointOf);
 }
 
 /** The last known fix of the route when the clearance ends short of it, else null. */
@@ -28,4 +35,4 @@ function limitHold(route, limit, pointOf) {
   return { fix: limit, dir, legNm: null, legMin: null, turns: 'R', efc: null, noDelay: false, via: null };
 }
 
-module.exports = { shortLimitOf, routeEndPast, limitHold };
+module.exports = { shortLimitOf, holdLimitOf, routeEndPast, limitHold };

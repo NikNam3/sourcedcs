@@ -40,6 +40,12 @@ lands an aircraft it ignores a new way. So it has to be said when an aircraft is
 | At a field with two runways it chose the parallel one | an arrival there is not supported |
 | At a field without a parking place for the type it vanishes right after the landing | 8; a field must have places for the types sent there |
 
+## Its clearance limit
+
+An arrival whose clearance ends at the last fix of its route holds there, on the course it came by, right turns, until it is cleared on
+(AIM 5-3-8): its field is still ahead. Nobody else holds at a route's last fix: the overflights leave over theirs (ADR 0194). `clearance-limit.js`
+`holdLimitOf`. Seen live on 2026-12-25: a forgotten arrival flew on for 80 NM.
+
 ## Left out
 
 Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.

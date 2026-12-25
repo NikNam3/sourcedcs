@@ -48,7 +48,8 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
 
   /** The fix the aircraft holds at or is about to, as told or at its clearance limit; null with none. */
   function heldFix({ id, facts }) {
-    return clearedPath(facts, trackOf(id)?.flown ?? null, pointOf).hold?.fix ?? null;
+    const track = trackOf(id);
+    return clearedPath(facts, track?.flown ?? null, pointOf, null, !!track?.landsAt).hold?.fix ?? null;
   }
 
   function nmTo({ id }, fix) {
@@ -60,7 +61,7 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     const track = trackOf(id);
     const given = facts.vertical.values.crossings;
     if (!track || altFt === null || !given.length || facts.lateral.state === 'VECTORED') return [];
-    const { fixes, crossings } = clearedPath(facts, track.flown, pointOf, track);
+    const { fixes, crossings } = clearedPath(facts, track.flown, pointOf, track, !!track.landsAt);
     const canMake = (c) => isReachable(altFt, c, nmAlong(track, fixes, c.fix, pointOf) ?? 0, track.groundSpeedKt, RATES);
     return given.map(c => c.fix).filter(fix => !crossings.some(c => c.fix === fix && canMake(c)));
   }

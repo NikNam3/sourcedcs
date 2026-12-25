@@ -15,7 +15,7 @@
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
 const { flownOn, assignedAltFt } = require('../flight/cleared-path.js');
-const { shortLimitOf } = require('../flight/clearance-limit.js');
+const { holdLimitOf } = require('../flight/clearance-limit.js');
 const { MS_PER_KT } = require('../units.js');
 const { throughAir } = require('../wind.js');
 const { approachOf, onApproach } = require('./fly.js');
@@ -56,7 +56,7 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
 
   const now = () => wallClock.now();
   /** What a new way depends on: the clearance and its limit, the level and the speed as given. */
-  const keyOf = (facts) => [...['lateral', 'vertical', 'speed'].map(name => facts[name]?.version ?? 0), shortLimitOf(facts, pointOf)].join();
+  const keyOf = (ac, facts) => [...['lateral', 'vertical', 'speed'].map(name => facts[name]?.version ?? 0), holdLimitOf(facts, pointOf, ac.field !== null)].join();
   const triesOf = (id) => tries.get(id) ?? { at: null, count: 0, notBefore: -Infinity };
   const inS = (s) => now() + s * 1000;
   const forDcs = ({ lat, lon, levelFt, kt }) => ({ lat, lon, kt, altM: altMFor(levelFt) });
@@ -78,26 +78,26 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
 
   /** What it has flown over: by where it is, or by its points where DCS cut a corner. */
   function flownBy(ac, facts, place) {
-    const flown = flownOn(facts, ac.flown, place, pointOf);
+    const flown = flownOn(facts, ac.flown, place, pointOf, ac.field !== null);
     const order = orders.get(ac.id);
-    if (order?.key !== keyOf(facts)) return flown;
+    if (order?.key !== keyOf(ac, facts)) return flown;
     const sinceS = (now() - order.at) / 1000 - LATE_S;
     const planned = order.over.findLast(o => o.s <= sinceS)?.flown;
     const isFarther = planned?.version === flown.version && (planned.behind.length > flown.behind.length || (planned.fix && !flown.fix));
     return isFarther ? planned : flown;
   }
 
-  function orderOf(way, facts) {
-    return { key: keyOf(facts), at: now(), untilS: way.untilS, over: way.over };
+  function orderOf(ac, way, facts) {
+    return { key: keyOf(ac, facts), at: now(), untilS: way.untilS, over: way.over };
   }
 
   /** Gives DCS a new way when the one it has is not what the strip says, or runs out. */
   function direct(ac, facts) {
     const order = orders.get(ac.id);
-    if (order && (order.key === keyOf(facts) ? now() < order.at + (order.untilS - RENEW_S) * 1000 : now() < (order.notBefore ?? 0))) return;
+    if (order && (order.key === keyOf(ac, facts) ? now() < order.at + (order.untilS - RENEW_S) * 1000 : now() < (order.notBefore ?? 0))) return;
     if (!dcs.canAsk()) return;
     const way = lookAhead(ac, facts, geometry);
-    const next = orderOf(way, facts);
+    const next = orderOf(ac, way, facts);
     const sent = dcs.route(ac.id, way.points.map(forDcs), (ok) => {
       if (!ok && orders.get(ac.id) === next) orders.set(ac.id, { ...next, key: null, notBefore: inS(ROUTE_AGAIN_S) });
     });
@@ -127,7 +127,7 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
       landsAt: ac.field === null ? null : runwayAt(ac.field) }, () => {});
     if (!sent) return;
     tries.set(ac.id, { ...t, at: now() });
-    orders.set(ac.id, orderOf(way, facts));
+    orders.set(ac.id, orderOf(ac, way, facts));
   }
 
   function forget(id) {
@@ -160,7 +160,7 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     const luaOf = (name) => (way ? breakLua({ name, runwayAt, kt, points: way.points.map(forDcs) }) : landLua({ name, runwayAt, kt }));
     const sent = dcs.order(ac.id, what.toLowerCase(), luaOf, (ok) => { if (!ok) failed.add(ac.id); });
     if (!sent) failed.add(ac.id);
-    if (way) orders.set(ac.id, orderOf(way, facts)); else orders.delete(ac.id);
+    if (way) orders.set(ac.id, orderOf(ac, way, facts)); else orders.delete(ac.id);
   }
 
   return {
