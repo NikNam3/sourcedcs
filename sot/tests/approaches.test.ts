@@ -1,4 +1,4 @@
-// The approaches domain, item published (docs/adr/0215): one record per approach chart, sent by admin only. The airfield is
+// The approaches domain, item published (docs/adr/0216): one record per approach chart, sent by admin only. The airfield is
 // invented.
 
 import assert from 'node:assert/strict';

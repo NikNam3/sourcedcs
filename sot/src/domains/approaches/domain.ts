@@ -1,4 +1,4 @@
-// The approaches domain (docs/adr/0215): item published, the instrument approach charts as data an aircraft can be flown by,
+// The approaches domain (docs/adr/0216): item published, the instrument approach charts as data an aircraft can be flown by,
 // one record per chart. Only app admin sends it (record-ops.ts), through tools/import-approaches.ts. A put has no rule
 // beyond the record's check, a delete none beyond the 404. The SOT knows no runway, so whether a record leads to one is
 // crc-sync's check, against its facility file. The drawn charts are another domain (charts): no rule reads those.

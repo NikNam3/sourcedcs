@@ -1,4 +1,4 @@
-// Do the places and altitudes of a published approach fit together (docs/adr/0215)? A figure read wrongly off a chart shows
+// Do the places and altitudes of a published approach fit together (docs/adr/0216)? A figure read wrongly off a chart shows
 // here: a fix beside the final course, an arc that does not reach its fixes, an altitude that rises towards the runway. Pure.
 
 import { projectionAt, type Xy } from '../airspaces/plane.ts';

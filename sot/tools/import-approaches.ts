@@ -1,4 +1,4 @@
-// Approach charts into approaches.published (docs/adr/0215), from a file { source, cycle, approaches: { <key>: record } } read
+// Approach charts into approaches.published (docs/adr/0216), from a file { source, cycle, approaches: { <key>: record } } read
 // off the charts by hand; the records are without source and cycle. The figures are published data: such a file stays out of
 // the repository (docs/adr/0193 §6). By hand inside the sot container (infra/RUNBOOK.md, "The approaches"):
 //   docker compose exec -e SOT_ACTOR_NAME=<name> sot node tools/import-approaches.ts <file> [--go]

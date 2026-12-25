@@ -1,4 +1,4 @@
-// A published approach's checks (docs/adr/0215). The key is <ICAO>/<runway>/<type>, with the chart's letter where it has one
+// A published approach's checks (docs/adr/0216). The key is <ICAO>/<runway>/<type>, with the chart's letter where it has one
 // (`TAC-Z`). One record is one chart, and a chart may hold more than one procedure (HI and LO, JO 7110.65 4-8-1 a 1 b): each
 // is a start of its own, and they share the final course and the missed approach. Courses are magnetic and altitudes feet
 // above the sea, both as printed; places are what an aircraft is flown by. `geometry.ts` checks that they fit together.
