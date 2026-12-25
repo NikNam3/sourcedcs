@@ -19,8 +19,7 @@ const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAr
 
 /**
  * @param {object} d
- * @param {object} d.geometry the fleet's, with `procedureOf`, `speedsOf`, `landsOn(end)` whether DCS lands on that end now,
- *   and `isTowerHuman(end)`
+ * @param {object} d.geometry the fleet's, with `procedureOf`, `speedsOf` and `isTowerHuman(end)`
  * @param {object} d.runway runway-watch.js
  * @param {{ order(ac, facts, order), isRefused(id), canAsk() }} d.dcs dcs-pilot.js
  */
@@ -43,7 +42,7 @@ function createArrival({ geometry, runway, dcs }) {
     const why = ac.step.name !== 'RELEASED' ? null : ownGoAround(alongNm, numbers, {
       needsClearance: geometry.isTowerHuman(end), isCleared: state === 'CLEARED_TO_LAND' && values.runwayEnd === end,
       onRunway: runway.onRunway(end, trackIdOf(ac)) });
-    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady && geometry.landsOn(end) }), goesAround: why !== null,
+    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null,
       isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
   }
 

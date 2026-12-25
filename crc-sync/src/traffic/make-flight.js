@@ -7,10 +7,10 @@
 const { wakeCategoryForType } = require('../aircraft/aircraft-data');
 
 /**
- * @param {{ commands: { create, enter, end }, fleet: { add(aircraft) }, hasField(field): boolean, log: { warn } }} d `hasField`: whether
- *   the directory has the field
+ * @param {{ commands: { create, enter, end }, fleet: { add(aircraft) }, hasField(field): boolean, canLand(aircraft): boolean, log: { warn } }} d
+ *   `hasField`: whether the directory has the field; `canLand`: whether the type's settings say how it is landed
  */
-function createFlightMaker({ commands, fleet, hasField, log }) {
+function createFlightMaker({ commands, fleet, hasField, canLand, log }) {
   /** The strip made and cleared at `pos`; its flight id, or null when something was refused. */
   function stripAt(pos, { callsign, type, military, level }, fixes) {
     const by = { hat: pos, sessionHats: [pos] };
@@ -38,6 +38,10 @@ function createFlightMaker({ commands, fleet, hasField, log }) {
   return function makeFlight(pos, flight, { fixes, start, hdg, field = null }) {
     if (field !== null && !hasField(field)) {
       log.warn('a traffic flight for a field nobody has', { callsign: flight.callsign, field });
+      return null;
+    }
+    if (field !== null && !canLand(flight)) {
+      log.warn('a traffic flight of a type that lands nowhere (`approach` in traffic.json)', { callsign: flight.callsign, dcsType: flight.dcsType });
       return null;
     }
     const flightId = stripAt(pos, flight, fixes);

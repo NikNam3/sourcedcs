@@ -14,7 +14,7 @@ const { FLYING } = require('../src/traffic/phase.js');
 const WEST = 'CTR_WEST';
 const FLIGHT = { callsign: 'RCH412', type: 'C17', military: true, level: 240, cruiseKt: 400, dcsType: 'C-17A', paint: 'usaf standard', fuelKg: 40000 };
 const WAY = { fixes: ['WESTB', 'MIDAA'], start: { lat: 35, lon: 29 }, hdg: 90 };
-const makerOf = (k) => createFlightMaker({ commands: k.flight.commands, fleet: k.fleet, hasField: (f) => f === 'QQQQ', log: k.log });
+const makerOf = (k) => createFlightMaker({ commands: k.flight.commands, fleet: k.fleet, hasField: (f) => f === 'QQQQ', canLand: ({ dcsType }) => dcsType === 'C-17A', log: k.log });
 
 test('a strip cleared to the end of its way and its aircraft, for a field or over it', async () => {
   const k = dcsKit();
@@ -27,13 +27,14 @@ test('a strip cleared to the end of its way and its aircraft, for a field or ove
   assert.deepEqual([a.flightId, a.field, a.step, b.flightId, b.field], [arrival, 'QQQQ', FLYING, over, null]);
 });
 
-test('a field nobody has, or a strip refused: no flight', () => {
+test('a field nobody has, a type nobody told how to land, or a strip refused: no flight', () => {
   const k = dcsKit();
   const make = makerOf(k);
   assert.equal(make(WEST, FLIGHT, { ...WAY, field: 'QQQX' }), null);
+  assert.equal(make(WEST, { ...FLIGHT, dcsType: 'A_320' }, { ...WAY, field: 'QQQQ' }), null);
   assert.equal(make(WEST, FLIGHT, { ...WAY, fixes: ['NOFIX'] }), null);
   assert.deepEqual([Object.values(k.flight.store.world().flights).filter(f => f.life.state === 'ACTIVE').length, k.trackStore.getAll().length], [0, 0]);
-  assert.equal(k.logs.length, 2);
+  assert.equal(k.logs.length, 3);
 });
 
 test('the file of before the arrivals is read; a step it does not know stops start-up', async () => {

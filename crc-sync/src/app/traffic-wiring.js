@@ -65,7 +65,6 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     windOver: (levelFt) => windAt(weather(), levelFt * M_PER_FT),
     insideCenters: insideCentersOf(areas),
     procedureOf,
-    landsOn: () => true,
     isTowerHuman: (end) => whoWorks(directory.runwayOwner(directory.fieldOf(end))) === 'HUMAN',
     runwayAt: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
     speedsOf: (ac) => approachOfType.get(ac.dcsType) ?? null,
@@ -80,7 +79,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
-  const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), log });
+  const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), canLand: ({ dcsType }) => approachOfType.has(dcsType), log });
   const spawner = createSpawner({ settings, store, lookupsFor, directory, makeFlight,
     trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
   return {

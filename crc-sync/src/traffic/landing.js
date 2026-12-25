@@ -29,7 +29,7 @@ function aboveFt(ac, alongNm, { thresholdFt, descent }) {
  * @param {object} ac an Aircraft (fly.js) with its approach leg
  * @param {object} procedure flight/approach-procedure.js's
  * @param {{ releaseNm, releaseMaxKt, lastReleaseNm }} numbers
- * @param {{ isTaken: boolean }} q whether DCS has the aircraft and lands on this runway end
+ * @param {{ isTaken: boolean }} q whether DCS has the aircraft and can take a landing now
  * @returns {'NOT_YET'|'FIT'|'TOO_LATE'}
  */
 function fitToLand(ac, procedure, { releaseNm, releaseMaxKt, lastReleaseNm }, { isTaken }) {
