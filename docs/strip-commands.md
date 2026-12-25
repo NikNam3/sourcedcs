@@ -187,6 +187,11 @@ The approach values are the runway's, typed on its line by the PAR. Each is the 
 On a PAR or surveillance approach the final controller gets the tower's clearance by landline and types it on the strip:
 `LD 05`, `TG 05` or `LA 05`, for the approach's runway only. The PAR panel sends the values as these same lines.
 
+## Say again
+
+`SAY`, alone on its line, or "Say again" in the strip's `⋯` menu: a simulated pilot repeats its last call on your
+frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
+
 ## Speed
 
 | Command | What it does |

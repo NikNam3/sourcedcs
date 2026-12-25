@@ -111,10 +111,11 @@ function createApp(deps = {}) {
   app.use(express.json({ limit: '50kb' }));
   mountAuthRoutes(app, { env });
 
-  // The two cycles (late-binding.js): the hub is built from the stores, the flight runtime and the monitors, whose own frames
+  // The cycles (late-binding.js): the hub is built from the stores, the flight runtime and the monitors, whose own frames
   // leave through it; the radar picture's identity and the sign-ons read the flight runtime, built after them.
   const hubLink = lateBinding('wsHub');
   const flightLink = lateBinding('flight');
+  const voicesLink = lateBinding('voices');
   // Controllers whose connection closed but whose sign-on grace has not run out: the hub keeps them, the PositionStores read them.
   const pendingSignOffs = new Map();
 
@@ -187,6 +188,7 @@ function createApp(deps = {}) {
     pressureAltFt,
     missionData: () => hubLink.get().getMissionData(),
     procedureOf: approaches.procedureOf,
+    pilotVoices: { canRepeat: (id, hats) => voicesLink.get().canRepeat(id, hats), repeat: (id, hats) => voicesLink.get().repeat(id, hats) },
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
   flightLink.bind(flight);
@@ -240,6 +242,7 @@ function createApp(deps = {}) {
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
   const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, airfields, ownCoalition,
     missionClock, wallClock, random: deps.random, createConnection: deps.pilotConnection, log: require('./log').logger('voices') });
+  voicesLink.bind(voices);
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({

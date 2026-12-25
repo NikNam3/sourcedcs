@@ -490,3 +490,22 @@ test('an FC with no route is the frequency alone, and its ack says no handoff wa
   assert.equal(alone.ack.note, 'frequency only, no handoff to AP');
   assert.equal(w.flightNamed('VIPER12').facts.frequency.values.position, 'AP');
 });
+
+test('SAY: offered and taken only when the pilot has something to say again, by the hats of the session; no history item', () => {
+  let heardBy = null;
+  const asked = [];
+  const canRepeat = (_id, hats) => hats.includes(heardBy);
+  const w = wireKit({ pilotVoices: { canRepeat, repeat: (id, hats) => canRepeat(id, hats) && asked.push(id) > 0 } });
+  const cd = w.session('alice', ['CD']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  const words = (text) => w.send(cd, 'flight-suggest', { hat: 'CD', subjectId: f, ...(text ? { text } : {}) }).ack.parts.flatMap(p => p.words).filter(x => x.fact === 'say');
+  assert.deepStrictEqual(words(), []);
+  assert.equal(w.send(cd, 'flight-entry', w.entry('CD', f, 'SAY')).ack.refusal.code, 'NOTHING_SAID');
+  heardBy = 'CD';
+  assert.deepStrictEqual(words(), [{ text: 'SAY', open: false, fact: 'say' }]);
+  assert.deepStrictEqual(words('120'), [], 'alone on its line');
+  const { seq } = w.store;
+  assert.equal(w.send(cd, 'flight-entry', w.entry('CD', f, 'say ')).ack.ok, true);
+  assert.deepStrictEqual([asked, w.store.seq], [[f], seq]);
+});

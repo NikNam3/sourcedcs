@@ -71,6 +71,7 @@ export function openStripMenu({ id, hat }, anchor) {
   openPopup(anchor, [
     ...answers(id, hat, then),
     entries,
+    ...readyWords(['say']).map(w => choiceButton('Say again', w.text, () => { closePopup(); enter(hat, id, w.text); })),
     choiceButton('Undo', 'Ctrl Z', () => { closePopup(); undo(hat, id); }),
     bound ? choiceButton('Unbind', '', () => then('UNBIND', sendBind(hat, id, null)))
       : choiceButton('Bind', '', () => { closePopup(); startBinding(id, hat); }),

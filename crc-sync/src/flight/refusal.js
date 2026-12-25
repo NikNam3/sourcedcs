@@ -37,6 +37,8 @@ const CODES = [
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
+  // "say again" to a pilot who has said nothing on this frequency (P/CG SAY AGAIN; voices/repeats.js)
+  'NOTHING_SAID',
   // what its approach clearance lacks: HI or LO (4-8-1 a 1 b), a chart crc-sync has (ADR 0216)
   'SAY_HI_OR_LO', 'NO_CHART',
 ];

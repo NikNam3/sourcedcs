@@ -31,7 +31,7 @@ const NOTES = {
   PO: 'point out', MARSA: 'MARSA with', 'X MARSA': 'MARSA terminated', FORM: 'formation with', 'X FORM': 'split the formation',
   VS: 'visual separation from', 'X VS': 'visual separation ended', FLW: 'follow', 'X FLW': 'no longer following',
   ENT: 'may enter the airspace', 'X ENT': 'may no longer enter it',
-  UN: 'unable', SB: 'stand by',
+  UN: 'unable', SB: 'stand by', SAY: 'say again',
   HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
   USE: 'runway in use', ARR: 'arrival runway', DEP: 'departure runway', 'X USE': 'runway out of use',
   TDZE: 'touchdown zone elevation', TCH: 'threshold crossing height', DH: 'decision height', GPA: 'glidepath angle',

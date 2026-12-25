@@ -77,4 +77,6 @@ work a path out.
 - One frequency can wait for another's call to end, a few seconds. With many busy Centers that queue would show first.
 - crc-sync is on one more Docker network. The image is about 790 MB and needs about 300 MB of memory.
 - The civil voice's licence is CC BY-NC 4.0: no commercial use (`piper/README.md`).
-- Not in it: "say again", a pilot who answers what a controller says aloud, voices for real players, wrong readbacks.
+- "Say again" is in it since 2026-12-25: `SAY` on the strip has the pilot repeat its last call on that frequency, word for word
+  (`voices/repeats.js`). It is no instruction and changes no fact, so it never reaches the grammar or the store.
+- Not in it: a pilot who answers what a controller says aloud, voices for real players, wrong readbacks.

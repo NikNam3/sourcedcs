@@ -51,7 +51,7 @@ function createSaying({ pilots, settings, wallClock, random, log }) {
       const channel = pilots.channelOf(flight, call.pos);
       if (channel !== null) warnings.passed(call.pos);
       else if (warnings.first(call.pos, 'NO_FREQUENCY')) log.warn('no frequency for the pilots, they stay silent', { position: call.pos });
-      return channel && { id: call.id, flight, channel, text, dueAt: call.dueAt };
+      return channel && { id: call.id, pos: call.pos, flight, channel, text, dueAt: call.dueAt };
     },
     isTooLate(call) {
       if (wallClock.now() <= call.dueAt + settings.giveUpS * SECOND_MS) return false;

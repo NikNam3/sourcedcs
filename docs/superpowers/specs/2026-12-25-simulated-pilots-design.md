@@ -15,7 +15,7 @@ follows from that: pilots read back a crossing altitude they never fly, and get 
 1. Every change of a strip has its answer: what the aircraft does, what the pilot says. "Nothing" is an answer; none at all stops start-up.
 2. One system from instruction to voice **(human)**. Overflights, arrivals and whatever comes later use it; none has words of its own.
 
-**Non-goals**: understanding speech, wrong readbacks, "say again".
+**Non-goals**: understanding speech, wrong readbacks. ("Say again" was one too; the human asked for it in the first live arrival: `SAY`, ADR 0196.)
 
 ## 2. The list
 

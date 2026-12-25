@@ -142,7 +142,9 @@ function createFlightWire(deps) {
       return ackFrame(m.clientMutationId, { ok: false, refusal: refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }) });
     }
     const ctx = { now: clock.now(), lookups: lookupsFor(world) };
-    return suggestionsFrame(m, store.seq, suggestLine(world, m.subjectId, m.hat, hats, ctx, m.text ?? ''));
+    const parts = suggestLine(world, m.subjectId, m.hat, hats, ctx, m.text ?? '');
+    if (m.text) return suggestionsFrame(m, store.seq, parts);
+    return suggestionsFrame(m, store.seq, parts.map(p => ({ ...p, words: [...p.words, ...commands.sayWords(m.subjectId, hats)] })));
   }
 
   function apply(session, msg) {

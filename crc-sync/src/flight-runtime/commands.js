@@ -10,6 +10,7 @@
 //           An action another of `sessionHats` may make is made as that one. `subjectId` may name a place (Q9: HFR, CLSD,
 //           …). A CHOOSE comes back with `entries`: whole lines that answer it (STATE-MODEL-PLAN-S3 Task 3). An entry that
 //           went through may carry a `note` of what it did not do (wire/entry-notes.js, H212).
+//           The line SAY changes nothing: the simulated pilot says its last call again (voices/repeats.js; P/CG SAY AGAIN).
 //   answer  { requestId, answer, args? }    a request's answer (DES §5.4; requests.js ANSWERS)
 //   undo    { subjectId }                   store.undo (S7)
 //   create  { callsign, rules, airborne, aircraft?, codeOwner? }   the plan link's adopt gives it its planRef (H193); an
@@ -33,6 +34,9 @@ const { refuse, isRefusal } = require('../flight/refusal.js');
 const { hatsSeeing } = require('./wire/session-view.js');
 const { noteOf } = require('./wire/entry-notes.js');
 
+/** The one line that is no instruction. */
+const SAY = 'SAY';
+
 const refused = (refusal) => ({ ok: false, refusal });
 const outcomeOf = (out) => (out.ok ? { ok: true, itemId: out.item.id } : refused(out.refusal));
 const controller = ({ hat, sessionHats }) => ({ source: 'controller', hat, sessionHats });
@@ -41,10 +45,11 @@ const own = (table, id) => (Object.hasOwn(table, id) ? table[id] : null);
 /**
  * @param {{ store, directory, planLink: { adopt }, codes: { allocate, release }, lookupsFor: (world) => Lookups,
  *   clock: { now() }, feed: { bindByHand } }} deps `clock` is mission time (ADR 0079)
+ * @param {{ canRepeat, repeat }} [deps.pilotVoices] voices/repeats.js's; without it nobody says anything again
  * @returns {object} the commands (see the head), each `({ hat, sessionHats, … }) => { ok: true, itemId? } |
  *   { ok: false, refusal }`
  */
-function createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed }) {
+function createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices = { canRepeat: () => false, repeat: () => false } }) {
   /** The ctx the writer checks and a dry run read: mission time, the Lookups over the store's world. */
   function ctxNow() {
     const world = store.world();
@@ -55,6 +60,7 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
   function enter({ hat, sessionHats, subjectId, text, basedOn = null }) {
     const ctx = ctxNow();
     if (!recordOf(ctx.world, subjectId)) return refused(refuse('UNKNOWN_SUBJECT', { detail: subjectId }));
+    if (text.trim().toUpperCase() === SAY) return pilotVoices.repeat(subjectId, sessionHats) ? { ok: true } : refused(refuse('NOTHING_SAID'));
     const out = store.enter({ hat, sessionHats, subjectId, text, basedOn, anyHat: true });
     if (out.ok) { const note = noteOf(store.world(), out.item); return { ...outcomeOf(out), ...(note ? { note } : {}) }; }
     if (out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
@@ -63,6 +69,9 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
     const tries = (t) => dryRun(ctx.world, subjectId, hat, sessionHats, whole(t), ctx, { anyHat: true });
     return refused({ ...choose, entries: retype(rest, choose.candidates, tries).map(whole) });
   }
+
+  /** The word SAY as one to offer, when the pilot has something to say again to one of the hats. */
+  const sayWords = (subjectId, sessionHats) => (pilotVoices.canRepeat(subjectId, sessionHats) ? [{ text: SAY, open: false, fact: 'say' }] : []);
 
   const answer = (c) => outcomeOf(store.apply({ ...controller(c), answer: c.answer, requestId: c.requestId, args: c.args ?? {} }));
 
@@ -101,7 +110,7 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
     return isRefusal(out) ? refused(out) : { ok: true };
   }
 
-  return { enter, answer, undo, create, end, bind, view };
+  return { enter, sayWords, answer, undo, create, end, bind, view };
 }
 
 module.exports = { createCommands };

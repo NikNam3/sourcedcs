@@ -88,6 +88,7 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
  * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
+ * @param {{ canRepeat, repeat }} [d.pilotVoices] what the simulated pilots say again (voices/repeats.js)
  * @param {{ warn, error, info }} d.log
  */
 function createFlightRuntime(d) {
@@ -114,7 +115,7 @@ function createFlightRuntime(d) {
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
   const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
-  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
+  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices: d.pilotVoices });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });

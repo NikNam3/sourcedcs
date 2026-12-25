@@ -21,19 +21,19 @@ const PILOTS_NAME = 'CRC PILOTS';
  * @param {number} d.ownCoalition DCS-gRPC numbering @param {{ now() }} d.missionClock @param {{ now() }} d.wallClock
  * @param {() => number} [d.random] @param {Function} [d.createConnection] tests: replaces the SRS connection
  * @param {typeof fetch} [d.fetch] @param {{ warn, info }} d.log
- * @returns {{ tickers: object[], stop(): void }}
+ * @returns {{ tickers: object[], canRepeat, repeat, stop(): void }} voices/repeats.js's; without voices nobody repeats anything
  */
 function createVoicesWiring({ env, flight, whoWorks, serviceFrequencies, theaterContext, airfields, ownCoalition, missionClock, wallClock,
   random = Math.random, createConnection, fetch, log }) {
   const url = piperUrlOf(env);
-  if (url === null) return { tickers: [], stop() {} };
+  if (url === null) return { tickers: [], canRepeat: () => false, repeat: () => false, stop() {} };
   const srs = { ...SrsClient.endpointOf(env), coalition: srsCoalitionOf(ownCoalition), name: PILOTS_NAME };
   const voices = createVoices({ piper: { url, fetch }, settings: loadVoiceSettings({ env }), flight, whoWorks,
     positionFrequencies: (facilityId) => serviceFrequencies.positionFrequencies(facilityId),
     transitionAltFt: () => theaterContext.transitionAltFt(), airportName: (icao) => airfields.nameFor(theaterContext.theatre || null, icao),
     createConnection: createConnection || ((on) => createRelaySrsClient({ ...srs, ...on })),
     clock: missionClock, wallClock, random, log });
-  return { tickers: [{ name: 'voices', periodMs: TICK_MS, tick: () => voices.tick() }], stop: () => voices.stop() };
+  return { tickers: [{ name: 'voices', periodMs: TICK_MS, tick: () => voices.tick() }], canRepeat: voices.canRepeat, repeat: voices.repeat, stop: () => voices.stop() };
 }
 
 module.exports = { createVoicesWiring };

@@ -181,3 +181,19 @@ test('nobody there to hear it: no report, also none late', async () => {
   await k.pass(MINUTE);
   assert.deepEqual(k.reports(), []);
 });
+
+test('say again: the last call word for word, to whoever has the pilot, and nothing on the strip changes (P/CG SAY AGAIN)', async () => {
+  const k = await sentOn({ humans: [WEST] });
+  assert.equal(k.voices.repeat(k.id, [WEST]), false, 'nothing said yet');
+  assert.equal(k.type(WEST, k.id, '370').ok, true);
+  await k.pass(6);
+  const strip = JSON.stringify(k.flight.store.world().flights[k.id].facts);
+  assert.equal(k.voices.repeat(k.id, [MID]), false, 'another Position did not hear it');
+  assert.equal(k.voices.repeat(k.id, [WEST]), true);
+  await k.pass(6);
+  assert.equal(k.texts().length, 2);
+  assert.equal(k.texts()[1], k.texts()[0]);
+  assert.deepEqual(k.heard(), [120300, 120300]);
+  assert.equal(JSON.stringify(k.flight.store.world().flights[k.id].facts), strip);
+  assert.equal(k.voices.repeat(k.id, [WEST]), true, 'and once more');
+});
