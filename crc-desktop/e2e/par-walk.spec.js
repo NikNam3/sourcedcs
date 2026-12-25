@@ -40,6 +40,12 @@ const FINAL_5 = { ...FINAL_6, lat: 36.94333, lon: 35.32966, altM: 573 };
 // On the roll-out: DCS speeds are m/s, and a landing is a track on the runway below 40 kt (crc-sync track-events.js).
 const ON_RUNWAY = { ...FINAL_6, lat: 36.99382, lon: 35.41255, altM: 72, speed: 15 };
 
+/** The aircraft is somewhere else at once. No radar track follows that (docs/adr/0213): the controller binds the strip to it again. */
+async function jump(c, id, unit) {
+  dcs().setUnit(unit);
+  await expect.poll(async () => (await c.page.evaluate(([i]) => crc.flightWs.sendBind('PAR', i, '11'), [id])).ok).toBe(true);
+}
+
 /** The Center's inbound to approach, a PAR approach announced, and the handoff to the final controller. */
 async function toThePar(ctr, ap, par) {
   dcs().setUnit(INBOUND);
@@ -55,13 +61,14 @@ async function toThePar(ctr, ap, par) {
   await par.take('VIPER11');
   await par.page.evaluate(() => crc.dock.toggleDockPanel('par', true));
   dcs().setUnit(FINAL_6);
-  dcs().setUnit(FINAL_5);
+  await jump(par, id, FINAL_5);
+  return id;
 }
 
 test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the tower\'s clearance, ground', async ({ browser }) => {
   const ctr = await sit(browser, ['S15L'], 'p-ctr', { facilityId: 'ANKARA' });
   const [ap, par, gc] = [await sit(browser, ['AP'], 'p-ap'), await sit(browser, ['PAR'], 'p-par'), await sit(browser, ['GC'], 'p-gc')];
-  await toThePar(ctr, ap, par);
+  const id = await toThePar(ctr, ap, par);
   const panel = par.page.locator('.par-panel');
   await expect(panel.locator('[data-par="callsign"]')).toHaveText('VIPER11', { timeout: 20000 });
   await expect(panel.locator('[data-par-plot="el"]')).toHaveCount(1);
@@ -81,7 +88,7 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
   await expect(par.field('VIPER11', 'vertical')).toContainText('GP');
   await par.type('LD 05');
   await expect(par.field('VIPER11', 'surface')).toContainText('05');
-  dcs().setUnit(ON_RUNWAY);
+  await jump(par, id, ON_RUNWAY);
   await expect(par.field('VIPER11', 'surface')).toContainText('LND 05', { timeout: 20000 });
   await par.type('GC');
   await gc.take('VIPER11');
