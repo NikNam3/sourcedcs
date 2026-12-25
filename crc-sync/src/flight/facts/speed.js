@@ -102,5 +102,6 @@ module.exports = defineFact({
     resume: '5-7-4',
     clear: '5-7-1 e (cancelled by an approach or climb/descend via clearance unless restated, 5-7-1 d)',
   },
+  pilot: { assign: 'FLIES', resume: 'FLIES', clear: 'FLIES' },
   persist: { version: 1, check },
 });

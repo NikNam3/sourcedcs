@@ -89,10 +89,11 @@ test('defineFact checks names, initial and persist', () => {
 });
 
 test('registry: one entry per module, by its name; a duplicate or an undefined module is refused', () => {
-  const r = registry('flight', [demo, rulesFake]);
+  const [demoF, rulesF] = [demo, rulesFake].map(m => defineFact({ ...m, pilot: Object.fromEntries(Object.keys(m.transitions).map(k => [k, 'NOTHING'])) }));
+  const r = registry('flight', [demoF, rulesF]);
   assert.deepEqual(Object.keys(r).sort(), ['demo', 'rules']);
   assert.ok(Object.isFrozen(r));
-  assert.throws(() => registry('flight', [demo, demo]), /demo/);
+  assert.throws(() => registry('flight', [demoF, demoF]), /demo.*twice/);
   assert.throws(() => registry('flight', [{ name: 'raw' }]), /raw/);
   assert.ok(Object.isFrozen(FLIGHT_FACTS) && Object.isFrozen(PLACE_FACTS));
 });

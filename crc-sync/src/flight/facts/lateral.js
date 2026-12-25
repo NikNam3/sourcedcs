@@ -175,5 +175,10 @@ module.exports = defineFact({
     climbOut: '4-8-12',
     cancelSid: '4-3-2 c 1 (a)',
   },
+  pilot: {
+    route: 'FLIES', direct: 'FLIES', heading: 'FLIES', runwayHeading: 'FLIES', resume: 'FLIES', hold: 'FLIES',
+    cancelSid: 'NOTHING',
+    approach: 'CANNOT', cancelApproach: 'CANNOT', missed: 'CANNOT', climbOut: 'CANNOT',
+  },
   persist: { version: 1, check },
 });

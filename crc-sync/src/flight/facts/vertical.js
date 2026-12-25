@@ -192,5 +192,11 @@ module.exports = defineFact({
     expectOver: 'local',
     beginDescent: '5-12-3',
   },
+  pilot: {
+    maintain: 'FLIES', block: 'FLIES', cruise: 'FLIES', pd: 'FLIES', restrict: 'FLIES',
+    expect: 'SAYS',
+    expectOver: 'NOTHING',
+    climbVia: 'CANNOT', descendVia: 'CANNOT', otp: 'CANNOT', vfrClimb: 'CANNOT', beginDescent: 'CANNOT',
+  },
   persist: { version: 1, check },
 });

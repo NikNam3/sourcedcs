@@ -69,6 +69,7 @@ module.exports = defineRelation({
     approve: 'P/CG RADAR POINT OUT; 5-4-7 b; 5-4-7 b 3',
     end: 'local (DES §11b: 7110.65 gives no end condition)',
   },
+  pilot: { propose: 'NOTHING', approve: 'NOTHING', end: 'NOTHING' },
   persist: { version: 1, check },
   onFlightEnded: (relation) => (ENDS.flightEnded.includes(relation.state) ? { kind: 'end', args: { reason: 'flightEnded' } } : null),
   requestFor: (relation) => (relation.state === 'PROPOSED'

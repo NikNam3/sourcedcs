@@ -26,6 +26,7 @@
 // typing a callsign (R1 M2).
 
 const { WRITER_BYS, checkWriter } = require('./fact-kit.js');
+const { checkPilotTable } = require('./pilot-word.js');
 const { refuse, isRefusal } = require('./refusal.js');
 
 const RELATION_WRITER_BYS = Object.freeze([...WRITER_BYS, 'party', 'areaAgency']);
@@ -95,7 +96,9 @@ function defineRelation(spec) {
   if (!isText(spec.creates) || Object.hasOwn(spec.transitions, spec.creates)) {
     throw new Error(`defineRelation ${kind}: creates must name the creating kind, which is not also a transition`);
   }
-  checkTables(kind, spec, [spec.creates, ...Object.keys(spec.transitions)]);
+  const kinds = [spec.creates, ...Object.keys(spec.transitions)];
+  checkTables(kind, spec, kinds);
+  if (spec.pilot !== undefined) checkPilotTable(`defineRelation ${kind}`, spec.pilot, kinds);
   const persist = spec.persist;
   if (!isPlain(persist) || !Number.isInteger(persist.version) || persist.version < 1 || typeof persist.check !== 'function') {
     throw new Error(`defineRelation ${kind}: persist must be { version >= 1, check }`);
@@ -104,7 +107,7 @@ function defineRelation(spec) {
   if (spec.onFlightEnded !== undefined && typeof spec.onFlightEnded !== 'function') {
     throw new Error(`defineRelation ${kind}: onFlightEnded is not a function`);
   }
-  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, persist]) Object.freeze(part);
+  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, persist, spec.pilot]) if (part) Object.freeze(part);
   DEFINED.add(spec);
   return Object.freeze(spec);
 }
@@ -188,13 +191,14 @@ function stepRelation(mod, relation, kind, args, ctx) {
 
 /**
  * The registry `kind -> module` (relations/index.js: one line per module).
- * @throws on a module not made by defineRelation, or a kind listed twice
+ * @throws on a module not made by defineRelation, a kind listed twice, or one without its pilot words (pilot-word.js)
  */
 function relationRegistry(mods) {
   const out = {};
   for (const mod of mods) {
     if (!DEFINED.has(mod)) throw new Error(`relations: ${mod && mod.kind} was not made by defineRelation`);
     if (Object.hasOwn(out, mod.kind)) throw new Error(`relations: ${mod.kind} is registered twice`);
+    if (mod.pilot === undefined) throw new Error(`relations: ${mod.kind} has no pilot table`);
     out[mod.kind] = mod;
   }
   return Object.freeze(out);

@@ -96,5 +96,9 @@ module.exports = defineFact({
     report: 'TBL 2-3-12 RP, RX',
     leave: 'DES §5.2 pattern',
   },
+  pilot: {
+    depart: 'NOTHING', leave: 'NOTHING',
+    inbound: 'CANNOT', enter: 'CANNOT', leg: 'CANNOT', sequence: 'CANNOT', goAround: 'CANNOT', closed: 'CANNOT', report: 'CANNOT',
+  },
   persist: { version: 1, check },
 });

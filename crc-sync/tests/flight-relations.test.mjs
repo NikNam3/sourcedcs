@@ -250,7 +250,8 @@ test('defineRelation refuses a module it cannot run, at load time', () => {
   assert.throws(() => defineRelation(spec({ requestFor: 'x' })), /requestFor/);
   assert.throws(() => defineRelation(spec({ onFlightEnded: 'x' })), /onFlightEnded/);
   assert.throws(() => relationRegistry([spec()]), /defineRelation/);
-  const d = defineRelation(spec());
+  assert.throws(() => relationRegistry([defineRelation(spec())]), /demo.*pilot/);
+  const d = defineRelation(spec({ pilot: { start: 'CANNOT', stop: 'NOTHING' } }));
   assert.throws(() => relationRegistry([d, d]), /twice/);
 });
 

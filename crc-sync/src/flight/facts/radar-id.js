@@ -54,6 +54,7 @@ module.exports = defineFact({
     terminate: '5-1-9 a, b',
     handedTo: '5-4-5',
   },
+  pilot: { identify: 'NOTHING', lost: 'NOTHING', regained: 'NOTHING', terminate: 'NOTHING', handedTo: 'NOTHING' },
   persist: {
     version: 1,
     check: ({ values: v }) => firstProblem(keysProblem(v, ['identifiedBy']), textOrNull('identifiedBy', v.identifiedBy)),

@@ -60,5 +60,6 @@ module.exports = defineFact({
     svfr: '7-5-1',
     vfr: 'cancel: AIM 5-1-15; initial: 3-10-12 d, AIM 5-4-27; climbToVfr: 7-5-6; leftSurfaceArea: 14 CFR 91.157',
   },
+  pilot: { ifr: 'NOTHING', svfr: 'CANNOT', vfr: 'CANNOT' },
   persist: { version: 1, check: (next) => keysProblem(next.values, []) },
 });
