@@ -43,8 +43,9 @@ function when(at, ctx) {
 function clearanceWords(before, { values: v }, said, ctx) {
   if (!sameValues(before?.values?.code ?? null, v.code) && known(v.code)) said.code.push(`SQUAWK ${W.spokenName(v.code)}`);
   const to = known(v.limit) ? [`TO ${ctx.placeName(v.limit)}`] : [];
-  if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route)) {
-    if (to.length && v.limit !== before.values.limit) said.route.push(`CLEARED ${to[0]}`);
+  const isSameLimit = v.limit === before?.values.limit;
+  if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route) && (to.length || isSameLimit)) {
+    if (!isSameLimit) said.route.push(`CLEARED ${to[0]}`);
     return;
   }
   const over = v.asFiled ? ['AS FILED'] : known(v.route) ? [`VIA ${v.route.map(ctx.placeName).join(', ')}`] : [];

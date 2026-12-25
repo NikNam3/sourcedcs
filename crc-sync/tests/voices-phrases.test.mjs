@@ -57,6 +57,11 @@ test('an expected altitude taken back: nothing to read back', () => {
   assert.equal(said({ vertical: vertical(350) }, { vertical: vertical(350, 'ASSIGNED', { expectAlt: 390 }) }), null);
 });
 
+test('cleared as filed again takes a limit away, and is read back', () => {
+  assert.equal(said({ clearance: clearance({ asFiled: true }) }, { clearance: clearance({ asFiled: true, limit: 'KEMER' }) }), 'cleared as filed');
+  assert.equal(said({ clearance: clearance({ asFiled: true, code: '4512' }) }, { clearance: clearance({ asFiled: true }) }), 'squawk four five one two');
+});
+
 test('an airport by its name, 4-2-1', () => {
   assert.equal(said({ clearance: clearance({ asFiled: true, limit: 'LTAG' }) }), 'cleared to incirlik as filed');
   assert.equal(said({ lateral: lateral('DIRECT', { instruction: { kind: 'direct', fix: 'LTAG' } }) }), 'cleared direct incirlik');
