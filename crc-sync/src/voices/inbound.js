@@ -34,7 +34,7 @@ function createInbound({ store, lookupsFor, directory }) {
   }
 
   return {
-    /** @returns {{ nm: number, dir: string, letter: string|null, approach: { type, runwayEnd, isCleared }|null }|null} null: not on its way to a field */
+    /** @returns {{ isMissed: boolean, nm: number, dir: string, letter: string|null, approach: { type, runwayEnd, isCleared }|null }|null} null: not on its way to a field */
     of({ id, facts: { lateral } }) {
       const track = trackOf(id);
       if (!track?.landsAt) return null;
@@ -42,7 +42,7 @@ function createInbound({ store, lookupsFor, directory }) {
       const { threshold } = directory.endGeometry(directory.endsOfField(field)[0]);
       const at = [threshold.lat, threshold.lon, track.lat, track.lon];
       const given = lateral.state === 'APPROACH_CLEARED' ? lateral.values.approach : null;
-      return { nm: Math.round(haversineM(...at) / M_PER_NM), dir: COMPASS[Math.round(bearingDeg(...at) / 45) % 8], letter: letterAt(field),
+      return { isMissed: lateral.state === 'MISSED_APPROACH', nm: Math.round(haversineM(...at) / M_PER_NM), dir: COMPASS[Math.round(bearingDeg(...at) / 45) % 8], letter: letterAt(field),
         approach: given ? { type: given.type, runwayEnd: given.runwayEnd, isCleared: true } : wanted(field) };
     },
     /** The runway it landed on, `{ end, pos, isOff }`: `pos` works it, `isOff` once it has left it, however it points. Null in the air. */

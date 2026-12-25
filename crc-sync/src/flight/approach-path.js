@@ -23,6 +23,8 @@ const RAD = Math.PI / 180;
 const DEG_PER_NM = 90;          // how hard it turns back to a line it is beside
 const MOST_CUT_DEG = 45;
 const ESTABLISHED_NM = 0.5;
+const BESIDE_NM = 0.1;          // on the final course already: this near,
+const NEEDLE_DEG = 1;           // or the course needle this little off the middle, seen from the threshold
 const ESTABLISHED_DEG = 30;
 const OVER_NM = 0.5;            // a fix this near is reached, whatever the turn after it
 const SLOW_EARLY_NM = 2;        // before the final approach fix, for the final approach speed
@@ -82,7 +84,7 @@ function meetsFinal(ac, radiusNm, { threshold, courseTrue, missedNm }) {
   const { alongNm, rightNm } = onLine(ac, threshold, courseTrue);
   if (alongNm <= missedNm) return false;
   const turn = turnTo(courseOf(ac), courseTrue);
-  if (Math.abs(rightNm) <= 0.1) return true;
+  if (Math.abs(rightNm) <= Math.max(BESIDE_NM, alongNm * Math.tan(NEEDLE_DEG * RAD))) return true;
   const isClosing = Math.sign(turn) !== -Math.sign(rightNm);
   return isClosing && Math.abs(rightNm) <= asideNm(radiusNm, Math.min(90, Math.abs(turn))) + 0.05;
 }

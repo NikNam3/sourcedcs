@@ -199,15 +199,17 @@ function checkInOf(pos, facts, ctx) {
   return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...arriving(ctx.roleOf(pos), altitude, ctx.inbound)].join(', '));
 }
 
-/** What follows the callsign in a first call: the altitude, and what an arrival tells an approach control or a tower besides. */
+/** What follows the callsign in a first call: the altitude, and what an arrival tells an approach control or a tower besides,
+ * also that it went around (AIM 5-4-21). */
 function arriving(role, altitude, inbound) {
   if (inbound === null || ![ROLES.AP, ROLES.LC].includes(role)) return [altitude];
-  const { nm, dir, letter, approach } = inbound;
+  const { isMissed, nm, dir, letter, approach } = inbound;
+  if (isMissed && role === ROLES.LC) return ['GOING AROUND'];
   const miles = role === ROLES.AP && nm > 10 ? Math.round(nm / 5) * 5 : nm;
   const place = `${W.spokenNumber(miles)} ${miles === 1 ? 'MILE' : 'MILES'} ${DIRECTIONS[dir]}`;
   const wish = approach && approachName(approach.type, approach.runwayEnd);
   if (role === ROLES.LC) return [place, approach?.isCleared ? wish : null, 'FULL STOP'].filter(Boolean);
-  return [place, altitude, letter && `INFORMATION ${W.spelled(letter)}`, approach?.isCleared ? wish : `REQUEST ${wish ?? 'APPROACH'}, FULL STOP`].filter(Boolean);
+  return [place, altitude, letter && `INFORMATION ${W.spelled(letter)}`, isMissed && 'MISSED APPROACH', approach?.isCleared ? wish : `REQUEST ${wish ?? 'APPROACH'}, FULL STOP`].filter(Boolean);
 }
 
 const goingAroundOf = (ctx) => W.asSentence(`GOING AROUND, ${ctx.callsign}`);

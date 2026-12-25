@@ -114,6 +114,20 @@ test('on a vector it keeps the heading until it meets the final course, and its 
   assert.equal(fly({ ...ac, hdg: 90, course: 90 }, facts, env, { most: 60 }).at(-1).hdg, heading + field.variation, 'the heading given, not the one it has');
 });
 
+test('beside the final course and along it: joined while the needle is off its stop, not farther out', () => {
+  const field = FIELDS['right arc'];
+  const env = envOf(field);
+  const p = procedure(field, 'ILS');
+  const heading = Math.round(p.courseTrue - field.variation);
+  const legAt = (nm, beside) => {
+    const [oLat, oLon] = projectPos(p.threshold.lat, p.threshold.lon, p.courseTrue + 180, nm * 1852);
+    const [lat, lon] = projectPos(oLat, oLon, p.courseTrue - 90, beside * 1852);
+    const ac = { ...outOf(p.final[0], 0, 0.1, 4000), lat, lon, hdg: p.courseTrue - 1, course: p.courseTrue - 1, kt: 200, groundKt: 200 };
+    return follow(ac, cleared({ type: 'ILS', joins: { heading } }, { altFt: 40 }), env, 1).approach.leg;
+  };
+  assert.deepEqual([legAt(24, 0.3), legAt(24, 0.6), legAt(8, 0.05), legAt(8, 0.3)], ['FINAL', 'HEADING', 'FINAL', 'HEADING']);
+});
+
 test('without HI or LO it takes the start it was cleared to, else the strip does not say how to begin', () => {
   const field = FIELDS['right arc'];
   const env = envOf(field);

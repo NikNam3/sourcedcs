@@ -68,3 +68,18 @@ test('going around: said once, by itself or as the readback, to whom it talks to
     assert.equal(k.texts().filter(t => /^(Going around|Missed approach)/.test(t)).length, where ? 1 : 0, `${how} ${where}: ${k.texts().join(' | ')}`);
   }
 });
+
+test('sent to the next controller after going around, the first call says so (AIM 5-4-21) and asks the tower for no full stop', async () => {
+  for (const [next, says] of [[TOWER, /^Invented tower, [^,]+, going around\.$/], [APPROACH, /^Invented approach, .+, missed approach, request .+, full stop\.$/]]) {
+    const k = kitOf();
+    k.signOn(MID, TOWER, APPROACH);
+    const id = k.arrive({ nm: 12 });
+    await k.pass(20);
+    must(k.type(MID, id, CLEARED));
+    for (let i = 0; i < 80 && k.lateral(id) !== 'MISSED_APPROACH'; i++) await k.pass(3);
+    await k.pass(10);
+    await sendTo(k, id, MID, next);
+    const [call] = saidBy(k, /^Invented (tower|approach)/);
+    assert.match(call ?? k.texts().join(' | '), says);
+  }
+});
