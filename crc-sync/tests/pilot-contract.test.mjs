@@ -5,7 +5,7 @@
 //            pilot has words for it (voices/phrases.js)
 //   SAYS     the same way, and words
 //   NOTHING  the same way, and no words
-// Twice: for an overflight, and for one made to land at the field (ADR 0217).
+// Twice: for an overflight, and for one made to land at the field (ADR 0218).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

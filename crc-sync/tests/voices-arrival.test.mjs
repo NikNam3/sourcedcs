@@ -1,4 +1,4 @@
-// What the pilot of an arrival says unasked (src/voices/arrival-calls.js, inbound.js; docs/adr/0217): the first call to an approach control and
+// What the pilot of an arrival says unasked (src/voices/arrival-calls.js, inbound.js; docs/adr/0218): the first call to an approach control and
 // to a tower, going around by itself, clear of the runway. Over arrival-kit.mjs, runway 23 of an invented field.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

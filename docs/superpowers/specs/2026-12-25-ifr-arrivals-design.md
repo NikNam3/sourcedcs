@@ -39,8 +39,13 @@ the runway; Incirlik, a runway or a type named in the code.
 | How late | C-17: on the centreline from 1.5 NM; 240 m beside from 1 NM; 1,600 m from 0.2 NM, lowest 79 ft |
 | A blocked runway | DCS stops for a truck and does **not** notice a parked aircraft |
 
-One to three flights per case. **Unknown**: the real upper limits of speed and distance (the refused flights were at two fields that also
-refuse, or may refuse, a normal approach), the other runway end, and a go-around by a blue aircraft at Incirlik.
+| A blue aircraft sent around | the same as a neutral one, at 3 and 1.5 NM |
+| Several in a row | the next is taken once the one ahead is down, also while that one taxis, and after one that went around; behind one still on final DCS flies it on a wide circle first |
+| A landing it does not make | DCS says yes, then speeds up or leaves the course: another aircraft landing, the runway end it does not use, probably also a player's jet on the runway. It is taken back as a go-around ([ADR 0218](../../adr/0218-dcs-lands-an-arrival-and-its-pilot-goes-around.md)) |
+| A field without a parking place for the type | DCS removes the aircraft seconds after the landing |
+
+One to three flights per case. The runway end is DCS's choice and follows no rule we found: Hatay lands towards 22 with 8 kt of tailwind and refuses 04,
+Konya refused 11 kt of tailwind. So nothing is refused on the strip for it (§8): the pilot goes around, and says so.
 
 ## 4. One arrival, from start to end
 
@@ -49,8 +54,7 @@ refuse, or may refuse, a normal approach), the other runway end, and a go-around
 2. **It is worked down** by the Centers. Its DCS aircraft appears 5 NM inside the map, on the side of its destination.
 3. **It is cleared for the approach** (`TAC 23`, `ILS 23`; a Center types `TAC LTAG/23`). From here crc-sync flies the procedure: the arc,
    the turn, the final, the step-down altitudes, at the type's speeds. On a heading it keeps the heading until it meets the final course.
-4. **It is released** at the type's release distance, 5 NM, once it is on the final course, slow enough, and the strip's runway is the one
-   DCS uses. Not fit yet: crc-sync flies on and asks again each second. Still not fit at 4 NM: it goes around **(my call)**.
+4. **It is released** at the type's release distance, 5 NM, once it is on the final course and slow enough, and no other is on its landing there. Not fit yet: crc-sync flies on and asks again each second. Still not fit at 4 NM: it goes around **(my call)**.
 5. **DCS lands it.** The world's `landed` goes onto the strip as for a player.
 6. **It taxies in and shuts down** where DCS wants. It stays parked 10 minutes at least, and is removed only when no player is within
    3 NM **(my call)**. Three parked at a field: no new arrival is drawn for it **(my call)**.
@@ -70,7 +74,7 @@ new word on a strip works without extra code.
 - After touchdown a go-around is refused on the strip.
 
 **The pilot goes around by itself** at the type's decision distance, 1.5 NM for a C-17:
-- without a landing clearance, when it is on the frequency of a human who works the tower;
+- without a landing clearance, when a human works the tower, on whichever frequency it is (corrected in the build: a forgotten handoff is no landing clearance);
 - when an aircraft or vehicle is on the runway, whoever is on. DCS would not notice it.
 
 On the strip that is the world's `missed`, which takes the landing clearance away (effect row 24). It is not `goAround`: that one is
@@ -131,7 +135,7 @@ release and leaves. Nothing captures an airfield.
 
 ## 8. What the pilot cannot do
 
-Refused on the strip with a reason (designed for the overflights, never built; it comes with the pilots' design): an approach to the runway end DCS does not use, a taxi route or hold-short,
+Refused on the strip with a reason: a taxi route or hold-short,
 `TG`, `SG`, `LA`, `OPT`, circling and side-step, `VA`, `PA` and the other radar approaches. The tower ends the strip with `PRK`.
 
 ## 8b. The radio

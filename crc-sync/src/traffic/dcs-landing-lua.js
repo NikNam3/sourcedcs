@@ -1,6 +1,6 @@
 'use strict';
 
-// The two orders of a landing in DCS (docs/adr/0217), beside dcs-lua.js's. Pure text. Flown at Incirlik on 2026-12-24 and -25:
+// The two orders of a landing in DCS (docs/adr/0218), beside dcs-lua.js's. Pure text. Flown at Incirlik on 2026-12-24 and -25:
 //   landLua    DCS's own landing, straight in (option 36 at 0; else it may fly an overhead pattern). DCS lands an aircraft only on a
 //              field of its own side: the Lua looks again, and says no
 //   breakLua   the way back. A landing aircraft ignores a new way, but not a landing elsewhere: it is sent to another field of its

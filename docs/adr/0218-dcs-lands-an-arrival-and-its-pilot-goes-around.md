@@ -1,0 +1,46 @@
+# 0218: DCS lands an arrival, and its pilot goes around when it must
+
+**Status.** Accepted (2026-12-25). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-25-ifr-arrivals-design.md` §3 to §6 and
+`2026-12-25-simulated-pilots-design.md` §3, both approved by the human. Built on branch `arrivals-path`. Not yet flown by crc-sync itself in DCS.
+
+## Context
+
+crc-sync can steer an aircraft in DCS down an approach ([0216](0216-approach-charts-in-the-sot-and-the-path-down-them.md)), but only DCS can put it on the runway, taxi and park it. Once DCS
+lands an aircraft it ignores a new way. So it has to be said when an aircraft is DCS's, when it is ours again, and what its strip says meanwhile.
+
+## Decision
+
+1. **A flight is made for a field** (`field`, kept with the aircraft; `traffic/make-flight.js`), or for none. Only one with a field takes an
+   approach, a landing clearance or a go-around; an overflight refuses them ([0214](0214-every-transition-says-what-a-simulated-pilot-does.md)). In DCS it belongs to the side of its field,
+   read from DCS when it is made: DCS lands an aircraft only at its own side's fields.
+2. **An aircraft has a step** (`traffic/phase.js`): `FLYING`, `RELEASED`, `BREAKING_OFF`, `ROLLING_OUT`, `PARKED`. An order goes to DCS when the
+   step changes, never because the strip got a new version. The step is kept in `state/traffic-flights.json`: a restart on short final orders nothing twice.
+3. **DCS gets it between 5 and 4 NM**, on the final course, near the glidepath and slow enough (`traffic/landing.js`). The numbers are the type's,
+   in `config/traffic.json`; a type without them is never made for a field. Not fit at 4 NM: it goes around.
+4. **It breaks off when its strip says anything but this approach.** One rule for `GA`, `MA`, a heading and every word to come.
+   DCS lets go of a landing only for another landing: it is sent to another field of its side, and 2 s later our way, repeated until it climbs.
+5. **Its pilot goes around unasked** between 1.5 and 1 NM without a landing clearance where a human works the tower (3-10-5), or with something on
+   the runway, told by the tower's own safety logic (`alerts/runway-occupancy.js`). What moves counts only near 1 NM: it may be gone in time.
+   On the strip it is the world's `missed`.
+6. **A landing DCS does not make is a go-around too.** DCS says yes and then flies a wide circle: it uses the other runway end, another aircraft is
+   landing, or a player is in the way. It speeds up or leaves the course, and is taken back. The next arrival is given to DCS once the one ahead is down.
+7. **While DCS has it, nobody else does.** No way is sent, crc-sync does not take it over when the link fails, and it has no target until DCS reports it.
+8. **After the landing it no longer needs its strip.** It taxis in, stands, and is taken away after 10 minutes, unless a player is within 3 NM. One DCS
+   removes after its landing has arrived; it is not lost.
+9. **The pilot says so** (`src/voices/`): first call to an approach control with position, altitude, ATIS code and request, to a tower with position,
+   approach and full stop; "Going around"; "Clear of runway two three" to whoever works the runway (human; the AIM asks for none, 4-3-21).
+
+## What DCS did in the trials (2026-12-24 and -25)
+
+| Seen | So |
+|---|---|
+| A new way is ignored after the release; a landing elsewhere is not | 4 |
+| Go-around ordered at 3, 2 and 1.5 NM stays on the centreline; from 1 NM it swings 240 m aside, from 0.2 NM up to 1,600 m | 5 decides at 1.5 NM and never inside 1 NM |
+| The next aircraft is taken while the one ahead taxis, and 100 s after one ahead went around; not while one is on final | 6 |
+| At a field with two runways it chose the parallel one | an arrival there is not supported |
+| At a field without a parking place for the type it vanishes right after the landing | 8; a field must have places for the types sent there |
+
+## Left out
+
+Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.
+Low approaches, touch-and-go, circling, visual and radar approaches are refused.

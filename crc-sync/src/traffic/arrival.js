@@ -1,6 +1,6 @@
 'use strict';
 
-// An aircraft made to land at a field, once a second (docs/adr/0217): what it is about to do is read here from its strip, from DCS and
+// An aircraft made to land at a field, once a second (docs/adr/0218): what it is about to do is read here from its strip, from DCS and
 // from the runway; phase.js says the step that follows, and the order that goes with it is sent (dcs-pilot.js). An aircraft for no
 // field is not looked at. What is kept is the aircraft's: `step` and `stillS`.
 

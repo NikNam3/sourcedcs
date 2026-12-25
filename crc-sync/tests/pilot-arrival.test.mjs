@@ -1,4 +1,4 @@
-// What the pilot of a flight made for a field accepts, and what is missing (src/flight/pilot-word.js, facts/lateral.js pilotRefusal; docs/adr/0217).
+// What the pilot of a flight made for a field accepts, and what is missing (src/flight/pilot-word.js, facts/lateral.js pilotRefusal; docs/adr/0218).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

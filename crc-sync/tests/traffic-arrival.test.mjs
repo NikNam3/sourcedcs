@@ -1,4 +1,4 @@
-// A flight made for a field, from the approach clearance to the parking place (docs/adr/0217), with a DCS that lands it: helpers/arrival-kit.mjs.
+// A flight made for a field, from the approach clearance to the parking place (docs/adr/0218), with a DCS that lands it: helpers/arrival-kit.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MID, TOWER, arrivalKit, nmTo } from './helpers/arrival-kit.mjs';

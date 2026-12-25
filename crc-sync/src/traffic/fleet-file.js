@@ -16,7 +16,7 @@ const VERSION = 1;
 const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS', 'stillS']);
 const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
 const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS', 'field']);
-/** What a file from before the arrivals does not have (docs/adr/0217). */
+/** What a file from before the arrivals does not have (docs/adr/0218). */
 const BEFORE = Object.freeze({ field: null, step: FLYING, stillS: 0 });
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix'),
   step: anyOf('name', 'end', 'forS'), approach: anyOf('version', 'end', 'start', 'fix', 'leg') }) });

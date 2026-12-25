@@ -1,6 +1,6 @@
 'use strict';
 
-// What the pilot of a flight made to land at a field says of itself (docs/adr/0217), read from its track, its strip and the field:
+// What the pilot of a flight made to land at a field says of itself (docs/adr/0218), read from its track, its strip and the field:
 // how far out it is and where, the ATIS it has, the approach it is on or would like, and the runway it landed on.
 
 const { bearingDeg, haversineM } = require('../geo.js');

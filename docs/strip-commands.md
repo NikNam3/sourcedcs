@@ -16,8 +16,9 @@ Say who, then what.
 Altitudes are hundreds of feet with three digits (`060` is 6,000 ft), times are four digits Zulu in game time, headings are
 three digits. Where a command takes a runway, leave it out when the flight already has one; with none you are asked which.
 
-On a simulated flight what its pilot cannot do is refused ("the simulated pilot cannot do that"): for now approaches, landings, the
-pattern, SID and STAR, VFR, following and joining another flight.
+On a simulated flight what its pilot cannot do is refused ("the simulated pilot cannot do that"): SID and STAR, VFR, the
+pattern, following and joining another flight. An approach (`TAC`, `ILS`, `LOC`), a full-stop landing and a go-around only the pilot of a flight that is to land at
+that field takes.
 
 Type three letters of what you mean and the list offers the word for it: `mis` finds `MA`, missed approach.
 
