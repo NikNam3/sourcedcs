@@ -12,7 +12,7 @@ const { isDesignatorShape } = require('../aircraft/aircraft-data');
 const NAME = 'traffic.json';
 const PREFIX_RE = /^[A-Z]{2,4}$/;
 const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints', 'approach']);
-const APPROACH_KEYS = Object.freeze(['start', 'arcKt', 'finalKt']);
+const APPROACH_KEYS = Object.freeze(['start', 'arcKt', 'finalKt', 'releaseNm', 'releaseMaxKt', 'lastReleaseNm', 'decideNm']);
 const DCS_NAME_RE = /^[\w .,'()+-]{1,60}$/; // a type, a paint: the name of a folder
 const GROUP_RE = /^[A-Za-z][A-Za-z0-9]{1,11}$/;
 
@@ -25,9 +25,14 @@ const isDcsName = (v) => typeof v === 'string' && DCS_NAME_RE.test(v);
 const isPaints = (v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0
   && Object.entries(v).every(([prefix, paint]) => PREFIX_RE.test(prefix) && isDcsName(paint));
 
-/** How it flies an approach (docs/adr/0216): its usual start, and its indicated speeds on the arc and on final. */
+/**
+ * How it flies an approach (docs/adr/0216): its usual start, its indicated speeds on the arc and on final. And how it lands: DCS
+ * takes it over from `releaseNm` to `lastReleaseNm` before the threshold, not faster over the ground than `releaseMaxKt`; at
+ * `decideNm` its pilot looks for a landing clearance and a free runway.
+ */
 const isApproach = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => APPROACH_KEYS.includes(k)) && STARTS.includes(v.start)
-  && isWithin(v.arcKt, 120, 250) && isWithin(v.finalKt, 100, v.arcKt);
+  && isWithin(v.arcKt, 120, 250) && isWithin(v.finalKt, 100, v.arcKt) && isWithin(v.releaseMaxKt, v.finalKt, 250)
+  && isWithin(v.decideNm, 1, 10) && v.decideNm < v.lastReleaseNm && v.lastReleaseNm < v.releaseNm && isWithin(v.releaseNm, 1, 10);
 
 function isType(t) {
   return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
@@ -38,7 +43,8 @@ function isType(t) {
 const isTypes = (list) => isFull(list) && list.every(isType);
 
 const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints }, levels 200 to 450 and 20 or more apart, '
-  + 'paints the DCS paint by callsign letters, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt }';
+  + 'paints the DCS paint by callsign letters, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt, '
+  + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1 to 10, each farther out than the one before }';
 
 const CHECKS = Object.freeze({
   flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],
