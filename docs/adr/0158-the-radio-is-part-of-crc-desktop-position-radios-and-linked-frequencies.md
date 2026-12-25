@@ -259,3 +259,8 @@ separate thing and is untouched.
 ## Open questions
 
 - A global PTT hotkey (§1) is wanted, but not in this ADR.
+
+## Amendment 2026-12-25: the radio does not need its panel open
+
+The radio starts with CRC (`dock.js` `initDock`), whether the RADIO panel is in the layout or not. It started with the panel's first opening
+before, so a layout without the panel had no radio and nothing said so.
