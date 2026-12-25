@@ -117,7 +117,31 @@ test('several instructions are one call; nothing changed is none; no words is na
     'turn right heading zero niner zero, climb and maintain flight level three seven zero, leaving flight level three five zero, maintain two eight zero knots, squawk four five one two');
   assert.equal(said({ vertical: vertical(350) }), null);
   assert.deepEqual(said({ vertical: vertical(null, 'DESCEND_VIA') }), { wordless: ['vertical DESCEND_VIA'] });
-  assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'approach' } }) }), { wordless: ['lateral approach'] });
+  assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'climbOut' } }) }), { wordless: ['lateral climbOut'] });
+});
+
+const approach = (o = {}, kind = 'approach', state = 'APPROACH_CLEARED') => lateral(state, { instruction: { kind },
+  approach: kind === 'cancelApproach' ? null : { type: 'TAC', start: 'LO', runwayEnd: 'LTAG/23', maintainUntilEstablished: null, ...o } });
+const surface = (state = 'AIRBORNE', o = {}) => ({ state, values: { runwayEnd: null, continue: false, ...o } });
+const pattern = (state = 'INBOUND', seq = null) => ({ state, values: { leg: null, seq, reports: [] } });
+
+test('approaches: 4-8-1', () => {
+  assert.equal(said({ lateral: approach() }), 'cleared low tacan runway two three approach');
+  assert.equal(said({ lateral: approach({ type: 'ILS', start: null, runwayEnd: 'LTAG/05', maintainUntilEstablished: 30 }) }),
+    `cleared ${W.spelled('ILS').toLowerCase()} runway zero five approach, maintain three thousand until established`);
+  assert.equal(said({ lateral: approach({ type: 'LOC', start: null, runwayEnd: 'XXXX/18L' }) }), 'cleared localizer runway one eight left approach');
+  assert.equal(said({ lateral: approach({}, 'cancelApproach', 'VECTORED') }), 'cancel approach clearance');
+  assert.equal(said({ lateral: approach({}, 'missed', 'MISSED_APPROACH') }), 'missed approach');
+});
+
+test('landing: 3-10-5, 3-8-1; going around: 3-8-1', () => {
+  const was = { surface: surface(), pattern: pattern() };
+  assert.equal(said({ surface: surface('CLEARED_TO_LAND', { runwayEnd: 'LTAG/23' }) }, was), 'runway two three, cleared to land');
+  assert.equal(said({ surface: surface('AIRBORNE', { runwayEnd: 'LTAG/23', continue: true }) }, was), 'continue, runway two three');
+  assert.equal(said({ pattern: pattern('INBOUND', 2) }, was), 'number two');
+  const around = { pattern: pattern('GO_AROUND'), surface: surface(), lateral: approach({}, 'missed', 'MISSED_APPROACH') };
+  assert.equal(said(around, { ...was, surface: surface('CLEARED_TO_LAND', { runwayEnd: 'LTAG/23' }) }), 'going around', 'once, with all that follows from it');
+  assert.equal(said({ ...around, lateral: heading(40, 'R'), vertical: vertical(30) }, was, { altFt: 900 }), 'going around, turn right heading zero four zero, climb and maintain three thousand');
 });
 
 test('the first call: AIM 5-3-1 b 2', () => {

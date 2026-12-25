@@ -1,9 +1,8 @@
 'use strict';
 
 // New flights (docs/superpowers/specs/2026-12-22-center-overflights-design.md §5): keeps about `settings.flights` in one Center.
-// A flight is made as a controller would make it: its first Center's strip, its clearance and its level typed through the one
-// way to type (flight-runtime/commands.js), then its aircraft given to the fleet at the outer edge. Whatever it needs to know
-// it reads from the strips, the tracks and who works; it keeps only when it looks next.
+// The flight is made at its first Center (make-flight.js), its aircraft at the outer edge. Whatever it needs to know it reads from
+// the strips, the tracks and who works; it keeps only when it looks next.
 //   - every EVERY_MS of mission time it looks for one flight, one try a tick and TRIES at most: a try takes long
 //     (draw-route.js)
 //   - its first Center is one an automatic controller works; NEAR_NM around its place nobody is at its level
@@ -16,7 +15,6 @@
 
 const { haversineM } = require('../geo.js');
 const { callsignOf, callsignHolder } = require('../flight/engine/callsigns.js');
-const { wakeCategoryForType } = require('../aircraft/aircraft-data');
 const { sortPoints, drawWay, routeOver } = require('./draw-route.js');
 const { drawFlight } = require('./draw-flight.js');
 const { aheadOf, heldFor, aimOf, mostDuring } = require('./room.js');
@@ -30,11 +28,10 @@ const LEVEL_FT = 1000;
 /**
  * @param {object} d
  * @param {object} d.settings settings.js
- * @param {{ create, enter, end }} d.commands flight-runtime/commands.js
  * @param {{ world() }} d.store the flight store
  * @param {(world) => object} d.lookupsFor flight-runtime/lookups.js, with `areas`
  * @param {{ positionsOf(facilityId): string[] }} d.directory the facility directory
- * @param {{ add(aircraft) }} d.fleet fleet.js
+ * @param {Function} d.makeFlight make-flight.js
  * @param {{ getAll() }} d.trackStore src/tracks.js
  * @param {(pos) => 'HUMAN'|'AUTOMATIC'|'NOBODY'} d.whoWorks flight-runtime/who-works.js
  * @param {(callsign) => boolean} d.hasOpenPlan whether a filed plan has the callsign
@@ -45,7 +42,7 @@ const LEVEL_FT = 1000;
  * @param {{ warn }} d.log
  * @returns {{ tick(): void }}
  */
-function createSpawner({ settings, commands, store, lookupsFor, directory, fleet, trackStore, whoWorks, hasOpenPlan, points, geometry, clock, random, log }) {
+function createSpawner({ settings, store, lookupsFor, directory, makeFlight, trackStore, whoWorks, hasOpenPlan, points, geometry, clock, random, log }) {
   const ownersAt = lookupsFor.areas.areaAt;
   let nextAt = null;
   let looking = null; // { sorted, tries, since } while it looks for a flight
@@ -79,25 +76,6 @@ function createSpawner({ settings, commands, store, lookupsFor, directory, fleet
     return mostDuring(spans, { fromS: fromNm / cruiseKt * 3600, toS: toNm / cruiseKt * 3600 }) <= settings.flights;
   }
 
-  /** The strip made and cleared at `pos`; its flight id, or null when something was refused. */
-  function stripAt(pos, flight, route) {
-    const by = { hat: pos, sessionHats: [pos] };
-    const refused = (act, out) => {
-      log.warn('a traffic flight was refused', { position: pos, callsign: flight.callsign, act, refusal: out.refusal.refusal, detail: out.refusal.detail });
-      return null;
-    };
-    const made = commands.create({ ...by, callsign: flight.callsign, rules: 'IFR', airborne: true,
-      aircraft: { type: flight.type, wake: wakeCategoryForType(flight.type) || null, military: flight.military } });
-    if (!made.ok) return refused('create', made);
-    for (const text of [`C VIA ${route.fixes.join(' ')}`, `C ${route.fixes.at(-1)}`, String(flight.level)]) {
-      const out = commands.enter({ ...by, subjectId: made.flightId, text });
-      if (out.ok) continue;
-      commands.end({ ...by, subjectId: made.flightId });
-      return refused(text, out);
-    }
-    return made.flightId;
-  }
-
   /** @returns {boolean} whether a flight over the way's fixes is in the air now */
   function appear(way) {
     const flight = drawFlight({ random, settings, route: way, taken: isTaken });
@@ -109,11 +87,7 @@ function createSpawner({ settings, commands, store, lookupsFor, directory, fleet
     const owners = route.sectors[0].ownerPositionIds;
     if (owners.length !== 1 || whoWorks(owners[0]) !== 'AUTOMATIC') return false;
     if (!isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt, aimed)) return false;
-    const flightId = stripAt(owners[0], flight, route);
-    if (flightId === null) return false;
-    fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt,
-      dcsType: flight.dcsType, paint: flight.paint, fuelKg: flight.fuelKg });
-    return true;
+    return makeFlight(owners[0], flight, { fixes: route.fixes, start: route.start, hdg: route.startHdg }) !== null;
   }
 
   /** The points sorted for a new look, or null, logged once. */

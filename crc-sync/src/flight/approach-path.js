@@ -47,13 +47,19 @@ function startFor({ approach, route }, { starts }) {
   return starts.length === 1 ? starts[0] : null;
 }
 
+/** Cleared on a vector to the final approach course (5-9-1), with no start said. */
+const isFromVector = ({ start, joins }) => !start && joins !== null && Object.hasOwn(joins, 'heading');
+
+/** Whether the clearance, `{ approach, route }`, says how to begin the procedure. */
+const saysHow = (cleared, procedure) => isFromVector(cleared.approach) || startFor(cleared, procedure) !== null;
+
 /** The Leg a new approach clearance begins with; cleared again on the same approach it flies on. */
 function begun(lateral, was, procedure) {
   const { approach } = lateral.values;
   const made = { version: lateral.version ?? null, end: procedure.end, start: null, fix: null };
   const isSame = was !== null && was.end === procedure.end && KEPT.includes(was.leg) && (!approach.start || was.start === approach.start);
   if (isSame) return { ...was, version: made.version };
-  if (!approach.start && approach.joins && Object.hasOwn(approach.joins, 'heading')) return { ...made, leg: 'HEADING' };
+  if (isFromVector(approach)) return { ...made, leg: 'HEADING' };
   const start = startFor(lateral.values, procedure);
   return start && { ...made, start: start.name, fix: start.fix, leg: 'START' };
 }
@@ -213,4 +219,4 @@ function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, spee
     downFtMin: downFtMinOf(leg, ac, procedure), kt: speedOf(leg, ac, procedure, speeds, slowNm) };
 }
 
-module.exports = { LEGS, startFor, approachOn, approachWay, lowestFt };
+module.exports = { LEGS, startFor, saysHow, approachOn, approachWay, lowestFt };

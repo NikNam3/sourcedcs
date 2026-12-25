@@ -23,7 +23,9 @@ const { refuse } = require('../refusal.js');
 const { subjectFact } = require('../read-subject.js');
 const { GROUND } = require('./surface-values.js');
 const { trimTo, routeRefusal } = require('./lateral-route.js');
-const { holdOf, approachOf, joinsFrom, storedProblem } = require('./lateral-args.js');
+const { saysHow } = require('../approach-path.js');
+const { forItsField, inTheAir } = require('../pilot-word.js');
+const { CHART_APPROACHES, holdOf, approachOf, joinsFrom, storedProblem } = require('./lateral-args.js');
 const { keysProblem, sameValues } = require('./values-check.js');
 
 const STATES = ['ROUTE', 'DIRECT', 'VECTORED', 'HOLDING', 'APPROACH_CLEARED', 'MISSED_APPROACH', 'CLIMB_OUT'];
@@ -145,6 +147,17 @@ function cancelSid(fact, args) {
   return { state: fact.state, values: { ...fact.values, sid: null } };
 }
 
+/** What an approach clearance lacks for a simulated pilot: its chart, or which start of it (4-8-1 a 1 b). */
+function pilotRefusal(kind, args, flight, lookups) {
+  if (kind !== 'approach') return null;
+  const procedure = lookups.procedure(args.type, args.runwayEnd);
+  const detail = `${args.type} ${args.runwayEnd.split('/')[1]}`;
+  if (!procedure) return refuse('NO_CHART', { detail });
+  const { lateral } = flight.facts;
+  const approach = { start: args.start ?? null, joins: joinsFrom(lateral) };
+  return saysHow({ approach, route: lateral.values.route }, procedure) ? null : refuse('SAY_HI_OR_LO', { detail });
+}
+
 /** The stored shape (DES §5.9): every key, and each state-bound value present in its state only. */
 function check({ state, values: v }) {
   const keys = keysProblem(v, KEYS);
@@ -193,8 +206,10 @@ module.exports = defineFact({
   pilot: {
     route: 'FLIES', direct: 'FLIES', heading: 'FLIES', runwayHeading: 'FLIES', resume: 'FLIES', hold: 'FLIES',
     cancelSid: 'NOTHING', flyClimbOut: 'NOTHING',
-    approach: 'CANNOT', cancelApproach: 'CANNOT', missed: 'CANNOT', climbOut: 'CANNOT',
+    approach: forItsField('FLIES', (a) => CHART_APPROACHES.includes(a.type) && !a.circling && !a.sidestep),
+    cancelApproach: inTheAir('FLIES'), missed: inTheAir('FLIES'), climbOut: 'CANNOT',
   },
+  pilotRefusal,
   persist: {
     version: 2,
     check,

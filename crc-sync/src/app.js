@@ -186,6 +186,7 @@ function createApp(deps = {}) {
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
     pressureAltFt,
     missionData: () => hubLink.get().getMissionData(),
+    procedureOf: approaches.procedureOf,
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
   flightLink.bind(flight);

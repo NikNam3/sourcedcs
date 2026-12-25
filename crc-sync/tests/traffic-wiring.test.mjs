@@ -18,7 +18,7 @@ test('automation and traffic never require each other; both write strips through
   const writers = [...traffic, ...automation].filter(f => /\bstore\.(apply|enter|undo|view)\b/.test(codeOf(f)));
   assert.deepEqual(writers, ['traffic/fleet.js']);
   const typists = [...traffic, ...automation].filter(f => /\bcommands\.\w+\(/.test(codeOf(f)));
-  assert.deepEqual(typists.sort(), ['automation/index.js', 'traffic/spawner.js']);
+  assert.deepEqual(typists.sort(), ['automation/index.js', 'traffic/make-flight.js']);
 });
 
 test('nothing there acts inside a store\'s change, reads a clock or draws a number of its own', () => {

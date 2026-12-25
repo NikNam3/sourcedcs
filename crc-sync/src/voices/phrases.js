@@ -3,7 +3,7 @@
 // What a pilot says (docs/adr/0196). Pure: the text is worked out from the strip's facts when it is wanted, so it is never
 // older than the strip.
 //   readbackOf   the difference between the facts the pilot last heard and the facts now, in the order a controller gives them:
-//                clearance, route or heading, altitude, speed, code, frequency; then the identification (AIM 4-4-7 b). A change
+//                runway, clearance, route or heading, altitude, speed, code, frequency; then the identification (AIM 4-4-7 b). A change
 //                that was undone is no difference and is not said.
 //   fixReportOf  AIM 5-3-3 a 6
 //   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
@@ -11,8 +11,8 @@
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
 // The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
-// (speed), 5-2-1 (code), 2-1-17 (frequency). What has no words here is named in `wordless`, never made up: approaches, climb-outs,
-// VFR-on-top, "descend via" (the strip does not name the arrival).
+// (speed), 5-2-1 (code), 2-1-17 (frequency), 4-8-1 (approach), 3-10-5, 3-10-8, 3-8-1 (landing, going around, sequence). The runway comes first:
+// AIM 4-3-18, 4-4-7. What has no words here is named in `wordless`, never made up: climb-outs, VFR-on-top, "descend via" (the strip does not name the arrival).
 //
 //   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
 //         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
@@ -27,6 +27,8 @@ const QUIET = Object.freeze(['control', 'separation', 'radarId', 'plan', 'emerge
 const DIRECTIONS = Object.freeze({ N: 'NORTH', NE: 'NORTHEAST', E: 'EAST', SE: 'SOUTHEAST', S: 'SOUTH', SW: 'SOUTHWEST', W: 'WEST', NW: 'NORTHWEST' });
 const MODES = Object.freeze({ AT: 'AT', AT_OR_ABOVE: 'AT OR ABOVE', AT_OR_BELOW: 'AT OR BELOW' });
 const TURNS = Object.freeze({ L: 'TURN LEFT HEADING', R: 'TURN RIGHT HEADING' });
+const APPROACHES = Object.freeze({ TAC: 'TACAN', ILS: 'ILS', LOC: 'LOCALIZER' });
+const STARTS = Object.freeze({ HI: 'HIGH ', LO: 'LOW ' });
 const NEAR_HUNDREDS = 2;
 
 const known = (x) => x !== null && x !== undefined;
@@ -58,13 +60,32 @@ function holdWords({ fix, dir, legNm, legMin, turns, efc, noDelay }, ctx) {
     noDelay ? 'NO DELAY EXPECTED' : known(efc) ? `EXPECT FURTHER CLEARANCE ${W.spokenTime(efc)}` : null].filter(Boolean).join(', ');
 }
 
-function lateralWords(before, { state, values: v }, said, ctx) {
+/** 4-8-1: "CLEARED (type) RUNWAY (number) APPROACH", with the altitude to keep until established. */
+function approachWords({ type, start, runwayEnd, maintainUntilEstablished: alt }, ctx) {
+  const name = APPROACHES[type] ?? W.spelled(type);
+  return [`CLEARED ${STARTS[start] ?? ''}${name === 'ILS' ? W.spelled(name) : name} ${W.spokenRunway(runwayEnd)} APPROACH`,
+    known(alt) ? `MAINTAIN ${W.spokenAltitude(alt, ctx.transitionAltFt)} UNTIL ESTABLISHED` : null].filter(Boolean).join(', ');
+}
+
+/** What the tower said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */
+function surfaceWords(_before, { state, values: v }, said) {
+  if (state === 'CLEARED_TO_LAND') said.runway.push(`${W.spokenRunway(v.runwayEnd)}, CLEARED TO LAND`);
+  else if (state === 'AIRBORNE' && v.continue) said.runway.push(`CONTINUE, ${W.spokenRunway(v.runwayEnd)}`);
+}
+
+function patternWords(before, { state, values: v }, said) {
+  if (state === 'GO_AROUND') { if (before?.state !== state) said.runway.push('GOING AROUND'); } else if (known(v.seq) && v.seq !== before?.values.seq) said.runway.push(`NUMBER ${W.spokenNumber(v.seq)}`);
+}
+
+function lateralWords(before, { state, values: v }, said, ctx, now) {
   const kind = v.instruction?.kind ?? null;
   if (kind === 'direct') said.route.push(`CLEARED DIRECT ${ctx.placeName(v.instruction.fix)}`);
   else if (kind === 'heading') said.route.push(`${TURNS[v.instruction.turn] ?? 'FLY HEADING'} ${W.spokenHeading(v.heading)}`);
   else if (kind === 'runwayHeading') said.route.push('FLY RUNWAY HEADING');
   else if (kind === 'hold') said.route.push(holdWords(v.hold, ctx));
-  else if (kind !== null || state !== 'ROUTE') said.wordless.push(`lateral ${kind ?? state}`);
+  else if (kind === 'approach') said.route.push(approachWords(v.approach, ctx));
+  else if (kind === 'cancelApproach') said.route.push('CANCEL APPROACH CLEARANCE');
+  else if (kind === 'missed') { if (now.pattern?.state !== 'GO_AROUND') said.route.push('MISSED APPROACH'); } else if (kind !== null || state !== 'ROUTE') said.wordless.push(`lateral ${kind ?? state}`);
   else if (before && ['VECTORED', 'DIRECT'].includes(before.state) && sameValues(before.values.route, v.route)) said.route.push('RESUME OWN NAVIGATION');
   else if (v.route.length && (!said.route.length || said.isLimitOnly)) {
     said.route = [`${said.route[0] ?? 'CLEARED'} VIA ${v.route.map(ctx.placeName).join(', ')}`]; // 4-2-1: the limit, then the route
@@ -126,7 +147,7 @@ function frequencyWords(before, { state, values: v }, said, ctx) {
     known(mhz) ? W.spokenFrequency(mhz) : null].filter(Boolean).join(', ') + when(v.at, ctx));
 }
 
-const WORDS = Object.freeze({ clearance: clearanceWords, lateral: lateralWords, vertical: verticalWords, speed: speedWords, frequency: frequencyWords });
+const WORDS = Object.freeze({ surface: surfaceWords, pattern: patternWords, clearance: clearanceWords, lateral: lateralWords, vertical: verticalWords, speed: speedWords, frequency: frequencyWords });
 
 const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameValues(was.values, fact.values);
 
@@ -138,12 +159,12 @@ const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameVa
  * @returns {{ text: string|null, wordless: string[] }} no text: nothing (more) to say
  */
 function readbackOf(before, now, ctx) {
-  const said = { route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
+  const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
   for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now);
   if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
   said.wordless.push(...changed.filter(fact => !WORDS[fact]));
-  const parts = [...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
+  const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
   return { text: parts.length ? W.asSentence([...parts, ctx.callsign].join(', ')) : null, wordless: said.wordless };
 }
 

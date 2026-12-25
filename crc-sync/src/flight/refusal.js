@@ -37,6 +37,8 @@ const CODES = [
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
+  // what its approach clearance lacks: HI or LO (4-8-1 a 1 b), a chart crc-sync has (ADR 0216)
+  'SAY_HI_OR_LO', 'NO_CHART',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

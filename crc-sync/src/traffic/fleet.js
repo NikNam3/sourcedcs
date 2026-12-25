@@ -19,6 +19,7 @@
 const { boundCode } = require('../flight-runtime/store/codes.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 const { assignedAltFt } = require('../flight/cleared-path.js');
+const { FLYING } = require('./phase.js');
 const { follow } = require('./fly.js');
 const { asTrack, trackIdOf } = require('./as-track.js');
 
@@ -122,7 +123,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
      *   show, `{ dcsType, paint, fuelKg }` (settings.js)
      */
     add(ac) {
-      aircraft.set(ac.id, { ...ac, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lostS: null });
+      aircraft.set(ac.id, { field: null, ...ac, step: FLYING, stillS: 0, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lostS: null });
       save();
     },
     tick,

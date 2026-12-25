@@ -18,6 +18,7 @@ const { createDcsAircraft } = require('../traffic/dcs-aircraft.js');
 const { createDcsPilot } = require('../traffic/dcs-pilot.js');
 const { altMFor } = require('../traffic/as-track.js');
 const { windAt } = require('../wind.js');
+const { createFlightMaker } = require('../traffic/make-flight.js');
 const { createSpawner } = require('../traffic/spawner.js');
 
 const TICK_MS = 1000;
@@ -38,7 +39,7 @@ const M_PER_FT = 0.3048;
  * @param {number} d.signOnGraceMs
  * @param {() => number} [d.random]
  * @param {{ info, warn, error }} d.log
- * @returns {{ tickers: object[], whoWorks: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
+ * @returns {{ tickers: object[], whoWorks: Function, makeFlight: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
  *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
  */
 function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
@@ -60,6 +61,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     windOver: (levelFt) => windAt(weather(), levelFt * M_PER_FT),
     insideCenters: insideCentersOf(areas),
     procedureOf,
+    runwayAt: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
     speedsOf: (ac) => approachOfType.get(ac.dcsType) ?? null,
     insideMapNm: (place) => insideMapNm(theaterContext.entry(), place),
   };
@@ -70,10 +72,12 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
-  const spawner = createSpawner({ settings, commands, store, lookupsFor, directory, fleet,
+  const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), log });
+  const spawner = createSpawner({ settings, store, lookupsFor, directory, makeFlight,
     trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
   return {
     whoWorks,
+    makeFlight,
     tickers: [
       { name: 'traffic-fleet', periodMs: TICK_MS, tick: () => fleet.tick() },
       { name: 'automation', periodMs: TICK_MS, tick: () => automation.tick() },

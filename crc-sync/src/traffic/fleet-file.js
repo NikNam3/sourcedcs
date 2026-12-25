@@ -1,22 +1,25 @@
 'use strict';
 
-// state/traffic-flights.json: where every aircraft of the traffic is, what it has flown over and for how long it has been lost in DCS, so a
-// restart goes on with it. Its strip is the flight store's (flight-world.json); `flightId` ties the two. Strict like the other
-// state files (ADR 0095): bad JSON, an unknown or missing key or a value that is no place in the sky stops start-up naming the
-// file. A missing file is no traffic.
+// state/traffic-flights.json: where every aircraft of the traffic is, what it has flown over, for how long it has been lost in DCS,
+// and for an arrival its field and the step of its landing (phase.js), so a restart goes on with it. Its strip is the flight store's
+// (flight-world.json); `flightId` ties the two. Strict like the other state files (ADR 0095): bad JSON, an unknown or missing key or
+// a value that is no place in the sky stops start-up naming the file. A missing file is no traffic.
 
 const fs = require('fs');
 const { writePath } = require('../state-paths');
 const { checkShape, anyOf, arrayOf } = require('../persisted-shape');
+const { FLYING, STEPS } = require('./phase.js');
 const { LEGS } = require('../flight/approach-path.js');
 const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 
 const VERSION = 1;
-const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS'])
+const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS', 'stillS']);
 const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
-const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS']);
+const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS', 'field']);
+/** What a file from before the arrivals does not have (docs/adr/0217). */
+const BEFORE = Object.freeze({ field: null, step: FLYING, stillS: 0 });
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix'),
-  approach: anyOf('version', 'end', 'start', 'fix', 'leg') }) });
+  step: anyOf('name', 'end', 'forS'), approach: anyOf('version', 'end', 'start', 'fix', 'leg') }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
 function flownProblem(flown) {
@@ -36,6 +39,13 @@ function approachProblem(approach) {
   return [approach.start, approach.fix].every(v => v === null || typeof v === 'string') ? null : 'approach.start or approach.fix is not a name or null';
 }
 
+/** phase.js's Step. */
+function stepProblem(step) {
+  if (step === null || typeof step !== 'object' || !STEPS.includes(step.name)) return 'step is not one of its steps';
+  if (!Number.isFinite(step.forS)) return 'step.forS is not a number';
+  return (step.name === 'FLYING' ? step.end === null : typeof step.end === 'string') ? null : 'step.end is not the runway end of the step';
+}
+
 function aircraftProblem(ac) {
   if (ac === null || typeof ac !== 'object') return 'not an aircraft';
   const text = TEXTS.find(k => typeof ac[k] !== 'string' || !ac[k]);
@@ -44,7 +54,8 @@ function aircraftProblem(ac) {
   if (number) return `${number} is not a number`;
   if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
   if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
-  return flownProblem(ac.flown) ?? approachProblem(ac.approach);
+  if (ac.field !== null && (typeof ac.field !== 'string' || !ac.field)) return 'field is not a field or null';
+  return stepProblem(ac.step) ?? flownProblem(ac.flown) ?? approachProblem(ac.approach);
 }
 
 /** @param {{ env: object, log: { error } }} d */
@@ -62,8 +73,9 @@ function createFleetFile({ env, log }) {
     try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw bad(`unreadable: ${e.message}`); }
     if (json === null || typeof json !== 'object' || json.v !== VERSION || !Array.isArray(json.aircraft)) throw bad(`not version ${VERSION} of the traffic's aircraft`);
     checkShape(json, SHAPE, { unknownKey: (at) => bad(`unknown key ${at}`), arrayWhereObject: (at) => bad(`a list at ${at}`) });
-    json.aircraft.forEach((ac, i) => { const p = aircraftProblem(ac); if (p) throw bad(`aircraft[${i}]: ${p}`); });
-    return json.aircraft;
+    const aircraft = json.aircraft.map(ac => (ac !== null && typeof ac === 'object' ? { ...BEFORE, ...ac } : ac));
+    aircraft.forEach((ac, i) => { const p = aircraftProblem(ac); if (p) throw bad(`aircraft[${i}]: ${p}`); });
+    return aircraft;
   }
 
   /** Writes them, unless the file holds them already. A failed write is logged and tried again with the next one. */

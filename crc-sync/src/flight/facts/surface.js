@@ -29,6 +29,7 @@ const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { LANDING_TYPES, GROUND, base, check } = require('./surface-values.js');
 const { groundField, otherFieldProblem, filedDeparture } = require('./surface-field.js');
+const { forItsField } = require('../pilot-word.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
@@ -186,7 +187,8 @@ module.exports = defineFact({
   },
   pilot: {
     airborne: 'NOTHING', landed: 'NOTHING', park: 'NOTHING',
-    taxi: 'CANNOT', holdShort: 'CANNOT', luaw: 'CANNOT', takeoff: 'CANNOT', cancelTakeoff: 'CANNOT', land: 'CANNOT', continue: 'CANNOT',
+    taxi: 'CANNOT', holdShort: 'CANNOT', luaw: 'CANNOT', takeoff: 'CANNOT', cancelTakeoff: 'CANNOT',
+    land: forItsField('SAYS', ({ landingType }) => landingType === 'FULL_STOP'), continue: forItsField('SAYS'),
   },
   persist: { version: 1, check },
 });

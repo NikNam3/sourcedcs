@@ -31,6 +31,7 @@
 //                           Without a return it is the coasting track (`coasting: true`, tracker/index.js), then null
 //   aircraft(id)            the simulated aircraft that flies it, wherever the radars see it (its pilot's and the automatic
 //                           controller's view, docs/adr/0194), else `track`
+//   procedure(type, end)    the published approach (late-bound, optional: approaches/approaches.js procedureOf), or null
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
 //   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
@@ -78,6 +79,7 @@ function createLookups(deps) {
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
+  const procedureOf = deps.procedureOf ?? (() => null);
   const coastViewOf = deps.coastViewOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
@@ -142,6 +144,7 @@ function createLookups(deps) {
       isFix: (name) => fixAt(pointIndex(), name) !== null,
       isAirport: (name) => typeof name === 'string' && (pointIndex()?.airports.has(name.trim().toUpperCase()) ?? false),
       fieldOf: D.fieldOf,
+      procedure: procedureOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,
       towered: D.towered,

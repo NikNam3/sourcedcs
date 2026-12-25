@@ -34,11 +34,11 @@ const norm = (deg) => ((deg % 360) + 360) % 360;
 /**
  * @param {object} d
  * @param {object} d.dcs dcs-aircraft.js @param {() => boolean} d.linkUp
- * @param {object} d.geometry fleet.js's, with `insideMapNm(place)` and `altMFor(levelFt)`
+ * @param {object} d.geometry fleet.js's, with `insideMapNm(place)`, `altMFor(levelFt)` and `runwayAt(field)`, a threshold of it
  * @param {{ now(): number }} d.wallClock @param {{ info, warn }} d.log
  */
 function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
-  const { insideMapNm, convergenceAt, pressureAltFt, altMFor, windOver, pointOf } = geometry;
+  const { insideMapNm, convergenceAt, pressureAltFt, altMFor, windOver, pointOf, runwayAt } = geometry;
   const orders = new Map(); // id -> { key, at, untilS, over }: the way DCS has, or is being given
   const tries = new Map();  // id -> { at: when it was asked for or null, count, notBefore }
 
@@ -109,7 +109,8 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
       return;
     }
     const sent = dcs.spawn(ac.id, { type: ac.dcsType, paint: ac.paint, fuelKg: ac.fuelKg,
-      gridHdg: norm(ac.hdg - (convergenceAt(ac.lat, ac.lon) ?? 0)), points: [ac, ...way.points].map(forDcs) }, () => {});
+      gridHdg: norm(ac.hdg - (convergenceAt(ac.lat, ac.lon) ?? 0)), points: [ac, ...way.points].map(forDcs),
+      landsAt: ac.field === null ? null : runwayAt(ac.field) }, () => {});
     if (!sent) return;
     tries.set(ac.id, { ...t, at: now() });
     orders.set(ac.id, orderOf(way, facts));

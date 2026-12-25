@@ -6,7 +6,10 @@
 //   SAYS      the pilot answers, the aircraft goes on as it was
 //   NOTHING   neither
 //   CANNOT    no simulated pilot can do it
-// An entry is a word, or `(args, { role, lookups }) => word` where it depends: `role` is the simulated flight's in a relation.
+// An entry is a word, or `(args, { role, lookups, aircraft }) => word` where it depends: `role` is the simulated flight's in a
+// relation, `aircraft` its lookups.aircraft. Only one made to land at a field (`aircraft.landsAt`, traffic/make-flight.js) takes an
+// approach and a landing clearance, for that field (`forItsField`), and goes around until it has touched down (`inTheAir`).
+// A fact may have `pilotRefusal(kind, args, flight, lookups)` beside its table: what is missing for a word it can fly.
 // What CANNOT refuses is a controller's entry only: the world, an effect and a grant go on as for any flight. Pure.
 
 const { refuse } = require('./refusal.js');
@@ -26,25 +29,32 @@ function checkPilotTable(where, pilot, kinds) {
 
 /**
  * @param {object} mod a flight fact or relation module
- * @param {{ role?: string|null, lookups: object }} q
+ * @param {{ role?: string|null, lookups: object, aircraft?: object|null }} q
  * @returns {string} one of PILOT_WORDS
  */
-function pilotWord(mod, kind, args, { role = null, lookups }) {
+function pilotWord(mod, kind, args, { role = null, lookups, aircraft = null }) {
   const entry = mod.pilot[kind];
-  const word = typeof entry === 'function' ? entry(args, { role, lookups }) : entry;
+  const word = typeof entry === 'function' ? entry(args, { role, lookups, aircraft }) : entry;
   if (!PILOT_WORDS.includes(word)) throw new Error(`${mod.name ?? mod.kind} ${kind}: ${word} is no pilot word`);
   return word;
 }
+
+/** `word` for an aircraft made to land at a field and still in the air, else CANNOT. */
+const inTheAir = (word) => (_args, { aircraft }) => (aircraft?.landsAt && aircraft.airborne !== false ? word : 'CANNOT');
+/** The same, and only at that field: `isFlown(args)` says of what is asked there whether a simulated pilot can do it. */
+const forItsField = (word, isFlown = () => true) => (args, q) => (
+  isFlown(args) && q.lookups.fieldOf(args.runwayEnd) === q.aircraft?.landsAt ? inTheAir(word)(args, q) : 'CANNOT');
 
 /** Whether a simulated aircraft flies it. False before it has one: a strip is written before its aircraft is there. */
 const isSimulated = (flightId, lookups) => lookups.aircraft(flightId)?.simulated === true;
 
 const unable = (flight) => refuse('PILOT_UNABLE', { detail: flight.callsign });
 
-/** A controller's entry on a flight's fact. @returns {object|null} PILOT_UNABLE, null when nothing is in the way */
+/** A controller's entry on a flight's fact. @returns {object|null} PILOT_UNABLE or what the fact says is missing, null when nothing is in the way */
 function factRefusal(mod, kind, args, flight, lookups) {
   if (flight.kind !== 'flight' || !isSimulated(flight.id, lookups)) return null;
-  return pilotWord(mod, kind, args, { lookups }) === 'CANNOT' ? unable(flight) : null;
+  if (pilotWord(mod, kind, args, { lookups, aircraft: lookups.aircraft(flight.id) }) === 'CANNOT') return unable(flight);
+  return mod.pilotRefusal?.(kind, args, flight, lookups) ?? null;
 }
 
 /** The same for a relation: every flight in it is asked, whoever's strip it was typed on. */
@@ -54,4 +64,4 @@ function relationRefusal(mod, kind, args, parties, world, lookups) {
   return cannot ? unable(world.flights[cannot.flightId]) : null;
 }
 
-module.exports = { PILOT_WORDS, checkPilotTable, pilotWord, factRefusal, relationRefusal };
+module.exports = { PILOT_WORDS, checkPilotTable, pilotWord, inTheAir, forItsField, factRefusal, relationRefusal };

@@ -91,6 +91,7 @@ function createTrackView(deps) {
       trackId: track.id,
       simulated: track.simulated === true,
       flown: track.flown ?? null,
+      landsAt: track.landsAt ?? null,
       lat: track.lat,
       lon: track.lon,
       altFt,
