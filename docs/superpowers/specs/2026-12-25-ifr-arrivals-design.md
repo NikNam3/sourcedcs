@@ -121,7 +121,8 @@ side), final course, altitudes along it, missed approach with its hold, source a
 do not go into the public repo (ADR 0193 §6).
 - **Incirlik**: the human's USAF charts of TACAN and ILS 05 and 23. Read on 2026-12-25; every fix agrees with the coordinates of the
   squadron's in-flight guide to 0.1 NM. Each has a high start on an arc and a low start on the final course.
-- An arrival takes the high start **(my call)**: that is the arc. A controller can send it to the low one, by a direct or a heading.
+- C-17, KC-135 and E-3 head for the **low** start **(human, 2026-12-25)**: the high one is made for fighters. The type's record names it
+  (`approach.start` in `config/traffic.json`). A controller sends one round the arc with `HI TAC 23` (ADR 0216).
 - **Konya**: the guide's charts are from a personal Navigraph account, which ADR 0193 §6 does not allow on a shared server. Its arrivals
   need another source, the AIP.
 

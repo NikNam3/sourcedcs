@@ -7,6 +7,15 @@
 - SETTINGS → MAPS: Training is now called MOA / MTR
 - Fixed: two AIRPORT panels both showed the same airfield after signing off and on again
 
+### Changed in 2.12.1
+- **Simulated pilots do what the strip says, or say they are unable.** They fly crossing altitudes, hold at a clearance limit, and report the hold and leaving it
+- **What they cannot fly is refused** when you type it, with the reason
+- Fixed: `CO` climb-out instructions stay on the strip beside the approach until the threshold
+
+### Changed in 2.12.0
+- **Konya (LTAN) is open:** tower, ground, approach and OPS
+- **A strip follows what the radars see.** When no radar of your Facility returns the aircraft, the track coasts (`CST`); after that radar contact is lost
+
 ### Changed in 2.11.1
 - **A closed Approach map leaves nothing behind.** The Center map also shows its MVA, control zones, final and runway box, once you zoom in to about 60 NM
 
