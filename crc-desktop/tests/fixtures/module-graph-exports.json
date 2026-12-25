@@ -132,7 +132,8 @@
   ],
   "dock-layout-popouts.js": [
    "cleanBox",
-   "dockPopouts"
+   "dockPopouts",
+   "splitViews"
   ],
   "dock-layout-prune.js": [
    "pruneDockLayout"
@@ -153,6 +154,16 @@
    "elevTraceBlock",
    "initElevationContours",
    "updateElevationContours"
+  ],
+  "full-screen.js": [
+   "FULL_SCREEN_ICON",
+   "MAIN_WINDOW",
+   "canFullScreen",
+   "initMainFullScreen",
+   "isFullScreen",
+   "onFullScreenChange",
+   "setFullScreen",
+   "toggleFullScreen"
   ],
   "geo.js": [
    "NM_M",

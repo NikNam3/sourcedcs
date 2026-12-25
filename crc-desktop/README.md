@@ -61,9 +61,10 @@ in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app
   elements there). There is one set of modules, the main window's, so a panel's code never says `document` or `window` for
   what depends on where it stands: `windows.js` (a leaf) has `everyDocument` / `everyWindow` for listeners, ids and the
   keyboard, and `windowOf(el)` for an element's own window (popups, sizes, a drag). `popout-window.js` is the main
-  process's half: the one URL that may open, its bounds on a screen that is there, and its sandbox.
+  process's half: the one URL that may open, its bounds on a screen that is there, and its sandbox. A window can be split and
+  come back split, and it and the main window can fill the screen (`full-screen.js`, `window-full-screen.js`, `docs/adr/0217`).
 - **No `window` globals.** Production code puts nothing on `window` and reads nothing custom from it
-  (`tests/no-window-globals.test.mjs` allows browser APIs and the preload's `crcLaunch`, `crcLinks`, `crcUpdate` and `crcGlobalPtt`). The one exception is
+  (`tests/no-window-globals.test.mjs` allows browser APIs and the preload's `crcLaunch`, `crcLinks`, `crcUpdate`, `crcWindow` and `crcGlobalPtt`). The one exception is
   the test-only `window.crc.<module>` that `e2e/helpers/modules.js` builds with dynamic imports; **a spec that calls a moved
   function must be updated to the module that now holds it** (e.g. `crc.<module>.<function>`).
 - No `innerHTML` with an unescaped dynamic part: `html-escape.js`'s `escapeHtml`, enforced by `tests/html-sinks.test.mjs`.

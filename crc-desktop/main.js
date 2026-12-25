@@ -10,6 +10,7 @@ const fs   = require('fs');
 const config = require('./config.json');
 const { createExternalLinkGate, isCasdoorLoginUrl, isLocalAppUrl, CASDOOR_POPUP_WEB_PREFERENCES } = require('./external-link');
 const { isPopoutUrl, popoutWindowOptions, watchPopouts } = require('./popout-window');
+const { watchFullScreen } = require('./window-full-screen');
 const { writePendingPatchNotes, readAndClearPendingPatchNotes, readLastPatchNotes } = require('./patch-notes');
 const { RADIO, launchModePath, resolveLaunchMode, windowFor, switchLaunchMode } = require('./launch-mode');
 
@@ -110,7 +111,8 @@ app.on('ready', async () => {
         return { action: 'deny' };
     });
 
-    watchPopouts(win, { port: config.wsPort, throttled: launchMode !== RADIO, css: NO_OUTLINE });
+    const fullScreen = watchFullScreen(win, ipcMain);
+    watchPopouts(win, { port: config.wsPort, throttled: launchMode !== RADIO, css: NO_OUTLINE, onOpen: fullScreen.add });
 
     // The main window never leaves the local server (a redirect or a link would otherwise load a remote page next to the
     // preload bridge); anything else that wants to navigate is dropped, and external pages open only via the gate above.

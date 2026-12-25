@@ -9,7 +9,7 @@
   <!-- Docking layout engine (replaces hand-positioned fixed panels). UMD bundle
        exports to the (hyphenated, bracket-access-only) global `dockview-core`
        and injects its own base CSS on load. -->
-  <script src="https://cdn.jsdelivr.net/npm/dockview-core@5.1.0/dist/dockview-core.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dockview-core@8.11.1/dist/dockview-core.js"></script>
   <link rel="stylesheet" href="./css/theme.css"/>
   <link rel="stylesheet" href="./css/base.css"/>
   <link rel="stylesheet" href="./css/layout.css"/>
@@ -129,6 +129,7 @@
   <button id="btn-coalition" class="bar-cell">BLUE</button>
   <div id="status-grpc" class="bar-cell" title="The link to DCS"><div class="dot disconnected" id="dot-grpc"></div><span id="lbl-grpc">DCS</span></div>
   <div id="status-srs" class="bar-cell" title="The link to the radio server"><div class="dot disconnected" id="dot-srs"></div><span id="lbl-srs">SRS</span></div>
+  <button id="btn-full-screen" class="bar-cell" hidden><svg viewBox="0 0 12 12"></svg></button><!-- full-screen.js -->
 </div>
 
 <!-- Stale data warning -->
