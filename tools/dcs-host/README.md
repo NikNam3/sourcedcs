@@ -8,9 +8,12 @@ weather, time and date the website hands out.
 | --- | --- |
 | `repair-mission-scripting.ps1` | Puts the DCS-gRPC line back, removes LotAtc Link's block, keeps the rest as DCS ships it. Leaves a file it does not recognise alone. Runs elevated, as a scheduled task. |
 | `prepare-mission.ps1` | Writes `Missions\Today\SOURCE_today.miz`: the newest mission in `Missions\Template` with today's weather, start time and date. |
+| `SourceMissionReload.lua` | A DCS hook: when a mission is reloaded inside the running server, `prepare-mission.ps1` writes it new first, so it gets the right start time and an admin's request. |
 | `start-dcs.ps1` | Runs the repair, writes the mission, then starts DCS. Runs at logon, from the Startup folder. |
 | `update-dcs.ps1` | The desktop icon "Update DCS": stops DCS, runs its updater, starts it through `start-dcs.ps1`. |
-| `install.ps1` | Installs the four, their three scheduled tasks and the shortcuts. Safe to run again. |
+| `install.ps1` | Installs the five, their three scheduled tasks and the shortcuts. Safe to run again. |
+
+The hook is read when DCS starts, so a new one works after the next DCS start.
 
 Install or update: copy the folder to the machine and, in an administrator PowerShell, run
 `powershell -ExecutionPolicy Bypass -File install.ps1`.
@@ -19,6 +22,8 @@ Install or update: copy the folder to the machine and, in an administrator Power
   is the original, which is never changed. A mission started from the server's own list runs until the next restart.
 - **The website's token**: one line in `%LOCALAPPDATA%\SOURCE DCS\dcs-host-token.txt`, the same as `DCS_HOST_TOKEN` in the
   website's `infra/.env`.
+- **A reload that came too early** (DCS loaded before the new mission was written) is in `start-dcs.log`; DCS then flies the
+  mission of the start before, and an admin's request stays open.
 - **Without the website** the saved package (`weather-package.json`, same folder) goes on for ever; after the last planned day
   that day's weather repeats. If the mission cannot be written, DCS starts with the last one.
 - **Update DCS with the icon**, not from inside DCS: DCS's own updater may start the server before the repair.

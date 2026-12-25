@@ -2,18 +2,25 @@
 # time and date the website hands out, saved as Missions\Today\SOURCE_today.miz and put first in the server's list. The
 # original is never changed. It ends without an error whatever happens: DCS then starts with the file of the last start.
 #   -RenewOnly   only fetch the package and send a report that is still owed (the 05:45Z task)
+#   -Reload      a mission stopped inside the running DCS (SourceMissionReload.lua): write the next one, and keep what it
+#                uses as `prepared`, since DCS may be closing or load too early
+#   -Started n   DCS runs today's mission, which starts at n (seconds of the day): what was prepared for it is now used
 # The website's answer (weather/src/package.ts in the repository) is saved and never expires: each planned day's weather and
 # its fog on the in-game clock, an admin's open request, and the sunset of every day of the year. After the last planned
 # day, that day repeats. The in-game clock runs whole hours away from real time, with
 # sunset at about 00:00Z, and allows for the time DCS takes to load; the fog is counted from the start this script works out.
 param(
   [switch]$RenewOnly,
+  [switch]$Reload,
+  [long]$Started = -1,
   [string]$Saved = "$env:USERPROFILE\Saved Games\DCS.dcs_serverrelease",
   [string]$Data = "$env:LOCALAPPDATA\SOURCE DCS",
   [string]$Url = 'https://sourcedcs.page/api/dcs-host',
   [long]$NowS = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(),
-  [int]$FetchSeconds = 20,
-  [int]$LoadSeconds = 100   # from here until the mission runs, after the daily restart (dcs.log)
+  [int]$FetchSeconds = $(if ($Reload) { 4 } else { 20 }),
+  # From here until the mission runs (dcs.log): a reload, and the daily restart.
+  [int]$LoadSeconds = $(if ($Reload) { 27 } else { 100 }),
+  [int]$ReplaceSeconds = 8   # how long a reload waits for DCS to let go of the file
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -118,6 +125,7 @@ function Read-State {
   if (Test-Path $StateFile) { try { return Get-Content $StateFile -Raw | ConvertFrom-Json } catch { Write-Log "the state could not be read: $_" } }
   [pscustomobject]@{ used = $null; report = $null }
 }
+function Set-Prepared($state, $prepared) { $state | Add-Member -NotePropertyName prepared -NotePropertyValue $prepared -Force }
 function Save-State($state) { [IO.File]::WriteAllText($StateFile, ($state | ConvertTo-Json -Depth 5), $Utf8) }
 function Send-Report($state) {
   if (-not $state.report) { return }
@@ -213,9 +221,25 @@ function Set-FirstMission([string]$path) {
 
 $state = Read-State
 try {
+  if ($Started -ge 0) {
+    $prepared = $state.prepared
+    if (-not $prepared) { exit 0 }
+    Set-Prepared $state $null
+    if ([long]$prepared.startTimeS -eq $Started) {
+      $state.used = $prepared.used
+      $state.report = $prepared.report
+      Write-Log 'DCS runs the reloaded mission'
+    } else { Write-Log 'DCS loaded before the reloaded mission was written, it runs the one before' }
+    Save-State $state
+    Send-Report $state
+    exit 0
+  }
+
   $fresh = Update-Package
   if ($RenewOnly) { Send-Report $state; Write-Log $(if ($fresh) { 'package renewed' } else { 'package not renewed' }); exit 0 }
 
+  $used = $state.used
+  $prepared = $null
   $report = [ordered]@{ at = $NowS * 1000; date = $null; requestId = $null; requestAt = $null; mode = 'FALLBACK'; detail = '' }
   try {
     $template = Get-ChildItem (Join-Path $Saved 'Missions\Template') -Filter *.miz -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc | Select-Object -Last 1
@@ -230,7 +254,7 @@ try {
     $theater = (Get-Value $original.text 'theatre').Trim('"')
     $planned = $theater -eq $package.theater
     if ($planned) {
-      $chosen = Select-Mission $package $state.used
+      $chosen = Select-Mission $package $used
       $local = $chosen.startZuluS + 3600 * $package.utcOffsetHours
       $date = Get-Utc $local
       $text = Set-Values $original.text @{
@@ -243,14 +267,18 @@ try {
 
     $back = Read-Mission "$today.new"
     if ($back.text -cne $text -or $back.entries -ne $original.entries) { throw 'the new mission did not read back as written' }
-    Move-Item "$today.new" $today -Force
-    Set-FirstMission $today
+    $until = [DateTime]::UtcNow.AddSeconds($(if ($Reload) { $ReplaceSeconds } else { 0 }))
+    while ($true) {
+      try { Move-Item "$today.new" $today -Force; break } catch { if ([DateTime]::UtcNow -ge $until) { throw }; Start-Sleep -Milliseconds 250 }
+    }
+    if (-not $Reload) { Set-FirstMission $today }   # a running DCS holds its own list
 
     if ($planned) {
-      if ($chosen.newRequest) { $state.used = [pscustomobject]@{ id = $chosen.mission.id; atS = $NowS; zuluS = $chosen.startZuluS; date = $chosen.date } }
+      if ($chosen.newRequest) { $used = [pscustomobject]@{ id = $chosen.mission.id; atS = $NowS; zuluS = $chosen.startZuluS; date = $chosen.date } }
       $report.date = $chosen.date
       $report.mode = if ($fresh) { 'PACKAGE' } else { 'SAVED' }
-      Write-Log "$($template.Name): weather of $($chosen.mission.date), starts $($date.ToString('yyyy-MM-dd HH:mm')) local$(if ($chosen.newRequest) { ', an admin''s request' })"
+      $prepared = [pscustomobject]@{ startTimeS = $local % $DayS; used = $used; report = $report }
+      Write-Log "$(if ($Reload) { 'reload, ' })$($template.Name): weather of $($chosen.mission.date), starts $($date.ToString('yyyy-MM-dd HH:mm')) local$(if ($chosen.newRequest) { ', an admin''s request' })"
     } else {
       $report.detail = "theater $theater is not planned"
       Write-Log "$($template.Name): $($report.detail), it keeps its own weather"
@@ -260,7 +288,10 @@ try {
     Write-Log "today's mission was not written, DCS starts with the last one: $_"
   }
   if ($report.detail.Length -gt 400) { $report.detail = $report.detail.Substring(0, 400) }
-  if ($state.used) { $report.requestId = $state.used.id; $report.requestAt = [long]$state.used.atS * 1000 }
+  if ($used) { $report.requestId = $used.id; $report.requestAt = [long]$used.atS * 1000 }
+  if ($Reload) { Set-Prepared $state $prepared; Save-State $state; exit 0 }
+  Set-Prepared $state $null
+  $state.used = $used
   $state.report = $report
   Save-State $state
   Send-Report $state
