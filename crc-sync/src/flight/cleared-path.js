@@ -1,7 +1,7 @@
 'use strict';
 
 // What a strip tells the aircraft: where to fly, how high and how fast, read from the flight's facts (vertical, lateral,
-// speed). The one reader of that: the airspace probe, the automatic Center and the simulated pilots ask here. Pure.
+// speed, and the limit of the clearance). The one reader of that: the airspace probe, the automatic Center and the simulated pilots ask here. Pure.
 //
 // Which fixes are still ahead no strip says, and the aircraft's place alone cannot tell (is a flight beyond its last fix, or
 // not there yet?). So a simulated aircraft remembers what it has flown over, and whoever asks here passes it in:
@@ -16,9 +16,11 @@
 //   on its route     a fix is behind once the aircraft was within PASSED_NM of it
 //   on a heading     also once it is nearer to the fix after it than the fix itself is; the last fix once abeam
 //   holding          what comes before the hold's fix; the fix is ahead as long as it holds
+//   at a short limit (clearance-limit.js)  the limit and what comes after it are ahead until it is cleared on
 //   direct or a hold off the route: the route goes on from there with the first fix that is not abeam or behind
 
 const { haversineM, bearingDeg } = require('../geo.js');
+const { shortLimitOf, limitHold } = require('./clearance-limit.js');
 
 const M_PER_NM = 1852;
 /** A fix this near counts as passed: about where a jet starts the turn onto its next leg. */
@@ -86,13 +88,16 @@ function flownOn(facts, flown, at, pointOf) {
   const now = flownUnder(lateral, flown, pointOf);
   if (lateral.state === 'HOLDING') return now;
   const route = routeOf(lateral);
+  const limit = shortLimitOf(facts, pointOf);
+  const most = limit === null ? route.length : Math.max(now.behind.length, route.indexOf(limit));
+  const upToLimit = (behind) => (behind.length > most ? route.slice(0, most) : behind);
   const isOver = (fix) => nmBetween(at, fix) <= PASSED_NM;
   const direct = directAhead(lateral, now, pointOf);
-  if (direct) return isOver(direct) ? { ...now, behind: behindFrom(direct, route, now.behind, pointOf), fix: true } : now;
+  if (direct) return isOver(direct) ? { ...now, behind: upToLimit(behindFrom(direct, route, now.behind, pointOf)), fix: true } : now;
   const isLeftAside = (fix, before, after) => (after ? nmBetween(at, after) < nmBetween(fix, after) : isBeyond(at, before, fix));
-  const behind = behindWhile(route, now.behind, pointOf,
-    (fix, before, after) => isOver(fix) || (lateral.state === 'VECTORED' && isLeftAside(fix, before, after)));
-  return behind === now.behind ? now : { ...now, behind };
+  const behind = upToLimit(behindWhile(route, now.behind, pointOf,
+    (fix, before, after) => isOver(fix) || (lateral.state === 'VECTORED' && isLeftAside(fix, before, after))));
+  return behind.length === now.behind.length ? now : { ...now, behind };
 }
 
 /** The assigned altitude in feet: the one altitude, else the top of a block; null with none. */
@@ -112,6 +117,14 @@ function fixesAhead(lateral, flown, pointOf) {
   const direct = directAhead(lateral, now, pointOf);
   if (!direct) return namesLeft(route, now.behind, pointOf);
   return [lateral.values.fix, ...namesLeft(route, behindFrom(direct, route, now.behind, pointOf), pointOf)];
+}
+
+/** Where the clearance ends short of the route's end: the fixes up to there, and the hold once only the limit is left. */
+function endedAt(limit, lateral, fixes, pointOf) {
+  if (limit === null) return { fixes, hold: null };
+  const direct = lateral.state === 'DIRECT' && fixes[0] === lateral.values.fix ? [fixes[0]] : [];
+  const left = fixes.includes(limit) ? fixes.slice(0, fixes.indexOf(limit) + 1) : [...direct, limit];
+  return { fixes: left, hold: left.length === 1 ? limitHold(routeOf(lateral), limit, pointOf) : null };
 }
 
 /** The fix the aircraft counts as over but has not reached: `flown` puts it behind PASSED_NM early, for the turn. Or null. */
@@ -151,14 +164,14 @@ function clearedPath(facts, flown, pointOf, at = null) {
   if (!lateral) return said;
   const { heading, hold } = lateral.values;
   if (lateral.state === 'VECTORED') return { ...said, headingMag: Number.isInteger(heading) ? heading : null };
-  const isHolding = lateral.state === 'HOLDING';
-  const fixes = isHolding ? [hold.fix] : fixesAhead(lateral, flown, pointOf);
-  return { ...said, hold: isHolding ? hold : null, fixes, crossings: crossingsAhead(facts, flown, fixes, at, pointOf) };
+  const way = lateral.state === 'HOLDING' ? { fixes: [hold.fix], hold }
+    : endedAt(shortLimitOf(facts, pointOf), lateral, fixesAhead(lateral, flown, pointOf), pointOf);
+  return { ...said, ...way, crossings: crossingsAhead(facts, flown, way.fixes, at, pointOf) };
 }
 
 /**
  * The fixes a flight is to fly once nothing holds it back: on a heading or in a hold those of its route still ahead, else
- * what it is flying now. A hold at the end of the route goes on from its fix.
+ * what it is flying now, a limit no end of it. A hold at the end of the route goes on from its fix.
  * @returns {string[]} [] when the strip names no way on
  */
 function onwardFixes(facts, flown, pointOf) {

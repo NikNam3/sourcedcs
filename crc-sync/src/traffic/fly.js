@@ -45,6 +45,7 @@ const HOLD_SIDE_DEG = Object.freeze({ N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 
 const HOLD_NEAR_NM = 15;   // farther out it flies straight to the fix
 const HIGH_HOLD_FT = 14000;
 const HOLD_KT = 240;       // indicated; 265 at most above 14,000 ft (AIM 5-3-8)
+const HOLD_SLOW_MIN = 3;   // before the fix it slows down for the hold (AIM 5-3-8)
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
 /** Signed turn from `a` to `b`, [-180, 180). */
@@ -116,10 +117,11 @@ function pathWay(ac, path, { pointOf, magVarAt }, rates) {
 
 /**
  * The true airspeed the path asks for: its Mach number or indicated speed as far as the aircraft can, else its cruise, and in a
- * hold no more than a holding speed.
+ * hold, or near it, no more than a holding speed.
  */
-function pathKt(ac, { kt, mach, hold }, { minKt, maxMach }) {
-  if (kt === null && mach === null) return hold ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
+function pathKt(ac, { kt, mach, hold, fixes }, { pointOf }, { minKt, maxMach }) {
+  const isNear = () => (nmAlong(ac, fixes.filter(pointOf), hold.fix, pointOf) ?? 0) / (ac.groundKt ?? ac.kt) * 60 <= HOLD_SLOW_MIN;
+  if (kt === null && mach === null) return hold && isNear() ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
   const asked = mach === null ? trueOfIndicated(kt, ac.levelFt) : trueOfMach(mach, ac.levelFt);
   return Math.min(trueOfMach(maxMach, ac.levelFt), Math.max(trueOfIndicated(minKt, ac.levelFt), asked));
 }
@@ -140,7 +142,7 @@ function pathLevel(ac, { altFt, crossings, fixes }, { pointOf }, { mostDownFtMin
  */
 function step(ac, path, env, dtS) {
   const rates = env.rates ?? RATES;
-  const want = { ...pathWay(ac, path, env, rates), ...pathLevel(ac, path, env, rates), kt: pathKt(ac, path, rates) };
+  const want = { ...pathWay(ac, path, env, rates), ...pathLevel(ac, path, env, rates), kt: pathKt(ac, path, env, rates) };
   return steer(ac, want, dtS, rates, env.windOver?.(ac.levelFt));
 }
 
