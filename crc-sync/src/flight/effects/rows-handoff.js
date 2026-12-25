@@ -10,7 +10,7 @@
 //   15  along a route to an outside agency nobody is asked: control agrees at once (H213)
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
 //   26  the accept of an FC offer sends the frequency in the same item (H214), unless the change is restricted now (M15)
-//   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19)
+//   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19); not the very entry that sends it
 //   21  handed off, the flight's approved point-outs end (M2; local)
 // The handoff request: `{ fact: 'control', transition: { kind: 'agree', args: { receiving: { position }, route, trigger,
 // released, frequency? } }, from: holder, to }` (authority.js and writer-control.js read open `control` requests from
@@ -124,6 +124,7 @@ module.exports = [
   row('17', 'H205; local (DES §5.8)', (c, world) => {
     const hat = controllerHat(c);
     const freq = factOf(world, c.subjectId, 'frequency');
+    if (factChange(c, 'frequency', ['send']) && c.from.values.position !== hat) return []; // only now told to call them
     return hat !== null && freq && freq.state === 'SENT' && freq.values.position === hat
       ? [input(c.subjectId, 'frequency', 'confirm')] : [];
   }),
