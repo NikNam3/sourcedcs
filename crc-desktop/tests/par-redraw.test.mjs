@@ -72,20 +72,20 @@ test('a field open for an approach that went is closed: nothing is typed for one
   assert.ok(!descendants(root).some(n => n.dataset.parInput));
 });
 
-const readout = (callsign, range) => ({ callsign, type: 'F16', beacon: '4321', gs: '140', vs: '-700', range, el: '0.1°', elSev: '', az: '0.0°', azSev: '', alt: '1900', noPlot: '' });
+const readout = (callsign, gs) => ({ callsign, type: 'F16', beacon: '4321', gs, vs: '-700', alt: '1900', noPlot: '' });
 const HEADINGS = { needed: '049', current: '050', title: '' };
 const callsignOf = (root) => descendants(root).find(n => n.dataset.par === 'callsign');
 
 test('the readout keeps its callsign button while the numbers move, and a click is the flight shown now', () => {
   const root = makeElement('div');
   const picked = [];
-  renderReadout(root, readout('VIPER11', '5.0'), HEADINGS, () => picked.push('f1'));
+  renderReadout(root, readout('VIPER11', '140 kt'), HEADINGS, () => picked.push('f1'));
   const button = callsignOf(root);
   const size = descendants(root).length;
-  renderReadout(root, readout('VIPER12', '4.9'), HEADINGS, () => picked.push('f2'));
+  renderReadout(root, readout('VIPER12', '139 kt'), HEADINGS, () => picked.push('f2'));
   assert.ok(callsignOf(root) === button);
   assert.equal(button.textContent, 'VIPER12');
-  assert.equal(descendants(root).find(n => n.dataset.par === 'range').textContent, '4.9');
+  assert.equal(descendants(descendants(root).find(n => n.dataset.parDev === 'gs')).find(n => n.tagName === 'b').textContent, '139 kt');
   assert.equal(descendants(root).length, size); // the old numbers are gone
   button.fire('click');
   assert.deepEqual(picked, ['f2']);

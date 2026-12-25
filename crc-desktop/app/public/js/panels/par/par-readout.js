@@ -1,16 +1,15 @@
 'use strict';
 
 // The PAR panel's readout (crc-sync docs/adr/0190, V26-PLAN-PAR §4.7): the flight's callsign, type and beacon (from the
-// flight record), the range big, GS and VS; then `EL 0.2° ↑ 35 ft`, `AZ 0.4° L`, ALT, `FIN HDG 049  HDG 054` (`—` without
-// a field wind). Grey unless a problem: red outside the controller's tolerance above DA, amber NO PLOT. A click on the
+// flight record), GS and VS; then ALT, `FIN HDG 049  HDG 054` (`—` without a field wind). What the scopes show, range and
+// the deviations, is not written again (ADR 0215). Grey unless a problem: amber NO PLOT. A click on the
 // callsign selects the strip. No call is offered here: the calls are typed on the STRIPS command line (ADR 0178 §5).
 
 import { element } from '../flight/element.js';
 
-function item(label, value, level = '', key = label) {
-  const s = element('span', `par-dev-item${level ? ` par-${level}` : ''}`);
-  s.dataset.parDev = key.toLowerCase().replace(/\s+/g, '-');
-  s.dataset.level = level;
+function item(label, value) {
+  const s = element('span', 'par-dev-item');
+  s.dataset.parDev = label.toLowerCase().replace(/\s+/g, '-');
   s.append(document.createTextNode(`${label} `), element('b', null, value));
   return s;
 }
@@ -49,14 +48,9 @@ export function renderReadout(root, ro, hd, onCallsign) {
   flight.append(element('span', 'par-v', ro.type));
   if (ro.beacon) flight.append(element('span', 'par-v par-beacon', ro.beacon));
   flight.append(item('GS', ro.gs), item('VS', ro.vs));
-  const range = element('span', 'par-right par-range');
-  const big = element('span', null, ro.range);
-  big.dataset.par = 'range';
-  range.append(big, element('small', null, 'NM'));
-  flight.append(range);
 
   const dev = element('div', 'par-dev');
-  dev.append(item('EL', ro.el, ro.elSev), item('AZ', ro.az, ro.azSev), item('ALT', ro.alt));
+  dev.append(item('ALT', ro.alt));
   const fin = item('FIN HDG', hd.needed || '—');
   const now = item('HDG', hd.current || '—');
   fin.title = hd.title;

@@ -16,7 +16,7 @@ const plot = (over) => ({ rangeNm: 3.36, heightFt: 1135, elevDeg: 3.04, elevDevD
 const flight = (flightId, p, over = {}) => ({ flightId, positionId: 'P', plot: p, plotAgeMs: 0, trail: [], headings: {}, ...over });
 
 test('the settings\' first values: tolerances H116 / H141, no glidepath angle of the client\'s own (the server\'s, ADR 0190)', () => {
-  assert.deepEqual(M.PAR_DEFAULTS, { tolElHighDeg: 1, tolElLowDeg: 0.5, tolAzDeg: 1, autoscale: true });
+  assert.deepEqual(M.PAR_DEFAULTS, { tolElHighDeg: 1, tolElLowDeg: 0.5, tolAzDeg: 1 });
   for (const gone of ['PAR_VALUE_LIMITS', 'parseParValue', 'glidepathWarningText', 'PAR_TERMINALS', 'createTrailFilter']) assert.equal(gone in M, false, gone);
 });
 
@@ -78,24 +78,42 @@ test('no plot: amber at 3 s of plot age, or 3 s with none at all; never under a 
   assert.equal(M.noPlotState(none, { elevation: 'INOP', azimuth: 'INOP' }, { nowMs: 9000, firstSeenMs: 0 }).amber, false);
 });
 
-test('autoscale: the track at the golden-ratio point of the range until the window is 10 NM; the azimuth window stays', () => {
-  const far = M.autoscaleView(plot({ rangeNm: 12.36, heightFt: 4000 }), { gpaDeg: 3, tchFt: 50 });
-  near(far.rMax, 12.36 / M.PHI);
-  assert.ok(far.hMax >= 4000 / M.PHI - 1e-6);
-  assert.equal(M.autoscaleView(plot({ rangeNm: 3 }), { gpaDeg: 3, tchFt: 50 }).rMax, 10);
-  assert.equal(far.azMaxDeg, 3);
-  assert.equal(M.autoscaleView(plot(), { gpaDeg: 3, tchFt: 50, azMaxDeg: 0.75 }).azMaxDeg, 0.75);
+test('the wheel zooms range and height together: the glidepath keeps its slope on the screen (ADR 0215)', () => {
+  const v = { ...M.DEFAULT_VIEW };
+  assert.deepEqual(v, { rMax: 10, hMax: 3500, azMaxDeg: 2 });
+  for (const [scope, shift] of [['el', false], ['az', false], ['el', true]]) {
+    let n = v;
+    for (const delta of [100, 100, -100, 100]) {
+      n = M.zoomView(n, scope, shift, delta);
+      near(n.hMax / n.rMax, 350);
+    }
+    near(n.rMax, 10 * M.ZOOM_STEP ** 2);
+    assert.equal(n.azMaxDeg, 2);
+  }
+  let out = v, near0 = v;
+  for (let i = 0; i < 60; i++) { out = M.zoomView(out, 'el', false, 100); near0 = M.zoomView(near0, 'el', false, -100); }
+  assert.deepEqual([out.rMax, out.hMax, near0.rMax, near0.hMax], [40, 14000, 0.5, 175]);
 });
 
-test('zoom: the wheel zooms the range, Shift this scope\'s vertical, clamped; Shift on azimuth does not pause autoscale', () => {
-  const v = { ...M.DEFAULT_VIEW };
-  near(M.zoomView(v, 'el', false, 100).rMax, 10 * M.ZOOM_STEP);
-  near(M.zoomView(v, 'el', true, -100).hMax, 3500 / M.ZOOM_STEP);
-  let n = v;
+test('Shift+wheel on the azimuth scope zooms its angle only, clamped', () => {
+  let n = { ...M.DEFAULT_VIEW };
   for (let i = 0; i < 60; i++) n = M.zoomView(n, 'az', true, 100);
-  assert.equal(n.azMaxDeg, M.LIMITS.azMaxDeg);
-  assert.equal(M.zoomPausesAutoscale('az', true), false);
-  assert.equal(M.zoomPausesAutoscale('el', true), true);
+  assert.deepEqual(n, { rMax: 10, hMax: 3500, azMaxDeg: M.LIMITS.azMaxDeg });
+});
+
+test('nothing zooms by itself, and there is no setting for it', () => {
+  for (const gone of ['autoscaleView', 'zoomPausesAutoscale', 'AUTOSCALE_FLOOR_NM', 'PHI']) assert.equal(gone in M, false, gone);
+});
+
+test('trail dots: one per 0.2 NM, each staying where it is while new plots come and old ones go', () => {
+  const plots = Array.from({ length: 60 }, (_, i) => ({ rangeNm: 6 - i * 0.039 }));
+  const at = (from) => M.trailDots(plots.slice(from, from + 40)).map(p => p.rangeNm);
+  const [a, b] = [at(0), at(1)];
+  assert.ok(a.length >= 7, String(a.length));
+  for (let i = 1; i < a.length; i++) assert.ok(Math.abs(a[i - 1] - a[i] - 0.2) < 0.04);
+  assert.deepEqual(b.filter(r => a.includes(r)), a.filter(r => b.includes(r)));
+  assert.ok(a.filter(r => !b.includes(r)).length <= 1, 'only the oldest may go');
+  assert.deepEqual(M.trailDots(undefined), []);
 });
 
 test('headings (ADR 0139): needed and current, magnetic, the offset the short way round; no wind: no needed heading', () => {
@@ -107,17 +125,15 @@ test('headings (ADR 0139): needed and current, magnetic, the offset the short wa
   assert.equal(none.offDeg, null);
 });
 
-test('readout: the flight row and deviations; INOP blanks the axis; ALT is TDZE + height', () => {
+test('readout: what the scopes do not show (ADR 0215); INOP blanks ALT, which is TDZE + height', () => {
   const a = approach();
   const ro = M.readoutModel({ flight: flight('a', plot()), approach: a, record: { callsign: 'VIPER21', type: 'F16', beacon: '4621' } });
-  assert.deepEqual([ro.callsign, ro.range, ro.gs, ro.vs, ro.az, ro.alt], ['VIPER21', '3.4', '142 kt', '−770', '0.2° L', '1,373 ft']);
-  assert.equal(ro.el, '0.0° ↓ 6 ft');
-  assert.equal(M.readoutModel({ flight: flight('a', plot({ elevDevDeg: 0.2, elevDevFt: 35 })), approach: a }).el, '0.2° ↑ 35 ft');
+  assert.deepEqual([ro.callsign, ro.gs, ro.vs, ro.alt], ['VIPER21', '142 kt', '−770', '1,373 ft']);
+  for (const gone of ['range', 'el', 'az']) assert.equal(gone in ro, false, gone);
   const inop = M.readoutModel({ flight: flight('a', plot({ heightFt: null, elevDevFt: null, elevDevDeg: null })),
-    approach: approach({ sensor: { elevation: 'INOP', azimuth: 'OK', reason: 'NO_TDZE' } }), sev: { el: 'danger', az: '' } });
-  assert.deepEqual([inop.elInop, inop.el, inop.alt, inop.elSev, inop.inopReason], [true, '—', '—', '', 'no touchdown zone elevation']);
+    approach: approach({ sensor: { elevation: 'INOP', azimuth: 'OK', reason: 'NO_TDZE' } }) });
+  assert.deepEqual([inop.elInop, inop.alt, inop.inopReason], [true, '—', 'no touchdown zone elevation']);
   assert.equal(M.readoutModel({ flight: flight('a', plot()), approach: a, noPlot: { amber: true, seconds: 4 } }).noPlot, 'NO PLOT 4 s');
-  assert.equal(M.readoutModel({ flight: flight('a', plot({ rangeNm: -0.12 })), approach: a }).range, '−0.1');
 });
 
 test('azimuth axis labels are degrees, the course 0°; a plot past the edge is drawn at it', () => {
