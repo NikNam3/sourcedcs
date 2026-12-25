@@ -27,6 +27,8 @@ const VISUAL = ['VFR', 'SVFR'];
  * @param {object} deps
  * @param {{ grid: object|null, elevationAt: (lon, lat) => number|null }} deps.terrainStore
  * @param {object} deps.directory fieldIds, endsOfField, endGeometry, glidepathOf
+ * @param {(type, end) => object|null} [deps.procedureOf] approaches/approaches.js: the ILS chart's final approach fix is where the
+ *   approach path monitor begins; without a chart the facility file's `fafNm`
  * @param {(trackId) => object|null} deps.flightOfTrack
  * @param {(track) => number|null} deps.modeCFt the Mode C report of a track (transponder on), feet
  * @param {() => object|null} deps.missionData
@@ -34,7 +36,7 @@ const VISUAL = ['VFR', 'SVFR'];
  * @param {{ lowAltitude: object, approachPath: object }} deps.config alerting.json
  */
 function createLowAltitudeKind(deps) {
-  const { terrainStore, directory, flightOfTrack, modeCFt, missionData, convergenceAt, config } = deps;
+  const { terrainStore, directory, flightOfTrack, modeCFt, missionData, convergenceAt, config, procedureOf = () => null } = deps;
   const allEnds = directory.fieldIds().flatMap(f => directory.endsOfField(f));
   const glidepathEnds = allEnds.filter(e => directory.glidepathOf(e));
   const thresholds = allEnds.map(e => directory.endGeometry(e)?.threshold).filter(Boolean);
@@ -50,7 +52,7 @@ function createLowAltitudeKind(deps) {
       const g = directory.endGeometry(end);
       const thrM = elevationAt(g.threshold.lon, g.threshold.lat);
       if (!Number.isFinite(thrM)) continue;
-      const hit = approachPathOf({ finalNm: nm, fafNm: g.fafNm, heightFt: modeC - thrM / M_PER_FT, glidepath: directory.glidepathOf(end) }, config.approachPath);
+      const hit = approachPathOf({ finalNm: nm, fafNm: procedureOf('ILS', end)?.fafNm ?? g.fafNm, heightFt: modeC - thrM / M_PER_FT, glidepath: directory.glidepathOf(end) }, config.approachPath);
       if (hit) return { id: `LA:${t.trackId}`, kind: 'LA', apm: true, end, belowDeg: hit.belowDeg, callsign: flight.callsign ?? null };
     }
     return null;

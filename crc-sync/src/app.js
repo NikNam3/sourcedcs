@@ -218,7 +218,7 @@ function createApp(deps = {}) {
   // ── The monitors, and the one place efsp-alerts is composed ────────────────────────────────────────
   const monitors = buildMonitors({
     efsp, airspaces: airspace.areas, directory, flight: flight.adapters, flightStore: flight.store, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
-    terrainStore: radarPicture.terrainStore,
+    terrainStore: radarPicture.terrainStore, procedureOf: approaches.procedureOf,
   });
 
   // ── The linked-frequency relay (docs/adr/0160): crc-sync's own SRS client(s), connected only while a network exists ──

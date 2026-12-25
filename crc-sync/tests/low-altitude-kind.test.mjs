@@ -72,3 +72,13 @@ test('a VFR flight raises none, on final or away from it, until its controller s
   rules = 'IFR';
   assert.equal(find(away, { kind }).length, 1, 'a pop-up clearance');
 });
+
+test('the APM begins at the published final approach fix: level before it at the altitude of the chart is no LA', () => {
+  const kindOf = (procedureOf) => createLowAltitudeKind({ terrainStore: terrain(), directory, procedureOf, flightOfTrack: () => FLIGHT, modeCFt: (x) => x._modeC,
+    missionData: () => ({ airports: [] }), convergenceAt: () => 0, config: CFG });
+  const level = (nm) => track(before05(nm), FIELD_M / 0.3048 + 2100);
+  const charted = kindOf((type, end) => (type === 'ILS' && end === 'LTAG/05' ? { fafNm: 6.4 } : null));
+  assert.equal(find(level(8.6), { kind: kindOf(() => null) }).length, 1, 'no chart: from 10 NM');
+  assert.deepEqual(find(level(8.6), { kind: charted }), []);
+  assert.equal(find(track(before05(5), FIELD_M / 0.3048 + GP_FT(5) - 500), { kind: charted }).length, 1, 'inside it as before');
+});
