@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { inventedField } from './helpers/invented-approach.mjs';
 
 const require = createRequire(import.meta.url);
-const { fitToLand, ownGoAround } = require('../src/traffic/landing.js');
+const { fitToLand, isLeaving, ownGoAround } = require('../src/traffic/landing.js');
 const { FLYING, STEPS, nextStep, isDcsOwn, isDown } = require('../src/traffic/phase.js');
 const { procedureFrom } = require('../src/flight/approach-procedure.js');
 const { projectPos } = require('../src/geo.js');
@@ -25,6 +25,12 @@ function onFinal(nm, { besideNm = 0, acrossDeg = 0, highFt = 0, kt = 150, leg = 
   return { lat, lon, course: (c + acrossDeg + 360) % 360, levelFt: path(nm) + highFt, groundKt: kt, approach: { leg } };
 }
 const fit = (nm, off, isTaken = true) => fitToLand(onFinal(nm, off), procedure, NUMBERS, { isTaken });
+
+test('a landing DCS does not make: it speeds up, swings off the course or climbs', () => {
+  const leaves = (nm, off) => isLeaving(onFinal(nm, off), procedure, NUMBERS);
+  assert.deepEqual([leaves(4.5), leaves(0.1), leaves(3, { kt: 194 }), leaves(3, { besideNm: 0.45 }), leaves(3, { highFt: 750 })], [false, false, false, false, false]);
+  assert.deepEqual([leaves(3, { kt: 196 }), leaves(3, { besideNm: -0.55 }), leaves(3, { highFt: 850 })], [true, true, true]);
+});
 
 test('DCS gets it between 5 and 4 NM, lined up and slow enough', () => {
   assert.deepEqual([5.05, 4.95, 4.05, 3.95].map(nm => fit(nm)), ['NOT_YET', 'FIT', 'FIT', 'TOO_LATE']);

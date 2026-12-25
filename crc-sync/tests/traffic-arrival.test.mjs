@@ -95,6 +95,14 @@ test('DCS does not take the landing: around', async () => {
   await goesAround(k, id, 'refused by DCS');
 });
 
+test('DCS says yes and does not land it: around within a minute', async () => {
+  const k = arrivalKit();
+  k.dcs.isFieldTaken = true;
+  const id = await onApproach(k, 5.1);
+  assert.ok(await k.run(MINUTE, () => k.lateral(id) === 'MISSED_APPROACH'));
+  await goesAround(k, id, 'sent on a circle');
+});
+
 test('two in a row: the second is given to DCS once the first is down; too close behind it goes around', async () => {
   for (const [behindNm, lands] of [[6.5, true], [3, false]]) {
     const k = arrivalKit();

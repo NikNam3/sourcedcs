@@ -50,7 +50,7 @@ const NEXT = {
 /**
  * @param {{ name: string, end: string|null, forS: number }} step
  * @param {object} seen `clearedEnd` the runway end of the strip's approach clearance or null; `fit` landing.js fitToLand's; `goesAround`
- *   its pilot does unasked; `isRefused` DCS did not take the landing; `isOnGround`; `isFollowing` it flies our points again;
+ *   its pilot does unasked; `isRefused` DCS did not take the landing, or does not make it; `isOnGround`; `isFollowing` it flies our points again;
  *   `stillS` how long it has stood off the runway; `isPlayerNear`
  * @param {number} dtS since the last look
  * @returns {{ step, order: 'LAND'|'BREAK'|'ROUTE'|'REMOVE'|null, missed: boolean }} `missed`: the strip is to say it goes around

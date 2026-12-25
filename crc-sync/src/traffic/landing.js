@@ -2,6 +2,8 @@
 
 // When a simulated aircraft on final is DCS's to land, and when its pilot goes around unasked (docs/superpowers/specs/
 // 2026-12-25-ifr-arrivals-design.md §4, §5). The numbers are its type's (settings.js isApproach). Pure.
+//   - DCS says yes to a landing it does not make: the wrong end by its own rule, another aircraft landing. It then speeds up and flies
+//     a wide circle (every one of the trials was past SPEEDS_UP_KT or beside the course within 40 s). That is no landing any more
 //   - DCS lands only what is lined up: near the final course and the glidepath, slow enough, between `releaseNm` and `lastReleaseNm`
 //   - between `decideNm` and LAST_NM the pilot looks out: no landing clearance where a human works the tower (3-10-5), or a runway
 //     that is not free. What moves on it may still be gone in time, a departure or the one that just landed, and counts only
@@ -16,6 +18,7 @@ const HIGH_FT = 800;
 const LAST_NM = 1;
 const MOVING_NM = 1.15;
 const MOVING_KT = 3;
+const SPEEDS_UP_KT = 20;
 
 /** Feet above the glidepath. */
 function aboveFt(ac, alongNm, { thresholdFt, descent }) {
@@ -38,6 +41,12 @@ function fitToLand(ac, procedure, { releaseNm, releaseMaxKt, lastReleaseNm }, { 
   return isFit ? 'FIT' : 'NOT_YET';
 }
 
+/** Whether an aircraft DCS was given to land is leaving the approach instead (see the head). */
+function isLeaving(ac, procedure, { releaseMaxKt }) {
+  const { alongNm, rightNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
+  return ac.groundKt > releaseMaxKt + SPEEDS_UP_KT || Math.abs(rightNm) > BESIDE_NM || aboveFt(ac, Math.max(0, alongNm), procedure) > HIGH_FT;
+}
+
 /**
  * @param {number} alongNm to the threshold @param {{ decideNm: number }} numbers
  * @param {{ needsClearance: boolean, isCleared: boolean, onRunway: Array<{ groundSpeedKt: number|null }> }} q `needsClearance`: a human
@@ -51,4 +60,4 @@ function ownGoAround(alongNm, { decideNm }, { needsClearance, isCleared, onRunwa
   return onRunway.some(isInTheWay) ? 'RUNWAY_NOT_FREE' : null;
 }
 
-module.exports = { fitToLand, ownGoAround };
+module.exports = { fitToLand, isLeaving, ownGoAround };

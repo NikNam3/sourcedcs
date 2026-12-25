@@ -43,7 +43,10 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
     if (what === 'land' || what === 'break') {
       const a = aircraft.get(names);
       if (!a) return { ok: false, why: 'not there' };
-      if (what === 'land') Object.assign(a, { landing: { course: a.course, leg: 'DOWN' }, deaf: Infinity, way: [landAt ? { ...placeOf(lua), ...landAt } : placeOf(lua)] });
+      if (what === 'land' && fake.isFieldTaken) { // it says yes and flies a circle
+        const [lat, lon] = projectPos(a.lat, a.lon, a.course + 60, 60_000);
+        Object.assign(a, { landing: { course: a.course, leg: 'AWAY' }, deaf: Infinity, way: [{ lat, lon, alt: 900, speed: 115 }] });
+      } else if (what === 'land') Object.assign(a, { landing: { course: a.course, leg: 'DOWN' }, deaf: Infinity, way: [landAt ? { ...placeOf(lua), ...landAt } : placeOf(lua)] });
       else if (a.landing) Object.assign(a, { deaf: 1 });
     }
     if (what === 'spawn' && !aircraft.has(names)) {
@@ -65,8 +68,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
   }
 
   function flown(a, dtS) {
-    if (a.landing && a.landing.leg !== 'DOWN') return rolled(a, dtS);
-    if (a.landing && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < 150) return { ...a, alt: a.way[0].alt, landing: { ...a.landing, leg: 'ROLL' } };
+    if (a.landing && !['DOWN', 'AWAY'].includes(a.landing.leg)) return rolled(a, dtS);
+    if (a.landing?.leg === 'DOWN' && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < 150) return { ...a, alt: a.way[0].alt, landing: { ...a.landing, leg: 'ROLL' } };
     while (a.way.length > 1 && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < Math.max(1500, a.speed * dtS)) a.way.shift();
     const to = a.way[0] ?? a;
     const off = a.way.length ? norm(bearingDeg(a.lat, a.lon, to.lat, to.lon) - a.course + 180) - 180 : 0;
@@ -75,7 +78,7 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
     const heading = headingFor(course, speed / MS_PER_KT, wind);
     const groundSpeed = overGround(heading, speed / MS_PER_KT, wind).kt * MS_PER_KT;
     const [lat, lon] = projectPos(a.lat, a.lon, course, groundSpeed * dtS);
-    if (a.landing) { // down on the straight line to the runway
+    if (a.landing?.leg === 'DOWN') { // down on the straight line to the runway
       const left = haversineM(a.lat, a.lon, to.lat, to.lon);
       return { ...a, lat, lon, course, heading, groundSpeed, speed, alt: to.alt + (a.alt - to.alt) * Math.max(0, 1 - groundSpeed * dtS / left) };
     }
@@ -83,7 +86,9 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
     return { ...a, lat, lon, alt, course, heading, groundSpeed, speed };
   }
 
-  return {
+  const fake = {
+    /** DCS says yes to a landing and flies a wide circle instead. */
+    isFieldTaken: false,
     evalLua, aircraft, asked,
     /** `dtS` pass. @returns {object[]} what flies then: { id, name, group, type, lat, lon, alt (m), course, heading,
      *   groundSpeed (m/s) } */
@@ -98,6 +103,7 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
       return id;
     },
   };
+  return fake;
 }
 
 module.exports = { createFakeAircraft };

@@ -6,7 +6,7 @@
 
 const { onLine } = require('../flight/approach-procedure.js');
 const { nextStep, isDown } = require('./phase.js');
-const { fitToLand, ownGoAround } = require('./landing.js');
+const { fitToLand, isLeaving, ownGoAround } = require('./landing.js');
 const { trackIdOf } = require('./as-track.js');
 
 const DOWN_FT = 40;          // over the field on a runway: flaring or rolling, too late to go around
@@ -14,6 +14,8 @@ const STANDS_KT = 1;
 const PLAYER_NM = 3;
 const CLIMBING_FT_MIN = 500;
 const FOLLOWS_AFTER_S = 12; // the way was sent again twice by then
+
+const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAround: false, isLeaving: false });
 
 /**
  * @param {object} d
@@ -34,14 +36,15 @@ function createArrival({ geometry, runway, dcs }) {
   function onTheWay(ac, facts, isReady) {
     const cleared = clearedFor(facts);
     const numbers = geometry.speedsOf(ac);
-    if (!cleared || !numbers) return { clearedEnd: null, fit: 'NOT_YET', goesAround: false };
+    if (!cleared || !numbers) return NOTHING_CLEARED;
     const { end, procedure } = cleared;
     const { alongNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
     const { state, values } = facts.surface;
     const why = ac.step.name !== 'RELEASED' ? null : ownGoAround(alongNm, numbers, {
       needsClearance: geometry.isTowerHuman(end), isCleared: state === 'CLEARED_TO_LAND' && values.runwayEnd === end,
       onRunway: runway.onRunway(end, trackIdOf(ac)) });
-    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady && geometry.landsOn(end) }), goesAround: why !== null };
+    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady && geometry.landsOn(end) }), goesAround: why !== null,
+      isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
   }
 
   /** Whether it climbs on our way again: DCS holds on to a landing for a while. */
@@ -63,10 +66,15 @@ function createArrival({ geometry, runway, dcs }) {
       if (ac.field === null) return { ac, missed: false, isOver: false };
       const onRunway = isInDcs && ac.step.name !== 'FLYING' ? runway.ownOn(ac.field, trackIdOf(ac)) : null;
       const stillS = stillFor(ac, onRunway, dtS);
-      const seen = { ...(facts ? onTheWay(ac, facts, isInDcs && dcs.canAsk() && !isFieldTaken) : { clearedEnd: null, fit: 'NOT_YET', goesAround: false }),
-        isRefused: dcs.isRefused(ac.id), isOnGround: onRunway !== null && onRunway.aglFt !== null && onRunway.aglFt < DOWN_FT, isFollowing: !isInDcs || isFollowing(was, ac, dtS), stillS,
-        isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac) };
-      const { step, order, missed } = nextStep(ac.step, seen, dtS);
+      const way = facts ? onTheWay(ac, facts, isInDcs && dcs.canAsk() && !isFieldTaken) : NOTHING_CLEARED;
+      const { step, order, missed } = nextStep(ac.step, {
+        ...way,
+        stillS,
+        isRefused: dcs.isRefused(ac.id) || way.isLeaving,
+        isOnGround: onRunway !== null && onRunway.aglFt !== null && onRunway.aglFt < DOWN_FT,
+        isFollowing: !isInDcs || isFollowing(was, ac, dtS),
+        isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac),
+      }, dtS);
       const next = { ...ac, step, stillS };
       if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
       return { ac: next, missed, isOver: order === 'REMOVE' };
