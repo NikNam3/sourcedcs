@@ -75,6 +75,14 @@ function approachWords({ type, start, runwayEnd, maintainUntilEstablished: alt }
     known(alt) ? `MAINTAIN ${W.spokenAltitude(alt, ctx.transitionAltFt)} UNTIL ESTABLISHED` : null].filter(Boolean).join(', ');
 }
 
+/** The way to the approach when it came with the clearance; one the pilot had before is not said again. */
+function wayWords(before, joins, ctx) {
+  const had = (state, key) => before?.state === state && before.values[key] === joins[key];
+  if (known(joins?.fix) && !had('DIRECT', 'fix')) return [`CLEARED DIRECT ${ctx.placeName(joins.fix)}`];
+  if (known(joins?.heading) && !had('VECTORED', 'heading')) return [`FLY HEADING ${W.spokenHeading(joins.heading)}`];
+  return [];
+}
+
 /** What the tower said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */
 function surfaceWords(_before, { state, values: v }, said) {
   if (state === 'CLEARED_TO_LAND') said.runway.push(`${W.spokenRunway(v.runwayEnd)}, CLEARED TO LAND`);
@@ -91,7 +99,7 @@ function lateralWords(before, { state, values: v }, said, ctx, now) {
   else if (kind === 'heading') said.route.push(`${TURNS[v.instruction.turn] ?? 'FLY HEADING'} ${W.spokenHeading(v.heading)}`);
   else if (kind === 'runwayHeading') said.route.push('FLY RUNWAY HEADING');
   else if (kind === 'hold') said.route.push(holdWords(v.hold, ctx));
-  else if (kind === 'approach') said.route.push(approachWords(v.approach, ctx));
+  else if (kind === 'approach') said.route.push(...wayWords(before, v.approach.joins, ctx), approachWords(v.approach, ctx));
   else if (kind === 'cancelApproach') said.route.push('CANCEL APPROACH CLEARANCE');
   else if (kind === 'missed') { if (now.pattern?.state !== 'GO_AROUND') said.route.push('MISSED APPROACH'); } else if (kind !== null || state !== 'ROUTE') said.wordless.push(`lateral ${kind ?? state}`);
   else if (before && ['VECTORED', 'DIRECT'].includes(before.state) && sameValues(before.values.route, v.route)) said.route.push('RESUME OWN NAVIGATION');

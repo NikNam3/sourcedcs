@@ -169,3 +169,13 @@ test('every callsign the traffic can have has a name', () => {
   const { airlines, militaryCallsigns } = readShipped('traffic.json');
   assert.deepEqual([...airlines, ...militaryCallsigns].filter(p => !SETTINGS.telephony[p]), []);
 });
+
+test('an approach clearance given with the way to it is read back with it, not again once that was read back (4-8-1)', () => {
+  const direct = (fix) => lateral('DIRECT', { fix, instruction: { kind: 'direct', fix } });
+  const cleared = (joins, before) => said({ lateral: approach({ type: 'ILS', start: null, runwayEnd: 'LTAG/05', joins }) }, { lateral: before });
+  assert.equal(cleared({ fix: 'JAKUP' }, direct('OSLUP')), 'cleared direct jakup, cleared i l s runway zero five approach');
+  assert.equal(cleared({ fix: 'JAKUP' }, direct('JAKUP')), 'cleared i l s runway zero five approach');
+  assert.equal(cleared({ heading: 30 }, direct('OSLUP')), 'fly heading zero three zero, cleared i l s runway zero five approach');
+  assert.equal(cleared({ heading: 30 }, heading(30, null)), 'cleared i l s runway zero five approach');
+  assert.equal(cleared(null, direct('OSLUP')), 'cleared i l s runway zero five approach');
+});
