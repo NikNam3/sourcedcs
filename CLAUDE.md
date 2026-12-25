@@ -48,12 +48,13 @@ cd crc-sync && npm install
 npm start
 npm test   # node --test tests/*.test.mjs
 npm run wire:record      # after any wire change (ADR 0103, "Wire protocol" below)
+npm run soak             # four hours of server time in fast motion (tools/soak/README.md); soak:selfcheck proves its detectors
 npm run terrain:build -- --theater Syria --extent xMin,xMax,zMin,zMax      # HUMAN-RUN ONLY: builds the DCS terrain cache, loads the DCS server (ADR 0133); --dry-run plans only, --max-chunks n probes
 npm run terrain:validate -- --theater Syria --extent xMin,xMax,zMin,zMax   # HUMAN-RUN ONLY: grid LOS vs DCS land.isVisible, to pick the spacing
 npm run terrain:surface -- --theater Syria --box latMin,lonMin,latMax,lonMax --out <file>   # HUMAN-RUN ONLY: DCS's land.getSurfaceType over one airfield (5 m), to trace its taxiways from
 # --extent: the DCS map rectangle, worked out locally from pydcs; push the same values to the theater's SOT record with sot/tools/send.ts (infra/RUNBOOK.md)
 ```
-**A lane runs both unit suites (crc-sync and crc-desktop), whichever side it edits**: the client and server parity tests read each other's files. Test processes (all three Node suites) get a private `TMPDIR` that is removed on exit; crc-sync's preload also warns when the checkout's real `state/` changed during a run (fails under `CI`). **No freeze goldens, soak or I11 walk exist now**: state-model stage 2 deleted them with the old model (`tests/freeze/`, `tools/soak/`, `crc-sync-soak.yml` and their scripts, H236); they are rebuilt on the flight wire before v2.6.0 (DES-STATE-MODEL §12 stage 5, the freeze from the scenario format of `src/flight/scenario/`). Until then the FAA walks are `tests/flight-scenarios/*.json`.
+**A lane runs both unit suites (crc-sync and crc-desktop), whichever side it edits**: the client and server parity tests read each other's files. Test processes (all three Node suites) get a private `TMPDIR` that is removed on exit; crc-sync's preload also warns when the checkout's real `state/` changed during a run (fails under `CI`). The FAA walks are `tests/flight-scenarios/*.json`; there are no freeze goldens (the human, 2026-12-24). **The soak** (`crc-sync/tools/soak/`, its README; `crc-sync-soak.yml` by hand) runs the real `createApp` for hours in fast motion with traffic and controllers on the flight wire, before a big release; `tests/soak.test.mjs` runs five minutes of it.
 
 ### crc-desktop (Electron)
 ```bash
