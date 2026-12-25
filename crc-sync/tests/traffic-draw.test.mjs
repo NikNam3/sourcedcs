@@ -80,6 +80,9 @@ test('settings that name an airline without a type, a paint without an airline o
   const [flies, ...others] = SETTINGS.militaryTypes;
   const landing = (numbers) => load({ militaryTypes: [{ ...flies, approach: { ...flies.approach, ...numbers } }, ...others] });
   assert.equal(landing({ releaseNm: 6 }).militaryTypes[0].approach.releaseNm, 6);
+  const [awacs] = SETTINGS.arrivalTypes;
+  assert.throws(() => load({ arrivalTypes: [{ ...awacs, approach: undefined }] }), /arrivalTypes must be/);
+  assert.ok(![...SETTINGS.civilTypes, ...SETTINGS.militaryTypes].some(t => t.type === awacs.type), 'it only comes to land');
   for (const wrong of [{ decideNm: 4 }, { lastReleaseNm: 5 }, { releaseMaxKt: flies.approach.finalKt - 1 }, { decideNm: 1 }, { releaseNm: undefined }]) {
     assert.throws(() => landing(wrong), /militaryTypes must be/, JSON.stringify(wrong));
   }

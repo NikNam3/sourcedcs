@@ -9,7 +9,7 @@
   "telephony": {
     "THY": "Turkish", "PGT": "Sunturk", "SXS": "Sunexpress", "MEA": "Cedar Jet", "RJA": "Jordanian", "ELY": "El Al",
     "UAE": "Emirates", "QTR": "Qatari", "ETD": "Etihad", "DLH": "Lufthansa", "BAW": "Speedbird", "AFR": "Air France",
-    "KLM": "K L M", "WZZ": "Wizz Air", "RCH": "Reach", "RRR": "Ascot", "CTM": "Cotam", "GAF": "German Air Force",
+    "KLM": "K L M", "WZZ": "Wizz Air", "RCH": "Reach", "RRR": "Ascot", "CTM": "Cotam", "GAF": "German Air Force", "NATO": "Nato",
     "IAM": "Italian Air Force"
   },
   "facilities": { "TELAVIV": "Tel Aviv" }

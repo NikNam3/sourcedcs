@@ -165,6 +165,12 @@ test('a strip ended in the air takes its aircraft along; a player near one that 
   assert.equal(k.dcs.aircraft.size, 0);
 });
 
+test('a type whose settings do not say how it lands is made for no field', () => {
+  const k = arrivalKit();
+  assert.throws(() => k.arrive({ dcsType: 'A_320' }), /lands nowhere/);
+  assert.ok(k.arrive({ dcsType: 'E-3A' }));
+});
+
 test('an overflight takes no approach', async () => {
   const k = arrivalKit();
   const id = k.arrive({ field: null });

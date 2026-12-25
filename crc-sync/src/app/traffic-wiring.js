@@ -54,7 +54,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const whoWorks = createWhoWorks({ staffed: staffing.staffed, coverOf: cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => graceOver(wallClock.now(), startedWall, signOnGraceMs) });
   const settings = loadTrafficSettings({ env, facilityIds: directory.facilityIds() });
-  const approachOfType = new Map([...settings.civilTypes, ...settings.militaryTypes].map(t => [t.dcsType, t.approach ?? null]));
+  const approachOfType = new Map([...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes].map(t => [t.dcsType, t.approach ?? null]));
   const geometry = {
     ready: () => flight.pointIndex() !== null && airspaces.state() !== 'NONE' && pressureAltFt(0) !== null,
     pointOf: (name) => fixAt(flight.pointIndex(), name),
@@ -79,7 +79,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
-  const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), canLand: ({ dcsType }) => approachOfType.has(dcsType), log });
+  const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), canLand: (aircraft) => geometry.speedsOf(aircraft) !== null, log });
   const spawner = createSpawner({ settings, store, lookupsFor, directory, makeFlight,
     trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
   return {

@@ -56,6 +56,8 @@ const CHECKS = Object.freeze({
   // 20 flight levels apart there is one of either direction
   civilTypes: [isTypes, TYPE],
   militaryTypes: [isTypes, TYPE],
+  // never drawn as an overflight (draw-flight.js), so `militaryCallsigns` need not have their callsigns
+  arrivalTypes: [(v) => isTypes(v) && v.every(t => t.approach), `${TYPE}, which each of these has`],
 });
 
 /** Every callsign needs a type it flies, and every paint a callsign it belongs to. */
@@ -70,7 +72,7 @@ function pairsProblem(prefixes, types) {
 /**
  * @param {{ env: object, facilityIds: string[] }} d
  * @returns {{ flights: number, inside: string, dcsGroups: string|null, militaryShare: number, airlines: string[], militaryCallsigns: string[],
- *   civilTypes: object[], militaryTypes: object[] }}
+ *   civilTypes: object[], militaryTypes: object[], arrivalTypes: object[] }}
  */
 function loadTrafficSettings({ env, facilityIds }) {
   const shipped = readShipped(NAME);

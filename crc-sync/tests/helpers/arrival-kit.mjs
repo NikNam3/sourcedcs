@@ -49,8 +49,8 @@ export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold,
   const others = new Map(); // what else is on the ground: id -> a unit
 
   /** A C-17 `nm` out on the final course at `levelFt`, its strip with CTR_MID. */
-  function arrive({ callsign = 'RCH412', nm = 16, levelFt = 4000, field = 'QQQQ', from = onFinal(nm) } = {}) {
-    const flight = { callsign, type: 'C17', military: true, level: levelFt / 100, cruiseKt: 220, dcsType: 'C-17A', paint: 'usaf standard', fuelKg: 40000 };
+  function arrive({ callsign = 'RCH412', nm = 16, levelFt = 4000, field = 'QQQQ', dcsType = 'C-17A', from = onFinal(nm) } = {}) {
+    const flight = { callsign, type: 'C17', military: true, level: levelFt / 100, cruiseKt: 220, dcsType, paint: 'usaf standard', fuelKg: 40000 };
     const id = traffic.makeFlight(MID, flight, { fixes: ['MIDAA'], start: from, hdg: courseTrue, field });
     if (id === null) throw new Error(JSON.stringify(k.logs));
     k.type(MID, id, `H${String(Math.round(courseTrue - 4)).padStart(3, '0')}`);
