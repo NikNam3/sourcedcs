@@ -145,7 +145,7 @@ nothing waits on a timer.
 | `sot/src/start.ts` | `startSot`: the one start-up for `server.ts` and `tools/harness-server.ts` |
 | `sot/src/sim/dcs-link.ts` | the SOT's DCS-gRPC link: time poll, `mission_start` stream, load (`GetTheatre` plus the fingerprint `Eval`), the epoch rule |
 | `sot/src/sim/dcs-protos.ts` | its pure helpers: the proto root, loading a service client, the backoff, parsing the `Eval` answer |
-| `sot/src/sim/clock.ts`, `scenario-time.ts` | the sim clock (`sim.time`), parsing DCS's scenario time |
+| `sot/src/sim/clock.ts`, `scenario-time.ts` | the sim clock (`sim.time`), the mission's start plus the time it has run |
 | `sot/src/sim/mission.ts`, `mission-store.ts`, `fingerprint.ts` | the mission tracker, its row in `sot_sim.mission`, the fingerprint |
 | `sot/src/sim/sim-domain.ts`, `wire-sim.ts` | the `sim` domain's two items; building the sim and feeding it from the link |
 | `sot/src/refdata/theaters.ts` | the UTC offsets from refdata |
@@ -181,3 +181,10 @@ nothing waits on a timer.
 - **Backup** is still owed before phase 4. `sot_sim.mission` can be rebuilt: losing it costs one `FIRST`, which
   crc-sync adopts.
 - The next ADR in the SSOT series (phase 4) is 0169.
+
+## Amendment, 2026-12-25: the time goes on over midnight
+
+DCS's time of day (`timer.getAbsTime`, and with it `GetScenarioCurrentTime`) starts again at local midnight while the
+mission's date stays its first one. The sim clock fell back a day there, and the mission tracker took that for a reload
+(`CLOCK_STEP_BACK`, reset `YES`). The link now asks the TimerService for when the mission started (`GetTimeZero`) and how
+long it has run (`GetTime`), and adds them; that holds over any number of midnights and over a restart of the SOT.

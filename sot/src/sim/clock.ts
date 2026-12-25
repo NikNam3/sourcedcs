@@ -12,7 +12,6 @@
 // mission before.
 
 import { none, ok, type Answer } from '../answer.ts';
-import { parseScenarioLocalMs } from './scenario-time.ts';
 
 export type SimTime = { zuluMs: number; localMs: number; theater: string; state: 'RUNNING' | 'PAUSED' };
 
@@ -21,8 +20,8 @@ export type SimClock = {
   setLink(up: boolean): void;
   /** The theater the mission is on (GetTheatre), null when not known. */
   setTheater(name: string | null): void;
-  /** One GetScenarioCurrentTime answer. False when the string is unreadable (the previous sample stands). */
-  sample(datetime: string): boolean;
+  /** The mission's local time as DCS just said it (scenario-time.ts). */
+  sample(localMs: number): void;
   /** Drops the sample (a mission start, a reconnect). */
   forget(): void;
   answer(): Answer<SimTime>;
@@ -85,11 +84,8 @@ export function createSimClock({
     setTheater(name) {
       theater = name === '' ? null : name;
     },
-    sample(datetime) {
-      const localMs = parseScenarioLocalMs(datetime);
-      if (localMs === null) return false;
+    sample(localMs) {
       last = { localMs, monoAt: monoNow() };
-      return true;
     },
     forget,
     answer,

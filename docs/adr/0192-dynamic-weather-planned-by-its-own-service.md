@@ -44,3 +44,10 @@ real time.
 - A restart at another hour than planned flies that mission day's weather, at the time the clock rule gives then.
 - With DCS on a mission nobody planned, the forecast up to the next restart is the running mission's own weather.
 - The weather service is one more image to deploy. If it fails, nothing else does.
+
+## Amendment, 2026-12-25: a mission reloaded inside the running DCS
+
+`prepare-mission.ps1` ran only when DCS started, so a reload flew the morning's file again: the morning's start time, and an
+admin's request left waiting. A DCS hook (`tools/dcs-host/SourceMissionReload.lua`) now runs it at every mission stop
+(`-Reload`). A stop can also be DCS closing, so what the reload uses is only prepared; it counts as used, and is reported,
+when the next mission starts and DCS names the start time that was written (`-Started`). DCS never waits for the script.
