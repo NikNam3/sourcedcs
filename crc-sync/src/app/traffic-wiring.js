@@ -19,6 +19,9 @@ const { createDcsPilot } = require('../traffic/dcs-pilot.js');
 const { altMFor } = require('../traffic/as-track.js');
 const { windAt } = require('../wind.js');
 const { createFlightMaker } = require('../traffic/make-flight.js');
+const { createArrival } = require('../traffic/arrival.js');
+const { createRunwayWatch } = require('../traffic/runway-watch.js');
+const { loadAlertingConfig } = require('../alerting-config');
 const { createSpawner } = require('../traffic/spawner.js');
 
 const TICK_MS = 1000;
@@ -34,6 +37,7 @@ const M_PER_FT = 0.3048;
  * @param {(type, end) => object|null} d.procedureOf the published approaches (src/approaches/approaches.js)
  * @param {{ variationAt, convergenceAt, entry }} d.theaterContext
  * @param {{ evalLua(lua), linkState }} d.grpcClient @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
+ * @param {() => object|null} d.missionData the mission's airfields
  * @param {(altM) => number|null} d.pressureAltFt the altimeter, as the flight runtime has it
  * @param {{ now() }} d.missionClock @param {{ now() }} d.wallClock
  * @param {number} d.signOnGraceMs
@@ -42,7 +46,7 @@ const M_PER_FT = 0.3048;
  * @returns {{ tickers: object[], whoWorks: Function, makeFlight: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
  *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
  */
-function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
+function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, grpcClient, weather, missionData, missionClock,
   wallClock, signOnGraceMs, random = Math.random, log }) {
   const { store, commands, lookupsFor, directory, planLink, staffing } = flight;
   const { areas, cover } = lookupsFor;
@@ -61,6 +65,8 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     windOver: (levelFt) => windAt(weather(), levelFt * M_PER_FT),
     insideCenters: insideCentersOf(areas),
     procedureOf,
+    landsOn: () => true,
+    isTowerHuman: (end) => whoWorks(directory.runwayOwner(directory.fieldOf(end))) === 'HUMAN',
     runwayAt: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
     speedsOf: (ac) => approachOfType.get(ac.dcsType) ?? null,
     insideMapNm: (place) => insideMapNm(theaterContext.entry(), place),
@@ -69,7 +75,9 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const dcsAircraft = settings.dcsGroups === null ? null
     : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
   const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
-  const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
+  const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
+  const arrival = dcs && createArrival({ geometry, runway, dcs });
+  const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
   const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), log });

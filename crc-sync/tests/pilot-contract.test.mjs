@@ -32,7 +32,7 @@ const AREAS = { MOAE: { rule: 'BLOCK', hot: [] } };
 /** Where the simulated flight is to land: null for an overflight. */
 let f1LandsAt = null;
 const CHART = { starts: [{ name: 'HI', fix: 'TARSU' }, { name: 'LO', fix: 'KEMER' }] };
-const lookups = { fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR }, aircraft: (id) => ({ simulated: id === 'f1', landsAt: f1LandsAt, airborne: true }),
+const lookups = { fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR }, aircraft: (id) => ({ simulated: id === 'f1', landsAt: f1LandsAt }),
   procedure: (type) => (['TAC', 'ILS', 'LOC'].includes(type) ? CHART : null),
   airspace: (id) => AREAS[id] ?? null };
 const ctxOf = (world) => ({ ...engineCtx(lookups, Date.UTC(2026, 11, 16, 12)), world });

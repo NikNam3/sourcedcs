@@ -20,6 +20,7 @@ const { createWhoWorks } = require('../../src/flight-runtime/who-works.js');
 const { CodeAllocator } = require('../../src/codes/code-allocator.js');
 const { PositionStore } = require('../../src/positions/position-store.js');
 const TrackStore = require('../../src/tracks.js');
+const { FLYING } = require('../../src/traffic/phase.js');
 const { createAutomation } = require('../../src/automation/index.js');
 const { follow } = require('../../src/traffic/fly.js');
 const { asTrack } = require('../../src/traffic/as-track.js');
@@ -101,11 +102,11 @@ const airspacesOf = (positionAt) => ({
   },
 });
 
-export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false } = {}) {
+export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false, fields = [], procedureOf } = {}) {
   const t = { now, wall };
   const logs = [];
   const log = { warn: (m, d) => logs.push([m, d]), error: (m, d) => logs.push([m, d]), info: (m, d) => logs.push([m, d]) };
-  const directory = createDirectory([...BOXES.map(([name], i) => fileOf(name, i)), ...(sectors ? [sectorsFile()] : [])]);
+  const directory = createDirectory([...BOXES.map(([name], i) => fileOf(name, i)), ...(sectors ? [sectorsFile()] : []), ...fields]);
   const wallClock = { now: () => t.wall };
   const clock = { now: () => t.now, source: 'SOT' };
   const positionStores = new Map(directory.facilityIds().map(f => [f, new PositionStore(directory.positionsOf(f))]));
@@ -119,7 +120,7 @@ export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'center
     publishedPoints: { version: () => published.points.length, all: () => published.points }, trackStore,
     transponders: { transponderOf: (tr) => { const code = tr.simulated ? tr.squawk : playerCodes.get(tr.id); return code ? { code } : null; } },
     convergenceAt: () => 0, pressureAltFt: (altM) => altM * FT_PER_M, missionData: () => mission.current, clock, wallClock,
-    signOnGraceMs: GRACE_MS, sot: null, log });
+    signOnGraceMs: GRACE_MS, sot: null, procedureOf, log });
   const startedWall = wall;
   const whoWorks = createWhoWorks({ staffed: flight.staffing.staffed, coverOf: flight.lookupsFor.cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => t.wall >= startedWall + GRACE_MS });
@@ -166,7 +167,7 @@ export function flyingKit(options) {
     const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true, ...(kind ? { aircraft: kind } : {}) })).flightId;
     must(k.type(pos, id, `C VIA ${route.join(' ')}`));
     must(k.type(pos, id, String(level)));
-    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null } });
+    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null, field: null, step: FLYING } });
     return id;
   }
 

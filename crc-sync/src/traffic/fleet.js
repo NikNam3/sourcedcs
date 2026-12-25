@@ -4,11 +4,11 @@
 // as its strip says (fly.js), or is where DCS has it (dcs-pilot.js says which), and its one target goes into the track store
 // beside DCS's; the world feed then binds the two by the beacon code, as for any aircraft. The strips are read, never written:
 // there is nothing here a strip does not say, only where the aircraft is and what it has flown over (`flown`, cleared-path.js;
-// its track shows it).
+// its track shows it). One for a field lands (arrival.js): only that its pilot goes around unasked is said to its strip, by the world.
 //   - it squawks the code its clearance gave (store/codes.js boundCode)
 //   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it, after EDGE_S
 //     outside: two outlines need not meet exactly. A new aircraft starts outside and has WAIT_S to come in
-//   - a strip that ended, however, takes its aircraft with it on the next tick
+//   - a strip that ended, however, takes its aircraft with it on the next tick; one that has landed taxis in and stands a while
 //   - time is the mission's: what passed since the last tick, STEP_S at most (a clock set, a pause) and never back
 //   - with no mission or no airspace known (a start, a mission load) they stand still and give no target
 //   - one that is lost in DCS has no target any more; its strip stays for its controller, and nobody flies it again.
@@ -19,7 +19,7 @@
 const { boundCode } = require('../flight-runtime/store/codes.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 const { assignedAltFt } = require('../flight/cleared-path.js');
-const { FLYING } = require('./phase.js');
+const { FLYING, isDcsOwn, isDown } = require('./phase.js');
 const { follow } = require('./fly.js');
 const { asTrack, trackIdOf } = require('./as-track.js');
 
@@ -37,12 +37,13 @@ const SAVE_TICKS = 5;
  * @param {{ ready(): boolean, pointOf(name), magVarAt(lat, lon), convergenceAt(lat, lon), windOver(levelFt), altMFor(levelFt),
  *   insideCenters(point): boolean }} d.geometry `ready` whether the loaded mission's points and airspace are known
  * @param {{ fly(ac, facts), tick(ids) }|null} [d.dcs] dcs-pilot.js, null: crc-sync flies them all
+ * @param {{ look(was, ac, facts, q) }|null} [d.arrival] arrival.js, null: nobody lands
  * @param {{ warn }} d.log
  * @returns {{ add(aircraft): void, tick(): void, lostS(flightId): number|null, stop(): void }}
  */
-function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log }) {
+function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arrival = null, log }) {
   const aircraft = new Map(file.read().map(ac => [ac.id, ac]));
-  const leaving = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'traffic' });
+  const toStrips = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'traffic' });
   let last = null;
   let ticks = 0;
 
@@ -51,6 +52,9 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
     const flight = store.world().flights[ac.flightId];
     return flight?.life.state === 'ACTIVE' ? flight : null;
   };
+
+  /** Whether its strip still flies it, or it has landed and needs none. */
+  const isKept = (ac) => flightOf(ac) !== null || isDown(ac.step);
 
   function drop(ac) {
     aircraft.delete(ac.id);
@@ -64,41 +68,56 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
     return at;
   }
 
-  /** The aircraft after `dtS`: where it is, whether it has a target, whether it is past the outer edge. */
+  /** Whether another than `id` is on its landing at the field. */
+  const isLanding = (field, id) => [...aircraft.values()].some(ac => ac.id !== id && ac.field === field && ac.step.name === 'RELEASED');
+
+  /** One DCS has no more, or does not report: `lost`, arrived when it had landed, or crc-sync's again in another mission. */
+  function unreported(ac, flight, { lost, isGone }) {
+    const answer = (o) => ({ ac, isThere: false, left: false, missed: false, isOver: false, ...o });
+    if (isDown(ac.step)) return answer({ isOver: lost || isGone });
+    if (isGone) return answer({ ac: { ...ac, step: FLYING } });
+    if (lost) log.warn('a traffic flight was lost in DCS', { callsign: flight.callsign });
+    return answer({ ac: { ...ac, lostS: lost ? 0 : null } });
+  }
+
+  /** The aircraft after `dtS`: where it is, whether it has a target, is past the outer edge, goes around unasked or is taken away. */
   function moved(ac, flight, dtS) {
-    if (ac.lostS !== null) return { ac: { ...ac, lostS: ac.lostS + dtS }, isThere: false, left: false };
-    const { by, ac: at, missedS, lost } = dcs?.fly(ac, flight.facts) ?? { by: 'CRC', ac, missedS: null };
-    if (by === 'NOBODY') {
-      if (lost) log.warn('a traffic flight was lost in DCS', { callsign: flight.callsign });
-      return { ac: { ...ac, lostS: lost ? 0 : null }, isThere: false, left: false };
-    }
-    const next = by === 'DCS' ? at : flyOn(at, flight.facts, missedS ?? dtS);
+    if (ac.lostS !== null) return { ac: { ...ac, lostS: ac.lostS + dtS }, isThere: false, left: false, missed: false, isOver: false };
+    const facts = flight?.facts ?? null;
+    const { by, ac: at, missedS, lost, isGone } = dcs?.fly(ac, facts) ?? { by: 'CRC', ac, missedS: null };
+    if (by === 'NOBODY') return unreported(ac, flight, { lost, isGone });
+    const there = by === 'DCS' ? at : flyOn(at, facts, missedS ?? dtS);
+    const { ac: next, missed, isOver } = arrival?.look(ac, there, facts, { isInDcs: by === 'DCS', isFieldTaken: isLanding(ac.field, ac.id), dtS }) ?? { ac: there, missed: false, isOver: false };
+    if (isDcsOwn(next.step)) return { ac: { ...next, outsideS: 0 }, isThere: true, left: false, missed, isOver };
     // One that falls out of the sky in DCS falls below the airspace, not out of it
-    const altFt = Math.max(next.levelFt, assignedAltFt(flight.facts) ?? 0);
+    const altFt = Math.max(next.levelFt, assignedAltFt(facts) ?? 0);
     const inside = geometry.insideCenters({ lat: next.lat, lon: next.lon, altFt });
     const entered = ac.entered || inside;
     const outsideS = inside ? 0 : ac.outsideS + dtS;
-    return { ac: { ...next, entered, outsideS }, isThere: true, left: outsideS > (entered ? EDGE_S : WAIT_S) };
+    return { ac: { ...next, entered, outsideS }, isThere: true, left: outsideS > (entered ? EDGE_S : WAIT_S), missed, isOver };
   }
 
   function show(ac, flight) {
-    trackStore.update(asTrack(ac, { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight),
+    const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
+    trackStore.update(asTrack(ac, { ...said,
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }
 
   function flyAll(dtS) {
-    const ends = [];
-    dcs?.tick(new Set([...aircraft.values()].filter(ac => ac.lostS === null && flightOf(ac)).map(ac => ac.id)));
+    const inputs = [];
+    dcs?.tick(new Set([...aircraft.values()].filter(ac => ac.lostS === null && isKept(ac)).map(ac => ac.id)));
     for (const ac of [...aircraft.values()]) {
       const flight = flightOf(ac);
-      if (!flight) { drop(ac); continue; }
+      if (!isKept(ac)) { drop(ac); continue; }
       const now = moved(ac, flight, dtS);
+      if (now.isOver) { drop(ac); continue; }
       aircraft.set(ac.id, now.ac);
       if (now.isThere) show(now.ac, flight); else trackStore.remove(trackIdOf(ac));
-      if (now.left) ends.push({ subjectId: flight.id, source: 'world', end: { subjectId: flight.id, reason: 'LEFT_AREA' } });
+      if (now.missed) inputs.push({ subjectId: flight.id, source: 'world', fact: 'lateral', kind: 'missed', args: {} });
+      if (now.left) inputs.push({ subjectId: flight.id, source: 'world', end: { subjectId: flight.id, reason: 'LEFT_AREA' } });
     }
-    leaving.run(ends);
-    for (const ac of [...aircraft.values()]) if (!flightOf(ac)) drop(ac);
+    toStrips.run(inputs);
+    for (const ac of [...aircraft.values()]) if (!isKept(ac)) drop(ac);
   }
 
   function tick() {

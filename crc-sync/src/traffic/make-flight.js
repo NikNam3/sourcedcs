@@ -20,7 +20,7 @@ function createFlightMaker({ commands, fleet, hasField, log }) {
     };
     const made = commands.create({ ...by, callsign, rules: 'IFR', airborne: true, aircraft: { type, wake: wakeCategoryForType(type) || null, military } });
     if (!made.ok) return refused('create', made);
-    for (const text of [`C VIA ${fixes.join(' ')}`, `C ${fixes.at(-1)}`, String(level)]) {
+    for (const text of [`C VIA ${fixes.join(' ')}`, `C ${fixes.at(-1)}`, String(level).padStart(3, '0')]) {
       const out = commands.enter({ ...by, subjectId: made.flightId, text });
       if (out.ok) continue;
       commands.end({ ...by, subjectId: made.flightId });

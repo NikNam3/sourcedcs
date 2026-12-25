@@ -10,6 +10,8 @@
 //   silent no report for SILENT_S (the link): crc-sync flies on for the time it missed; the next report counts again
 //   lost   shot down, crashed: DCS says it is no more, and in LOST_S neither the link broke nor a mission was loaded. The strip
 //          stays for its controller, without a target (the automatic Center ends its own, automation/center-duties.js)
+//   own    one that lands or has landed (phase.js isDcsOwn) is DCS's alone: no way is sent, no report means no target, and crc-sync
+//          does not take it over. Unreported for GONE_S with the link up it is not there any more: another mission, or taken away
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
 const { flownOn } = require('../flight/cleared-path.js');
@@ -18,12 +20,15 @@ const { MS_PER_KT } = require('../units.js');
 const { throughAir } = require('../wind.js');
 const { approachOf, onApproach } = require('./fly.js');
 const { lookAhead } = require('./look-ahead.js');
+const { isDcsOwn } = require('./phase.js');
+const { landLua, breakLua } = require('./dcs-landing-lua.js');
 
 const IN_NM = 5;
 const STAY_S = 10 * 60;
 const SPAWN_S = 20;
 const SILENT_S = 12;
 const LOST_S = 30;
+const GONE_S = 60;
 const LOOK_AGAIN_S = 60;
 const LATEST_TRY_S = 15 * 60;
 const RENEW_S = 4 * 60;      // before the points run out
@@ -42,6 +47,12 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
   const orders = new Map(); // id -> { key, at, untilS, over }: the way DCS has, or is being given
   const tries = new Map();  // id -> { at: when it was asked for or null, count, notBefore }
 
+  const refused = new Set(); // ids whose landing DCS did not take
+  const owed = new Set();    // ids whose way back could not be sent
+  const unseen = new Map();  // id -> since when DCS has not reported one that is its own
+
+  const kept = [orders, tries, refused, owed, unseen];
+
   const now = () => wallClock.now();
   /** What a new way depends on: the clearance and its limit, the level and the speed as given. */
   const keyOf = (facts) => [...['lateral', 'vertical', 'speed'].map(name => facts[name]?.version ?? 0), shortLimitOf(facts, pointOf)].join();
@@ -49,7 +60,7 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
   const inS = (s) => now() + s * 1000;
   const forDcs = ({ lat, lon, levelFt, kt }) => ({ lat, lon, kt, altM: altMFor(levelFt) });
 
-  /** The aircraft where DCS reports it. */
+  /** The aircraft where DCS reports it; without `facts` its strip has ended. */
   function reported(ac, unit, facts) {
     const { lat, lon } = unit;
     const gamma = convergenceAt(lat, lon) ?? 0;
@@ -58,8 +69,8 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     const course = unit.course === null ? hdg : norm(unit.course + gamma);
     const groundKt = unit.groundSpeed === null ? ac.groundKt : unit.groundSpeed / MS_PER_KT;
     const there = { ...ac, lat, lon, levelFt, hdg, course, groundKt, kt: throughAir(course, groundKt, windOver(levelFt)).kt,
-      flown: flownBy(ac, facts, { lat, lon }) };
-    return onApproach(there, approachOf(there, facts, geometry));
+      flown: facts ? flownBy(ac, facts, { lat, lon }) : ac.flown };
+    return !facts ? there : onApproach(there, approachOf(there, facts, geometry));
   }
 
   /** What it has flown over: by where it is, or by its points where DCS cut a corner. */
@@ -117,24 +128,54 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
   }
 
   function forget(id) {
-    orders.delete(id);
-    tries.delete(id);
+    for (const known of kept) known.delete(id);
+  }
+
+  /** One that is DCS's own: where it is, no target without a report, `isGone` after GONE_S of none. */
+  function ownOf(ac, report, facts) {
+    if (report && report.ageS < SILENT_S) {
+      unseen.delete(ac.id);
+      return { ac: reported(ac, report.unit, facts), by: 'DCS' };
+    }
+    if (!unseen.has(ac.id) || !dcs.isReady()) unseen.set(ac.id, now());
+    return { by: 'NOBODY', isGone: now() - unseen.get(ac.id) >= GONE_S * 1000 };
+  }
+
+  /** The landing or the way back, as phase.js says. A landing DCS did not take is `refused`; a way back that did not go out is tried again. */
+  function order(ac, facts, asked) {
+    const what = asked === 'ROUTE' && owed.has(ac.id) ? 'BREAK' : asked;
+    for (const known of [refused, owed]) known.delete(ac.id);
+    if (what === 'ROUTE') {
+      orders.delete(ac.id);
+      direct(ac, facts);
+      return;
+    }
+    const failed = what === 'BREAK' ? owed : refused;
+    const runwayAt = geometry.runwayAt(ac.field);
+    const kt = geometry.speedsOf(ac).finalKt;
+    const way = what === 'BREAK' ? lookAhead(ac, facts, geometry) : null;
+    const luaOf = (name) => (way ? breakLua({ name, runwayAt, kt, points: way.points.map(forDcs) }) : landLua({ name, runwayAt, kt }));
+    const sent = dcs.order(ac.id, what.toLowerCase(), luaOf, (ok) => { if (!ok) failed.add(ac.id); });
+    if (!sent) failed.add(ac.id);
+    if (way) orders.set(ac.id, orderOf(way, facts)); else orders.delete(ac.id);
   }
 
   return {
     /**
-     * @returns {{ ac: object, by: 'DCS'|'CRC'|'NOBODY', missedS: number|null, lost: boolean }} `CRC`: crc-sync flies `ac` on, for
-     *   `missedS` where DCS had it last, else for the tick; `NOBODY`: DCS says it is no more, `lost` once that is certain
+     * @returns {{ ac: object, by: 'DCS'|'CRC'|'NOBODY', missedS: number|null, lost: boolean, isGone: boolean }} `CRC`: crc-sync flies `ac` on, for
+     *   `missedS` where DCS had it last, else for the tick; `NOBODY`: DCS says it is no more, `lost` once that is certain, or does not
+     *   report one of its own, `isGone` once that is
      */
     fly(ac, facts) {
-      const answer = (by, more = {}) => ({ ac, by, missedS: null, lost: false, ...more });
+      const answer = (by, more = {}) => ({ ac, by, missedS: null, lost: false, isGone: false, ...more });
       const goneS = dcs.goneS(ac.id);
       if (goneS !== null) {
         if (linkUp()) return answer('NOBODY', { lost: goneS >= LOST_S });
         dcs.forget(ac.id);
-        return answer('CRC', { missedS: goneS });
+        if (!isDcsOwn(ac.step)) return answer('CRC', { missedS: goneS });
       }
       const report = dcs.reportOf(ac.id);
+      if (isDcsOwn(ac.step)) return answer('DCS', ownOf(ac, report, facts));
       if (!report) {
         offer(ac, facts);
         return answer('CRC');
@@ -152,18 +193,20 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
         return answer('CRC', { ac: there, missedS: report.ageS });
       }
       if (tries.delete(ac.id)) log.info('a traffic flight is in DCS', { id: ac.id, type: ac.dcsType });
-      direct(there, facts);
+      if (ac.step.name === 'FLYING') direct(there, facts);
       return answer('DCS', { ac: there });
     },
+    order,
+    canAsk: dcs.canAsk,
+    isRefused: (id) => refused.has(id),
     /** Once a second, first: removes what DCS reports and is no aircraft of `ids` (any more). */
     tick(ids) {
       for (const id of dcs.ids()) if (!ids.has(id)) dcs.remove(id);
-      for (const id of [...orders.keys(), ...tries.keys()]) if (!ids.has(id)) forget(id);
+      for (const id of kept.flatMap(known => [...known.keys()])) if (!ids.has(id)) forget(id);
       dcs.tick();
     },
     missionLoaded() {
-      orders.clear();
-      tries.clear();
+      for (const known of kept) known.clear();
       dcs.missionLoaded();
     },
   };

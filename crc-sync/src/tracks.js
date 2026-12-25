@@ -64,7 +64,7 @@ class TrackStore {
       group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
       numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
       // Only a simulated aircraft has these: that it is one, the code its transponder sends (null before it has one), what
-      // it has flown over (flight/cleared-path.js) and the field it is to land on (null: none).
+      // it has flown over (flight/cleared-path.js) and the field it is to land on (null: none, or landed).
       ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null, landsAt: unitData.landsAt ?? null } : {}),
     };
     this._tracks.set(unitData.id, track);

@@ -24,7 +24,7 @@ const { subjectFact } = require('../read-subject.js');
 const { GROUND } = require('./surface-values.js');
 const { trimTo, routeRefusal } = require('./lateral-route.js');
 const { saysHow } = require('../approach-path.js');
-const { forItsField, inTheAir } = require('../pilot-word.js');
+const { forItsField, whileLanding } = require('../pilot-word.js');
 const { CHART_APPROACHES, holdOf, approachOf, joinsFrom, storedProblem } = require('./lateral-args.js');
 const { keysProblem, sameValues } = require('./values-check.js');
 
@@ -207,7 +207,7 @@ module.exports = defineFact({
     route: 'FLIES', direct: 'FLIES', heading: 'FLIES', runwayHeading: 'FLIES', resume: 'FLIES', hold: 'FLIES',
     cancelSid: 'NOTHING', flyClimbOut: 'NOTHING',
     approach: forItsField('FLIES', (a) => CHART_APPROACHES.includes(a.type) && !a.circling && !a.sidestep),
-    cancelApproach: inTheAir('FLIES'), missed: inTheAir('FLIES'), climbOut: 'CANNOT',
+    cancelApproach: whileLanding('FLIES'), missed: whileLanding('FLIES'), climbOut: 'CANNOT',
   },
   pilotRefusal,
   persist: {

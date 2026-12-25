@@ -1,0 +1,48 @@
+'use strict';
+
+// What is on a runway, as the pilot of an arrival sees it: every aircraft and vehicle DCS reports. What counts as on it is the tower's
+// own safety logic's (alerts/runway-occupancy.js). Also whether the arrival itself is on one, and whether a player is near.
+
+const { runwayLayout } = require('../alerts/runway-layout.js');
+const { occupancy } = require('../alerts/runway-occupancy.js');
+const { targetOf } = require('../alerts/target.js');
+const { haversineM } = require('../geo.js');
+
+const M_PER_NM = 1852;
+const NEAR_FIELD_M = 10_000;
+const ON_THE_GROUND = Object.freeze([1, 2, 4]); // DCS group categories: aeroplane, helicopter, ground vehicle
+
+/**
+ * @param {{ directory: { fieldOf(end), fieldLayout(field) }, trackStore: { get(id), getAll() }, missionData(): object|null,
+ *   convergenceAt(lat, lon): number|null, config: { arrivalSec, alignDeg, rollingKt } }} d `config` alerting.json's runwaySafety
+ */
+function createRunwayWatch({ directory, trackStore, missionData, convergenceAt, config }) {
+  const layouts = new Map();
+  function layoutOf(field) {
+    if (!layouts.has(field)) layouts.set(field, runwayLayout(field, directory.fieldLayout(field)));
+    return layouts.get(field);
+  }
+  /** The targets on each runway of the field, those among `tracks`. */
+  function occupied(layout, tracks) {
+    const ctx = { missionData: missionData(), convergenceAt };
+    const near = tracks.filter(t => ON_THE_GROUND.includes(t.category) && Number.isFinite(t.lat)
+      && haversineM(t.lat, t.lon, layout.origin.lat, layout.origin.lon) <= NEAR_FIELD_M);
+    return occupancy(layout, near.map(t => targetOf(t, ctx)), config).onRunway;
+  }
+
+  return {
+    /** @returns {object[]} the targets on the runway of `end`, without the track `except` */
+    onRunway(end, except) {
+      const layout = layoutOf(directory.fieldOf(end));
+      return occupied(layout, trackStore.getAll().filter(t => t.id !== except)).get(layout.runways.find(r => r.ends.some(e => e.end === end)).id);
+    },
+    /** @returns {object|null} the track's target when it is on, or low over, a runway of the field, whichever DCS chose */
+    ownOn(field, trackId) {
+      const track = trackStore.get(trackId);
+      return track ? [...occupied(layoutOf(field), [track]).values()].flat()[0] ?? null : null;
+    },
+    isPlayerWithin: (nm, { lat, lon }) => trackStore.getAll().some(t => t.player && haversineM(t.lat, t.lon, lat, lon) <= nm * M_PER_NM),
+  };
+}
+
+module.exports = { createRunwayWatch };

@@ -15,7 +15,7 @@
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
-const { inTheAir } = require('../pilot-word.js');
+const { whileLanding } = require('../pilot-word.js');
 const { keysProblem } = require('./values-check.js');
 
 const STATES = ['NONE', 'INBOUND', 'IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC', 'DEPARTING'];
@@ -99,7 +99,7 @@ module.exports = defineFact({
   },
   pilot: {
     depart: 'NOTHING', leave: 'NOTHING',
-    inbound: 'CANNOT', enter: 'CANNOT', leg: 'CANNOT', sequence: inTheAir('SAYS'), goAround: inTheAir('FLIES'), closed: 'CANNOT', report: 'CANNOT',
+    inbound: 'CANNOT', enter: 'CANNOT', leg: 'CANNOT', sequence: whileLanding('SAYS'), goAround: whileLanding('FLIES'), closed: 'CANNOT', report: 'CANNOT',
   },
   persist: { version: 1, check },
 });
