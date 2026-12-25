@@ -27,7 +27,7 @@ function flight(facts = {}, over = {}) {
 const marks = (f, hat = 'LC', over = {}) => marksOf(f, [hat].flat(), { requests: [], relations: [], nameOf: (id) => ({ f2: 'COLT21' })[id] ?? null, ...over });
 const said = (f, ...rest) => marks(f, ...rest).map(m => `${m.text}${m.tone === 'quiet' ? '' : ` (${m.tone})`}`).join(', ');
 
-const APP = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+const APP = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
 const HOLD = { fix: 'TARSU', dir: 'N', legNm: null, legMin: null, turns: 'R', efc: at(15, 10), noDelay: false, via: null };
 const T = 'text'; const M = 'marks'; const I = 'instruction';
 // [fact, state, values, where it is read, what it says]
@@ -78,6 +78,7 @@ const ROWS = [
   ['lateral', 'HOLDING', { hold: HOLD }, I, 'H TARSU N EFC 1510'],
   ['lateral', 'HOLDING', { hold: { ...HOLD, dir: null, legNm: 10, turns: 'L', efc: null, noDelay: true } }, I, 'H TARSU 10NM L NDE'],
   ['lateral', 'APPROACH_CLEARED', { approach: APP }, I, 'ILS 05'],
+  ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, type: 'TAC', start: 'HI' } }, I, 'HI TAC 05'],
   ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, circling: true, maintainUntilEstablished: 30 } }, I, 'ILS 05 CIR 030'],
   ['lateral', 'APPROACH_CLEARED', { approach: APP, instruction: { kind: 'climbOut', text: 'RH 030' } }, I, 'ILS 05 CO RH 030'],
   ['lateral', 'MISSED_APPROACH', { approach: APP }, I, 'MA 05'],

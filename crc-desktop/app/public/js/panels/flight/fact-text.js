@@ -82,7 +82,7 @@ function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
 
 function approachText(a) {
   const way = a.straightIn ? 'SI' : a.circling ? 'CIR' : a.sidestep ? 'SS' : '';
-  return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
+  return words(a.start, a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
 }
 
 const climbOutText = (v) => words('CO', v.instruction?.text);

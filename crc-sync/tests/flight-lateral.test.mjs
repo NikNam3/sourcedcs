@@ -21,7 +21,7 @@ const R = ['TARSU', 'UA1', 'KEMER', 'MANAZ'];
 const SID = 'TARSU1A';
 const ADANA = { lookups: fixtureLookups({ fixes: ['ADANA'] }) };
 const HOLD = { fix: 'TARSU', dir: null, legNm: null, legMin: null, turns: 'R', efc: 1000, noDelay: false, via: null };
-const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+const ILS05 = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
 const CO = { kind: 'climbOut', text: 'RH 030' };
 const climbVia = (alt) => withFlight({ vertical: { state: 'CLIMB_VIA', values: { alt } } });
 const Q8 = 'BAD_ARGS';
@@ -111,7 +111,7 @@ test('lateral transitions', (t) => factTable(t, lateral, [
   ['4-6-4 (turns)', ['ROUTE', L()], 'hold', { fix: 'TARSU', turns: 'X', efc: 1000 }, 'BAD_ARGS'],
   // approach
   ['4-8-1, 4-8-6, 4-8-7, 7-4-1', ['VECTORED', L({ heading: 90 })], 'approach', { type: 'ILS', runwayEnd: 'LTAG/05' },
-    ['APPROACH_CLEARED', { approach: ILS05, heading: null }]],
+    ['APPROACH_CLEARED', { approach: { ...ILS05, joins: { heading: 90 } }, heading: null }]],
   ['4-8-6 (circling), 4-8-1 b 2 (maintain until established)', ['ROUTE', L()], 'approach',
     { type: 'VA', runwayEnd: 'LTAG/23', circling: true, maintainUntilEstablished: 30, speedRestated: true },
     ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'VA', runwayEnd: 'LTAG/23', circling: true, maintainUntilEstablished: 30 } }]],
@@ -121,7 +121,12 @@ test('lateral transitions', (t) => factTable(t, lateral, [
     'BAD_TRANSITION', withFlight({ surface: { state } })]),
   ['4-8-1 (airborne)', ['ROUTE', L()], 'approach', { type: 'ILS', runwayEnd: 'LTAG/05' }, ['APPROACH_CLEARED'],
     withFlight({ surface: { state: 'AIRBORNE' } })],
-  ['TBL 2-3-12 (an approach type it does not list)', ['ROUTE', L()], 'approach', { type: 'LOC', runwayEnd: 'LTAG/05' }, 'BAD_ARGS'],
+  ['TBL 2-3-12 (an approach type it does not list)', ['ROUTE', L()], 'approach', { type: 'MLS', runwayEnd: 'LTAG/05' }, 'BAD_ARGS'],
+  ['4-8-1 (direct a fix: it joins there)', ['DIRECT', L({ fix: 'TARSU' })], 'approach', { type: 'TAC', start: 'LO', runwayEnd: 'LTAG/05' },
+    ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'TAC', start: 'LO', joins: { fix: 'TARSU' } } }]],
+  ['4-8-1 a 1 b (HI or LO of the chart)', ['ROUTE', L()], 'approach', { type: 'ILS', start: 'HI', runwayEnd: 'LTAG/05' },
+    ['APPROACH_CLEARED', { approach: { ...ILS05, start: 'HI' } }]],
+  ['4-8-1 a 1 b', ['ROUTE', L()], 'approach', { type: 'PA', start: 'HI', runwayEnd: 'LTAG/05' }, 'BAD_ARGS'],
   ['4-8-1 (a runway end the lookups do not know)', ['ROUTE', L()], 'approach', { type: 'ILS', runwayEnd: 'LTAG/14' }, 'BAD_ARGS'],
   ['4-8-1 note, 4-8-6 (straight-in or circling, not both)', ['ROUTE', L()], 'approach',
     { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: true, circling: true }, 'BAD_ARGS'],
@@ -190,6 +195,11 @@ test('lateral grammar', (t) => grammarTable(t, lateralGrammar, [
   ['TBL 2-3-11 H', 'H TARSU NDE FOO', 'BAD_ARGS'],
   ['TBL 2-3-11 H', 'H', 'BAD_ARGS'],
   ['TBL 2-3-12', 'ILS 05', { kind: 'approach', args: { type: 'ILS', runwayEnd: 'LTAG/05' } }],
+  ['4-8-1 a 1 b', 'HI TAC 05', { kind: 'approach', args: { type: 'TAC', runwayEnd: 'LTAG/05', start: 'HI' } }],
+  ['4-8-1 a 1 b', 'LO LOC 23 030', { kind: 'approach', args: { type: 'LOC', runwayEnd: 'LTAG/23', maintainUntilEstablished: 30, start: 'LO' } }],
+  ['4-8-1 a 1 b (the runway it is cleared to)', 'HI TAC', { kind: 'approach', args: { type: 'TAC', runwayEnd: 'LTAG/23', start: 'HI' } }, cleared('ILS')],
+  ['4-8-1 a 1 b (no chart, no HI or LO)', 'HI VA 05', 'BAD_ARGS'],
+  ['4-8-1 a 1 b', 'LO', 'BAD_ARGS'],
   ['TBL 2-3-12', 'PA 23 SI', { kind: 'approach', args: { type: 'PA', runwayEnd: 'LTAG/23', straightIn: true } }],
   ['TBL 2-3-12', 'VA 05 CIR 030', { kind: 'approach', args: { type: 'VA', runwayEnd: 'LTAG/05', circling: true, maintainUntilEstablished: 30 } }],
   ['TBL 2-3-12', 'RNAV 23 SS', { kind: 'approach', args: { type: 'RNAV', runwayEnd: 'LTAG/23', sidestep: true } }],
@@ -209,3 +219,11 @@ test('lateral grammar', (t) => grammarTable(t, lateralGrammar, [
   ['local', 'CO RH 030 THEN DCT TARSU', { kind: 'climbOut', args: { text: 'RH 030 THEN DCT TARSU' } }],
   ['local', 'CO', 'BAD_ARGS'],
 ], { hat: 'AP' }));
+
+test('a strip stored before HI and LO keeps its approach', () => {
+  const { start, joins, ...before } = ILS05;
+  assert.deepStrictEqual([start, joins], [null, null]);
+  const step = lateral.persist.migrate[1];
+  assert.deepStrictEqual(step({ state: 'APPROACH_CLEARED', values: L({ approach: before }) }).values.approach, ILS05);
+  assert.equal(step({ state: 'ROUTE', values: L() }).values.approach, null);
+});

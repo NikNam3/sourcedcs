@@ -161,11 +161,13 @@ One call is one line. Type the actions one after the other, with a space between
 | `VA 05` | cleared visual approach |
 | `PA 05` | this will be a PAR approach to 05 (a radar approach is announced, not cleared: an assigned speed stays) |
 | `TAC 05` | cleared TACAN approach |
+| `HI TAC 05` | cleared high TACAN approach: the chart has a high and a low one, so say which; `LO TAC 05` the low one. On vectors to final `TAC 05` is enough |
+| `LO LOC 05` | cleared low localizer approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
 | `CO RWY HDG 030` | climb-out instructions for after a low approach or touch-and-go, free text; the approach clearance stays, so `GA`, `MA` and `X ILS` still work |
 
-The other approaches: `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
+The other approaches: `LOC` localizer, `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
 is straight-in, `CIR` circling, `SS` sidestep.
 
 ## PAR

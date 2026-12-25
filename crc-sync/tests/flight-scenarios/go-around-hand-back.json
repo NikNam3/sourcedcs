@@ -8,7 +8,7 @@
     { "id": "F1", "callsign": "VIPER15", "aircraft": { "type": "F16", "wake": "L", "military": true },
       "rules": "IFR", "control": "LC", "surface": "AIRBORNE",
       "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "LC" }], "frequency": ["ON_FREQUENCY", { "position": "LC", "mode": "CONTACT" }],
-                 "lateral": ["APPROACH_CLEARED", { "approach": { "type": "ILS", "runwayEnd": "LTAG/05", "straightIn": false, "circling": false,
+                 "lateral": ["APPROACH_CLEARED", { "approach": { "type": "ILS", "start": null, "joins": null, "runwayEnd": "LTAG/05", "straightIn": false, "circling": false,
                    "sidestep": false, "maintainUntilEstablished": null } }] } }
   ],
   "track": { "F1": { "airborne": true, "altFt": 1200, "aglFt": 1000, "turning": false, "finalNm": { "LTAG/05": 3 } } },

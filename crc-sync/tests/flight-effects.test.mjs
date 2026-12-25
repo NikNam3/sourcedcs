@@ -10,7 +10,7 @@ import { effectsTable, eff, effRel, relation } from './helpers/flight-effects-wo
 const require = createRequire(import.meta.url);
 const { ROWS } = require('../src/flight/effects/index.js');
 
-const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+const ILS05 = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
 const SPEED = ['ASSIGNED', { kt: 210, mach: null, mod: null }];
 const LANDED = (landingType, runwayEnd = 'LTAG/05') => ['LANDED', { runwayEnd, landingType }];
 const flightParty = (flightId, role = 'flight') => ({ role, flightId });
