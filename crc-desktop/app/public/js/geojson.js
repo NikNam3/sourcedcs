@@ -24,7 +24,8 @@ import {
   coverageApproachFor, getActiveRadars, getBullseye, history, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
 import { litField, step } from './maps/label-machine.js';
-import { updateGroundLook } from './maps/ground-look.js';
+import { backgroundShow } from './maps/approach-look.js';
+import { updateLook } from './maps/ground-look.js';
 import { routeAheadOf, routeFeatures } from './maps/route-times.js';
 import { standpointOf } from './maps/top-down.js';
 import { lookOf, readyViews, setSourceData, visibleViews } from './maps/views.js';
@@ -861,7 +862,7 @@ function _doUpdateMap() {
   setSourceData('bullseye', buildBullseye());
   setSourceData('approach-vec', buildApproachVector());
   if (!settings.radarDebug) setSourceData('radar-debug', { type: 'FeatureCollection', features: [] });
-  for (const view of views) { updateGroundLook(view); scaleMap(view); }
+  for (const view of views) { updateLook(view); scaleMap(view); }
   const conflicts = buildConflictAlertOverlay(), locks = buildDatalinkLines();
   const targets = new Map(); // maps of one type with the same switches draw the same targets
   for (const view of views) {
@@ -873,7 +874,7 @@ function _doUpdateMap() {
     view.map.getSource('filed-route').setData(buildRoutes(look));
     view.map.getSource('conflictAlert').setData(look.show.conflict ? conflicts : NOTHING);
     view.map.getSource('datalink-locks').setData(look.show.locks ? locks : NOTHING);
-    view.map.getSource('ext-centerline').setData(buildExtendedCenterline(view.map.getZoom(), look.show.final));
+    view.map.getSource('ext-centerline').setData(buildExtendedCenterline(view.map.getZoom(), (view.look ?? { show: backgroundShow(view) }).show.final));
     updateZoomLimits(view);
   }
   markEfspChanged('scope'); // the topbar, the radar badge and the track panel follow (efsp-change-bus.js)

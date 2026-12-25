@@ -1,0 +1,90 @@
+{
+  "facility": "KONYA",
+  "displayOrder": 12,
+  "positions": ["KY_OPS", "KY_GC", "KY_LC", "KY_AP"],
+  "positionRoles": { "KY_OPS": "OPS", "KY_GC": "GC", "KY_LC": "LC", "KY_AP": "AP" },
+  "sections": {
+    "KY_OPS": [],
+    "KY_GC": ["outbound", "inbound"],
+    "KY_LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound", "transit"],
+    "KY_AP": ["inbound", "outbound", "transit"]
+  },
+  "create": ["KY_GC", "KY_LC", "KY_AP"],
+  "file": ["KY_OPS", "KY_GC", "KY_LC", "KY_AP"],
+  "fields": {
+    "LTAN": {
+      "towered": true,
+      "positions": ["KY_OPS", "KY_GC", "KY_LC", "KY_AP"],
+      "surface": { "movementArea": "KY_GC", "runways": "KY_LC" },
+      "runways": [
+        {
+          "id": "01L/19R",
+          "widthFt": 148,
+          "ends": {
+            "01L": {
+              "threshold": { "lat": 37.9651, "lon": 32.55416 },
+              "headingTrue": 16.7,
+              "fafNm": null,
+              "glidepath": { "angleDeg": 3, "tchFt": 51 },
+              "approaches": ["ILS", "VR", "NDB"],
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            },
+            "19R": {
+              "threshold": { "lat": 37.99399, "lon": 32.56512 },
+              "headingTrue": 196.7,
+              "fafNm": null,
+              "approaches": ["VR", "NDB"],
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
+        },
+        {
+          "id": "01R/19L",
+          "widthFt": 148,
+          "ends": {
+            "01R": {
+              "threshold": { "lat": 37.96455, "lon": 32.55648 },
+              "headingTrue": 16.7,
+              "fafNm": null,
+              "approaches": ["VR", "NDB"],
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            },
+            "19L": {
+              "threshold": { "lat": 37.99344, "lon": 32.56744 },
+              "headingTrue": 196.7,
+              "fafNm": null,
+              "approaches": ["VR", "NDB"],
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "transfers": [
+    { "from": "KY_GC", "to": "KY_LC", "flow": "outbound" },
+    { "from": "KY_LC", "to": "KY_AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
+    { "from": "KY_AP", "to": "KY_LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "KY_LC", "to": "KY_GC", "flow": "inbound" },
+    { "from": "KY_LC", "to": "KY_AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" }
+  ],
+  "outbound": { "KY_AP": { "released": true, "frequency": "contact" } },
+  "inbound": { "KY_AP": { "controlAt": "CHECK_IN" } },
+  "consolidation": { "KY_GC": ["KY_LC", "KY_AP"], "KY_LC": ["KY_AP"] },
+  "positionClasses": { "KY_OPS": "BASOPS", "KY_GC": "MILITARY_ATC", "KY_LC": "MILITARY_ATC", "KY_AP": "MILITARY_ATC" },
+  "positionLetters": { "KY_OPS": "KO", "KY_GC": "KG", "KY_LC": "KT", "KY_AP": "KA" },
+  "positionRadars": {
+    "KY_OPS": [],
+    "KY_GC": [{ "kind": "surface", "airport": "LTAN" }],
+    "KY_LC": [{ "kind": "airport", "airport": "LTAN" }, { "kind": "surface", "airport": "LTAN" }],
+    "KY_AP": [{ "kind": "approach", "airport": "LTAN" }, { "kind": "airport", "airport": "LTAN" }]
+  },
+  "airportSurfacePositions": ["KY_GC", "KY_LC"],
+  "frequencyOwners": ["LTAN"],
+  "positionServices": {
+    "KY_GC": ["LTAN/GND", "LTAN/GND-VHF"],
+    "KY_LC": ["LTAN/TWR", "LTAN/TWR-VHF"],
+    "KY_AP": ["LTAN/APP", "LTAN/APP-VHF"]
+  },
+  "modeCIntruder": { "baseAltitudeFt": 500, "reference": "AGL", "inhibitedPositions": [] }
+}

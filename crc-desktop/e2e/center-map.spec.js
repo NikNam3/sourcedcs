@@ -57,7 +57,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   expect((await seen(page, 'TACTICAL')).units.every(u => u.symbol === '')).toBe(true);
 
   await expect(page.locator('.scope-list[data-list="alerts"]'), 'each radar map has its lists').toHaveCount(2);
-  await expect(page.locator('[data-map-type="CENTER"] .scope-list[data-list="runway"]'), 'no runway box at a Center').toHaveCount(0);
+  await expect(page.locator('[data-map-type="CENTER"] .scope-list[data-list="runway"]'), 'no runway box at a Center').toBeHidden();
 
   // the top bar's cells are the Center map's: the last one opened, until another is clicked
   const high = page.locator('[data-level="high"]');

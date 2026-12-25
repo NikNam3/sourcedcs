@@ -18,6 +18,8 @@ export function createView({ id, container, map, field = null, facility = null, 
     visible: true,           // false behind another tab (map-panel.js)
     scaled: '',              // what its text was last sized for (geojson.js scaleMap)
     look: null,              // the Ground map it is drawn as (ground-look.js)
+    approaches: [],          // the Facilities whose Approach map's picture it draws too (approach-look.js)
+    overApproach: false,     // it has taken over an Approach map, at any zoom
     routes: new Set(),       // the tracks whose route it shows (label-gestures.js)
     refresh: () => {},       // draws the map again after `show` changed (map-setup.js)
     label: IDLE,             // what the pointer does with a label (label-machine.js)
