@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
-import { firstCells, ruleCells, ON_RUNWAY } from './helpers/strip-commands.mjs';
+import { firstCells, ruleCells, placeOf } from './helpers/strip-commands.mjs';
 import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
@@ -84,7 +84,7 @@ const NOT_REACHED = Object.freeze({
 /** Never typed: a clearance that cancels a speed clears it by an effect (5-7-1 e). */
 const NOT_TYPED = Object.freeze(['speed clear']);
 
-const COMMANDS = [...new Set([...firstCells, ...ruleCells])].filter(c => !ON_RUNWAY.test(c));
+const COMMANDS = [...new Set([...firstCells, ...ruleCells])].filter(c => placeOf(c) === null);
 const results = new Map(COMMANDS.map(c => [c, typed(c)]));
 const wordOf = (c) => [...results.get(c).words].join('/');
 const withWord = (word) => COMMANDS.filter(c => wordOf(c) === word && !Object.hasOwn(NOT_REACHED, c));

@@ -1,0 +1,61 @@
+'use strict';
+
+// The typed words of a ship's air plan, on the ship (facts/place/air-plan.js; short, local words):
+//   WIN LAUNCH|RECOVERY|BOTH [hhmm] [<min>M] [E<n>]   a new window; without a time as soon as possible, `E` its event
+//   CHG W<n> [hhmm] [<min>M]                          another start, another length
+//   CLOSE W<n>                                        closes the open one early
+//   X WIN W<n>                                        takes one out
+// `hhmm` is mission time (time.js). The words behind the window's kind or number stand in any order, each once. WINDOW_WORDS is
+// the one list of the words that name a window, for the suggestions.
+
+const { refuse, isRefusal } = require('../refusal.js');
+const { KINDS } = require('../ship/windows.js');
+const { hhmmToMs } = require('./time.js');
+const { grammarOf, missingWord, noMoreThan, extraWord } = require('./words.js');
+
+const WINDOW_WORDS = Object.freeze({ change: 'CHG', close: 'CLOSE', cancel: 'X WIN' });
+
+const start = (word, now) => {
+  const startAt = hhmmToMs(word, now);
+  return startAt === null ? refuse('BAD_ARGS', { detail: `not a time: ${word}` }) : { startAt };
+};
+const START = [/^\d{4}$/, start];
+const MINUTES = [/^\d{1,3}M$/, (word) => ({ minutes: Number(word.slice(0, -1)) })];
+const EVENT = [/^E\d{1,3}$/, (word) => ({ event: Number(word.slice(1)) })];
+
+/** The args of `words`, each read by the one form it has; a word with no form or a form twice is refused. */
+function read(words, forms, now) {
+  const args = {};
+  for (const word of words) {
+    const form = forms.find(([re]) => re.test(word));
+    const got = form ? form[1](word, now) : extraWord(word);
+    if (isRefusal(got)) return got;
+    if (Object.keys(got).some(k => Object.hasOwn(args, k))) return extraWord(word);
+    Object.assign(args, got);
+  }
+  return args;
+}
+
+function add(words, ctx) {
+  const missing = missingWord(words, 1, KINDS.join(', '));
+  if (missing) return missing;
+  if (!KINDS.includes(words[1])) return extraWord(words[1]);
+  const args = read(words.slice(2), [START, MINUTES, EVENT], ctx.now);
+  return isRefusal(args) ? args : { kind: 'add', args: { kind: words[1], ...args } };
+}
+
+function change(words, ctx) {
+  const missing = missingWord(words, 1, 'window') ?? missingWord(words, 2, 'time or minutes');
+  if (missing) return missing;
+  const args = read(words.slice(2), [START, MINUTES], ctx.now);
+  return isRefusal(args) ? args : { kind: 'change', args: { window: words[1], ...args } };
+}
+
+const ofWindow = (kind) => (words) => missingWord(words, 1, 'window') ?? noMoreThan(words, 2) ?? { kind, args: { window: words[1] } };
+
+module.exports = { ...grammarOf('airPlan', {
+  '^WIN$': add,
+  '^CHG$': change,
+  '^CLOSE$': ofWindow('close'),
+  '^X WIN$': ofWindow('cancel'),
+}), WINDOW_WORDS };

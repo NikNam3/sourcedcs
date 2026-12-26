@@ -41,11 +41,11 @@ const SHAPES = Object.freeze({
   atis: none,                                                                   // the world's (src/atis/loop.js)
   parApproach: text,                                                            // TDZE|TCH|DH|GPA <n>, X <word> (ADR 0190)
   // a ship's (carrier backend 1)
-  airPlan: none,
-  landingArea: none,
-  catapult: none,
-  flyingCase: none,
-  delta: none,
+  airPlan: text,                                                                // WIN, CHG, CLOSE, X WIN
+  landingArea: text,                                                            // PREP, RDY, FOUL <min>, MINWIND <kt>
+  catapult: choice('SECURED', 'LAUNCHING'),                                     // SEC, LCH
+  flyingCase: text,                                                             // CASE <n>, LCASE <n>
+  delta: text,                                                                  // DELTA <min>
 });
 
 /** The load-time check (see the head of this file). */

@@ -44,6 +44,11 @@ const MODULES = [
   require('./runway-status.js'),
   require('./runway-use.js'),
   require('./par-approach.js'),
+  require('./air-plan.js'),
+  require('./landing-area.js'),
+  require('./catapult.js'),
+  require('./flying-case.js'),
+  require('./delta.js'),
 ];
 
 const CW = 'CW';

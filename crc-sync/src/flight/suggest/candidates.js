@@ -17,6 +17,7 @@ const { typedName } = require('../grammar/index.js');
 const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
+const { shipWords, catapultWords } = require('./ship-words.js');
 const { WORDS: PAR_WORDS, CLEAR_WORDS: PAR_CLEAR_WORDS } = require('../grammar/par-approach.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
@@ -34,8 +35,12 @@ const DAY_MIN = 24 * 60;
 const closed = (...texts) => texts.map(text => ({ text }));
 const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample ? { sample } : { fact, by }) });
 
-/** A place's words: its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
+const WORDS_OF_SHIP = { ship: shipWords, catapult: catapultWords };
+
+/** A place's words: a ship's and a catapult's their own (ship-words.js), else its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
 function placeWords(place) {
+  const ofShip = WORDS_OF_SHIP[place.placeKind];
+  if (ofShip) return ofShip(place);
   const par = Object.hasOwn(place.facts, 'parApproach')
     ? [...Object.values(PAR_WORDS).map(w => open(`${w} `, null, 'parApproach')), ...closed(...Object.values(PAR_CLEAR_WORDS))] : [];
   return [...closed(...(PLACE_WORDS[place.placeKind] ?? [])), ...par];

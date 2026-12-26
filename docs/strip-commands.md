@@ -184,6 +184,28 @@ The approach values are the runway's, typed on its line by the PAR. Each is the 
 On a PAR or surveillance approach the final controller gets the tower's clearance by landline and types it on the strip:
 `LD 05`, `TG 05` or `LA 05`, for the approach's runway only. The PAR panel sends the values as these same lines.
 
+## Ship
+
+The ship's words and her catapults', each on the ship or the catapult it is for. The ship's panels send these same lines.
+
+| Command | What it does |
+|---|---|
+| `CVN72 WIN LAUNCH 1400 15M E1` | a window for launching at 1400, 15 minutes long, event 1; without a time as soon as possible, without minutes the usual length |
+| `CVN72 WIN RECOVERY 1420 E1` | a window for landing; it starts after the launch of the same event |
+| `CVN72 WIN BOTH` | a window for both at once: catapults 1 and 2 launch while others land |
+| `CVN72 CHG W2 1430 25M` | window 2 at 1430, 25 minutes long; one of the two is enough |
+| `CVN72 CLOSE W1` | closes the open window early |
+| `CVN72 X WIN W2` | takes window 2 out |
+| `CVN72 PREP` | prepares the landing area; secures the catapults it crosses |
+| `CVN72 RDY` | landing area ready |
+| `CVN72 FOUL 5` | landing area foul, about 5 minutes |
+| `CVN72 MINWIND 25` | at least 25 knots down the landing area |
+| `CVN72 CASE 3` | Case III recovery |
+| `CVN72 LCASE 1` | Case I launch |
+| `CVN72 DELTA 6` | everybody waiting waits 6 minutes longer |
+| `CAT3 LCH` | catapult 3 launches |
+| `CAT3 SEC` | catapult 3 secured |
+
 ## Speed
 
 | Command | What it does |
