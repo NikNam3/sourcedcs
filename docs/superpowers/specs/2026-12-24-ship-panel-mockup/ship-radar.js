@@ -4,7 +4,7 @@
 // Set: AN/SPN-43, 50 NM (NAVEDTRA FC volume, chapter 2). Its beam and turning rate are not in our sources, the values are ours. Ours too: what the labels say (side number, altitude, speed for the one picked; the others dimmer with their Position's letter), the vectors.
 const ShipRadar = (() => {
   const { f, text: put, press, slide, next, brg } = RadarKeys, $ = (id) => document.getElementById(id), s = Sim.s, el = $('dradar'), W = 640, C = W / 2, EDGE = 26, R = C - EDGE, END = W - EDGE, rad = PL.rad;
-  const SCALES = [[6, 1], [12, 2], [25, 5], [50, 10], [100, 20]], VECTORS = [0, 1, 2, 3], TRAILS = [0, 0.5, 1, 2], SIDES = [315, 45, 270, 90, 225, 135, 0, 180], set = { scale: 3, gain: 50, vector: 1, trail: 1 }, moved = new Map();
+  const SCALES = [[6, 1], [12, 2], [25, 5], [50, 10], [100, 20]], VECTORS = [0, 1, 2, 3], TRAILS = [0, 0.5, 1, 2], set = { scale: 3, gain: 50, vector: 1, trail: 1 }, moved = new Map();
   let last = '', now = { tracks: [] }, pick = null, cursor = null, mark = null, held = false, bar = false, due = 0, wheel = 0;
   const far = (ft) => 1.23 * (Math.sqrt(130) + Math.sqrt(Math.max(0, ft))), // radar horizon: the antenna about 130 ft up
     range = () => SCALES[set.scale][0], xy = (p) => p.map(f).join(' '), pt = (b, r) => { const k = R / range(); return [C + r * k * Math.sin(rad(b)), C - r * k * Math.cos(rad(b))]; };
@@ -18,16 +18,8 @@ const ShipRadar = (() => {
     const live = new Set(tracks.map(t => t.key)); for (const k of moved.keys()) if (!live.has(k)) moved.delete(k);
     for (const t of tracks) { const m = moved.get(t.key), d = m ? s.now - m.t : 0; if (!m || d < 0 || d > 5) moved.set(t.key, { x: t.x, y: t.y, t: s.now }); else if (d >= 0.1) { const dx = t.x - m.x, dy = t.y - m.y; moved.set(t.key, { x: t.x, y: t.y, t: s.now, h: brg(dx, dy), kt: Math.hypot(dx, dy) / d * 60 }); } }
   }
-  const crossing = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1], inside = (p, m = 0) => Math.max(Math.abs(p[0] - C), Math.abs(p[1] - C)) < R - m;
+  const inside = (p, m = 0) => Math.max(Math.abs(p[0] - C), Math.abs(p[1] - C)) < R - m;
   const SCALE = Array.from({ length: 72 }, (_, i) => { const b = i * 5, [x, y] = edge(b, 15); return `<path class="tk" d="M${xy(edge(b))}L${xy(edge(b, b % 10 ? 3 : 5))}"/>` + (b % 10 ? '' : put(x, y + 4, n3(b || 360), 'bs', 'middle')); }).join('');
-  /** A free place for a label of `w` by `h` beside (x, y). */
-  function room(x, y, w, h, boxes) {
-    for (const n of [16, 28, 42, 60, 78]) for (const a of SIDES) {
-      const e = [x + n * Math.sin(rad(a)), y - n * Math.cos(rad(a))], b = [a > 180 ? e[0] - w - 3 : a % 180 ? e[0] + 3 : e[0] - w / 2, a === 0 ? e[1] - h - 2 : a === 180 ? e[1] + 2 : a === 315 || a === 45 ? e[1] - h + 6 : a === 90 || a === 270 ? e[1] - h / 2 : e[1] - 6, w, h];
-      if (inside([b[0], b[1]]) && inside([b[0] + w, b[1] + h]) && !boxes.some(q => crossing(b, q))) return { box: b, end: e };
-    }
-    return null;
-  }
   function lines(d) {
     if (d.course === null) return ''; let o = `<path class="rl" d="M${C} ${C}L${xy(pt(d.course, d.radials.length ? 7 : 10))}"/>`; if (!d.radials.length) return o;
     const off = d.radials.map(r => ((r - d.course + 540) % 360) - 180), lo = Math.min(0, ...off), hi = Math.max(0, ...off), p = []; for (let a = lo; a <= hi + 0.01; a += (hi - lo) / 40 || 1) p.push(xy(pt(d.course + a, 10)));
@@ -45,7 +37,7 @@ const ShipRadar = (() => {
     const list = d.tracks.filter(t => !t.ship).map(t => ({ ...t, q: video.seen.get(String(t.key)) })).filter(t => t.q?.ok).map(t => ({ ...t, p: X(t.q) })).filter(t => inside(t.p, 4)).sort((a, b) => b.own - a.own || a.side - b.side), low = END - 14 * d.fields.length - 68;
     const boxes = [[C - 9, C - 11, 18, 22], [EDGE, EDGE, 104, 40], [END - 112, EDGE, 112, 84], [END - 112, END - 56, 112, 56], [EDGE, low, 126, END - low], ...list.map(t => [t.p[0] - 5, t.p[1] - 5, 10, 10])];
     for (const t of list) {
-      const [x, y] = t.p, one = t.key === pick, say = [String(t.side), String(Math.round(t.alt / 100)).padStart(3, '0') + (t.own ? '' : ` ${t.letter}`)], w = Math.max(...say.map(l => l.length)) * 7.3, at = room(x, y, w, 26, boxes), v = speed(t), n = v.kt * set.vector / 60 * k, h = [Math.sin(rad(v.h)), -Math.cos(rad(v.h))]; if (at) boxes.push(at.box);
+      const [x, y] = t.p, one = t.key === pick, say = [String(t.side), String(Math.round(t.alt / 100)).padStart(3, '0') + (t.own ? '' : ` ${t.letter}`)], w = Math.max(...say.map(l => l.length)) * 7.3, at = LabelRoom.find(x, y, w, 26, boxes, inside), v = speed(t), n = v.kt * set.vector / 60 * k, h = [Math.sin(rad(v.h)), -Math.cos(rad(v.h))]; if (at) boxes.push(at.box);
       const r = at ? Math.hypot(at.end[0] - x, at.end[1] - y) : 1;
       o += `<g class="${t.own ? 'mi' : 'el'} can" data-t="${t.key}" ${t.id !== undefined && t.own ? `data-j="${t.id}"` : ''}><circle class="hit" cx="${f(x)}" cy="${f(y)}" r="10"/><circle cx="${f(x)}" cy="${f(y)}" r="3"/>${n > 5 ? `<path class="ve" d="M${xy([x + h[0] * 3, y + h[1] * 3])}L${xy([x + h[0] * n, y + h[1] * n])}"/>` : ''}${one ? `<path d="M${f(x - 9)} ${f(y - 5)}v-4h4m10 0h4v4m0 10v4h-4m-10 0h-4v-4"/>` : ''}` + (at ? `<path d="M${xy([x + (at.end[0] - x) / r * 3, y + (at.end[1] - y) / r * 3])}L${xy(at.end)}"/><rect class="hit" x="${f(at.box[0])}" y="${f(at.box[1])}" width="${f(w)}" height="26"/>` + say.map((l, i) => put(at.box[0], at.box[1] + 11 + i * 13, l)).join('') : '') + '</g>';
     }

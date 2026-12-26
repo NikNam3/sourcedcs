@@ -80,9 +80,9 @@ const FLIGHTS = (() => {
       j.fuel = Math.max(0, j.fuel - (j.state === 'AWAY' || j.state === 'OUT' ? 0.035 : 0.05) * d);
       if (j.state === 'OUT' && f.depart) DEPARTURES.fly(s, j, c, d);
       else if (j.state === 'OUT') { const q = Math.hypot(j.x - ship.x, j.y - ship.y); if (q < 7) go(j, rel(j, j.h0, 20), 300, d); else if (go(j, AWAY, 420, d) < 2) j.state = 'AWAY'; climb(j, q < 7 ? 1500 : 17000, 4000, d); }
-      else if (j.state === 'AWAY' && j.leave) { if (go(j, AWAY, 420, d) < 2) j.leave = false; climb(j, 24000, 3000, d); }
+      else if (j.state === 'AWAY' && j.leave) { if (go(j, f.area ?? AWAY, 420, d) < 2) j.leave = false; climb(j, 24000, 3000, d); }
       else if (j.state === 'AWAY' && j.gone) go(j, AWAY, 380, d);
-      else if (j.state === 'AWAY') { const r = s.events.find(e => e.id === j.event)?.recover, at = r && !r.done && r.len ? r.at : w ? s.info[w.key].s : null; if (at !== null && at - s.now < 34) j.state = 'INBOUND'; }
+      else if (j.state === 'AWAY') { if (f.area) { j.turn = (j.turn ?? j.id * 1.7) - d * 1.3; go(j, { x: f.area.x + (j.id % 4 - 1.5) * 9 + 5 * Math.cos(j.turn), y: f.area.y + (j.id % 3 - 1) * 6 + 5 * Math.sin(j.turn) }, 400, d); } const r = s.events.find(e => e.id === j.event)?.recover, at = r && !r.done && r.len ? r.at : w ? s.info[w.key].s : null; if (at !== null && at - s.now < 34) j.state = 'INBOUND'; }
       else if (j.state === 'INBOUND') { go(j, rel(ship, out, 24), 400, d); climb(j, 14000, 3000, d); if (Math.hypot(j.x - ship.x, j.y - ship.y) < 50 && !j.checked) { j.checked = true; report(j, j.fuel); } }
       else if (j.state === 'STACK') {
         j.turn = (j.turn ?? rnd() * 6) + d; const a = j.turn / 6 * 2 * Math.PI, t = f.cas.recover === 1 ? rel(ship, ship.h, -2.2 * Math.cos(a), -2.4 + 2.2 * Math.sin(a)) : rel(ship, out, j.ang + 15 + 2.5 * Math.cos(a), 1.2 + 1.2 * Math.sin(a));

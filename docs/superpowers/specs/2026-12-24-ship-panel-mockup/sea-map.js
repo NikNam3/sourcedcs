@@ -11,5 +11,7 @@ const SeaMap = (() => {
     const areas = [...shapes('b'), ...shapes('a').slice(-1)].map(r => 'M' + r.map(p => at(p).map((v, k) => (k ? -v : v).toFixed(2)).join(' ')).join('L') + 'Z').join('');
     return `<path class="co" d="${coast}"/><path class="ar" d="${areas}"/>`;
   })();
-  return { land, shore };
+  /** The outlines of one kind of `MAP`, as drawn: `l` land, `a` other airspace, `n` Nicosia's sectors, `b` FACSFAC. */
+  const outlines = (c) => [...new Set([...new DOMParser().parseFromString(MAP, 'text/html').querySelectorAll(`path.${c}`)].map(p => p.getAttribute('d')))];
+  return { land, shore, outlines };
 })();
