@@ -4,6 +4,11 @@
 // ATIS (atis/transmitter.js).
 
 const FRAME_MS = 40;
+/** So far ahead of its time a frame goes out: the call is whole before it begins, and a hold-up here or on the way is not heard. A receiver
+ * plays by the packet numbers (crc-desktop radio/playout-schedule.js, which takes frames up to 280 ms early). */
+const LEAD_MS = 120;
+/** The least time between two frames, while the lead is won or won back: never several at once. */
+const HURRY_MS = 30;
 /** Later than this the rest moves back; sent all at once, the late frames would play over each other. */
 const MAX_LATE_MS = 80;
 
@@ -20,17 +25,23 @@ const MAX_LATE_MS = 80;
 function playFrames({ frames, send, onDone, wallClock, timers }) {
   let start = wallClock.now();
   let next = 0;
+  let sentAt = -Infinity;
   let timer = null;
+  /** When there is something to do next: a frame to send, or the end, the last one having been heard for its 40 ms. */
+  const dueAt = () => (next < frames.length ? Math.max(sentAt + HURRY_MS, start + next * FRAME_MS - LEAD_MS) : start + next * FRAME_MS);
   function step() {
-    const lateMs = wallClock.now() - (start + next * FRAME_MS);
-    if (lateMs > MAX_LATE_MS) start += lateMs;
-    while (next < frames.length && start + next * FRAME_MS <= wallClock.now()) if (!send(frames[next++])) { onDone(false); return; }
-    // the last frame is heard for its 40 ms before anything else may start
-    if (wallClock.now() < start + frames.length * FRAME_MS) timer = timers.setTimeout(step, start + next * FRAME_MS - wallClock.now());
-    else onDone(true);
+    const now = wallClock.now();
+    if (now >= dueAt()) {
+      if (next === frames.length) { onDone(true); return; }
+      const lateMs = now - (start + next * FRAME_MS);
+      if (lateMs > MAX_LATE_MS) start += lateMs;
+      sentAt = now;
+      if (!send(frames[next++])) { onDone(false); return; }
+    }
+    timer = timers.setTimeout(step, dueAt() - now);
   }
   step();
   return { stop: () => timers.clearTimeout(timer) };
 }
 
-module.exports = { playFrames, FRAME_MS };
+module.exports = { playFrames, FRAME_MS, LEAD_MS, HURRY_MS };

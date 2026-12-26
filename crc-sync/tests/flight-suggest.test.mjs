@@ -81,7 +81,7 @@ test('a Position that may not write is offered nothing but what it may', () => {
 });
 
 test('what is offered is what is typed: the approach it is cleared for behind X, a fix named like a verb behind DCT', () => {
-  const approach = { type: 'VA', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+  const approach = { type: 'VA', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
   const w = runway(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach, route: ['MARSA'] }] } }));
   const lookups = { ...TRACKED, isFix: (n) => n === 'MARSA' };
   const t = texts(ask(w, 'AP', { lookups }));
@@ -129,7 +129,7 @@ test('an end with a PAR: the PAR gets the approach value words, open for the num
 });
 
 test('BD is offered on a PAR approach only (5-12-3)', () => {
-  const on = (type) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach: { type, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null } }] } }), 'AP', { lookups: TRACKED }));
+  const on = (type) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach: { type, start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null } }] } }), 'AP', { lookups: TRACKED }));
   assert.ok(on('PA').includes('BD'));
   assert.ok(!on('ILS').includes('BD'));
 });
@@ -262,4 +262,12 @@ test('AB for a pickup the radar did not see: offered to its issuer untracked, ne
   assert.ok(texts(ask(w, 'CTR', { lookups: center })).includes('AB'));
   assert.ok(!texts(ask(w, 'CTR', { lookups: { ...center, ...TRACKED } })).includes('AB'), 'the track binds it');
   assert.ok(!texts(ask(runway(engineWorld({ f1: held('LC') })), 'LC')).includes('AB'), 'a towered field: the takeoff clearance first');
+});
+
+test('a handoff word says what it does now: with a route the handoff, without one the pilot alone (H212)', () => {
+  const noteOf = (lookups = {}) => Object.fromEntries(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), 'AP', { lookups: { ...TRACKED, ...lookups } }).map(w => [w.text, w.note]));
+  const n = noteOf();
+  assert.deepEqual([n.LC, n['MON LC'], n['HO LC'], n.RC], ['handoff, then contact', 'handoff, then monitor', 'handoff, no frequency change', undefined]);
+  const run = dryRun(deepFreeze(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } })), 'f1', 'AP', ['AP'], 'LC', engineCtx({ ...FILED, ...TRACKED, routes: () => [] }));
+  assert.equal(run.note, 'contact only, no handoff');
 });

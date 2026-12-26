@@ -31,13 +31,15 @@ const { heightAhead } = require('./height-ahead.js');
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
 const STEP_NM = 1;
+/** How far a refused offer looks, to say how far it is still (`local`). */
+const LOOK_NM = 2 * PROJECT_NM;
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** The points ahead of `track` on its course, towards `clearedFt`, one at a time (see the head). */
-function* courseAhead(track, clearedFt) {
+function* courseAhead(track, clearedFt, reachNm) {
   const heightAt = heightAhead({ ...track, clearedFt });
-  for (const { lat, lon, nm } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, PROJECT_NM)) yield { lat, lon, altFt: heightAt(nm) };
+  for (const { lat, lon, nm } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, reachNm)) yield { lat, lon, altFt: heightAt(nm), nm };
 }
 
 /**
@@ -71,6 +73,33 @@ function ownAt(track, from, fromFacility, hats, areas) {
 }
 
 /**
+ * Whose airspace the flight comes into next on its course, within `reachNm`: `{ owners, nm }`, the owners as nextOwners answers.
+ * @param {object} q crossFacilityRoutes's
+ */
+function airspaceAhead({ from, fromFacility, hats = [from], track, clearedFt = null, areas, inboundOf }, reachNm) {
+  const own = ownAt(track, from, fromFacility, hats, areas);
+  if (own.length) return { owners: own, nm: 0 };
+  let nm = 0;
+  function* watched() { for (const p of courseAhead(track, clearedFt, reachNm)) { nm = p.nm; yield p; } }
+  const owners = nextOwners(watched(), passedBy({ facilityId: fromFacility, hats, inboundOf }), areas);
+  return { owners, nm };
+}
+
+const isOnCourse = (track) => Boolean(track) && [track.lat, track.lon, track.courseDeg].every(finite);
+
+/**
+ * Why there is no route from `from` to `to`, both of them handed flights by the airspace: `{ to: string[], nm }`, whose airspace is next
+ * and how far it is. Null when that says nothing: another kind of Position, no course, none ahead, or `to`'s own within reach.
+ * @param {object} q crossFacilityRoutes's @param {string} to
+ */
+function noRouteBecause(q, to) {
+  if (!q.outboundOf(q.from) || !q.inboundOf(to) || !isOnCourse(q.track)) return null;
+  const { owners, nm } = airspaceAhead(q, LOOK_NM);
+  const ahead = owners.map(o => o.to);
+  return ahead.length === 0 || (ahead.includes(to) && nm <= PROJECT_NM) ? null : { to: ahead, nm: Math.ceil(nm) };
+}
+
+/**
  * The routes from `from` to the owners of the next airspace (S2; see the head).
  * @param {{ from: string, fromFacility: string, hats: string[], track: { lat, lon, altFt, courseDeg, verticalFpm, groundSpeedKt }|null,
  *   clearedFt: number|null,
@@ -79,18 +108,16 @@ function ownAt(track, from, fromFacility, hats, areas) {
  *   destinationField: string|null, fieldsOfFacility(facilityId): string[] }} q
  * @returns {Array<{ from, to, flow: 'outbound'|'inbound', frequency, released, controlAt }>}
  */
-function crossFacilityRoutes({ from, fromFacility, hats = [from], track, clearedFt = null, areas, outboundOf, inboundOf, destinationField = null,
-  fieldsOfFacility }) {
+function crossFacilityRoutes(q) {
+  const { from, track, outboundOf, inboundOf, destinationField = null, fieldsOfFacility } = q;
   const out = outboundOf(from);
-  if (!out || !track || ![track.lat, track.lon, track.courseDeg].every(finite)) return [];
+  if (!out || !isOnCourse(track)) return [];
   const flowTo = (facilityId) => (destinationField !== null && fieldsOfFacility(facilityId).includes(destinationField) ? 'inbound' : 'outbound');
-  const own = ownAt(track, from, fromFacility, hats, areas);
-  const next = own.length ? own : nextOwners(courseAhead(track, clearedFt), passedBy({ facilityId: fromFacility, hats, inboundOf }), areas);
-  return next.flatMap(({ to, facilityId }) => {
+  return airspaceAhead(q, PROJECT_NM).owners.flatMap(({ to, facilityId }) => {
     const inbound = inboundOf(to);
     return inbound ? [{ from, to, flow: flowTo(facilityId), frequency: out.frequency, released: out.released,
       controlAt: structuredClone(inbound.controlAt) }] : [];
   });
 }
 
-module.exports = { PROJECT_NM, STEP_NM, passedBy, nextOwners, crossFacilityRoutes };
+module.exports = { PROJECT_NM, STEP_NM, passedBy, nextOwners, crossFacilityRoutes, noRouteBecause };

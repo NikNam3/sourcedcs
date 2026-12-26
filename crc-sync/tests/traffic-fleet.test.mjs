@@ -203,10 +203,12 @@ test('a file it cannot read stops start-up, naming it', () => {
   const [ac] = good.aircraft;
   const { hdg: _hdg, ...noHeading } = ac;
   const flown = (over) => JSON.stringify({ v: 1, aircraft: [{ ...ac, flown: { version: 1, behind: ['WESTA'], fix: false, ...over } }] });
+  const onLeg = (over) => JSON.stringify({ v: 1, aircraft: [{ ...ac, approach: { version: 1, end: 'QQQQ/23', start: 'LO', fix: 'QQLOO', leg: 'FINAL', ...over } }] });
   for (const [text, why] of [['{', /unreadable/], ['{"v":2,"aircraft":[]}', /version 1/], [JSON.stringify({ ...good, more: 1 }), /unknown key more/],
     [JSON.stringify({ v: 1, aircraft: [{ ...ac, colour: 'red' }] }), /unknown key aircraft\[\]\.colour/],
     [JSON.stringify({ v: 1, aircraft: [noHeading] }), /aircraft\[0\]: hdg is not a number/],
     [JSON.stringify({ v: 1, aircraft: [{ ...ac, lostS: false }] }), /lostS is not a number or null/], [JSON.stringify({ v: 1, aircraft: [{ ...ac, paint: '' }] }), /paint is not text/],
+    [onLeg({ more: 1 }), /unknown key aircraft\[\]\.approach\.more/], [onLeg({ leg: 'BASE' }), /aircraft\[0\]: approach has no runway end or no known leg/],
     [flown({ more: 1 }), /unknown key aircraft\[\]\.flown\.more/], [flown({ behind: 'WESTA' }), /aircraft\[0\]: flown\.behind is not/], [flown({ version: 'one' }), /flown\.version is not/]]) {
     fs.writeFileSync(k.file, text);
     assert.throws(() => fleetKit({ dir: k.dir }), (e) => e.message.includes(k.file) && why.test(e.message), text);

@@ -183,6 +183,7 @@ configuration.
 | green `120 28` | someone else's. The letter on the target says whose: `T` tower, `A` approach, `P` PAR, `C` Center, `D` delivery, `G` ground, `O` ops |
 | green code and altitude with `*` | squawking, no strip here |
 | `+` | primary return only |
+| `•` before the callsign | the pilot is on your frequency. Yours without it: not called in yet. Another's with it: still with you |
 
 Altitude is in hundreds of feet, speed in tens of knots, in turn with the type. An assigned altitude and heading stand on
 the third line (`A060↓ H250`), behind the code while the aircraft squawks a wrong one. Above the block: `EM` `RF` `HJ`

@@ -64,7 +64,7 @@ test('row 13: FC to a Position along a route is only the offer (H205, H214)', (t
     { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' }, []],
   ['H205 (one offer per receiver)', '13', 'the handoff is already offered',
     { f1: { control: HELD('LC'), frequency: sentTo('GC') },
-      requests: [openRequest({ id: 'r4', subjectId: 'f1', fact: 'control', transition: { kind: 'agree', args: {} }, from: 'LC',
+      requests: [openRequest({ id: 'r4', subjectId: 'f1', fact: 'control', transition: { kind: 'agree', args: { frequency: { mode: 'CONTACT', at: null } } }, from: 'LC',
         to: 'GC', basedOnVersion: 3 })] },
     { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' },
     [{ refuse: { refusal: 'BAD_TRANSITION', detail: 'the handoff to GC is already offered (r4)' } }]],
@@ -277,3 +277,15 @@ test('control agree carries an FC offer\'s frequency to the accept, and only to 
   assert.equal(control.transitions.agree(held, { ...base, receiving: { outside: 'LSO' }, frequency: { mode: 'CONTACT', at: null } }, ctx).refusal,
     'BAD_ARGS');
 });
+
+const inTheAir = (airborne) => ({ track: () => ({ airborne }) });
+test('nothing in the air goes to ground control, by handoff or by frequency (3-1-3)', (t) => effectsTable(t, [
+  ['3-1-3', '14', 'HO GC in the air', { f1: { control: HELD('LC') } },
+    { fact: 'control', kind: 'offer', args: { to: 'GC' }, hat: 'LC' }, [{ refuse: { refusal: 'STILL_AIRBORNE', detail: 'GC' } }], inTheAir(true)],
+  ['3-1-3', '13', 'FC GC in the air', { f1: { control: HELD('LC'), frequency: sentTo('GC') } },
+    { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' }, [{ refuse: { refusal: 'STILL_AIRBORNE', detail: 'GC' } }], inTheAir(true)],
+  ['3-1-3', '13', 'FC GC once landed', { f1: { control: HELD('LC'), frequency: sentTo('GC'), surface: ['LANDED', { runwayEnd: 'LTAG/05' }] } },
+    { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' },
+    [{ replace: open('LC', 'GC', { receiving: { position: 'GC' }, route: route('LC', 'GC'), trigger: null, released: true, frequency: { mode: 'CONTACT', at: null } }) }],
+    inTheAir(true)],
+]));

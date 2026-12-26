@@ -4,6 +4,7 @@
 // about 6 minutes at 480 kt.
 // With `sectors` there is a fifth Facility south of them (24-30), C_ACC, of three sectors in a row that combine: SEC_A 26-30,
 // SEC_B 30-34, SEC_C 34-38.
+// `approaches`, `{ pos, center, lat, lon, nm, topFt }` each, are airspace of an approach Position cut out of a Center's.
 // `centersKit()` is the runtime on a temp state directory with clocks the test moves; `dir` starts it again on the same
 // files. `flyingKit()` adds pilots and the automatic controller: `fly()` makes a strip and its aircraft, `run(s)` lets a
 // number of seconds pass, `acts` lists what the automatic controller did, `[position, what]`.
@@ -20,9 +21,11 @@ const { createWhoWorks } = require('../../src/flight-runtime/who-works.js');
 const { CodeAllocator } = require('../../src/codes/code-allocator.js');
 const { PositionStore } = require('../../src/positions/position-store.js');
 const TrackStore = require('../../src/tracks.js');
+const { FLYING } = require('../../src/traffic/phase.js');
 const { createAutomation } = require('../../src/automation/index.js');
 const { follow } = require('../../src/traffic/fly.js');
 const { asTrack } = require('../../src/traffic/as-track.js');
+const { haversineM } = require('../../src/geo.js');
 
 export const GRACE_MS = 15_000;
 export const START = Date.UTC(2026, 11, 16, 10, 0);
@@ -92,20 +95,20 @@ export const airspaceRecords = () => BOXES.map(([name, s, n, w, e]) => {
 });
 
 /** The one airspace reader's answers over the boxes. */
-const airspacesOf = (positionAt) => ({
+const airspacesOf = (positionAt, approaches) => ({
   state: () => 'OK', version: () => 'boxes', all: () => [], get: () => null, running: () => [], coming: () => [], booking: () => null,
-  isInside: () => null, inSurfaceArea: () => false, routeFixes: () => [], ownersAround: () => [],
+  isInside: () => null, inSurfaceArea: () => false, routeFixes: () => [], ownersAround: (pos) => approaches.filter(a => a.pos === pos).map(a => a.center),
   jurisdictionAt(p) {
-    const pos = positionAt(p);
+    const pos = approaches.find(a => p.altFt < a.topFt && haversineM(a.lat, a.lon, p.lat, p.lon) < a.nm * 1852)?.pos ?? positionAt(p);
     return pos && { airspaceId: pos, name: pos, positionIds: [pos], airspaceClass: null };
   },
 });
 
-export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false } = {}) {
+export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false, fields = [], approaches = [], procedureOf, pilotVoices } = {}) {
   const t = { now, wall };
   const logs = [];
   const log = { warn: (m, d) => logs.push([m, d]), error: (m, d) => logs.push([m, d]), info: (m, d) => logs.push([m, d]) };
-  const directory = createDirectory([...BOXES.map(([name], i) => fileOf(name, i)), ...(sectors ? [sectorsFile()] : [])]);
+  const directory = createDirectory([...BOXES.map(([name], i) => fileOf(name, i)), ...(sectors ? [sectorsFile()] : []), ...fields]);
   const wallClock = { now: () => t.wall };
   const clock = { now: () => t.now, source: 'SOT' };
   const positionStores = new Map(directory.facilityIds().map(f => [f, new PositionStore(directory.positionsOf(f))]));
@@ -115,11 +118,11 @@ export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'center
   const mission = { current: { airports: [], waypoints: [] } };
   const published = { points };
   const env = { CRCSYNC_STATE_DIR: dir };
-  const flight = createFlightRuntime({ env, directory, kept: { positionStores, codeAllocator }, airspaces: airspacesOf(p => centerAt(p) ?? (sectors ? sectorAt(p) : null)),
+  const flight = createFlightRuntime({ env, directory, kept: { positionStores, codeAllocator }, airspaces: airspacesOf(p => centerAt(p) ?? (sectors ? sectorAt(p) : null), approaches),
     publishedPoints: { version: () => published.points.length, all: () => published.points }, trackStore,
     transponders: { transponderOf: (tr) => { const code = tr.simulated ? tr.squawk : playerCodes.get(tr.id); return code ? { code } : null; } },
     convergenceAt: () => 0, pressureAltFt: (altM) => altM * FT_PER_M, missionData: () => mission.current, clock, wallClock,
-    signOnGraceMs: GRACE_MS, sot: null, log });
+    signOnGraceMs: GRACE_MS, sot: null, procedureOf, ...(pilotVoices ? { pilotVoices } : {}), log });
   const startedWall = wall;
   const whoWorks = createWhoWorks({ staffed: flight.staffing.staffed, coverOf: flight.lookupsFor.cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => t.wall >= startedWall + GRACE_MS });
@@ -156,7 +159,7 @@ export function flyingKit(options) {
     return out;
   };
   const automation = createAutomation({ whoWorks: k.whoWorks, commands: { enter: recorded('enter', c => c.text), answer: recorded('answer', c => c.answer) },
-    lookupsFor: k.flight.lookupsFor, store: k.flight.store, pointOf: k.pointOf, areas: k.flight.lookupsFor.areas,
+    lookupsFor: k.flight.lookupsFor, store: k.flight.store, pointOf: k.pointOf, areas: k.flight.lookupsFor.areas, directory: k.directory,
     lostS: () => null, clock: k.clock, log: k.log });
 
   const must = (out) => { if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out; };
@@ -166,7 +169,7 @@ export function flyingKit(options) {
     const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true, ...(kind ? { aircraft: kind } : {}) })).flightId;
     must(k.type(pos, id, `C VIA ${route.join(' ')}`));
     must(k.type(pos, id, String(level)));
-    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null } });
+    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null, field: null, step: FLYING } });
     return id;
   }
 

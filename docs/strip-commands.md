@@ -16,8 +16,9 @@ Say who, then what.
 Altitudes are hundreds of feet with three digits (`060` is 6,000 ft), times are four digits Zulu in game time, headings are
 three digits. Where a command takes a runway, leave it out when the flight already has one; with none you are asked which.
 
-On a simulated flight what its pilot cannot do is refused ("the simulated pilot cannot do that"): for now approaches, landings, the
-pattern, SID and STAR, VFR, following and joining another flight.
+On a simulated flight what its pilot cannot do is refused ("the simulated pilot cannot do that"): SID and STAR, VFR, the
+pattern, following and joining another flight. An approach (`TAC`, `ILS`, `LOC`), a full-stop landing and a go-around only the pilot of a flight that is to land at
+that field takes.
 
 Type three letters of what you mean and the list offers the word for it: `mis` finds `MA`, missed approach.
 
@@ -84,14 +85,13 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `AP` | contact approach; on a handoff route it also offers the flight |
+| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Without a route: contact approach, no handoff. The word's tooltip says which |
 | `AP @KEMER` | the same, at a fix (or `@240` an altitude, `@1230` a time) |
-| `AP GA` | back to approach after a go-around |
 | `LC SFA` | to the tower on a single-frequency approach |
 | `ADV` | change to advisory frequency |
 | `MON LC` | monitor tower |
-| `CI` | the aircraft called you |
-| `HO S15L` | offers the flight, the frequency stays; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
+| `CI` | the aircraft called you, sent to you or not |
+| `HO S15L` | offers the flight, the frequency stays until you type `S15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
 | `HO S15L @KEMER` | the same, control moves at the fix |
 | `HO S15L NR` | the same, not released for turns or altitude |
 | `PU` | takes control of a flight nobody controls |
@@ -161,11 +161,13 @@ One call is one line. Type the actions one after the other, with a space between
 | `VA 05` | cleared visual approach |
 | `PA 05` | this will be a PAR approach to 05 (a radar approach is announced, not cleared: an assigned speed stays) |
 | `TAC 05` | cleared TACAN approach |
+| `HI TAC 05` | cleared high TACAN approach: the chart has a high and a low one, so say which; `LO TAC 05` the low one. On vectors to final `TAC 05` is enough |
+| `LO LOC 05` | cleared low localizer approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
 | `CO RWY HDG 030` | climb-out instructions for after a low approach or touch-and-go, free text; the approach clearance stays, so `GA`, `MA` and `X ILS` still work |
 
-The other approaches: `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
+The other approaches: `LOC` localizer, `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
 is straight-in, `CIR` circling, `SS` sidestep.
 
 ## PAR
@@ -184,12 +186,18 @@ The approach values are the runway's, typed on its line by the PAR. Each is the 
 On a PAR or surveillance approach the final controller gets the tower's clearance by landline and types it on the strip:
 `LD 05`, `TG 05` or `LA 05`, for the approach's runway only. The PAR panel sends the values as these same lines.
 
+## Say again
+
+`SAY`, alone on its line, or "Say again" in the strip's `⋯` menu: a simulated pilot repeats its last call on your
+frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
+
 ## Speed
 
 | Command | What it does |
 |---|---|
 | `S250` | 250 knots; `S250+` or greater, `S250-` or less |
 | `M82` | Mach .82 |
+| `S180 @5` | 180 knots until a 5 mile final, 5 to 60; there it ends by itself. With an approach in one line: `S180 @5 ILS 05` |
 | `X S` | resume normal speed |
 
 ## Pattern
@@ -201,6 +209,7 @@ On a PAR or surveillance approach the final controller gets the tower's clearanc
 | `CL` | closed traffic |
 | `GA` | go around |
 | `R KEMER` | report that point |
+| `R ESTABLISHED` | report established on the approach: on the final course, past its first fix on the chart; the only report a simulated pilot makes |
 
 ## Radar and flight rules
 

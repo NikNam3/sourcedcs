@@ -1,6 +1,6 @@
 // The simulated pilots' voices (src/voices/) over the invented Centers of centers-kit.mjs. The text to speech is a fake that
 // writes down what it is asked and answers three frames; SRS is a fake connection, always ready, or what `createConnection`
-// gives. `pass(s)` lets seconds pass in quarters: aircraft and strips by the second, the voices and their timers by the quarter.
+// gives. `kit` is the kit below, `flyingKit` or arrival-kit.mjs's. `pass(s)` lets seconds pass in quarters: aircraft and strips by the second, the voices and their timers by the quarter.
 import { createRequire } from 'node:module';
 import { flyingKit } from './centers-kit.mjs';
 
@@ -17,8 +17,8 @@ export const bodyOf = (frames) => Buffer.concat(frames.flatMap(f => { const n = 
 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setImmediate); };
 
-export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...options } = {}) {
-  const k = flyingKit(options);
+export function voicesKit({ createConnection, frequencies = FREQUENCIES, kit = flyingKit, ...options } = {}) {
+  const k = kit({ ...options, pilotVoices: { canRepeat: (...a) => voices.canRepeat(...a), repeat: (...a) => voices.repeat(...a), unable: (...a) => voices.unable(...a) } });
   const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed, sound }`
   const piper = { isUp: true, frames: FRAMES, takesMs: 0 };
   const conns = [];
@@ -34,7 +34,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
     return c;
   }
 
-  const settings = { ...loadVoiceSettings({ env: k.env }), readbackS: [2, 2], checkInS: [5, 5], facilities: { C_WEST: 'West', C_MID: 'Mid', C_EAST: 'East', C_NORTH: 'North', C_ACC: 'Acc' } };
+  const settings = { ...loadVoiceSettings({ env: k.env }), readbackS: [2, 2], checkInS: [5, 5], facilities: { C_WEST: 'West', C_MID: 'Mid', C_EAST: 'East', C_NORTH: 'North', C_ACC: 'Acc', QFIELD: 'Invented' } };
   const voices = createVoices({
     piper: { url: 'http://piper.test', fetch: async (_url, { body }) => {
       asked.push(JSON.parse(body));
@@ -66,7 +66,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
 
   async function pass(s, each = () => {}) {
     for (let i = 0; i < s; i++) {
-      k.run(1);
+      await k.run(1);
       k.t.wall -= 1000;
       for (let q = 0; q < 4; q++) {
         k.t.wall += 250;

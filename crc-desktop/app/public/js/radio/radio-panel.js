@@ -191,7 +191,7 @@ export function render() {
   if (engine.setIdentity) engine.setIdentity({ name: srsNameFor(staffed) });
   _target = resolvePttTarget(_set, prefs.pttTarget);
   if (!_bodyEl) return;
-  const notes = [...noRowNotes(positionsWithoutRow(staffed, rows)), outOfBandNote(rowsWithoutRadio(staffed, rows))].filter(Boolean);
+  const notes = [...noRowNotes(positionsWithoutRow(staffed.filter(s => !s.covered), rows)), outOfBandNote(rowsWithoutRadio(staffed, rows))].filter(Boolean);
   // The frequency table's picks are for a session with no Positions of its own (docs/adr/0161 §2), while + RADIO is open.
   const picks = _radioOnly && _ui.manualOpen ? frequencyPicks(rows, _set.radios) : [];
   const key = structureKey(_set, { pttTarget: _target, editing: [_ui, notes, prefs.intercom, srsClientsOf(_engineState), relayingIds(), relayDown(), picks] });
@@ -239,7 +239,7 @@ function buildHeader(ptt) {
 // The name in the SRS client list: the Positions this session works, e.g. "CRC LC+GC" (S-RADIO-1 RQ3).
 function srsNameFor(staffed) {
   if (_radioOnly) return RADIO_ONLY_SRS_NAME;
-  const ids = staffed.filter(s => !s.observer).map(s => s.positionId);
+  const ids = staffed.filter(s => !s.observer && !s.covered).map(s => s.positionId);
   return ids.length ? `CRC ${ids.join('+')}`.slice(0, 32) : 'CRC';
 }
 

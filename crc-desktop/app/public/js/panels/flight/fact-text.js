@@ -68,7 +68,7 @@ function verticalText({ state, values: v }) {
 
 function speedText({ state, values: v }) {
   if (state !== 'ASSIGNED') return '';
-  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}`;
+  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}${v.untilFinalNm ? ` @${v.untilFinalNm}` : ''}`;
 }
 
 function headingText(v) {
@@ -82,7 +82,7 @@ function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
 
 function approachText(a) {
   const way = a.straightIn ? 'SI' : a.circling ? 'CIR' : a.sidestep ? 'SS' : '';
-  return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
+  return words(a.start, a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
 }
 
 const climbOutText = (v) => words('CO', v.instruction?.text);

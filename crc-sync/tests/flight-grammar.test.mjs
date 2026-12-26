@@ -164,7 +164,7 @@ const UNIQUENESS = {
   control: { '^HO$': ['HO'], '^PU$': ['PU'] },
   emergency: { '^MINFUEL$': ['MINFUEL'], '^PAN$': ['PAN'], '^MAYDAY$': ['MAYDAY'], '^X (MINFUEL|PAN|MAYDAY)$': ['X MINFUEL', 'X PAN', 'X MAYDAY'] },
   frequency: { '^FC$': ['FC'], '^MON$': ['MON'], '^CI$': ['CI'] },
-  lateral: { '^DCT$': ['DCT'], '^VIA$': ['VIA'], '^[LRH]\\d{3}$': ['L090', 'R270', 'H360'], '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'],
+  lateral: { '^DCT$': ['DCT'], '^VIA$': ['VIA'], '^[LRH]\\d{3}$': ['L090', 'R270', 'H360'], '^(HI|LO)$': ['HI', 'LO'], '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'],
     [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES], [`^X (${APPROACH_TYPES.join('|')})$`]: APPROACH_TYPES.map(a => `X ${a}`),
     '^MA$': ['MA'], '^CO$': ['CO'] },
   pattern: { [`^(${LEGS.join('|')})$`]: [...LEGS], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^R$': ['R'] },

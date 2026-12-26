@@ -5,7 +5,7 @@
 // most of them TBL 2-3-10 to 2-3-12's. A name for the word, never the phraseology or a rule.
 
 const APPROACHES = {
-  ILS: 'ILS approach', PA: 'precision approach', SA: 'surveillance approach', VA: 'visual approach', CT: 'contact approach', TAC: 'TACAN approach',
+  ILS: 'ILS approach', LOC: 'localizer approach', PA: 'precision approach', SA: 'surveillance approach', VA: 'visual approach', CT: 'contact approach', TAC: 'TACAN approach',
   RNAV: 'RNAV approach', GPS: 'GPS approach', NDB: 'NDB approach', VR: 'VOR approach', BC: 'back course approach', FMS: 'FMS approach',
 };
 const LEGS = ['UPWIND', 'CROSSWIND', 'DOWNWIND', 'BASE', 'FINAL', 'INITIAL', 'BREAK', 'HIGHKEY', 'LOWKEY'];
@@ -17,6 +17,7 @@ const NOTES = {
   MINFUEL: 'minimum fuel', PAN: 'urgency', MAYDAY: 'distress', 'X MINFUEL': 'minimum fuel over', 'X PAN': 'urgency over', 'X MAYDAY': 'distress over',
   DCT: 'direct', VIA: 'route', RH: 'runway heading', RON: 'resume own navigation', H: 'hold',
   ...APPROACHES, ...each(Object.keys(APPROACHES).map(a => `X ${a}`), w => `cancel ${APPROACHES[w.slice(2)]}`),
+  HI: 'high procedure of the chart', LO: 'low procedure of the chart',
   MA: 'missed approach', CO: 'climb out',
   ...each(LEGS, () => 'pattern leg'), GA: 'go around', CL: 'closed traffic', R: 'report',
   RC: 'radar contact', 'X RC': 'radar service terminated',
@@ -30,7 +31,7 @@ const NOTES = {
   PO: 'point out', MARSA: 'MARSA with', 'X MARSA': 'MARSA terminated', FORM: 'formation with', 'X FORM': 'split the formation',
   VS: 'visual separation from', 'X VS': 'visual separation ended', FLW: 'follow', 'X FLW': 'no longer following',
   ENT: 'may enter the airspace', 'X ENT': 'may no longer enter it',
-  UN: 'unable', SB: 'stand by',
+  UN: 'unable', SB: 'stand by', SAY: 'say again',
   HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
   USE: 'runway in use', ARR: 'arrival runway', DEP: 'departure runway', 'X USE': 'runway out of use',
   TDZE: 'touchdown zone elevation', TCH: 'threshold crossing height', DH: 'decision height', GPA: 'glidepath angle',

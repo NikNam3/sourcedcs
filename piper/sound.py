@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-PAUSE_S = 0.07  # a longer quiet stretch inside a call sounds like hesitation: nobody pauses in an instruction they read back
+PAUSE_S = 0.15  # a longer quiet stretch inside a call sounds like hesitation, a much shorter one like being out of breath
 _QUIET = 0.12  # of the loud parts' level
 _WINDOW_S = 0.01
 _FADE_S = 0.005

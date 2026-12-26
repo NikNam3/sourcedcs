@@ -1,0 +1,94 @@
+'use strict';
+
+// An aircraft made to land at a field, once a second (docs/adr/0218): what it is about to do is read here from its strip, from DCS and
+// from the runway; phase.js says the step that follows, and the order that goes with it is sent (dcs-pilot.js). An aircraft for no
+// field is not looked at. What is kept is the aircraft's: `step` and `stillS`.
+
+const { onLine } = require('../flight/approach-procedure.js');
+const { nextStep, isDown } = require('./phase.js');
+const { fitToLand, isLeaving, ownGoAround } = require('./landing.js');
+const { trackIdOf } = require('./as-track.js');
+
+const DOWN_FT = 40;          // over the field on a runway: flaring or rolling, too late to go around
+const STANDS_KT = 1;
+const PLAYER_NM = 3;
+const CLIMBING_FT_MIN = 500;
+const FOLLOWS_AFTER_S = 12; // the way was sent again twice by then
+
+const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAround: false, isLeaving: false });
+
+/**
+ * @param {object} d
+ * @param {object} d.geometry the fleet's, with `procedureOf`, `speedsOf` and `isTowerHuman(end)`
+ * @param {object} d.runway runway-watch.js
+ * @param {object} d.ends landing-ends.js
+ * @param {{ order(ac, facts, order), isRefused(id), canAsk() }} d.dcs dcs-pilot.js
+ */
+function createArrival({ geometry, runway, dcs, ends }) {
+  /** The approach the strip clears it for, `{ end, procedure }`, or null. */
+  function clearedFor(facts) {
+    const { state, values: { approach } } = facts.lateral;
+    const procedure = state === 'APPROACH_CLEARED' ? geometry.procedureOf(approach.type, approach.runwayEnd) : null;
+    return procedure && { end: approach.runwayEnd, procedure };
+  }
+
+  /** What the way down looks like: whether it is DCS's to land (`isReady`: DCS can take one), and whether its pilot goes around. */
+  function onTheWay(ac, facts, isReady) {
+    const cleared = clearedFor(facts);
+    const numbers = geometry.speedsOf(ac);
+    if (!cleared || !numbers) return NOTHING_CLEARED;
+    const { end, procedure } = cleared;
+    const { alongNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
+    const { state, values } = facts.surface;
+    const why = ac.step.name !== 'RELEASED' ? null : ownGoAround(alongNm, numbers, {
+      needsClearance: geometry.isTowerHuman(end), isCleared: state === 'CLEARED_TO_LAND' && values.runwayEnd === end,
+      onRunway: runway.onRunway(end, trackIdOf(ac)) });
+    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null,
+      isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
+  }
+
+  /** Whether it climbs on our way again: DCS holds on to a landing for a while. */
+  const isFollowing = (was, ac, dtS) => dtS > 0 && ac.step.forS >= FOLLOWS_AFTER_S && (ac.levelFt - was.levelFt) / dtS * 60 >= CLIMBING_FT_MIN;
+
+  function stillFor(ac, onRunway, dtS) {
+    return isDown(ac.step) && ac.groundKt < STANDS_KT && !onRunway ? ac.stillS + dtS : 0;
+  }
+
+  /** What the landing DCS was given says about the runway end: it landed there, or left the approach with nothing to explain it. */
+  function learn({ step: was }, { step: is }, way, trackId) {
+    if (was.name !== 'RELEASED') return;
+    if (is.name === 'ROLLING_OUT') ends.lands(was.end);
+    else if (is.name === 'BREAKING_OFF' && way.isLeaving && !way.goesAround && way.clearedEnd === was.end && !runway.isBusy(was.end, trackId)) ends.refuses(was.end);
+  }
+
+  return {
+    refusedEnds: ends.refused,
+    /**
+     * @param {object} was the aircraft a moment ago @param {object} ac where it is now
+     * @param {object|null} facts its strip's; null: the strip ended, which only one that has landed outlives
+     * @param {{ isInDcs: boolean, isFieldTaken: boolean, dtS: number }} q `isFieldTaken`: another is landing there. DCS takes the next one
+     *   only after the one before has touched down, and sends one that comes earlier on a wide circle
+     * @returns {{ ac: object, missed: boolean, isOver: boolean }} `missed`: the strip is to say that it goes around; `isOver`: it is taken away
+     */
+    look(was, ac, facts, { isInDcs, isFieldTaken, dtS }) {
+      if (ac.field === null) return { ac, missed: false, isOver: false };
+      const onRunway = isInDcs && ac.step.name !== 'FLYING' ? runway.ownOn(ac.field, trackIdOf(ac)) : null;
+      const stillS = stillFor(ac, onRunway, dtS);
+      const way = facts ? onTheWay(ac, facts, isInDcs && dcs.canAsk() && !isFieldTaken) : NOTHING_CLEARED;
+      const { step, order, missed } = nextStep(ac.step, {
+        ...way,
+        stillS,
+        isRefused: dcs.isRefused(ac.id) || way.isLeaving,
+        isOnGround: onRunway !== null && onRunway.aglFt !== null && onRunway.aglFt < DOWN_FT,
+        isFollowing: !isInDcs || isFollowing(was, ac, dtS),
+        isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac),
+      }, dtS);
+      const next = { ...ac, step, stillS };
+      learn(ac, next, way, trackIdOf(ac));
+      if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
+      return { ac: next, missed, isOver: order === 'REMOVE' };
+    },
+  };
+}
+
+module.exports = { createArrival };

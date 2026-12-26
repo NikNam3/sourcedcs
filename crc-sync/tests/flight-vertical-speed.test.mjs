@@ -133,13 +133,16 @@ const onFinal = (nm) => ({
   lookups: track({ finalNm: (end) => (end === 'LTAG/05' ? nm : null) }),
 });
 const notCleared = { ...withFlight({ lateral: { state: 'VECTORED', values: { approach: null } } }), lookups: track({ finalNm: () => 3 }) };
-const S = (over) => ({ kt: null, mach: null, mod: null, ...over });
+const S = (over) => ({ kt: null, mach: null, mod: null, untilFinalNm: null, ...over });
 
 test('speed transitions', (t) => factTable(t, speed, [
   ['5-7-1, 5-7-2', ['NONE', {}], 'assign', { kt: 250 }, ['ASSIGNED', S({ kt: 250 })]],
   ['5-7-2 (or greater)', ['NONE', {}], 'assign', { kt: 250, mod: '+' }, ['ASSIGNED', S({ kt: 250, mod: '+' })]],
   ['5-7-2 (Mach)', ['NONE', {}], 'assign', { mach: 0.82, mod: '-' }, ['ASSIGNED', S({ mach: 0.82, mod: '-' })]],
   ['5-7-1 (a new speed replaces the old; Q4 a)', ['ASSIGNED', S({ kt: 250 })], 'assign', { kt: 210 }, ['ASSIGNED', S({ kt: 210 })]],
+  ['5-7-1 (until a mile of the final)', ['NONE', {}], 'assign', { kt: 180, untilFinalNm: 5 }, ['ASSIGNED', S({ kt: 180, untilFinalNm: 5 })]],
+  ['5-7-1 c 4 (not until inside 5 NM)', ['NONE', {}], 'assign', { kt: 180, untilFinalNm: 4 }, 'BAD_ARGS'],
+  ['5-7-1 (there)', ['ASSIGNED', S({ kt: 180, untilFinalNm: 5 })], 'reached', {}, ['NONE', {}]],
   ['5-7-2 (one of knots or Mach)', ['NONE', {}], 'assign', { kt: 250, mach: 0.8 }, 'BAD_ARGS'],
   ['5-7-2 (neither knots nor Mach)', ['NONE', {}], 'assign', { mod: '+' }, 'BAD_ARGS'],
   ['5-7-2 (zero knots)', ['NONE', {}], 'assign', { kt: 0 }, 'BAD_ARGS'],
@@ -208,6 +211,10 @@ test('speed grammar', (t) => grammarTable(t, speedGrammar, [
   ['local', 'M78-', { kind: 'assign', args: { mach: 0.78, mod: '-' } }],
   ['local', 'X S', { kind: 'resume', args: {} }],
   ['5-7-2', 'S250 TARSU', 'BAD_ARGS'],
+  ['5-7-1', 'S180 @5', { kind: 'assign', args: { kt: 180, mod: null, untilFinalNm: 5 } }],
+  ['5-7-1', 'S250+ @10', { kind: 'assign', args: { kt: 250, mod: '+', untilFinalNm: 10 } }],
+  ['5-7-1', 'S250 @KEMER', 'BAD_ARGS'],
+  ['5-7-1', 'S250 @10 060', 'BAD_ARGS'],
   ['local', 'X S NOW', 'BAD_ARGS'],
 ]));
 
@@ -237,4 +244,9 @@ test('beginDescent: the word BD, the writer, the stored shape', () => {
   assert.equal(vertical.cites.beginDescent, '5-12-3');
   assert.equal(vertical.persist.check({ state: 'GLIDEPATH', values: V() }), null);
   assert.notEqual(vertical.persist.check({ state: 'GLIDEPATH', values: V({ alt: 30 }) }), null);
+});
+
+test('a speed stored before it could end by itself has no such mile', () => {
+  assert.deepEqual(speed.persist.migrate[1]({ state: 'ASSIGNED', values: { kt: 250, mach: null, mod: null } }).values, S({ kt: 250 }));
+  assert.deepEqual(speed.persist.migrate[1]({ state: 'NONE', values: {} }), { state: 'NONE', values: {} });
 });

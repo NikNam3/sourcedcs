@@ -19,7 +19,7 @@ const clearance = (o = {}) => ({ state: 'CLEARED', values: { asFiled: false, rou
 const FACTS = { vertical: vertical(350), lateral: lateral(), speed: speed(), frequency: frequency(), clearance: clearance() };
 const heading = (h, turn) => lateral('VECTORED', { heading: h, instruction: { kind: 'heading', heading: h, turn, alt: null } });
 
-const ctx = { transitionAltFt: 10_000, altFt: 35_000, unable: [], leavingFix: null, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3,
+const ctx = { transitionAltFt: 10_000, altFt: 35_000, unable: [], inbound: null, roleOf: () => 'CTR', leavingFix: null, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3,
   placeName: (name) => (name === 'LTAG' ? 'INCIRLIK' : W.spokenName(name)) };
 /** The readback without the identification at its end. */
 const said = (now, before = {}, o = {}) => {
@@ -117,7 +117,31 @@ test('several instructions are one call; nothing changed is none; no words is na
     'turn right heading zero niner zero, climb and maintain flight level three seven zero, leaving flight level three five zero, maintain two eight zero knots, squawk four five one two');
   assert.equal(said({ vertical: vertical(350) }), null);
   assert.deepEqual(said({ vertical: vertical(null, 'DESCEND_VIA') }), { wordless: ['vertical DESCEND_VIA'] });
-  assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'approach' } }) }), { wordless: ['lateral approach'] });
+  assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'climbOut' } }) }), { wordless: ['lateral climbOut'] });
+});
+
+const approach = (o = {}, kind = 'approach', state = 'APPROACH_CLEARED') => lateral(state, { instruction: { kind },
+  approach: kind === 'cancelApproach' ? null : { type: 'TAC', start: 'LO', runwayEnd: 'LTAG/23', maintainUntilEstablished: null, ...o } });
+const surface = (state = 'AIRBORNE', o = {}) => ({ state, values: { runwayEnd: null, continue: false, ...o } });
+const pattern = (state = 'INBOUND', seq = null) => ({ state, values: { leg: null, seq, reports: [] } });
+
+test('approaches: 4-8-1', () => {
+  assert.equal(said({ lateral: approach() }), 'cleared low tacan runway two three approach');
+  assert.equal(said({ lateral: approach({ type: 'ILS', start: null, runwayEnd: 'LTAG/05', maintainUntilEstablished: 30 }) }),
+    `cleared i l s runway zero five approach, maintain three thousand until established`);
+  assert.equal(said({ lateral: approach({ type: 'LOC', start: null, runwayEnd: 'XXXX/18L' }) }), 'cleared localizer runway one eight left approach');
+  assert.equal(said({ lateral: approach({}, 'cancelApproach', 'VECTORED') }), 'cancel approach clearance');
+  assert.equal(said({ lateral: approach({}, 'missed', 'MISSED_APPROACH') }), 'missed approach');
+});
+
+test('landing: 3-10-5, 3-8-1; going around: 3-8-1', () => {
+  const was = { surface: surface(), pattern: pattern() };
+  assert.equal(said({ surface: surface('CLEARED_TO_LAND', { runwayEnd: 'LTAG/23' }) }, was), 'runway two three, cleared to land');
+  assert.equal(said({ surface: surface('AIRBORNE', { runwayEnd: 'LTAG/23', continue: true }) }, was), 'continue, runway two three');
+  assert.equal(said({ pattern: pattern('INBOUND', 2) }, was), 'number two');
+  const around = { pattern: pattern('GO_AROUND'), surface: surface(), lateral: approach({}, 'missed', 'MISSED_APPROACH') };
+  assert.equal(said(around, { ...was, surface: surface('CLEARED_TO_LAND', { runwayEnd: 'LTAG/23' }) }), 'going around', 'once, with all that follows from it');
+  assert.equal(said({ ...around, lateral: heading(40, 'R'), vertical: vertical(30) }, was, { altFt: 900 }), 'going around, turn right heading zero four zero, climb and maintain three thousand');
 });
 
 test('the first call: AIM 5-3-1 b 2', () => {
@@ -144,4 +168,45 @@ test('names and numbers: 2-4-16 to 2-4-20, 2-5-1, 2-5-2', () => {
 test('every callsign the traffic can have has a name', () => {
   const { airlines, militaryCallsigns } = readShipped('traffic.json');
   assert.deepEqual([...airlines, ...militaryCallsigns].filter(p => !SETTINGS.telephony[p]), []);
+});
+
+test('an approach clearance given with the way to it is read back with it, not again once that was read back (4-8-1)', () => {
+  const direct = (fix) => lateral('DIRECT', { fix, instruction: { kind: 'direct', fix } });
+  const cleared = (joins, before) => said({ lateral: approach({ type: 'ILS', start: null, runwayEnd: 'LTAG/05', joins }) }, { lateral: before });
+  assert.equal(cleared({ fix: 'JAKUP' }, direct('OSLUP')), 'cleared direct jakup, cleared i l s runway zero five approach');
+  assert.equal(cleared({ fix: 'JAKUP' }, direct('JAKUP')), 'cleared i l s runway zero five approach');
+  assert.equal(cleared({ heading: 30 }, direct('OSLUP')), 'fly heading zero three zero, cleared i l s runway zero five approach');
+  assert.equal(cleared({ heading: 30 }, heading(30, null)), 'cleared i l s runway zero five approach');
+  assert.equal(cleared(null, direct('OSLUP')), 'cleared i l s runway zero five approach');
+});
+
+test('resume normal speed on an approach is read back; a speed the approach clearance itself ended is not named (5-7-1)', () => {
+  const [on, fast] = [approach(), speed({ kt: 220, mod: '+' })];
+  assert.equal(said({ speed: speed(), lateral: on }, { speed: fast, lateral: on }), 'resume normal speed');
+  assert.equal(said({ speed: speed(), lateral: on }, { speed: fast }), 'cleared low tacan runway two three approach');
+  const via = vertical(null, 'CLIMB_VIA');
+  assert.equal(said({ speed: speed(), vertical: via }, { speed: fast, vertical: via }), 'resume normal speed');
+});
+
+test('a speed or an altitude the aircraft cannot fly: unable, with the limit (AIM 4-4-12, P/CG UNABLE)', () => {
+  const limited = (o) => ({ speed: null, altitude: null, ...o });
+  const max = limited({ speed: { limitKt: 330, limitMach: null, isMax: true } });
+  assert.equal(said({ speed: speed({ kt: 350, mod: '+' }) }, { speed: speed() }, { limited: max }), 'unable three five zero knots, maximum speed three three zero knots');
+  const min = limited({ speed: { limitKt: 150, limitMach: null, isMax: false } });
+  assert.equal(said({ speed: speed({ kt: 120 }) }, { speed: speed() }, { limited: min }), 'unable one two zero knots, minimum speed one five zero knots');
+  const low = limited({ altitude: { floorFt: 1210 } });
+  assert.equal(said({ vertical: vertical(1) }, { vertical: vertical(80) }, { limited: low, altFt: 8000 }), 'unable one hundred, minimum altitude one thousand three hundred');
+});
+
+test('the first call after landing: where it is and to ground control what it wants (AIM 4-2-3), no altitude though the strip still has one', () => {
+  const said = (role, isOff) => checkInOf('X', { ...FACTS, vertical: vertical(50) }, { ...ctx, altFt: 200, roleOf: () => role, landed: { end: 'LTAG/05', isOff } });
+  assert.match(said(ROLES.GC, true), /, clear of runway zero five, taxi to parking\.$/i);
+  assert.match(said(ROLES.GC, false), /, on runway zero five, taxi to parking\.$/i);
+  assert.match(said(ROLES.LC, true), /, clear of runway zero five\.$/i);
+  assert.doesNotMatch(said(ROLES.GC, true), /climbing|leaving/i);
+});
+
+test('a speed until a mile of the final (5-7-2)', () => {
+  assert.equal(said({ speed: speed({ kt: 180, untilFinalNm: 5 }) }, { speed: speed() }), 'maintain one eight zero knots until five mile final');
+  assert.equal(said({ speed: speed({ kt: 250, mod: '+', untilFinalNm: 10 }) }, { speed: speed() }), 'maintain two five zero knots or greater until one zero mile final');
 });

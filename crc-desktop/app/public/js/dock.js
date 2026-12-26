@@ -82,6 +82,7 @@ export function initDock() {
   addEventListener('beforeunload', () => holdSave(5000));
   _popouts.restore(loadDockLayout());
   hideStrayLegacyPanels();
+  startPanel(legacyPanel('radio-panel'), initRadioPanel); // the radio works with its panel closed too
   // The radars-panel's own init() (panels/radar-panel.js's initRadarPanel, invoked by
   // mountExistingPanel while fromJSON()/buildDefaultDockLayout() above is
   // still running) renders the Panels checkboxes against whatever sibling
@@ -470,7 +471,7 @@ function withRememberedPlacement(id, options, allowGridSize) {
 // listeners on every reopen.
 const _legacyPanelState = new Map(); // domId -> { element, initialized, hooks }
 
-function mountExistingPanel(domId, initFn) {
+function legacyPanel(domId) {
   let state = _legacyPanelState.get(domId);
   if (!state) {
     const element = document.getElementById(domId);
@@ -481,6 +482,18 @@ function mountExistingPanel(domId, initFn) {
     state = { element, initialized: false, hooks: null };
     _legacyPanelState.set(domId, state);
   }
+  return state;
+}
+
+/** Runs the panel's init, once a session. */
+function startPanel(state, initFn) {
+  if (state.initialized) return;
+  state.initialized = true;
+  state.hooks = (initFn && initFn()) || null;
+}
+
+function mountExistingPanel(domId, initFn) {
+  const state = legacyPanel(domId);
   // See the .dock-unmounted rule (layout.css): every legacy-adapter div starts hidden in the static markup, since a panel
   // dockview hasn't placed has nowhere to go and would otherwise render inline wherever it sits in the HTML source. Shown
   // on every (re)creation, hidden again on dispose and by hideStrayLegacyPanels() (U-PANELS-GHOST).
@@ -497,9 +510,7 @@ function mountExistingPanel(domId, initFn) {
           if (event.isVisible && state.element) state.element.classList.remove('dock-unmounted');
         });
       }
-      if (state.initialized) return;
-      state.initialized = true;
-      state.hooks = (initFn && initFn()) || null;
+      startPanel(state, initFn);
     },
     // Runs when dockview removes this panel (tab closed, checkbox
     // unchecked, etc). Panels whose init() wired up state that keeps

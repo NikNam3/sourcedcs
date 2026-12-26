@@ -4,6 +4,7 @@
    line. At no width is a control cut off or out of the panel. */
 
 const { test, expect } = require('./helpers/test');
+const { installAppModules } = require('./helpers/modules');
 const { stripsController } = require('./helpers/flights');
 
 test('nothing is cut off as the panel gets narrow', async ({ browser, baseURL }) => {
@@ -33,4 +34,28 @@ test('nothing is cut off as the panel gets narrow', async ({ browser, baseURL })
     if ([760, 340].includes(width)) await panel.screenshot({ path: test.info().outputPath(`radio-${width}.png`) });
   }
   expect(errors()).toEqual([]);
+});
+
+test('the radio runs with its panel closed since the start', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['GC', 'LC'], 'radio-closed');
+  await page.evaluate(() => crc.dock.toggleDockPanel('radio2', false));
+  await page.waitForFunction((key) => { const saved = localStorage.getItem(key); return saved && !saved.includes('radio2'); }, 'crc-desktop-dock-layout-v2');
+  await page.reload();
+  await installAppModules(page);
+  await expect(page.locator('#radio-panel')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('#radio-panel .radio-row').length)).toBeGreaterThan(0);
+  await page.evaluate(() => crc.dock.toggleDockPanel('radio2', true));
+  await expect(page.locator('#radio-panel .radio-ptt, #radio-panel button').first()).toBeVisible();
+  expect(errors()).toEqual([]);
+});
+
+test('the tower alone hears ground too, until somebody works ground', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'radio-covering');
+  await page.evaluate(() => crc.dock.toggleDockPanel('radio2', true));
+  await page.locator('#radio-panel .radio-fold-toggle').first().click();
+  const ground = page.locator('#radio-panel .radio-row[data-radio-id="POSITION:GC:UHF"]');
+  await expect(ground).toBeVisible();
+  const other = await stripsController(browser, baseURL, ['GC'], 'radio-ground');
+  await expect(ground).toHaveCount(0);
+  expect([...errors(), ...other.errors()]).toEqual([]);
 });

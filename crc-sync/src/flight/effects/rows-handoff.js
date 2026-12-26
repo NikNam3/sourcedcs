@@ -5,22 +5,25 @@
 // match: several → the entry is refused CHOOSE (`refuse`), none → the frequency changes alone (H212).
 //   13  a controller's `FC X` / `MON X` along a route to Position X is only the offer (H214): `replace` — the send is
 //       not applied, the handoff request opens instead and carries the frequency's mode and `at`; a send that stands is
-//       refused while the change is restricted (4-7-4; the fact leaves a controller's send to this row)
+//       refused while the change is restricted (4-7-4; the fact leaves a controller's send to this row), and to the Position
+//       whose airspace is next while it is too far ahead to be offered (local)
 //   14  `HO X` (control offer) opens the same request, without a frequency
 //   15  along a route to an outside agency nobody is asked: control agrees at once (H213)
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
 //   26  the accept of an FC offer sends the frequency in the same item (H214), unless the change is restricted now (M15)
-//   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19)
+//   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19); not the very entry that sends it
 //   21  handed off, the flight's approved point-outs end (M2; local)
 // The handoff request: `{ fact: 'control', transition: { kind: 'agree', args: { receiving: { position }, route, trigger,
 // released, frequency? } }, from: holder, to }` (authority.js and writer-control.js read open `control` requests from
-// the holder as handoff offers). One offer per receiver: a second one is refused. `released` is the entry's (NR), else
+// the holder as handoff offers). One offer per receiver: a second one is refused, but `FC X` after `HO X` offers it anew with the
+// frequency, the trigger and the release as offered. `released` is the entry's (NR), else
 // the route's (a route between Facilities carries the sender's `outbound` half, S2, questions.md Q31), else released.
 
 const { factOf, factChange, controllerHat, input, relationInput, relationsWhere, flightOf, row } = require('./kit.js');
-const { pickRoute, knownReceiver } = require('../route-pick.js');
+const { pickRoute, knownReceiver, noRouteYet } = require('../route-pick.js');
 const { refuse } = require('../refusal.js');
 const { isOpen, compareIds } = require('../requests.js');
+const { ROLES } = require('../../facility/roles.js');
 const { FLIGHT_FACTS } = require('../facts/index.js');
 
 /** The route from the control holder to `to`: `{ holder, route }`, `{ refusal }` (CHOOSE …), or null (none: H212). */
@@ -31,6 +34,22 @@ function routeTo(c, world, ctx, to, when) {
   const picked = pickRoute({ from: holder, to, when, flight: flightOf(world, c.subjectId), world }, ctx);
   if (picked.refusal === 'NO_ROUTE') return null;
   return picked.refusal ? picked : { holder, route: picked.route };
+}
+
+/** Ground control has the airport's surface (3-1-3): nobody hands or sends it an aircraft in the air. Null while that is not known, and once
+ * the strip has it landed, whatever the track still says. */
+function airborneToGround(c, world, ctx, to) {
+  const isGround = to !== undefined && ctx.lookups.roleOf(to) === ROLES.GC;
+  const isLanded = factOf(world, c.subjectId, 'surface')?.state === 'LANDED';
+  return isGround && !isLanded && ctx.lookups.track(c.subjectId)?.airborne === true ? refuse('STILL_AIRBORNE', { detail: to }) : null;
+}
+
+/** The pilot is sent to the Position whose airspace is next, before it can be offered: they would leave and the strip would stay. Else null. */
+function sentTooEarly(c, world, ctx) {
+  const { state, values } = factOf(world, c.subjectId, 'control') ?? {};
+  if (state !== 'HELD' || c.args.position === undefined || c.args.mode === 'STAYS') return null;
+  const why = noRouteYet(values.holder, c.args.position, c.subjectId, ctx.lookups);
+  return why?.refusal === 'TOO_FAR_AHEAD' ? why : null;
 }
 
 /** The open handoff offer of the subject's control to `to`, or null (the oldest, R4). */
@@ -50,9 +69,11 @@ function handoff(c, world, ctx, to, when, extra) {
   if (found === null) return [];
   if (found.refusal) return [{ refuse: found }];
   const already = offeredTo(world, c.subjectId, to);
-  if (already) return [{ refuse: refuse('BAD_TRANSITION', { detail: `the handoff to ${to} is already offered (${already.id})` }) }];
+  const offered = already?.transition.args ?? {};
+  if (already && (!extra.frequency || offered.frequency)) return [{ refuse: refuse('BAD_TRANSITION', { detail: `the handoff to ${to} is already offered (${already.id})` }) }];
   const { holder, route } = found;
-  const args = { receiving: { position: to }, route, trigger: extra.trigger ?? route.controlAt ?? null, released: extra.released ?? route.released ?? true };
+  const args = { receiving: { position: to }, route, trigger: extra.trigger ?? offered.trigger ?? route.controlAt ?? null,
+    released: extra.released ?? offered.released ?? route.released ?? true };
   if (extra.frequency) args.frequency = extra.frequency;
   return [{ open: { subjectId: c.subjectId, fact: 'control', transition: { kind: 'agree', args }, from: holder, to } }];
 }
@@ -92,9 +113,13 @@ module.exports = [
   // only once it may (row 26, M15).
   row('13', 'H205, H214; H212 (no route: frequency only); 4-7-4, M15', (c, world, ctx) => {
     if (!factChange(c, 'frequency', ['send']) || controllerHat(c) === null) return [];
+    const no = airborneToGround(c, world, ctx, c.args.position);
+    if (no) return [{ refuse: no }];
     const derived = c.args.position === undefined ? []
       : handoff(c, world, ctx, c.args.position, c.args.when, { frequency: { mode: c.args.mode, at: c.args.at ?? null } });
     if (derived.some(d => d.open || d.refuse)) return derived.map(d => (d.open ? { replace: d } : d));
+    const early = sentTooEarly(c, world, ctx);
+    if (early) return [{ refuse: early }];
     const restriction = c.args.mode === 'STAYS' ? null : restrictionOf(c, world, ctx, c.args);
     return restriction ? [{ refuse: restriction }] : derived;
   }),
@@ -102,6 +127,8 @@ module.exports = [
   row('14', '5-4-5, H205', (c, world, ctx) => {
     if (!factChange(c, 'control', ['offer'])) return [];
     const to = offerReceiver(c, world, ctx);
+    const no = to?.position ? airborneToGround(c, world, ctx, to.position) : null;
+    if (no) return [{ refuse: no }];
     return to && to.position ? handoff(c, world, ctx, to.position, c.args.when, c.args) : [];
   }),
 
@@ -124,6 +151,7 @@ module.exports = [
   row('17', 'H205; local (DES §5.8)', (c, world) => {
     const hat = controllerHat(c);
     const freq = factOf(world, c.subjectId, 'frequency');
+    if (factChange(c, 'frequency', ['send']) && c.from.values.position !== hat) return []; // only now told to call them
     return hat !== null && freq && freq.state === 'SENT' && freq.values.position === hat
       ? [input(c.subjectId, 'frequency', 'confirm')] : [];
   }),
