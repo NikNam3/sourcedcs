@@ -11,11 +11,23 @@
 let _byFacility = {};
 let _observerKeys = new Set(); // 'facility/position' where the controller is Observer (coverage message)
 
+let _coveredBy = {}; // facilityId -> { positionId -> the staffed Position that covers it }, crc-sync's word
+
 export function setSignedOnAt(facilityId, positionIds) { _byFacility[facilityId] = [...positionIds]; }
 /** The Facilities a sign-on has named, in the order they appeared. */
 export function signedOnFacilityIds() { return Object.keys(_byFacility); }
 export function setObserverKeys(keys) { _observerKeys = keys; }
 export function observerKeys() { return _observerKeys; }
+
+/** @param {string} facilityId @param {Array<{ positionId, coveredBy?: string|null }>} positions all of the Facility's, as crc-sync sends them */
+export function setCoveredAt(facilityId, positions) {
+  _coveredBy[facilityId] = Object.fromEntries(positions.filter(p => p.coveredBy).map(p => [p.positionId, p.coveredBy]));
+}
+/** The unstaffed Positions this controller answers for because of one they are Primary at. */
+export function getCoveredPositions(facilityId) {
+  const own = getActingPositions(facilityId);
+  return Object.entries(_coveredBy[facilityId] ?? {}).filter(([, by]) => own.includes(by)).map(([id]) => id);
+}
 
 /** Every Position the server has this controller signed on at (Primary or Observer): what the Acting-As checkboxes show and what a new declaration extends. */
 export function getSignedOnPositions(facilityId) {

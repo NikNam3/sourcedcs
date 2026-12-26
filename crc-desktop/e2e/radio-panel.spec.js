@@ -48,3 +48,14 @@ test('the radio runs with its panel closed since the start', async ({ browser, b
   await expect(page.locator('#radio-panel .radio-ptt, #radio-panel button').first()).toBeVisible();
   expect(errors()).toEqual([]);
 });
+
+test('the tower alone hears ground too, until somebody works ground', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'radio-covering');
+  await page.evaluate(() => crc.dock.toggleDockPanel('radio2', true));
+  await page.locator('#radio-panel .radio-fold-toggle').first().click();
+  const ground = page.locator('#radio-panel .radio-row[data-radio-id="POSITION:GC:UHF"]');
+  await expect(ground).toBeVisible();
+  const other = await stripsController(browser, baseURL, ['GC'], 'radio-ground');
+  await expect(ground).toHaveCount(0);
+  expect([...errors(), ...other.errors()]).toEqual([]);
+});

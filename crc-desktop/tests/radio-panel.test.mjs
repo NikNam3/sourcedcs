@@ -209,3 +209,22 @@ test('an airport\'s radios fold too, each Facility on its own row; a closed row 
   assert.deepEqual(keyed(), closed);
   fire(within(foldOf('FAC2'), 'radio-fold-toggle'), 'click');
 });
+
+test('a Position covered from one held here has its radios too, until somebody signs on there; an Observer covers nothing', async () => {
+  const { setCoveredAt, setObserverKeys } = await import('../app/public/js/panels/efsp/signed-on-state.js');
+  const { readRadioInputs } = await import('../app/public/js/radio/radio-inputs.js');
+  replaceFrequencyRows([{ facilityId: 'FAC1', kind: 'SERVICE', key: 'OWN/TWR', owner: 'OWN', service: 'TWR', mhz: 275.8, positions: ['P1'], state: 'OK' }]);
+  const covered = () => readRadioInputs().staffed.filter(s => s.covered).map(s => s.positionId);
+  noteEfspPositionsAck({ facilityId: 'FAC1', signedOn: ['P9'] });
+  setCoveredAt('FAC1', [{ positionId: 'P1', coveredBy: 'P9' }, { positionId: 'P9', coveredBy: null }, { positionId: 'P7', coveredBy: 'P8' }]);
+  markEfspChanged('positions');
+  assert.deepEqual(covered(), ['P1']);
+  assert.ok(rowOf('POSITION:P1:UHF'));
+  setObserverKeys(new Set(['FAC1/P9']));
+  assert.deepEqual(covered(), []);
+  setObserverKeys(new Set());
+  setCoveredAt('FAC1', [{ positionId: 'P1', coveredBy: null }]);
+  markEfspChanged('positions');
+  assert.deepEqual(covered(), []);
+  assert.equal(rowOf('POSITION:P1:UHF'), undefined);
+});

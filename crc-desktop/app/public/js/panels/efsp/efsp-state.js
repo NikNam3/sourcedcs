@@ -2,6 +2,7 @@
 import { _resetAlertsState } from './alerts-state.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
 import { setFacilityTopology } from './facility-topology.js';
+import { setCoveredAt } from './signed-on-state.js';
 import { setStereoRoutes } from './stereo-routes.js';
 import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows } from './frequency-state.js';
 
@@ -24,6 +25,7 @@ let efspSelf = null; // { controllerId } from the snapshot (crc-sync docs/adr/01
 export function applyEfspSnapshot(msg) {
   efspPositions.clear();
   for (const p of msg.positions || []) efspPositions.set(p.positionId, p);
+  for (const f of new Set((msg.positions || []).map(p => p.facilityId))) setCoveredAt(f, msg.positions.filter(p => p.facilityId === f));
   // The Facility directory (DES-ROLES §4.7): a snapshot without it leaves the one held.
   if (Array.isArray(msg.facilityTopology)) setFacilityTopology(msg.facilityTopology);
   efspPositionLetters = msg.positionLetters || {};
@@ -57,6 +59,7 @@ export function applyEfspPositions(facilityId, list) {
   if (!facilityId || !Array.isArray(list)) return;
   for (const [id, p] of [...efspPositions]) if (p.facilityId === facilityId) efspPositions.delete(id);
   for (const p of list) efspPositions.set(p.positionId, p);
+  setCoveredAt(facilityId, list);
 }
 
 export function getEfspPosition(positionId) { return efspPositions.get(positionId) || null; }

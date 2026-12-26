@@ -252,3 +252,13 @@ test('getAll no longer carries consolidatedPositions: the offers are derived fro
   assert.equal('consolidatedPositions' in store.getAll().find(p => p.positionId === 'LC'), false);
 });
 
+
+test('getAll says who covers an unstaffed Position, nobody for a staffed one', () => {
+  const store = new PositionStore(['GC', 'LC', 'AP'], { consolidation: { GC: ['LC', 'AP'], LC: ['AP'] } });
+  const covered = () => Object.fromEntries(store.getAll().map(p => [p.positionId, p.coveredBy]));
+  assert.deepEqual(covered(), { GC: null, LC: null, AP: null });
+  store.setSignedOnPositions('c1', 'C1', ['AP']);
+  assert.deepEqual(covered(), { GC: 'AP', LC: 'AP', AP: null });
+  store.setSignedOnPositions('c2', 'C2', ['LC']);
+  assert.deepEqual(covered(), { GC: 'LC', LC: null, AP: null });
+});

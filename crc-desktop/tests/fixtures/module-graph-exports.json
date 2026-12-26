@@ -732,9 +732,11 @@
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
+   "getCoveredPositions",
    "getSignedOnPositions",
    "isObserverAt",
    "observerKeys",
+   "setCoveredAt",
    "setObserverKeys",
    "setSignedOnAt",
    "signedOnFacilityIds"
