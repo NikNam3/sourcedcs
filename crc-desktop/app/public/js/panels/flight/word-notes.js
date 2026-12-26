@@ -35,6 +35,9 @@ const NOTES = {
   USE: 'runway in use', ARR: 'arrival runway', DEP: 'departure runway', 'X USE': 'runway out of use',
   TDZE: 'touchdown zone elevation', TCH: 'threshold crossing height', DH: 'decision height', GPA: 'glidepath angle',
   'X TDZE': 'TDZE from the file', 'X TCH': 'TCH from the file', 'X DH': 'DH from the file', 'X GPA': 'GPA from the file',
+  WIN: 'new launch or recovery window', CHG: 'move or resize the window', CLOSE: 'close the window early', 'X WIN': 'take the window out',
+  PREP: 'prepare the landing area', RDY: 'landing area ready', FOUL: 'landing area foul, minutes', MINWIND: 'least wind down the landing area',
+  CASE: 'Case of the recovery', LCASE: 'Case of the launch', DELTA: 'everybody waits longer, minutes', LCH: 'catapult launches', SEC: 'catapult secured',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */

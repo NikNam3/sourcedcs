@@ -172,6 +172,11 @@ const UNIQUENESS = {
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
     '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
+  airPlan: { '^WIN$': ['WIN'], '^CHG$': ['CHG'], '^CLOSE$': ['CLOSE'], '^X WIN$': ['X WIN'] },
+  landingArea: { '^PREP$': ['PREP'], '^RDY$': ['RDY'], '^FOUL$': ['FOUL'], '^MINWIND$': ['MINWIND'] },
+  catapult: { '^LCH$': ['LCH'], '^SEC$': ['SEC'] },
+  flyingCase: { '^CASE$': ['CASE'], '^LCASE$': ['LCASE'] },
+  delta: { '^DELTA$': ['DELTA'] },
   parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
     '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
@@ -214,8 +219,9 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'parApproach', 'pattern', 'radarId',
-    'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
+  assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'delta', 'emergency',
+    'flyingCase', 'frequency', 'landingArea', 'lateral', 'parApproach', 'pattern', 'radarId', 'relations', 'releaseSwitch',
+    'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {
