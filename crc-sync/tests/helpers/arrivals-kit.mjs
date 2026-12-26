@@ -38,7 +38,7 @@ function fieldAt(x, center, at) {
   return { icao, ap, lc, at, middle: place(at, COURSE, RUNWAY_M / 2), charts, file, center };
 }
 export const FIELDS = [fieldAt('Q', 'CTR_MID', { lat: 34, lon: 32.3 }), fieldAt('R', 'CTR_EAST', { lat: 34, lon: 36 })];
-const nm = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / 1852;
+export const nm = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / 1852;
 const nearest = (p) => FIELDS.reduce((best, f) => (nm(p, f.at) < nm(p, best.at) ? f : best));
 
 const startPoints = FIELDS.flatMap(f => Object.values(f.charts)).flatMap(({ chart }) => [...chart.starts, chart.missed])

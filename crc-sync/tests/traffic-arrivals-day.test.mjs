@@ -52,7 +52,9 @@ for (const [what, posns] of [['nobody on', []], ['people on and off', ['CTR_MID'
     const isOver = await k.run(MOST_AGE_H * HOUR, () => { step(); return ![...last].some(id => k.record(id)?.life.state === 'ACTIVE'); });
     assert.ok(isOver, 'the last of them');
     assert.ok(since.size > (what === 'nobody on' ? 100 : 30), String(since.size)); // whom nobody works keeps its place, and no other is made for it
-    assert.ok(landed.size / since.size > (what === 'nobody on' ? 0.95 : 0.6), `${landed.size} of ${since.size} landed`);
+    const over = [...since.keys()].filter(id => k.record(id)?.life.state !== 'ACTIVE'); // the others are still on their way
+    const down = over.filter(id => landed.has(id));
+    assert.ok(down.length / over.length > (what === 'nobody on' ? 0.98 : 0.6), `${down.length} of ${over.length} landed`);
     assert.deepEqual([...new Set(k.refused().map(([hat, , text, why]) => `${hat} ${text} ${why}`))], []);
   });
 }

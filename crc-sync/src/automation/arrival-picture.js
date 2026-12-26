@@ -14,6 +14,10 @@ const { sideFor } = require('./way-ahead.js');
 const M_PER_NM = 1852;
 const GROUND_EVERY_NM = 2;
 const GROUND_BESIDE = [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.085], [0, -0.085]]; // degrees, about 4 NM (91.177 a 1)
+const NEAR_NM = 10; // the 5 NM of 5-5-4, and as much again until the next look
+const STACK_NM = 40; // from a start fix: its holding pattern, the turns to the final and the way there from the other side
+const APART_FT = 1000; // 4-5-1
+const LEVEL_OFF_FT = 200;
 const ON_IT = Object.freeze(['APPROACH_CLEARED', 'MISSED_APPROACH']);
 
 const nmBetween = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / M_PER_NM;
@@ -62,12 +66,26 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
     return most;
   }
 
-  /** The arrivals of the field still to be cleared for an approach, the first to land first: who holds, then who is nearest. */
+  /** The arrivals of the field still to be cleared for an approach, the first to land first: who holds, the lowest of them, then who is nearest. */
   function waiting(world, lookups, field, at) {
     const all = Object.values(world.flights).filter(f => f.life.state === 'ACTIVE' && !ON_IT.includes(f.facts.lateral.state) && f.facts.surface.state !== 'LANDED')
-      .map(f => ({ id: f.id, isHolding: f.facts.lateral.state === 'HOLDING', track: lookups.aircraft(f.id) })).filter(f => f.track?.landsAt === field);
+      .map(f => ({ id: f.id, isHolding: f.facts.lateral.state === 'HOLDING', alt: f.facts.vertical.values.alt ?? Infinity, track: lookups.aircraft(f.id) })).filter(f => f.track?.landsAt === field);
     return all.map(f => ({ ...f, nm: nmBetween(f.track, at) }))
-      .sort((a, b) => Number(b.isHolding) - Number(a.isHolding) || (a.isHolding ? 0 : a.nm - b.nm) || compareIds(a.id, b.id)).map(f => f.id);
+      .sort((a, b) => Number(b.isHolding) - Number(a.isHolding) || (a.isHolding ? (a.alt < b.alt ? -1 : Number(a.alt > b.alt)) : a.nm - b.nm) || compareIds(a.id, b.id)).map(f => f.id);
+  }
+
+  /** The lowest it may be given above whoever is near and below it, or below it around the same start fix; 0 with nobody there. */
+  function aboveOthers(world, lookups, id, track, start) {
+    const isAtStart = (p) => start !== null && nmBetween(p, start) < STACK_NM;
+    let floorFt = 0;
+    for (const { id: other, life, facts: { surface, vertical } } of Object.values(world.flights)) {
+      const at = other !== id && life.state === 'ACTIVE' && surface.state === 'AIRBORNE' ? lookups.aircraft(other) : null;
+      const isNear = at && (nmBetween(at, track) < NEAR_NM || (at.landsAt === track.landsAt && isAtStart(at) && isAtStart(track)));
+      if (!isNear || at.altFt > track.altFt || (at.altFt === track.altFt && compareIds(id, other) < 0)) continue;
+      const assignedFt = (vertical.values.alt ?? 0) * 100;
+      floorFt = Math.max(floorFt, at.altFt > assignedFt + LEVEL_OFF_FT ? Math.ceil(at.altFt / 1000) * 1000 + APART_FT : assignedFt + APART_FT);
+    }
+    return floorFt;
   }
 
   /** Whether another is on an approach there, a player too. */
@@ -97,6 +115,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
         before: Math.max(0, line.indexOf(flight.id)),
         isBusy: isBusy(world, lookups, field, flight.id),
         levelFt: track.altFt, assignedFt: alt === null ? null : alt * 100,
+        get aboveOthersFt() { return aboveOthers(world, lookups, flight.id, track, start); },
         get highestGroundFt() { return highestGround(track, start); },
         approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
         towerPos: humanAt(towerPos),

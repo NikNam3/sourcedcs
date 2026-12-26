@@ -1,7 +1,7 @@
 // Arrivals by themselves (docs/adr/0218): from the outer edge to the parking place, worked by the automatic Center or by who is there; helpers/arrivals-kit.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivalsKit } from './helpers/arrivals-kit.mjs';
+import { arrivalsKit, FIELDS, nm } from './helpers/arrivals-kit.mjs';
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -121,6 +121,19 @@ test('two at once: the second holds or waits above, one on the approach at a tim
   assert.ok(together >= 2, String(together));
   assert.equal(most, 1);
   assert.deepEqual(k.refused(), []);
+});
+
+test('twelve busy hours: near the field no two are nearer than 5 NM with less than 1,000 ft between them (7110.65 4-5-1, 5-5-4)', async () => {
+  for (const seed of [8, 21]) {
+    const k = arrivalsKit({ perHour: { QQQQ: 6 }, stepS: 5, seed });
+    const close = new Set();
+    await k.run(12 * HOUR, () => {
+      const near = k.active().filter(f => f.facts.surface.state !== 'LANDED').map(f => ({ ...k.trackOf(f.id), callsign: f.callsign })).filter(t => nm(t, FIELDS[0].at) < 40);
+      for (const a of near) for (const b of near) if (a.callsign < b.callsign && nm(a, b) < 5 && Math.abs(a.alt - b.alt) / FT < 950) close.add(`${a.callsign} ${b.callsign}`);
+      return false;
+    });
+    assert.deepEqual([...close], [], `seed ${seed}`);
+  }
 });
 
 test('two fields, each its own; one without a chart is logged once and gets none', async () => {

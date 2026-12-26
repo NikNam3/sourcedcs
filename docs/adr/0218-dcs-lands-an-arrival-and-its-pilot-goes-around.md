@@ -110,3 +110,15 @@ spawner of aircraft, no second list of duties for handoffs and no second phraseo
 | Take-off is from the active end only: placed at the other one it circles low and crashes | as for landings |
 | An F-16, and a pair of them, land straight in like the heavies | its type's numbers are enough |
 | A helipad placed and removed by a script stays in DCS's list of airbases, and DCS-gRPC's `GetAirbases` fails until the mission restarts | never do that |
+
+## Apart from each other (2026-12-26)
+
+Seen in DCS and then measured in the simulator: the next one was sent down to the start's altitude as soon as the one before it was cleared, still in the same
+holding pattern. Now (7110.65 4-5-1, 5-5-4; `arrival-picture.js`, `arrival-duties.js`):
+
+- One on the approach counts as one before the next: who waits stays 1,000 ft above the start's altitude until it has landed, as it may come back up there.
+- No arrival is given an altitude through anyone below it within 10 NM, or below it on the way to the same field within 40 NM of the start fix.
+- Of those holding, the lowest lands first.
+
+`tests/traffic-arrivals.test.mjs` flies two times twelve busy hours and lets no two come nearer than 5 NM with less than 1,000 ft between them, within 40 NM of the field.
+Farther out nothing keeps two arrivals apart but the spawner's gap.

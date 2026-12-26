@@ -9,7 +9,8 @@
 //   4  went around: too low for the start of the next one  the altitude there
 //   5  the first of those waiting, nobody on an approach there, at its altitude, CLEAR_NM or less to the start    <fix> LO ILS <end> (4-8-1)
 //   6  high for the way left                               lower (4-5-7): what the ground on its way allows, the last the start's own
-//                                                          altitude and STACK_FT for each arrival before it (4-5-1, 4-6-1)
+//                                                          altitude and STACK_FT for each arrival before it, one on the approach
+//                                                          too: it may come back up there (4-5-1, 4-6-1); never through one below it
 //   7  not cleared, HOLD_MIN or less to the start, or as good as there when it is its turn    H <fix> as published, EFC in 15 minutes (4-6-1), and again
 // It comes down in FT_PER_NM from LEVEL_NM before the start. Over ground that is not known it goes no lower than that slope.
 
@@ -40,7 +41,7 @@ function lowestFt({ nmToStart, highestGroundFt }, targetFt) {
 function descent(picture, assignedFt, targetFt) {
   const { nmToStart, levelFt } = picture;
   if (assignedFt === null || assignedFt <= targetFt || levelFt - targetFt < (nmToStart - LEVEL_NM) * FT_PER_NM) return null;
-  const nextFt = lowestFt(picture, targetFt);
+  const nextFt = Math.max(lowestFt(picture, targetFt), picture.aboveOthersFt);
   return assignedFt - nextFt >= STEP_FT || (nextFt === targetFt && assignedFt > targetFt) ? { enter: typed(nextFt) } : null;
 }
 
@@ -68,7 +69,7 @@ function bringIn({ flight, picture, now }) {
   const holding = state === 'HOLDING';
   if (!start) return holding && isEfcNear(hold, now) ? { enter: sameHold(hold, now) } : null;
   const startFt = up(start.minFt, 100);
-  const targetFt = startFt + before * STACK_FT;
+  const targetFt = startFt + (before + Number(isBusy)) * STACK_FT;
   if (state === 'MISSED_APPROACH' && assignedFt !== null && assignedFt < startFt) return { enter: typed(startFt) };
   const isNext = before === 0 && !isBusy;
   const isAtIt = state === 'MISSED_APPROACH' ? levelFt >= startFt - 100 : assignedFt === startFt; // the missed approach is flown up to there first
