@@ -53,3 +53,21 @@ silence. The arrivals add approaches, landings and go-arounds to that.
   typed, since that is what the controller said (`src/traffic/limits.js`).
 - Nothing in the air is handed or sent to ground control (`STILL_AIRBORNE`; 3-1-3). Once the strip has it landed it may go,
   whatever the track says. This holds for every flight, not only a simulated one.
+
+## Where the types' speed limits come from (2026-12-26)
+
+`limits` in `config/traffic.json` stays about 20 knots and Mach 0.02 inside what the type may fly (Vmo/Mmo), so that a pilot never
+accepts a speed on the edge. None of it is read from a flight manual; what is marked "open" has no source and stays local until someone has one.
+
+| Type | Vmo / Mmo | Source |
+|---|---|---|
+| B744 | 375 / 0.92 | the 747's type certificate data sheets (FAA A20WE, UK CAA) |
+| A388 | 340 / 0.89 | pilots' study cards |
+| A333 | Mach 0.86; the knots open | a pilots' forum |
+| B738, A320 | open | - |
+| C17 | 350 KCAS / 0.825 clean | study cards on section 5 of the flight manual |
+| K35R | 350 / 0.85 | study cards for the RC-135; other places say 0.825 and 0.90 |
+| C130 | Mach 0.64; the knots open | C-130H1 operating limits card |
+| E3TF | Mach 0.78 as its highest speed; the knots open | an AWACS veterans' page |
+
+The lowest speeds (`minKt`) are local: a clean aircraft's slowest speed depends on its weight, which no strip knows.
