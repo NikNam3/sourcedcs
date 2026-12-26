@@ -142,14 +142,14 @@ Section 4 and 5.3 until the ship is in sight, then 5.1. The two ends:
 |---|---|---|
 | `control`, `frequency` MARSHAL → APP A or B | after commencing, **before platform** (5,000 ft; N 6.4.6) | "405, switch Approach, button 18." "405, checking in, state 1.5." "405, final bearing 017." (P) |
 | platform, ten miles | reports only | "405, platform." "405, ten miles." (N 6.4.13.1) |
-| `control` APP → FINAL, same frequency | on the final bearing, 8 to 3.5 NM | first words of FINAL. With needles: "405, say needles." "405, fly up, on." "405, fly your needles." (P). Talkdown: azimuth, glidepath and range (N 6.4.7.8) |
+| no change of `control`: APPROACH goes on with the FINAL panel | on the final bearing, 8 to 3.5 NM | With needles: "405, say needles." "405, fly up, on." "405, fly your needles." (P). Talkdown: azimuth, glidepath and range (N 6.4.7.8) |
 | ball | 3/4 NM | "405, three quarter mile, call the ball." "405, Goshawk ball, 2.0." (P). LSO takes it |
 | `surface` → LANDED | trap | - |
 | `lateral` → MISSED APPROACH | waveoff or bolter | climbs straight ahead to 1,200 ft; back on APP |
 | MISSED → VECTORED | APP, by 4 NM ahead | "405, turn left heading 195, downwind." (own wording). Abeam: "405, abeam, state 1.8." |
 | VECTORED → APPROACH CLEARED | APP has a hole | turn to final 4 to 8 NM past abeam (P); fuel state is shown for divert or tanker |
 
-**One frequency for approach and final.** N 6.4.6 wants every frequency change done by platform, so FINAL A talks on APP A's frequency and FINAL B on APP B's. In P one voice does both.
+**One frequency for approach and final.** N 6.4.6 wants every frequency change done by platform, so a final controller would talk on his approach controller's frequency. In P one voice does both. The human (2026-12-26): no FINAL seats, APPROACH A and B each do both.
 
 ## 6. Who hands to whom
 
@@ -161,8 +161,7 @@ Section 4 and 5.3 until the ship is in sight, then 5.1. The two ends:
 | STRIKE | MARSHAL | at 50 NM | same | same | yes |
 | MARSHAL | PRIFLY | in sight, 10 NM | in sight inside 10 | - | yes |
 | MARSHAL | APP A / B | - | when it becomes Case III | before platform | yes |
-| APP | FINAL | - | - | 8 to 3.5 NM | none |
-| FINAL | LSO | - | - | ball | none |
+| APP A / B | LSO | - | - | ball | none |
 
 A transfer counts only when the receiver has radar contact (N 6.4.12): our ordinary offer and accept.
 
@@ -220,7 +219,7 @@ Step 1 of the pilots changes every flight fact file, so the carrier's facts are 
 ## 9. Open
 
 1. FACSFAC to STRIKE to MARSHAL is ours; no source shows it.
-2. Whether APP and FINAL really share one frequency: worked out from N 6.4.6, not stated.
+2. Settled 2026-12-26: no FINAL seats, so the question whether APP and FINAL share a frequency is gone.
 3. Case I departure, researched 2026-12-25 (human asked): PRIFLY by eye inside the control zone (5 NM, 2,500 ft; N 4.1.3), then DEPARTURE with advisory control until the next agency takes it
    (N 5.13: "after launch, CATCC shall ... maintain advisory control ... until control is accepted"). Our reading: 5 NM as the moment; the text names no handover. No standard voice reports (A 11-D-5).
 4. Whether simulated aircraft should ever fly from the ship.

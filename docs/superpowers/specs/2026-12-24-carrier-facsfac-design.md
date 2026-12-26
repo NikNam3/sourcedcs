@@ -261,9 +261,8 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 | BRIDGE (new role, replaces `CV_OPS`) | Officer of the Deck, for the group's commander and the screen commander | windows, course, speed, formation | - ; combined with PRIFLY unless somebody takes it |
 | PRIFLY (`CV_PRIFLY`) | Air Officer (Air Boss) | sets the Case; launches; Case I and II pattern, landing order, ready or foul deck (CV NATOPS 4.1.3, 4.2, 6.5.4.1) | DEPARTURE |
 | DEPARTURE (`CV_DEP`) | departure controller | Case II and III departures (5.13) | FACSFAC |
-| MARSHAL (`CV_MARSHAL`) | marshal controller | check-in at 50 NM, the stack, approach times, Delta (6.4.1, 6.4.2, 6.4.9) | APP 1 or APP 2; Case I: PRIFLY at 10 NM |
-| APP A, APP B (`CV_APP`; the human's APP 1 and 2) | approach control | from leaving Marshal to the final controller, intervals, holes for bolters and waveoffs (6.4.7, 6.4.8); keeps watching the interval after the handoff | FINAL A, FINAL B |
-| FINAL A, FINAL B (new role) | final control | azimuth, glidepath and range by voice (Mode III, 6.4.7.8) | the LSO on the ball |
+| MARSHAL (`CV_MARSHAL`) | marshal controller | check-in at 50 NM, the stack, approach times, Delta (6.4.1, 6.4.2, 6.4.9) | APPROACH A or B; Case I: PRIFLY at 10 NM |
+| APPROACH A, APPROACH B (`CV_APP`; the human's APP 1 and 2) | approach control and final control in one | its jets from leaving Marshal to "call the ball": intervals, holes for bolters and waveoffs (6.4.7, 6.4.8), then azimuth, glidepath and range on the FINAL panel (6.4.7.8). One frequency each | Case III: the LSO on the ball; Case II: PRIFLY with the ship in sight |
 | HANDLER (new role; yes, 2026-12-26, details to be talked through) | aircraft handling officer | where every jet stands, launch order, respot (5.1, 5.10, 7.1) | - |
 | STRIKE (new role), **open for the human** | Strike in CDC | check-in of returning flights before 50 NM: position, altitude, low fuel state, faults; gives weather and expected Case | MARSHAL |
 
@@ -304,8 +303,11 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 **Who sits there (yes, 2026-12-26):** a Position of its own, HANDLER. Empty, the system plays it; PRIFLY can open the panel and step in.
 
 **Checked (2026-12-25).** NAVEDTRA 14342 ch. 11 sections A and B: CATCC has marshal, departure, "two approach control positions, Approach A and Approach B", and final control;
-two approach and two final controllers are normally manned in Case III. So approach and final are separate jobs, not one as first proposed here. An empty FINAL is covered by
-its approach controller (my call). CNATRA P-816 ¶204: Red Crown (air defence, on an escort), then Strike before 50 NM, then Marshal; CV NATOPS 6.1.1 also names Strike before Marshal.
+two approach and two final controllers are normally manned in Case III. Approach keeps the responsibility for separation after final control has the jet (11-G-3, and the CV NATOPS glossary).
+**No FINAL seats (the human, 2026-12-26).** Frequency changes are to be done by platform (6.4.6) and final control takes over below it (8 to 3.5 NM), so both would talk on the same frequency (our conclusion,
+not stated in a manual): a second person there gives no more radio time, a second APPROACH does. In CNATRA P-816 one voice, "Approach", does both. So APPROACH A and B each do both jobs with the FINAL panel;
+if FINAL is ever wanted, it is one more Position on the same frequency and one more handoff. A full talk-down takes 3 to 4 minutes, one at a time on each frequency: when many want one, MARSHAL gives larger intervals.
+CNATRA P-816 ¶204: Red Crown (air defence, on an escort), then Strike before 50 NM, then Marshal; CV NATOPS 6.1.1 also names Strike before Marshal.
 No source found says where a FACSFAC comes into that chain. That aircraft alternate between A and B is still only common practice.
 
 **Panels (my proposal).** Shared by all of them: STRIPS, the frequencies, the scope, and one line of ship status (Case, BRC, final bearing, altimeter, deck, window).
@@ -318,7 +320,7 @@ No source found says where a FACSFAC comes into that chain. That aircraft altern
 | FLIGHT DECK | HANDLER | every jet on deck, catapults, landing area, the next player's spot, tows, hangar | new (mockup approved 2026-12-26) |
 | PRIFLY | PRIFLY | Case, ready or foul deck, launch list, landing order, aircraft left to recover | new |
 | MARSHAL | MARSHAL; the others read it | stack: side number, angels, distance, approach time, fuel, approach frequency; Delta | new on the flight records; the old board was cut |
-| FINAL | FINAL A, FINAL B, and APP while it covers them | azimuth and glidepath to the moving deck | the PAR panel (ADR 0190) with the ship as its runway; this replaces ADR 0116 for the ship |
+| FINAL | APPROACH A, APPROACH B | azimuth and glidepath to the moving deck | the PAR panel (ADR 0190) with the ship as its runway; this replaces ADR 0116 for the ship |
 
 **FINAL against a moving deck.** The radar's own computer puts the aircraft into a stabilised system fixed to the touchdown point on the deck (NRTC 14030 ch. 9), so the picture
 looks as on land. What differs from a runway:

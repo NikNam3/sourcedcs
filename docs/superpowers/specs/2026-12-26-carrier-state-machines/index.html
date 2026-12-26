@@ -1069,7 +1069,7 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </g>
 </svg>
-</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="K1"><th scope="row" class="person">K1</th><td class="ch">CASE I → CASE II</td><td><span class="who person">Person</span>PRIFLY: ceiling under 3,000 ft</td><td></td><td>holding jets need a new place and time (R13); pairs may stay together, larger flights are split<i>MARSHAL: "99, Case II recovery"</i></td><td class="src">N 4.2, 6.3</td></tr><tr id="K2"><th scope="row" class="person">K2</th><td class="ch">CASE II → CASE III</td><td><span class="who person">Person</span>PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night</td><td></td><td>as K1, but every flight is split into single jets. Approach and final are needed<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K3"><th scope="row" class="person">K3</th><td class="ch">CASE III → CASE II</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K1</td><td class="src">N 6.3</td></tr><tr id="K4"><th scope="row" class="person">K4</th><td class="ch">CASE II → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>holding jets go to the overhead stack (R13); flights stay together until the break</td><td class="src">N 6.2</td></tr><tr id="K5"><th scope="row" class="person">K5</th><td class="ch">CASE I → CASE III</td><td><span class="who person">Person</span>PRIFLY: as K2</td><td></td><td>as K2<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K6"><th scope="row" class="person">K6</th><td class="ch">CASE III → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K4</td><td class="src">N 6.2</td></tr></tbody></table></div></section><section class="m" id="mL"><h3><b>L</b>Delta <small>a delay for everybody</small></h3><p>The recovery stops for a few minutes and every waiting jet gets a new time.</p>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="K1"><th scope="row" class="person">K1</th><td class="ch">CASE I → CASE II</td><td><span class="who person">Person</span>PRIFLY: ceiling under 3,000 ft</td><td></td><td>holding jets need a new place and time (R13); pairs may stay together, larger flights are split<i>MARSHAL: "99, Case II recovery"</i></td><td class="src">N 4.2, 6.3</td></tr><tr id="K2"><th scope="row" class="person">K2</th><td class="ch">CASE II → CASE III</td><td><span class="who person">Person</span>PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night</td><td></td><td>as K1, but every flight is split into single jets. APPROACH is needed, down to the ball<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K3"><th scope="row" class="person">K3</th><td class="ch">CASE III → CASE II</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K1</td><td class="src">N 6.3</td></tr><tr id="K4"><th scope="row" class="person">K4</th><td class="ch">CASE II → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>holding jets go to the overhead stack (R13); flights stay together until the break</td><td class="src">N 6.2</td></tr><tr id="K5"><th scope="row" class="person">K5</th><td class="ch">CASE I → CASE III</td><td><span class="who person">Person</span>PRIFLY: as K2</td><td></td><td>as K2<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K6"><th scope="row" class="person">K6</th><td class="ch">CASE III → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K4</td><td class="src">N 6.2</td></tr></tbody></table></div></section><section class="m" id="mL"><h3><b>L</b>Delta <small>a delay for everybody</small></h3><p>The recovery stops for a few minutes and every waiting jet gets a new time.</p>
 <dl><dt>Set by</dt><dd>MARSHAL; PRIFLY in Case I</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>minutes (even, 4 or more), new ramp time</dd><dt>Lives in</dt><dd>ship fact <code>delta</code></dd></dl>
 <div class="wide fig"><svg style="width:296px" role="img" aria-label="Delta: states"
  viewBox="0.00 0.00 264.00 87.00" xmlns="http://www.w3.org/2000/svg">
@@ -2071,141 +2071,126 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </svg>
 </div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="V1"><th scope="row" class="system">V1</th><td class="ch">STANDING BY → CLIMBING</td><td><span class="who system">System</span>its aircraft leaves the deck (A2)</td><td></td><td>climbs to its altitude<i>"Departure, 727, airborne."</i></td><td class="src">N 6.10</td></tr><tr id="V2"><th scope="row" class="system">V2</th><td class="ch">CLIMBING → CIRCLE</td><td><span class="who system">System</span>at its altitude</td><td></td><td>checks the hose and reports (G2, G3). Left-hand circle inside 5 NM, the ship on its right edge</td><td class="src">N 6.10</td></tr><tr id="V3"><th scope="row" class="person">V3</th><td class="ch">CIRCLE → CIRCLE</td><td><span class="who person">Person</span>DEPARTURE changes its altitude, on the strip as for any flight</td><td></td><td>one new route</td><td class="src">N 6.10</td></tr><tr id="V4"><th scope="row" class="system">V4</th><td class="ch">CIRCLE → HAWKING</td><td><span class="who system">System</span>the tanking is HAWKED (T2)</td><td></td><td>plans to be at the jet’s 2 o’clock as it passes the deck</td><td class="src">N 6.10, T</td></tr><tr id="V5"><th scope="row" class="system">V5</th><td class="ch">CIRCLE → RACETRACK</td><td><span class="who system">System</span>the tanking is RECEIVING</td><td>the racetrack is already in the route</td><td><b>the route must not change</b></td><td class="src">own</td></tr><tr id="V6"><th scope="row" class="system">V6</th><td class="ch">HAWKING → RACETRACK</td><td><span class="who system">System</span>as V5</td><td></td><td>as V5</td><td class="src">own</td></tr><tr id="V7"><th scope="row" class="system">V7</th><td class="ch">RACETRACK → CIRCLE</td><td><span class="who system">System</span>the tanking is ENDED</td><td></td><td>one new route</td><td class="src">N 6.10</td></tr><tr id="V8"><th scope="row" class="system">V8</th><td class="ch">HAWKING → CIRCLE</td><td><span class="who system">System</span>the tanking is ENDED</td><td></td><td>one new route</td><td class="src">own</td></tr><tr id="V9"><th scope="row" class="system">V9</th><td class="ch">CIRCLE → GOING HOME</td><td><span class="who system">System</span>about 20 min before its own landing time, or fuel down to what it needs to get home</td><td></td><td>checks in with MARSHAL as any jet (R1); DCS flies the approach and the landing<i>"Departure, 727, last tanker, going home."</i></td><td class="src">own</td></tr></tbody></table></div></section>
-<h2 id="hands">Who has the jet</h2><p>These are CRC's ordinary handoffs: one offers, the other accepts. Nothing new is needed. STRIKE is covered by MARSHAL when nobody sits there. In due regard there is no FACSFAC, and DEPARTURE hands to STRIKE.</p><div class="card wide fig big"><svg style="width:1422px" role="img" aria-label="Who hands a jet to whom"
- viewBox="0.00 0.00 1270.00 126.00" xmlns="http://www.w3.org/2000/svg">
-<g class="graph" transform="scale(1 1) rotate(0) translate(4 122.33)">
+<h2 id="hands">Who has the jet</h2><p>These are CRC's ordinary handoffs: one offers, the other accepts. Nothing new is needed. STRIKE is covered by MARSHAL when nobody sits there. In due regard there is no FACSFAC, and DEPARTURE hands to STRIKE.</p><div class="card wide fig big"><svg style="width:1397px" role="img" aria-label="Who hands a jet to whom"
+ viewBox="0.00 0.00 1247.00 91.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 86.73)">
 <!-- PRIFLY1 -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M55.92,-27.44C55.92,-27.44 9.12,-27.44 9.12,-27.44 4.56,-27.44 0,-22.88 0,-18.32 0,-18.32 0,-9.2 0,-9.2 0,-4.64 4.56,-0.08 9.12,-0.08 9.12,-0.08 55.92,-0.08 55.92,-0.08 60.48,-0.08 65.04,-4.64 65.04,-9.2 65.04,-9.2 65.04,-18.32 65.04,-18.32 65.04,-22.88 60.48,-27.44 55.92,-27.44"/>
-<text xml:space="preserve" text-anchor="middle" x="32.52" y="-9.49">PRIFLY</text>
+<path fill="lightgrey" stroke="black" d="M55.92,-27.36C55.92,-27.36 9.12,-27.36 9.12,-27.36 4.56,-27.36 0,-22.8 0,-18.24 0,-18.24 0,-9.12 0,-9.12 0,-4.56 4.56,0 9.12,0 9.12,0 55.92,0 55.92,0 60.48,0 65.04,-4.56 65.04,-9.12 65.04,-9.12 65.04,-18.24 65.04,-18.24 65.04,-22.8 60.48,-27.36 55.92,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="32.52" y="-9.4">PRIFLY</text>
 </g>
 <!-- DEP -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M275.71,-27.44C275.71,-27.44 196.66,-27.44 196.66,-27.44 192.1,-27.44 187.54,-22.88 187.54,-18.32 187.54,-18.32 187.54,-9.2 187.54,-9.2 187.54,-4.64 192.1,-0.08 196.66,-0.08 196.66,-0.08 275.71,-0.08 275.71,-0.08 280.27,-0.08 284.83,-4.64 284.83,-9.2 284.83,-9.2 284.83,-18.32 284.83,-18.32 284.83,-22.88 280.27,-27.44 275.71,-27.44"/>
-<text xml:space="preserve" text-anchor="middle" x="236.18" y="-9.49">DEPARTURE</text>
+<path fill="lightgrey" stroke="black" d="M275.71,-27.36C275.71,-27.36 196.66,-27.36 196.66,-27.36 192.1,-27.36 187.54,-22.8 187.54,-18.24 187.54,-18.24 187.54,-9.12 187.54,-9.12 187.54,-4.56 192.1,0 196.66,0 196.66,0 275.71,0 275.71,0 280.27,0 284.83,-4.56 284.83,-9.12 284.83,-9.12 284.83,-18.24 284.83,-18.24 284.83,-22.8 280.27,-27.36 275.71,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="236.18" y="-9.4">DEPARTURE</text>
 </g>
 <!-- PRIFLY1&#45;&gt;DEP -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M65.47,-13.76C95.93,-13.76 142.46,-13.76 179.09,-13.76"/>
-<polygon fill="black" stroke="black" points="178.71,-16.21 185.71,-13.76 178.71,-11.31 178.71,-16.21"/>
-<text xml:space="preserve" text-anchor="middle" x="126.29" y="-30.31"> Case I: 5 NM </text>
-<text xml:space="preserve" text-anchor="middle" x="126.29" y="-16.81"> II, III: at launch </text>
+<path fill="none" stroke="black" d="M65.47,-13.68C95.93,-13.68 142.46,-13.68 179.09,-13.68"/>
+<polygon fill="black" stroke="black" points="178.71,-16.13 185.71,-13.68 178.71,-11.23 178.71,-16.13"/>
+<text xml:space="preserve" text-anchor="middle" x="126.29" y="-30.23"> Case I: 5 NM </text>
+<text xml:space="preserve" text-anchor="middle" x="126.29" y="-16.73"> II, III: at launch </text>
 </g>
 <!-- FAC -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M437,-27.44C437,-27.44 375.95,-27.44 375.95,-27.44 371.39,-27.44 366.83,-22.88 366.83,-18.32 366.83,-18.32 366.83,-9.2 366.83,-9.2 366.83,-4.64 371.39,-0.08 375.95,-0.08 375.95,-0.08 437,-0.08 437,-0.08 441.56,-0.08 446.12,-4.64 446.12,-9.2 446.12,-9.2 446.12,-18.32 446.12,-18.32 446.12,-22.88 441.56,-27.44 437,-27.44"/>
-<text xml:space="preserve" text-anchor="middle" x="406.47" y="-9.49">FACSFAC</text>
+<path fill="lightgrey" stroke="black" d="M437,-27.36C437,-27.36 375.95,-27.36 375.95,-27.36 371.39,-27.36 366.83,-22.8 366.83,-18.24 366.83,-18.24 366.83,-9.12 366.83,-9.12 366.83,-4.56 371.39,0 375.95,0 375.95,0 437,0 437,0 441.56,0 446.12,-4.56 446.12,-9.12 446.12,-9.12 446.12,-18.24 446.12,-18.24 446.12,-22.8 441.56,-27.36 437,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="406.47" y="-9.4">FACSFAC</text>
 </g>
 <!-- DEP&#45;&gt;FAC -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M284.96,-13.76C307.79,-13.76 335.05,-13.76 357.87,-13.76"/>
-<polygon fill="black" stroke="black" points="357.86,-16.21 364.86,-13.76 357.86,-11.31 357.86,-16.21"/>
-<text xml:space="preserve" text-anchor="middle" x="325.83" y="-30.31"> on top </text>
-<text xml:space="preserve" text-anchor="middle" x="325.83" y="-16.81"> or kilo </text>
+<path fill="none" stroke="black" d="M284.96,-13.68C307.79,-13.68 335.05,-13.68 357.87,-13.68"/>
+<polygon fill="black" stroke="black" points="357.86,-16.13 364.86,-13.68 357.86,-11.23 357.86,-16.13"/>
+<text xml:space="preserve" text-anchor="middle" x="325.83" y="-30.23"> on top </text>
+<text xml:space="preserve" text-anchor="middle" x="325.83" y="-16.73"> or kilo </text>
 </g>
 <!-- STRIKE -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M588.54,-27.44C588.54,-27.44 539.49,-27.44 539.49,-27.44 534.93,-27.44 530.37,-22.88 530.37,-18.32 530.37,-18.32 530.37,-9.2 530.37,-9.2 530.37,-4.64 534.93,-0.08 539.49,-0.08 539.49,-0.08 588.54,-0.08 588.54,-0.08 593.1,-0.08 597.66,-4.64 597.66,-9.2 597.66,-9.2 597.66,-18.32 597.66,-18.32 597.66,-22.88 593.1,-27.44 588.54,-27.44"/>
-<text xml:space="preserve" text-anchor="middle" x="564.01" y="-9.49">STRIKE</text>
+<path fill="lightgrey" stroke="black" d="M588.54,-27.36C588.54,-27.36 539.49,-27.36 539.49,-27.36 534.93,-27.36 530.37,-22.8 530.37,-18.24 530.37,-18.24 530.37,-9.12 530.37,-9.12 530.37,-4.56 534.93,0 539.49,0 539.49,0 588.54,0 588.54,0 593.1,0 597.66,-4.56 597.66,-9.12 597.66,-9.12 597.66,-18.24 597.66,-18.24 597.66,-22.8 593.1,-27.36 588.54,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="564.01" y="-9.4">STRIKE</text>
 </g>
 <!-- FAC&#45;&gt;STRIKE -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M446.32,-13.76C469.24,-13.76 498.24,-13.76 521.59,-13.76"/>
-<polygon fill="black" stroke="black" points="521.41,-16.21 528.41,-13.76 521.41,-11.31 521.41,-16.21"/>
-<text xml:space="preserve" text-anchor="middle" x="488.24" y="-30.31"> before </text>
-<text xml:space="preserve" text-anchor="middle" x="488.24" y="-16.81"> 50 NM </text>
+<path fill="none" stroke="black" d="M446.32,-13.68C469.24,-13.68 498.24,-13.68 521.59,-13.68"/>
+<polygon fill="black" stroke="black" points="521.41,-16.13 528.41,-13.68 521.41,-11.23 521.41,-16.13"/>
+<text xml:space="preserve" text-anchor="middle" x="488.24" y="-30.23"> before </text>
+<text xml:space="preserve" text-anchor="middle" x="488.24" y="-16.73"> 50 NM </text>
 </g>
 <!-- MAR -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M755.08,-27.44C755.08,-27.44 691.03,-27.44 691.03,-27.44 686.47,-27.44 681.91,-22.88 681.91,-18.32 681.91,-18.32 681.91,-9.2 681.91,-9.2 681.91,-4.64 686.47,-0.08 691.03,-0.08 691.03,-0.08 755.08,-0.08 755.08,-0.08 759.64,-0.08 764.2,-4.64 764.2,-9.2 764.2,-9.2 764.2,-18.32 764.2,-18.32 764.2,-22.88 759.64,-27.44 755.08,-27.44"/>
-<text xml:space="preserve" text-anchor="middle" x="723.05" y="-9.49">MARSHAL</text>
+<path fill="lightgrey" stroke="black" d="M755.08,-27.36C755.08,-27.36 691.03,-27.36 691.03,-27.36 686.47,-27.36 681.91,-22.8 681.91,-18.24 681.91,-18.24 681.91,-9.12 681.91,-9.12 681.91,-4.56 686.47,0 691.03,0 691.03,0 755.08,0 755.08,0 759.64,0 764.2,-4.56 764.2,-9.12 764.2,-9.12 764.2,-18.24 764.2,-18.24 764.2,-22.8 759.64,-27.36 755.08,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="723.05" y="-9.4">MARSHAL</text>
 </g>
 <!-- STRIKE&#45;&gt;MAR -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M597.94,-13.76C619.74,-13.76 648.72,-13.76 673.19,-13.76"/>
-<polygon fill="black" stroke="black" points="673.13,-16.21 680.13,-13.76 673.13,-11.31 673.13,-16.21"/>
-<text xml:space="preserve" text-anchor="middle" x="639.78" y="-30.31"> about </text>
-<text xml:space="preserve" text-anchor="middle" x="639.78" y="-16.81"> 50 NM </text>
+<path fill="none" stroke="black" d="M597.94,-13.68C619.74,-13.68 648.72,-13.68 673.19,-13.68"/>
+<polygon fill="black" stroke="black" points="673.13,-16.13 680.13,-13.68 673.13,-11.23 673.13,-16.13"/>
+<text xml:space="preserve" text-anchor="middle" x="639.78" y="-30.23"> about </text>
+<text xml:space="preserve" text-anchor="middle" x="639.78" y="-16.73"> 50 NM </text>
 </g>
 <!-- APP -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M953.99,-69.33C953.99,-69.33 885.95,-69.33 885.95,-69.33 879.95,-69.33 873.95,-63.33 873.95,-57.33 873.95,-57.33 873.95,-44.19 873.95,-44.19 873.95,-38.19 879.95,-32.19 885.95,-32.19 885.95,-32.19 953.99,-32.19 953.99,-32.19 959.99,-32.19 965.99,-38.19 965.99,-44.19 965.99,-44.19 965.99,-57.33 965.99,-57.33 965.99,-63.33 959.99,-69.33 953.99,-69.33"/>
-<text xml:space="preserve" text-anchor="middle" x="919.97" y="-53.61">APPROACH</text>
-<text xml:space="preserve" text-anchor="middle" x="919.97" y="-39.36">A or B</text>
+<path fill="lightgrey" stroke="black" d="M953.99,-69.25C953.99,-69.25 885.95,-69.25 885.95,-69.25 879.95,-69.25 873.95,-63.25 873.95,-57.25 873.95,-57.25 873.95,-44.11 873.95,-44.11 873.95,-38.11 879.95,-32.11 885.95,-32.11 885.95,-32.11 953.99,-32.11 953.99,-32.11 959.99,-32.11 965.99,-38.11 965.99,-44.11 965.99,-44.11 965.99,-57.25 965.99,-57.25 965.99,-63.25 959.99,-69.25 953.99,-69.25"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-53.53">APPROACH</text>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-39.28">A or B</text>
 </g>
 <!-- MAR&#45;&gt;APP -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M764.44,-21.43C793.61,-26.97 833.32,-34.51 865.18,-40.55"/>
-<polygon fill="black" stroke="black" points="864.7,-42.96 872.03,-41.85 865.61,-38.14 864.7,-42.96"/>
-<text xml:space="preserve" text-anchor="middle" x="819.07" y="-54.29"> II, III: before </text>
-<text xml:space="preserve" text-anchor="middle" x="819.07" y="-40.79"> 5,000 ft </text>
+<path fill="none" stroke="black" d="M764.44,-21.35C793.61,-26.88 833.32,-34.42 865.18,-40.47"/>
+<polygon fill="black" stroke="black" points="864.7,-42.87 872.03,-41.77 865.61,-38.06 864.7,-42.87"/>
+<text xml:space="preserve" text-anchor="middle" x="819.07" y="-54.21"> II, III: before </text>
+<text xml:space="preserve" text-anchor="middle" x="819.07" y="-40.71"> 5,000 ft </text>
 </g>
 <!-- PRIFLY2 -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M1130.16,-52.44C1130.16,-52.44 1083.36,-52.44 1083.36,-52.44 1078.8,-52.44 1074.24,-47.88 1074.24,-43.32 1074.24,-43.32 1074.24,-34.2 1074.24,-34.2 1074.24,-29.64 1078.8,-25.08 1083.36,-25.08 1083.36,-25.08 1130.16,-25.08 1130.16,-25.08 1134.72,-25.08 1139.28,-29.64 1139.28,-34.2 1139.28,-34.2 1139.28,-43.32 1139.28,-43.32 1139.28,-47.88 1134.72,-52.44 1130.16,-52.44"/>
-<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-34.49">PRIFLY</text>
+<path fill="lightgrey" stroke="black" d="M1107.66,-27.36C1107.66,-27.36 1060.86,-27.36 1060.86,-27.36 1056.3,-27.36 1051.74,-22.8 1051.74,-18.24 1051.74,-18.24 1051.74,-9.12 1051.74,-9.12 1051.74,-4.56 1056.3,0 1060.86,0 1060.86,0 1107.66,0 1107.66,0 1112.22,0 1116.78,-4.56 1116.78,-9.12 1116.78,-9.12 1116.78,-18.24 1116.78,-18.24 1116.78,-22.8 1112.22,-27.36 1107.66,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="1084.26" y="-9.4">PRIFLY</text>
 </g>
 <!-- MAR&#45;&gt;PRIFLY2 -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M764.46,-8.25C812.62,-2.58 895.47,4.31 965.99,-4.26 1000.31,-8.44 1038.36,-18.18 1066.08,-26.25"/>
-<polygon fill="black" stroke="black" points="1065.11,-28.51 1072.52,-28.15 1066.5,-23.82 1065.11,-28.51"/>
-<text xml:space="preserve" text-anchor="middle" x="919.97" y="-7.31"> I: 10 NM </text>
-</g>
-<!-- FIN -->
-<g class="node st">
-
-<path fill="lightgrey" stroke="black" d="M1123.53,-118.33C1123.53,-118.33 1089.99,-118.33 1089.99,-118.33 1083.99,-118.33 1077.99,-112.33 1077.99,-106.33 1077.99,-106.33 1077.99,-93.19 1077.99,-93.19 1077.99,-87.19 1083.99,-81.19 1089.99,-81.19 1089.99,-81.19 1123.53,-81.19 1123.53,-81.19 1129.53,-81.19 1135.53,-87.19 1135.53,-93.19 1135.53,-93.19 1135.53,-106.33 1135.53,-106.33 1135.53,-112.33 1129.53,-118.33 1123.53,-118.33"/>
-<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-102.61">FINAL</text>
-<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-88.36">A or B</text>
-</g>
-<!-- APP&#45;&gt;FIN -->
-<g class="edge">
-
-<path fill="none" stroke="black" d="M966.17,-62.75C998.01,-71.19 1040.07,-82.35 1069.67,-90.19"/>
-<polygon fill="black" stroke="black" points="1068.81,-92.5 1076.21,-91.93 1070.07,-87.77 1068.81,-92.5"/>
-<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-101.84"> III: </text>
-<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-88.34"> 8 to 3.5 NM </text>
-</g>
-<!-- APP&#45;&gt;PRIFLY2 -->
-<g class="edge">
-
-<path fill="none" stroke="black" d="M966.14,-40.13C973.73,-38.73 981.55,-37.52 988.99,-36.76 1016.51,-33.96 1023.58,-36.26 1051.24,-36.76 1055.8,-36.85 1060.57,-36.97 1065.31,-37.11"/>
-<polygon fill="black" stroke="black" points="1065.18,-39.56 1072.25,-37.34 1065.34,-34.66 1065.18,-39.56"/>
-<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-53.31"> II: ship </text>
-<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-39.81"> in sight </text>
+<path fill="none" stroke="black" d="M764.3,-10.14C812.31,-6.37 895.01,-1.31 965.99,-4.18 991.69,-5.22 1020.48,-7.53 1043.1,-9.62"/>
+<polygon fill="black" stroke="black" points="1042.74,-12.05 1049.94,-10.26 1043.2,-7.17 1042.74,-12.05"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-7.23"> I: 10 NM </text>
 </g>
 <!-- LSO -->
 <g class="node dcs">
 
-<path fill="lightgrey" stroke="black" d="M1252.66,-82.44C1252.66,-82.44 1216.9,-82.44 1216.9,-82.44 1212.34,-82.44 1207.78,-77.88 1207.78,-73.32 1207.78,-73.32 1207.78,-64.2 1207.78,-64.2 1207.78,-59.64 1212.34,-55.08 1216.9,-55.08 1216.9,-55.08 1252.66,-55.08 1252.66,-55.08 1257.22,-55.08 1261.78,-59.64 1261.78,-64.2 1261.78,-64.2 1261.78,-73.32 1261.78,-73.32 1261.78,-77.88 1257.22,-82.44 1252.66,-82.44"/>
-<text xml:space="preserve" text-anchor="middle" x="1234.78" y="-64.49">LSO</text>
+<path fill="lightgrey" stroke="black" d="M1230.16,-63.36C1230.16,-63.36 1194.4,-63.36 1194.4,-63.36 1189.84,-63.36 1185.28,-58.8 1185.28,-54.24 1185.28,-54.24 1185.28,-45.12 1185.28,-45.12 1185.28,-40.56 1189.84,-36 1194.4,-36 1194.4,-36 1230.16,-36 1230.16,-36 1234.72,-36 1239.28,-40.56 1239.28,-45.12 1239.28,-45.12 1239.28,-54.24 1239.28,-54.24 1239.28,-58.8 1234.72,-63.36 1230.16,-63.36"/>
+<text xml:space="preserve" text-anchor="middle" x="1212.28" y="-45.41">LSO</text>
 </g>
-<!-- FIN&#45;&gt;LSO -->
+<!-- APP&#45;&gt;LSO -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M1135.73,-92.88C1154.51,-88.26 1179.38,-82.15 1199.37,-77.23"/>
-<polygon fill="black" stroke="black" points="1199.93,-79.61 1206.14,-75.56 1198.76,-74.86 1199.93,-79.61"/>
-<text xml:space="preserve" text-anchor="middle" x="1173.53" y="-89.17"> ball </text>
+<path fill="none" stroke="black" d="M966.45,-62.9C973.93,-64.47 981.64,-65.83 988.99,-66.68 1055.13,-74.35 1132.76,-64.04 1176.57,-56.44"/>
+<polygon fill="black" stroke="black" points="1176.91,-58.87 1183.38,-55.23 1176.06,-54.05 1176.91,-58.87"/>
+<text xml:space="preserve" text-anchor="middle" x="1084.26" y="-72.28"> III: ball </text>
+</g>
+<!-- APP&#45;&gt;PRIFLY2 -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M966.18,-40.37C990.32,-34.87 1019.78,-28.15 1043.1,-22.83"/>
+<polygon fill="black" stroke="black" points="1043.64,-25.22 1049.93,-21.28 1042.56,-20.45 1043.64,-25.22"/>
+<text xml:space="preserve" text-anchor="middle" x="1008.86" y="-50.95"> II: ship </text>
+<text xml:space="preserve" text-anchor="middle" x="1008.86" y="-37.45"> in sight </text>
 </g>
 <!-- PRIFLY2&#45;&gt;LSO -->
 <g class="edge">
 
-<path fill="none" stroke="black" d="M1139.66,-39.49C1153.7,-40.42 1170.25,-42.34 1184.78,-46.26 1189.76,-47.61 1194.87,-49.42 1199.82,-51.43"/>
-<polygon fill="black" stroke="black" points="1198.64,-53.59 1206.04,-54.12 1200.58,-49.09 1198.64,-53.59"/>
-<text xml:space="preserve" text-anchor="middle" x="1173.53" y="-49.31"> ball </text>
+<path fill="none" stroke="black" d="M1117.06,-22.76C1135.35,-27.99 1158.34,-34.56 1177.03,-39.9"/>
+<polygon fill="black" stroke="black" points="1176.16,-42.19 1183.56,-41.76 1177.5,-37.48 1176.16,-42.19"/>
+<text xml:space="preserve" text-anchor="middle" x="1151.03" y="-37.95"> ball </text>
 </g>
 </g>
 </svg>
@@ -2214,6 +2199,6 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 <h2 id="stored">Stored or measured</h2><div class="card wide"><table><thead><tr><th></th><th>Stored</th><th>Measured or calculated</th></tr></thead><tbody><tr><td>What</td><td>windows, steering, formation order, deck, Case, Delta, each record's launch and recovery, whether a tanker can give fuel, who refuels from whom, where each cold jet stands, its mark, the respot, the elevators</td><td>carrier, escorts, players' spots, catapults and landing area, whether the formation is formed, the ships' routes, every aircraft, the tanker's route, fuel given, ramp time, must turn, who is late, spacing</td></tr><tr><td>Changed by</td><td>a person, or a rule on this page</td><td>nobody</td></tr><tr><td>After a restart</td><td>read from disk</td><td>worked out again</td></tr><tr><td>Undo</td><td>yes, as everywhere in CRC</td><td>not needed</td></tr></tbody></table></div>
 <h2 id="reuse">What CRC has already</h2><p>Checked in the code, so that nothing is built twice.</p><div class="card wide"><table><thead><tr><th>Needed</th><th>Exists</th><th>Result</th></tr></thead><tbody><tr><td>Who has the jet, handoffs</td><td>facts <code>control</code>, <code>frequency</code>, <code>radarId</code></td><td>reused as it is</td></tr><tr><td>Airborne, landed</td><td>fact <code>surface</code></td><td>reused; the ship is a new kind of place in it</td></tr><tr><td>Case I pattern: initial, break, spin, go around</td><td>fact <code>pattern</code></td><td>reused, two new steps: spin, bolter</td></tr><tr><td>Holding, altitude, headings, approach</td><td>facts <code>lateral</code>, <code>vertical</code>, <code>speed</code></td><td>reused; a place may also be a bearing and distance from the ship</td></tr><tr><td>Emergency, minimum fuel</td><td>fact <code>emergency</code></td><td>reused</td></tr><tr><td>Several jets flying as one</td><td>relation <code>formation</code> with join and split</td><td>reused</td></tr><tr><td>Which aircraft belongs to which record</td><td><code>world-feed/bindings.js</code>: one track for each record, by beacon code or by hand</td><td>extended: one for each side number of the record</td></tr><tr><td>A pilot who is crc-sync</td><td><code>traffic/dcs-pilot.js</code>, for airliners</td><td>not the same: it flies a cleared route. The tanker’s pilot flies round a moving ship. Both send through the same queue</td></tr><tr><td>Rules between facts</td><td>effects table <code>flight/effects/</code></td><td>extended with rows for the ship; no second engine</td></tr><tr><td>Saving, history, undo</td><td>the flight store</td><td>reused; ship facts are place facts</td></tr><tr><td>Orders to DCS</td><td><code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs</td><td>taken out and shared by aircraft, ships and deck. A tow is two orders: take the jet away, put it down again</td></tr><tr><td>Wind and weather</td><td><code>sim.weather</code>, <code>src/wind.js</code></td><td>reused</td></tr><tr><td>Parked, taxiing</td><td>fact <code>surface</code>: PARKED, TAXIING with a route</td><td>reused: TAXI in FLIGHT DECK is its <code>taxi</code>, the catapult is the route. HANDLER owns it on the ship</td></tr><tr><td>Moving display objects</td><td>nothing in crc-sync, the SOT or the weather service does this</td><td>new: <code>src/ship/deck/</code>. Its orders go through the queue below</td></tr><tr><td>Speaking to a pilot</td><td><code>src/voices/</code> on branch <code>arrivals-path</code></td><td>extended with "taxi catapult 2"; no second voice</td></tr><tr><td>Elevators</td><td>the mod BAC on the DCS server</td><td>used, behind one function of ours; a DLL of our own only if the mod is gone</td></tr><tr><td>Runway open or closed</td><td>fact <code>runwayStatus</code></td><td><b>not</b> used for the deck: a runway has no launching or ready, and no window</td></tr><tr><td>Positions of the ship</td><td>Positions and roles in the facility files</td><td>extended with a file for the ship</td></tr><tr><td>Route planner, stations, measuring the ships</td><td>nothing in crc-sync does this</td><td>new: <code>src/ship/</code></td></tr></tbody></table></div>
 <h2 id="questions">Decided on 26 December</h2>
-<div class="q"><h3>1. A flight of four</h3><p>One record of size N, placed at its lead, showing the lowest fuel. It keeps every side number and which jet is low. Splitting makes a record of four into four records of one. Case I: by itself at the break. Case II: pairs may stay together in cloud. Case III: MARSHAL splits into single jets.</p></div><div class="q"><h3>2. A jet is on the approach and the ship runs out of airspace</h3><p>Alarm, and steering goes to MANUAL by itself. She keeps course and speed. With nobody on BRIDGE, PRIFLY gets the alarm and she turns back once no jet is on approach.</p></div><div class="q"><h3>3. Nobody controls the ship</h3><p>She turns into the wind when a player appears on deck. With an empty deck she sails a fixed cycle that makes recovering easy.</p></div><div class="q"><h3>4. How the tanker comes and goes</h3><p>It launches first from the catapult and lands last.</p></div><div class="q"><h3>5. When there is a tanker</h3><p>With every recovery. BRIDGE can take it out in the air plan; PRIFLY launches it; DEPARTURE controls it in the air.</p></div><div class="q"><h3>6. The flight deck</h3><p>HANDLER has the panel FLIGHT DECK and a seat of its own, which the system plays when it is empty; the seats are still to be talked through together. The plan is briefed, pilots report ready to the tower, and TAXI is spoken on the tower frequency. The elevators are moved through the mod BAC; a lowered jet disappears as the elevator starts down, because it cannot ride along without flickering. Players in the hangar are not shown.</p></div>
+<div class="q"><h3>1. A flight of four</h3><p>One record of size N, placed at its lead, showing the lowest fuel. It keeps every side number and which jet is low. Splitting makes a record of four into four records of one. Case I: by itself at the break. Case II: pairs may stay together in cloud. Case III: MARSHAL splits into single jets.</p></div><div class="q"><h3>2. A jet is on the approach and the ship runs out of airspace</h3><p>Alarm, and steering goes to MANUAL by itself. She keeps course and speed. With nobody on BRIDGE, PRIFLY gets the alarm and she turns back once no jet is on approach.</p></div><div class="q"><h3>3. Nobody controls the ship</h3><p>She turns into the wind when a player appears on deck. With an empty deck she sails a fixed cycle that makes recovering easy.</p></div><div class="q"><h3>4. How the tanker comes and goes</h3><p>It launches first from the catapult and lands last.</p></div><div class="q"><h3>5. When there is a tanker</h3><p>With every recovery. BRIDGE can take it out in the air plan; PRIFLY launches it; DEPARTURE controls it in the air.</p></div><div class="q"><h3>6. The flight deck</h3><p>HANDLER has the panel FLIGHT DECK and a seat of its own, which the system plays when it is empty; the seats are still to be talked through together. The plan is briefed, pilots report ready to the tower, and TAXI is spoken on the tower frequency. The elevators are moved through the mod BAC; a lowered jet disappears as the elevator starts down, because it cannot ride along without flickering. Players in the hangar are not shown.</p></div><div class="q"><h3>7. No seats for final control</h3><p>APPROACH A and APPROACH B each take their jets from the stack to "call the ball", on one frequency each, with the FINAL panel. MARSHAL gives each jet A or B. With one controller, A does all of it.</p></div>
 <p style="color:var(--dim);font-size:14px;margin-top:30px">Sources: N = CV NATOPS (NAVAIR 00-80T-105), LSO = LSO NATOPS, T = NAVEDTRA 14342 chapter 11, P = CNATRA P-816, M = the mockups you approved, G = DCS Supercarrier Operations Guide, D = tested in DCS or read from its files, own = my proposal, no source found.</p>
 </main></div></body></html>

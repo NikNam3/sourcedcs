@@ -84,7 +84,7 @@ MACHINES = [
   states=['CASE I', 'CASE II', 'CASE III'], start='', end=[], values='launch 1-3, recovery 1-3',
   rows=[
   ('K1', 'CASE I', 'CASE II', 'P', 'PRIFLY: ceiling under 3,000 ft', '', 'holding jets need a new place and time (R13); pairs may stay together, larger flights are split', 'MARSHAL: "99, Case II recovery"', 'N 4.2, 6.3'),
-  ('K2', 'CASE II', 'CASE III', 'P', 'PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night', '', 'as K1, but every flight is split into single jets. Approach and final are needed', '"99, Case III recovery"', 'N 4.2, 6.4'),
+  ('K2', 'CASE II', 'CASE III', 'P', 'PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night', '', 'as K1, but every flight is split into single jets. APPROACH is needed, down to the ball', '"99, Case III recovery"', 'N 4.2, 6.4'),
   ('K3', 'CASE III', 'CASE II', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'as K1', '', 'N 6.3'),
   ('K4', 'CASE II', 'CASE I', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'holding jets go to the overhead stack (R13); flights stay together until the break', '', 'N 6.2'),
   ('K5', 'CASE I', 'CASE III', 'P', 'PRIFLY: as K2', '', 'as K2', '"99, Case III recovery"', 'N 4.2, 6.4'),

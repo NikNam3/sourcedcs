@@ -47,8 +47,8 @@ THREE = 'digraph{rankdir=LR;nodesep=.4;ranksep=1.1;' + HEAD + '''
 C[label="Controllers",class="st"];R[label="Flight record\\none for 1 to N aircraft",class="stored"];A[label="Aircraft\\none for each airframe",class="measured"];P[label="Player",class="st"];V[label="Tanker\'s pilot\\n(crc-sync)",class="calc"];
 C->R[label=" decide "];R->C[label=" strips, panels "];A->R[label=" reports: took off, in the wires, fuel flows, gone "];R->V[label=" what a pilot is told "];V->A[label=" flies a tanker "];P->A[label=" flies a jet "];C->P[label=" radio ",constraint=false];}'''
 HANDS = 'digraph{rankdir=LR;nodesep=.4;ranksep=.62;' + HEAD + '''node[class="st"];
-PRIFLY1[label="PRIFLY"];DEP[label="DEPARTURE"];FAC[label="FACSFAC"];STRIKE[label="STRIKE"];MAR[label="MARSHAL"];APP[label="APPROACH\\nA or B"];FIN[label="FINAL\\nA or B"];LSO[label="LSO",class="dcs"];PRIFLY2[label="PRIFLY"];
-PRIFLY1->DEP[label=" Case I: 5 NM \\n II, III: at launch "];DEP->FAC[label=" on top \\n or kilo "];FAC->STRIKE[label=" before \\n 50 NM "];STRIKE->MAR[label=" about \\n 50 NM "];MAR->APP[label=" II, III: before \\n 5,000 ft "];APP->FIN[label=" III: \\n 8 to 3.5 NM "];FIN->LSO[label=" ball "];MAR->PRIFLY2[label=" I: 10 NM "];APP->PRIFLY2[label=" II: ship \\n in sight "];PRIFLY2->LSO[label=" ball "];}'''
+PRIFLY1[label="PRIFLY"];DEP[label="DEPARTURE"];FAC[label="FACSFAC"];STRIKE[label="STRIKE"];MAR[label="MARSHAL"];APP[label="APPROACH\\nA or B"];LSO[label="LSO",class="dcs"];PRIFLY2[label="PRIFLY"];
+PRIFLY1->DEP[label=" Case I: 5 NM \\n II, III: at launch "];DEP->FAC[label=" on top \\n or kilo "];FAC->STRIKE[label=" before \\n 50 NM "];STRIKE->MAR[label=" about \\n 50 NM "];MAR->APP[label=" II, III: before \\n 5,000 ft "];APP->LSO[label=" III: ball "];MAR->PRIFLY2[label=" I: 10 NM "];APP->PRIFLY2[label=" II: ship \\n in sight "];PRIFLY2->LSO[label=" ball "];}'''
 
 def timeline():
     X0, W, T1 = 84, 1016, 95; x = lambda t: X0 + t / T1 * W
