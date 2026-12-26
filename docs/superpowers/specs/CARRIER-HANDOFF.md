@@ -110,6 +110,8 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 - PR #180 (PAR: no automatic zoom, the cross) belongs to FINAL and waits for the human.
 - How panels were judged: from real photos, never like a web app or arcade; no chatty text; keep a look the human liked and change only what they named; one panel at a time.
 
+**Backend 2, Tasks 2 to 4 are built (2026-12-26, night): linking, launch, recovery** (`crc-sync/src/flight/ship-aircraft/`, `facts/ship-aircraft/`, `effects/rows-ship-aircraft.js`, `world-feed/ship-aircraft.js`; ADR 0220's amendment). What a controller types on an aircraft of the ship is in `docs/strip-commands.md`, "Aircraft at the ship". Backend 3 has to send these world inputs, all tested here with hand-made ones: `launch off`, `recovery seen`, `recovery passed { touched }`, end `ABOARD`, end `GONE`, and make a ship aircraft (`{ source: 'world', shipAircraft: { ship, unit, side, type } }`) for each jet that stands on deck.
+
 **Round 2, state on 2026-12-26 (late):** option C is in the design (§9), the state page (`machines.py`, `index.html`) and the plan of step 2 (`docs/superpowers/plans/2026-12-26-carrier-backend-2-ship-aircraft.md`). Shared names for the three agents are in: `ships.<id>.area`, `shipAreaOf`, lookups `shipPosition` and `coastNm`, the test ship's transfers and coverage. Not written yet: the plans of the route maths (`src/ship/`, also the coast distance; ADR 0221) and of the airspace (step 5; ADR 0222); option C changes neither. No agent has been started; ask the human for the go.
 
 ## The record is built (2026-12-26, ADR 0220)
