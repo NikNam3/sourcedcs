@@ -46,9 +46,9 @@ const startPoints = FIELDS.flatMap(f => Object.values(f.charts)).flatMap(({ char
 
 /**
  * @param {{ perHour?: Record<string, number>, inUse?: string, seed?, stepS?, without?: string[] }} [options] `perHour` by field, `inUse` the end in use at every field,
- *   `without` fields that have no chart
+ *   `without` fields that have no chart, `types` who comes
  */
-export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, stepS = 1, without = [], groundFt, ...options } = {}) {
+export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, stepS = 1, without = [], types = ['C17', 'K35R', 'C130', 'E3TF'], groundFt, ...options } = {}) {
   const procedureOf = (type, end) => {
     const field = FIELDS.find(f => f.charts[end] && !without.includes(f.icao));
     return field && type !== 'RNAV' ? procedureFrom(field.charts[end].chart, field.charts[end].geometry, { end, type }) : null;
@@ -56,7 +56,7 @@ export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, ste
   const dcs = createFakeAircraft({ landAt: (p) => nearest(p).middle });
   const k = centersKit({ fields: FIELDS.map(f => f.file), procedureOf, points: [...TRAFFIC_POINTS, ...startPoints],
     approaches: FIELDS.map(f => ({ pos: f.ap, center: f.center, ...f.at, nm: 30, topFt: 14000 })), ...options });
-  const arrivals = Object.entries(perHour).map(([field, n]) => ({ field, perHour: n, most: 3, types: ['C17', 'K35R', 'C130', 'E3TF'] }));
+  const arrivals = Object.entries(perHour).map(([field, n]) => ({ field, perHour: n, most: 3, types }));
   fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights: 0, inside: 'C_MID', dcsGroups: 'CRC', arrivals }));
   k.mission.current = { airports: FIELDS.map(f => ({ ...f.middle, elev: 100 * FT, name: f.icao, icao: f.icao })), waypoints: [] };
   const traffic = createTrafficWiring({ env: k.env, flight: k.flight, trackStore: k.trackStore, airspaces: { state: () => 'OK' }, procedureOf, groundFt,

@@ -7,6 +7,9 @@ const TRIES = 50;
 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 
+/** Three digits; two behind a name of five letters, as a fighter has it: a callsign has seven characters at most (ICAO Doc 4444, flight plan item 7). */
+const numberFor = (prefix, random) => (prefix.length > 4 ? 11 + Math.floor(random() * 89) : 100 + Math.floor(random() * 900));
+
 /** The type's flight levels for the direction: FL290, 310, … are odd, FL300, 320, … even. */
 function levelsOf({ minFl, maxFl }, rule) {
   const levels = [];
@@ -23,7 +26,7 @@ function levelsOf({ minFl, maxFl }, rule) {
 function drawOf({ random, callsigns, types, level, taken }) {
   for (let i = 0; i < TRIES; i++) {
     const prefix = pick(random, callsigns);
-    const callsign = `${prefix}${100 + Math.floor(random() * 900)}`;
+    const callsign = `${prefix}${numberFor(prefix, random)}`;
     if (taken(callsign)) continue;
     const { type, cruiseKt, dcsType, fuelKg, paints, ...limits } = pick(random, types.filter(t => Object.hasOwn(t.paints, prefix)));
     return { callsign, type, cruiseKt, level: pick(random, levelsOf(limits, level)), dcsType, fuelKg, paint: paints[prefix] };

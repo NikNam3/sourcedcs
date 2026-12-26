@@ -140,3 +140,14 @@ test('about as many an hour as asked, none as shipped', async () => {
   await k.run(12 * HOUR, () => { k.active().forEach(f => made.add(f.id)); return false; });
   assert.ok(made.size >= 18 && made.size <= 28, String(made.size));
 });
+
+test('a fighter comes the same way, with its own numbers: the high start, its speeds, its kind of callsign', async () => {
+  const k = arrivalsKit({ perHour: { QQQQ: 2 }, types: ['F16'] });
+  for (let i = 0; i < 2; i++) {
+    const id = await arrival(k);
+    assert.match(k.record(id).callsign, /^VIPER\d{2}$/);
+    await until(k, id, 2 * HOUR, () => stateOf(k, id, 'surface') === 'LANDED', 'landed');
+    assert.ok(texts(k, id).some(t => t.includes(' HI ')), why(k, id));
+  }
+  assert.deepEqual(k.refused(), []);
+});

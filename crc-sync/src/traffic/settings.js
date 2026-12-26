@@ -11,6 +11,7 @@ const { isDesignatorShape } = require('../aircraft/aircraft-data');
 
 const NAME = 'traffic.json';
 const PREFIX_RE = /^[A-Z]{2,4}$/;
+const PAINTED_RE = /^[A-Z]{2,5}$/; // or a fighter's name, VIPER
 const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints', 'limits', 'approach']);
 const LIMIT_KEYS = Object.freeze(['minKt', 'maxKt', 'maxMach']);
 const APPROACH_KEYS = Object.freeze(['start', 'arcKt', 'finalKt', 'releaseNm', 'releaseMaxKt', 'lastReleaseNm', 'decideNm']);
@@ -24,7 +25,7 @@ const isPrefixes = (list) => isFull(list) && list.every(p => PREFIX_RE.test(p));
 
 const isDcsName = (v) => typeof v === 'string' && DCS_NAME_RE.test(v);
 const isPaints = (v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0
-  && Object.entries(v).every(([prefix, paint]) => PREFIX_RE.test(prefix) && isDcsName(paint));
+  && Object.entries(v).every(([prefix, paint]) => PAINTED_RE.test(prefix) && isDcsName(paint));
 
 /**
  * How it flies an approach (docs/adr/0216): its usual start, its indicated speeds on the arc and on final. And how it lands: DCS
@@ -37,7 +38,7 @@ const isApproach = (v) => v !== null && typeof v === 'object' && Object.keys(v).
 
 /** What its pilot takes of an assigned speed (traffic/limits.js), indicated. */
 const isLimits = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => LIMIT_KEYS.includes(k))
-  && isWithin(v.minKt, 100, 200) && isWithin(v.maxKt, 220, 400) && isWithin(v.maxMach, 0.4, 0.95);
+  && isWithin(v.minKt, 100, 200) && isWithin(v.maxKt, 220, 600) && isWithin(v.maxMach, 0.4, 0.95);
 
 /** Who lands at a field (traffic/arrivals-spawner.js): how many an hour, how many on their way at once, which types. */
 const isArrivals = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => ['field', 'perHour', 'most', 'types'].includes(k))
@@ -52,7 +53,7 @@ function isType(t) {
 const isTypes = (list) => isFull(list) && list.every(isType);
 
 const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints, limits }, levels 200 to 450 and 20 or more apart, '
-  + 'paints the DCS paint by callsign letters, limits { minKt 100-200, maxKt 220-400, maxMach 0.4-0.95 }, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt, '
+  + 'paints the DCS paint by callsign letters, limits { minKt 100-200, maxKt 220-600, maxMach 0.4-0.95 }, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt, '
   + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1.2 to 10, each farther out than the one before }';
 
 const CHECKS = Object.freeze({

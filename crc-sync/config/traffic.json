@@ -34,7 +34,10 @@
   "arrivalTypes": [
     { "type": "E3TF", "dcsType": "E-3A", "fuelKg": 60000, "cruiseKt": 440, "minFl": 290, "maxFl": 350, "limits": { "minKt": 150, "maxKt": 320, "maxMach": 0.78 },
       "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
-      "paints": { "NATO": "nato" } }
+      "paints": { "NATO": "nato" } },
+    { "type": "F16", "dcsType": "F-16C_50", "fuelKg": 3200, "cruiseKt": 480, "minFl": 250, "maxFl": 350, "limits": { "minKt": 180, "maxKt": 500, "maxMach": 0.95 },
+      "approach": { "start": "HI", "arcKt": 250, "finalKt": 160, "releaseNm": 5, "releaseMaxKt": 210, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "paints": { "VIPER": "default" } }
   ],
   "militaryCallsigns": ["RCH", "RRR", "CTM"]
 }
