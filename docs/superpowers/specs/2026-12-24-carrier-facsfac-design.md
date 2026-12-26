@@ -289,9 +289,9 @@ No source found says where a FACSFAC comes into that chain. That aircraft altern
 
 | Panel | For | Shows | From |
 |---|---|---|---|
-| HELM | BRIDGE | heading, rudder, speed, wind over the deck, planned turns, her area; course, turn, rudder and speed by hand | new (mockup 2026-12-26; HELM, AIR PLAN and FORMATION replace SHIP) |
-| AIR PLAN | BRIDGE | events: launch and recovery times, recovery tankers, the ship's courses under them | new (mockup 2026-12-26) |
-| FORMATION | BRIDGE | every ship's station and the minutes to it; a single ship moved, plane guard | new (mockup 2026-12-26) |
+| HELM | BRIDGE | heading, rudder, speed, wind over the deck, planned turns, her area; steering mode TRACK CONTROL or MANUAL | new (mockup approved 2026-12-26; HELM, AIR PLAN and FORMATION replace SHIP) |
+| AIR PLAN | BRIDGE | events: launch and recovery times, recovery tankers, the ship's courses under them | new (mockup approved 2026-12-26) |
+| FORMATION | BRIDGE | every ship's station and the minutes to it; a single ship moved, plane guard | new (mockup approved 2026-12-26) |
 | PRIFLY | PRIFLY | Case, ready or foul deck, launch list, landing order, aircraft left to recover | new |
 | MARSHAL | MARSHAL; the others read it | stack: side number, angels, distance, approach time, fuel, approach frequency; Delta | new on the flight records; the old board was cut |
 | FINAL | FINAL A, FINAL B, and APP while it covers them | azimuth and glidepath to the moving deck | the PAR panel (ADR 0190) with the ship as its runway; this replaces ADR 0116 for the ship |

@@ -23,13 +23,13 @@ MACHINES = [
   ]),
  dict(id='H', name='Steering', sub='who steers the ship', kind='stored', owner='BRIDGE', where='ship fact <code>shipOrder</code>', new=True,
   about='The planner steers by itself. BRIDGE can take over at any time, and nobody else can.',
-  states=['PLAN', 'HAND'], start='PLAN', end=[], values='by hand: course and speed',
+  states=['TRACK CONTROL', 'MANUAL'], start='TRACK CONTROL', end=[], values='by hand: course and speed',
   rows=[
-  ('H1', '', 'PLAN', 'S', 'mission start', '', 'the ship laps in the middle of her area', '', 'M'),
-  ('H2', 'PLAN', 'HAND', 'P', 'BRIDGE takes course or speed', 'deck open, or a jet commenced: second click', 'planner stops; windows are marked BY HAND; time to the edge of the area is shown', 'intercom to PRIFLY before every turn (N 7.1)', 'M, N'),
-  ('H4', 'PLAN', 'HAND', 'S', 'the planner finds no way for a jet on approach or stays without any track', '', 'alarm with the reason and the minutes to the edge, as early as the planner sees it; she keeps course and speed', '', 'your ruling'),
-  ('H5', 'HAND', 'PLAN', 'S', 'H4 happened, BRIDGE is empty, no jet COMMENCED or BOLTER', '', 'PRIFLY had the alarm; she turns back by herself', '', 'my call'),
-  ('H3', 'HAND', 'PLAN', 'P', 'BRIDGE gives it back', '', 'new route from where the ship really is; windows she can no longer make are LATE', '', 'M'),
+  ('H1', '', 'TRACK CONTROL', 'S', 'mission start', '', 'the ship laps in the middle of her area', '', 'M'),
+  ('H2', 'TRACK CONTROL', 'MANUAL', 'P', 'BRIDGE takes course or speed', 'deck open, or a jet commenced: second click', 'planner stops; windows are marked BY MANUAL; time to the edge of the area is shown', 'intercom to PRIFLY before every turn (N 7.1)', 'M, N'),
+  ('H4', 'TRACK CONTROL', 'MANUAL', 'S', 'the planner finds no way for a jet on approach or stays without any track', '', 'alarm with the reason and the minutes to the edge, as early as the planner sees it; she keeps course and speed', '', 'your ruling'),
+  ('H5', 'MANUAL', 'TRACK CONTROL', 'S', 'H4 happened, BRIDGE is empty, no jet COMMENCED or BOLTER', '', 'PRIFLY had the alarm; she turns back by herself', '', 'my call'),
+  ('H3', 'MANUAL', 'TRACK CONTROL', 'P', 'BRIDGE gives it back', '', 'new route from where the ship really is; windows she can no longer make are LATE', '', 'M'),
   ]),
  dict(id='C', name='Carrier', sub='what she is really doing', kind='measured', owner='nobody', where='worked out in <code>src/ship/</code>', new=True,
   about='Read from DCS every second, never from the plan. If the ship does something else than planned, this shows it.',
@@ -176,7 +176,7 @@ RULES = [
 
 TROUBLE = [
  ('Nobody controls the ship', ['A player appears on deck: she turns into the wind for a launch as soon as possible (W1), but never cuts off an open recovery.', 'A jet that has not launched after one cycle no longer holds her.', 'Deck empty: a fixed cycle, into the wind as long as her area allows, then back fast; recoveries start at the same minutes each cycle.', 'It sets the deck and the Case itself, only for Positions nobody covers.', 'As soon as somebody signs on, that person decides and the system stops.']),
- ('A jet boltered and the time is over', ['Jet is BOLTER and still holds the ship (R8).', 'The window is CLOSING (W7): nobody else starts an approach, and the ship sails straight on.', 'The planner had kept room for one more go-around.', 'If even that runs out: alarm, and steering goes to HAND (H4).']),
+ ('A jet boltered and the time is over', ['Jet is BOLTER and still holds the ship (R8).', 'The window is CLOSING (W7): nobody else starts an approach, and the ship sails straight on.', 'The planner had kept room for one more go-around.', 'If even that runs out: alarm, and steering goes to MANUAL (H4).']),
  ('A jet is low on fuel', ['Fuel under the limit: orange on every list.', 'DEPARTURE sends the tanker beside it (G5) or gives it the tanker (T1), or MARSHAL gives it an earlier time (R3).', 'No deck open: BRIDGE uses "as soon as possible" (W1).', 'Does not fit: divert (R12).']),
  ('BRIDGE moves a recovery by 10 minutes', ['Window moves (W2); new route.', 'Ramp time changes and is marked on every ship panel.', 'Approach times that no longer fit turn orange (rule 4).', 'MARSHAL gives a Delta or new times. The system never does.']),
  ('The wind changes during a recovery', ['Carrier leaves STEADY (C5): alarm WIND.', 'The deck stays as it is; PRIFLY decides.', 'The planner only changes the course for the next window.']),
