@@ -52,9 +52,9 @@ def timeline():
      ('Launch', [(0, 5, 'PLANNED', 'lo'), (5, 20, 'OPEN', 'go'), (20, 95, 'DONE', 'lo')]), ('Recovery', [(0, 5, 'PLANNED', 'lo'), (5, 25, 'LOCKED', 'mid'), (25, 45, 'OPEN', 'go'), (45, 95, 'DONE', 'lo')]),
      ('Carrier', [(0, 5, 'STEADYING', 'mid'), (5, 45, 'STEADY', 'go'), (45, 51, 'TURNING', 'warn'), (51, 84, 'ON THE WAY', 'lo'), (84, 90, 'TURNING', 'warn'), (90, 95, 'STEADYING', 'mid')]),
      ('Escorts', [(0, 45, 'IN STATION', 'go'), (45, 95, 'IN STATION, turning with her', 'go')]),
-     ('Deck', [(0, 5, 'CLOSED', 'lo'), (5, 20, 'LAUNCHING', 'go'), (20, 25, 'FOUL', 'warn'), (25, 45, 'READY, foul after each landing', 'go'), (45, 95, 'CLOSED', 'lo')]),
+     ('Deck', [(0, 5, 'CLOSED', 'lo'), (5, 20, 'LAUNCHING', 'go'), (20, 25, 'FOUL', 'warn'), (25, 45, 'READY, FOUL by turns', 'go'), (45, 95, 'CLOSED', 'lo')]),
      ('Jets out', [(0, 5, 'LISTED', 'lo'), (5, 20, 'LAUNCHED one by one', 'go'), (20, 32, 'ON TOP, KILO', 'mid'), (32, 95, 'with FACSFAC', 'lo')]),
-     ('Jets back', [(0, 6, 'CHECKED IN', 'lo'), (6, 17, 'ASSIGNED, ESTABLISHED', 'mid'), (17, 45, 'COMMENCED one by one, ABOARD from minute 25', 'key')])]
+     ('Jets back', [(0, 6, 'CHECKED IN', 'lo'), (6, 17, 'ASSIGNED, ESTABLISHED', 'mid'), (17, 45, 'COMMENCED, ABOARD from minute 25', 'key')])]
     H = 34; o = ''
     for i, (name, bars) in enumerate(lanes):
         y = 34 + i * H; o += f'<text class="lane" x="0" y="{y + 17}">{name}</text>'
