@@ -18,6 +18,5 @@ const DeckView = (() => {
     if (o !== last) { el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = last = o; }
   }
   const place = (e) => { const b = el.getBoundingClientRect(); return { f: ((e.clientX - b.left) / b.width * W - W / 2) / K + 5, r: ((e.clientY - b.top) / b.height * H - H / 2) / K - 1 }; };
-  const icon = (type) => `<svg viewBox="-9 -10 18 20" width="20" height="22"><path d="${SHAPE[type]}"/></svg>`;
-  return { el, draw, place, icon };
+  return { el, draw, place };
 })();
