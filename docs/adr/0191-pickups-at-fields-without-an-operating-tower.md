@@ -60,7 +60,8 @@ passed void time does not cancel the clearance).
    typed by a controller (new row 36: `file { planRef }`), in the same item; the plan link follows the plan fact's
    planRef. Several plans or none: no adoption. Undo of `IFR` unlinks; undo of the adopting clearance stays refused
    once the SOT has the plan active (ADR 0175 R3a I1).
-8. **Ships** (the human's Q5: FACSFAC's work, deferred). A plan from a ship posts nowhere in v2.6.0, never at the
+8. **Ships** (amended by [0222](0222-facsfac-nicosias-sectors-and-a-ships-own-area.md): it posts at the ship it names, when a facility file has her).
+   The human's Q5: FACSFAC's work, deferred. A plan from a ship posts nowhere in v2.6.0, never at the
    catch-all; it is logged once (`plans/ship-departure.js`). A ship has no location indicator, and field 13 is four
    letters at most (the website and the SOT cut it), so a ship departure is filed `ZZZZ` with the ship in field 18
    `DEP/` (ICAO Doc 4444 App 2, items 13 and 18). The test is exactly that: field 13 `ZZZZ` and `DEP/` naming an

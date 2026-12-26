@@ -18,14 +18,14 @@ plan from a ship posts at her departure controller. Nothing of it ships: no faci
 | `crc-sync/src/flight-runtime/lookups.js` | one line: `shipPosition` can be asked outside a world, as `cover` and `areas` |
 | `crc-sync/src/flight-runtime/plans/{ship-departure,routing,post,plan-link,field-owner}.js` | which ship, her target, posting |
 | `crc-sync/tests/fixtures/facility-facsfac/*.json` | what the tool writes for NICOSIA and FACSFAC |
-| `crc-sync/tests/{ship-area,ship-area-handoffs,ship-plan-posting}.test.mjs` | |
+| `crc-sync/tests/{ship-area,ship-area-handoffs,ship-area-app,ship-plan-posting}.test.mjs` | |
 
 ## Interfaces
 
-- `createShipAreas({ directory, shipPosition, staffed }) -> { over(zone, point) -> null | { airspaceId: null, ship, name, positionIds, airspaceClass, under } }`.
+- `createShipAreas({ directory, shipPosition, staffed }) -> { over(zone, point) -> null | { ship, positionIds } }`.
   `zone` is the fixed area holding the point. Hers when she is within `radiusNm`, `zone.airspaceId` is in her `within` and one of her
-  `owners` is staffed. `positionIds` are her staffed owners; `under` is the fixed area's own answer. Of several ships the nearest.
-- `areas.jurisdictionAt(point)` answers it in place of the fixed area. An answer with no ship has the same keys as before.
+  `owners` is staffed. `positionIds` are her staffed owners. Of several ships the nearest.
+- `areas.jurisdictionAt(point)` answers `{ airspaceId: null, name: <ship>, positionIds, airspaceClass, under: <the fixed area's answer> }` there. An answer with no ship has the same keys as before.
 - `createAirspace({ …, shipPosition?, staffed? })`: both default to "not known", so no ship has an area.
 - `createShipTest(...)(plan) -> null | { names: string[] }`: what the ship may be called, squashed.
 - `routing.routePlan(plan)`: for a ship's plan her one departure controller (role CV_DEP), else (none works her) her one Air Boss; no
