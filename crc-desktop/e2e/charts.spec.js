@@ -18,7 +18,7 @@ const tips = (page, source) => page.evaluate((s) => crc.maps.lastUsedView().map.
 const drawn = (page, layer) => page.evaluate((l) => crc.maps.lastUsedView().map.queryRenderedFeatures({ layers: [l] }).map(f => f.properties.name).sort(), layer);
 
 test('a Center map draws the charts its settings show', async ({ browser, baseURL }) => {
-  const { page } = await stripsController(browser, baseURL, ['S15L'], 'charts', { facilityId: 'ANKARA' });
+  const { page } = await stripsController(browser, baseURL, ['LTAA15L'], 'charts', { facilityId: 'ANKARA' });
   await waitForTheater(page, expect);
   await page.evaluate(() => crc.dock.addMap({ type: 'CENTER' }));
   await page.waitForFunction(() => crc.maps.lastUsedView()?.type === 'CENTER', null, { timeout: 20000 });
@@ -55,7 +55,7 @@ test('an Approach map shows the minimum altitudes round its radar, until the set
 });
 
 test('a Center map shows them, and the control zones, once the Approach map is closed and it is zoomed in', async ({ browser, baseURL }) => {
-  const { page, errors } = await stripsController(browser, baseURL, ['S15L'], 'taken-mva', { facilityId: 'ANKARA' });
+  const { page, errors } = await stripsController(browser, baseURL, ['LTAA15L'], 'taken-mva', { facilityId: 'ANKARA' });
   await waitForTheater(page, expect);
   await page.evaluate(() => crc.ws.sendEfspSetPositions('INCIRLIK', ['AP']));
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().map(v => v.type).sort()), { timeout: 30000 }).toEqual(['APPROACH', 'CENTER']);

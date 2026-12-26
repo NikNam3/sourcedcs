@@ -33,7 +33,7 @@ test('a Position brings its map, losing it takes the map away, and only the maps
   await slider('APPROACH INCIRLIK').click();
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'GROUND LTAG']);
 
-  await take(page, 'ANKARA', ['S15L']);
+  await take(page, 'ANKARA', ['LTAA15L']);
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'CENTER', 'GROUND LTAG']);
   await take(page, 'INCIRLIK', []);
   await expect.poll(() => maps(page)).toEqual(['CENTER']);
@@ -59,7 +59,7 @@ test('+ opens a second map of the same field, as the first looks, then it goes i
 
 test('Ground, Approach and Center maps each open more than once', async ({ page }) => {
   await openPanel(page, { signedOn: ['GC', 'AP'], map: null });
-  await take(page, 'ANKARA', ['S15L']);
+  await take(page, 'ANKARA', ['LTAA15L']);
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'CENTER', 'GROUND LTAG']);
   await page.locator('#btn-radars').click();
   for (const name of ['GROUND LTAG', 'APPROACH INCIRLIK', 'CENTER']) {
@@ -86,7 +86,7 @@ test('the names on a Ground map stand on its taxiways and aprons at every zoom',
 test('an Approach map stays around its airfield, also beside a Center map', async ({ page }) => {
   await openPanel(page, { signedOn: ['AP'], map: null });
   await waitForTheater(page, expect);
-  await take(page, 'ANKARA', ['S15L']);
+  await take(page, 'ANKARA', ['LTAA15L']);
   await expect.poll(() => maps(page)).toEqual(['APPROACH INCIRLIK', 'CENTER']);
   const farthest = (type) => page.evaluate((t) => {
     const { map } = crc.maps.readyViews().find(v => v.type === t) ?? {};
@@ -113,7 +113,7 @@ test('a tall Approach map shows 60 NM to both sides, and a tower\'s keeps to its
   await expect.poll(wideNm, { timeout: 20000 }).toBeGreaterThan(110);
   expect(await wideNm()).toBeLessThan(200);
   await take(page, 'INCIRLIK', ['LC']);
-  await take(page, 'ANKARA', ['S15L']);
+  await take(page, 'ANKARA', ['LTAA15L']);
   await page.evaluate(() => crc.dock.showMap({ type: 'APPROACH', facility: 'INCIRLIK' }, true));
   await expect.poll(wideNm, { timeout: 20000 }).toBeLessThan(200);
 });

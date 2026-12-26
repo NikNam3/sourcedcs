@@ -161,15 +161,15 @@ test('the three fixtures pass the checks across files', () => {
   assert.equal(checkAcross(loaded(base())), null);
 });
 
-/** Adds a sector to a file: its Position id is the Center's letter and its number (facility/sector-names.js). */
-const withSector = (config, id) => { config.positions.push(id); config.positionLetters[id] = id.slice(1); };
+/** Adds a sector to a file: its Position id is the Center's code and its number (facility/sector-names.js). */
+const withSector = (config, id) => { config.positions.push(id); config.positionLetters[id] = id.slice(4); };
 
 const ACROSS = [
   ['a Facility id twice', (s) => { s.konya.facility = 'CENTER'; }, /^Facility CENTER is in both c\.json and k\.json/],
   ['a displayOrder twice', (s) => { s.konya.displayOrder = 1; }, /^displayOrder 1 is in both i\.json and k\.json/],
   ['a Position id twice', (s) => { s.center.positions.push('AP'); }, /^Position AP is in both i\.json and c\.json/],
-  ['the sector letter of two Centers, though no number is in both (ADR 0198)', (s) => { withSector(s.center, 'S1L'); withSector(s.konya, 'S9U'); },
-    /^sector letter S is in both c\.json and k\.json/],
+  ['the sector code of two Centers, though no number is in both (ADR 0198)', (s) => { withSector(s.center, 'LTAA1L'); withSector(s.konya, 'LTAA9U'); },
+    /^sector code LTAA is in both c\.json and k\.json/],
   ['a field in two files', (s) => { s.konya.fields.LTAG = s.konya.fields.LTAZ; delete s.konya.fields.LTAZ; }, /^field LTAG is in both i\.json and k\.json/],
   ['a plan field in two files', (s) => { s.center.planFields = ['*', 'LTAG']; }, /^planFields LTAG is in both i\.json and c\.json/],
   ['two catch-alls', (s) => { s.konya.planFields = ['*']; }, /^planFields "\*" is in both c\.json and k\.json/],
@@ -214,10 +214,10 @@ test('a file receiving a satellite with its one AP passes (ADR 0191)', () => {
   assert.equal(checkAcross(loaded(s)), null);
 });
 
-test('two Centers may have a sector of the same number under two letters', () => {
+test('two Centers may have a sector of the same number under two codes', () => {
   const s = base();
-  withSector(s.center, 'S15L');
-  withSector(s.konya, 'K15L');
+  withSector(s.center, 'LTAA15L');
+  withSector(s.konya, 'LTAN15L');
   assert.equal(checkAcross(loaded(s)), null);
 });
 

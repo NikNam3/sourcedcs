@@ -63,11 +63,11 @@ test('levels, the way ahead, a drawn heading and the handoff from the label', as
   let { lat } = INBOUND;
   const move = () => { lat -= 0.00135; dcs().setUnit({ ...INBOUND, lat }); };
   move(); flying = setInterval(move, 1000);
-  const { page, errors } = await stripsController(browser, baseURL, ['S15L'], 'label-ctr', { facilityId: 'ANKARA' });
+  const { page, errors } = await stripsController(browser, baseURL, ['LTAA15L'], 'label-ctr', { facilityId: 'ANKARA' });
   await onMap(page, 'CENTER');
-  const id = await makeFlight(page, 'S15L', 'VIPER11', { airborne: true, type: 'F16' });
-  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('S15L', i, '11'), [id])).ok).toBe(true);
-  await enter(page, 'S15L', id, 'VIA LBONE LBTWO');
+  const id = await makeFlight(page, 'LTAA15L', 'VIPER11', { airborne: true, type: 'F16' });
+  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('LTAA15L', i, '11'), [id])).ok).toBe(true);
+  await enter(page, 'LTAA15L', id, 'VIA LBONE LBTWO');
 
   await open(page, 'vertical');
   await page.mouse.move(...await spot(page, 'target'));

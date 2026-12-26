@@ -32,14 +32,14 @@ test('every Facility is one row that opens; all its radios stay tuned and in the
 });
 
 test('one sector Position alone, with UHF and VHF, looks as before', () => {
-  const staffed = at('ANKARA', ['S15L']);
-  const rows = [380.25, 119.425].map((mhz, i) => ({ facilityId: 'ANKARA', key: `X/${i}`, owner: 'X', service: 'CTR', mhz, positions: ['S15L'], state: 'OK' }));
+  const staffed = at('ANKARA', ['LTAA15L']);
+  const rows = [380.25, 119.425].map((mhz, i) => ({ facilityId: 'ANKARA', key: `X/${i}`, owner: 'X', service: 'CTR', mhz, positions: ['LTAA15L'], state: 'OK' }));
   const [section] = panelSections(buildRadioSet({ staffed, rows }));
-  assert.deepEqual(foldRows(section.radios, foldOf).map(r => r.radio?.id), ['POSITION:S15L:UHF', 'POSITION:S15L:VHF']);
+  assert.deepEqual(foldRows(section.radios, foldOf).map(r => r.radio?.id), ['POSITION:LTAA15L:UHF', 'POSITION:LTAA15L:VHF']);
 });
 
 test('Positions without a frequency are one line, however many there are', () => {
-  assert.deepEqual(noRowNotes(at('ANKARA', ['S14L', 'S14U'])), ['S14L S14U: no frequency (FREQUENCIES panel)']);
+  assert.deepEqual(noRowNotes(at('ANKARA', ['LTAA14L', 'LTAA14U'])), ['LTAA14L LTAA14U: no frequency (FREQUENCIES panel)']);
   assert.deepEqual(noRowNotes([]), []);
 });
 

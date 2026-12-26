@@ -17,7 +17,7 @@ import { _setCoverageRadars, _setCoverageDatalink } from '../app/public/js/pictu
 settings.transitionAltFt = 18000;
 
 const P = A.ATC_PALETTES.MAP;
-const LETTERS = { LC: 'T', AP: 'A', CTR: 'C', TAC_C2: 'M', S15L: '15L' };
+const LETTERS = { LC: 'T', AP: 'A', CTR: 'C', TAC_C2: 'M', LTAA15L: '15L' };
 const letterOf = (p) => LETTERS[p] || null;
 const APP = new Set(['AP']);
 
@@ -114,7 +114,7 @@ test('mine -> white FDB with my letter; someone else\'s -> green PDB with theirs
   v = A.atcView(contact(), rel, env());
   assert.deepEqual([rel.mine, v.kind, v.color, v.posChar], [false, 'PDB', P.other, 'C']);
   assert.equal(v.opacity, P.otherOpacity);
-  assert.equal(A.atcView(contact(), seen({ ...held('S15L'), id: 'f4' }, APP), env()).posChar, '15L', 'a sector Position has three');
+  assert.equal(A.atcView(contact(), seen({ ...held('LTAA15L'), id: 'f4' }, APP), env()).posChar, '15L', 'a sector Position has three');
   v = A.atcView(contact(), seen({ ...held(null), id: 'f2' }, APP), env());
   assert.deepEqual([v.kind, v.color, v.posChar], ['PDB', P.other, '*']);
 });

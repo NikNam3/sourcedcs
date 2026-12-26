@@ -295,7 +295,7 @@ test('routing step 3: ZZZZ, a typo, nobody\'s airspace and several owners go to 
 test('routing: the shipped files send a ZZZZ plan to Ankara\'s planPickup and a Syrian field to DAM', () => {
   const names = ['incirlik', 'ankara', 'damascus', 'nicosia'];
   const r = createPlanRouting(createDirectory(names.map(n => ({ config: shipped(n) }))), { fieldOwner: ownerTable({ OSDI: { positionId: 'DAM' } }) });
-  assert.deepStrictEqual([r.routeField('ZZZZ').facilityId, r.routeField('ZZZZ').positionId], ['ANKARA', 'S15L']);
+  assert.deepStrictEqual([r.routeField('ZZZZ').facilityId, r.routeField('ZZZZ').positionId], ['ANKARA', 'LTAA15L']);
   assert.deepStrictEqual([r.routeField('OSDI').facilityId, r.routeField('OSDI').positionId], ['DAMASCUS', 'DAM']);
 });
 

@@ -91,9 +91,9 @@ One call is one line. Type the actions one after the other, with a space between
 | `ADV` | change to advisory frequency |
 | `MON LC` | monitor tower |
 | `CI` | the aircraft called you, sent to you or not |
-| `HO S15L` | offers the flight, the frequency stays until you type `S15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
-| `HO S15L @KEMER` | the same, control moves at the fix |
-| `HO S15L NR` | the same, not released for turns or altitude |
+| `HO LTAA15L` | offers the flight, the frequency stays until you type `LTAA15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
+| `HO LTAA15L @KEMER` | the same, control moves at the fix |
+| `HO LTAA15L NR` | the same, not released for turns or altitude |
 | `PU` | takes control of a flight nobody controls |
 | `UN` | unable, to what you were asked |
 | `SB` | stand by, to what you were asked |

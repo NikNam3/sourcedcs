@@ -97,7 +97,7 @@ SECTOR_ACC = Fir("LTAA", "ANKARA ACC", "", "ANKARA", classes=bands_e_c(),
                  source="AIP Türkiye ENR 2.1 (6 AUG 2026), closed along openAIP's FIR outlines; classes ENR 1.4 (FL305-FL660 C) "
                         "and H308 (E below)")
 # The sector a plan with no known field goes to; it keeps the frequencies Ankara Center had (LTAA/CTR, LTAA/CTR-VHF).
-SECTOR_PICKUP, SECTOR_PICKUP_MHZ = "S15L", (380.25, 119.425)
+SECTOR_PICKUP, SECTOR_PICKUP_MHZ = "LTAA15L", (380.25, 119.425)
 # Stations of the SOT whose frequency stands in the AIP's sector lists too: Beirut's and Incirlik approach's.
 SECTOR_TAKEN_MHZ = frozenset({119.3, 362.3})
 SECTOR_RADAR_SITES = (

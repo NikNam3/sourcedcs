@@ -44,6 +44,6 @@ async function endFlights(page) {
 }
 
 // A Center's sectors share a bay, whose key is `<facility>/<role>/…` (strip-bays.js).
-const strip = (page, callsign, hat) => page.locator(/^S\d/.test(hat) ? '.strip[data-strip*="/"]' : `.strip[data-strip$="@${hat}"]`, { has: page.locator('.strip-tab b', { hasText: new RegExp(`^${callsign}$`) }) });
+const strip = (page, callsign, hat) => page.locator(/^[A-Z]{4}\d/.test(hat) ? '.strip[data-strip*="/"]' : `.strip[data-strip$="@${hat}"]`, { has: page.locator('.strip-tab b', { hasText: new RegExp(`^${callsign}$`) }) });
 
 module.exports = { stripsController, setPanelWidth, makeFlight, enter, endFlights, strip };

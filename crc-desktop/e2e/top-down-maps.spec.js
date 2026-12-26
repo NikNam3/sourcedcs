@@ -33,14 +33,14 @@ test('a flight is worked on its own Position\'s map, or on the next higher one t
     dcs().setUnit({ id: 12, name: 'TAXI', lat: taxi, lon: 35.421, altM: 48, heading: 0, speed: 8 });
   };
   move(); flying = setInterval(move, 1000);
-  const { page, errors } = await stripsController(browser, baseURL, ['S15L'], 'topdown', { facilityId: 'ANKARA' });
+  const { page, errors } = await stripsController(browser, baseURL, ['LTAA15L'], 'topdown', { facilityId: 'ANKARA' });
   await waitForTheater(page, expect);
   await page.evaluate(() => crc.ws.sendEfspSetPositions('INCIRLIK', ['AP', 'LC']));
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().map(v => v.type).sort()), { timeout: 30000 }).toEqual(['APPROACH', 'CENTER', 'GROUND']);
   for (const type of ['APPROACH', 'CENTER']) await viewOf(page, type, (v) => { v.map.jumpTo({ center: [35.42, 39.1], zoom: 7.6 }); });
-  const id = await makeFlight(page, 'S15L', 'VIPER11', { airborne: true, type: 'F16' });
-  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('S15L', i, '11'), [id])).ok).toBe(true);
-  await enter(page, 'S15L', id, 'VIA LBONE LBTWO');
+  const id = await makeFlight(page, 'LTAA15L', 'VIPER11', { airborne: true, type: 'F16' });
+  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('LTAA15L', i, '11'), [id])).ok).toBe(true);
+  await enter(page, 'LTAA15L', id, 'VIA LBONE LBTWO');
 
   await expect.poll(() => labels(page, 'CENTER')).toEqual([[CYAN, 'full']]);
   await expect.poll(() => labels(page, 'APPROACH')).toEqual([[TEAL, 'short']]);
@@ -105,18 +105,18 @@ test('a flight is worked on its own Position\'s map, or on the next higher one t
 
 test('an offer on a map behind another tab turns its tab orange', async ({ browser, baseURL }) => {
   dcs().setUnit({ id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, heading: 180, speed: 150 });
-  const { page } = await stripsController(browser, baseURL, ['S15L'], 'tab-ctr', { facilityId: 'ANKARA' });
+  const { page } = await stripsController(browser, baseURL, ['LTAA15L'], 'tab-ctr', { facilityId: 'ANKARA' });
   const ap = await stripsController(browser, baseURL, ['AP'], 'tab-ap');
   await show(ap.page, APPROACH, true); // the helper has put a tactical map in its place
   await expect.poll(() => ap.page.evaluate(() => crc.dock.openMaps().map(m => m.title)), { timeout: 30000 }).toContain('APPROACH INCIRLIK');
   const tab = ap.page.locator('.dv-tab', { hasText: 'APPROACH INCIRLIK' });
   const infront = (params) => ap.page.evaluate((p) => { const map = crc.dock.dock.api.panels.find(x => x.title === 'APPROACH INCIRLIK'); crc.dock.dock.addPanel({ id: 'map-8', component: 'map', title: 'IN FRONT', params: p, position: { referencePanel: map.id, direction: 'within' } }); }, params);
   await infront(GROUND);
-  const id = await makeFlight(page, 'S15L', 'VIPER11', { airborne: true, type: 'F16' });
+  const id = await makeFlight(page, 'LTAA15L', 'VIPER11', { airborne: true, type: 'F16' });
   const orange = tab.locator('xpath=ancestor-or-self::*[contains(@class,"map-tab-offer")] | descendant::*[contains(@class,"map-tab-offer")]');
   await expect(orange).toHaveCount(0);
-  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('S15L', i, '11'), [id])).ok).toBe(true);
-  await enter(page, 'S15L', id, 'HO AP');
+  await expect.poll(async () => (await page.evaluate(([i]) => crc.flightWs.sendBind('LTAA15L', i, '11'), [id])).ok).toBe(true);
+  await enter(page, 'LTAA15L', id, 'HO AP');
   await expect(orange).toHaveCount(1);
   await ap.page.screenshot({ path: test.info().outputPath('orange.png') });
   await tab.click();

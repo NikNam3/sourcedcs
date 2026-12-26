@@ -32,7 +32,7 @@ const AREAS = { MOAE: { rule: 'BLOCK', hot: [] } };
 /** Where the simulated flight is to land: null for an overflight. */
 let f1LandsAt = null;
 const CHART = { starts: [{ name: 'HI', fix: 'TARSU' }, { name: 'LO', fix: 'KEMER' }] };
-const lookups = { fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR }, aircraft: (id) => ({ simulated: id === 'f1', landsAt: f1LandsAt }),
+const lookups = { fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, LTAA15L: ROLES.CTR }, aircraft: (id) => ({ simulated: id === 'f1', landsAt: f1LandsAt }),
   procedure: (type) => (['TAC', 'ILS', 'LOC'].includes(type) ? CHART : null),
   airspace: (id) => AREAS[id] ?? null };
 const ctxOf = (world) => ({ ...engineCtx(lookups, Date.UTC(2026, 11, 16, 12)), world });
@@ -84,7 +84,7 @@ const SAME_WAY = Object.freeze(['C', 'C LTAG']);
 
 /** Taken in none of the states above, each with why: a request, a relation, an area or a route they have not, a hold without its EFC. */
 const NOT_REACHED = Object.freeze({
-  'HO S15L': 'NO_ROUTE', 'HO S15L @KEMER': 'NO_ROUTE', 'HO S15L NR': 'NO_ROUTE', PU: 'BAD_TRANSITION', UN: 'REQUEST_CLOSED', SB: 'REQUEST_CLOSED',
+  'HO LTAA15L': 'NO_ROUTE', 'HO LTAA15L @KEMER': 'NO_ROUTE', 'HO LTAA15L NR': 'NO_ROUTE', PU: 'BAD_TRANSITION', UN: 'REQUEST_CLOSED', SB: 'REQUEST_CLOSED',
   AB: 'BAD_TRANSITION', LND: 'BAD_TRANSITION', PRK: 'BAD_TRANSITION', IFR: 'BAD_TRANSITION', 'X FF': 'BAD_TRANSITION', 'X ROS': 'BAD_TRANSITION',
   'X VS': 'UNKNOWN_SUBJECT', 'X FLW': 'UNKNOWN_SUBJECT', 'X MARSA': 'UNKNOWN_SUBJECT', 'X FORM COLT21': 'UNKNOWN_SUBJECT',
   'ENT MOAE': 'AIRSPACE_COLD', 'ENT MOAE 210': 'AIRSPACE_COLD', 'ENT B': 'UNKNOWN_AIRSPACE', 'X ENT MOAE': 'BAD_TRANSITION', 'H KEMER': 'HOLD_NEEDS_EFC',
