@@ -1,0 +1,138 @@
+-- In tools/dcs-ground: nix develop path:native -c lua tests/test.lua
+package.path = "./?.lua;./tests/?.lua;" .. package.path
+local way, movement, fakeBody = require("way"), require("movement"), require("fake-body")
+
+local failed, ran = 0, 0
+local function test(name, fn)
+  ran = ran + 1
+  local ok, why = pcall(fn)
+  if not ok then failed = failed + 1 end
+  print((ok and "ok   " or "FAIL ") .. name .. (ok and "" or ": " .. tostring(why)))
+end
+local function near(a, b, by, what) if math.abs(a - b) > by then error((what or "") .. " " .. a .. " is not " .. b, 2) end end
+
+-- DCS's own way: straight on for 600 m, a corner, 300 m to the runway
+local function dcsWay(n)
+  local points = way.fit({ { 0, 0 }, { 600, 0 }, { 600, 296 } }, (n or 100) - 1)
+  points[#points + 1] = { 600, 300 }
+  return points
+end
+-- ours: another corner
+local OURS = { { 0, 0 }, { 200, 0 }, { 200, 150 }, { 600, 150 }, { 600, 300 } }
+
+local function run(m, body, seconds, from, each)
+  local now = from or 0
+  for _ = 1, seconds * 20 do
+    now = now + 0.05
+    assert(movement.step(m, body, now))
+    body.drive(0.05)
+    if each then each(now) end
+  end
+  return now
+end
+
+test("a way becomes exactly as many points as asked, close to it all along", function()
+  for _, n in ipairs({ 30, 60, 104, 200 }) do
+    local points = way.fit(OURS, n)
+    assert(#points == n)
+    near(way.dist(points[1], OURS[1]) + way.dist(points[n], OURS[5]), 0, 0.01)
+    for i = 1, n - 3 do for t = 0, 1, 0.2 do
+      local _, off = way.along(OURS, way.curve(points, i, t))
+      assert(off < 2.5, n .. " points: " .. off .. " m off")
+    end end
+  end
+end)
+
+test("how far along a way is not lost where it comes back beside itself", function()
+  local loop = { { 0, 0 }, { 100, 0 }, { 100, 10 }, { 0, 10 } }
+  near(way.along(loop, { 50, 6 }, 40, 30), 50, 0.1)
+  near(way.along(loop, { 50, 6 }, 140, 30), 160, 0.1)
+end)
+
+test("it drives our way to the end DCS had, and keeps DCS's last points", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  local last = { body.flat[298], body.flat[300], body.flat[295], body.flat[297] }
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS } })
+  local worst = 0
+  run(m, body, 160, 0, function() worst = math.max(worst, m.offM) end)
+  assert(m.isSet and body.written == 1)
+  assert(worst < 3, "off " .. worst)
+  near(way.dist(body.at(), OURS[5]), 0, 12)
+  assert(body.flat[298] == last[1] and body.flat[300] == last[2] and body.flat[295] == last[3] and body.flat[297] == last[4])
+end)
+
+test("it stops where it must, without a jerk, and goes on when told", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS }, stopM = 300 })
+  local before, hardest = 0, 0
+  local now = run(m, body, 80, 0, function() hardest = math.max(hardest, before - body.v) before = body.v end)
+  near(m.alongM, 300, 1)
+  assert(m.alongM <= 300.5 and body.v == 0)
+  assert(hardest / 0.05 < 3, "brakes with " .. hardest / 0.05)
+  movement.order(m, { way = { key = "a" }, stopM = 420 })
+  run(m, body, 40, now)
+  near(m.alongM, 420, 1)
+  assert(body.written == 1)
+end)
+
+test("it stands while its AI has no way yet, and until ours is in", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  body.hasRoute = false
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS }, stopM = 500 })
+  local now = run(m, body, 5)
+  assert(not m.isSet and body.v == 0)
+  body.hasRoute = true
+  run(m, body, 20, now)
+  assert(m.isSet and body.v > 5)
+end)
+
+test("a new way while it rolls keeps what it has driven", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS } })
+  local now = run(m, body, 20)
+  local at = body.at()
+  local other = { { 0, 0 }, { 200, 0 }, { 200, 80 }, { 500, 80 }, { 500, 300 }, { 600, 300 } }
+  movement.order(m, { way = { key = "b", to = "SPOT", points = other } })
+  movement.step(m, body, now + 0.05)
+  assert(m.isSet and body.written == 2)
+  near(way.dist(body.at(), at), 0, 0.5)
+  local worst = 0
+  run(m, body, 150, now + 0.05, function() worst = math.max(worst, m.offM) end)
+  assert(worst < 4.1, "off " .. worst)
+  near(way.dist(body.at(), { 600, 300 }), 0, 1)
+end)
+
+test("too few points for the way: it says so, and stands", function()
+  local body, m = fakeBody(dcsWay(12)), movement.new()
+  local bends = { { 0, 0 } }
+  for i = 1, 20 do bends[#bends + 1] = { 30 * i, i % 2 * 60 } end
+  movement.order(m, { way = { key = "a", to = "SPOT", points = bends }, stopM = 100 })
+  run(m, body, 5)
+  assert(m.why == "NO_ROOM" and body.written == 0 and body.v == 0)
+end)
+
+test("DCS's tower is told that it gives way, and that it may take off", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { tower = "TAXI" })
+  body.status_ = 6
+  movement.step(m, body, 1)
+  assert(body.status_ == 6, "starting is left alone")
+  body.status_ = 9
+  movement.step(m, body, 2)
+  assert(body.status_ == 23)
+  movement.order(m, { tower = "GO" })
+  movement.step(m, body, 3)
+  assert(body.status_ == 9)
+  body.status_ = 14
+  movement.step(m, body, 4)
+  assert(body.status_ == 14)
+end)
+
+test("one that is gone is let go", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  body.isGone = true
+  assert(movement.step(m, body, 1) == false)
+end)
+
+print(ran .. " tests, " .. failed .. " failed")
+os.exit(failed == 0 and 0 or 1)
