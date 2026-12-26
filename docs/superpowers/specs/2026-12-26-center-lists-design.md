@@ -1,6 +1,7 @@
 # The Center's two sector lists
 
-**Status.** Design for approval, 2026-12-26. Nothing is built. Mockup: `docs/mockups/center-lists.html` (open in a browser; its traffic is
+**Status.** Design, 2026-12-26; its three questions are answered (§11). Nothing is built, and building waits for the human's go and for
+`arrivals-path` (§9). Mockup: `docs/mockups/center-lists.html` (open in a browser; its traffic is
 made up and runs six times too fast). "**(human)**" was decided by the human, "**(my call)**" is proposed here.
 
 ## 1. Intent
@@ -41,7 +42,7 @@ This is EuroScope's idea, not an FAA display we copied. No FAA source was checke
 - C: the client works it out. It has neither the other flights nor the owners' rules, and would hold a rule (anti-goal).
 
 **The walk** (`flight/airspaces-ahead.js`, pure): the legs and heights `wayAhead` uses, asked every 5 NM and every 1 NM where the owner
-changes. Reach: 20 minutes at the present ground speed, at most 200 NM **(my call)**. Worked out with `ahead`, every 5 s and at each change.
+changes. Reach: 20 minutes at the present ground speed, at most 200 NM (20 minutes: **human**; the cap: **my call**). Worked out with `ahead`, every 5 s and at each change.
 `wayAhead` keeps its own reach: the automatic Center's offers must not change because of a list.
 
 **The time** is now + distance / ground speed, sent as mission time to the minute. It is sent again only when it moved by 45 s or more
@@ -87,7 +88,7 @@ A flight without a strip is never in a list.
 
 ## 6. The lists on the map
 
-**Columns**, EuroScope's codes. On at first **(my call)**, the others behind `F`:
+**Columns**, EuroScope's codes. On at first **(human)**, the others behind `F`:
 
 | | On | Off |
 |---|---|---|
@@ -116,7 +117,7 @@ A row under the pointer lights its contact on the map, and the other way round.
 **Look**: CRC's font, greys and the half-dark ground of the lists we have (`scope-lists.css`). The callsign has the flight's colour on the
 map. No background setting: Half for everyone **(my call)**.
 
-**Settings**: Display, Maps, group LISTS, column CENTER: `Sector inbound` and `Sector exit`, both on **(my call)**. `✕` turns the same switch off.
+**Settings**: Display, Maps, group LISTS, column CENTER: `Sector inbound` and `Sector exit`, both on **(human)**. `✕` turns the same switch off.
 Place, columns, sorting and length belong to the map and are saved with its panel, as a list's place is today.
 
 **A narrow window** is the weak point: at 720 px the full table covers the traffic under it, and aircraft beneath a row cannot be clicked. Eight
@@ -170,11 +171,11 @@ merged**: the walk must end there too, or an arrival gets an exit time behind it
 - Lists: sorting with and without a time, order held under the pointer, a click on each value, the saved place, all four themes, a map in a
   window of its own.
 
-## 11. Questions for the human
+## 11. Decided by the human, 2026-12-26
 
-1. **Do the `F` and `0` buttons stay on the list?** You ruled on 2026-12-24 that settings live only in the Settings panel, and the mockup has
-   them on the title bar. I recommend keeping them there: like sorting and dragging they arrange one list, and you see the result at once.
-   Moved to Settings, they would be 31 more switches in the Maps tab.
-2. **Are 20 minutes right for Inbound?** Longer fills the list with flights that are nobody's work yet; at 450 kt it is 150 NM. I recommend 20.
-3. **Are both lists on at first?** I recommend yes: nobody finds a list that is off. They cost map space for those who do not want them.
-4. **From the controller**: which columns would he switch off, and what is missing?
+1. **`F` and `0` stay on the list's title bar.** An exception to "settings live only in the Settings panel" (2026-12-24): like sorting and
+   dragging they arrange one list. On and off is still in Settings.
+2. **Inbound shows a flight 20 minutes before it comes in.**
+3. **Both lists are on at first**, with the eight columns of §6.
+
+**Open, from the controller who asked**: which columns he would switch off, and what is missing. It changes only §6's table.
