@@ -37,3 +37,10 @@ The name is not "sortie": tactical may want that word.
 ## Consequences
 
 Wire protocol 17. A `flight-world.json` without such records starts with none. An older crc-sync refuses a file that holds one.
+
+## Amendment, 2026-12-26: linking, launch and recovery
+
+- **A ship aircraft always means a real aircraft.** A filed plan makes a flight record only. The system ties the two by the DCS unit (the flight's bound track); a link made by hand is never changed by it. The table of all cases is in the plan of carrier backend 2.
+- A jet listed, launched or coming back without a flight gets one from the system, with a beacon code (local): `engine/create.js` takes a world input for it. Its callsign is DCS's, else the side number; none is made beside an ACTIVE flight with that callsign.
+- `launch` and `recovery` are two facts of the ship aircraft. Going around stays the flight's `pattern`; ABOARD and DIVERTED are reasons the ship aircraft ends. TAXI is a mark, because `surface` is one for a flight of several aircraft.
+- The Air Boss may write `pattern` for a flight at her ship when no field is named (`writer-rules.js`).
