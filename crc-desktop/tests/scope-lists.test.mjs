@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { alertListRows, alertListTitle } from '../app/public/js/scope-lists/alert-list.js';
 import { coastListRows } from '../app/public/js/scope-lists/coast-list.js';
 import { listsOf } from '../app/public/js/maps/map-types.js';
-import { boxDrawn, clampPlace } from '../app/public/js/scope-lists/list-frame.js';
+import { boxDrawn } from '../app/public/js/scope-lists/list-frame.js';
+import { clampPlace } from '../app/public/js/scope-lists/list-place.js';
 
 test('LA/CA/MCI: one row per alert of those kinds shown here, kind then callsigns; suppressed ones are gone', () => {
   const rows = alertListRows([
@@ -53,8 +54,8 @@ test('an empty list is not drawn, unless its title says something', () => {
 });
 
 test('the lists by map type: alerts and coast on every radar map, the runway box not at a Center, all on the tactical map, none on a Ground map', () => {
-  assert.deepEqual(listsOf('CENTER'), ['alerts', 'coast']);
-  assert.deepEqual(listsOf('APPROACH'), ['alerts', 'coast', 'runway']);
+  assert.deepEqual(listsOf('CENTER'), ['alerts', 'coast', 'sectorIn', 'sectorOut']);
+  assert.deepEqual(listsOf('APPROACH'), ['alerts', 'coast', 'arrivals', 'departures', 'runway']);
   assert.deepEqual(listsOf('TACTICAL'), ['alerts', 'coast', 'runway']);
   assert.deepEqual(listsOf('GROUND'), []);
 });

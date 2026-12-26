@@ -3,24 +3,21 @@
 // The pointer on a contact of one map: its label opened, dragged and clicked, a heading drawn from it, its popups. What the pointer is
 // doing is label-machine.js's; this file feeds it the events and does what follows. Wired once per map, from its 'load'.
 
-import { atcTargetClick } from '../atc-scope.js';
 import { updateMap } from '../geojson.js';
 import { setGestureDrawing } from '../map-layers-gestures.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { bindingStrip } from '../panels/flight/bind-pick.js';
-import { bindContact, selectContact } from '../panels/flight/contact-click.js';
 import { editContactValue, mayEditContact, turnContact } from '../panels/flight/contact-values.js';
-import { showTrackPanel } from '../panels/track-panel.js';
-import { coverageAtc, tracks } from '../picture.js';
+import { tracks } from '../picture.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from '../scope-constants.js';
 import { bullseyePickTarget } from '../view-state.js';
 import { rectIn, windowOf } from '../windows.js';
+import { pressContact } from './contact-press.js';
 import { turnToward } from './heading-turn.js';
 import { fieldAt, glyphWidths } from './label-fields.js';
 import { DRAG_PX, litField, step } from './label-machine.js';
 import { opensLabels } from './map-types.js';
-import { standpointOf } from './top-down.js';
-import { lookOf, readyViews, visibleViews } from './views.js';
+import { readyViews } from './views.js';
 
 const HOVER_PX = 3;
 const LABEL_FONT = 'Roboto Mono Regular,Noto Sans Regular'; // map-layers-tracks.js atc-labels
@@ -126,21 +123,16 @@ export function wireLabelGestures(view) {
   }
 
   // ── A click ──
-  // One gesture, wherever it lands: on the contact's label, its target or its tactical square (human). A strip that waits for its target
-  // gets it. On a value of an opened label it opens that value's popup. Else an ATC contact answers by the state it is in
-  // (contact-state.js). Its strip is selected in every case, and the track info panel, the tactical controller's (H71 default 7), opens:
-  // a controller signed on to an ATC Position never gets it.
+  // One gesture, wherever it lands: on the contact's label, its target or its tactical square (human). On a value of an opened label it
+  // opens that value's popup; else contact-press.js.
   function clickContact(e) {
     if (bullseyePickTarget) return;
     e.preventDefault(); // the map's own click would close the panel
     if (lastClick === e.originalEvent) return; // several layers under one click
     lastClick = e.originalEvent;
     const id = String(e.features[0].properties.id);
-    if (bindContact(id)) return;
     const value = valueUnder(view, id, e.point); // before the click changes what I may write
-    if (!value && tracks.get(id)?.scheme === 'ATC') atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
-    selectContact(id);
-    if (!coverageAtc) showTrackPanel(id);
+    if (!pressContact(view, id, { isValue: value !== null })) return;
     if (value) {
       go('open', { field: value.field });
       if (!editContactValue(id, value.field, onPage(value), () => go('close'))) go('close');
@@ -167,6 +159,7 @@ export function wireLabelGestures(view) {
 
   // ── The pointer on a contact, its label or its target, opens the label ──
   if (!opensLabels(view.type)) return;
+  view.pointAt = (id) => go('point', { id });
   map.on('mousemove', ({ point: { x, y }, originalEvent }) => {
     if (originalEvent.buttons) return;
     const under = near({ x, y }, ['atc-labels', ...TARGETS]);

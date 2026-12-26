@@ -87,6 +87,19 @@ function approachText(a) {
 
 const climbOutText = (v) => words('CO', v.instruction?.text);
 
+// The columns of the lists on the map (scope-lists/flight-columns.js).
+const STATUS = { TAXIING: 'TAXI', HOLDING_SHORT: 'HS', LUAW: 'LUAW', CLEARED_FOR_TAKEOFF: 'T/O', AIRBORNE: 'AIR' };
+/** How far a departure is, and the order of the states, the furthest first. */
+export const statusText = (record) => STATUS[record.facts.surface.state] ?? '';
+export const statusRank = (record) => -Object.keys(STATUS).indexOf(record.facts.surface.state);
+const RELEASE = { HOLD_FOR_RELEASE: 'HFR', RELEASED: 'REL', VOID_PASSED: 'VOID' };
+/** Its release on the ground; `REQ` while it is asked of this controller. */
+export const releaseText = ({ facts: { surface, clearance } }, isAsked) => (surface.state === 'AIRBORNE' ? '' : isAsked ? 'REQ' : RELEASE[clearance.state] ?? '');
+export const runwayText = ({ facts: { surface, lateral } }) => endName(surface.values.runwayEnd ?? surface.values.holdShort[0] ?? lateral.values.approach?.runwayEnd);
+export const approachTypeText = ({ facts: { lateral } }) => lateral.values.approach?.type ?? '';
+const RULES = { IFR: 'I', VFR: 'V', SVFR: 'S' };
+export const rulesText = (record) => RULES[record.facts.rules.state] ?? '';
+
 const LATERAL = {
   ROUTE: (v) => (v.instruction?.kind === 'direct' ? `DCT ${v.instruction.fix}` : ''),
   DIRECT: (v) => `DCT ${v.fix}`,

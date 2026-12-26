@@ -10,3 +10,25 @@
 .scope-list-key { background: transparent; border: 1px solid currentColor; color: inherit; font: inherit; padding: 0 3px; cursor: pointer; }
 @keyframes scope-list-flash { 50% { opacity: 0.2; } }
 .scope-list-row-new { color: #FF3C3C; animation: scope-list-flash 1s steps(1) infinite; }
+
+/* The flight lists (js/scope-lists/flight-table.js): EuroScope's tables. The colours of whose flight it is are the map's (atc-scope.js, the CENTER palette). */
+.scope-list.flight-list { min-width: 0; padding: 0; color: #c9cecc; font: 12px/16px monospace; white-space: pre; user-select: none; }
+.flight-list button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; text-align: left; cursor: pointer; overflow: hidden; white-space: pre; }
+.flight-list button:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+.flight-list-bar { display: flex; height: 17px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: 11px; line-height: 17px; cursor: move; touch-action: none; }
+.flight-list-title { flex: 1; padding: 0 12px; text-align: center; }
+.flight-list-bar .flight-list-key { min-width: 19px; text-align: center; color: var(--text-dim); }
+.flight-list-bar .flight-list-key:hover { background: var(--bg-3); color: var(--text-hi); }
+.flight-list-head, .flight-list-row { display: grid; column-gap: 7px; padding: 0 4px; }
+.flight-list-head[hidden], .flight-list-rows[hidden] { display: none; }
+.flight-list-head { padding-top: 2px; color: #8f9593; }
+.flight-list-head .is-sorted { color: #c9cecc; }
+.flight-list-rows { padding-bottom: 2px; }
+.flight-list-cs { color: #9a9a9a; }
+.is-mine .flight-list-cs { color: #5fe3f2; }
+.is-offered .flight-list-cs, .is-offered .flight-list-si, .is-asked .flight-list-rel { color: #f0a060; }
+.flight-list-row.is-pointed { background: rgba(255, 255, 255, .12); }
+.flight-list-row.is-selected { background: rgba(74, 125, 191, .5); }
+.flight-list-row span { overflow: hidden; }
+.flight-list-row button:not(:disabled):hover, .flight-list-head button:hover { background: #2a2e31; color: #fff; }
+.flight-list-row button:disabled { color: inherit; cursor: default; }

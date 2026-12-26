@@ -27,6 +27,7 @@ export function createView({ id, container, map, field = null, facility = null, 
     labelOffsets: new Map(), // track id -> [dLat, dLon] from the track
     labelBoxes: new Map(),   // track id -> { halfW, halfH, nudgePx }, of the last drawing
     fitOwn: false,           // a new radar map waits for the controller's airspace, to show it
+    pointAt: () => {},       // opens the label of a contact as the pointer on it does, null: none (label-gestures.js)
     turn: null,              // { heading, to }: the heading being drawn from a contact (heading-turn.js)
     measure: null,
   };

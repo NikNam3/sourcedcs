@@ -2,8 +2,8 @@
 
 // What the lists on the map say that no strip does (docs/superpowers/specs/2026-12-26-center-lists-design.md): of each flight when it comes into and
 // leaves the airspace of the session's Positions, when it lands, and whether it departs from a field they release. One small row per flight:
-//   { id, enters: { positions, at, fix }|null, exits: { position, at, fix }|null, lands: { field, at, nm }|null, departs: field|null, strip }
-//   enters    a flight they do not hold: `positions` those of theirs whose airspace it is, `at` null while it is in it already;
+//   { id, enters: { positions, isInside, at, fix }|null, exits: { position, at, fix }|null, lands: { field, at, nm }|null, departs: field|null, strip }
+//   enters    a flight they do not hold: `positions` those of theirs whose airspace it is, `isInside` in it already, without a time;
 //             none of one that is leaving it and with the next controller
 //   exits     from there, or from where it is: `position` who has the airspace after theirs, null for nobody and for more than one (never a first match)
 //   lands     `nm` still to fly
@@ -58,7 +58,7 @@ function createListRows({ wayOf, lookupsFor, directory, filedOf, clock }) {
     const isSentOn = met?.nm === 0 && next.includes(flight.facts.control.values.holder); // still in theirs, but with who comes next
     const [entry, exit] = isSentOn ? [null, null] : [met, out];
     return {
-      enters: entry && { positions: workersOf(entry.met).filter(p => s.mine.includes(p)), at: entry.nm > 0 ? timeAt('in', minutesTo(entry.nm, way.kt)) : null,
+      enters: entry && { positions: workersOf(entry.met).filter(p => s.mine.includes(p)), isInside: entry.nm === 0, at: entry.nm > 0 ? timeAt('in', minutesTo(entry.nm, way.kt)) : null,
         fix: entry.nm > 0 ? fixNear(way.legs, entry.nm) : null },
       exits: exit && { position: next.length === 1 ? next[0] : null, at: timeAt('out', minutesTo(exit.nm, way.kt)), fix: fixNear(way.legs, exit.nm) },
       lands: way.lands && { field: way.lands.field, at: timeAt('lands', minutesToLand(way.lands.nm, way.kt)), nm: Math.round(way.lands.nm) },

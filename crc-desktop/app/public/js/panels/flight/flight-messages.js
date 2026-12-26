@@ -11,7 +11,7 @@ import { requestFlightResync, settleFlightAnswer } from './flight-ws.js';
 const isEmpty = (x) => (Array.isArray(x) ? x.length === 0 : Object.keys(x).length === 0);
 
 /** A delta says nothing for this session when it only moves the sequence (someone else's strip). */
-const saysNothing = (msg) => ['records', 'relations', 'requests', 'places'].every(t => isEmpty(msg[t].updated) && isEmpty(msg[t].removed))
+const saysNothing = (msg) => ['records', 'relations', 'requests', 'places', 'ways'].every(t => isEmpty(msg[t].updated) && isEmpty(msg[t].removed))
   && ['views', 'sections', 'options', 'items'].every(k => isEmpty(msg[k]));
 
 registerEfspMessage('flight-snapshot', (msg) => {

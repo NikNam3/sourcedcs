@@ -266,7 +266,9 @@
    "wireBorderTooltip"
   ],
   "maps/center-label.js": [
-   "centerBlockLines"
+   "centerBlockLines",
+   "clearedLevel",
+   "trend"
   ],
   "maps/center-symbols.js": [
    "LABEL_BOX",
@@ -278,6 +280,9 @@
    "chartsOf",
    "loadCharts",
    "onCharts"
+  ],
+  "maps/contact-press.js": [
+   "pressContact"
   ],
   "maps/dock-maps.js": [
    "createDockMaps"
@@ -773,6 +778,7 @@
   ],
   "panels/flight/contact-facts.js": [
    "aroundOf",
+   "assignedOf",
    "contactFacts",
    "destinationOf",
    "flowOf",
@@ -781,7 +787,9 @@
   ],
   "panels/flight/contact-values.js": [
    "editContactValue",
+   "editFlightValue",
    "mayEditContact",
+   "mayEditFlight",
    "turnContact"
   ],
   "panels/flight/element.js": [
@@ -789,6 +797,7 @@
   ],
   "panels/flight/fact-text.js": [
    "altFieldText",
+   "approachTypeText",
    "crossingTexts",
    "endName",
    "factText",
@@ -796,8 +805,13 @@
    "onGround",
    "previousText",
    "proposedText",
+   "releaseText",
    "routeText",
    "routeWords",
+   "rulesText",
+   "runwayText",
+   "statusRank",
+   "statusText",
    "threes",
    "zulu"
   ],
@@ -820,6 +834,7 @@
    "flightPosition",
    "flightRecord",
    "flightRecords",
+   "flightWays",
    "itemsOf",
    "openRequestsFor",
    "optionsAt",
@@ -916,6 +931,7 @@
    "stripLine"
   ],
   "panels/flight/strip-marks.js": [
+   "asksRelease",
    "fieldTone",
    "isOnFrequencyOf",
    "marksOf",
@@ -1546,17 +1562,49 @@
    "coastListRows",
    "mountCoastList"
   ],
+  "scope-lists/flight-columns.js": [
+   "COLUMNS",
+   "EMPTY",
+   "sortValue"
+  ],
+  "scope-lists/flight-lists.js": [
+   "FLIGHT_LISTS"
+  ],
+  "scope-lists/flight-rows.js": [
+   "rowsOf"
+  ],
+  "scope-lists/flight-table.js": [
+   "mountFlightTable"
+  ],
   "scope-lists/index.js": [
    "mountScopeLists"
   ],
   "scope-lists/list-frame.js": [
    "boxDrawn",
-   "clampPlace",
    "mountListFrame"
+  ],
+  "scope-lists/list-place.js": [
+   "clampPlace",
+   "dragList",
+   "keep",
+   "kept",
+   "placeList"
   ],
   "scope-lists/runway-box.js": [
    "mountRunwayBox",
    "runwayBoxRows"
+  ],
+  "scope-lists/table-menus.js": [
+   "openColumns",
+   "openLengths"
+  ],
+  "scope-lists/table-state.js": [
+   "LENGTHS",
+   "columnTurned",
+   "gridOf",
+   "ordered",
+   "sortedBy",
+   "tableState"
   ],
   "settings-migrate.js": [
    "migrateSettings"
