@@ -37,6 +37,13 @@ function pointsToNext(legs, heightAt, isOwn, areas) {
   return nextNm === null ? [] : [...pointsAlong(legs, STEP_NM, nextNm, Math.max(ownNm, nextNm - LOOK_NM))];
 }
 
+/** The legs over `fixes`, up to `endAt` with one, and how high the flight is along them. */
+function legsAndHeights({ track, fixes, pointOf, clearedFt = null, endAt = null }) {
+  const over = fixes.map(name => ({ name, ...pointOf(name) })).filter(p => Number.isFinite(p.lat));
+  const whole = legsOver(track, endAt ? [...over, endAt] : over, track.courseDeg);
+  return { legs: endAt ? whole.slice(0, -1) : whole, heightAt: heightAhead({ ...track, clearedFt }) };
+}
+
 /**
  * @param {{ track: { lat, lon, altFt, courseDeg, groundSpeedKt }, fixes: string[], pointOf: (name) => { lat, lon }|null,
  *   areas: { areaAt(point) }, isOwn: (area) => boolean, clearedFt: number|null, endAt: { lat, lon }|null }} q
@@ -45,10 +52,7 @@ function pointsToNext(legs, heightAt, isOwn, areas) {
  *   first match); `lastFix` the last fix before it, else the next one the flight meets; `side` the holding side there
  */
 function wayAhead({ track, fixes, pointOf, areas, isOwn, clearedFt = null, endAt = null }) {
-  const over = fixes.map(name => ({ name, ...pointOf(name) })).filter(p => Number.isFinite(p.lat));
-  const whole = legsOver(track, endAt ? [...over, endAt] : over, track.courseDeg);
-  const legs = endAt ? whole.slice(0, -1) : whole;
-  const heightAt = heightAhead({ ...track, clearedFt });
+  const { legs, heightAt } = legsAndHeights({ track, fixes, pointOf, clearedFt, endAt });
   let last = null;
   const points = pointsToNext(legs, heightAt, isOwn, areas);
   function* watched() { for (const p of points) { last = p; yield { ...p, altFt: heightAt(p.nm) }; } }
@@ -117,4 +121,9 @@ function wayOf({ facts, track, pointOf, areas, isOwn, filed, endAt = null }) {
     clearedFt: clearedFtFrom(track.altFt, facts.vertical) }), rest };
 }
 
-module.exports = { sideFor, wayAhead, wayOf, fixesLeft };
+/** The same way as wayOf's, whole: `{ legs, heightAt }`. @param {{ facts, track, pointOf, filed?: string[], endAt?: { lat, lon }|null }} q */
+function wholeWayOf({ facts, track, pointOf, filed, endAt = null }) {
+  return legsAndHeights({ ...vantage(facts, track, fixesLeft(facts, track, pointOf, filed), pointOf), pointOf, endAt, clearedFt: clearedFtFrom(track.altFt, facts.vertical) });
+}
+
+module.exports = { sideFor, wayAhead, wayOf, wholeWayOf, fixesLeft };

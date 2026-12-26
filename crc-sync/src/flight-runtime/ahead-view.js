@@ -7,22 +7,18 @@
 
 const { wayOf, fixesLeft } = require('../automation/way-ahead.js');
 const { fixAt } = require('./track-geometry.js');
+const { filedFixes, landingPlace } = require('./way-ends.js');
 
 const KEEP_S = 5;
 
-/** The filed route's words, its airports left out; [] without a plan. */
-function filedFixes(filed) {
-  const ends = [filed?.departure, filed?.destination];
-  return (filed?.route ?? '').split(/\s+/).filter(w => w && !ends.includes(w));
-}
 
 /**
  * @param {{ pointIndex: () => object|null, lookupsFor: ((world) => object) & { areas }, filedOf: (flightId) => object|null,
- *   clock: { now() } }} deps
+ *   clock: { now() }, endGeometry?: (end) => { threshold }|null }} deps
  * @returns {{ aheadOf(world: object, flightId: string): { fix: string|null, position: string|null }|null }} null with no track;
  *   `position` null when nobody holds it, nobody is ahead, or more than one is (never a first match)
  */
-function createAheadView({ pointIndex, lookupsFor, filedOf, clock }) {
+function createAheadView({ pointIndex, lookupsFor, filedOf, clock, endGeometry = () => null }) {
   const kept = new WeakMap(); // the flight as it is now -> { at, ahead }
   const pointOf = (name) => fixAt(pointIndex(), name);
 
@@ -31,10 +27,12 @@ function createAheadView({ pointIndex, lookupsFor, filedOf, clock }) {
     const track = lookups.track(flight.id);
     if (!track) return null;
     const { facts } = flight;
-    const filed = facts.lateral.values.route?.length || facts.lateral.values.fix ? [] : filedFixes(filedOf(flight.id));
+    const plan = filedOf(flight.id);
+    const filed = filedFixes(facts, plan);
     const { holder } = facts.control.values;
     if (holder === null || !track.airborne) return { fix: fixesLeft(facts, track, pointOf, filed)[0] ?? null, position: null };
-    const way = wayOf({ facts, track, pointOf, areas: lookupsFor.areas, isOwn: lookups.ownAreas(holder), filed });
+    const way = wayOf({ facts, track, pointOf, areas: lookupsFor.areas, isOwn: lookups.ownAreas(holder), filed,
+      endAt: landingPlace(facts, plan, pointIndex(), endGeometry)?.at ?? null });
     return { fix: way.rest[0] ?? null, position: way.next };
   }
 

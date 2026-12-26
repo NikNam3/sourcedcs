@@ -76,8 +76,9 @@ function seersOf(world, hats, marks, directory, ctx) {
 /**
  * @param {{ world, hats: string[], marks: object, lookups, now: number, directory, planLink }} q `marks` is
  *   store.views(); `planLink` answers filedOf(flightId) and planNoteOf(flightId); `probeOf(world, flightId)` the airspace
- *   probe, `aheadOf(world, flightId)` where it goes next, `coastOf(flightId)` its track without a return (all optional: null)
- * @returns {object} View: `{ hats, records, places, relations, requests` (each Map id -> { obj, json }) `, views, sections,
+ *   probe, `aheadOf(world, flightId)` where it goes next, `coastOf(flightId)` its track without a return, `listRowsOf(world, hats, hasStrip)` the
+ *   rows of the lists on the map (../lists/list-rows.js) (all optional: null)
+ * @returns {object} View: `{ hats, records, places, relations, requests, ways` (each Map id -> { obj, json }) `, views, sections,
  *   options, subjects` (the shown flight and place ids) `}`
  */
 function sessionView(q) {
@@ -124,7 +125,8 @@ function sessionView(q) {
       if (o) (options[id] ??= {})[hat] = o;
     }
   }
-  return { hats: [...hats], records, places, relations, requests, views, sections, options, subjects };
+  const ways = tableOf(q.listRowsOf ? q.listRowsOf(world, hats, id => records.has(id)) : []);
+  return { hats: [...hats], records, places, relations, requests, ways, views, sections, options, subjects };
 }
 
 /** The last ITEMS_PER_SUBJECT items of each subject `view` shows, each once, oldest first, scoped (item-scope.js). */

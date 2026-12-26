@@ -1,7 +1,7 @@
-# The Center's two sector lists
+# The aircraft lists of the Center and the approach
 
-**Status.** Design, 2026-12-26; its three questions are answered (§11). Nothing is built, and building waits for the human's go and for
-`arrivals-path` (§9). Mockup: `docs/mockups/center-lists.html` (open in a browser; its traffic is
+**Status.** Being built since the human's go of 2026-12-26, on `arrivals-path` and `ankara-sector-ids`; released with both. §1 to §11 are the design as
+agreed; **§12 is what was built, where it differs, and the approach's two lists.**  Mockup: `docs/mockups/center-lists.html` (open in a browser; its traffic is
 made up and runs six times too fast). "**(human)**" was decided by the human, "**(my call)**" is proposed here.
 
 ## 1. Intent
@@ -179,3 +179,30 @@ merged**: the walk must end there too, or an arrival gets an exit time behind it
 3. **Both lists are on at first**, with the eight columns of §6.
 
 **Open, from the controller who asked**: which columns he would switch off, and what is missing. It changes only §6's table.
+
+## 12. As built, and the approach's lists (2026-12-26)
+
+**The times hold** (§9 step 1; `tests/lists-times.test.mjs`, simulated flights without wind): into and out of a Center nine in ten within 0.3 minutes, 15 and
+5 minutes before; landing within 1.8 minutes 15 before and 0.6 five before. The walk for 60 flights over 60 areas of 300 corners takes 45 ms every 5 s.
+
+**Different from §5: one small table, `ways`,** instead of `ahead.exit` and `coming`. One row per flight with `enters`, `exits`, `lands`, `departs`, and for a
+flight the session has no strip of, `strip`: the few values a list shows, in a record's shape. A record is large and would be re-sent with every mile.
+
+**Different from §3:** with more than one owner behind the boundary the time is shown and only the next controller is empty: the doubt is who, not when.
+An arrival nobody has cleared down yet is taken to come down at three degrees, else it would never come into the approach's airspace.
+
+**The approach** (mockup `docs/mockups/approach-lists.html`) gets, on its Approach map:
+
+| List | Who is in it | Columns on at first | Off | Sorted by |
+|---|---|---|---|---|
+| **Arrival** | in the air, lands at a field of the map's Facility: mine, offered to me, or coming into my airspace within 20 minutes | C/S, ATYP, W, AFL, CFL, RWY, APP, NM, ETA, SI | ADEP, ASSR | ETA |
+| **Departure** | from a field I release: from the taxi on, or asking for its release while parked; then in the air until somebody else has it | C/S, STS, ATYP, W, RWY, REL, AFL, CFL, COPX, ADES, SI | RFL, ASSR | STS |
+
+- A flight that lands where it left is a departure only on the ground.
+- A field without a tower has no release owner in its facility file, so its departures are not listed.
+- `REL` shows `REQ` while a release waits for me; a click answers it with the request's own menu.
+- ETA knows the distance left and slows down near the field; it knows no sequence and no vectors.
+
+**Does this duplicate anything?** (searched 2026-12-26) The strips' sections `inbound` and `outbound` show the flights I have a strip of; these lists add the
+time and those I have none of yet, and hold no data of their own. The automatic Center's `arrival-picture.js` orders arrivals to clear them; it reads
+what a human must not see (the simulated aircraft), so it stays apart. The release is the clearance fact's and its request's, no second switch.

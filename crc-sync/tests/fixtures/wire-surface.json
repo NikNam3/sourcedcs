@@ -201,7 +201,8 @@
         "sections",
         "type",
         "version",
-        "views"
+        "views",
+        "ways"
       ],
       "flight-suggestions": [
         "clientMutationId",
@@ -224,7 +225,8 @@
         "sections",
         "type",
         "version",
-        "views"
+        "views",
+        "ways"
       ]
     },
     "airspace": {

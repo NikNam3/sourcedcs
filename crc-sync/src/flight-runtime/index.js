@@ -37,6 +37,8 @@ const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
 const { createAheadView } = require('./ahead-view.js');
+const { createWays } = require('./lists/ways.js');
+const { createListRows } = require('./lists/list-rows.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
@@ -114,12 +116,14 @@ function createFlightRuntime(d) {
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
-  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
+  const filedOf = (id) => planLink.filedOf(id);
+  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf, clock, endGeometry: directory.endGeometry });
+  const listRowsOf = createListRows({ wayOf: createWays({ pointIndex, lookupsFor, filedOf, clock, endGeometry: directory.endGeometry }), lookupsFor, directory, filedOf, clock });
   const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices: d.pilotVoices });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, commands, tracker });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, listRowsOf, commands, tracker });
 
   const identity = identityFeed(store);
   const adapters = {
