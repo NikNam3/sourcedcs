@@ -13,7 +13,7 @@ const { seedSotAsAdmin, withSotAway } = require('./helpers/sot');
 const FACILITY = 'ANKARA';
 const LAYERS = [['L', null, { value: 325, unit: 'FL' }], ['U', { value: 325, unit: 'FL' }, { value: 660, unit: 'FL' }]];
 const RECORDS = [['14', 36], ['15', 38.5], ['16', 41]].flatMap(([n, w]) => LAYERS.map(([l, floor, ceiling]) => ({ airspaceId: `LTAA-${n}${l}-C`, theater: 'Syria', kind: 'JURISDICTION',
-  name: `ANKARA ${n}${l}`, controllingPositionId: null, sourceText: null, airspaceClass: 'C', vfrService: null, floor, ceiling, ownerPositionIds: [`S${n}${l}`], excludes: [],
+  name: `ANKARA ${n}${l}`, controllingPositionId: null, sourceText: null, airspaceClass: 'C', vfrService: null, floor, ceiling, ownerPositionIds: [`LTAA${n}${l}`], excludes: [],
   geometry: { source: 'POLYGON', points: [[40, w], [40, w + 2.5], [42, w + 2.5], [42, w]] } })));
 
 useFakeDcs(test);
@@ -66,7 +66,7 @@ test('two sectors by a click each, nothing sent before SIGN ON, then the scope o
 test('nothing of the scope lies on the sign-on map, and what is picked stays in sight with a long list above it', async ({ page }) => {
   await login(page, 'ann');
   for (const n of ['LTAA14', 'LTAA15']) { await sector(page, n).locator('.sign-on-number').click(); await expect(yours(page)).toContainText(n); }
-  await page.locator('.sign-on-find').fill('s');
+  await page.locator('.sign-on-find').fill('ltaa');
   const covered = await page.evaluate(() => {
     const box = document.getElementById('sign-on').getBoundingClientRect(), on = new Set();
     for (let x = box.left + 5; x < box.right; x += 15) for (let y = box.top + 5; y < box.bottom; y += 15) {
