@@ -28,14 +28,18 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 
 ## Next steps
 
-1. FLIGHT DECK mockup (the handler moves jets on the deck, its own panel). It depends on test A, or it is left for later.
+1. FLIGHT DECK mockup (the handler moves jets on the deck, its own panel). Test A is done, see below.
 2. The build plan (`superpowers:writing-plans`), then wait for "go".
 
-**Asked, not answered:** may two tests run on the DCS server while nobody is on it?
-- A: can parked jets be moved on the sailing deck?
+**Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**
+- Display jets (static objects linked to the ship) keep their place through a 90 degree turn and can be moved in 1 m steps and turned. How it looks from a cockpit is not seen yet.
+- A cold AI jet always takes DCS's first free parking place; the place asked for is ignored. A ground start stands where asked, but is left hanging in the air when the ship sails.
+- So FLIGHT DECK can move display jets; a jet that is to launch needs DCS's own parking place, or a player. Not tested: cold AI jets while the mission's carrier sails.
+
+**Asked, not answered:** may test B run on the DCS server while nobody is on it?
 - B: the tighter tanker circle, about 2.5 NM with the ship on its right edge, and hawking from it.
 
-The leave for tests was for the night of 2026-12-26 only. The alternative offered: write the build plan now, FLIGHT DECK later.
+Leave for test A was given on 2026-12-26 (with no player on the carrier); B needs its own. The alternative offered: write the build plan now, FLIGHT DECK later.
 
 ## Told to the human, not confirmed
 
