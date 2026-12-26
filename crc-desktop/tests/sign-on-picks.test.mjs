@@ -40,35 +40,35 @@ test('sectors that touch are taken, one that does not is not; nothing is declare
   const c = await client();
   c.picks.resetPicks();
   await settled();
-  c.picks.pick('ANKARA', ['S14L', 'S14U']);
+  c.picks.pick('ANKARA', ['LTAA14L', 'LTAA14U']);
   await settled();
-  c.picks.pick('ANKARA', ['S15L', 'S15U']);
+  c.picks.pick('ANKARA', ['LTAA15L', 'LTAA15U']);
   await settled();
-  assert.deepEqual(draftOf(c), ['S14L', 'S14U', 'S15L', 'S15U']);
-  c.picks.pick('ANKARA', ['S1L']);
+  assert.deepEqual(draftOf(c), ['LTAA14L', 'LTAA14U', 'LTAA15L', 'LTAA15U']);
+  c.picks.pick('ANKARA', ['LTAA1L']);
   await settled();
-  assert.deepEqual(draftOf(c), ['S14L', 'S14U', 'S15L', 'S15U']);
+  assert.deepEqual(draftOf(c), ['LTAA14L', 'LTAA14U', 'LTAA15L', 'LTAA15U']);
   c.picks.pick('INCIRLIK', ['AP']);
   assert.deepEqual(declared(c), []);
-  assert.deepEqual(c.picks.submitPicks(), ['S14L', 'S14U', 'S15L', 'S15U', 'AP']);
-  assert.deepEqual(declared(c), [['ANKARA', ['S14L', 'S14U', 'S15L', 'S15U']], ['INCIRLIK', ['AP']]]);
+  assert.deepEqual(c.picks.submitPicks(), ['LTAA14L', 'LTAA14U', 'LTAA15L', 'LTAA15U', 'AP']);
+  assert.deepEqual(declared(c), [['ANKARA', ['LTAA14L', 'LTAA14U', 'LTAA15L', 'LTAA15U']], ['INCIRLIK', ['AP']]]);
 });
 
 test('two clicks before the first answer: the last question counts', async () => {
   const c = await client();
   c.picks.resetPicks();
   await settled();
-  c.picks.pick('ANKARA', ['S15L']);
-  c.picks.pick('ANKARA', ['S15U']);
+  c.picks.pick('ANKARA', ['LTAA15L']);
+  c.picks.pick('ANKARA', ['LTAA15U']);
   await settled();
-  assert.deepEqual(draftOf(c), ['S15L', 'S15U']);
-  assert.ok(c.picks.picked().answers.ANKARA.addable.includes('S14L'));
+  assert.deepEqual(draftOf(c), ['LTAA15L', 'LTAA15U']);
+  assert.ok(c.picks.picked().answers.ANKARA.addable.includes('LTAA14L'));
 });
 
 test('ALL SECTORS leaves out what somebody holds, and what hangs apart because of it', async () => {
-  const c = await client({ held: { S15L: 'MAGIC', S15U: 'MAGIC' } });
+  const c = await client({ held: { LTAA15L: 'MAGIC', LTAA15U: 'MAGIC' } });
   await c.picks.pickOnly('ANKARA', directory.positionsOf('ANKARA'));
-  assert.equal(draftOf(c).includes('S15L'), false);
+  assert.equal(draftOf(c).includes('LTAA15L'), false);
   assert.ok(draftOf(c).length > 30);
 });
 
@@ -96,10 +96,10 @@ test('OBS takes a held Position without asking', async () => {
 });
 
 test('a start picks the last Positions; one somebody holds by now is left out, and so is what hung on it', async () => {
-  const c = await client({ last: { ANKARA: ['S14L', 'S15L', 'S17L'], INCIRLIK: ['AP'] }, held: { S15L: 'MAGIC' } });
+  const c = await client({ last: { ANKARA: ['LTAA14L', 'LTAA15L', 'LTAA17L'], INCIRLIK: ['AP'] }, held: { LTAA15L: 'MAGIC' } });
   c.picks.pickLast();
   await settled();
-  assert.deepEqual([draftOf(c), draftOf(c, 'INCIRLIK')], [['S14L'], ['AP']]);
+  assert.deepEqual([draftOf(c), draftOf(c, 'INCIRLIK')], [['LTAA14L'], ['AP']]);
   assert.deepEqual(declared(c), []);
 });
 
@@ -127,17 +127,17 @@ test('a window whose controller the server still has signed on has those Positio
 test('after a reconnect a sector somebody took stays, as Observer; a Position of a Facility without the rule goes', async () => {
   const c = await client();
   const coverage = (list) => c.ws.noteCoveragePositions(list);
-  c.ws.sendEfspSetPositions('ANKARA', ['S14L', 'S15L', 'S16L']);
+  c.ws.sendEfspSetPositions('ANKARA', ['LTAA14L', 'LTAA15L', 'LTAA16L']);
   c.ws.sendEfspSetPositions('INCIRLIK', ['GC', 'LC']);
-  c.ack('ANKARA', ['S14L', 'S15L', 'S16L']);
+  c.ack('ANKARA', ['LTAA14L', 'LTAA15L', 'LTAA16L']);
   c.ack('INCIRLIK', ['GC', 'LC']);
-  const all = [['ANKARA', 'S14L'], ['ANKARA', 'S15L'], ['ANKARA', 'S16L'], ['INCIRLIK', 'GC'], ['INCIRLIK', 'LC']].map(([facilityId, positionId]) => ({ facilityId, positionId, isPrimary: true }));
+  const all = [['ANKARA', 'LTAA14L'], ['ANKARA', 'LTAA15L'], ['ANKARA', 'LTAA16L'], ['INCIRLIK', 'GC'], ['INCIRLIK', 'LC']].map(([facilityId, positionId]) => ({ facilityId, positionId, isPrimary: true }));
   coverage(all);
   c.ws.redeclareEfspPositions();
-  c.ack('ANKARA', ['S14L', 'S15L', 'S16L']);
+  c.ack('ANKARA', ['LTAA14L', 'LTAA15L', 'LTAA16L']);
   c.ack('INCIRLIK', ['GC', 'LC']);
   c.sent.length = 0;
-  coverage(all.map(p => ({ ...p, isPrimary: !['S15L', 'GC'].includes(p.positionId) })));
+  coverage(all.map(p => ({ ...p, isPrimary: !['LTAA15L', 'GC'].includes(p.positionId) })));
   assert.deepEqual(declared(c), [['INCIRLIK', ['LC']]]);
 });
 
@@ -145,13 +145,13 @@ test('with the connection down a click leaves the picks as they were, says why, 
   const c = await client();
   c.picks.resetPicks();
   await settled();
-  c.picks.pick('ANKARA', ['S15L']);
+  c.picks.pick('ANKARA', ['LTAA15L']);
   await settled();
   let tries = 0;
   c.ws.setEfspSender('_sendEfsp', () => { if (++tries > 20) throw new Error('asks for ever'); return false; });
-  c.picks.pick('ANKARA', ['S14L']);
+  c.picks.pick('ANKARA', ['LTAA14L']);
   await settled();
   assert.ok(tries <= 2, `${tries} questions`);
-  assert.deepEqual(draftOf(c), ['S15L']);
+  assert.deepEqual(draftOf(c), ['LTAA15L']);
   assert.notEqual(c.picks.pickLine(), '');
 });

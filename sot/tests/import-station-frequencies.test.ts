@@ -49,13 +49,16 @@ test('a file with a value that is no number, or no file, sends nothing', LIMIT, 
   }),
 );
 
-test("Ankara's file: 48 Positions, 48 different VHF values with S15L's own, and the SOT takes every one", LIMIT, () =>
-  withToolSot(async (sot) => {
-    const { records } = JSON.parse(readFileSync(SHIPPED, 'utf8')) as { records: Record<string, number> };
-    const vhf = Object.entries(records).filter(([key]) => !key.endsWith('-UHF'));
-    assert.equal(new Set([...vhf.map(([, mhz]) => mhz), 119.425]).size, 48);
-    const result = await sot.tool(TOOL, [SHIPPED, '--go']);
-    assert.equal(result.code, 0, result.stderr);
-    assert.deepEqual(await mhzOf(sot), records);
-  }),
+test(
+  "Ankara's file: 48 Positions, 48 different VHF values with LTAA15L's own, and the SOT takes every one",
+  LIMIT,
+  () =>
+    withToolSot(async (sot) => {
+      const { records } = JSON.parse(readFileSync(SHIPPED, 'utf8')) as { records: Record<string, number> };
+      const vhf = Object.entries(records).filter(([key]) => !key.endsWith('-UHF'));
+      assert.equal(new Set([...vhf.map(([, mhz]) => mhz), 119.425]).size, 48);
+      const result = await sot.tool(TOOL, [SHIPPED, '--go']);
+      assert.equal(result.code, 0, result.stderr);
+      assert.deepEqual(await mhzOf(sot), records);
+    }),
 );

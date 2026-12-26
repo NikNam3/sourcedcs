@@ -10,7 +10,7 @@ import { shippedFacility } from './helpers/topology-fixture.mjs';
 const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r)); };
 const { directory } = shippedFacility();
 const SECTORS = directory.positionsOf('ANKARA');
-const [LOW, HIGH] = ['S5L', 'S5U'];
+const [LOW, HIGH] = ['LTAA5L', 'LTAA5U'];
 const roles = Object.fromEntries(directory.facilityIds().flatMap(f => directory.positionsOf(f)).map(p => [p, directory.roleOf(p)]));
 
 /** The panel of a controller who works these Positions, every one of them a route of every other. */
@@ -109,23 +109,23 @@ test('with many sectors the Position is typed; Enter takes the only one left, ne
   await p.enter('DUKE1');
   assert.equal(p.created().length, 0);
   assert.match(p.text(p.popup()), /which Position/);
-  await p.narrow('S1');
+  await p.narrow('LTAA1');
   assert.ok(p.popupButtons().includes('Add'), 'several left: none taken');
-  assert.ok(!p.popupButtons().includes('S5U'));
+  assert.ok(!p.popupButtons().includes('LTAA5U'));
   await p.narrow('12u');
-  assert.ok(p.popupButtons().includes('Add as S12U'));
-  assert.ok(p.popupButtons().includes('S5U'), 'the whole list again');
+  assert.ok(p.popupButtons().includes('Add as LTAA12U'));
+  assert.ok(p.popupButtons().includes('LTAA5U'), 'the whole list again');
   await p.enter('DUKE1');
-  assert.deepEqual([p.created().at(-1).hat, p.created().at(-1).airborne], ['S12U', true]);
+  assert.deepEqual([p.created().at(-1).hat, p.created().at(-1).airborne], ['LTAA12U', true]);
   p.selection.clearSelection();
   p.open();
-  assert.ok(p.popupButtons().includes('Add as S12U'), 'the controller\'s own last pick, named on the button');
+  assert.ok(p.popupButtons().includes('Add as LTAA12U'), 'the controller\'s own last pick, named on the button');
 });
 
 test('the Positions stand in their Facility\'s order, and one alone is not asked', async () => {
-  const p = await working(['S10L', 'S1L', 'S2L']);
+  const p = await working(['LTAA10L', 'LTAA1L', 'LTAA2L']);
   p.open();
-  assert.deepEqual(p.popupButtons().slice(0, 3), ['S1L', 'S2L', 'S10L']);
+  assert.deepEqual(p.popupButtons().slice(0, 3), ['LTAA1L', 'LTAA2L', 'LTAA10L']);
   const one = await working([LOW]);
   one.open();
   assert.ok(!one.popupButtons().includes(LOW) && one.popupButtons().includes('Add'));

@@ -30,7 +30,7 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   move(); flying = setInterval(move, 1000);
   await bookAirspace('MOAE', { fromS: -60, toS: 3600 });
   await bookAirspace('MOAN', { fromS: 1500, toS: 3600 });
-  const { page } = await stripsController(browser, baseURL, ['S15L'], 'center-map', { facilityId: 'ANKARA' });
+  const { page } = await stripsController(browser, baseURL, ['LTAA15L'], 'center-map', { facilityId: 'ANKARA' });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await waitForTheater(page, expect);
   await add(page, 'CENTER');
@@ -38,8 +38,8 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   await page.evaluate(() => crc.maps.readyViews()[1].map.jumpTo({ center: [35.9, 37.3], zoom: 7.6 }));
   await expect.poll(async () => (await seen(page, 'CENTER')).units.length, { timeout: 20000 }).toBe(2);
 
-  const id = await makeFlight(page, 'S15L', 'VIPER11', { airborne: true, type: 'F16' });
-  await strip(page, 'VIPER11', 'S15L').locator('.strip-menu').click();
+  const id = await makeFlight(page, 'LTAA15L', 'VIPER11', { airborne: true, type: 'F16' });
+  await strip(page, 'VIPER11', 'LTAA15L').locator('.strip-menu').click();
   await page.getByRole('button', { name: 'Bind' }).click();
   const target = await page.evaluate(() => {
     const { map } = crc.maps.readyViews()[1], t = [...crc.picture.tracks.values()].sort((a, b) => b.lat - a.lat)[0];

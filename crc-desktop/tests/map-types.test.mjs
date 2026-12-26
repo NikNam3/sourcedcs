@@ -140,7 +140,7 @@ const types = (maps) => maps.map(m => [m.type, m.field, m.facility].filter(Boole
 test('the maps offered are those the held Positions work on, each once', () => {
   setFacilityTopology(shippedTopology());
   assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
-  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH INCIRLIK']);
+  assert.deepEqual(types(offeredMaps(['LTAA15L', 'AP'])), ['CENTER', 'APPROACH INCIRLIK']);
   assert.deepEqual(offeredMaps([]), []);
 });
 
@@ -150,7 +150,7 @@ test('the PANELS panel has a row for each map offered, open or not, and keeps th
   const rows = rowMaps([], ['LC'], [ground, { ...ground, id: 'map-2' }]);
   assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH INCIRLIK']);
   assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
-  assert.deepEqual(types(rowMaps(rows, ['S15L'], [])), ['CENTER']);
+  assert.deepEqual(types(rowMaps(rows, ['LTAA15L'], [])), ['CENTER']);
 });
 
 test('a Position just taken opens its first map, a map nobody here works on goes, and without a Position nothing changes', () => {
@@ -158,10 +158,10 @@ test('a Position just taken opens its first map, a map nobody here works on goes
   const old = { id: 'map', type: 'TACTICAL' }, ground = { id: 'map-2', type: 'GROUND', field: 'LTAG' };
   const after = (before, now, open) => { const c = mapsAfter(before, now, open); return [types(c.open), c.close]; };
   assert.deepEqual(after([], ['LC'], [old]), [['GROUND LTAG'], ['map']]);
-  assert.deepEqual(after([], ['GC', 'LC', 'S15L'], []), [['GROUND LTAG', 'CENTER'], []]);
+  assert.deepEqual(after([], ['GC', 'LC', 'LTAA15L'], []), [['GROUND LTAG', 'CENTER'], []]);
   assert.deepEqual(after([], ['GC'], [ground]), [[], []], 'it is open already');
   assert.deepEqual(after(['GC'], ['GC'], []), [[], []], 'closed by hand: it stays closed');
-  assert.deepEqual(after(['LC'], ['S15L'], [ground]), [['CENTER'], ['map-2']]);
+  assert.deepEqual(after(['LC'], ['LTAA15L'], [ground]), [['CENTER'], ['map-2']]);
   assert.deepEqual(after(['LC'], [], [ground]), [[], []]);
 });
 

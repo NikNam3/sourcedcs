@@ -29,7 +29,7 @@ function startsAs(hats) {
 /**
  * @param {() => string[]} candidates the Positions that may, as they are now
  * @param {{ changed: () => void, picked: () => void }} on `changed`: it stands on another one; `picked`: the controller chose
- * @returns {{ node: HTMLElement, value: () => string|null, suffix: () => string, refresh: () => void }} `suffix`: ` as S12U`
+ * @returns {{ node: HTMLElement, value: () => string|null, suffix: () => string, refresh: () => void }} `suffix`: ` as LTAA12U`
  *   for the popup's button, '' with no choice; `refresh`: the Positions may have changed
  */
 export function createAgencyPick(candidates, on) {
