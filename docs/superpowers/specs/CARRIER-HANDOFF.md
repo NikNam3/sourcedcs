@@ -1,6 +1,6 @@
 # Carrier and FACSFAC: where it stands (2026-12-26)
 
-Branch `carrier-facsfac`, documents and mockups only. **No product code exists, and none is written before the human says "go".**
+Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219): the ship, her catapults, air plan, Case and Delta.** Not in `main`; no facility file ships a ship, so nobody sees it yet.
 
 ## Read in this order
 
@@ -20,7 +20,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - Backend check, 2026-12-26: 14 transitions and two machines added (direct landings hold the ship, way out after a bolter, practice landings, the PRIFLY words, marshal radial, due regard). What today's code cannot do for a ship, and the new order of work: design §9. Practice landings are in; the rescue helicopter is later, its script stays.
 - Launching from catapults 1 and 2 while others land: yes (2026-12-26). Landing area and catapults are separate states now. PRIFLY, AIR PLAN and FLIGHT DECK mockups do not show it yet (design §9).
 - The backend as on the state page: "makes sense" (the human, 2026-12-26), with the two elevator rules.
-- **Order: the whole backend first, then the panels (the human, 2026-12-26).** Eight steps in design §9; plan 1 is written, `docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md`, waiting for a go.
+- **Order: the whole backend first, then the panels (the human, 2026-12-26).** Eight steps in design §9; step 1 is built (`docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md`; what waits for later steps is the table at its end).
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
 - The path algorithm, the southern border at 34°27'N, the decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.
@@ -35,7 +35,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 
 ## Next steps
 
-1. The human's go for backend 1 (plan above). Then build it, task by task, no subagents.
+1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3, then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
 2. Still open with the human: who covers which seat when it is empty (suggestion told 2026-12-26), how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
 3. Before backend 4: `arrivals-path` in `main` (the queue for orders to DCS).
 
