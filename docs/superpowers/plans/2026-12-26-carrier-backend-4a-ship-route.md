@@ -70,4 +70,4 @@ New pieces compared with each other: `sea.js` answers for any place and is also 
 
 ## Tasks
 
-- [ ] 1. Wind, plane, tuning. - [ ] 2. Track and ways. - [ ] 3. Coast and sea chart. - [ ] 4. Leg, schedule, laps, planner. - [ ] 5. Reads, stations, fairway, escorts. - [ ] 6. ADR 0221; the private check against the live area.
+- [x] 1. Wind, plane, tuning. - [x] 2. Track and ways. - [x] 3. Coast and sea chart. - [x] 4. Leg, schedule, laps, planner. - [x] 5. Reads, stations, fairway, escorts. - [x] 6. ADR 0221; the private check against the live area.
