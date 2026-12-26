@@ -7,17 +7,20 @@
 //     as(hat, placeId, fact, kind, args) a controller's entry, by the version of now
 //     event(placeId, fact, kind, args)   a world input
 //   Both answer `{ item }` or `{ refusal, detail? … }`, and keep the new world.
+// shipMembers() and shipFeed() put a ship into the store kit and the wire kit.
 // twoShips() is the carrier's file and a second one, CVN71, whose Positions end in _71.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fixtureLookups } from './flight-lookups.mjs';
+import { trackerOf } from './tracker.mjs';
 
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../../src/facility/directory.js');
 const { initialPlaces } = require('../../src/flight-runtime/store/places.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 const { apply } = require('../../src/flight/engine/apply.js');
+const { createWorldFeed } = require('../../src/flight-runtime/world-feed/ticker.js');
 
 export const SHIP = 'CVN72';
 export const cat = (n, ship = SHIP) => `${ship}/CAT${n}`;
@@ -33,18 +36,26 @@ export function twoShips() {
   return [first, Object.assign(second, { facility: 'CARRIER_71', displayOrder: 10 })];
 }
 
+/** The Lookups a ship needs, from `directory`; `motionOf(ship)` answers a motion's name or null. */
+export const shipMembers = (directory, motionOf) => ({
+  isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
+  facilityOf: directory.facilityOf, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
+  shipIds: directory.shipIds, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
+  shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
+});
+
+/** The real world feed over `store`, with no tracks and no airspace; `t` is the store kit's clock. */
+export const shipFeed = (store, members, t, log) => createWorldFeed({ store, trackStore: { getAll: () => [], get: () => null, clears: 0 },
+  trackView: { trackOf: () => null, forget: () => {} }, tracker: trackerOf({}, () => t.wall), lookupsFor: () => fixtureLookups(members),
+  airspaces: { state: () => 'NONE', all: () => [] }, clock: { now: () => t.now }, wallClock: { now: () => t.wall }, log });
+
 export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0 } = {}) {
   const directory = createDirectory(files.map(config => ({ config })));
   let world = { ...emptyWorld(), places: initialPlaces(directory) };
   let clock = now;
   let ids = 0;
   const motions = new Map(directory.shipIds().map(id => [id, motion]));
-  const lookups = fixtureLookups({
-    isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
-    facilityOf: directory.facilityOf, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
-    shipIds: directory.shipIds, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
-    shipMotion: (id) => (motions.get(id) ? { state: motions.get(id) } : null),
-  });
+  const lookups = fixtureLookups(shipMembers(directory, (id) => motions.get(id)));
   const ctx = () => ({ now: clock, nextId: (p) => `${p}${++ids}`, lookups });
   function run(input) {
     const out = apply(world, input, ctx());

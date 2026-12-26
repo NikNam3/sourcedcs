@@ -18,6 +18,8 @@
 //                    PURGED; plans/status-outbox.js), "plan <planRef> is <status> at the SOT": the SOT takes no way
 //                    back (its status order, ADR 0169 amendment), so the record would leave the SOT's plan for good;
 //                    the controller amends instead (local, DES §7; end review R3a I1 (a))
+//   the fact's own   a state the undo would bring back may not stand as the world is now (fact-kit.js `mayStand`): a
+//                    catapult back to LAUNCHING across a landing area in use
 // A record is compared without its `bindings`: the store writes them outside history (S5, Q14), so a binding made since
 // supersedes nothing, and undoing a create removes the record with its binding.
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
@@ -42,6 +44,7 @@ const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
+const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
 
 const VERSIONED = ['fact', 'relation'];
 /** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
@@ -115,6 +118,17 @@ function planSent(item) {
   return null;
 }
 
+/** The first refusal of a fact whose state the undo brings back in `next` (fact-kit.js `mayStand`), or null. */
+function mayNotStand(next, written, ctx) {
+  for (const { ref, to, value } of written) {
+    if (ref.type !== 'fact' || value === null || value.state === to?.state) continue;
+    const mod = PLACE_FACTS[ref.fact] ?? FLIGHT_FACTS[ref.fact];
+    const refusal = mod?.mayStand?.(value, { ...ctx, world: next, subjectId: ref.subjectId }) ?? null;
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
 /** The flights a relation names as parties. */
 const flightsOf = (rel) => rel.parties.filter(p => typeof p.flightId === 'string').map(p => p.flightId);
 
@@ -165,6 +179,8 @@ function undo(world, item, hat, ctx, deps = {}) {
   const written = item.changes.map(c => ({ ...c, to: now(c), value: restored(c, now(c)) }));
   let next = world;
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
+  const standing = mayNotStand(next, written, ctx);
+  if (standing) return standing;
   const code = codeTaken(world, next, item, ctx);
   if (code) return refuse('UNDO_SUPERSEDED', { detail: `${code} (since ${item.id})` });
   const bumped = new Set(written.filter(c => c.value !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));

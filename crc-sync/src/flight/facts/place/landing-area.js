@@ -28,13 +28,15 @@ const be = (state, fact, why = null, until = null) => ({ state, values: { ...fac
 const prepare = kind(['CLOSED'], (fact, args, ctx) => (isRecoveryNear(ctx.world, ctx.subjectId, ctx.now) ? be('FOUL', fact, 'PREPARED')
   : no('NO_WINDOW_OPEN', `no recovery within ${LIMITS.prepareMin} minutes`)));
 
-const ready = kind(['FOUL'], (fact, args, ctx) => {
+/** Why jets may not land as the world is, or null. */
+function readyProblem(ctx) {
   const w = runningWindow(ctx.world, ctx.subjectId);
   if (!w || !lands(w)) return no('NO_WINDOW_OPEN', 'no window for a recovery is open');
   if (!isSteady(ctx)) return no('SHIP_NOT_STEADY', 'the ship is not steady on her course');
   const inTheWay = launchingCatapults(ctx.world, ctx.subjectId, ctx.lookups).filter(id => !ctx.lookups.isClearOfLandingArea(id));
-  return inTheWay.length ? no('CATAPULTS_IN_USE', inTheWay.join(', ')) : be('READY', fact);
-});
+  return inTheWay.length ? no('CATAPULTS_IN_USE', inTheWay.join(', ')) : null;
+}
+const ready = kind(['FOUL'], (fact, args, ctx) => readyProblem(ctx) ?? be('READY', fact));
 
 const foul = kind(['READY', 'FOUL'], (fact, args, ctx) => (within(LIMITS.foulMin, args.minutes)
   ? be('FOUL', fact, 'HAND', ctx.now + args.minutes * MINUTE_MS)
@@ -70,5 +72,6 @@ module.exports = defineFact({
   writers: { prepare: PRIFLY, ready: PRIFLY, foul: PRIFLY, minWind: PRIFLY, landed: WORLD, cleared: WORLD, close: WORLD },
   cites: { prepare: 'CV NATOPS 6.5', ready: 'CV NATOPS 6.5', foul: 'CV NATOPS 6.5.3', minWind: 'CV NATOPS 5.2.2', landed: 'CV NATOPS 6.5.3',
     cleared: 'CV NATOPS 6.5.3', close: 'local' },
+  mayStand: (next, ctx) => (next.state === 'READY' ? readyProblem(ctx) : null),
   persist: { version: 1, check },
 });

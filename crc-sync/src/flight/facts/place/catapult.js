@@ -14,10 +14,8 @@ const { openWindow, landingAreaOf } = require('../../ship/reads.js');
 
 const no = (code, detail) => refuse(code, { detail });
 
-function launch(fact, args, ctx) {
-  const bad = checkArgs(args);
-  if (bad) return bad;
-  if (fact.state === 'LAUNCHING') return no('BAD_TRANSITION', 'it is LAUNCHING');
+/** Why the catapult may not launch as the world is, or null. */
+function launchProblem(ctx) {
   const ship = ctx.lookups.shipOf(ctx.subjectId);
   const w = openWindow(ctx.world, ship);
   if (!w || !launches(w)) return no('NO_WINDOW_OPEN', 'no window for a launch is open');
@@ -25,8 +23,11 @@ function launch(fact, args, ctx) {
   if (ctx.lookups.isClearOfLandingArea(ctx.subjectId) !== true && landingAreaOf(ctx.world, ship) !== 'CLOSED') {
     return no('LANDING_AREA_IN_USE', 'the landing area crosses this catapult');
   }
-  return { state: 'LAUNCHING', values: {} };
+  return null;
 }
+
+const launch = (fact, args, ctx) => checkArgs(args)
+  ?? (fact.state === 'LAUNCHING' ? no('BAD_TRANSITION', 'it is LAUNCHING') : launchProblem(ctx) ?? { state: 'LAUNCHING', values: {} });
 
 const secure = (fact, args) => checkArgs(args)
   ?? (fact.state === 'SECURED' ? no('BAD_TRANSITION', 'it is SECURED') : { state: 'SECURED', values: {} });
@@ -41,5 +42,6 @@ module.exports = defineFact({
   transitions: { launch, secure, shut: secure },
   writers: { launch: PRIFLY, secure: PRIFLY, shut: { by: 'world' } },
   cites: { launch: 'CV NATOPS 5.2, 6.5', secure: 'CV NATOPS 5.2', shut: 'local' },
+  mayStand: (next, ctx) => (next.state === 'LAUNCHING' ? launchProblem(ctx) : null),
   persist: { version: 1, check: (next) => (Object.keys(next.values).length === 0 ? null : 'catapult carries no values') },
 });
