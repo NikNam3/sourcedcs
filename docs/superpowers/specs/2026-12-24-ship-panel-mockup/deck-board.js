@@ -14,7 +14,7 @@ const DeckBoard = (() => {
   function launch(pick) {
     const w = coming('launch'), cats = w ? L.plan(w.id) : new Map();
     put('dklau', rows((w ? L.all(w.id) : []).slice(-LINES).map((x, i) => { const j = L.on(x), up = j?.up, k = up ?? cats.get(x), off = Boolean(x.launched), n = j && P.spotOf(j), st = L.stat(x), bad = !off && (L.stray(x) || L.taken(x) || (!up && L.blocks(k).length > 0));
-      return `<tr class="${off ? 'gone' : 'can'} ${pick?.fl === x ? 'live' : ''}" ${off ? '' : `data-pick="${x.side}" tabindex="0"`}><td>${i + 1}</td><th scope="row">${x.side}</th><td>${x.type}</td><td>${n || ''}</td><td title="${x.cat ? 'Given' : 'Proposed'}"><span class="${bad ? 'ask' : x.cat || off ? '' : 'm-sug'}">${off ? '' : k}</span></td>${show(st, st === 'NO JET' || st === 'HOLD' || (st === 'PARKED' && start(w) - s.now < 6) ? 'ask' : st === 'ON CAT' ? 'ok' : '')}</tr>`; }), 6));
+      return `<tr class="${off ? 'gone' : 'can'} ${pick?.fl === x ? 'live' : ''}" ${off ? '' : `data-pick="${x.side}" tabindex="0"`}><td>${i + 1}</td><th scope="row">${x.side}</th><td>${x.type}</td><td>${n || ''}</td><td title="${x.cat ? 'Given' : 'Proposed'}"><span class="${bad ? 'ask' : x.cat || off ? '' : 'm-sug'}">${off ? '' : k}</span></td>${show(st, st === 'NO JET' || st === 'HOLD' || (['PARKED', 'READY'].includes(st) && start(w) - s.now < 6) ? 'ask' : st === 'ON CAT' ? 'ok' : '')}</tr>`; }), 6));
   }
   function board(w, pick) {
     const near = w && start(w) - s.now < 15, foul = inArea(), next = (t) => DeckPlayers.spotFor(t) || 'NONE', hornet = next('FA18'), room = DeckPlayers.free(); launch(pick);

@@ -19,6 +19,8 @@ const DeckLaunch = (() => {
   function swap(x, by) { const l = list(x.event), i = l.indexOf(x), y = l[i + by]; if (y) { const a = seq(x); x.seq = seq(y); y.seq = a; } }
   /** Into another event, as its last jet. */
   function event(x, id) { if (x.event === id) return; x.seq = Math.max(0, ...f.jets.map(seq)) + 1; Object.assign(x, { event: id, cat: null, told: false }); }
+  const START = 5; // minutes from sitting in the jet to "up and ready" on the tower frequency (CNATRA P-816): ours
+  const ready = (x) => { const j = on(x); return Boolean(j && Sim.s.now - j.since > START); };
   /** A player's jet is broken: it stays as a cold jet, its pilot takes another. */
   function broken(j) { const x = j.fl; Object.assign(x, { cat: null, told: false, needs: true }); Object.assign(j, { fl: null, up: null, mark: 'DOWN' }); }
   /** The jet for a pilot whose own broke: a spare, on deck or below; else any good one below. */
@@ -30,12 +32,12 @@ const DeckLaunch = (() => {
   const stray = (x) => { const u = on(x)?.up; return Boolean(u && x.told && x.cat && u !== x.cat); };
   /** Told to a catapult that another jet has taken. */
   const taken = (x, l = list(x.event)) => x.told && free(x) && l.some(y => y !== x && on(y)?.up === x.cat && stray(y));
-  const stat = (x) => (x.launched ? hhmm(x.launched) : x.hold ? 'HOLD' : x.needs ? 'NO JET' : !on(x) ? '\u2013' : x.oncat ? 'ON CAT' : x.told ? 'TAXI' : 'PARKED');
+  const stat = (x) => (x.launched ? hhmm(x.launched) : x.hold ? 'HOLD' : x.needs ? 'NO JET' : !on(x) ? '\u2013' : x.oncat ? 'ON CAT' : x.told ? 'TAXI' : ready(x) ? 'READY' : 'PARKED');
   /** Played by the simulation. */
   function auto(s) {
     for (const e of s.events) { const w = e.launch, l = list(e.id); if (!l.length) continue; const to = (w.s ?? w.at) - s.now;
       if (w.done) { const n = s.events.find(q => q.id > e.id && !q.launch.done && q.launch.len); if (n) for (const x of l) if (!on(x)?.up) event(x, n.id); }
-      else if (to < 9) for (const x of l) { if (taken(x, l)) x.told = x.cat = null; if (!x.told && on(x) && free(x)) tell(x); } }
+      else if (to < 9) for (const x of l) { if (taken(x, l)) x.told = x.cat = null; if (!x.told && ready(x) && !x.hold && free(x)) tell(x); } }
   }
   return { list, all, on, blocks, plan, catOf, give, tell, swap, event, broken, another, stray, taken, stat, auto };
 })();

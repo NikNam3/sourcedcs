@@ -264,7 +264,7 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 | MARSHAL (`CV_MARSHAL`) | marshal controller | check-in at 50 NM, the stack, approach times, Delta (6.4.1, 6.4.2, 6.4.9) | APP 1 or APP 2; Case I: PRIFLY at 10 NM |
 | APP A, APP B (`CV_APP`; the human's APP 1 and 2) | approach control | from leaving Marshal to the final controller, intervals, holes for bolters and waveoffs (6.4.7, 6.4.8); keeps watching the interval after the handoff | FINAL A, FINAL B |
 | FINAL A, FINAL B (new role) | final control | azimuth, glidepath and range by voice (Mode III, 6.4.7.8) | the LSO on the ball |
-| HANDLER (new role), **open for the human** | aircraft handling officer | where every jet stands, launch order, respot (5.1, 5.10, 7.1) | - |
+| HANDLER (new role; yes, 2026-12-26, details to be talked through) | aircraft handling officer | where every jet stands, launch order, respot (5.1, 5.10, 7.1) | - |
 | STRIKE (new role), **open for the human** | Strike in CDC | check-in of returning flights before 50 NM: position, altitude, low fuel state, faults; gives weather and expected Case | MARSHAL |
 
 **BRIDGE, exact responsibilities (2026-12-25).** One Position, three real jobs. N = CV NATOPS, S = OPNAVINST 3120.32D 4.15.3, A = NAVEDTRA 14342 11-B.
@@ -301,7 +301,7 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 
 **Left out, with no use in DCS**: weapons loading plan, fuel and repair boards, tiedowns, jerseys and safety gear, tractors and cranes, helicopter spots.
 
-**Who sits there (my proposal, open):** a Position of its own, HANDLER. Empty, the system plays it; PRIFLY can open the panel and step in.
+**Who sits there (yes, 2026-12-26):** a Position of its own, HANDLER. Empty, the system plays it; PRIFLY can open the panel and step in.
 
 **Checked (2026-12-25).** NAVEDTRA 14342 ch. 11 sections A and B: CATCC has marshal, departure, "two approach control positions, Approach A and Approach B", and final control;
 two approach and two final controllers are normally manned in Case III. So approach and final are separate jobs, not one as first proposed here. An empty FINAL is covered by
@@ -315,7 +315,7 @@ No source found says where a FACSFAC comes into that chain. That aircraft altern
 | HELM | BRIDGE | heading, rudder, speed, wind over the deck, planned turns, her area; steering mode TRACK CONTROL or MANUAL | new (mockup approved 2026-12-26; HELM, AIR PLAN and FORMATION replace SHIP) |
 | AIR PLAN | BRIDGE | events: launch and recovery times, recovery tankers, the ship's courses under them | new (mockup approved 2026-12-26) |
 | FORMATION | BRIDGE | every ship's station and the minutes to it; a single ship moved, plane guard | new (mockup approved 2026-12-26) |
-| FLIGHT DECK | HANDLER (proposed) | every jet on deck, catapults, landing area, the next player's spot, tows, hangar | new (mockup waits for approval, 2026-12-26) |
+| FLIGHT DECK | HANDLER | every jet on deck, catapults, landing area, the next player's spot, tows, hangar | new (mockup approved 2026-12-26) |
 | PRIFLY | PRIFLY | Case, ready or foul deck, launch list, landing order, aircraft left to recover | new |
 | MARSHAL | MARSHAL; the others read it | stack: side number, angels, distance, approach time, fuel, approach frequency; Delta | new on the flight records; the old board was cut |
 | FINAL | FINAL A, FINAL B, and APP while it covers them | azimuth and glidepath to the moving deck | the PAR panel (ADR 0190) with the ship as its runway; this replaces ADR 0116 for the ship |

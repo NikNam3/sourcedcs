@@ -306,7 +306,7 @@ Step 1 of the pilots changes every flight fact file, so the carrier's facts are 
   - Left out: the radio check with the plane guard helicopter every 20 minutes (talk only). The reports passing 2.5, arcing and outbound are not recorded: radar shows them.
   - Case I: PRIFLY has the jet to 5 NM (shown dim, letter P), then DEPARTURE by itself, no radial.
   - Its radar also shows the coast (orange), the FACSFAC border and danger areas (grey), the altimeter setting and the divert fields with bearing and distance (a list the ship sets).
-- **FLIGHT DECK: a panel of its own (human's idea), drawn 2026-12-26, see `CARRIER-HANDOFF.md`.** The deck from above (`deck-view.js`), and moving the jets between catapults, landing area and parking for cyclic ops.
+- **FLIGHT DECK: a panel of its own (human's idea), approved 2026-12-26, see `CARRIER-HANDOFF.md`.** The deck from above (`deck-view.js`), and moving the jets between catapults, landing area and parking for cyclic ops.
   Whose: the aircraft handling officer in flight deck control (CV NATOPS 5.1 assigns jets to events, launch spots, recovery spots; 5.10 respot; ch. 7). DCS lets us move display objects, not AI jets.
 - A Delta of n moves the ramp time by exactly n minutes from the ramp time or from now, whichever is later.
 
@@ -323,7 +323,7 @@ Its radar (`ship-radar.js`) now has a received picture as the bridge's (`radar-v
 
 **Look of the ISIS screens** (2026-12-26): lettering checked against Navy photo 020801-N-7871M-001. Round wide capitals of the Avant Garde kind (which font the Navy uses is not known; ours is TeX Gyre Adventor, `fonts/`, GUST licence), text that nearly fills its line, everything centred, headings as large and white as the data, bright lines across and thin ones down, slate ground, one running line on top, whole cells filled orange or yellow for a warning.
 
-**All panel mockups approved by the human, 2026-12-26:** SHIP, RADAR, PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, DEPARTURE with its radar, FINAL. Still to draw: the maps, FLIGHT DECK.
+**All panel mockups approved by the human, 2026-12-26:** SHIP, RADAR, PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, DEPARTURE with its radar, FINAL. FLIGHT DECK followed the same day.
 
 **MAP FACSFAC** (2026-12-26, `facsfac.js`, waits for approval). *Does this duplicate an existing system?* It would: FACSFAC's role is CTR, so it gets CRC's Center map (ADR 0200) as it is, no new map type. New on it is only the ship: symbol with Case, expected course, course and speed; her next 90 minutes; her area (50 NM, cut at FACSFAC's border); the control zone (5 NM); the marshal radial with the stack. The Navy's own system is FACTS (AN/FYK-39), a computer display fed by digitized radar; no photo of it was found. No training areas are set up yet: they appear from the SOT's airspaces when they are.
 

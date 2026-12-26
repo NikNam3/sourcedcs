@@ -4,7 +4,7 @@ The links are read from the texts: a transition that names another machine's sta
 import html, re, subprocess, textwrap
 from pathlib import Path
 from machines import EVENTS, MACHINES
-COLOR = dict(zip('WHCSFDKLORGTAV', ['#1f6feb', '#8250df', '#0a7ea4', '#3b8c6e', '#6b8e23', '#c2410c', '#a16207', '#be185d', '#0f766e', '#b91c1c', '#4338ca', '#7c2d12', '#15803d', '#475569']))
+COLOR = dict(zip('WHCSFDKLORGTAVJBPXE', ['#1f6feb', '#8250df', '#0a7ea4', '#3b8c6e', '#6b8e23', '#c2410c', '#a16207', '#be185d', '#0f766e', '#b91c1c', '#4338ca', '#7c2d12', '#15803d', '#475569', '#92400e', '#9f1239', '#1e7490', '#5b21b6', '#4d7c0f']))
 WHO = {'P': 'bold', 'S': 'dashed', 'A': 'dotted'}
 q = lambda s: '"' + s.replace('"', "'") + '"'
 wrap = lambda s, n=24: '\\n'.join(textwrap.wrap(html.unescape(re.sub(r'<.*?>', '', s)).replace('"', "'"), n))

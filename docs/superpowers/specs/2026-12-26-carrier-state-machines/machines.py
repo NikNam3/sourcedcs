@@ -2,6 +2,8 @@
 A transition: (id, from, to, who, trigger, only if, what follows, said, source). who: P a person, S the system, A the pilot.
 Sources: N CV NATOPS (NAVAIR 00-80T-105), T NAVEDTRA 14342 ch. 11, P CNATRA P-816, M approved mockup, own = our proposal."""
 
+from flightdeck import FLIGHTDECK, EVENTS as DECK_EVENTS, RULES as DECK_RULES, TROUBLE as DECK_TROUBLE
+
 MACHINES = [
  dict(id='W', name='Window', sub='one for each launch and each recovery', kind='stored', owner='BRIDGE', where='ship fact <code>airPlan</code>', new=True,
   about='A time in which the deck is open. Everything the ship does follows from the list of windows.',
@@ -66,10 +68,10 @@ MACHINES = [
   about='The Air Boss decides. The system only closes it, and turns it foul for a moment after each landing.',
   states=['CLOSED', 'LAUNCHING', 'FOUL', 'READY'], start='CLOSED', end=[], values='foul: until when, by hand or after a landing',
   rows=[
-  ('D1', 'CLOSED', 'LAUNCHING', 'P', 'PRIFLY', 'launch window OPEN, carrier STEADY', 'jets on the launch list may go', '', 'N 5.2'),
+  ('D1', 'CLOSED', 'LAUNCHING', 'P', 'PRIFLY', 'launch window OPEN, carrier STEADY', 'a jet is launched once it stands on a catapult (X3) and is not on HOLD', '', 'N 5.2'),
   ('D2', 'LAUNCHING', 'FOUL', 'P', 'PRIFLY, or by itself after the last launch', '', 'the deck is made ready for landing', '', 'M'),
   ('D3', 'CLOSED', 'FOUL', 'P', 'PRIFLY prepares a recovery', 'recovery within 20 min', '', '', 'own'),
-  ('D4', 'FOUL', 'READY', 'P', 'PRIFLY', 'recovery window OPEN, carrier STEADY', 'Case I: the lowest jet may leave the stack', '"99, Charlie."', 'N 6.5'),
+  ('D4', 'FOUL', 'READY', 'P', 'PRIFLY', 'recovery window OPEN, carrier STEADY, landing area not BLOCKED', 'Case I: the lowest jet may leave the stack', '"99, Charlie."', 'N 6.5'),
   ('D5', 'READY', 'FOUL', 'S', 'an aircraft is in the wires (A3)', '', 'the next one is waved off by the LSO if it is still foul', '', 'N 6.5.3'),
   ('D6', 'FOUL', 'READY', 'S', 'it has left the landing area (A4)', 'only if D5 made it foul', '', '', 'M'),
   ('D7', 'READY', 'FOUL', 'P', 'PRIFLY, with minutes', '', 'ramp time moves by those minutes; approach times that no longer fit are marked', 'intercom to MARSHAL', 'M'),
@@ -96,14 +98,18 @@ MACHINES = [
   ('L2', 'DELTA', 'DELTA', 'P', 'a longer one', 'as L1', 'as L1', '"99, Delta 8."', 'N 6.4.9'),
   ('L3', 'DELTA', 'NONE', 'S', 'every waiting jet has a new time', 'given from the top of the stack down', '', '', 'N 6.4.9'),
   ]),
- dict(id='O', name='Launch', sub='a fact on the flight record', kind='stored', owner='PRIFLY, then DEPARTURE', where='flight fact <code>launch</code>', new=True,
-  about='What the controllers know and decided about a flight on its way out. One record may hold several aircraft: it counts how many are off. Radial, level and last report stand on the DEPARTURE panel.',
-  states=['LISTED', 'HOLD', 'LAUNCHED', 'POPEYE', 'ON TOP', 'KILO', 'NONE'], start='LISTED', end=['NONE'], values='event, catapult order, how many of its aircraft are off, time off, radial, level',
+ dict(id='O', name='Launch', sub='a fact on the flight record', kind='stored', owner='HANDLER plans it, PRIFLY launches, then DEPARTURE', where='flight fact <code>launch</code>', new=True,
+  about='What the controllers know and decided about a flight on its way out. One record may hold several aircraft: until it is off, each has a line of its own with order, catapult and READY. Parked or taxiing is not stored here: that is the fact <code>surface</code>, as at an airfield. Radial, level and last report stand on the DEPARTURE panel.',
+  states=['LISTED', 'UP AND READY', 'LAUNCHED', 'POPEYE', 'ON TOP', 'KILO', 'NONE'], start='LISTED', end=['NONE'], values='event, order, catapult, told or not, HOLD, how many of its aircraft are off, time off, radial, level',
   rows=[
   ('O1', '', 'LISTED', 'S', 'filed plan from the ship, or a player on her deck', '', 'stands on the launch list; its radial follows from the squadron', '', 'T, own'),
-  ('O2', 'LISTED', 'HOLD', 'P', 'PRIFLY', '', 'the others go first', '', 'M'),
-  ('O3', 'HOLD', 'LISTED', 'P', 'PRIFLY releases it', '', '', '', 'M'),
-  ('O4', 'LISTED', 'LAUNCHED', 'S', 'its first aircraft leaves the deck (A2; also from HOLD)', 'always believed. Deck not LAUNCHING: alarm for PRIFLY', 'surface AIRBORNE; Case II, III: DEPARTURE has it at once; Case I: PRIFLY until 5 NM', 'Case III: "Departure, 405, airborne."', 'N 5.13'),
+  ('O2', 'LISTED', 'LISTED', 'P', 'HANDLER: event, order, catapult (also UP AND READY)', 'a catapult is proposed: not BLOCKED, fewest jets, nearest', 'STATUS BOARD and DEPARTURE show the same plan', '', 'N 5.1, M'),
+  ('O3', 'LISTED', 'LISTED', 'P', 'PRIFLY: HOLD, and off again (also UP AND READY)', '', 'the others go first. A mark, not a state: the jet stays where it is', '', 'M'),
+  ('O12', 'LISTED', 'UP AND READY', 'A', 'engines running, the pilot calls the tower and PRIFLY records it', 'he sits in a jet on deck', 'STATUS shows READY', '"Tower, 405, up and ready, 62,000."', 'P, your ruling'),
+  ('O14', 'UP AND READY', 'UP AND READY', 'P', 'HANDLER: TAXI (also LISTED)', 'not on HOLD; his catapult is not BLOCKED', '<code>surface</code> becomes TAXIING, with the catapult as its route', 'on the tower frequency, by PRIFLY, or by the automatic voice when PRIFLY is empty: "405, taxi catapult 2."', 'N 7.1, your ruling'),
+  ('O13', 'UP AND READY', 'LISTED', 'P', 'HANDLER: DOWN, his jet is broken (also if it is GONE, A8)', '', 'STATUS shows NO JET; he gets a spare and its side number; the broken jet becomes a cold one (J2)', '', 'N 5.1'),
+  ('O15', 'LISTED', 'LISTED', 'S', 'the launch window is DONE and he is still on deck', '', 'last in the next launch', '', 'M'),
+  ('O4', 'UP AND READY', 'LAUNCHED', 'S', 'its first aircraft leaves the deck (A2; also from LISTED)', 'always believed. Deck not LAUNCHING: alarm for PRIFLY', 'surface AIRBORNE; Case II, III: DEPARTURE has it at once; Case I: PRIFLY until 5 NM', 'Case III: "Departure, 405, airborne."', 'N 5.13'),
   ('O5', 'LAUNCHED', 'POPEYE', 'A', 'pilot in cloud at FL180, DEPARTURE records it', 'Case II, III', 'a free level is suggested', '"405, popeye, angels eighteen."', 'N 5.13.3.6'),
   ('O6', 'LAUNCHED', 'ON TOP', 'A', 'pilot above the cloud, DEPARTURE records it', '', '', '"405, on top, angels twelve."', 'P'),
   ('O7', 'POPEYE', 'ON TOP', 'A', 'as O6', '', 'its level is free again', '', 'P'),
@@ -169,14 +175,14 @@ MACHINES = [
 
 # What DCS reports about an aircraft. No state of its own is kept: each report moves something that is saved.
 EVENTS = [
- ('A1', 'APPEARS', 'it stands on the ship, or is first seen in the air', 'tied to its record by side number or beacon code; on deck without a record: one is made (O1)'),
- ('A2', 'TAKES OFF', 'it leaves the deck', 'Launch: one more is off (O4)'),
+ ('A1', 'APPEARS', 'it stands on the ship, or is first seen in the air', 'tied to its record by side number or beacon code; on deck without a record: one is made (O1), and its spot is IN USE (P3)'),
+ ('A2', 'TAKES OFF', 'it leaves the deck', 'Launch: one more is off (O4); its catapult is free (X4)'),
  ('A3', 'IN THE WIRES', 'it stands in the landing area', 'Recovery: ABOARD (R7); deck FOUL (D5)'),
  ('A4', 'CLEAR', 'it has left the landing area', 'deck READY again (D6)'),
  ('A5', 'PASSES THE DECK', 'it flies over the landing area without stopping', 'Recovery: BOLTER (R8)'),
  ('A6', 'FUEL FLOWS', 'it is on the hose of a tanker', 'Tanking: RECEIVING (T3)'),
  ('A7', 'FUEL STOPS', 'it is off the hose', 'Tanking: ENDED (T5), with the amount'),
- ('A8', 'GONE', 'it is no more in DCS: crash, or the player left', 'the record loses this side number; with none left it ends and lets go of the ship'),
+ ('A8', 'GONE', 'it is no more in DCS: crash, or the player left', 'the record loses this side number; with none left it ends and lets go of the ship. After a landing a cold jet takes its place on deck (J2)'),
 ]
 
 RULES = [
@@ -202,9 +208,9 @@ TROUBLE = [
  ('BRIDGE moves a recovery by 10 minutes', ['Window moves (W2); new route.', 'Ramp time changes and is marked on every ship panel.', 'Approach times that no longer fit turn orange (rule 4).', 'MARSHAL gives a Delta or new times. The system never does.']),
  ('The wind changes during a recovery', ['Carrier leaves STEADY (C5): alarm WIND.', 'The deck stays as it is; PRIFLY decides.', 'The planner only changes the course for the next window.']),
  ('A ship is sunk', ['Escort: LOST (S5), the rest goes on.', 'Carrier: LOST (C7), all windows cancelled, jets need a divert.']),
- ('crc-sync restarts', ['Everything stored comes back from disk.', 'Carrier, escorts and formation are measured again within seconds.', 'Meanwhile the ships follow their last route: it is planned two cycles long.', '5 min of STEADYING start again, unless the course before the restart is known.']),
+ ('crc-sync restarts', ['Everything stored comes back from disk.', 'Carrier, escorts and formation are measured again within seconds.', 'Cold jets stand where they stood: DCS is asked what is there, and that wins. A tow that was running is finished in DCS.', 'Meanwhile the ships follow their last route: it is planned two cycles long.', '5 min of STEADYING start again, unless the course before the restart is known.']),
  ('DCS does not answer', ['The ships and the tanker keep to their last route; the tanker\u2019s is planned 25 min long.', 'An order without an answer is sent again.', 'Panels show how old the data is.', 'Windows cannot open; an open deck stays as it is.']),
- ('A new mission starts', ['Windows, deck, Delta and all jets are cleared, as CRC does with flights today.', 'The Case is suggested again from the new weather.']),
+ ('A new mission starts', ['Windows, deck, Delta and all jets are cleared, as CRC does with flights today.', 'The Case is suggested again from the new weather.', 'Cold jets, spares and broken jets start again from what the mission has on deck.']),
 ]
 
 REUSE = [
@@ -218,9 +224,18 @@ REUSE = [
  ('A pilot who is crc-sync', '<code>traffic/dcs-pilot.js</code>, for airliners', 'not the same: it flies a cleared route. The tanker\u2019s pilot flies round a moving ship. Both send through the same queue'),
  ('Rules between facts', 'effects table <code>flight/effects/</code>', 'extended with rows for the ship; no second engine'),
  ('Saving, history, undo', 'the flight store', 'reused; ship facts are place facts'),
- ('Orders to DCS', '<code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs', 'taken out and shared by aircraft and ships'),
+ ('Orders to DCS', '<code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs', 'taken out and shared by aircraft, ships and deck. A tow is one order with the whole way; a small script in DCS moves the jet step by step, so four tows do not fill the queue'),
  ('Wind and weather', '<code>sim.weather</code>, <code>src/wind.js</code>', 'reused'),
+ ('Parked, taxiing', 'fact <code>surface</code>: PARKED, TAXIING with a route', 'reused: TAXI in FLIGHT DECK is its <code>taxi</code>, the catapult is the route. HANDLER owns it on the ship'),
+ ('Moving display objects', 'nothing in crc-sync, the SOT or the weather service does this', 'new: <code>src/ship/deck/</code>. Its orders go through the queue below'),
+ ('Speaking to a pilot', '<code>src/voices/</code> on branch <code>arrivals-path</code>', 'extended with "taxi catapult 2"; no second voice'),
+ ('Elevators', 'the mod BAC on the DCS server', 'used, behind one function of ours; a DLL of our own only if the mod is gone'),
  ('Runway open or closed', 'fact <code>runwayStatus</code>', '<b>not</b> used for the deck: a runway has no launching or ready, and no window'),
  ('Positions of the ship', 'Positions and roles in the facility files', 'extended with a file for the ship'),
  ('Route planner, stations, measuring the ships', 'nothing in crc-sync does this', 'new: <code>src/ship/</code>'),
 ]
+
+MACHINES += FLIGHTDECK
+EVENTS += DECK_EVENTS
+RULES += DECK_RULES
+TROUBLE += DECK_TROUBLE
