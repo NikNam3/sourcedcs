@@ -1,5 +1,7 @@
 # The carrier: state machines and radio calls
 
+> **2026-12-26: the states and their transitions are now in `2026-12-26-carrier-state-machines/index.html`** (built from `machines.py` by `build.py`). Where the two differ, that page holds; the radio calls and panel notes here still stand. Waits for the human's three decisions at its end.
+
 **Status.** Draft for the human, 2026-12-25. Belongs to `2026-12-24-carrier-facsfac-design.md` (§8a has the positions). Same form as the appendix of
 `2026-12-25-simulated-pilots-design.md`: every change of state with who causes it, what follows and what is said.
 

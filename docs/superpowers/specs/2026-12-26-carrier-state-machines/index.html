@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carrier state machines</title>
+<style>
+:root{--bg:#f6f7f8;--card:#fff;--ink:#1b2329;--dim:#5b6872;--line:#d5dbe0;--soft:#eceff2;--person:#1f5fbf;--system:#6b7680;--pilot:#1b7f4b;--key:#b4560c;--keybg:#fdeedd;--go:#cfe8d8;--mid:#dbe6f5;--lo:#e8ebee;--warn:#f7dfb8;--open:#fff6e6}
+@media(prefers-color-scheme:dark){:root{--bg:#12171b;--card:#1a2126;--ink:#e4e9ed;--dim:#9aa7b1;--line:#323c44;--soft:#242d33;--person:#7fb0ff;--system:#a3afb9;--pilot:#6ccb97;--key:#f2a35e;--keybg:#3d2a17;--go:#234a35;--mid:#24394f;--lo:#2b343b;--warn:#54401d;--open:#2b2415}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;max-width:1420px;margin:0 auto;padding:32px 28px 80px}nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}nav ul{list-style:none;margin:0;padding:0}nav a{display:block;color:var(--ink);text-decoration:none;padding:3px 0 3px 10px;border-left:2px solid var(--line)}nav a:hover,nav a:focus-visible{border-color:var(--person);color:var(--person)}nav span{display:block;margin:14px 0 4px;color:var(--dim);font-size:13px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}h2{font-size:23px;margin:56px 0 12px;padding-top:18px;border-top:2px solid var(--line)}h3{font-size:18px;margin:0 0 6px}h3 b{display:inline-block;min-width:28px;text-align:center;margin-right:10px;border-radius:5px;background:var(--ink);color:var(--bg)}h3 small{color:var(--dim);font-weight:400;font-size:14.5px;margin-left:6px}p{margin:0 0 12px;max-width:76ch}code{font:13px ui-monospace,'DejaVu Sans Mono',monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+.m,.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px 22px;margin:0 0 22px}dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 14px;margin:0 0 14px;font-size:14.5px}dt{color:var(--dim)}dd{margin:0}.tag{padding:1px 8px;border-radius:9px;font-size:13px}.tag.stored{background:var(--mid)}.tag.measured{background:var(--go)}
+.wide{overflow-x:auto}.fig{margin:4px 0 16px;padding:14px 0;border-block:1px solid var(--line)}.fig svg{display:block;max-width:100%;height:auto;margin:0 auto}.card.fig{padding:18px 20px}.big svg{min-width:900px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}thead th{color:var(--dim);font-weight:500;font-size:13.5px}.m table{min-width:900px}.m tbody th{width:44px}.m td:nth-child(2){width:15%}.m td:nth-child(3){width:23%}.m td:nth-child(4){width:20%}.src{color:var(--dim);font-size:13px;white-space:nowrap}td i{display:block;color:var(--dim)}.ch{font-weight:600}tr:target{background:var(--open)}
+.who{display:block;font-size:12.5px}.person{color:var(--person)}.system{color:var(--system)}.pilot{color:var(--pilot)}
+svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var(--ink)}svg .node text{font-size:12px;font-weight:600}svg .edge text{font-size:11px}.node path,.node polygon{fill:var(--soft);stroke:var(--dim)}.node.end path{stroke-dasharray:3 3}.node.key path{fill:var(--keybg);stroke:var(--key);stroke-width:1.8}.node.dot ellipse{fill:var(--dim);stroke:none}.edge path{stroke:var(--dim)}.edge polygon{fill:var(--dim);stroke:var(--dim)}
+.edge.person path{stroke:var(--person)}.edge.person polygon{fill:var(--person);stroke:var(--person)}.edge.person text{fill:var(--person)}.edge.pilot path{stroke:var(--pilot)}.edge.pilot polygon{fill:var(--pilot);stroke:var(--pilot)}.edge.pilot text{fill:var(--pilot)}.edge.holds path{stroke:var(--key);stroke-width:1.8}.edge.holds polygon{fill:var(--key);stroke:var(--key)}.edge.holds text{fill:var(--key);font-weight:600}.node.stored path{fill:var(--mid)}.node.measured path{fill:var(--go)}.node.calc path{fill:var(--card)}.node.dcs path{fill:var(--card);stroke-dasharray:3 3}
+.leg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:0 0 12px;color:var(--dim)}.leg b{font-weight:500;color:var(--ink)}.leg i{display:inline-block;width:20px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;border:1px solid var(--dim)}.leg i.l{height:0;border:0;border-top:2px solid;vertical-align:4px;border-radius:0}
+.time{width:100%;min-width:860px;display:block}.time .b.go{fill:var(--go)}.time .b.mid{fill:var(--mid)}.time .b.lo{fill:var(--lo)}.time .b.warn{fill:var(--warn)}.time .b.key{fill:var(--keybg);stroke:var(--key)}.time .bt{font-size:11.5px;text-anchor:middle}.time .lane{font-size:13.5px;font-weight:600}.time .tick{font-size:11.5px;text-anchor:middle;fill:var(--dim)}.time .ax{stroke:var(--line)}.time .hold{stroke:var(--key);stroke-width:2.5}.time .turn{stroke:var(--key);stroke-dasharray:4 3}.time .note{font-size:12.5px;text-anchor:middle;fill:var(--key)}
+.act{white-space:nowrap;padding:1px 8px;border-radius:9px;background:var(--soft);font-size:13.5px}.arefused,.asecond{background:var(--warn)}.lk a{display:inline-block;min-width:22px;text-align:center;margin:0 3px 3px 0;border:1px solid var(--line);border-radius:4px;color:var(--person);text-decoration:none;font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}.cols section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px}.cols h3{font-size:16.5px}ol{margin:0;padding-left:20px}li{margin:3px 0}
+.q{background:var(--open);border:1px solid var(--key);border-radius:8px;padding:18px 22px;margin:0 0 16px}.q ul{margin:0;padding-left:20px}.q em{font-style:normal;color:var(--key);font-weight:600}a{color:var(--person)}
+@media(max-width:980px){.page{grid-template-columns:minmax(0,1fr);padding:20px 14px}nav{position:static;max-height:none}dl{grid-template-columns:auto 1fr}}
+</style></head><body><div class="page">
+<nav aria-label="Contents"><ul><li><a href="#top">Overview</a><a href="#cycle">One cycle</a><a href="#rules">Rules between them</a></li><li><span>The ship</span><a href="#mW">Window</a><a href="#mH">Steering</a><a href="#mC">Carrier</a><a href="#mS">Escort</a><a href="#mF">Formation</a></li><li><span>The deck</span><a href="#mD">Deck</a><a href="#mK">Case</a><a href="#mL">Delta</a></li><li><span>The jets</span><a href="#mO">Jet going out</a><a href="#mR">Jet coming back</a><a href="#mT">Tanking</a></li><li><span>More</span><a href="#hands">Who has the jet</a><a href="#trouble">When things go wrong</a><a href="#stored">Stored or measured</a><a href="#reuse">What CRC has already</a><a href="#questions">Your decisions</a></li></ul></nav>
+<main id="top"><h1>Carrier state machines</h1><p>Every state of the ship, her deck, her escorts and her jets, what changes it, and how they affect each other. Draft of 26 December 2026; nothing is built yet. Three decisions are still yours: <a href="#questions">see the end</a>.</p>
+<div class="card"><h3>How the parts affect each other</h3><p>It runs from left to right: the windows say when the deck must be open, the ship goes there, then the deck may open, then jets launch and land. Three arrows run back, and they are where things get tricky.</p>
+<div class="leg"><span><i style="background:var(--mid)"></i><b>Stored</b>: somebody decided it</span><span><i style="background:var(--go)"></i><b>Measured</b>: read from DCS</span><span><i class="l" style="border-color:var(--key)"></i><b>Runs back</b></span></div><div class="wide fig big"><svg style="width:1363px" role="img" aria-label="How the parts affect each other"
+ viewBox="0.00 0.00 1217.00 404.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 400.1)">
+<!-- W -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M63.42,-194.1C63.42,-194.1 9.12,-194.1 9.12,-194.1 4.56,-194.1 0,-189.54 0,-184.98 0,-184.98 0,-175.86 0,-175.86 0,-171.3 4.56,-166.74 9.12,-166.74 9.12,-166.74 63.42,-166.74 63.42,-166.74 67.98,-166.74 72.54,-171.3 72.54,-175.86 72.54,-175.86 72.54,-184.98 72.54,-184.98 72.54,-189.54 67.98,-194.1 63.42,-194.1"/>
+<text xml:space="preserve" text-anchor="middle" x="36.27" y="-176.14">Windows</text>
+</g>
+<!-- P -->
+<g class="node calc">
+
+<path fill="lightgrey" stroke="black" d="M291.96,-265.1C291.96,-265.1 211.41,-265.1 211.41,-265.1 206.85,-265.1 202.29,-260.54 202.29,-255.98 202.29,-255.98 202.29,-246.86 202.29,-246.86 202.29,-242.3 206.85,-237.74 211.41,-237.74 211.41,-237.74 291.96,-237.74 291.96,-237.74 296.52,-237.74 301.08,-242.3 301.08,-246.86 301.08,-246.86 301.08,-255.98 301.08,-255.98 301.08,-260.54 296.52,-265.1 291.96,-265.1"/>
+<text xml:space="preserve" text-anchor="middle" x="251.68" y="-247.14">Route planner</text>
+</g>
+<!-- W&#45;&gt;P -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M72.99,-192.3C107.92,-203.92 161.43,-221.72 200.6,-234.76"/>
+<polygon fill="black" stroke="black" points="199.38,-236.93 206.8,-236.82 200.93,-232.28 199.38,-236.93"/>
+<text xml:space="preserve" text-anchor="middle" x="137.41" y="-231.5"> when to be steady </text>
+</g>
+<!-- D -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M952.02,-129.1C952.02,-129.1 916.26,-129.1 916.26,-129.1 911.7,-129.1 907.14,-124.54 907.14,-119.98 907.14,-119.98 907.14,-110.86 907.14,-110.86 907.14,-106.3 911.7,-101.74 916.26,-101.74 916.26,-101.74 952.02,-101.74 952.02,-101.74 956.58,-101.74 961.14,-106.3 961.14,-110.86 961.14,-110.86 961.14,-119.98 961.14,-119.98 961.14,-124.54 956.58,-129.1 952.02,-129.1"/>
+<text xml:space="preserve" text-anchor="middle" x="934.14" y="-111.14">Deck</text>
+</g>
+<!-- W&#45;&gt;D -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M64.76,-166.31C104.64,-147.2 181.36,-115.42 250.68,-115.42 250.68,-115.42 250.68,-115.42 685.87,-115.42 761.65,-115.42 850.48,-115.42 898.34,-115.42"/>
+<polygon fill="black" stroke="black" points="898.28,-117.87 905.28,-115.42 898.28,-112.97 898.28,-117.87"/>
+<text xml:space="preserve" text-anchor="middle" x="477.97" y="-118.47"> OPEN lets it open </text>
+</g>
+<!-- DCS -->
+<g class="node dcs">
+
+<path fill="lightgrey" stroke="black" d="M516.75,-285.1C516.75,-285.1 439.2,-285.1 439.2,-285.1 434.64,-285.1 430.08,-280.54 430.08,-275.98 430.08,-275.98 430.08,-266.86 430.08,-266.86 430.08,-262.3 434.64,-257.74 439.2,-257.74 439.2,-257.74 516.75,-257.74 516.75,-257.74 521.31,-257.74 525.87,-262.3 525.87,-266.86 525.87,-266.86 525.87,-275.98 525.87,-275.98 525.87,-280.54 521.31,-285.1 516.75,-285.1"/>
+<text xml:space="preserve" text-anchor="middle" x="477.97" y="-267.14">Ships in DCS</text>
+</g>
+<!-- P&#45;&gt;DCS -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M301.35,-255.76C336.81,-258.92 384.88,-263.21 421.77,-266.5"/>
+<polygon fill="black" stroke="black" points="421.24,-268.91 428.43,-267.09 421.68,-264.03 421.24,-268.91"/>
+<text xml:space="preserve" text-anchor="middle" x="365.58" y="-268.56"> one route per ship </text>
+</g>
+<!-- H -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M61.17,-265.1C61.17,-265.1 11.37,-265.1 11.37,-265.1 6.81,-265.1 2.25,-260.54 2.25,-255.98 2.25,-255.98 2.25,-246.86 2.25,-246.86 2.25,-242.3 6.81,-237.74 11.37,-237.74 11.37,-237.74 61.17,-237.74 61.17,-237.74 65.73,-237.74 70.29,-242.3 70.29,-246.86 70.29,-246.86 70.29,-255.98 70.29,-255.98 70.29,-260.54 65.73,-265.1 61.17,-265.1"/>
+<text xml:space="preserve" text-anchor="middle" x="36.27" y="-247.14">Steering</text>
+</g>
+<!-- H&#45;&gt;P -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M70.62,-251.42C103.56,-251.42 154.58,-251.42 193.92,-251.42"/>
+<polygon fill="black" stroke="black" points="193.61,-253.87 200.61,-251.42 193.61,-248.97 193.61,-253.87"/>
+<text xml:space="preserve" text-anchor="middle" x="137.41" y="-254.47"> plan or by hand </text>
+</g>
+<!-- C -->
+<g class="node measured">
+
+<path fill="lightgrey" stroke="black" d="M705.64,-285.1C705.64,-285.1 664.09,-285.1 664.09,-285.1 659.53,-285.1 654.97,-280.54 654.97,-275.98 654.97,-275.98 654.97,-266.86 654.97,-266.86 654.97,-262.3 659.53,-257.74 664.09,-257.74 664.09,-257.74 705.64,-257.74 705.64,-257.74 710.2,-257.74 714.76,-262.3 714.76,-266.86 714.76,-266.86 714.76,-275.98 714.76,-275.98 714.76,-280.54 710.2,-285.1 705.64,-285.1"/>
+<text xml:space="preserve" text-anchor="middle" x="684.87" y="-267.14">Carrier</text>
+</g>
+<!-- DCS&#45;&gt;C -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M526.24,-271.42C562.74,-271.42 612.56,-271.42 646.35,-271.42"/>
+<polygon fill="black" stroke="black" points="646.06,-273.87 653.06,-271.42 646.06,-268.97 646.06,-273.87"/>
+<text xml:space="preserve" text-anchor="middle" x="570.87" y="-274.47"> measured </text>
+</g>
+<!-- S -->
+<g class="node measured">
+
+<path fill="lightgrey" stroke="black" d="M707.14,-380.1C707.14,-380.1 662.59,-380.1 662.59,-380.1 658.03,-380.1 653.47,-375.54 653.47,-370.98 653.47,-370.98 653.47,-361.86 653.47,-361.86 653.47,-357.3 658.03,-352.74 662.59,-352.74 662.59,-352.74 707.14,-352.74 707.14,-352.74 711.7,-352.74 716.26,-357.3 716.26,-361.86 716.26,-361.86 716.26,-370.98 716.26,-370.98 716.26,-375.54 711.7,-380.1 707.14,-380.1"/>
+<text xml:space="preserve" text-anchor="middle" x="684.87" y="-362.14">Escorts</text>
+</g>
+<!-- DCS&#45;&gt;S -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M509.21,-285.44C545.53,-302.27 606.48,-330.54 645.92,-348.82"/>
+<polygon fill="black" stroke="black" points="644.76,-350.98 652.14,-351.71 646.82,-346.54 644.76,-350.98"/>
+<text xml:space="preserve" text-anchor="middle" x="570.87" y="-327.66"> measured </text>
+</g>
+<!-- C&#45;&gt;D -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M715.07,-276.26C757.07,-281.42 834.25,-283.81 877.62,-241.42 909.92,-209.85 871.2,-179.4 895.62,-141.42 897.08,-139.15 898.81,-137.03 900.72,-135.05"/>
+<polygon fill="black" stroke="black" points="902.15,-137.05 905.74,-130.56 898.89,-133.4 902.15,-137.05"/>
+<text xml:space="preserve" text-anchor="middle" x="824.74" y="-281.74"> STEADY lets it open </text>
+</g>
+<!-- F -->
+<g class="node measured">
+
+<path fill="lightgrey" stroke="black" d="M963.54,-396.1C963.54,-396.1 904.74,-396.1 904.74,-396.1 900.18,-396.1 895.62,-391.54 895.62,-386.98 895.62,-386.98 895.62,-377.86 895.62,-377.86 895.62,-373.3 900.18,-368.74 904.74,-368.74 904.74,-368.74 963.54,-368.74 963.54,-368.74 968.1,-368.74 972.66,-373.3 972.66,-377.86 972.66,-377.86 972.66,-386.98 972.66,-386.98 972.66,-391.54 968.1,-396.1 963.54,-396.1"/>
+<text xml:space="preserve" text-anchor="middle" x="934.14" y="-378.14">Formation</text>
+</g>
+<!-- S&#45;&gt;F -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M716.69,-368.41C759.52,-371.18 837.38,-376.22 887.12,-379.44"/>
+<polygon fill="black" stroke="black" points="886.8,-381.87 893.94,-379.88 887.12,-376.98 886.8,-381.87"/>
+</g>
+<!-- D&#45;&gt;S -->
+<g class="edge holds">
+
+<path fill="none" stroke="black" d="M906.88,-125.59C870.7,-141 806.11,-173.77 771.87,-222.92 752.15,-251.22 770.7,-268.31 753.87,-298.42 743.27,-317.37 725.89,-334.62 711.35,-347.01"/>
+<polygon fill="black" stroke="black" points="709.9,-345.02 706.07,-351.38 713.03,-348.8 709.9,-345.02"/>
+<text xml:space="preserve" text-anchor="middle" x="824.74" y="-225.97"> keep the paths clear </text>
+</g>
+<!-- O -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M1191.33,-122.1C1191.33,-122.1 1112.28,-122.1 1112.28,-122.1 1107.72,-122.1 1103.16,-117.54 1103.16,-112.98 1103.16,-112.98 1103.16,-103.86 1103.16,-103.86 1103.16,-99.3 1107.72,-94.74 1112.28,-94.74 1112.28,-94.74 1191.33,-94.74 1191.33,-94.74 1195.89,-94.74 1200.45,-99.3 1200.45,-103.86 1200.45,-103.86 1200.45,-112.98 1200.45,-112.98 1200.45,-117.54 1195.89,-122.1 1191.33,-122.1"/>
+<text xml:space="preserve" text-anchor="middle" x="1151.8" y="-104.14">Jets going out</text>
+</g>
+<!-- D&#45;&gt;O -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M948.78,-101.6C959.23,-92.06 974.55,-80.17 990.66,-74.92 1026.79,-63.14 1039,-66.96 1076.16,-74.92 1090.91,-78.08 1106.26,-84.38 1119.18,-90.67"/>
+<polygon fill="black" stroke="black" points="1117.78,-92.71 1125.13,-93.67 1119.98,-88.33 1117.78,-92.71"/>
+<text xml:space="preserve" text-anchor="middle" x="1033.41" y="-77.97"> LAUNCHING </text>
+</g>
+<!-- R -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M1200.33,-267.1C1200.33,-267.1 1103.28,-267.1 1103.28,-267.1 1098.72,-267.1 1094.16,-262.54 1094.16,-257.98 1094.16,-257.98 1094.16,-248.86 1094.16,-248.86 1094.16,-244.3 1098.72,-239.74 1103.28,-239.74 1103.28,-239.74 1200.33,-239.74 1200.33,-239.74 1204.89,-239.74 1209.45,-244.3 1209.45,-248.86 1209.45,-248.86 1209.45,-257.98 1209.45,-257.98 1209.45,-262.54 1204.89,-267.1 1200.33,-267.1"/>
+<text xml:space="preserve" text-anchor="middle" x="1151.8" y="-249.14">Jets coming back</text>
+</g>
+<!-- D&#45;&gt;R -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M961.4,-125.12C990.75,-136.61 1039.01,-157.42 1076.16,-182.92 1097.38,-197.48 1118.4,-218.04 1132.71,-233.2"/>
+<polygon fill="black" stroke="black" points="1130.82,-234.77 1137.38,-238.23 1134.41,-231.43 1130.82,-234.77"/>
+<text xml:space="preserve" text-anchor="middle" x="1033.41" y="-185.97"> READY </text>
+</g>
+<!-- K -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M952.02,-182.1C952.02,-182.1 916.26,-182.1 916.26,-182.1 911.7,-182.1 907.14,-177.54 907.14,-172.98 907.14,-172.98 907.14,-163.86 907.14,-163.86 907.14,-159.3 911.7,-154.74 916.26,-154.74 916.26,-154.74 952.02,-154.74 952.02,-154.74 956.58,-154.74 961.14,-159.3 961.14,-163.86 961.14,-163.86 961.14,-172.98 961.14,-172.98 961.14,-177.54 956.58,-182.1 952.02,-182.1"/>
+<text xml:space="preserve" text-anchor="middle" x="934.14" y="-164.14">Case</text>
+</g>
+<!-- K&#45;&gt;O -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M961.58,-161.06C994.55,-151.89 1051.79,-135.97 1094.7,-124.03"/>
+<polygon fill="black" stroke="black" points="1095.26,-126.41 1101.35,-122.18 1093.95,-121.69 1095.26,-126.41"/>
+</g>
+<!-- K&#45;&gt;R -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M956.42,-182.58C966.52,-188.9 978.91,-196.1 990.66,-201.42 1022.32,-215.75 1059.11,-227.98 1089.43,-236.98"/>
+<polygon fill="black" stroke="black" points="1088.54,-239.27 1095.95,-238.89 1089.92,-234.57 1088.54,-239.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1033.41" y="-234.81"> which procedure </text>
+</g>
+<!-- L -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M952.02,-343.1C952.02,-343.1 916.26,-343.1 916.26,-343.1 911.7,-343.1 907.14,-338.54 907.14,-333.98 907.14,-333.98 907.14,-324.86 907.14,-324.86 907.14,-320.3 911.7,-315.74 916.26,-315.74 916.26,-315.74 952.02,-315.74 952.02,-315.74 956.58,-315.74 961.14,-320.3 961.14,-324.86 961.14,-324.86 961.14,-333.98 961.14,-333.98 961.14,-338.54 956.58,-343.1 952.02,-343.1"/>
+<text xml:space="preserve" text-anchor="middle" x="934.14" y="-325.14">Delta</text>
+</g>
+<!-- L&#45;&gt;W -->
+<g class="edge holds">
+
+<path fill="none" stroke="black" d="M906.85,-315.3C902.53,-311.92 898.52,-307.96 895.62,-303.42 870.38,-263.88 907.65,-235.46 877.62,-199.42 824.3,-135.43 607.87,-84.53 525.87,-69.92 334.21,-35.76 261.25,-24.84 90.54,-118.42 73.16,-127.94 58.89,-145.53 49.51,-159.54"/>
+<polygon fill="black" stroke="black" points="47.59,-158 45.87,-165.21 51.71,-160.64 47.59,-158"/>
+<text xml:space="preserve" text-anchor="middle" x="477.97" y="-72.97"> later ramp time </text>
+</g>
+<!-- L&#45;&gt;R -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M961.57,-323.37C990.24,-316.48 1037.14,-304.23 1076.16,-289.42 1089.75,-284.26 1104.24,-277.56 1116.8,-271.35"/>
+<polygon fill="black" stroke="black" points="1117.84,-273.57 1123,-268.24 1115.64,-269.19 1117.84,-273.57"/>
+<text xml:space="preserve" text-anchor="middle" x="1033.41" y="-318.46"> new times </text>
+</g>
+<!-- R&#45;&gt;P -->
+<g class="edge holds">
+
+<path fill="none" stroke="black" d="M1147.19,-239.56C1139.38,-212.89 1118.18,-154.97 1076.16,-131.42 1043.01,-112.84 1020.95,-108.47 990.66,-131.42 967.11,-149.26 996.21,-177.58 972.66,-195.42 945.37,-216.09 925.54,-212.06 895.62,-195.42 882.36,-188.04 886.54,-178.69 877.62,-166.42 827.51,-97.47 830.98,-56.24 753.87,-19.92 662.19,23.26 627.21,-17.97 525.87,-17.42 483.3,-17.18 468.21,1.52 430.08,-17.42 338.58,-62.87 281.63,-180.56 261.2,-229.54"/>
+<polygon fill="black" stroke="black" points="258.98,-228.51 258.6,-235.92 263.51,-230.36 258.98,-228.51"/>
+<text xml:space="preserve" text-anchor="middle" x="684.87" y="-22.97"> COMMENCED: do not turn </text>
+</g>
+<!-- T -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M957.54,-290.1C957.54,-290.1 910.74,-290.1 910.74,-290.1 906.18,-290.1 901.62,-285.54 901.62,-280.98 901.62,-280.98 901.62,-271.86 901.62,-271.86 901.62,-267.3 906.18,-262.74 910.74,-262.74 910.74,-262.74 957.54,-262.74 957.54,-262.74 962.1,-262.74 966.66,-267.3 966.66,-271.86 966.66,-271.86 966.66,-280.98 966.66,-280.98 966.66,-285.54 962.1,-290.1 957.54,-290.1"/>
+<text xml:space="preserve" text-anchor="middle" x="934.14" y="-272.14">Tanking</text>
+</g>
+<!-- T&#45;&gt;R -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M966.96,-273.02C998.03,-269.71 1046.22,-264.57 1085.47,-260.39"/>
+<polygon fill="black" stroke="black" points="1085.49,-262.85 1092.2,-259.67 1084.98,-257.97 1085.49,-262.85"/>
+<text xml:space="preserve" text-anchor="middle" x="1033.41" y="-273.3"> fuel </text>
+</g>
+</g>
+</svg>
+</div></div>
+<h2 id="cycle">One cycle</h2><p>A launch and a Case III recovery, with example times in minutes. The first jet leaves the stack about 8 minutes before it lands, so the approach starts while the deck is still launching. In Case I it leaves only when the deck is READY.</p><div class="card wide"><svg viewBox="0 0 1104 304" class="time" role="img" aria-label="One cycle, minute by minute"><path class="ax" d="M84.0 24V272"/><text class="tick" x="84.0" y="17">0</text><path class="ax" d="M190.9 24V272"/><text class="tick" x="190.9" y="17">10</text><path class="ax" d="M297.9 24V272"/><text class="tick" x="297.9" y="17">20</text><path class="ax" d="M404.8 24V272"/><text class="tick" x="404.8" y="17">30</text><path class="ax" d="M511.8 24V272"/><text class="tick" x="511.8" y="17">40</text><path class="ax" d="M618.7 24V272"/><text class="tick" x="618.7" y="17">50</text><path class="ax" d="M725.7 24V272"/><text class="tick" x="725.7" y="17">60</text><path class="ax" d="M832.6 24V272"/><text class="tick" x="832.6" y="17">70</text><path class="ax" d="M939.6 24V272"/><text class="tick" x="939.6" y="17">80</text><path class="ax" d="M1046.5 24V272"/><text class="tick" x="1046.5" y="17">90</text><text class="lane" x="0" y="51">Launch</text><rect class="b lo" x="84.0" y="34" width="51.5" height="24" rx="3"><title>PLANNED, minute 0 to 5</title></rect><text class="bt" x="109.7" y="50">PLANNED</text><rect class="b go" x="137.5" y="34" width="158.4" height="24" rx="3"><title>OPEN, minute 5 to 20</title></rect><text class="bt" x="216.7" y="50">OPEN</text><rect class="b lo" x="297.9" y="34" width="800.1" height="24" rx="3"><title>DONE, minute 20 to 95</title></rect><text class="bt" x="697.9" y="50">DONE</text><text class="lane" x="0" y="85">Recovery</text><rect class="b lo" x="84.0" y="68" width="51.5" height="24" rx="3"><title>PLANNED, minute 0 to 5</title></rect><text class="bt" x="109.7" y="84">PLANNED</text><rect class="b mid" x="137.5" y="68" width="211.9" height="24" rx="3"><title>LOCKED, minute 5 to 25</title></rect><text class="bt" x="243.4" y="84">LOCKED</text><rect class="b go" x="351.4" y="68" width="211.9" height="24" rx="3"><title>OPEN, minute 25 to 45</title></rect><text class="bt" x="457.3" y="84">OPEN</text><rect class="b lo" x="565.3" y="68" width="532.7" height="24" rx="3"><title>DONE, minute 45 to 95</title></rect><text class="bt" x="831.6" y="84">DONE</text><text class="lane" x="0" y="119">Carrier</text><rect class="b mid" x="84.0" y="102" width="51.5" height="24" rx="3"><title>STEADYING, minute 0 to 5</title></rect><rect class="b go" x="137.5" y="102" width="425.8" height="24" rx="3"><title>STEADY, minute 5 to 45</title></rect><text class="bt" x="350.4" y="118">STEADY</text><rect class="b warn" x="565.3" y="102" width="62.2" height="24" rx="3"><title>TURNING, minute 45 to 51</title></rect><text class="bt" x="596.3" y="118">TURNING</text><rect class="b lo" x="629.4" y="102" width="350.9" height="24" rx="3"><title>ON THE WAY, minute 51 to 84</title></rect><text class="bt" x="804.9" y="118">ON THE WAY</text><rect class="b warn" x="982.4" y="102" width="62.2" height="24" rx="3"><title>TURNING, minute 84 to 90</title></rect><text class="bt" x="1013.4" y="118">TURNING</text><rect class="b mid" x="1046.5" y="102" width="51.5" height="24" rx="3"><title>STEADYING, minute 90 to 95</title></rect><text class="lane" x="0" y="153">Escorts</text><rect class="b go" x="84.0" y="136" width="479.3" height="24" rx="3"><title>IN STATION, minute 0 to 45</title></rect><text class="bt" x="323.6" y="152">IN STATION</text><rect class="b go" x="565.3" y="136" width="532.7" height="24" rx="3"><title>IN STATION, turning with her, minute 45 to 95</title></rect><text class="bt" x="831.6" y="152">IN STATION, turning with her</text><text class="lane" x="0" y="187">Deck</text><rect class="b lo" x="84.0" y="170" width="51.5" height="24" rx="3"><title>CLOSED, minute 0 to 5</title></rect><text class="bt" x="109.7" y="186">CLOSED</text><rect class="b go" x="137.5" y="170" width="158.4" height="24" rx="3"><title>LAUNCHING, minute 5 to 20</title></rect><text class="bt" x="216.7" y="186">LAUNCHING</text><rect class="b warn" x="297.9" y="170" width="51.5" height="24" rx="3"><title>FOUL, minute 20 to 25</title></rect><text class="bt" x="323.6" y="186">FOUL</text><rect class="b go" x="351.4" y="170" width="211.9" height="24" rx="3"><title>READY, foul after each landing, minute 25 to 45</title></rect><rect class="b lo" x="565.3" y="170" width="532.7" height="24" rx="3"><title>CLOSED, minute 45 to 95</title></rect><text class="bt" x="831.6" y="186">CLOSED</text><text class="lane" x="0" y="221">Jets out</text><rect class="b lo" x="84.0" y="204" width="51.5" height="24" rx="3"><title>LISTED, minute 0 to 5</title></rect><text class="bt" x="109.7" y="220">LISTED</text><rect class="b go" x="137.5" y="204" width="158.4" height="24" rx="3"><title>LAUNCHED one by one, minute 5 to 20</title></rect><text class="bt" x="216.7" y="220">LAUNCHED one by one</text><rect class="b mid" x="297.9" y="204" width="126.3" height="24" rx="3"><title>ON TOP, KILO, minute 20 to 32</title></rect><text class="bt" x="361.1" y="220">ON TOP, KILO</text><rect class="b lo" x="426.2" y="204" width="671.8" height="24" rx="3"><title>with FACSFAC, minute 32 to 95</title></rect><text class="bt" x="762.1" y="220">with FACSFAC</text><text class="lane" x="0" y="255">Jets back</text><rect class="b lo" x="84.0" y="238" width="62.2" height="24" rx="3"><title>CHECKED IN, minute 0 to 6</title></rect><rect class="b mid" x="148.2" y="238" width="115.6" height="24" rx="3"><title>ASSIGNED, ESTABLISHED, minute 6 to 17</title></rect><rect class="b key" x="265.8" y="238" width="297.5" height="24" rx="3"><title>COMMENCED one by one, ABOARD from minute 25, minute 17 to 45</title></rect><path class="hold" d="M265.8 280H563.3"/><text class="note" x="415.5" y="297">jets on the approach hold the ship</text><path class="turn" d="M565.3 24V280"/><text class="note" x="571.3" y="285" style="text-anchor:start">she may turn</text></svg></div>
+<h2 id="rules">Rules between them</h2><p>These connect the machines. Each one lives in one place in the code.</p><div class="card wide"><table><thead><tr><th>No.</th><th>Rule</th><th>What the system does</th><th>Machines</th><th>Why</th></tr></thead><tbody><tr><th scope="row">1</th><td>The deck opens only when the carrier is STEADY and the window is OPEN</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mD>D</a> <a href=#mC>C</a> <a href=#mW>W</a></td><td>Wind over the deck.</td></tr><tr><th scope="row">2</th><td>The planner never turns the ship while the deck is open, a jet is launching, or a jet is COMMENCED or BOLTER</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mC>C</a> <a href=#mW>W</a> <a href=#mR>R</a> <a href=#mO>O</a></td><td>A jet on its way down would lose its deck.</td></tr><tr><th scope="row">3</th><td>By hand, BRIDGE may turn anyway</td><td><span class="act asecond">second click</span></td><td class="lk"><a href=#mH>H</a> <a href=#mD>D</a> <a href=#mR>R</a></td><td>The Officer of the Deck has the ship. PRIFLY and MARSHAL see it at once.</td></tr><tr><th scope="row">4</th><td>An approach time must fit: not before the ramp time, and landed before the ship must turn</td><td><span class="act amarked">marked orange</span></td><td class="lk"><a href=#mR>R</a> <a href=#mW>W</a></td><td>So rule 2 seldom has to stop the ship. MARSHAL may still give such a time.</td></tr><tr><th scope="row">5</th><td>No escort crosses the approach or departure path while the deck is open</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mS>S</a> <a href=#mD>D</a></td><td>Clear way behind and ahead of the ship.</td></tr><tr><th scope="row">6</th><td>20 minutes before a recovery its course is fixed</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mW>W</a> <a href=#mC>C</a> <a href=#mR>R</a></td><td>Marshal’s radial and all holding places depend on it.</td></tr><tr><th scope="row">7</th><td>A Case III launch never goes with a Case I or II recovery</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mK>K</a></td><td>CV NATOPS 6.2, 6.3.</td></tr><tr><th scope="row">8</th><td>A Delta or a foul deck moves the ramp time; the ship follows if she can</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mL>L</a> <a href=#mD>D</a> <a href=#mW>W</a></td><td>The window gets longer, else the jets see the next open deck.</td></tr><tr><th scope="row">9</th><td>Closing or removing a recovery with jets waiting shows how many</td><td><span class="act asecond">second click</span></td><td class="lk"><a href=#mW>W</a> <a href=#mR>R</a></td><td>Your ruling.</td></tr><tr><th scope="row">10</th><td>A landing makes the deck FOUL by itself, and READY again when the jet is clear</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mD>D</a> <a href=#mR>R</a></td><td>Nobody has to click after every landing.</td></tr><tr><th scope="row">11</th><td>What DCS shows is always believed</td><td><span class="act aalarm">alarm if not allowed</span></td><td class="lk"><a href=#mO>O</a> <a href=#mR>R</a> <a href=#mC>C</a></td><td>A jet that launches or lands without permission is still recorded.</td></tr><tr><th scope="row">12</th><td>A jet that disappears (player leaves, crash) lets go of the ship</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mR>R</a> <a href=#mW>W</a></td><td>Otherwise she would sail straight on for a jet that is gone.</td></tr></tbody></table></div>
+<div class="leg" style="margin-top:40px"><span><i class="l" style="border-color:var(--person)"></i><b>Person</b> decides</span><span><i class="l" style="border-color:var(--pilot)"></i><b>Pilot</b> reports, controller records it</span><span><i class="l" style="border-color:var(--dim);border-top-style:dashed"></i><b>System</b> does it by itself</span></div>
+<h2 id="ship">The ship</h2><section class="m" id="mW"><h3><b>W</b>Window <small>one for each launch and each recovery</small></h3><p>A time in which the deck is open. Everything the ship does follows from the list of windows.</p>
+<dl><dt>Set by</dt><dd>BRIDGE</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>event number, launch or recovery, start, minutes</dd><dt>Lives in</dt><dd>ship fact <code>airPlan</code></dd></dl>
+<div class="wide fig"><svg style="width:892px" role="img" aria-label="Window: states"
+ viewBox="0.00 0.00 796.00 140.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 135.87)">
+<!-- PLANNED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M155.28,-76.87C155.28,-76.87 91.98,-76.87 91.98,-76.87 87.42,-76.87 82.86,-72.31 82.86,-67.75 82.86,-67.75 82.86,-58.63 82.86,-58.63 82.86,-54.07 87.42,-49.51 91.98,-49.51 91.98,-49.51 155.28,-49.51 155.28,-49.51 159.84,-49.51 164.4,-54.07 164.4,-58.63 164.4,-58.63 164.4,-67.75 164.4,-67.75 164.4,-72.31 159.84,-76.87 155.28,-76.87"/>
+<text xml:space="preserve" text-anchor="middle" x="123.63" y="-58.91">PLANNED</text>
+</g>
+<!-- PLANNED&#45;&gt;PLANNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M112.29,-77.05C105.62,-91.16 109.4,-106.87 123.63,-106.87 135.19,-106.87 139.86,-96.5 137.62,-85.04"/>
+<polygon fill="black" stroke="black" points="139.98,-84.36 135.45,-78.49 135.33,-85.91 139.98,-84.36"/>
+<text xml:space="preserve" text-anchor="middle" x="123.63" y="-109.92"> W2 </text>
+</g>
+<!-- LOCKED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M305.07,-76.87C305.07,-76.87 250.02,-76.87 250.02,-76.87 245.46,-76.87 240.9,-72.31 240.9,-67.75 240.9,-67.75 240.9,-58.63 240.9,-58.63 240.9,-54.07 245.46,-49.51 250.02,-49.51 250.02,-49.51 305.07,-49.51 305.07,-49.51 309.63,-49.51 314.19,-54.07 314.19,-58.63 314.19,-58.63 314.19,-67.75 314.19,-67.75 314.19,-72.31 309.63,-76.87 305.07,-76.87"/>
+<text xml:space="preserve" text-anchor="middle" x="277.54" y="-58.91">LOCKED</text>
+</g>
+<!-- PLANNED&#45;&gt;LOCKED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M164.54,-63.19C185.34,-63.19 210.84,-63.19 232.24,-63.19"/>
+<polygon fill="black" stroke="black" points="232.02,-65.64 239.02,-63.19 232.02,-60.74 232.02,-65.64"/>
+<text xml:space="preserve" text-anchor="middle" x="202.65" y="-66.24"> W3 </text>
+</g>
+<!-- OPEN -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M464.98,-53.87C464.98,-53.87 425.68,-53.87 425.68,-53.87 421.12,-53.87 416.56,-49.31 416.56,-44.75 416.56,-44.75 416.56,-35.63 416.56,-35.63 416.56,-31.07 421.12,-26.51 425.68,-26.51 425.68,-26.51 464.98,-26.51 464.98,-26.51 469.54,-26.51 474.1,-31.07 474.1,-35.63 474.1,-35.63 474.1,-44.75 474.1,-44.75 474.1,-49.31 469.54,-53.87 464.98,-53.87"/>
+<text xml:space="preserve" text-anchor="middle" x="445.33" y="-35.91">OPEN</text>
+</g>
+<!-- PLANNED&#45;&gt;OPEN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M153.94,-49.21C176.99,-39.03 210.21,-26.12 240.9,-20.69 298.92,-10.42 367.27,-21.68 408.13,-30.85"/>
+<polygon fill="black" stroke="black" points="407.33,-33.18 414.7,-32.37 408.43,-28.41 407.33,-33.18"/>
+<text xml:space="preserve" text-anchor="middle" x="277.54" y="-23.74"> W5 </text>
+</g>
+<!-- CANCELLED -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M484.86,-131.87C484.86,-131.87 405.81,-131.87 405.81,-131.87 401.25,-131.87 396.69,-127.31 396.69,-122.75 396.69,-122.75 396.69,-113.63 396.69,-113.63 396.69,-109.07 401.25,-104.51 405.81,-104.51 405.81,-104.51 484.86,-104.51 484.86,-104.51 489.42,-104.51 493.98,-109.07 493.98,-113.63 493.98,-113.63 493.98,-122.75 493.98,-122.75 493.98,-127.31 489.42,-131.87 484.86,-131.87"/>
+<text xml:space="preserve" text-anchor="middle" x="445.33" y="-113.91">CANCELLED</text>
+</g>
+<!-- PLANNED&#45;&gt;CANCELLED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M164.67,-76.59C173.43,-79.29 182.68,-81.98 191.4,-84.19 257.14,-100.83 273.87,-105.08 341.19,-113.19 356.28,-115.01 372.69,-116.17 387.89,-116.91"/>
+<polygon fill="black" stroke="black" points="387.58,-119.35 394.69,-117.21 387.8,-114.45 387.58,-119.35"/>
+<text xml:space="preserve" text-anchor="middle" x="277.54" y="-112.67"> W11 </text>
+</g>
+<!-- LOCKED&#45;&gt;PLANNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M240.59,-49.28C231.97,-46.55 222.71,-44.09 213.9,-42.69 198.4,-40.22 181.58,-42.7 166.76,-46.68"/>
+<polygon fill="black" stroke="black" points="166.24,-44.28 160.21,-48.6 167.61,-48.99 166.24,-44.28"/>
+<text xml:space="preserve" text-anchor="middle" x="202.65" y="-45.74"> W4 </text>
+</g>
+<!-- LOCKED&#45;&gt;OPEN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M314.63,-57.59C323.33,-56.27 332.59,-54.9 341.19,-53.69 363.31,-50.56 388.13,-47.31 407.89,-44.77"/>
+<polygon fill="black" stroke="black" points="408.16,-47.21 414.8,-43.89 407.54,-42.35 408.16,-47.21"/>
+<text xml:space="preserve" text-anchor="middle" x="355.44" y="-56.74"> W6 </text>
+</g>
+<!-- LOCKED&#45;&gt;CANCELLED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M314.52,-75.12C337.74,-82.82 368.27,-92.95 393.9,-101.46"/>
+<polygon fill="black" stroke="black" points="392.83,-103.68 400.24,-103.56 394.37,-99.03 392.83,-103.68"/>
+<text xml:space="preserve" text-anchor="middle" x="355.44" y="-95.39"> W12 </text>
+</g>
+<!-- CLOSING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M638.4,-59.87C638.4,-59.87 579.6,-59.87 579.6,-59.87 575.04,-59.87 570.48,-55.31 570.48,-50.75 570.48,-50.75 570.48,-41.63 570.48,-41.63 570.48,-37.07 575.04,-32.51 579.6,-32.51 579.6,-32.51 638.4,-32.51 638.4,-32.51 642.96,-32.51 647.52,-37.07 647.52,-41.63 647.52,-41.63 647.52,-50.75 647.52,-50.75 647.52,-55.31 642.96,-59.87 638.4,-59.87"/>
+<text xml:space="preserve" text-anchor="middle" x="609" y="-41.91">CLOSING</text>
+</g>
+<!-- OPEN&#45;&gt;CLOSING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M474.49,-47.22C488.39,-50.34 505.46,-53.64 520.98,-55.19 530.93,-56.18 533.5,-55.88 543.48,-55.19 549.45,-54.77 555.71,-54.15 561.89,-53.41"/>
+<polygon fill="black" stroke="black" points="562.09,-55.85 568.72,-52.54 561.47,-50.99 562.09,-55.85"/>
+<text xml:space="preserve" text-anchor="middle" x="532.23" y="-58.87"> W7 </text>
+</g>
+<!-- OPEN&#45;&gt;CLOSING -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M474.42,-37.56C493.84,-36.14 520.25,-34.99 543.48,-36.69 549.46,-37.13 555.72,-37.79 561.9,-38.56"/>
+<polygon fill="black" stroke="black" points="561.47,-40.98 568.73,-39.48 562.12,-36.12 561.47,-40.98"/>
+<text xml:space="preserve" text-anchor="middle" x="532.23" y="-39.74"> W8 </text>
+</g>
+<!-- DONE -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M779.19,-27.87C779.19,-27.87 739.14,-27.87 739.14,-27.87 734.58,-27.87 730.02,-23.31 730.02,-18.75 730.02,-18.75 730.02,-9.63 730.02,-9.63 730.02,-5.07 734.58,-0.51 739.14,-0.51 739.14,-0.51 779.19,-0.51 779.19,-0.51 783.75,-0.51 788.31,-5.07 788.31,-9.63 788.31,-9.63 788.31,-18.75 788.31,-18.75 788.31,-23.31 783.75,-27.87 779.19,-27.87"/>
+<text xml:space="preserve" text-anchor="middle" x="759.16" y="-9.91">DONE</text>
+</g>
+<!-- OPEN&#45;&gt;DONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M474.42,-29.42C499.25,-20.51 536.68,-8.55 570.48,-3.69 622.58,3.81 683.54,-2.31 721.51,-7.86"/>
+<polygon fill="black" stroke="black" points="720.93,-10.25 728.22,-8.88 721.66,-5.41 720.93,-10.25"/>
+<text xml:space="preserve" text-anchor="middle" x="609" y="-6.74"> W9 </text>
+</g>
+<!-- CLOSING&#45;&gt;DONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M647.77,-38.03C670.43,-33.14 699.1,-26.94 721.55,-22.1"/>
+<polygon fill="black" stroke="black" points="722.02,-24.5 728.34,-20.63 720.98,-19.71 722.02,-24.5"/>
+<text xml:space="preserve" text-anchor="middle" x="688.77" y="-35.15"> W10 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-63.19" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;PLANNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M9.84,-63.19C20.31,-63.19 48.71,-63.19 74.4,-63.19"/>
+<polygon fill="black" stroke="black" points="74.1,-65.64 81.1,-63.19 74.1,-60.74 74.1,-65.64"/>
+<text xml:space="preserve" text-anchor="middle" x="46.11" y="-66.24"> W1</text>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="W1"><th scope="row" class="person">W1</th><td class="ch">PLANNED</td><td><span class="who person">Person</span>BRIDGE adds it, or "as soon as possible"</td><td>no overlap; 5 min to the next window; a recovery comes after its own launch</td><td>the planner works out a new route</td><td class="src">M</td></tr><tr id="W2"><th scope="row" class="person">W2</th><td class="ch">PLANNED → PLANNED</td><td><span class="who person">Person</span>BRIDGE moves or resizes it (also while LOCKED or OPEN)</td><td>same as W1; once LOCKED the course stays; once OPEN only the length</td><td>new route; later windows are pushed back. If the ship cannot be there in time, the window is marked LATE with the minutes</td><td class="src">M</td></tr><tr id="W3"><th scope="row" class="system">W3</th><td class="ch">PLANNED → LOCKED</td><td><span class="who system">System</span>20 min before a recovery, or at once if it was added later than that</td><td>recovery only</td><td>final bearing and marshal radial stop moving by themselves</td><td class="src">own</td></tr><tr id="W4"><th scope="row" class="person">W4</th><td class="ch">LOCKED → PLANNED</td><td><span class="who person">Person</span>BRIDGE moves it to more than 20 min ahead</td><td></td><td>radial may move again; changed values are marked on every ship panel<i>MARSHAL: "99, new final bearing 020."</i></td><td class="src">own, P</td></tr><tr id="W5"><th scope="row" class="system">W5</th><td class="ch">PLANNED → OPEN</td><td><span class="who system">System</span>a launch starts</td><td>carrier STEADY; else it waits and is LATE</td><td>PRIFLY may set the deck to LAUNCHING</td><td class="src">own</td></tr><tr id="W6"><th scope="row" class="system">W6</th><td class="ch">LOCKED → OPEN</td><td><span class="who system">System</span>a recovery starts</td><td>carrier STEADY; else it waits and is LATE</td><td>PRIFLY may set the deck to READY</td><td class="src">own</td></tr><tr id="W7"><th scope="row" class="system">W7</th><td class="ch">OPEN → CLOSING</td><td><span class="who system">System</span>its time is over</td><td>a jet is still on the approach (COMMENCED or BOLTER)</td><td>nobody else may start an approach; the ship sails straight on, planned 2 min at a time</td><td class="src">M</td></tr><tr id="W8"><th scope="row" class="person">W8</th><td class="ch">OPEN → CLOSING</td><td><span class="who person">Person</span>BRIDGE or PRIFLY closes it early</td><td>jets still waiting: second click showing how many</td><td>as W7; the waiting jets’ times are marked<i>intercom: why, and what now</i></td><td class="src">M</td></tr><tr id="W9"><th scope="row" class="system">W9</th><td class="ch">OPEN → DONE</td><td><span class="who system">System</span>its time is over</td><td>no jet on the approach, none being launched</td><td>deck CLOSED; the ship may turn</td><td class="src">M</td></tr><tr id="W10"><th scope="row" class="system">W10</th><td class="ch">CLOSING → DONE</td><td><span class="who system">System</span>the last jet is aboard or diverted</td><td></td><td>as W9</td><td class="src">M</td></tr><tr id="W11"><th scope="row" class="person">W11</th><td class="ch">PLANNED → CANCELLED</td><td><span class="who person">Person</span>BRIDGE removes it</td><td>jets waiting: second click showing how many</td><td>its approach times are marked; next open deck is shown</td><td class="src">M</td></tr><tr id="W12"><th scope="row" class="person">W12</th><td class="ch">LOCKED → CANCELLED</td><td><span class="who person">Person</span>BRIDGE removes it</td><td>jets waiting: second click showing how many</td><td>as W11; MARSHAL gives a Delta or diverts</td><td class="src">M</td></tr></tbody></table></div></section><section class="m" id="mH"><h3><b>H</b>Steering <small>who steers the ship</small></h3><p>The planner steers by itself. BRIDGE can take over at any time, and nobody else can.</p>
+<dl><dt>Set by</dt><dd>BRIDGE</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>by hand: course and speed</dd><dt>Lives in</dt><dd>ship fact <code>shipOrder</code></dd></dl>
+<div class="wide fig"><svg style="width:309px" role="img" aria-label="Steering: states"
+ viewBox="0.00 0.00 276.00 44.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 39.63)">
+<!-- PLAN -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M126.78,-35.63C126.78,-35.63 89.73,-35.63 89.73,-35.63 85.17,-35.63 80.61,-31.07 80.61,-26.51 80.61,-26.51 80.61,-17.39 80.61,-17.39 80.61,-12.83 85.17,-8.27 89.73,-8.27 89.73,-8.27 126.78,-8.27 126.78,-8.27 131.34,-8.27 135.9,-12.83 135.9,-17.39 135.9,-17.39 135.9,-26.51 135.9,-26.51 135.9,-31.07 131.34,-35.63 126.78,-35.63"/>
+<text xml:space="preserve" text-anchor="middle" x="108.25" y="-17.68">PLAN</text>
+</g>
+<!-- HAND -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M259.32,-35.63C259.32,-35.63 219.27,-35.63 219.27,-35.63 214.71,-35.63 210.15,-31.07 210.15,-26.51 210.15,-26.51 210.15,-17.39 210.15,-17.39 210.15,-12.83 214.71,-8.27 219.27,-8.27 219.27,-8.27 259.32,-8.27 259.32,-8.27 263.88,-8.27 268.44,-12.83 268.44,-17.39 268.44,-17.39 268.44,-26.51 268.44,-26.51 268.44,-31.07 263.88,-35.63 259.32,-35.63"/>
+<text xml:space="preserve" text-anchor="middle" x="239.29" y="-17.68">HAND</text>
+</g>
+<!-- PLAN&#45;&gt;HAND -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M136.31,-21.95C155.27,-21.95 180.85,-21.95 201.65,-21.95"/>
+<polygon fill="black" stroke="black" points="201.43,-24.4 208.43,-21.95 201.43,-19.5 201.43,-24.4"/>
+<text xml:space="preserve" text-anchor="middle" x="173.03" y="-25"> H2 </text>
+</g>
+<!-- HAND&#45;&gt;PLAN -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M209.91,-7.97C195.89,-2.68 178.64,1.45 162.9,-1.45 156.63,-2.61 150.14,-4.47 143.93,-6.61"/>
+<polygon fill="black" stroke="black" points="143.41,-4.19 137.68,-8.91 145.1,-8.79 143.41,-4.19"/>
+<text xml:space="preserve" text-anchor="middle" x="173.03" y="-4.5"> H3 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-21.95" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;PLAN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.54,-21.95C19.74,-21.95 48.25,-21.95 71.86,-21.95"/>
+<polygon fill="black" stroke="black" points="71.78,-24.4 78.78,-21.95 71.78,-19.5 71.78,-24.4"/>
+<text xml:space="preserve" text-anchor="middle" x="44.99" y="-25"> H1</text>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="H1"><th scope="row" class="system">H1</th><td class="ch">PLAN</td><td><span class="who system">System</span>mission start</td><td></td><td>the ship laps in the middle of her area</td><td class="src">M</td></tr><tr id="H2"><th scope="row" class="person">H2</th><td class="ch">PLAN → HAND</td><td><span class="who person">Person</span>BRIDGE takes course or speed</td><td>deck open, or a jet commenced: second click</td><td>planner stops; windows are marked BY HAND; time to the edge of the area is shown<i>intercom to PRIFLY before every turn (N 7.1)</i></td><td class="src">M, N</td></tr><tr id="H3"><th scope="row" class="person">H3</th><td class="ch">HAND → PLAN</td><td><span class="who person">Person</span>BRIDGE gives it back</td><td></td><td>new route from where the ship really is; windows she can no longer make are LATE</td><td class="src">M</td></tr></tbody></table></div></section><section class="m" id="mC"><h3><b>C</b>Carrier <small>what she is really doing</small></h3><p>Read from DCS every second, never from the plan. If the ship does something else than planned, this shows it.</p>
+<dl><dt>Set by</dt><dd>nobody</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>position, course, speed, wind over the angled deck</dd><dt>Lives in</dt><dd>worked out in <code>src/ship/</code></dd></dl>
+<div class="wide fig"><svg style="width:859px" role="img" aria-label="Carrier: states"
+ viewBox="0.00 0.00 767.00 69.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 65.35)">
+<!-- ON THE WAY -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M153.28,-61.35C153.28,-61.35 73.48,-61.35 73.48,-61.35 68.92,-61.35 64.36,-56.79 64.36,-52.23 64.36,-52.23 64.36,-43.11 64.36,-43.11 64.36,-38.55 68.92,-33.99 73.48,-33.99 73.48,-33.99 153.28,-33.99 153.28,-33.99 157.84,-33.99 162.4,-38.55 162.4,-43.11 162.4,-43.11 162.4,-52.23 162.4,-52.23 162.4,-56.79 157.84,-61.35 153.28,-61.35"/>
+<text xml:space="preserve" text-anchor="middle" x="113.38" y="-43.4">ON THE WAY</text>
+</g>
+<!-- TURNING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M306.07,-61.35C306.07,-61.35 245.77,-61.35 245.77,-61.35 241.21,-61.35 236.65,-56.79 236.65,-52.23 236.65,-52.23 236.65,-43.11 236.65,-43.11 236.65,-38.55 241.21,-33.99 245.77,-33.99 245.77,-33.99 306.07,-33.99 306.07,-33.99 310.63,-33.99 315.19,-38.55 315.19,-43.11 315.19,-43.11 315.19,-52.23 315.19,-52.23 315.19,-56.79 310.63,-61.35 306.07,-61.35"/>
+<text xml:space="preserve" text-anchor="middle" x="275.92" y="-43.4">TURNING</text>
+</g>
+<!-- ON THE WAY&#45;&gt;TURNING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M162.55,-47.67C183.25,-47.67 207.36,-47.67 227.92,-47.67"/>
+<polygon fill="black" stroke="black" points="227.69,-50.12 234.69,-47.67 227.69,-45.22 227.69,-50.12"/>
+<text xml:space="preserve" text-anchor="middle" x="199.52" y="-50.72"> C1 </text>
+</g>
+<!-- TURNING&#45;&gt;ON THE WAY -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M236.73,-33.55C227.95,-30.91 218.57,-28.54 209.65,-27.17 192.85,-24.6 174.56,-27.2 158.53,-31.32"/>
+<polygon fill="black" stroke="black" points="157.93,-28.94 151.84,-33.18 159.24,-33.66 157.93,-28.94"/>
+<text xml:space="preserve" text-anchor="middle" x="199.52" y="-30.22"> C2 </text>
+</g>
+<!-- STEADYING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M473.86,-61.35C473.86,-61.35 398.56,-61.35 398.56,-61.35 394,-61.35 389.44,-56.79 389.44,-52.23 389.44,-52.23 389.44,-43.11 389.44,-43.11 389.44,-38.55 394,-33.99 398.56,-33.99 398.56,-33.99 473.86,-33.99 473.86,-33.99 478.42,-33.99 482.98,-38.55 482.98,-43.11 482.98,-43.11 482.98,-52.23 482.98,-52.23 482.98,-56.79 478.42,-61.35 473.86,-61.35"/>
+<text xml:space="preserve" text-anchor="middle" x="436.21" y="-43.4">STEADYING</text>
+</g>
+<!-- TURNING&#45;&gt;STEADYING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M315.64,-47.67C335.2,-47.67 359.25,-47.67 380.64,-47.67"/>
+<polygon fill="black" stroke="black" points="380.49,-50.12 387.49,-47.67 380.49,-45.22 380.49,-50.12"/>
+<text xml:space="preserve" text-anchor="middle" x="352.31" y="-50.72"> C3 </text>
+</g>
+<!-- STEADY -->
+<g class="node st key">
+
+<path fill="lightgrey" stroke="black" d="M620.65,-61.35C620.65,-61.35 566.35,-61.35 566.35,-61.35 561.79,-61.35 557.23,-56.79 557.23,-52.23 557.23,-52.23 557.23,-43.11 557.23,-43.11 557.23,-38.55 561.79,-33.99 566.35,-33.99 566.35,-33.99 620.65,-33.99 620.65,-33.99 625.21,-33.99 629.77,-38.55 629.77,-43.11 629.77,-43.11 629.77,-52.23 629.77,-52.23 629.77,-56.79 625.21,-61.35 620.65,-61.35"/>
+<text xml:space="preserve" text-anchor="middle" x="593.5" y="-43.4">STEADY</text>
+</g>
+<!-- STEADYING&#45;&gt;STEADY -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M483.38,-47.67C504.03,-47.67 528.26,-47.67 548.64,-47.67"/>
+<polygon fill="black" stroke="black" points="548.6,-50.12 555.6,-47.67 548.6,-45.22 548.6,-50.12"/>
+<text xml:space="preserve" text-anchor="middle" x="520.1" y="-50.72"> C4 </text>
+</g>
+<!-- STEADY&#45;&gt;TURNING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M566.43,-33.6C544.81,-22.91 512.87,-9.36 482.98,-5.17 441.81,0.59 430.34,2.29 389.44,-5.17 362.91,-10.02 334.51,-20.79 312.88,-30.28"/>
+<polygon fill="black" stroke="black" points="312.01,-27.99 306.62,-33.08 314.01,-32.46 312.01,-27.99"/>
+<text xml:space="preserve" text-anchor="middle" x="436.21" y="-8.22"> C6 </text>
+</g>
+<!-- STEADY&#45;&gt;STEADYING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M556.76,-33.76C548.2,-31.03 539,-28.58 530.23,-27.17 513.82,-24.54 495.96,-27.14 480.32,-31.26"/>
+<polygon fill="black" stroke="black" points="479.88,-28.84 473.82,-33.12 481.22,-33.55 479.88,-28.84"/>
+<text xml:space="preserve" text-anchor="middle" x="520.1" y="-30.22"> C5 </text>
+</g>
+<!-- LOST -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M749.44,-61.35C749.44,-61.35 713.14,-61.35 713.14,-61.35 708.58,-61.35 704.02,-56.79 704.02,-52.23 704.02,-52.23 704.02,-43.11 704.02,-43.11 704.02,-38.55 708.58,-33.99 713.14,-33.99 713.14,-33.99 749.44,-33.99 749.44,-33.99 754,-33.99 758.56,-38.55 758.56,-43.11 758.56,-43.11 758.56,-52.23 758.56,-52.23 758.56,-56.79 754,-61.35 749.44,-61.35"/>
+<text xml:space="preserve" text-anchor="middle" x="731.29" y="-43.4">LOST</text>
+</g>
+<!-- STEADY&#45;&gt;LOST -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M630.18,-47.67C650.39,-47.67 675.57,-47.67 695.61,-47.67"/>
+<polygon fill="black" stroke="black" points="695.35,-50.12 702.35,-47.67 695.35,-45.22 695.35,-50.12"/>
+<text xml:space="preserve" text-anchor="middle" x="666.89" y="-50.72"> C7 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-47.67" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;ON THE WAY -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.73,-47.67C17.73,-47.67 36.43,-47.67 55.72,-47.67"/>
+<polygon fill="black" stroke="black" points="55.47,-50.12 62.47,-47.67 55.47,-45.22 55.47,-50.12"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="C1"><th scope="row" class="system">C1</th><td class="ch">ON THE WAY → TURNING</td><td><span class="who system">System</span>her course changes</td><td></td><td>turn shown with its minutes</td><td class="src">own</td></tr><tr id="C2"><th scope="row" class="system">C2</th><td class="ch">TURNING → ON THE WAY</td><td><span class="who system">System</span>straight again, not on the course for flying</td><td></td><td></td><td class="src">own</td></tr><tr id="C3"><th scope="row" class="system">C3</th><td class="ch">TURNING → STEADYING</td><td><span class="who system">System</span>straight and on the course for flying</td><td></td><td>5 min start to run</td><td class="src">own</td></tr><tr id="C4"><th scope="row" class="system">C4</th><td class="ch">STEADYING → STEADY</td><td><span class="who system">System</span>5 min on course (after C5: as soon as the wind is right again)</td><td>headwind at least the minimum (22 kt), at most 7 kt across</td><td>windows may open</td><td class="src">own, LSO</td></tr><tr id="C5"><th scope="row" class="system">C5</th><td class="ch">STEADY → STEADYING</td><td><span class="who system">System</span>wind leaves the limits</td><td></td><td>alarm WIND for BRIDGE and PRIFLY. An open deck does not close by itself: PRIFLY decides</td><td class="src">own</td></tr><tr id="C6"><th scope="row" class="system">C6</th><td class="ch">STEADY → TURNING</td><td><span class="who system">System</span>her course changes (also while STEADYING)</td><td>the planner does this only when rule 2 allows; by hand always</td><td>an open deck goes to CLOSED</td><td class="src">own</td></tr><tr id="C7"><th scope="row" class="system">C7</th><td class="ch">STEADY → LOST</td><td><span class="who system">System</span>the ship is sunk or gone from DCS (from any state)</td><td></td><td>all windows CANCELLED, deck CLOSED, jets need a divert</td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mS"><h3><b>S</b>Escort <small>one for each ship around the carrier</small></h3><p>Each ship is steered by herself. Stored is only her station: bearing and distance from the carrier.</p>
+<dl><dt>Set by</dt><dd>nobody</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>station, distance from it, minutes until she is there</dd><dt>Lives in</dt><dd>worked out in <code>src/ship/</code></dd></dl>
+<div class="wide fig"><svg style="width:507px" role="img" aria-label="Escort: states"
+ viewBox="0.00 0.00 453.00 104.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 99.92)">
+<!-- IN STATION -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M143.53,-66.92C143.53,-66.92 73.48,-66.92 73.48,-66.92 68.92,-66.92 64.36,-62.36 64.36,-57.8 64.36,-57.8 64.36,-48.68 64.36,-48.68 64.36,-44.12 68.92,-39.56 73.48,-39.56 73.48,-39.56 143.53,-39.56 143.53,-39.56 148.09,-39.56 152.65,-44.12 152.65,-48.68 152.65,-48.68 152.65,-57.8 152.65,-57.8 152.65,-62.36 148.09,-66.92 143.53,-66.92"/>
+<text xml:space="preserve" text-anchor="middle" x="108.5" y="-48.96">IN STATION</text>
+</g>
+<!-- MOVING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M288.07,-95.92C288.07,-95.92 235.27,-95.92 235.27,-95.92 230.71,-95.92 226.15,-91.36 226.15,-86.8 226.15,-86.8 226.15,-77.68 226.15,-77.68 226.15,-73.12 230.71,-68.56 235.27,-68.56 235.27,-68.56 288.07,-68.56 288.07,-68.56 292.63,-68.56 297.19,-73.12 297.19,-77.68 297.19,-77.68 297.19,-86.8 297.19,-86.8 297.19,-91.36 292.63,-95.92 288.07,-95.92"/>
+<text xml:space="preserve" text-anchor="middle" x="261.67" y="-77.96">MOVING</text>
+</g>
+<!-- IN STATION&#45;&gt;MOVING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M152.82,-61.55C173.22,-65.46 197.48,-70.11 217.81,-74.02"/>
+<polygon fill="black" stroke="black" points="217.15,-76.38 224.49,-75.3 218.08,-71.57 217.15,-76.38"/>
+<text xml:space="preserve" text-anchor="middle" x="189.4" y="-73.39"> S2 </text>
+</g>
+<!-- LOST -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M279.82,-38.92C279.82,-38.92 243.52,-38.92 243.52,-38.92 238.96,-38.92 234.4,-34.36 234.4,-29.8 234.4,-29.8 234.4,-20.68 234.4,-20.68 234.4,-16.12 238.96,-11.56 243.52,-11.56 243.52,-11.56 279.82,-11.56 279.82,-11.56 284.38,-11.56 288.94,-16.12 288.94,-20.68 288.94,-20.68 288.94,-29.8 288.94,-29.8 288.94,-34.36 284.38,-38.92 279.82,-38.92"/>
+<text xml:space="preserve" text-anchor="middle" x="261.67" y="-20.96">LOST</text>
+</g>
+<!-- IN STATION&#45;&gt;LOST -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M141.73,-39.09C153.44,-34.61 166.92,-30.18 179.65,-27.74 194.67,-24.85 211.54,-23.97 225.98,-23.9"/>
+<polygon fill="black" stroke="black" points="225.64,-26.35 232.65,-23.94 225.67,-21.45 225.64,-26.35"/>
+<text xml:space="preserve" text-anchor="middle" x="189.4" y="-30.79"> S5 </text>
+</g>
+<!-- MOVING&#45;&gt;IN STATION -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M240.84,-68.34C235.69,-64.17 230.4,-59.34 226.15,-54.24 210.11,-34.98 220.7,-17.53 199.15,-4.74 174.27,10.03 144.6,-13.85 126.41,-33.04"/>
+<polygon fill="black" stroke="black" points="124.63,-31.36 121.72,-38.18 128.25,-34.66 124.63,-31.36"/>
+<text xml:space="preserve" text-anchor="middle" x="189.4" y="-7.79"> S1 </text>
+</g>
+<!-- WAITING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M435.61,-95.92C435.61,-95.92 379.81,-95.92 379.81,-95.92 375.25,-95.92 370.69,-91.36 370.69,-86.8 370.69,-86.8 370.69,-77.68 370.69,-77.68 370.69,-73.12 375.25,-68.56 379.81,-68.56 379.81,-68.56 435.61,-68.56 435.61,-68.56 440.17,-68.56 444.73,-73.12 444.73,-77.68 444.73,-77.68 444.73,-86.8 444.73,-86.8 444.73,-91.36 440.17,-95.92 435.61,-95.92"/>
+<text xml:space="preserve" text-anchor="middle" x="407.71" y="-77.96">WAITING</text>
+</g>
+<!-- MOVING&#45;&gt;WAITING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M297.54,-82.24C316.93,-82.24 341.27,-82.24 362.04,-82.24"/>
+<polygon fill="black" stroke="black" points="361.89,-84.69 368.89,-82.24 361.89,-79.79 361.89,-84.69"/>
+<text xml:space="preserve" text-anchor="middle" x="333.94" y="-85.29"> S3 </text>
+</g>
+<!-- WAITING&#45;&gt;MOVING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M374.83,-68.09C359.62,-62.95 341.09,-59 324.19,-61.74 318.02,-62.74 311.63,-64.27 305.4,-66.06"/>
+<polygon fill="black" stroke="black" points="305.06,-63.6 299.09,-67.99 306.5,-68.28 305.06,-63.6"/>
+<text xml:space="preserve" text-anchor="middle" x="333.94" y="-64.79"> S4 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-53.24" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;IN STATION -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.55,-53.24C17.46,-53.24 36.36,-53.24 55.47,-53.24"/>
+<polygon fill="black" stroke="black" points="55.43,-55.69 62.43,-53.24 55.43,-50.79 55.43,-55.69"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="S1"><th scope="row" class="system">S1</th><td class="ch">MOVING → IN STATION</td><td><span class="who system">System</span>within 0.15 NM of her station</td><td></td><td>counts for the formation</td><td class="src">own, DCS test</td></tr><tr id="S2"><th scope="row" class="system">S2</th><td class="ch">IN STATION → MOVING</td><td><span class="who system">System</span>new station, or more than 0.3 NM off</td><td></td><td>new course and speed; minutes until there are shown</td><td class="src">own</td></tr><tr id="S3"><th scope="row" class="system">S3</th><td class="ch">MOVING → WAITING</td><td><span class="who system">System</span>her way crosses the approach or departure path</td><td>deck open, or open before she is through</td><td>she runs beside it until the deck is closed</td><td class="src">own</td></tr><tr id="S4"><th scope="row" class="system">S4</th><td class="ch">WAITING → MOVING</td><td><span class="who system">System</span>deck CLOSED</td><td></td><td></td><td class="src">own</td></tr><tr id="S5"><th scope="row" class="system">S5</th><td class="ch">IN STATION → LOST</td><td><span class="who system">System</span>sunk or gone from DCS (from any state)</td><td></td><td>the formation goes on without her. Was she plane guard: BRIDGE is told</td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mF"><h3><b>F</b>Formation <small>follows from its ships</small></h3><p>Stored are the chosen formation and the plane guard. Whether it is formed follows from the escorts, so the two can never disagree.</p>
+<dl><dt>Set by</dt><dd>BRIDGE gives the order</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>formation, plane guard, which ship has which station</dd><dt>Lives in</dt><dd>order in <code>shipOrder</code>, state worked out</dd></dl>
+<div class="wide fig"><svg style="width:346px" role="img" aria-label="Formation: states"
+ viewBox="0.00 0.00 309.00 109.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 104.97)">
+<!-- FORMED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M130.78,-57.47C130.78,-57.47 73.48,-57.47 73.48,-57.47 68.92,-57.47 64.36,-52.91 64.36,-48.35 64.36,-48.35 64.36,-39.23 64.36,-39.23 64.36,-34.67 68.92,-30.11 73.48,-30.11 73.48,-30.11 130.78,-30.11 130.78,-30.11 135.34,-30.11 139.9,-34.67 139.9,-39.23 139.9,-39.23 139.9,-48.35 139.9,-48.35 139.9,-52.91 135.34,-57.47 130.78,-57.47"/>
+<text xml:space="preserve" text-anchor="middle" x="102.13" y="-39.51">FORMED</text>
+</g>
+<!-- CHANGING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M291.82,-57.47C291.82,-57.47 221.77,-57.47 221.77,-57.47 217.21,-57.47 212.65,-52.91 212.65,-48.35 212.65,-48.35 212.65,-39.23 212.65,-39.23 212.65,-34.67 217.21,-30.11 221.77,-30.11 221.77,-30.11 291.82,-30.11 291.82,-30.11 296.38,-30.11 300.94,-34.67 300.94,-39.23 300.94,-39.23 300.94,-48.35 300.94,-48.35 300.94,-52.91 296.38,-57.47 291.82,-57.47"/>
+<text xml:space="preserve" text-anchor="middle" x="256.8" y="-39.51">CHANGING</text>
+</g>
+<!-- FORMED&#45;&gt;CHANGING -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M140.09,-43.79C159.24,-43.79 182.96,-43.79 203.92,-43.79"/>
+<polygon fill="black" stroke="black" points="203.89,-46.24 210.89,-43.79 203.89,-41.34 203.89,-46.24"/>
+<text xml:space="preserve" text-anchor="middle" x="176.28" y="-46.84"> F1 </text>
+</g>
+<!-- FORMED&#45;&gt;CHANGING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M140.09,-29.77C148.76,-27.08 158.05,-24.68 166.9,-23.29 182.35,-20.87 199.1,-23.36 213.85,-27.34"/>
+<polygon fill="black" stroke="black" points="212.96,-29.63 220.37,-29.25 214.35,-24.93 212.96,-29.63"/>
+<text xml:space="preserve" text-anchor="middle" x="176.28" y="-26.34"> F2 </text>
+</g>
+<!-- CHANGING&#45;&gt;FORMED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M241.53,-29.83C224.4,-14.81 194.49,5.9 166.9,-2.29 151.76,-6.78 136.86,-16.13 125.27,-24.81"/>
+<polygon fill="black" stroke="black" points="124.06,-22.65 120.05,-28.88 127.07,-26.51 124.06,-22.65"/>
+<text xml:space="preserve" text-anchor="middle" x="176.28" y="-5.34"> F3 </text>
+</g>
+<!-- CHANGING&#45;&gt;CHANGING -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M245.01,-57.65C238.09,-71.76 242.01,-87.47 256.8,-87.47 268.81,-87.47 273.65,-77.1 271.33,-65.64"/>
+<polygon fill="black" stroke="black" points="273.66,-64.91 269.07,-59.08 269.03,-66.5 273.66,-64.91"/>
+<text xml:space="preserve" text-anchor="middle" x="256.8" y="-90.52"> F4 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-43.79" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;FORMED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.78,-43.79C17.95,-43.79 37.08,-43.79 55.73,-43.79"/>
+<polygon fill="black" stroke="black" points="55.71,-46.24 62.71,-43.79 55.71,-41.34 55.71,-46.24"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="F1"><th scope="row" class="person">F1</th><td class="ch">FORMED → CHANGING</td><td><span class="who person">Person</span>BRIDGE orders another formation or plane guard</td><td></td><td>each ship gets the station that keeps their ways apart</td><td class="src">M</td></tr><tr id="F2"><th scope="row" class="system">F2</th><td class="ch">FORMED → CHANGING</td><td><span class="who system">System</span>the course for flying moves by more than 20 degrees</td><td>not while the deck is open</td><td>the same stations, laid out on the new course</td><td class="src">own</td></tr><tr id="F3"><th scope="row" class="system">F3</th><td class="ch">CHANGING → FORMED</td><td><span class="who system">System</span>every ship not LOST is IN STATION</td><td></td><td></td><td class="src">own</td></tr><tr id="F4"><th scope="row" class="system">F4</th><td class="ch">CHANGING → CHANGING</td><td><span class="who system">System</span>a window opens in less time than the ships need</td><td></td><td>warning STATIONS. The deck may still open</td><td class="src">own</td></tr></tbody></table></div></section><h2 id="deck">The deck</h2><section class="m" id="mD"><h3><b>D</b>Deck <small>may jets launch or land</small></h3><p>The Air Boss decides. The system only closes it, and turns it foul for a moment after each landing.</p>
+<dl><dt>Set by</dt><dd>PRIFLY</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>foul: until when, by hand or after a landing</dd><dt>Lives in</dt><dd>ship fact <code>deck</code></dd></dl>
+<div class="wide fig"><svg style="width:655px" role="img" aria-label="Deck: states"
+ viewBox="0.00 0.00 585.00 174.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 170.3)">
+<!-- CLOSED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M128.53,-134.3C128.53,-134.3 73.48,-134.3 73.48,-134.3 68.92,-134.3 64.36,-129.74 64.36,-125.18 64.36,-125.18 64.36,-116.06 64.36,-116.06 64.36,-111.5 68.92,-106.94 73.48,-106.94 73.48,-106.94 128.53,-106.94 128.53,-106.94 133.09,-106.94 137.65,-111.5 137.65,-116.06 137.65,-116.06 137.65,-125.18 137.65,-125.18 137.65,-129.74 133.09,-134.3 128.53,-134.3"/>
+<text xml:space="preserve" text-anchor="middle" x="101" y="-116.34">CLOSED</text>
+</g>
+<!-- LAUNCHING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M297.82,-166.3C297.82,-166.3 221.02,-166.3 221.02,-166.3 216.46,-166.3 211.9,-161.74 211.9,-157.18 211.9,-157.18 211.9,-148.06 211.9,-148.06 211.9,-143.5 216.46,-138.94 221.02,-138.94 221.02,-138.94 297.82,-138.94 297.82,-138.94 302.38,-138.94 306.94,-143.5 306.94,-148.06 306.94,-148.06 306.94,-157.18 306.94,-157.18 306.94,-161.74 302.38,-166.3 297.82,-166.3"/>
+<text xml:space="preserve" text-anchor="middle" x="259.42" y="-148.34">LAUNCHING</text>
+</g>
+<!-- CLOSED&#45;&gt;LAUNCHING -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M137.89,-127.96C157.24,-131.92 181.55,-136.89 203.25,-141.33"/>
+<polygon fill="black" stroke="black" points="202.59,-143.7 209.94,-142.7 203.58,-138.9 202.59,-143.7"/>
+<text xml:space="preserve" text-anchor="middle" x="174.77" y="-139.67"> D1 </text>
+</g>
+<!-- FOUL -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M427.36,-126.3C427.36,-126.3 390.31,-126.3 390.31,-126.3 385.75,-126.3 381.19,-121.74 381.19,-117.18 381.19,-117.18 381.19,-108.06 381.19,-108.06 381.19,-103.5 385.75,-98.94 390.31,-98.94 390.31,-98.94 427.36,-98.94 427.36,-98.94 431.92,-98.94 436.48,-103.5 436.48,-108.06 436.48,-108.06 436.48,-117.18 436.48,-117.18 436.48,-121.74 431.92,-126.3 427.36,-126.3"/>
+<text xml:space="preserve" text-anchor="middle" x="408.83" y="-108.34">FOUL</text>
+</g>
+<!-- CLOSED&#45;&gt;FOUL -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M138.07,-116.3C159.49,-113.95 187.2,-111.3 211.9,-110.12 254.09,-108.11 264.7,-109.6 306.94,-110.12 328.67,-110.39 353.02,-110.98 372.36,-111.53"/>
+<polygon fill="black" stroke="black" points="372.28,-113.97 379.35,-111.73 372.42,-109.08 372.28,-113.97"/>
+<text xml:space="preserve" text-anchor="middle" x="259.42" y="-113.17"> D3 </text>
+</g>
+<!-- LAUNCHING&#45;&gt;CLOSED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M238.63,-138.49C224.43,-129.26 204.43,-118.03 184.9,-113.12 172.48,-110 158.74,-109.93 146.06,-111.18"/>
+<polygon fill="black" stroke="black" points="146.07,-108.72 139.41,-112 146.66,-113.58 146.07,-108.72"/>
+<text xml:space="preserve" text-anchor="middle" x="174.77" y="-116.17"> D9 </text>
+</g>
+<!-- LAUNCHING&#45;&gt;FOUL -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M307.06,-139.96C328.32,-134.2 353.06,-127.48 372.71,-122.15"/>
+<polygon fill="black" stroke="black" points="373.22,-124.55 379.34,-120.35 371.94,-119.82 373.22,-124.55"/>
+<text xml:space="preserve" text-anchor="middle" x="344.06" y="-135.67"> D2 </text>
+</g>
+<!-- FOUL&#45;&gt;CLOSED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M380.75,-104.18C360.62,-98.37 332.35,-91.16 306.94,-88.12 265,-83.1 253.7,-82.07 211.9,-88.12 189.75,-91.33 165.84,-97.99 146,-104.46"/>
+<polygon fill="black" stroke="black" points="145.35,-102.09 139.49,-106.63 146.9,-106.74 145.35,-102.09"/>
+<text xml:space="preserve" text-anchor="middle" x="259.42" y="-91.17"> D10 </text>
+</g>
+<!-- READY -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M567.4,-126.3C567.4,-126.3 519.85,-126.3 519.85,-126.3 515.29,-126.3 510.73,-121.74 510.73,-117.18 510.73,-117.18 510.73,-108.06 510.73,-108.06 510.73,-103.5 515.29,-98.94 519.85,-98.94 519.85,-98.94 567.4,-98.94 567.4,-98.94 571.96,-98.94 576.52,-103.5 576.52,-108.06 576.52,-108.06 576.52,-117.18 576.52,-117.18 576.52,-121.74 571.96,-126.3 567.4,-126.3"/>
+<text xml:space="preserve" text-anchor="middle" x="543.62" y="-108.34">READY</text>
+</g>
+<!-- FOUL&#45;&gt;READY -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M436.71,-112.62C455.49,-112.62 480.91,-112.62 502.14,-112.62"/>
+<polygon fill="black" stroke="black" points="502.13,-115.07 509.13,-112.62 502.13,-110.17 502.13,-115.07"/>
+<text xml:space="preserve" text-anchor="middle" x="473.6" y="-115.67"> D4 </text>
+</g>
+<!-- FOUL&#45;&gt;READY -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M436.84,-100.1C445.2,-96.83 454.56,-93.77 463.48,-92.12 477.12,-89.6 491.88,-91.99 504.91,-95.91"/>
+<polygon fill="black" stroke="black" points="503.93,-98.17 511.35,-98.04 505.47,-93.52 503.93,-98.17"/>
+<text xml:space="preserve" text-anchor="middle" x="473.6" y="-95.17"> D6 </text>
+</g>
+<!-- READY&#45;&gt;CLOSED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M539.94,-98.67C534.38,-74.12 519.04,-23.77 483.73,-2.62 476.01,2 472.4,-1.39 463.48,-2.62 326.81,-21.46 292.48,-34.73 164.65,-86.62 153.78,-91.03 142.36,-96.84 132.3,-102.41"/>
+<polygon fill="black" stroke="black" points="131.11,-100.27 126.22,-105.84 133.52,-104.53 131.11,-100.27"/>
+<text xml:space="preserve" text-anchor="middle" x="344.06" y="-28.93"> D8 </text>
+</g>
+<!-- READY&#45;&gt;FOUL -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M536.68,-98.69C524.71,-72.82 496.06,-21.43 463.48,-38.12 442.08,-49.08 427.27,-73 418.71,-90.8"/>
+<polygon fill="black" stroke="black" points="416.52,-89.71 415.85,-97.1 420.98,-91.74 416.52,-89.71"/>
+<text xml:space="preserve" text-anchor="middle" x="473.6" y="-41.17"> D5 </text>
+</g>
+<!-- READY&#45;&gt;FOUL -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M538.78,-98.78C529.1,-66.64 501.77,8.62 463.48,-14.12 435.75,-30.59 421.44,-66.99 414.8,-90.63"/>
+<polygon fill="black" stroke="black" points="412.47,-89.85 413.07,-97.24 417.21,-91.09 412.47,-89.85"/>
+<text xml:space="preserve" text-anchor="middle" x="473.6" y="-17.17"> D7 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-120.62" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;CLOSED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.73,-120.62C17.87,-120.62 37,-120.62 55.56,-120.62"/>
+<polygon fill="black" stroke="black" points="55.49,-123.07 62.49,-120.62 55.49,-118.17 55.49,-123.07"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="D1"><th scope="row" class="person">D1</th><td class="ch">CLOSED → LAUNCHING</td><td><span class="who person">Person</span>PRIFLY</td><td>launch window OPEN, carrier STEADY</td><td>jets on the launch list may go</td><td class="src">N 5.2</td></tr><tr id="D2"><th scope="row" class="person">D2</th><td class="ch">LAUNCHING → FOUL</td><td><span class="who person">Person</span>PRIFLY, or by itself after the last launch</td><td></td><td>the deck is made ready for landing</td><td class="src">M</td></tr><tr id="D3"><th scope="row" class="person">D3</th><td class="ch">CLOSED → FOUL</td><td><span class="who person">Person</span>PRIFLY prepares a recovery</td><td>recovery within 20 min</td><td></td><td class="src">own</td></tr><tr id="D4"><th scope="row" class="person">D4</th><td class="ch">FOUL → READY</td><td><span class="who person">Person</span>PRIFLY</td><td>recovery window OPEN, carrier STEADY</td><td>Case I: the lowest jet may leave the stack<i>"99, Charlie."</i></td><td class="src">N 6.5</td></tr><tr id="D5"><th scope="row" class="system">D5</th><td class="ch">READY → FOUL</td><td><span class="who system">System</span>a jet lands</td><td></td><td>the next one is waved off by the LSO if it is still foul</td><td class="src">N 6.5.3</td></tr><tr id="D6"><th scope="row" class="system">D6</th><td class="ch">FOUL → READY</td><td><span class="who system">System</span>the landed jet has cleared the landing area</td><td>only if D5 made it foul</td><td></td><td class="src">M</td></tr><tr id="D7"><th scope="row" class="person">D7</th><td class="ch">READY → FOUL</td><td><span class="who person">Person</span>PRIFLY, with minutes</td><td></td><td>ramp time moves by those minutes; approach times that no longer fit are marked<i>intercom to MARSHAL</i></td><td class="src">M</td></tr><tr id="D8"><th scope="row" class="system">D8</th><td class="ch">READY → CLOSED</td><td><span class="who system">System</span>recovery window DONE, or the ship turns</td><td></td><td>the ship may turn</td><td class="src">M</td></tr><tr id="D9"><th scope="row" class="system">D9</th><td class="ch">LAUNCHING → CLOSED</td><td><span class="who system">System</span>launch window DONE, or the ship turns</td><td></td><td>jets still on deck go to the next launch</td><td class="src">M</td></tr><tr id="D10"><th scope="row" class="system">D10</th><td class="ch">FOUL → CLOSED</td><td><span class="who system">System</span>no window left, or the ship turns</td><td></td><td></td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mK"><h3><b>K</b>Case <small>one for launch, one for recovery</small></h3><p>The weather suggests it, PRIFLY sets it. Drawn is the recovery. A launch has the same three, and may be Case III only when the recovery is Case III.</p>
+<dl><dt>Set by</dt><dd>PRIFLY</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>launch 1-3, recovery 1-3</dd><dt>Lives in</dt><dd>ship fact <code>case</code></dd></dl>
+<div class="wide fig"><svg style="width:394px" role="img" aria-label="Case: states"
+ viewBox="0.00 0.00 352.00 96.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 92.39)">
+<!-- CASE I -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M53.67,-38.39C53.67,-38.39 9.12,-38.39 9.12,-38.39 4.56,-38.39 0,-33.83 0,-29.27 0,-29.27 0,-20.15 0,-20.15 0,-15.59 4.56,-11.03 9.12,-11.03 9.12,-11.03 53.67,-11.03 53.67,-11.03 58.23,-11.03 62.79,-15.59 62.79,-20.15 62.79,-20.15 62.79,-29.27 62.79,-29.27 62.79,-33.83 58.23,-38.39 53.67,-38.39"/>
+<text xml:space="preserve" text-anchor="middle" x="31.39" y="-20.44">CASE I</text>
+</g>
+<!-- CASE II -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M192.96,-88.39C192.96,-88.39 145.41,-88.39 145.41,-88.39 140.85,-88.39 136.29,-83.83 136.29,-79.27 136.29,-79.27 136.29,-70.15 136.29,-70.15 136.29,-65.59 140.85,-61.03 145.41,-61.03 145.41,-61.03 192.96,-61.03 192.96,-61.03 197.52,-61.03 202.08,-65.59 202.08,-70.15 202.08,-70.15 202.08,-79.27 202.08,-79.27 202.08,-83.83 197.52,-88.39 192.96,-88.39"/>
+<text xml:space="preserve" text-anchor="middle" x="169.19" y="-70.44">CASE II</text>
+</g>
+<!-- CASE I&#45;&gt;CASE II -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M63.21,-36.06C82.5,-43.16 107.55,-52.39 128.34,-60.04"/>
+<polygon fill="black" stroke="black" points="127.24,-62.25 134.66,-62.37 128.93,-57.65 127.24,-62.25"/>
+<text xml:space="preserve" text-anchor="middle" x="99.54" y="-55.76"> K1 </text>
+</g>
+<!-- CASE III -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M335.25,-35.39C335.25,-35.39 284.7,-35.39 284.7,-35.39 280.14,-35.39 275.58,-30.83 275.58,-26.27 275.58,-26.27 275.58,-17.15 275.58,-17.15 275.58,-12.59 280.14,-8.03 284.7,-8.03 284.7,-8.03 335.25,-8.03 335.25,-8.03 339.81,-8.03 344.37,-12.59 344.37,-17.15 344.37,-17.15 344.37,-26.27 344.37,-26.27 344.37,-30.83 339.81,-35.39 335.25,-35.39"/>
+<text xml:space="preserve" text-anchor="middle" x="309.98" y="-17.44">CASE III</text>
+</g>
+<!-- CASE I&#45;&gt;CASE III -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M63.05,-24.38C112.68,-23.84 210.72,-22.78 266.86,-22.17"/>
+<polygon fill="black" stroke="black" points="266.68,-24.62 273.65,-22.1 266.63,-19.72 266.68,-24.62"/>
+<text xml:space="preserve" text-anchor="middle" x="169.19" y="-26.61"> K5 </text>
+</g>
+<!-- CASE II&#45;&gt;CASE I -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M156.27,-60.66C145.4,-48.99 128.17,-33.2 109.29,-26.21 97.49,-21.85 83.95,-20.5 71.56,-20.53"/>
+<polygon fill="black" stroke="black" points="71.64,-18.07 64.71,-20.71 71.78,-22.97 71.64,-18.07"/>
+<text xml:space="preserve" text-anchor="middle" x="99.54" y="-29.26"> K4 </text>
+</g>
+<!-- CASE II&#45;&gt;CASE III -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M202.3,-73.03C216.83,-71.46 233.97,-68.45 248.58,-62.71 261.93,-57.47 275.29,-48.85 286.03,-40.86"/>
+<polygon fill="black" stroke="black" points="287.43,-42.87 291.49,-36.67 284.44,-38.99 287.43,-42.87"/>
+<text xml:space="preserve" text-anchor="middle" x="238.83" y="-71.47"> K2 </text>
+</g>
+<!-- CASE III&#45;&gt;CASE I -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M275.49,-14C254.52,-9.57 226.88,-4.46 202.08,-2.21 172.96,0.42 165.36,0.9 136.29,-2.21 114.45,-4.55 90.47,-9.58 71.05,-14.29"/>
+<polygon fill="black" stroke="black" points="70.7,-11.85 64.5,-15.91 71.88,-16.61 70.7,-11.85"/>
+<text xml:space="preserve" text-anchor="middle" x="169.19" y="-5.26"> K6 </text>
+</g>
+<!-- CASE III&#45;&gt;CASE II -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M275.43,-29.54C260.95,-33.33 243.96,-38.34 229.08,-44.21 220.05,-47.78 210.58,-52.31 201.94,-56.77"/>
+<polygon fill="black" stroke="black" points="200.98,-54.51 195.93,-59.95 203.27,-58.84 200.98,-54.51"/>
+<text xml:space="preserve" text-anchor="middle" x="238.83" y="-47.26"> K3 </text>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="K1"><th scope="row" class="person">K1</th><td class="ch">CASE I → CASE II</td><td><span class="who person">Person</span>PRIFLY: ceiling under 3,000 ft</td><td></td><td>jets in the stack get new places and times<i>MARSHAL: "99, Case II recovery"</i></td><td class="src">N 4.2, 6.3</td></tr><tr id="K2"><th scope="row" class="person">K2</th><td class="ch">CASE II → CASE III</td><td><span class="who person">Person</span>PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night</td><td></td><td>approach and final are needed; as K1<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K3"><th scope="row" class="person">K3</th><td class="ch">CASE III → CASE II</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K1</td><td class="src">N 6.3</td></tr><tr id="K4"><th scope="row" class="person">K4</th><td class="ch">CASE II → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>jets go to the overhead stack</td><td class="src">N 6.2</td></tr><tr id="K5"><th scope="row" class="person">K5</th><td class="ch">CASE I → CASE III</td><td><span class="who person">Person</span>PRIFLY: as K2</td><td></td><td>as K2<i>"99, Case III recovery"</i></td><td class="src">N 4.2, 6.4</td></tr><tr id="K6"><th scope="row" class="person">K6</th><td class="ch">CASE III → CASE I</td><td><span class="who person">Person</span>PRIFLY: weather improves</td><td>launch must not be Case III</td><td>as K4</td><td class="src">N 6.2</td></tr></tbody></table></div></section><section class="m" id="mL"><h3><b>L</b>Delta <small>a delay for everybody</small></h3><p>The recovery stops for a few minutes and every waiting jet gets a new time.</p>
+<dl><dt>Set by</dt><dd>MARSHAL; PRIFLY in Case I</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>minutes (even, 4 or more), new ramp time</dd><dt>Lives in</dt><dd>ship fact <code>delta</code></dd></dl>
+<div class="wide fig"><svg style="width:296px" role="img" aria-label="Delta: states"
+ viewBox="0.00 0.00 264.00 87.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 83.06)">
+<!-- NONE -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M113.53,-35.56C113.53,-35.56 73.48,-35.56 73.48,-35.56 68.92,-35.56 64.36,-31 64.36,-26.44 64.36,-26.44 64.36,-17.32 64.36,-17.32 64.36,-12.76 68.92,-8.2 73.48,-8.2 73.48,-8.2 113.53,-8.2 113.53,-8.2 118.09,-8.2 122.65,-12.76 122.65,-17.32 122.65,-17.32 122.65,-26.44 122.65,-26.44 122.65,-31 118.09,-35.56 113.53,-35.56"/>
+<text xml:space="preserve" text-anchor="middle" x="93.5" y="-17.6">NONE</text>
+</g>
+<!-- DELTA -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M246.82,-35.56C246.82,-35.56 203.77,-35.56 203.77,-35.56 199.21,-35.56 194.65,-31 194.65,-26.44 194.65,-26.44 194.65,-17.32 194.65,-17.32 194.65,-12.76 199.21,-8.2 203.77,-8.2 203.77,-8.2 246.82,-8.2 246.82,-8.2 251.38,-8.2 255.94,-12.76 255.94,-17.32 255.94,-17.32 255.94,-26.44 255.94,-26.44 255.94,-31 251.38,-35.56 246.82,-35.56"/>
+<text xml:space="preserve" text-anchor="middle" x="225.29" y="-17.6">DELTA</text>
+</g>
+<!-- NONE&#45;&gt;DELTA -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M122.99,-21.88C141.53,-21.88 165.94,-21.88 186.15,-21.88"/>
+<polygon fill="black" stroke="black" points="186.01,-24.33 193.01,-21.88 186.01,-19.43 186.01,-24.33"/>
+<text xml:space="preserve" text-anchor="middle" x="158.65" y="-24.93"> L1 </text>
+</g>
+<!-- DELTA&#45;&gt;NONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M195.51,-7.72C181.76,-2.57 164.99,1.38 149.65,-1.38 143.36,-2.51 136.85,-4.31 130.6,-6.39"/>
+<polygon fill="black" stroke="black" points="130.07,-3.98 124.29,-8.64 131.71,-8.6 130.07,-3.98"/>
+<text xml:space="preserve" text-anchor="middle" x="158.65" y="-4.43"> L3 </text>
+</g>
+<!-- DELTA&#45;&gt;DELTA -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M215.54,-35.75C209.81,-49.86 213.06,-65.56 225.29,-65.56 235.24,-65.56 239.25,-55.19 237.32,-43.74"/>
+<polygon fill="black" stroke="black" points="239.74,-43.26 235.46,-37.2 235.02,-44.6 239.74,-43.26"/>
+<text xml:space="preserve" text-anchor="middle" x="225.29" y="-68.61"> L2 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-21.88" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;NONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.41,-21.88C17.52,-21.88 37.49,-21.88 55.82,-21.88"/>
+<polygon fill="black" stroke="black" points="55.56,-24.33 62.56,-21.88 55.56,-19.43 55.56,-24.33"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="L1"><th scope="row" class="person">L1</th><td class="ch">NONE → DELTA</td><td><span class="who person">Person</span>MARSHAL (Case I: PRIFLY)</td><td>even number, at least 4</td><td>ramp time moves; approach times are cleared; jets on the approach above 7,000 ft go back to holding (R9); lower ones continue<i>"99, Delta 6."</i></td><td class="src">N 6.4.9</td></tr><tr id="L2"><th scope="row" class="person">L2</th><td class="ch">DELTA → DELTA</td><td><span class="who person">Person</span>a longer one</td><td>as L1</td><td>as L1<i>"99, Delta 8."</i></td><td class="src">N 6.4.9</td></tr><tr id="L3"><th scope="row" class="system">L3</th><td class="ch">DELTA → NONE</td><td><span class="who system">System</span>every waiting jet has a new time</td><td>given from the top of the stack down</td><td></td><td class="src">N 6.4.9</td></tr></tbody></table></div></section><h2 id="jets">The jets</h2><section class="m" id="mO"><h3><b>O</b>Jet going out <small>one for each jet</small></h3><p>From the launch list until FACSFAC has the jet. Radial, level and last report stand on the DEPARTURE panel.</p>
+<dl><dt>Set by</dt><dd>PRIFLY, then DEPARTURE</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>event, catapult order, time off, radial, level</dd><dt>Lives in</dt><dd>flight fact <code>launch</code></dd></dl>
+<div class="wide fig"><svg style="width:982px" role="img" aria-label="Jet going out: states"
+ viewBox="0.00 0.00 877.00 217.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 212.68)">
+<!-- LISTED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M137.28,-139.68C137.28,-139.68 89.73,-139.68 89.73,-139.68 85.17,-139.68 80.61,-135.12 80.61,-130.56 80.61,-130.56 80.61,-121.44 80.61,-121.44 80.61,-116.88 85.17,-112.32 89.73,-112.32 89.73,-112.32 137.28,-112.32 137.28,-112.32 141.84,-112.32 146.4,-116.88 146.4,-121.44 146.4,-121.44 146.4,-130.56 146.4,-130.56 146.4,-135.12 141.84,-139.68 137.28,-139.68"/>
+<text xml:space="preserve" text-anchor="middle" x="113.5" y="-121.72">LISTED</text>
+</g>
+<!-- HOLD -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M285.57,-170.68C285.57,-170.68 247.02,-170.68 247.02,-170.68 242.46,-170.68 237.9,-166.12 237.9,-161.56 237.9,-161.56 237.9,-152.44 237.9,-152.44 237.9,-147.88 242.46,-143.32 247.02,-143.32 247.02,-143.32 285.57,-143.32 285.57,-143.32 290.13,-143.32 294.69,-147.88 294.69,-152.44 294.69,-152.44 294.69,-161.56 294.69,-161.56 294.69,-166.12 290.13,-170.68 285.57,-170.68"/>
+<text xml:space="preserve" text-anchor="middle" x="266.29" y="-152.72">HOLD</text>
+</g>
+<!-- LISTED&#45;&gt;HOLD -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M146.85,-132.65C171.11,-137.64 204.31,-144.46 229.39,-149.62"/>
+<polygon fill="black" stroke="black" points="228.72,-151.98 236.07,-150.99 229.71,-147.18 228.72,-151.98"/>
+<text xml:space="preserve" text-anchor="middle" x="183.52" y="-144.55"> O2 </text>
+</g>
+<!-- LAUNCHED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M302.82,-113.68C302.82,-113.68 229.77,-113.68 229.77,-113.68 225.21,-113.68 220.65,-109.12 220.65,-104.56 220.65,-104.56 220.65,-95.44 220.65,-95.44 220.65,-90.88 225.21,-86.32 229.77,-86.32 229.77,-86.32 302.82,-86.32 302.82,-86.32 307.38,-86.32 311.94,-90.88 311.94,-95.44 311.94,-95.44 311.94,-104.56 311.94,-104.56 311.94,-109.12 307.38,-113.68 302.82,-113.68"/>
+<text xml:space="preserve" text-anchor="middle" x="266.29" y="-95.72">LAUNCHED</text>
+</g>
+<!-- LISTED&#45;&gt;LAUNCHED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M146.71,-112.27C155.24,-109.18 164.54,-106.29 173.4,-104.5 185.86,-101.98 199.45,-100.59 212.27,-99.88"/>
+<polygon fill="black" stroke="black" points="212.16,-102.33 219.05,-99.57 211.94,-97.44 212.16,-102.33"/>
+<text xml:space="preserve" text-anchor="middle" x="183.52" y="-107.55"> O4 </text>
+</g>
+<!-- HOLD&#45;&gt;LISTED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M238.15,-143.02C231.94,-139.03 225.69,-134.31 220.65,-129 203.67,-111.11 214.92,-93 193.65,-80.5 171.99,-67.77 146.8,-88.25 130.77,-105.7"/>
+<polygon fill="black" stroke="black" points="129.08,-103.91 126.3,-110.78 132.76,-107.14 129.08,-103.91"/>
+<text xml:space="preserve" text-anchor="middle" x="183.52" y="-83.55"> O3 </text>
+</g>
+<!-- POPEYE -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M450.36,-208.68C450.36,-208.68 395.31,-208.68 395.31,-208.68 390.75,-208.68 386.19,-204.12 386.19,-199.56 386.19,-199.56 386.19,-190.44 386.19,-190.44 386.19,-185.88 390.75,-181.32 395.31,-181.32 395.31,-181.32 450.36,-181.32 450.36,-181.32 454.92,-181.32 459.48,-185.88 459.48,-190.44 459.48,-190.44 459.48,-199.56 459.48,-199.56 459.48,-204.12 454.92,-208.68 450.36,-208.68"/>
+<text xml:space="preserve" text-anchor="middle" x="422.83" y="-190.72">POPEYE</text>
+</g>
+<!-- LAUNCHED&#45;&gt;POPEYE -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M292.24,-113.94C298.9,-118.12 305.92,-122.94 311.94,-128 325.67,-139.54 324.43,-147.45 338.94,-158 350.77,-166.6 364.91,-173.83 378.14,-179.55"/>
+<polygon fill="black" stroke="black" points="376.99,-181.73 384.4,-182.16 378.88,-177.2 376.99,-181.73"/>
+<text xml:space="preserve" text-anchor="middle" x="349.06" y="-172.83"> O5 </text>
+</g>
+<!-- ON TOP -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M592.65,-151.68C592.65,-151.68 542.85,-151.68 542.85,-151.68 538.29,-151.68 533.73,-147.12 533.73,-142.56 533.73,-142.56 533.73,-133.44 533.73,-133.44 533.73,-128.88 538.29,-124.32 542.85,-124.32 542.85,-124.32 592.65,-124.32 592.65,-124.32 597.21,-124.32 601.77,-128.88 601.77,-133.44 601.77,-133.44 601.77,-142.56 601.77,-142.56 601.77,-147.12 597.21,-151.68 592.65,-151.68"/>
+<text xml:space="preserve" text-anchor="middle" x="567.75" y="-133.72">ON TOP</text>
+</g>
+<!-- LAUNCHED&#45;&gt;ON TOP -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M312.13,-105.69C369.86,-113.01 469.4,-125.65 525.4,-132.75"/>
+<polygon fill="black" stroke="black" points="524.91,-135.16 532.16,-133.61 525.53,-130.3 524.91,-135.16"/>
+<text xml:space="preserve" text-anchor="middle" x="422.83" y="-127.06"> O6 </text>
+</g>
+<!-- KILO -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M720.9,-75.68C720.9,-75.68 685.14,-75.68 685.14,-75.68 680.58,-75.68 676.02,-71.12 676.02,-66.56 676.02,-66.56 676.02,-57.44 676.02,-57.44 676.02,-52.88 680.58,-48.32 685.14,-48.32 685.14,-48.32 720.9,-48.32 720.9,-48.32 725.46,-48.32 730.02,-52.88 730.02,-57.44 730.02,-57.44 730.02,-66.56 730.02,-66.56 730.02,-71.12 725.46,-75.68 720.9,-75.68"/>
+<text xml:space="preserve" text-anchor="middle" x="703.02" y="-57.73">KILO</text>
+</g>
+<!-- LAUNCHED&#45;&gt;KILO -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M312.18,-96.08C399.25,-88.47 589.39,-71.85 667.48,-65.02"/>
+<polygon fill="black" stroke="black" points="667.29,-67.49 674.05,-64.44 666.87,-62.61 667.29,-67.49"/>
+<text xml:space="preserve" text-anchor="middle" x="496.6" y="-83.61"> O8 </text>
+</g>
+<!-- NONE -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M859.44,-38.68C859.44,-38.68 819.39,-38.68 819.39,-38.68 814.83,-38.68 810.27,-34.12 810.27,-29.56 810.27,-29.56 810.27,-20.44 810.27,-20.44 810.27,-15.88 814.83,-11.32 819.39,-11.32 819.39,-11.32 859.44,-11.32 859.44,-11.32 864,-11.32 868.56,-15.88 868.56,-20.44 868.56,-20.44 868.56,-29.56 868.56,-29.56 868.56,-34.12 864,-38.68 859.44,-38.68"/>
+<text xml:space="preserve" text-anchor="middle" x="839.41" y="-20.73">NONE</text>
+</g>
+<!-- LAUNCHED&#45;&gt;NONE -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M278.46,-86.1C301.89,-58.62 359.2,0 421.83,0 421.83,0 421.83,0 704.02,0 737.57,0 775.05,-7.62 801.89,-14.45"/>
+<polygon fill="black" stroke="black" points="801.01,-16.75 808.4,-16.15 802.25,-12.01 801.01,-16.75"/>
+<text xml:space="preserve" text-anchor="middle" x="567.75" y="-3.05"> O11 </text>
+</g>
+<!-- POPEYE&#45;&gt;ON TOP -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M459.16,-180.91C479.25,-172.9 504.49,-162.83 525.49,-154.46"/>
+<polygon fill="black" stroke="black" points="526.3,-156.77 531.9,-151.9 524.49,-152.22 526.3,-156.77"/>
+<text xml:space="preserve" text-anchor="middle" x="496.6" y="-172.96"> O7 </text>
+</g>
+<!-- ON TOP&#45;&gt;KILO -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M593.5,-123.88C615.1,-111.57 646.58,-93.62 670.07,-80.22"/>
+<polygon fill="black" stroke="black" points="671.22,-82.39 676.08,-76.79 668.79,-78.13 671.22,-82.39"/>
+<text xml:space="preserve" text-anchor="middle" x="638.89" y="-105.33"> O9 </text>
+</g>
+<!-- KILO&#45;&gt;NONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M730.25,-54.78C750.66,-49.16 779.23,-41.3 801.88,-35.06"/>
+<polygon fill="black" stroke="black" points="802.37,-37.47 808.47,-33.24 801.07,-32.74 802.37,-37.47"/>
+<text xml:space="preserve" text-anchor="middle" x="770.14" y="-49.86"> O10 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-126" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;LISTED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.74,-126C19.96,-126 47.7,-126 71.79,-126"/>
+<polygon fill="black" stroke="black" points="71.61,-128.45 78.61,-126 71.61,-123.55 71.61,-128.45"/>
+<text xml:space="preserve" text-anchor="middle" x="44.98" y="-129.05"> O1</text>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="O1"><th scope="row" class="system">O1</th><td class="ch">LISTED</td><td><span class="who system">System</span>filed plan from the ship, or a player on her deck</td><td></td><td>stands on the launch list; its radial follows from the squadron</td><td class="src">T, own</td></tr><tr id="O2"><th scope="row" class="person">O2</th><td class="ch">LISTED → HOLD</td><td><span class="who person">Person</span>PRIFLY</td><td></td><td>the others go first</td><td class="src">M</td></tr><tr id="O3"><th scope="row" class="person">O3</th><td class="ch">HOLD → LISTED</td><td><span class="who person">Person</span>PRIFLY releases it</td><td></td><td></td><td class="src">M</td></tr><tr id="O4"><th scope="row" class="system">O4</th><td class="ch">LISTED → LAUNCHED</td><td><span class="who system">System</span>it leaves the deck in DCS (also from HOLD)</td><td>always believed. Deck not LAUNCHING: alarm for PRIFLY</td><td>surface AIRBORNE; Case II, III: DEPARTURE has it at once; Case I: PRIFLY until 5 NM<i>Case III: "Departure, 405, airborne."</i></td><td class="src">N 5.13</td></tr><tr id="O5"><th scope="row" class="pilot">O5</th><td class="ch">LAUNCHED → POPEYE</td><td><span class="who pilot">Pilot</span>pilot in cloud at FL180, DEPARTURE records it</td><td>Case II, III</td><td>a free level is suggested<i>"405, popeye, angels eighteen."</i></td><td class="src">N 5.13.3.6</td></tr><tr id="O6"><th scope="row" class="pilot">O6</th><td class="ch">LAUNCHED → ON TOP</td><td><span class="who pilot">Pilot</span>pilot above the cloud, DEPARTURE records it</td><td></td><td><i>"405, on top, angels twelve."</i></td><td class="src">P</td></tr><tr id="O7"><th scope="row" class="pilot">O7</th><td class="ch">POPEYE → ON TOP</td><td><span class="who pilot">Pilot</span>as O6</td><td></td><td>its level is free again</td><td class="src">P</td></tr><tr id="O8"><th scope="row" class="pilot">O8</th><td class="ch">LAUNCHED → KILO</td><td><span class="who pilot">Pilot</span>pilot is ready for the mission</td><td></td><td>DEPARTURE may hand it to FACSFAC<i>"Departure, 405, kilo."</i></td><td class="src">P</td></tr><tr id="O9"><th scope="row" class="pilot">O9</th><td class="ch">ON TOP → KILO</td><td><span class="who pilot">Pilot</span>as O8</td><td></td><td>as O8</td><td class="src">P</td></tr><tr id="O10"><th scope="row" class="system">O10</th><td class="ch">KILO → NONE</td><td><span class="who system">System</span>FACSFAC accepts the handoff (also from ON TOP; due regard: STRIKE)</td><td>offer and accept as everywhere in CRC</td><td>grey on the DEPARTURE list<i>"405, contact FACSFAC, (frequency)."</i></td><td class="src">own</td></tr><tr id="O11"><th scope="row" class="person">O11</th><td class="ch">LAUNCHED → NONE</td><td><span class="who person">Person</span>it must come back: DEPARTURE offers it to MARSHAL</td><td>also from POPEYE, ON TOP, KILO</td><td>starts "Jet coming back" at R1</td><td class="src">N 5.11</td></tr></tbody></table></div></section><section class="m" id="mR"><h3><b>R</b>Jet coming back <small>one for each jet</small></h3><p>From the check-in until it is aboard. COMMENCED is the important one: from there on the ship may not turn.</p>
+<dl><dt>Set by</dt><dd>MARSHAL, then APPROACH or PRIFLY</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>event, holding altitude, approach time, approach A or B, minutes of each step</dd><dt>Lives in</dt><dd>flight fact <code>recovery</code></dd></dl>
+<div class="wide fig"><svg style="width:1280px" role="img" aria-label="Jet coming back: states"
+ viewBox="0.00 0.00 1143.00 174.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 170)">
+<!-- NONE -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M113.53,-64C113.53,-64 73.48,-64 73.48,-64 68.92,-64 64.36,-59.44 64.36,-54.88 64.36,-54.88 64.36,-45.76 64.36,-45.76 64.36,-41.2 68.92,-36.64 73.48,-36.64 73.48,-36.64 113.53,-36.64 113.53,-36.64 118.09,-36.64 122.65,-41.2 122.65,-45.76 122.65,-45.76 122.65,-54.88 122.65,-54.88 122.65,-59.44 118.09,-64 113.53,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="93.51" y="-46.04">NONE</text>
+</g>
+<!-- CHECKED IN -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M286.57,-64C286.57,-64 206.02,-64 206.02,-64 201.46,-64 196.9,-59.44 196.9,-54.88 196.9,-54.88 196.9,-45.76 196.9,-45.76 196.9,-41.2 201.46,-36.64 206.02,-36.64 206.02,-36.64 286.57,-36.64 286.57,-36.64 291.13,-36.64 295.69,-41.2 295.69,-45.76 295.69,-45.76 295.69,-54.88 295.69,-54.88 295.69,-59.44 291.13,-64 286.57,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="246.3" y="-46.04">CHECKED IN</text>
+</g>
+<!-- NONE&#45;&gt;CHECKED IN -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M122.87,-50.32C141.25,-50.32 165.84,-50.32 188.16,-50.32"/>
+<polygon fill="black" stroke="black" points="188.08,-52.77 195.08,-50.32 188.08,-47.87 188.08,-52.77"/>
+<text xml:space="preserve" text-anchor="middle" x="159.78" y="-53.37"> R1 </text>
+</g>
+<!-- ASSIGNED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M446.86,-64C446.86,-64 379.06,-64 379.06,-64 374.5,-64 369.94,-59.44 369.94,-54.88 369.94,-54.88 369.94,-45.76 369.94,-45.76 369.94,-41.2 374.5,-36.64 379.06,-36.64 379.06,-36.64 446.86,-36.64 446.86,-36.64 451.42,-36.64 455.98,-41.2 455.98,-45.76 455.98,-45.76 455.98,-54.88 455.98,-54.88 455.98,-59.44 451.42,-64 446.86,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="412.96" y="-46.04">ASSIGNED</text>
+</g>
+<!-- CHECKED IN&#45;&gt;ASSIGNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M295.81,-50.32C316.4,-50.32 340.42,-50.32 361.24,-50.32"/>
+<polygon fill="black" stroke="black" points="361.14,-52.77 368.14,-50.32 361.14,-47.87 361.14,-52.77"/>
+<text xml:space="preserve" text-anchor="middle" x="332.82" y="-53.37"> R2 </text>
+</g>
+<!-- ASSIGNED&#45;&gt;ASSIGNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M401.23,-64.18C394.34,-78.29 398.25,-94 412.96,-94 424.92,-94 429.74,-83.63 427.43,-72.17"/>
+<polygon fill="black" stroke="black" points="429.76,-71.44 425.18,-65.62 425.13,-73.03 429.76,-71.44"/>
+<text xml:space="preserve" text-anchor="middle" x="412.96" y="-97.05"> R3 </text>
+</g>
+<!-- ESTABLISHED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M628.15,-64C628.15,-64 539.35,-64 539.35,-64 534.79,-64 530.23,-59.44 530.23,-54.88 530.23,-54.88 530.23,-45.76 530.23,-45.76 530.23,-41.2 534.79,-36.64 539.35,-36.64 539.35,-36.64 628.15,-36.64 628.15,-36.64 632.71,-36.64 637.27,-41.2 637.27,-45.76 637.27,-45.76 637.27,-54.88 637.27,-54.88 637.27,-59.44 632.71,-64 628.15,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="583.75" y="-46.04">ESTABLISHED</text>
+</g>
+<!-- ASSIGNED&#45;&gt;ESTABLISHED -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M456.12,-50.32C475.86,-50.32 499.75,-50.32 521.44,-50.32"/>
+<polygon fill="black" stroke="black" points="521.44,-52.77 528.44,-50.32 521.44,-47.87 521.44,-52.77"/>
+<text xml:space="preserve" text-anchor="middle" x="493.11" y="-53.37"> R4 </text>
+</g>
+<!-- COMMENCED -->
+<g class="node st key">
+
+<path fill="lightgrey" stroke="black" d="M806.44,-112C806.44,-112 720.64,-112 720.64,-112 716.08,-112 711.52,-107.44 711.52,-102.88 711.52,-102.88 711.52,-93.76 711.52,-93.76 711.52,-89.2 716.08,-84.64 720.64,-84.64 720.64,-84.64 806.44,-84.64 806.44,-84.64 811,-84.64 815.56,-89.2 815.56,-93.76 815.56,-93.76 815.56,-102.88 815.56,-102.88 815.56,-107.44 811,-112 806.44,-112"/>
+<text xml:space="preserve" text-anchor="middle" x="763.54" y="-94.04">COMMENCED</text>
+</g>
+<!-- ESTABLISHED&#45;&gt;COMMENCED -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M637.13,-64.46C657.84,-70.05 681.75,-76.51 703.1,-82.27"/>
+<polygon fill="black" stroke="black" points="702.29,-84.59 709.68,-84.05 703.56,-79.86 702.29,-84.59"/>
+<text xml:space="preserve" text-anchor="middle" x="674.4" y="-80.24"> R5 </text>
+</g>
+<!-- ESTABLISHED&#45;&gt;COMMENCED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M637.53,-46.74C652.92,-47.01 669.6,-48.58 684.52,-52.82 703.71,-58.26 723.09,-69.53 737.73,-79.49"/>
+<polygon fill="black" stroke="black" points="736.14,-81.36 743.28,-83.37 738.95,-77.35 736.14,-81.36"/>
+<text xml:space="preserve" text-anchor="middle" x="674.4" y="-55.87"> R6 </text>
+</g>
+<!-- DIVERTED -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M1125.52,-38C1125.52,-38 1059.22,-38 1059.22,-38 1054.66,-38 1050.1,-33.44 1050.1,-28.88 1050.1,-28.88 1050.1,-19.76 1050.1,-19.76 1050.1,-15.2 1054.66,-10.64 1059.22,-10.64 1059.22,-10.64 1125.52,-10.64 1125.52,-10.64 1130.08,-10.64 1134.64,-15.2 1134.64,-19.76 1134.64,-19.76 1134.64,-28.88 1134.64,-28.88 1134.64,-33.44 1130.08,-38 1125.52,-38"/>
+<text xml:space="preserve" text-anchor="middle" x="1092.37" y="-20.04">DIVERTED</text>
+</g>
+<!-- ESTABLISHED&#45;&gt;DIVERTED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M637.75,-44.55C646.6,-43.71 655.69,-42.93 664.27,-42.32 800.51,-32.6 961.61,-27.55 1041.4,-25.48"/>
+<polygon fill="black" stroke="black" points="1041.35,-27.93 1048.28,-25.31 1041.22,-23.04 1041.35,-27.93"/>
+<text xml:space="preserve" text-anchor="middle" x="855.69" y="-35.33"> R12 </text>
+</g>
+<!-- COMMENCED&#45;&gt;ASSIGNED -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M749.53,-84.47C728.41,-63.12 684.24,-23.01 637.27,-7.82 572.8,13.03 494.36,-13.2 449.69,-32.74"/>
+<polygon fill="black" stroke="black" points="448.79,-30.46 443.4,-35.56 450.79,-34.93 448.79,-30.46"/>
+<text xml:space="preserve" text-anchor="middle" x="583.75" y="-10.87"> R9 </text>
+</g>
+<!-- BOLTER -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M959.61,-166C959.61,-166 906.81,-166 906.81,-166 902.25,-166 897.69,-161.44 897.69,-156.88 897.69,-156.88 897.69,-147.76 897.69,-147.76 897.69,-143.2 902.25,-138.64 906.81,-138.64 906.81,-138.64 959.61,-138.64 959.61,-138.64 964.17,-138.64 968.73,-143.2 968.73,-147.76 968.73,-147.76 968.73,-156.88 968.73,-156.88 968.73,-161.44 964.17,-166 959.61,-166"/>
+<text xml:space="preserve" text-anchor="middle" x="933.21" y="-148.04">BOLTER</text>
+</g>
+<!-- COMMENCED&#45;&gt;BOLTER -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M808.15,-112.36C833.19,-120.43 864.51,-130.51 889.41,-138.53"/>
+<polygon fill="black" stroke="black" points="888.4,-140.78 895.81,-140.6 889.9,-136.12 888.4,-140.78"/>
+<text xml:space="preserve" text-anchor="middle" x="855.69" y="-134.79"> R8 </text>
+</g>
+<!-- ABOARD -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M961.48,-109C961.48,-109 904.93,-109 904.93,-109 900.37,-109 895.81,-104.44 895.81,-99.88 895.81,-99.88 895.81,-90.76 895.81,-90.76 895.81,-86.2 900.37,-81.64 904.93,-81.64 904.93,-81.64 961.48,-81.64 961.48,-81.64 966.04,-81.64 970.6,-86.2 970.6,-90.76 970.6,-90.76 970.6,-99.88 970.6,-99.88 970.6,-104.44 966.04,-109 961.48,-109"/>
+<text xml:space="preserve" text-anchor="middle" x="933.21" y="-91.04">ABOARD</text>
+</g>
+<!-- COMMENCED&#45;&gt;ABOARD -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M815.76,-97.4C838.46,-97 864.94,-96.52 886.9,-96.13"/>
+<polygon fill="black" stroke="black" points="886.93,-98.58 893.88,-96 886.84,-93.68 886.93,-98.58"/>
+<text xml:space="preserve" text-anchor="middle" x="855.69" y="-99.96"> R7 </text>
+</g>
+<!-- BOLTER&#45;&gt;COMMENCED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M910.92,-138.25C905.6,-134.15 900.18,-129.39 895.81,-124.32 879.7,-105.63 890.08,-88.32 868.81,-75.82 846.49,-62.7 817.44,-70.62 795.68,-80.52"/>
+<polygon fill="black" stroke="black" points="794.62,-78.31 789.38,-83.56 796.75,-82.72 794.62,-78.31"/>
+<text xml:space="preserve" text-anchor="middle" x="855.69" y="-78.87"> R10 </text>
+</g>
+<!-- BOLTER&#45;&gt;DIVERTED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M952.82,-138.2C958.56,-133.8 964.87,-128.89 970.6,-124.32 1005.02,-96.84 1044.17,-64.15 1068.32,-43.82"/>
+<polygon fill="black" stroke="black" points="1069.79,-45.78 1073.57,-39.4 1066.64,-42.04 1069.79,-45.78"/>
+<text xml:space="preserve" text-anchor="middle" x="1010.35" y="-103.03"> R11 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-50.32" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;NONE -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M9.41,-50.32C17.52,-50.32 37.49,-50.32 55.82,-50.32"/>
+<polygon fill="black" stroke="black" points="55.56,-52.77 62.56,-50.32 55.56,-47.87 55.56,-52.77"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="R1"><th scope="row" class="pilot">R1</th><td class="ch">NONE → CHECKED IN</td><td><span class="who pilot">Pilot</span>pilot checks in, MARSHAL records it</td><td>radar contact, about 50 NM</td><td>fuel state is stored<i>"405, Mother's 250 for 55, angels 12, state 2.4."</i></td><td class="src">P, T</td></tr><tr id="R2"><th scope="row" class="person">R2</th><td class="ch">CHECKED IN → ASSIGNED</td><td><span class="who person">Person</span>MARSHAL gives altitude and approach time</td><td>altitude free: Case I 2,000 ft up, else 6,000 ft up</td><td>holding and altitude stand on the strip<i>"405, Case III, marshal on the 160, 22, angels 7, expected approach time 22."</i></td><td class="src">N 6.4.1</td></tr><tr id="R3"><th scope="row" class="person">R3</th><td class="ch">ASSIGNED → ASSIGNED</td><td><span class="who person">Person</span>new altitude or time</td><td></td><td><i>"405, expected approach time 26."</i></td><td class="src">N 6.4</td></tr><tr id="R4"><th scope="row" class="pilot">R4</th><td class="ch">ASSIGNED → ESTABLISHED</td><td><span class="who pilot">Pilot</span>pilot is holding, MARSHAL records it</td><td></td><td>fuel state is updated<i>"405, established angels 7, state 2.3."</i></td><td class="src">P</td></tr><tr id="R5"><th scope="row" class="pilot">R5</th><td class="ch">ESTABLISHED → COMMENCED</td><td><span class="who pilot">Pilot</span>Case II, III: pilot leaves at the approach time</td><td>it has a time; window not CLOSING</td><td><b>holds the ship</b>; altitude is free again<i>"405, commencing, state 2.2."</i></td><td class="src">P</td></tr><tr id="R6"><th scope="row" class="system">R6</th><td class="ch">ESTABLISHED → COMMENCED</td><td><span class="who system">System</span>Case I: seen leaving the stack for the pattern</td><td>deck READY; fewer than six in the pattern; window not CLOSING</td><td><b>holds the ship</b>; <code>pattern</code> starts<i>nothing (zip lip)</i></td><td class="src">N 6.2</td></tr><tr id="R7"><th scope="row" class="system">R7</th><td class="ch">COMMENCED → ABOARD</td><td><span class="who system">System</span>it stands on the deck in DCS (from any state)</td><td></td><td>the flight ends: its next launch is a new one; lets go of the ship; deck FOUL for a moment (D5); one less to come</td><td class="src">own</td></tr><tr id="R8"><th scope="row" class="system">R8</th><td class="ch">COMMENCED → BOLTER</td><td><span class="who system">System</span>it passes the deck without stopping</td><td></td><td>still <b>holds the ship</b>; Case III: APPROACH has it, 1,200 ft<i>LSO: "Bolter." or "Wave off."</i></td><td class="src">N 6.4.8</td></tr><tr id="R9"><th scope="row" class="system">R9</th><td class="ch">COMMENCED → ASSIGNED</td><td><span class="who system">System</span>a Delta, above 7,000 ft</td><td></td><td>lets go of the ship; holds at the next lower odd altitude; needs a new time<i>"405, established angels 9."</i></td><td class="src">N 6.4.9</td></tr><tr id="R10"><th scope="row" class="person">R10</th><td class="ch">BOLTER → COMMENCED</td><td><span class="who person">Person</span>Case III: APPROACH turns it in. Case I, II: by itself, in the pattern</td><td>there is a gap</td><td><i>"405, turn left heading 195."</i></td><td class="src">N 6.4.8</td></tr><tr id="R11"><th scope="row" class="person">R11</th><td class="ch">BOLTER → DIVERTED</td><td><span class="who person">Person</span>APPROACH or MARSHAL</td><td></td><td>lets go of the ship; FACSFAC gets it with field and fuel<i>field, bearing, distance</i></td><td class="src">N 6.11</td></tr><tr id="R12"><th scope="row" class="person">R12</th><td class="ch">ESTABLISHED → DIVERTED</td><td><span class="who person">Person</span>as R11 (from any state before COMMENCED too)</td><td></td><td>altitude and time are free again</td><td class="src">N 6.11</td></tr></tbody></table></div></section><section class="m" id="mT"><h3><b>T</b>Tanking <small>one for each jet and its tanker</small></h3><p>Who refuels from whom. How much the tanker can give, and whether its hose works (sweet or sour), are values of the tanker.</p>
+<dl><dt>Set by</dt><dd>DEPARTURE</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>tanker, jet, amount</dd><dt>Lives in</dt><dd>relation <code>tanking</code> between two flights</dd></dl>
+<div class="wide fig"><svg style="width:516px" role="img" aria-label="Tanking: states"
+ viewBox="0.00 0.00 461.00 67.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 63.36)">
+<!-- ASSIGNED -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M156.03,-27.36C156.03,-27.36 88.23,-27.36 88.23,-27.36 83.67,-27.36 79.11,-22.8 79.11,-18.24 79.11,-18.24 79.11,-9.12 79.11,-9.12 79.11,-4.56 83.67,0 88.23,0 88.23,0 156.03,0 156.03,0 160.59,0 165.15,-4.56 165.15,-9.12 165.15,-9.12 165.15,-18.24 165.15,-18.24 165.15,-22.8 160.59,-27.36 156.03,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="122.13" y="-9.4">ASSIGNED</text>
+</g>
+<!-- TANKING -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M305.07,-59.36C305.07,-59.36 247.02,-59.36 247.02,-59.36 242.46,-59.36 237.9,-54.8 237.9,-50.24 237.9,-50.24 237.9,-41.12 237.9,-41.12 237.9,-36.56 242.46,-32 247.02,-32 247.02,-32 305.07,-32 305.07,-32 309.63,-32 314.19,-36.56 314.19,-41.12 314.19,-41.12 314.19,-50.24 314.19,-50.24 314.19,-54.8 309.63,-59.36 305.07,-59.36"/>
+<text xml:space="preserve" text-anchor="middle" x="276.04" y="-41.41">TANKING</text>
+</g>
+<!-- ASSIGNED&#45;&gt;TANKING -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M165.45,-22.59C185.35,-26.79 209.13,-31.79 229.43,-36.07"/>
+<polygon fill="black" stroke="black" points="228.78,-38.44 236.13,-37.48 229.79,-33.64 228.78,-38.44"/>
+<text xml:space="preserve" text-anchor="middle" x="201.52" y="-34.65"> T2 </text>
+</g>
+<!-- ENDED -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M444.36,-27.36C444.36,-27.36 396.06,-27.36 396.06,-27.36 391.5,-27.36 386.94,-22.8 386.94,-18.24 386.94,-18.24 386.94,-9.12 386.94,-9.12 386.94,-4.56 391.5,0 396.06,0 396.06,0 444.36,0 444.36,0 448.92,0 453.48,-4.56 453.48,-9.12 453.48,-9.12 453.48,-18.24 453.48,-18.24 453.48,-22.8 448.92,-27.36 444.36,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="420.21" y="-9.4">ENDED</text>
+</g>
+<!-- ASSIGNED&#45;&gt;ENDED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M165.58,-8.87C187.2,-6.65 213.91,-4.27 237.9,-3.18 271.77,-1.63 280.33,-1.49 314.19,-3.18 335.39,-4.24 358.91,-6.49 378.31,-8.64"/>
+<polygon fill="black" stroke="black" points="377.9,-11.05 385.13,-9.41 378.45,-6.19 377.9,-11.05"/>
+<text xml:space="preserve" text-anchor="middle" x="276.04" y="-6.23"> T4 </text>
+</g>
+<!-- TANKING&#45;&gt;ENDED -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M314.4,-37.27C334.06,-32.85 358.22,-27.41 378.38,-22.87"/>
+<polygon fill="black" stroke="black" points="378.69,-25.31 384.98,-21.38 377.62,-20.53 378.69,-25.31"/>
+<text xml:space="preserve" text-anchor="middle" x="350.56" y="-33.69"> T3 </text>
+</g>
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-13.68" rx="4.68" ry="4.68"/>
+</g>
+<!-- _&#45;&gt;ASSIGNED -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M9.79,-13.68C19.71,-13.68 45.99,-13.68 70.52,-13.68"/>
+<polygon fill="black" stroke="black" points="70.23,-16.13 77.23,-13.68 70.23,-11.23 70.23,-16.13"/>
+<text xml:space="preserve" text-anchor="middle" x="44.24" y="-16.73"> T1</text>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="T1"><th scope="row" class="person">T1</th><td class="ch">ASSIGNED</td><td><span class="who person">Person</span>DEPARTURE</td><td>tanker sweet, with enough to give</td><td>bearing and distance from the tanker are shown</td><td class="src">N 6.10</td></tr><tr id="T2"><th scope="row" class="person">T2</th><td class="ch">ASSIGNED → TANKING</td><td><span class="who person">Person</span>DEPARTURE, when they are together</td><td></td><td></td><td class="src">N 6.10.2</td></tr><tr id="T3"><th scope="row" class="pilot">T3</th><td class="ch">TANKING → ENDED</td><td><span class="who pilot">Pilot</span>tanker reports complete, DEPARTURE records it</td><td></td><td>both fuel states are updated<i>"405 complete, two point zero, give six."</i></td><td class="src">N 6.10</td></tr><tr id="T4"><th scope="row" class="person">T4</th><td class="ch">ASSIGNED → ENDED</td><td><span class="who person">Person</span>tanker sour, or another tanker</td><td></td><td></td><td class="src">M</td></tr></tbody></table></div></section>
+<h2 id="hands">Who has the jet</h2><p>These are CRC's ordinary handoffs: one offers, the other accepts. Nothing new is needed. STRIKE is covered by MARSHAL when nobody sits there. In due regard there is no FACSFAC, and DEPARTURE hands to STRIKE.</p><div class="card wide fig big"><svg style="width:1422px" role="img" aria-label="Who hands a jet to whom"
+ viewBox="0.00 0.00 1270.00 126.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 122.33)">
+<!-- PRIFLY1 -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M55.92,-27.44C55.92,-27.44 9.12,-27.44 9.12,-27.44 4.56,-27.44 0,-22.88 0,-18.32 0,-18.32 0,-9.2 0,-9.2 0,-4.64 4.56,-0.08 9.12,-0.08 9.12,-0.08 55.92,-0.08 55.92,-0.08 60.48,-0.08 65.04,-4.64 65.04,-9.2 65.04,-9.2 65.04,-18.32 65.04,-18.32 65.04,-22.88 60.48,-27.44 55.92,-27.44"/>
+<text xml:space="preserve" text-anchor="middle" x="32.52" y="-9.49">PRIFLY</text>
+</g>
+<!-- DEP -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M275.71,-27.44C275.71,-27.44 196.66,-27.44 196.66,-27.44 192.1,-27.44 187.54,-22.88 187.54,-18.32 187.54,-18.32 187.54,-9.2 187.54,-9.2 187.54,-4.64 192.1,-0.08 196.66,-0.08 196.66,-0.08 275.71,-0.08 275.71,-0.08 280.27,-0.08 284.83,-4.64 284.83,-9.2 284.83,-9.2 284.83,-18.32 284.83,-18.32 284.83,-22.88 280.27,-27.44 275.71,-27.44"/>
+<text xml:space="preserve" text-anchor="middle" x="236.18" y="-9.49">DEPARTURE</text>
+</g>
+<!-- PRIFLY1&#45;&gt;DEP -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M65.47,-13.76C95.93,-13.76 142.46,-13.76 179.09,-13.76"/>
+<polygon fill="black" stroke="black" points="178.71,-16.21 185.71,-13.76 178.71,-11.31 178.71,-16.21"/>
+<text xml:space="preserve" text-anchor="middle" x="126.29" y="-30.31"> Case I: 5 NM </text>
+<text xml:space="preserve" text-anchor="middle" x="126.29" y="-16.81"> II, III: at launch </text>
+</g>
+<!-- FAC -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M437,-27.44C437,-27.44 375.95,-27.44 375.95,-27.44 371.39,-27.44 366.83,-22.88 366.83,-18.32 366.83,-18.32 366.83,-9.2 366.83,-9.2 366.83,-4.64 371.39,-0.08 375.95,-0.08 375.95,-0.08 437,-0.08 437,-0.08 441.56,-0.08 446.12,-4.64 446.12,-9.2 446.12,-9.2 446.12,-18.32 446.12,-18.32 446.12,-22.88 441.56,-27.44 437,-27.44"/>
+<text xml:space="preserve" text-anchor="middle" x="406.47" y="-9.49">FACSFAC</text>
+</g>
+<!-- DEP&#45;&gt;FAC -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M284.96,-13.76C307.79,-13.76 335.05,-13.76 357.87,-13.76"/>
+<polygon fill="black" stroke="black" points="357.86,-16.21 364.86,-13.76 357.86,-11.31 357.86,-16.21"/>
+<text xml:space="preserve" text-anchor="middle" x="325.83" y="-30.31"> on top </text>
+<text xml:space="preserve" text-anchor="middle" x="325.83" y="-16.81"> or kilo </text>
+</g>
+<!-- STRIKE -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M588.54,-27.44C588.54,-27.44 539.49,-27.44 539.49,-27.44 534.93,-27.44 530.37,-22.88 530.37,-18.32 530.37,-18.32 530.37,-9.2 530.37,-9.2 530.37,-4.64 534.93,-0.08 539.49,-0.08 539.49,-0.08 588.54,-0.08 588.54,-0.08 593.1,-0.08 597.66,-4.64 597.66,-9.2 597.66,-9.2 597.66,-18.32 597.66,-18.32 597.66,-22.88 593.1,-27.44 588.54,-27.44"/>
+<text xml:space="preserve" text-anchor="middle" x="564.01" y="-9.49">STRIKE</text>
+</g>
+<!-- FAC&#45;&gt;STRIKE -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M446.32,-13.76C469.24,-13.76 498.24,-13.76 521.59,-13.76"/>
+<polygon fill="black" stroke="black" points="521.41,-16.21 528.41,-13.76 521.41,-11.31 521.41,-16.21"/>
+<text xml:space="preserve" text-anchor="middle" x="488.24" y="-30.31"> before </text>
+<text xml:space="preserve" text-anchor="middle" x="488.24" y="-16.81"> 50 NM </text>
+</g>
+<!-- MAR -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M755.08,-27.44C755.08,-27.44 691.03,-27.44 691.03,-27.44 686.47,-27.44 681.91,-22.88 681.91,-18.32 681.91,-18.32 681.91,-9.2 681.91,-9.2 681.91,-4.64 686.47,-0.08 691.03,-0.08 691.03,-0.08 755.08,-0.08 755.08,-0.08 759.64,-0.08 764.2,-4.64 764.2,-9.2 764.2,-9.2 764.2,-18.32 764.2,-18.32 764.2,-22.88 759.64,-27.44 755.08,-27.44"/>
+<text xml:space="preserve" text-anchor="middle" x="723.05" y="-9.49">MARSHAL</text>
+</g>
+<!-- STRIKE&#45;&gt;MAR -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M597.94,-13.76C619.74,-13.76 648.72,-13.76 673.19,-13.76"/>
+<polygon fill="black" stroke="black" points="673.13,-16.21 680.13,-13.76 673.13,-11.31 673.13,-16.21"/>
+<text xml:space="preserve" text-anchor="middle" x="639.78" y="-30.31"> about </text>
+<text xml:space="preserve" text-anchor="middle" x="639.78" y="-16.81"> 50 NM </text>
+</g>
+<!-- APP -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M953.99,-69.33C953.99,-69.33 885.95,-69.33 885.95,-69.33 879.95,-69.33 873.95,-63.33 873.95,-57.33 873.95,-57.33 873.95,-44.19 873.95,-44.19 873.95,-38.19 879.95,-32.19 885.95,-32.19 885.95,-32.19 953.99,-32.19 953.99,-32.19 959.99,-32.19 965.99,-38.19 965.99,-44.19 965.99,-44.19 965.99,-57.33 965.99,-57.33 965.99,-63.33 959.99,-69.33 953.99,-69.33"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-53.61">APPROACH</text>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-39.36">A or B</text>
+</g>
+<!-- MAR&#45;&gt;APP -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M764.44,-21.43C793.61,-26.97 833.32,-34.51 865.18,-40.55"/>
+<polygon fill="black" stroke="black" points="864.7,-42.96 872.03,-41.85 865.61,-38.14 864.7,-42.96"/>
+<text xml:space="preserve" text-anchor="middle" x="819.07" y="-54.29"> II, III: before </text>
+<text xml:space="preserve" text-anchor="middle" x="819.07" y="-40.79"> 5,000 ft </text>
+</g>
+<!-- PRIFLY2 -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M1130.16,-52.44C1130.16,-52.44 1083.36,-52.44 1083.36,-52.44 1078.8,-52.44 1074.24,-47.88 1074.24,-43.32 1074.24,-43.32 1074.24,-34.2 1074.24,-34.2 1074.24,-29.64 1078.8,-25.08 1083.36,-25.08 1083.36,-25.08 1130.16,-25.08 1130.16,-25.08 1134.72,-25.08 1139.28,-29.64 1139.28,-34.2 1139.28,-34.2 1139.28,-43.32 1139.28,-43.32 1139.28,-47.88 1134.72,-52.44 1130.16,-52.44"/>
+<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-34.49">PRIFLY</text>
+</g>
+<!-- MAR&#45;&gt;PRIFLY2 -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M764.46,-8.25C812.62,-2.58 895.47,4.31 965.99,-4.26 1000.31,-8.44 1038.36,-18.18 1066.08,-26.25"/>
+<polygon fill="black" stroke="black" points="1065.11,-28.51 1072.52,-28.15 1066.5,-23.82 1065.11,-28.51"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-7.31"> I: 10 NM </text>
+</g>
+<!-- FIN -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M1123.53,-118.33C1123.53,-118.33 1089.99,-118.33 1089.99,-118.33 1083.99,-118.33 1077.99,-112.33 1077.99,-106.33 1077.99,-106.33 1077.99,-93.19 1077.99,-93.19 1077.99,-87.19 1083.99,-81.19 1089.99,-81.19 1089.99,-81.19 1123.53,-81.19 1123.53,-81.19 1129.53,-81.19 1135.53,-87.19 1135.53,-93.19 1135.53,-93.19 1135.53,-106.33 1135.53,-106.33 1135.53,-112.33 1129.53,-118.33 1123.53,-118.33"/>
+<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-102.61">FINAL</text>
+<text xml:space="preserve" text-anchor="middle" x="1106.76" y="-88.36">A or B</text>
+</g>
+<!-- APP&#45;&gt;FIN -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M966.17,-62.75C998.01,-71.19 1040.07,-82.35 1069.67,-90.19"/>
+<polygon fill="black" stroke="black" points="1068.81,-92.5 1076.21,-91.93 1070.07,-87.77 1068.81,-92.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-101.84"> III: </text>
+<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-88.34"> 8 to 3.5 NM </text>
+</g>
+<!-- APP&#45;&gt;PRIFLY2 -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M966.14,-40.13C973.73,-38.73 981.55,-37.52 988.99,-36.76 1016.51,-33.96 1023.58,-36.26 1051.24,-36.76 1055.8,-36.85 1060.57,-36.97 1065.31,-37.11"/>
+<polygon fill="black" stroke="black" points="1065.18,-39.56 1072.25,-37.34 1065.34,-34.66 1065.18,-39.56"/>
+<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-53.31"> II: ship </text>
+<text xml:space="preserve" text-anchor="middle" x="1020.11" y="-39.81"> in sight </text>
+</g>
+<!-- LSO -->
+<g class="node dcs">
+
+<path fill="lightgrey" stroke="black" d="M1252.66,-82.44C1252.66,-82.44 1216.9,-82.44 1216.9,-82.44 1212.34,-82.44 1207.78,-77.88 1207.78,-73.32 1207.78,-73.32 1207.78,-64.2 1207.78,-64.2 1207.78,-59.64 1212.34,-55.08 1216.9,-55.08 1216.9,-55.08 1252.66,-55.08 1252.66,-55.08 1257.22,-55.08 1261.78,-59.64 1261.78,-64.2 1261.78,-64.2 1261.78,-73.32 1261.78,-73.32 1261.78,-77.88 1257.22,-82.44 1252.66,-82.44"/>
+<text xml:space="preserve" text-anchor="middle" x="1234.78" y="-64.49">LSO</text>
+</g>
+<!-- FIN&#45;&gt;LSO -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M1135.73,-92.88C1154.51,-88.26 1179.38,-82.15 1199.37,-77.23"/>
+<polygon fill="black" stroke="black" points="1199.93,-79.61 1206.14,-75.56 1198.76,-74.86 1199.93,-79.61"/>
+<text xml:space="preserve" text-anchor="middle" x="1173.53" y="-89.17"> ball </text>
+</g>
+<!-- PRIFLY2&#45;&gt;LSO -->
+<g class="edge">
+
+<path fill="none" stroke="black" d="M1139.66,-39.49C1153.7,-40.42 1170.25,-42.34 1184.78,-46.26 1189.76,-47.61 1194.87,-49.42 1199.82,-51.43"/>
+<polygon fill="black" stroke="black" points="1198.64,-53.59 1206.04,-54.12 1200.58,-49.09 1198.64,-53.59"/>
+<text xml:space="preserve" text-anchor="middle" x="1173.53" y="-49.31"> ball </text>
+</g>
+</g>
+</svg>
+</div>
+<h2 id="trouble">When things go wrong</h2><div class="cols"><section><h3>Nobody controls the ship</h3><ol><li>Written for answer A of question 3.</li><li>A jet calls inbound or a player is ready on deck: the system adds a window as soon as possible (W1).</li><li>It sets the deck and the Case itself, only for Positions nobody covers.</li><li>As soon as somebody signs on, that person decides and the system stops.</li></ol></section><section><h3>A jet boltered and the time is over</h3><ol><li>Jet is BOLTER and still holds the ship (R8).</li><li>The window is CLOSING (W7): nobody else starts an approach, and the ship sails straight on.</li><li>The planner had kept room for one more go-around.</li><li>If even that runs out: see question 2.</li></ol></section><section><h3>A jet is low on fuel</h3><ol><li>Fuel under the limit: orange on every list.</li><li>DEPARTURE gives it the tanker (T1), or MARSHAL gives it an earlier time (R3).</li><li>No deck open: BRIDGE uses "as soon as possible" (W1).</li><li>Does not fit: divert (R12).</li></ol></section><section><h3>BRIDGE moves a recovery by 10 minutes</h3><ol><li>Window moves (W2); new route.</li><li>Ramp time changes and is marked on every ship panel.</li><li>Approach times that no longer fit turn orange (rule 4).</li><li>MARSHAL gives a Delta or new times. The system never does.</li></ol></section><section><h3>The wind changes during a recovery</h3><ol><li>Carrier leaves STEADY (C5): alarm WIND.</li><li>The deck stays as it is; PRIFLY decides.</li><li>The planner only changes the course for the next window.</li></ol></section><section><h3>A ship is sunk</h3><ol><li>Escort: LOST (S5), the rest goes on.</li><li>Carrier: LOST (C7), all windows cancelled, jets need a divert.</li></ol></section><section><h3>crc-sync restarts</h3><ol><li>Everything stored comes back from disk.</li><li>Carrier, escorts and formation are measured again within seconds.</li><li>Meanwhile the ships follow their last route: it is planned two cycles long.</li><li>5 min of STEADYING start again, unless the course before the restart is known.</li></ol></section><section><h3>DCS does not answer</h3><ol><li>The ships keep sailing their last route.</li><li>Panels show how old the data is.</li><li>Windows cannot open; an open deck stays as it is.</li></ol></section><section><h3>A new mission starts</h3><ol><li>Windows, deck, Delta and all jets are cleared, as CRC does with flights today.</li><li>The Case is suggested again from the new weather.</li></ol></section></div>
+<h2 id="stored">Stored or measured</h2><div class="card wide"><table><thead><tr><th></th><th>Stored</th><th>Measured or calculated</th></tr></thead><tbody><tr><td>What</td><td>windows, steering, formation order, deck, Case, Delta, each jet's launch and recovery, fuel reports, tanking</td><td>carrier, escorts, whether the formation is formed, the route, ramp time, must turn, who is late, spacing</td></tr><tr><td>Changed by</td><td>a person, or a rule on this page</td><td>nobody</td></tr><tr><td>After a restart</td><td>read from disk</td><td>worked out again</td></tr><tr><td>Undo</td><td>yes, as everywhere in CRC</td><td>not needed</td></tr></tbody></table></div>
+<h2 id="reuse">What CRC has already</h2><p>Checked in the code, so that nothing is built twice.</p><div class="card wide"><table><thead><tr><th>Needed</th><th>Exists</th><th>Result</th></tr></thead><tbody><tr><td>Who has the jet, handoffs</td><td>facts <code>control</code>, <code>frequency</code>, <code>radarId</code></td><td>reused as it is</td></tr><tr><td>Airborne, landed</td><td>fact <code>surface</code></td><td>reused; the ship is a new kind of place in it</td></tr><tr><td>Case I pattern: initial, break, spin, go around</td><td>fact <code>pattern</code></td><td>reused, two new steps: spin, bolter</td></tr><tr><td>Holding, altitude, headings, approach</td><td>facts <code>lateral</code>, <code>vertical</code>, <code>speed</code></td><td>reused; a place may also be a bearing and distance from the ship</td></tr><tr><td>Emergency, minimum fuel</td><td>fact <code>emergency</code></td><td>reused</td></tr><tr><td>Several jets flying as one</td><td>relation <code>formation</code> with join and split</td><td>reused (question 1)</td></tr><tr><td>Rules between facts</td><td>effects table <code>flight/effects/</code></td><td>extended with rows for the ship; no second engine</td></tr><tr><td>Saving, history, undo</td><td>the flight store</td><td>reused; ship facts are place facts</td></tr><tr><td>Orders to DCS</td><td><code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs</td><td>taken out and shared by aircraft and ships</td></tr><tr><td>Wind and weather</td><td><code>sim.weather</code>, <code>src/wind.js</code></td><td>reused</td></tr><tr><td>Runway open or closed</td><td>fact <code>runwayStatus</code></td><td><b>not</b> used for the deck: a runway has no launching or ready, and no window</td></tr><tr><td>Positions of the ship</td><td>Positions and roles in the facility files</td><td>extended with a file for the ship</td></tr><tr><td>Route planner, stations, measuring the ships</td><td>nothing in crc-sync does this</td><td>new: <code>src/ship/</code></td></tr></tbody></table></div>
+<h2 id="questions">Your decisions</h2><p>The page is written as if my recommendations were taken.</p>
+<div class="q"><h3>1. A flight of four: one record or four?</h3><ul><li><em>A, recommended:</em> four on the ship, joined into one after departure, split again at Marshal. Jets launch and land one by one, FACSFAC sees one flight.</li><li>B: always one, with a list of jets inside. Less clicking, but every ship panel needs special handling.</li></ul></div>
+<div class="q"><h3>2. A jet is on the approach and the ship runs out of airspace</h3><ul><li><em>A, recommended:</em> she keeps going straight and BRIDGE gets an alarm. The planner also keeps room for one more go-around.</li><li>B: she turns anyway, and the jet is waved off.</li></ul></div>
+<div class="q"><h3>3. Nobody controls the ship, but a player wants to launch or land</h3><ul><li><em>A, recommended:</em> she turns into the wind by herself when a jet comes back or is ready on deck, and stays there until it is done.</li><li>B: she sails a fixed 90 minute cycle. Predictable, but a player may wait up to an hour.</li><li>C: nothing happens without a controller.</li></ul></div>
+<p style="color:var(--dim);font-size:14px;margin-top:30px">Sources: N = CV NATOPS (NAVAIR 00-80T-105), LSO = LSO NATOPS, T = NAVEDTRA 14342 chapter 11, P = CNATRA P-816, M = the mockups you approved, own = my proposal, no source found.</p>
+</main></div></body></html>
