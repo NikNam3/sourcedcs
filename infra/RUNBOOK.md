@@ -889,6 +889,23 @@ Inside the map (`terrainExtent` of the theater's SOT record) DCS can fly them, s
 **Simulated only again**: first set `flights` to 0 and leave `dcsGroups` until the last flight has left, then set `dcsGroups` to
 null. With the name gone, crc-sync no longer knows aircraft left in DCS: they stay until the mission restarts.
 
+### Arrivals: switching a field on (ADR 0218)
+
+Aircraft that come to land by themselves. As shipped none do.
+
+1. **The charts** of the field are in the SOT ("The approaches" above), and the points ("switching the overflights on", 1).
+2. **The setting.** `arrivals` in `state/traffic.json` replaces the shipped list whole, so write every field that is to have any:
+   `{ "arrivals": [{ "field": "LTAG", "perHour": 2, "most": 3, "types": ["C17", "K35R", "C130", "E3TF"] }] }`, then restart crc-sync.
+   `most` is how many are on their way at once. `dcsGroups` must be set too: only DCS can land an aircraft.
+3. **Check.** `docker compose logs crc-sync | grep "no arrivals"` names the field and why it gets none: no runway in use with a published approach, a start fix
+   nobody knows, no way from the points. It is logged once, until one came.
+
+**Off again**: `"perHour": 0` and restart. Those on their way still land.
+
+**A new field** needs, and nothing in the code: an entry with its runway ends in a facility file, each end's `approaches`; its charts in the SOT; the
+theater's `terrainExtent` around it; parking places in DCS for the types sent there, on a field of the side the aircraft are on or a neutral one; one
+runway, or parallel ones DCS does not mix up. A type needs an `approach` in `config/traffic.json`. Watch the first landings.
+
 ## The pilots' voices (crc-sync ADR 0196): before the first deploy
 
 The simulated pilots talk on SRS where a human works a Position. `piper/` makes the speech; without traffic nobody talks.

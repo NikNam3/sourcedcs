@@ -59,7 +59,6 @@ assigned in the air. Only ground control is asked for the taxi.
 
 ## Left out
 
-Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.
 Low approaches, touch-and-go, circling, visual and radar approaches are refused.
 
 ## The end DCS does not land on
@@ -78,3 +77,24 @@ of crc-sync forgets it, so the first arrival after one can be sent around. This 
 `S180 @5` ends by itself 5 miles from the threshold on final (JO 7110.65 5-7-1, 5-7-2: "maintain one eight zero knots until five mile final"): the world's
 `speed reached`, read from the track of any flight, a player's too. Not inside 5 miles (5-7-1 c 4). It is measured on final to the runway of the approach it is cleared
 for, so without one it holds until told. The strip shows `S180 @5`.
+
+## Arrivals by themselves (part 3, 2026-12-26)
+
+`arrivals` in `config/traffic.json` lists the fields aircraft come to land at: how many an hour, how many at most, which types. No field is named in
+the code. One takes part with a published approach in the SOT, a runway in use and its line in that list; a second field runs beside the first.
+
+- **Made like an overflight** (`traffic/arrivals-spawner.js`, `draw-arrival.js`): in at a published entry point at least 100 NM out, by the first Center, which must be
+  automatic, cleared over its fixes to the one the approach starts at. The approach is the one in use (`flight/approach-in-use.js`), never one to an end
+  DCS refused. None while three stand on the field.
+- **Top down, by whoever is there.** A human Center over the field is offered the flight and does everything else: descent, approach clearance, the tower's
+  words. The automatic Center types nothing on it. With no human Center the automatic one does the same work (`automation/arrival-duties.js`, a list of duties in
+  their order), also at an approach or tower nobody covers. A human approach is offered it before the approach clearance, a human tower alone on the approach within 15 NM.
+- **One on the approach at a time.** The next ones wait 1,000 ft apart (4-5-1) and are held with an EFC (4-6-1) when they get to the start fix first.
+- **Two go-arounds with nobody sending it, and it leaves** the way it came. Its field is closed for it: DCS is not landing anyone there.
+- **Nobody at the tower:** it says on the tower's frequency what it does, 10 miles out, on five mile final, going around, clear of the runway (AIM 4-1-9).
+- **The strip ends** two minutes after the landing where the automatic Center has it, otherwise with its aircraft at the latest.
+- **With no speed assigned** it is at 250 knots below 10,000 ft (14 CFR 91.117 a).
+
+Compared with what was there: the ways, types, callsigns and checks of a new aircraft are the overflights' own modules, extended; the duties before the field's
+airspace are `center-duties.js`; the approach asked for by a pilot's first call and the one an arrival is made for come from one function. There is no second
+spawner of aircraft, no second list of duties for handoffs and no second phraseology.
