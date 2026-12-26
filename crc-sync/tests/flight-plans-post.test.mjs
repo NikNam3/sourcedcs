@@ -299,8 +299,8 @@ test('routing: the shipped files send a ZZZZ plan to Ankara\'s planPickup and a 
   assert.deepStrictEqual([r.routeField('OSDI').facilityId, r.routeField('OSDI').positionId], ['DAMASCUS', 'DAM']);
 });
 
-test('a plan from a ship routes nowhere (Q5: FACSFAC, deferred); routePlan otherwise routes its field', () => {
-  const r = createPlanRouting(pickupDirectory(), { fromShip: (p) => p.otherInfo.includes('DEP/CVN72') });
+test('a plan from a ship no facility file has routes nowhere (Q5; ADR 0222); routePlan otherwise routes its field', () => {
+  const r = createPlanRouting(pickupDirectory(), { fromShip: (p) => (p.otherInfo.includes('DEP/CVN72') ? { names: ['CVN72'] } : null) });
   assert.equal(r.routePlan(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' })), null);
   assert.equal(r.fromShip(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' })), true);
   assert.equal(r.routePlan(plan({ depAerodrome: 'ZZZZ' })).positionId, 'CTR', 'ZZZZ with no ship: the catch-all');
@@ -370,14 +370,14 @@ test('a catch-all pickup re-filed from a field the airspace owner receives repos
   assert.equal(link.planNoteOf(now[0].id), 'CHANGED');
 });
 
-test('a plan from a ship posts nowhere, logged once (Q5: FACSFAC, deferred); ZZZZ without a ship goes to the catch-all', () => {
-  const fromShip = (p) => /DEP\/CVN72/.test(p.otherInfo);
+test('a plan from a ship no facility file has posts nowhere, logged once (Q5; ADR 0222); ZZZZ without a ship goes to the catch-all', () => {
+  const fromShip = (p) => (/DEP\/CVN72/.test(p.otherInfo) ? { names: ['CVN72'] } : null);
   const { store, link, logs } = planKit({ routing: { fromShip } });
   link.onPlans(answer(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' }),
     plan({ id: 18, aircraftId: 'VIPER12', depAerodrome: 'ZZZZ', otherInfo: 'DEP/FARM DOF/261208' })));
   link.tick();
   assert.deepStrictEqual(flightsNamed(store, 'VIPER11'), []);
-  assert.equal(logs.filter(l => l[1] === 'filed plan from a ship: not posted (FACSFAC, deferred)').length, 1);
+  assert.equal(logs.filter(l => l[1] === 'filed plan from a ship no facility file works: not posted').length, 1);
   assert.deepStrictEqual(holderOf(only(store, 'VIPER12')), ['HELD', 'CTR']);
   assert.equal(adoptVia(link, create('CTR', 'VIPER11')).create.planRef, undefined, 'nor adopted by hand');
 });
