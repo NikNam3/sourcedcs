@@ -1,0 +1,76 @@
+{
+  "facility": "NICOSIA",
+  "displayOrder": 4,
+  "positions": ["LCCCWL", "LCCCW", "LCCCS1", "LCCCS2", "LCCCE"],
+  "positionRoles": {
+    "LCCCWL": "CTR",
+    "LCCCW": "CTR",
+    "LCCCS1": "CTR",
+    "LCCCS2": "CTR",
+    "LCCCE": "CTR"
+  },
+  "sections": {
+    "LCCCWL": ["inbound", "outbound", "transit"],
+    "LCCCW": ["inbound", "outbound", "transit"],
+    "LCCCS1": ["inbound", "outbound", "transit"],
+    "LCCCS2": ["inbound", "outbound", "transit"],
+    "LCCCE": ["inbound", "outbound", "transit"]
+  },
+  "create": ["LCCCWL", "LCCCW", "LCCCS1", "LCCCS2", "LCCCE"],
+  "file": ["LCCCWL", "LCCCW", "LCCCS1", "LCCCS2", "LCCCE"],
+  "fields": {},
+  "transfers": [],
+  "outbound": {
+    "LCCCWL": {"released": true, "frequency": "contact"},
+    "LCCCW": {"released": true, "frequency": "contact"},
+    "LCCCS1": {"released": true, "frequency": "contact"},
+    "LCCCS2": {"released": true, "frequency": "contact"},
+    "LCCCE": {"released": true, "frequency": "contact"}
+  },
+  "inbound": {
+    "LCCCWL": {"controlAt": "CHECK_IN"},
+    "LCCCW": {"controlAt": "CHECK_IN"},
+    "LCCCS1": {"controlAt": "CHECK_IN"},
+    "LCCCS2": {"controlAt": "CHECK_IN"},
+    "LCCCE": {"controlAt": "CHECK_IN"}
+  },
+  "consolidation": {},
+  "positionClasses": {
+    "LCCCWL": "CIVIL_ATC",
+    "LCCCW": "CIVIL_ATC",
+    "LCCCS1": "CIVIL_ATC",
+    "LCCCS2": "CIVIL_ATC",
+    "LCCCE": "CIVIL_ATC"
+  },
+  "positionLetters": {
+    "LCCCWL": "WL",
+    "LCCCW": "W",
+    "LCCCS1": "S1",
+    "LCCCS2": "S2",
+    "LCCCE": "E"
+  },
+  "positionRadars": {
+    "LCCCWL": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}],
+    "LCCCW": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}],
+    "LCCCS1": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}],
+    "LCCCS2": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}],
+    "LCCCE": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}]
+  },
+  "radarSites": [{"id": "LCCC-1", "name": "NICOSIA WEST", "lat": 34.95, "lon": 32.85, "elevM": 1600}],
+  "frequencyOwners": ["LCCC"],
+  "positionServices": {
+    "LCCCWL": ["LCCC/WL"],
+    "LCCCW": ["LCCC/W"],
+    "LCCCS1": ["LCCC/S1"],
+    "LCCCS2": ["LCCC/S2"],
+    "LCCCE": ["LCCC/CTR"]
+  },
+  "modeCIntruder": {"baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": []},
+  "combinesWith": {
+    "LCCCE": ["LCCCS1", "LCCCW", "LCCCWL"],
+    "LCCCS1": ["LCCCE", "LCCCS2", "LCCCW", "LCCCWL"],
+    "LCCCS2": ["LCCCS1", "LCCCW", "LCCCWL"],
+    "LCCCW": ["LCCCE", "LCCCS1", "LCCCS2", "LCCCWL"],
+    "LCCCWL": ["LCCCE", "LCCCS1", "LCCCS2", "LCCCW"]
+  }
+}

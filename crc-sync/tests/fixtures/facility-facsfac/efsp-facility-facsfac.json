@@ -1,0 +1,21 @@
+{
+  "facility": "FACSFAC",
+  "displayOrder": 12,
+  "positions": ["FACSFAC"],
+  "positionRoles": {"FACSFAC": "CTR"},
+  "sections": {"FACSFAC": ["inbound", "outbound", "transit"]},
+  "create": ["FACSFAC"],
+  "file": ["FACSFAC"],
+  "fields": {},
+  "transfers": [],
+  "outbound": {"FACSFAC": {"released": true, "frequency": "contact"}},
+  "inbound": {"FACSFAC": {"controlAt": "CHECK_IN"}},
+  "consolidation": {},
+  "positionClasses": {"FACSFAC": "CIVIL_ATC"},
+  "positionLetters": {"FACSFAC": "F"},
+  "positionRadars": {"FACSFAC": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}]},
+  "radarSites": [{"id": "FACSFAC-1", "name": "CYPRUS EAST", "lat": 34.96, "lon": 34.05, "elevM": 100}],
+  "frequencyOwners": ["FACSFAC"],
+  "positionServices": {"FACSFAC": ["FACSFAC/CTR", "FACSFAC/CTR-VHF"]},
+  "modeCIntruder": {"baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": []}
+}

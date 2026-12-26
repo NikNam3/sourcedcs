@@ -15,6 +15,10 @@ const SURFACE_CLASSES = Object.freeze(['B', 'C', 'D', 'E']);
 const judged = (p) => [p?.lat, p?.lon, p?.altFt].every(Number.isFinite);
 const fromSurface = ({ floor }) => floor === null || floor.value === 0;
 
+/** Whose a fixed area is, as jurisdictionAt answers it. */
+const ownedBy = (zone) => ({ airspaceId: zone.airspaceId, name: zone.name, positionIds: [...zone.ownerPositionIds], airspaceClass: zone.airspaceClass });
+const NO_SHIPS = Object.freeze({ over: () => null });
+
 /** An item's state by its last answer: OK, OLD (the SOT is away, the last answer stands), NONE. */
 function stateOf(known) {
   if (known?.state !== 'OK') return 'NONE';
@@ -23,12 +27,13 @@ function stateOf(known) {
 const WORST_FIRST = Object.freeze(['NONE', 'OLD', 'OK']);
 
 /**
- * @param {{ definitions, bookings, theater: () => string|null, now: () => number, groundFt: (lat, lon) => number|null }} d `now` real ms
+ * @param {{ definitions, bookings, theater: () => string|null, now: () => number, groundFt: (lat, lon) => number|null,
+ *   shipAreas?: { over(zone, point) } }} d `now` real ms; `shipAreas` ship-areas.js's (none: no ship has an area)
  * @returns {{ state(): 'OK'|'OLD'|'NONE', version(): string, all(): Area[], get(id): Area|null, running(id): Booking[], coming(id): Booking[],
  *   booking(id): Booking|null, isInside(id, point, band?): boolean|null, jurisdictionAt(point): object|null, inSurfaceArea(point): boolean|null,
  *   routeFixes(): object[], ownersAround(positionId): string[] }} `state()` is NONE while no theater is known; `version()` moves with the definitions and the theater; `booking()` knows those that are over too
  */
-function createAreas({ definitions, bookings, theater, now, groundFt }) {
+function createAreas({ definitions, bookings, theater, now, groundFt, shipAreas = NO_SHIPS }) {
   const here = () => definitions.of(theater());
   const get = (id) => here().get(id) ?? null;
 
@@ -70,9 +75,14 @@ function createAreas({ definitions, bookings, theater, now, groundFt }) {
       return b ? resolved(b) : null;
     },
     isInside,
+    /**
+     * Whose airspace the point is in. In a ship's own area (ship-areas.js) that is hers: no `airspaceId`, for no record says so, the
+     * class of the area under it, and that area's own answer as `under`.
+     */
     jurisdictionAt(point) {
       const zone = zoneAt(point);
-      return zone && { airspaceId: zone.airspaceId, name: zone.name, positionIds: [...zone.ownerPositionIds], airspaceClass: zone.airspaceClass };
+      const hers = zone && shipAreas.over(zone, point);
+      return hers ? { airspaceId: null, name: hers.ship, positionIds: hers.positionIds, airspaceClass: zone.airspaceClass, under: ownedBy(zone) } : zone && ownedBy(zone);
     },
     inSurfaceArea(point) {
       if (!judged(point)) return null;

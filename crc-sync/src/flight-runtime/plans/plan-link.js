@@ -171,7 +171,7 @@ function createPlanLink(deps) {
       const decision = postDecision(plan, { links, routing, world: store.world(), wallNow });
       if (decision === null) continue;
       if (decision.kind === 'passed') warnOnce(`passed ${decision.planId}`, 'filed plan past its time: not posted', { planId: decision.planId });
-      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship: not posted (FACSFAC, deferred)', { planId: decision.planId });
+      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship no facility file works: not posted', { planId: decision.planId });
       else postIt(decision);
     }
   }
