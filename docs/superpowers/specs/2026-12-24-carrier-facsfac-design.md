@@ -252,7 +252,7 @@ It is refused over land and in territorial waters (12 NM). In FACSFAC's airspace
 launch and recovery windows; several formations, ordered by the bridge; Air Boss and bridge can be one person.
 **Deck handling** came in on 2026-12-26 at the human's wish: panel FLIGHT DECK, see `CARRIER-HANDOFF.md`.
 
-**Not in scope (my proposal):** the LSO (sits in DCS, not in CRC), CDC/Strike and tactical control, a second carrier (the code allows it).
+**Not in scope (my proposal):** the LSO (sits in DCS, not in CRC), CDC's tactical control and fleet defence (STRIKE's routine check-in is in), a second carrier (the code allows it).
 
 **Positions of a ship's Facility (my proposal).** Any of them can be combined; what is empty is covered by the next.
 
@@ -264,7 +264,7 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 | MARSHAL (`CV_MARSHAL`) | marshal controller | check-in at 50 NM, the stack, approach times, Delta (6.4.1, 6.4.2, 6.4.9) | APPROACH A or B; Case I: PRIFLY at 10 NM |
 | APPROACH A, APPROACH B (`CV_APP`; the human's APP 1 and 2) | approach control and final control in one | its jets from leaving Marshal to "call the ball": intervals, holes for bolters and waveoffs (6.4.7, 6.4.8), then azimuth, glidepath and range on the FINAL panel (6.4.7.8). One frequency each | Case III: the LSO on the ball; Case II: PRIFLY with the ship in sight |
 | HANDLER (new role; yes, 2026-12-26, details to be talked through) | aircraft handling officer | where every jet stands, launch order, respot (5.1, 5.10, 7.1) | - |
-| STRIKE (new role), **open for the human** | Strike in CDC | check-in of returning flights before 50 NM: position, altitude, low fuel state, faults; gives weather and expected Case | MARSHAL |
+| STRIKE (new role; yes, 2026-12-26) | Strike, and Red Crown's friendly check | returning flights before 50 NM, two steps: the friendly check ("sweet/sweet"), then the check-in with position, altitude, low fuel state, faults; gives weather and expected Case. Empty: MARSHAL covers it | MARSHAL |
 
 **BRIDGE, exact responsibilities (2026-12-25).** One Position, three real jobs. N = CV NATOPS, S = OPNAVINST 3120.32D 4.15.3, A = NAVEDTRA 14342 11-B.
 
@@ -309,6 +309,15 @@ not stated in a manual): a second person there gives no more radio time, a secon
 if FINAL is ever wanted, it is one more Position on the same frequency and one more handoff. A full talk-down takes 3 to 4 minutes, one at a time on each frequency: when many want one, MARSHAL gives larger intervals.
 CNATRA P-816 ¶204: Red Crown (air defence, on an escort), then Strike before 50 NM, then Marshal; CV NATOPS 6.1.1 also names Strike before Marshal.
 No source found says where a FACSFAC comes into that chain. That aircraft alternate between A and B is still only common practice.
+
+**STRIKE and Red Crown (the human, 2026-12-26).** One seat now, built so that Red Crown can become its own with the tactical work.
+P-816 ¶204 teaches both check-ins as the ordinary way home and names no wartime condition; CV NATOPS 6.1.1 names strike, not Red Crown. No source found says how often a peacetime flight near the coast calls Red Crown. On the way out none names either of them:
+CATCC keeps the flight until CDC or another agency accepts it (5.13), here FACSFAC.
+- The friendly check is a step of its own, a mark on `recovery`, never folded into CHECKED IN.
+- Rules name the job (role) that may set the mark, not STRIKE. Today the STRIKE seat holds both jobs.
+- It reads the IFF answer CRC has (`crc-sync/src/surveillance/`: `mode4Of()`, `classifyIff()`); no second IFF. The controller sets the mark; a missing reply is shown and blocks nothing (my call).
+- With Red Crown as a seat: FACSFAC → RED CROWN → STRIKE → MARSHAL, one more frequency, STRIKE covers it when empty. It should then use its escort's radar.
+- Not prepared: fleet defence (unknown aircraft, warnings, fighters). New rules and a panel of its own, designed then.
 
 **Panels (my proposal).** Shared by all of them: STRIPS, the frequencies, the scope, and one line of ship status (Case, BRC, final bearing, altimeter, deck, window).
 

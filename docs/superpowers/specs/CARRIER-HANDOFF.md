@@ -16,6 +16,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - All panels: HELM, AIR PLAN, FORMATION, RADAR, PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, DEPARTURE with its radar, FINAL; the ship radars of Marshal and Approach.
 - MAP FACSFAC: the idea is liked (the Center map with other tags).
 - FLIGHT DECK (2026-12-26). With it: pilots are briefed, report ready to the tower, and TAXI is spoken on the tower frequency; the elevators through the mod BAC; HANDLER a seat of its own (yes, the seats are still to be talked through).
+- STRIKE is one seat; Red Crown's friendly check is a step of its own in it, so it can become a seat with the tactical work; MARSHAL covers STRIKE when empty (2026-12-26, design §8a).
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
 - The path algorithm, the southern border at 34°27'N, the five decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.
@@ -30,7 +31,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 
 ## Next steps
 
-1. Talk through the seats with the human (STRIKE, which seat covers which when empty, how many people on a normal evening; HANDLER and APPROACH A and B are settled).
+1. Talk through the seats with the human (which seat covers which when empty, how many people on a normal evening; HANDLER, STRIKE and APPROACH A and B are settled).
 2. DCS tests of the deck: done 2026-12-26. Left for the build: can the mission's own display jets be taken away.
 3. The build plan (`superpowers:writing-plans`), then wait for "go".
 
@@ -70,7 +71,6 @@ Leave for test A was given on 2026-12-26 (with no player on the carrier); B need
 
 ## Told to the human, not confirmed
 
-- STRIKE is one seat with Red Crown's friendly check; MARSHAL covers it when empty.
 - The deck turns FOUL by itself after a landing. BINGO is entered by the Air Boss.
 - FACSFAC over the eastern land of northern Cyprus: yes (the design document §4 still says Ercan's).
 - FACSFAC's map shows callsigns, the ship's radars side numbers. The ship layer on a Center map is one switch in Settings. The fuel state stands in the opened tag only.

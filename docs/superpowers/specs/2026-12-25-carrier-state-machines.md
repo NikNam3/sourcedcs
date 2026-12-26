@@ -103,7 +103,8 @@ Launch interval in Case III at least 30 s (N 5.13.3.4). Shown on the launch list
 
 | From → to | Who | Condition | Also changes | Said |
 |---|---|---|---|---|
-| NONE → CHECKED IN | STRIKE | before 50 NM; stores fuel state, number in flight, faults | `control` to STRIKE (own: from FACSFAC) | 405: "Strike, 405, Mother's 250 for 55, angels 12, state 2.4. No alibis." Strike: "405, sweet/sweet, Mother is VFR, Case I. Contact Marshal." (P) |
+| NONE, mark FRIENDLY | the Red Crown job, today STRIKE | a step of its own: the IFF answer CRC already has is shown, the controller sets the mark | nothing | "405, sweet/sweet" (P) |
+| NONE → CHECKED IN | STRIKE | before 50 NM; stores fuel state, number in flight, faults. Does not wait for the mark (own) | `control` to STRIKE (own: from FACSFAC) | 405: "Strike, 405, Mother's 250 for 55, angels 12, state 2.4. No alibis." Strike: "405, sweet/sweet, Mother is VFR, Case I. Contact Marshal." (P) |
 | CHECKED IN → ASSIGNED, Case I | MARSHAL | - | holding overhead, left, 2,000 ft or more | "405, Case I. BRC is 015, expected Charlie time 22. Report see me." (P) |
 | CHECKED IN → ASSIGNED, Case II, III | MARSHAL | altitude free, 6,000 ft or more; time free | `lateral` HOLDING, `vertical` ASSIGNED; stores time and A or B | "405, Mother's weather is 600 overcast, visibility 3 miles, altimeter 29.87. Case III recovery, CV-1 approach. Marshal on the 160, 22, angels 7. Expected final bearing 015, expected approach time 22. Approach button 18." Readback: altimeter, marshal, time. (P) |
 | ASSIGNED → ASSIGNED | MARSHAL | new time, new altitude | the same fields | "405, expected approach time 26." |
