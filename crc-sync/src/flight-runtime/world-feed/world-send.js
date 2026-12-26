@@ -14,6 +14,11 @@ const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:$
 /** The key of an input (its flight and kind, and of a relation which one) and the version it is judged against. */
 function keyOf(world, input) {
   if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(recordOf(world, input.end.subjectId)) };
+  if (input.link) return { key: `${input.link.subjectId} link ${input.link.flightId ?? input.link.unit}`, version: factVersions(recordOf(world, input.link.subjectId)) };
+  if (input.create) {    // a flight for a ship aircraft (ship-aircraft.js)
+    const { shipAircraft, callsign } = input.create;
+    return { key: `${shipAircraft} create ${callsign}`, version: factVersions(recordOf(world, shipAircraft)) };
+  }
   if (input.relation) {
     const { airspace = '', bookingId = '' } = input.args;
     const which = input.relationId ?? `${airspace} ${bookingId}`;
@@ -26,16 +31,25 @@ function keyOf(world, input) {
 
 /**
  * @param {{ store, log: { warn } }} deps
- * @returns {{ send(input): object|null, endPass(): void }} send answers the item, or null (refused, or held back)
+ * @returns {{ send(input): object|null, isHeldBack(input): boolean, endPass(): void }} send answers the item, or null (refused, or held back)
  */
 function createWorldSend({ store, log }) {
   const refused = new Map(); // key -> the version it was refused at
   let asked = new Set();
 
+  const isHeld = ({ key, version }) => refused.has(key) && refused.get(key) === version;
+
+  /** Whether `send` would hold this one back; it counts as asked for. */
+  function isHeldBack(input) {
+    const k = keyOf(store.world(), input);
+    asked.add(k.key);
+    return isHeld(k);
+  }
+
   function send(input) {
     const { key, version } = keyOf(store.world(), input);
     asked.add(key);
-    if (refused.has(key) && refused.get(key) === version) return null;
+    if (isHeld({ key, version })) return null;
     const out = store.apply(input);
     if (out.ok) {
       refused.delete(key);
@@ -52,7 +66,7 @@ function createWorldSend({ store, log }) {
     asked = new Set();
   }
 
-  return { send, endPass };
+  return { send, isHeldBack, endPass };
 }
 
 module.exports = { createWorldSend };

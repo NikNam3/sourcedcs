@@ -71,7 +71,7 @@ test('its flight is over: gone in the air, without a flight on deck; and the fli
   for (const f of ['f901', 'f902']) idOf(end(k, f, 'NO_PARTY'));
   assert.deepEqual(k.world().shipAircraft[up].life, { state: 'ENDED', reason: 'GONE' });
   assert.deepEqual([k.world().shipAircraft[deck].life.state, k.world().shipAircraft[deck].flightId], ['ACTIVE', null]);
-  idOf(end(k, down, 'ABOARD'));
+  idOf(end(k, down, 'GONE'));
   assert.equal(k.world().flights.f903.life.state, 'ACTIVE');
   assert.equal(link(k, down, { side: '9' }).refusal, 'SUBJECT_ENDED');
   assert.equal(end(k, deck, 'ABOARD', 'controller').refusal, 'BAD_ARGS');

@@ -11,7 +11,7 @@ const { claimsOf } = require('../flight/grammar/index.js');
 /** The words behind an area's code (words.js). */
 const AREA_WORDS = Object.freeze(['HOT', 'COLD']);
 
-const isWord = (code) => AREA_WORDS.includes(code) || claimsOf(code).length > 0 || claimsOf(code, true).length > 0;
+const isWord = (code) => AREA_WORDS.includes(code) || claimsOf(code).length > 0 || claimsOf(code, 'place').length > 0;
 
 /**
  * @param {{ directory: { isPosition(id): boolean }, log: { warn }, onAnswer: (known: object) => void }} d

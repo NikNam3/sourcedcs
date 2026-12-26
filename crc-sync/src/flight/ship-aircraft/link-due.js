@@ -1,0 +1,56 @@
+'use strict';
+
+// Ship aircraft and flights that belong together (ADR 0220), asked once a second (flight-runtime/ships/aircraft-feed.js). Pure;
+// nothing is guessed, and a tie somebody made is never changed.
+//   linkInputs(world) -> Input[]     the DCS unit is the key: a flight's track is the unit of a ship aircraft that has no flight; or
+//                                    the one ship aircraft of a flight has no unit yet, and its track is one
+//   flightsToMake(world, lookups) -> [{ callsign, rules, holder, airborne, shipAircraft, aircraft }]   one for each ship aircraft on the
+//                                    launch list, launched or on its way back that has no flight, for engine/create.js. Its callsign is
+//                                    DCS's, else its side number; with neither, or while a live flight has it, none (LINK is offered).
+//                                    Case I: VFR, the Air Boss's; else IFR, Departure's or Marshal's (`local`)
+
+const { ROLES } = require('../../facility/roles.js');
+const { callsignOf, callsignHolder } = require('../engine/callsigns.js');
+const { caseOf } = require('../ship/reads.js');
+const { allOf, isOnDeck } = require('./reads.js');
+const { unitOfFlight } = require('./visitor.js');
+
+const isActive = (record) => record.life.state === 'ACTIVE';
+const link = (subjectId, changes) => ({ source: 'world', link: { subjectId, ...changes } });
+
+function linkInputs(world) {
+  const aircraft = allOf(world).filter(isActive);
+  return Object.values(world.flights).filter(isActive).flatMap((flight) => {
+    const unit = unitOfFlight(flight);
+    if (unit === null) return [];
+    const its = aircraft.find(a => a.unit === unit);
+    if (its) return its.flightId === null ? [link(its.id, { flightId: flight.id })] : [];
+    const flown = aircraft.filter(a => a.flightId === flight.id);
+    return flown.length === 1 && flown[0].unit === null ? [link(flown[0].id, { unit })] : [];
+  });
+}
+
+/** What the ship calls it without a flight: DCS's callsign, else its side number, else null. */
+const nameOf = (aircraft, lookups) => callsignOf((aircraft.unit === null ? null : lookups.unit(aircraft.unit))?.callsign) ?? aircraft.side;
+
+/** Who has it: `{ rules, role }` by its way and the ship's Case. */
+function whoHas(world, { ship, facts }) {
+  const isBack = facts.recovery.state !== 'NONE';
+  const isCaseOne = caseOf(world, ship, isBack ? 'recovery' : 'launch') === 1;
+  const role = isBack ? (isCaseOne && facts.recovery.state === 'COMMENCED' ? ROLES.CV_PRIFLY : ROLES.CV_MARSHAL)
+    : (isCaseOne ? ROLES.CV_PRIFLY : ROLES.CV_DEP);
+  return { rules: isCaseOne ? 'VFR' : 'IFR', role };
+}
+
+function flightsToMake(world, lookups) {
+  return allOf(world).filter(a => isActive(a) && a.flightId === null && (a.facts.launch.state !== 'NONE' || a.facts.recovery.state !== 'NONE'))
+    .flatMap((a) => {
+      const callsign = nameOf(a, lookups);
+      const { rules, role } = whoHas(world, a);
+      const holders = lookups.positionsWithRole(role).filter(p => lookups.shipsOf(p).includes(a.ship));
+      if (callsign === null || holders.length !== 1 || callsignHolder(world, callsign)) return [];
+      return [{ callsign, rules, holder: holders[0], airborne: !isOnDeck(world, a), shipAircraft: a.id, aircraft: { type: a.type } }];
+    });
+}
+
+module.exports = { linkInputs, flightsToMake };

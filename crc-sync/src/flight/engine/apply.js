@@ -22,7 +22,8 @@
 // A `create` input (create.js) makes a record and an `end` input (end.js) ends one (STATE-MODEL-PLAN-S2 Task 2): each
 // replaces steps 1-6 with its own and goes on from step 7; causes `{ subjectId, kind: 'create' }` and
 // `{ subjectId, kind: 'end', reason }` (questions.md Q12).
-// `shipAircraft` and `link` make and tie a ship aircraft in the same way (ship-aircraft/change.js; ADR 0220).
+// `shipAircraft` and `link` make and tie a ship aircraft in the same way (ship-aircraft/change.js; ADR 0220), an `end` that names
+// one is ship-aircraft/end.js's.
 // recheck(world, subjectIds, ctx) is steps 7-9 alone, for a track or clock change with no entry (Q29).
 // The last argument `deps` replaces `effectsOf` (the tests' throwaway rows).
 
@@ -31,7 +32,7 @@ const { checkRunway } = require('../effects/runway-checks.js');
 const { may } = require('../authority.js');
 const { refuse, isRefusal } = require('../refusal.js');
 const { factRefusal, relationRefusal } = require('../pilot-word.js');
-const { draftOf, changesOf } = require('./world.js');
+const { draftOf, changesOf, recordOf } = require('./world.js');
 const { subjectOf, target, runStep, ctxFor } = require('./step.js');
 const { follow } = require('./derive.js');
 const { matchingRequest, answerStep } = require('./answer.js');
@@ -40,6 +41,7 @@ const { answerFor } = require('../requests.js');
 const { viaCreate } = require('./create.js');
 const { viaEnd } = require('./end.js');
 const shipAircraft = require('../ship-aircraft/change.js');
+const { endShipAircraft } = require('../ship-aircraft/end.js');
 
 /** STALE_FACT unless the entry was based on the version it changes (DES §5.1); creating a relation is based on none. */
 function staleness(input, tgt) {
@@ -100,7 +102,10 @@ const envOf = (ctx, top, deps) => ({ ctx, top, effectsOf: deps.effectsOf ?? ship
 function route(world, input, env) {
   if (input.answer !== undefined) return viaAnswer(world, input, env);
   if (input.create !== undefined) return viaCreate(world, input, env);
-  if (input.end !== undefined) return viaEnd(world, input, env);
+  if (input.end !== undefined) {
+    const subject = recordOf(world, input.end?.subjectId);
+    return subject?.kind === 'shipAircraft' && subject.life.state === 'ACTIVE' ? endShipAircraft(world, subject, input, env) : viaEnd(world, input, env);
+  }
   if (input.shipAircraft !== undefined) return shipAircraft.make(world, input, env);
   if (input.link !== undefined) return shipAircraft.relink(world, input, env);
   return viaEntry(world, input, env);

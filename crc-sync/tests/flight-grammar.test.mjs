@@ -177,6 +177,9 @@ const UNIQUENESS = {
   catapult: { '^LCH$': ['LCH'], '^SEC$': ['SEC'] },
   flyingCase: { '^CASE$': ['CASE'], '^LCASE$': ['LCASE'] },
   delta: { '^DELTA$': ['DELTA'] },
+  launch: { '^LIST$': ['LIST'], '^X LIST$': ['X LIST'], '^EVT$': ['EVT'], '^ORD$': ['ORD'], '^CAT$': ['CAT'], '^HOLD$': ['HOLD'], '^X HOLD$': ['X HOLD'], '^UP$': ['UP'], '^DOWN$': ['DOWN'], '^TAXI$': ['TAXI'], '^POPEYE$': ['POPEYE'], '^ONTOP$': ['ONTOP'], '^KILO$': ['KILO'] },
+  recovery: { '^SWEET$': ['SWEET'], '^CKIN$': ['CKIN'], '^FUEL$': ['FUEL'], '^EAT$': ['EAT'], '^ESTB$': ['ESTB'], '^COMM$': ['COMM'], '^X COMM$': ['X COMM'], '^WO$': ['WO'], '^SPIN$': ['SPIN'], '^ZONE$': ['ZONE'], '^HOOKUP$': ['HOOKUP'], '^HOOKDN$': ['HOOKDN'], '^AGAIN$': ['AGAIN'], '^X AGAIN$': ['X AGAIN'] },
+  shipAircraft: { '^LINK$': ['LINK'], '^X LINK$': ['X LINK'], '^SIDE$': ['SIDE'], '^BINGO$': ['BINGO'] },
   parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
     '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
@@ -209,7 +212,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
       if (words.length === 0) failures.push(`${g.name} ${src}: no example word`);
       for (const w of words) {
         if (!new RegExp(src).test(w)) failures.push(`${g.name} ${src}: example ${w} does not match its own pattern`);
-        const claims = claimsOf(w, g.place);
+        const claims = claimsOf(w, g.on);
         if (claims.length !== 1 || claims[0] !== g.name) failures.push(`${w} (${g.name} ${src}) is claimed by [${claims.join(', ')}]`);
       }
     }
@@ -220,8 +223,8 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'delta', 'emergency',
-    'flyingCase', 'frequency', 'landingArea', 'lateral', 'parApproach', 'pattern', 'radarId', 'relations', 'releaseSwitch',
-    'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
+    'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
+    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {

@@ -11,7 +11,7 @@
 // `tokens` claim it: none is UNKNOWN_TOKEN, several AMBIGUOUS_TOKEN with the candidates (never the first match). A head
 // no token claims may be a name: the module whose `names` know it reads it behind its verb (`KEMER` as `DCT KEMER`); a
 // name two of them know is CHOOSE with the typed-out forms. A verb wins over a name spelled like it.
-// A place takes the words of the place facts, a flight all others, so one word may mean a thing of each (`HFR`).
+// A place takes the words of the place facts, a ship aircraft those of its own (ADR 0220), a flight all others, so one word may mean a thing of each (`HFR`).
 // A fact grammar's answer becomes `{ fact, kind, args }`; the relations module answers `{ relation, relationId?, kind,
 // args }` and the answers module `{ answer, requestId }`, both passed on as they come.
 // A trailing `CW <POS>…` ("coordinated with", DES §5.2 control) is split off before routing (STATE-MODEL-PLAN-S2 S9;
@@ -21,8 +21,9 @@
 // The client holds no rule: the grammar is the one entry path (DES §7).
 
 const { refuse, isRefusal } = require('../refusal.js');
-const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
+const { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require('../facts/index.js');
 const { CANCEL, headed } = require('./words.js');
+const { recordOf } = require('../engine/world.js');
 
 const MODULES = [
   require('./clearance.js'),
@@ -49,6 +50,9 @@ const MODULES = [
   require('./catapult.js'),
   require('./flying-case.js'),
   require('./delta.js'),
+  require('./launch.js'),
+  require('./recovery.js'),
+  require('./ship-aircraft.js'),
 ];
 
 const CW = 'CW';
@@ -72,15 +76,27 @@ function nameOf(mod) {
   throw new Error('grammar router: a module with no fact, name or relations');
 }
 
-/** A grammar module checked and compiled: `{ name, fact?, place, tokens, res, names?, parse }`. Throws on an unanchored token. */
+/** The kind of record a module's words are typed on: its fact's, else the one it names (`on`), else a flight. */
+function kindOf({ fact = '', on = 'flight' }) {
+  if (Object.hasOwn(PLACE_FACTS, fact)) return 'place';
+  return Object.hasOwn(SHIP_AIRCRAFT_FACTS, fact) ? 'shipAircraft' : on;
+}
+
+/** A grammar module checked and compiled: `{ name, fact?, on, tokens, res, names?, parse }`. Throws on an unanchored token. */
 function compile(mod) {
   const name = nameOf(mod);
   if (!Array.isArray(mod.tokens) || typeof mod.parse !== 'function') throw new Error(`grammar ${name}: needs tokens and parse`);
   for (const src of mod.tokens) {
     if (typeof src !== 'string' || !src.startsWith('^') || !src.endsWith('$')) throw new Error(`grammar ${name}: token ${src} is not anchored`);
   }
-  return Object.freeze({ name, fact: mod.fact, place: Object.hasOwn(PLACE_FACTS, mod.fact ?? ''),
+  return Object.freeze({ name, fact: mod.fact, on: kindNamed(kindOf(mod)),
     tokens: Object.freeze([...mod.tokens]), res: mod.tokens.map(s => new RegExp(s)), names: mod.names, parse: mod.parse });
+}
+
+const KINDS = Object.freeze(['flight', 'place', 'shipAircraft']);
+function kindNamed(on) {
+  if (!KINDS.includes(on)) throw new Error(`grammar router: no kind of record ${on}`);
+  return on;
 }
 
 const escaped = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -101,22 +117,22 @@ function routerOf(modules, factNames = []) {
     seen.add(g.name);
   }
 
-  const claiming = (head, place) => grammars.filter(g => g.place === place && g.res.some(re => re.test(head)));
+  const claiming = (head, on) => grammars.filter(g => g.on === on && g.res.some(re => re.test(head)));
 
-  /** The names of the modules whose tokens claim `head` (upper case) on a flight, or on a place, sorted. */
-  const claimsOf = (head, place = false) => claiming(head, place).map(g => g.name).sort();
+  /** The names of the modules whose tokens claim `head` (upper case) on a record of the kind `on`, sorted. */
+  const claimsOf = (head, on = 'flight') => claiming(head, kindNamed(on)).map(g => g.name).sort();
 
   /** The modules that take `word` alone as a name of theirs; a word some token claims is no name. */
-  const naming = (word, ctx) => (claiming(word, false).length > 0 ? [] : grammars.filter(g => g.names?.knows(word, ctx)));
+  const naming = (word, ctx) => (claiming(word, 'flight').length > 0 ? [] : grammars.filter(g => g.names?.knows(word, ctx)));
 
   /** The one module for `words`, and the words it reads: a bare name behind its verb. */
   function moduleOf(words, ctx) {
     const [head, ...rest] = words;
-    const place = Object.hasOwn(ctx.world?.places ?? {}, ctx.subjectId ?? '');
-    const claims = claiming(head, place);
+    const on = (ctx.world && recordOf(ctx.world, ctx.subjectId)?.kind) ?? 'flight';
+    const claims = claiming(head, on);
     if (claims.length === 1) return { g: claims[0], words };
     if (claims.length > 1) return refuse('AMBIGUOUS_TOKEN', { detail: head, candidates: claims.map(g => g.name).sort() });
-    const named = place ? [] : naming(head, ctx);
+    const named = on === 'flight' ? naming(head, ctx) : [];
     if (named.length === 0) return refuse('UNKNOWN_TOKEN', { detail: head });
     if (named.length > 1) return refuse('CHOOSE', { detail: head, candidates: named.map(g => `${g.names.verb} ${head}`) });
     return { g: named[0], words: [named[0].names.verb, head, ...rest] };
@@ -170,9 +186,9 @@ function routerOf(modules, factNames = []) {
   }
 
   return { parseEntry, parseWords, tokensFor, typedName, claimsOf,
-    GRAMMARS: Object.freeze(grammars.map(({ name, place, tokens }) => Object.freeze({ name, place, tokens }))) };
+    GRAMMARS: Object.freeze(grammars.map(({ name, on, tokens }) => Object.freeze({ name, on, tokens }))) };
 }
 
-const ROUTER = routerOf(MODULES, [...Object.keys(FLIGHT_FACTS), ...Object.keys(PLACE_FACTS)]);
+const ROUTER = routerOf(MODULES, [...Object.keys(FLIGHT_FACTS), ...Object.keys(PLACE_FACTS), ...Object.keys(SHIP_AIRCRAFT_FACTS)]);
 
 module.exports = { ...ROUTER, routerOf, splitAttest, wordsOf };

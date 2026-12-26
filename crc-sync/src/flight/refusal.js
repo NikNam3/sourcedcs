@@ -39,6 +39,8 @@ const CODES = [
   'WINDOW_NO_ROOM', 'WINDOW_OVER', 'NO_WINDOW_OPEN', 'SHIP_NOT_STEADY', 'LANDING_AREA_IN_USE', 'CATAPULTS_IN_USE', 'CASES_DO_NOT_MATCH',
   // one record for each aircraft at a ship (ship-aircraft/change.js; ADR 0220)
   'SHIP_AIRCRAFT_EXISTS',
+  // its launch and its way back (CV NATOPS 6.2, 6.4, 6.5; facts/ship-aircraft/)
+  'CATAPULT_NOT_CLEAR', 'NO_MARSHAL_ALTITUDE', 'NO_APPROACH_TIME', 'RECOVERY_CLOSING',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
 ];

@@ -206,6 +206,44 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CAT3 LCH` | catapult 3 launches |
 | `CAT3 SEC` | catapult 3 secured |
 
+## Aircraft at the ship
+
+On the aircraft's row, here the one with side number 405. The ship's panels send these same lines.
+
+| Command | What it does |
+|---|---|
+| `405 LINK ROMAN11` | flies as that flight |
+| `405 X LINK` | flies as no flight |
+| `405 SIDE 406` | its side number |
+| `405 LIST` | on the launch list |
+| `405 X LIST` | off the launch list |
+| `405 EVT 4` | launches in event 4 |
+| `405 ORD 3` | third to launch |
+| `405 CAT 2` | launches from catapult 2 |
+| `405 HOLD` | the others launch first |
+| `405 X HOLD` | launches in its turn again |
+| `405 UP` | up and ready |
+| `405 DOWN` | not ready, its catapult is free |
+| `405 TAXI` | told to taxi to its catapult |
+| `405 POPEYE` | in cloud at the top of its climb |
+| `405 ONTOP` | above the clouds |
+| `405 KILO` | ready for its mission |
+| `405 SWEET` | identified as friendly |
+| `405 CKIN 5.5` | checked in with 5,500 pounds of fuel; the fuel may be left out |
+| `405 FUEL 4.1` | 4,100 pounds of fuel |
+| `405 EAT 26 A` | approach time at minute 26 (or `EAT 1426`), approach A; the approach may be left out |
+| `405 ESTB` | established in the holding pattern |
+| `405 COMM` | commencing the approach |
+| `405 X COMM` | back to the holding pattern |
+| `405 WO` | wave off |
+| `405 SPIN` | climbs and goes round again |
+| `405 ZONE` | cleared into the ship's zone |
+| `405 HOOKUP` | touch and goes |
+| `405 HOOKDN` | arrested landing |
+| `405 AGAIN` | lands and launches again |
+| `405 X AGAIN` | lands and stays |
+| `405 BINGO` | goes to its divert field |
+
 ## Speed
 
 | Command | What it does |

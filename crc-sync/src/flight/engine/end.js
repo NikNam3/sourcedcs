@@ -7,7 +7,8 @@
 //               0175 §9: the drop after which the plan may post again), PURGED (AIM 5-1-13), NO_PARTY (DES §5.1 "no
 //               Facility is a party any more", Task 10), MISSION_RESET (S6, end review R3a C1: the mission reset ends
 //               every ACTIVE record before it archives the session, `local` DES §5.1, so its open plan closes), LEFT_AREA
-//               (`local`: simulated traffic flew out of the airspace we work, src/traffic/fleet.js, whoever holds it); effect PARKED (row 29: landed and parked, Q42 b). JOINED stays
+//               (`local`: simulated traffic flew out of the airspace we work, src/traffic/fleet.js, whoever holds it); effect PARKED (row 29: landed and parked, Q42 b), ABOARD
+//               (the last of its aircraft has landed on its ship, ship-aircraft/end.js, ADR 0220). JOINED stays
 //               row 19's. Any other: BAD_ARGS.
 //   who         a controller's end: the hat is one the session holds (UNKNOWN_POSITION) and holds control of the flight
 //               (HELD, or TRANSFER_AGREED before the move: Q11, the agreement is not the receiver's yet). With control
@@ -37,12 +38,11 @@ const { draftOf } = require('./world.js');
 const { runDerived } = require('./derive.js');
 const { partiesOf, seesFlight } = require('../visibility.js');
 const { endOfFlight } = require('../ship-aircraft/follow-flight.js');
-const { endOne } = require('../ship-aircraft/change.js');
 
 const REASONS = Object.freeze({
   controller: Object.freeze(['DROPPED']),
   world: Object.freeze(['PLAN_GONE', 'REROUTED', 'PURGED', 'NO_PARTY', 'MISSION_RESET', 'LEFT_AREA']),
-  effect: Object.freeze(['PARKED']),
+  effect: Object.freeze(['PARKED', 'ABOARD']),
 });
 const ROW = 'end (DES §5.1 life)';
 /** The plan ATC holds, which an end closes (mid review R1 I5). */
@@ -113,7 +113,6 @@ function viaEnd(world, input, env) {
   const { subjectId, reason } = spec;
   const subject = subjectOf(world, subjectId);
   if (isRefusal(subject)) return subject;
-  if (subject.kind === 'shipAircraft') return endOne(world, subject, input, env);
   if (subject.kind !== 'flight') return refuse('UNKNOWN_SUBJECT', { detail: `${subjectId} is not a flight` });
   const allowed = Object.hasOwn(REASONS, input.source) && input.source !== 'effect' ? REASONS[input.source] : [];
   if (!allowed.includes(reason)) return refuse('BAD_ARGS', { detail: `a ${input.source} does not end a record ${reason}` });

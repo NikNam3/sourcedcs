@@ -38,6 +38,14 @@ const NOTES = {
   WIN: 'new launch or recovery window', CHG: 'move or resize the window', CLOSE: 'close the window early', 'X WIN': 'take the window out',
   PREP: 'prepare the landing area', RDY: 'landing area ready', FOUL: 'landing area foul, minutes', MINWIND: 'least wind down the landing area',
   CASE: 'Case of the recovery', LCASE: 'Case of the launch', DELTA: 'everybody waits longer, minutes', LCH: 'catapult launches', SEC: 'catapult secured',
+  LINK: 'flies as that flight', 'X LINK': 'flies as no flight', SIDE: 'side number', LIST: 'on the launch list',
+  'X LIST': 'off the launch list', EVT: 'launch event', ORD: 'place in the launch order', CAT: 'launches from that catapult',
+  HOLD: 'the others launch first', 'X HOLD': 'launches in its turn again', UP: 'up and ready', DOWN: 'not ready',
+  TAXI: 'told to taxi to its catapult', POPEYE: 'in cloud at the top of its climb', ONTOP: 'above the clouds', KILO: 'ready for its mission',
+  SWEET: 'identified as friendly', CKIN: 'checked in, fuel in thousands', FUEL: 'fuel in thousands of pounds', EAT: 'approach time',
+  ESTB: 'established in the holding pattern', COMM: 'commencing the approach', 'X COMM': 'back to the holding pattern', WO: 'wave off',
+  SPIN: 'climbs and goes round again', ZONE: "cleared into the ship's zone", HOOKUP: 'touch and goes', HOOKDN: 'arrested landing',
+  AGAIN: 'lands and launches again', 'X AGAIN': 'lands and stays', BINGO: 'goes to its divert field',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */

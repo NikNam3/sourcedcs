@@ -120,7 +120,7 @@ function lineProblem({ subjectId, line }, itemId) {
   if (!isText(subjectId)) return 'subjectId is a non-empty string';
   if (!Array.isArray(line) || line.length < 2) return 'line is two actions or more';
   for (const [i, c] of line.entries()) {
-    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined)) {
+    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined && !['link', 'end'].includes(c.kind))) {
       return `line[${i}]: an action names its subject and its fact or relation`;
     }
     const p = causeProblem(c, itemId);
