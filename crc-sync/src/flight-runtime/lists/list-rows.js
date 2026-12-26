@@ -3,7 +3,8 @@
 // What the lists on the map say that no strip does (docs/superpowers/specs/2026-12-26-center-lists-design.md): of each flight when it comes into and
 // leaves the airspace of the session's Positions, when it lands, and whether it departs from a field they release. One small row per flight:
 //   { id, enters: { positions, at, fix }|null, exits: { position, at, fix }|null, lands: { field, at, nm }|null, departs: field|null, strip }
-//   enters    a flight they do not hold: `positions` those of theirs whose airspace it is, `at` null while it is in it already
+//   enters    a flight they do not hold: `positions` those of theirs whose airspace it is, `at` null while it is in it already;
+//             none of one that is leaving it and with the next controller
 //   exits     from there, or from where it is: `position` who has the airspace after theirs, null for nobody and for more than one (never a first match)
 //   lands     `nm` still to fly
 //   strip     only of a flight the session has no strip of: what a list says of it, in the shape of a record (STRIP). Never where it is or how high:
@@ -51,9 +52,11 @@ function createListRows({ wayOf, lookupsFor, directory, filedOf, clock }) {
   function timesOf(flight, way, s, isHeld) {
     if (!way) return { enters: null, exits: null, lands: null };
     const timeAt = (what, minutes) => (way.isHolding ? null : steady(`${flight.id} ${what} ${s.key}`, way.from + minutes * MINUTE_MS));
-    const entry = isHeld ? null : entryOf(way.stretches, s.isOwn);
-    const exit = isHeld || entry ? exitOf(way.stretches, s.isOwn) : null;
-    const next = exit ? workersOf(exit.met) : [];
+    const met = isHeld ? null : entryOf(way.stretches, s.isOwn);
+    const out = isHeld || met ? exitOf(way.stretches, s.isOwn) : null;
+    const next = out ? workersOf(out.met) : [];
+    const isSentOn = met?.nm === 0 && next.includes(flight.facts.control.values.holder); // still in theirs, but with who comes next
+    const [entry, exit] = isSentOn ? [null, null] : [met, out];
     return {
       enters: entry && { positions: workersOf(entry.met).filter(p => s.mine.includes(p)), at: entry.nm > 0 ? timeAt('in', minutesTo(entry.nm, way.kt)) : null,
         fix: entry.nm > 0 ? fixNear(way.legs, entry.nm) : null },

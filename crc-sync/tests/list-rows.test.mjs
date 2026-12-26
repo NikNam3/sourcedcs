@@ -57,7 +57,7 @@ test('it goes from one list to the other with control, and says no time while it
   k.run(1);
   assert.equal(k.record(id).facts.control.values.holder, 'CTR_MID');
   assert.equal(sentTo(k, 'mid').ways.get(id)?.enters ?? null, null);
-  assert.deepEqual(sentTo(k, 'west').ways.get(id)?.exits ?? null, null);
+  assert.equal(sentTo(k, 'west').ways.get(id), undefined, 'still in the airspace it was sent on from: not coming in');
 });
 
 test('several sectors one controller works are one airspace', () => {
