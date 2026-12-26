@@ -291,11 +291,11 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 | the order in which they start and launch, and so the catapult of each | N 5.1; the catapult is our reading | NO, EARLIER, LATER; CAT proposed (free, not blocked, near), changed by hand; the panel follows a pilot who takes another one (DCS, Launch Operations) |
 | the launch spot of each aircraft, told to the ready rooms | N 5.1 | SPOT in the list, NEXT FA18, NEXT F14; DCS gives the spot, the handler keeps it free |
 | tells PriFly, CATCC and the ready rooms the side numbers of the launch, early | N 5.1 | nothing to do: STATUS BOARD and DEPARTURE show them |
-| what is towed or taxied forward after the launch, and where jets that land are parked | N 5.1, 5.10 | RESPOT RECOVERY, a drag, NEXT TO PARK, ROOM TO PARK; DCS leads the player's jet, the handler steers it by what he keeps free |
-| begins a respot early enough, but keeps the deck ready as long as aircraft are airborne | N 7.1 | RESPOT BY and TAKES, TOWS and DONE IN; a warning 5 minutes before |
+| what is towed or taxied forward after the launch, and where jets that land are parked | N 5.1, 5.10 | RESPOT FOR RECOVERY, a drag, NEXT TO PARK, ROOM TO PARK; DCS leads the player's jet, the handler steers it by what he keeps free |
+| begins a respot early enough, but keeps the deck ready as long as aircraft are airborne | N 7.1 | RESPOT BY and RESPOT TAKES, TOWS and DONE IN; a warning 5 minutes before |
 | the landing area is clear of parked jets in time | reading of N 5.10, 7.1; the check for loose gear is the arresting gear officer's (N 6.5.1) | LANDING AREA, the warning lines |
-| what is done with broken and spare aircraft | N 5.1 | DOWN, SPARE, TO HANGAR; a pilot whose jet is DOWN gets the spare |
-| allows jets to be moved (so may the air officer, the flight deck officer and the hangar deck officer) | N 7.1 | TAXI for a player, a drag or TO HANGAR for a cold jet, STOP TOW |
+| what is done with broken and spare aircraft | N 5.1 | DOWN, SPARE, SEND DOWN; a pilot whose jet is DOWN gets the spare |
+| allows jets to be moved (so may the air officer, the flight deck officer and the hangar deck officer) | N 7.1 | TAXI for a player, a drag or SEND DOWN for a cold jet, TOW STOP |
 
 **Not the HANDLER's**: launching and landing, the ready or foul deck, the Case, the pattern (air officer, N 4.1.3); course and wind (BRIDGE); leading a jet by hand signals (yellow shirts; in DCS its own deck crew); firing the catapult (catapult officer); anything airborne.
 

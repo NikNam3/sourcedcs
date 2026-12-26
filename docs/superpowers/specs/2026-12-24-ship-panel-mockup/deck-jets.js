@@ -6,7 +6,7 @@ const DeckJets = (() => {
   f.auto.handler = true;
   const COLD = [[210, 'F14'], [403, 'FA18'], [204, 'F14'], [314, 'FA18'], [308, 'FA18'], [103, 'F14'], [302, 'FA18'], [321, 'FA18'], [407, 'FA18'], [316, 'FA18'], [600, 'E2'], [602, 'E2'], [721, 'S3']], BELOW = [[100, 'F14', 'DOWN'], [213, 'F14', 'SPARE'], [400, 'FA18'], [410, 'FA18', 'SPARE'], [414, 'FA18'], [612, 'H60']];
   const put = (side, type, [a, b, h], more) => ({ side, type, f: a, r: b, h, way: null, ...more });
-  function reset() { Object.assign(d, { set: 'LAUNCH', tight: 0, below: BELOW.map(([side, type, mark]) => ({ side, type, mark })), jets: COLD.map(([s, t], i) => { const p = P.PLACES.LAUNCH[i]; return put(s, t, [p.f, p.r, p.h]); }) }); seen = ''; }
+  function reset() { Object.assign(d, { set: 'LAUNCH', tight: 0, below: BELOW.map(([side, type, mark]) => ({ side, type, mark, below: true })), jets: COLD.map(([s, t], i) => { const p = P.PLACES.LAUNCH[i]; return put(s, t, [p.f, p.r, p.h]); }) }); seen = ''; }
   const goal = (j) => (j.way ? j.way.to : j), hot = (j) => Boolean(j.fl), cold = () => d.jets.filter(j => !hot(j)), at = (n) => d.jets.find(j => P.spotOf(j) === n || P.spotOf(goal(j)) === n); // on it, or on the way to it
   /** Why a jet cannot stand there, or ''. */
   function refused(j, p) { if (!P.onDeck(p)) return 'NO ROOM'; const o = d.jets.find(x => x !== j && P.near(goal(x), p) < 9.5); return o ? `${o.side} IS THERE` : ''; }
@@ -14,7 +14,7 @@ const DeckJets = (() => {
   const path = (j, to) => (P.near(j, to) < 30 ? [to] : [{ f: j.f, r: LANE }, { f: to.f, r: LANE }, to]);
   function move(j, to, more) { j.landed = Boolean(more?.landed); j.way = { to, path: path(j, to), ...more }; }
   /** Off the deck at once: a display object is simply taken away. */
-  function strike(j) { d.jets.splice(d.jets.indexOf(j), 1); d.below.push({ side: j.side, type: j.type, mark: j.mark }); }
+  function strike(j) { d.jets.splice(d.jets.indexOf(j), 1); d.below.push({ side: j.side, type: j.type, mark: j.mark, below: true }); }
   const lifts = () => [11, 12, 9, 10, 7, 8, 5, 6].filter(n => !at(n));
   /** Not over a spot kept for players; with no elevator free, after the jet that goes down before it. */
   function below(j) { const n = [11, 12, 9, 10, 7, 8, 5, 6].find(k => at(k) === j) ?? lifts().find(k => !P.KEEP[d.set].includes(k)) ?? [11, 12, 9, 10].find(k => at(k)?.way?.down) ?? 11; move(j, P.place(P.SPOTS[n]), { down: true }); }

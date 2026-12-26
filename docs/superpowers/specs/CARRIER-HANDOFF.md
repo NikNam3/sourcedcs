@@ -48,7 +48,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - **Does this duplicate an existing system?** No (searched crc-sync, crc-desktop, sot, weather, also on `arrivals-path`): nothing moves display objects. Orders to DCS are to go through the queue of `crc-sync/src/traffic/`, not a second one.
 - Not tested: a real player (needs somebody in a cockpit); whether deck gear shuts a spot as a jet does; two players at the same moment; how a towed jet looks.
 - The slanted parking on the bow is the photo's, checked against the guide's area. Ours, no source: 4 tractors at 2 m/s, a jet turning cold 4 minutes after landing.
-- Files: `deck-marks.js` (paint), `deck-shapes.js` (jets), `deck-plan.js` (places and rules), `deck-zones.js` (where display objects may stand), `deck-jets.js` (cold jets), `deck-players.js` (players' jets), `deck-launch.js` (the launch plan), `deck-board.js` (the tables), `deck-view.js` (picture), `flightdeck.js` (panel). `deck-picture.js` is the old small drawing, used by nothing.
+- Files: `deck-marks.js` (paint), `deck-shapes.js` (jets), `deck-plan.js` (places and rules), `deck-zones.js` (where display objects may stand), `deck-jets.js` (cold jets), `deck-players.js` (players' jets), `deck-launch.js` (the launch plan), `deck-board.js` (the tables, which only show and pick), `deck-keys.js` (the push buttons in PRIFLY's grey box; actions as table cells confused the human), `deck-view.js` (picture), `flightdeck.js` (panel). `deck-picture.js` is the old small drawing, used by nothing.
 
 **Asked, not answered:** may test B run on the DCS server while nobody is on it?
 - B: the tighter tanker circle, about 2.5 NM with the ship on its right edge, and hawking from it.
