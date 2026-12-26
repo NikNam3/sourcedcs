@@ -237,6 +237,7 @@ Modules, one job each: `ship/wind-course.js`, `ship/planner.js`, `ship/turn.js`,
 - **Marshal** is on the reciprocal of the expected final bearing, 1 NM out for each 1,000 ft plus 15, lowest 6,000 ft, left turns, 6 minutes.
   The controller can move the radial. The board shows side number, angels, distance, approach time and fuel.
 - Case I flights go to the tower at 10 NM with the ship in sight; Case II are controlled until then; Case III to the ramp.
+- **Recovery tanker**: flown by crc-sync (human, 2026-12-26), see `2026-12-26-recovery-tanker-design.md`.
 - Minima inside the ship's area are CATCC's (5 NM beyond 50, 3 inside, 2 on approach inside 12, 1.5 on final inside 5).
 
 ## 8. Due regard

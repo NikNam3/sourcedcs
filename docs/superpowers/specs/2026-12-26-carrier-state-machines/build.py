@@ -39,9 +39,9 @@ def section(m):
 <div class="wide fig">{diagram(m)}</div>{table(m)}</section>'''
 
 OVER = 'digraph{rankdir=LR;nodesep=.36;ranksep=.5;' + HEAD + '''
-W[label="Windows",class="stored"];P[label="Route planner",class="calc"];H[label="Steering",class="stored"];DCS[label="Ships in DCS",class="dcs"];C[label="Carrier",class="measured"];S[label="Escorts",class="measured"];F[label="Formation",class="measured"];D[label="Deck",class="stored"];K[label="Case",class="stored"];L[label="Delta",class="stored"];O[label="Jets going out",class="stored"];R[label="Jets coming back",class="stored"];T[label="Tanking",class="stored"];
-W->P[label=" when to be steady "];H->P[label=" plan or by hand "];P->DCS[label=" one route per ship "];DCS->C[label=" measured "];DCS->S[label=" measured "];S->F;C->D[label=" STEADY lets it open "];W->D[label=" OPEN lets it open "];D->O[label=" LAUNCHING "];D->R[label=" READY "];K->R[label=" which procedure "];K->O;L->R[label=" new times "];T->R[label=" fuel "];
-D->S[class="holds",label=" keep the paths clear ",constraint=false];R->P[class="holds",label=" COMMENCED: do not turn ",constraint=false];L->W[class="holds",label=" later ramp time ",constraint=false];{rank=same;W;H};{rank=same;D;F};{rank=same;O;R};}'''
+W[label="Windows",class="stored"];P[label="Route planner",class="calc"];H[label="Steering",class="stored"];DCS[label="Ships in DCS",class="dcs"];C[label="Carrier",class="measured"];S[label="Escorts",class="measured"];F[label="Formation",class="measured"];D[label="Deck",class="stored"];K[label="Case",class="stored"];L[label="Delta",class="stored"];O[label="Jets going out",class="stored"];R[label="Jets coming back",class="stored"];T[label="Tanking",class="stored"];G[label="Tanker",class="stored"];
+W->P[label=" when to be steady "];H->P[label=" plan or by hand "];P->DCS[label=" one route per ship "];DCS->C[label=" measured "];DCS->S[label=" measured "];S->F;C->D[label=" STEADY lets it open "];W->D[label=" OPEN lets it open "];D->O[label=" LAUNCHING "];D->R[label=" READY "];K->R[label=" which procedure "];K->O;L->R[label=" new times "];T->R[label=" fuel "];G->T[label=" sweet, give "];W->G[label=" launch, go home "];
+D->S[class="holds",label=" keep the paths clear ",constraint=false];R->P[class="holds",label=" COMMENCED: do not turn ",constraint=false];L->W[class="holds",label=" later ramp time ",constraint=false];T->G[class="holds",label=" keep your route ",constraint=false];{rank=same;W;H};{rank=same;D;F};{rank=same;O;R};}'''
 HANDS = 'digraph{rankdir=LR;nodesep=.4;ranksep=.62;' + HEAD + '''node[class="st"];
 PRIFLY1[label="PRIFLY"];DEP[label="DEPARTURE"];FAC[label="FACSFAC"];STRIKE[label="STRIKE"];MAR[label="MARSHAL"];APP[label="APPROACH\\nA or B"];FIN[label="FINAL\\nA or B"];LSO[label="LSO",class="dcs"];PRIFLY2[label="PRIFLY"];
 PRIFLY1->DEP[label=" Case I: 5 NM \\n II, III: at launch "];DEP->FAC[label=" on top \\n or kilo "];FAC->STRIKE[label=" before \\n 50 NM "];STRIKE->MAR[label=" about \\n 50 NM "];MAR->APP[label=" II, III: before \\n 5,000 ft "];APP->FIN[label=" III: \\n 8 to 3.5 NM "];FIN->LSO[label=" ball "];MAR->PRIFLY2[label=" I: 10 NM "];APP->PRIFLY2[label=" II: ship \\n in sight "];PRIFLY2->LSO[label=" ball "];}'''
@@ -70,7 +70,7 @@ e = html.escape
 rules = ''.join(f'<tr><th scope="row">{i}</th><td>{r[0]}</td><td><span class="act a{r[1].split()[0]}">{r[1]}</span></td><td class="lk">{" ".join(f"<a href=#m{k}>{k}</a>" for k in r[2].split(", "))}</td><td>{r[3]}</td></tr>' for i, r in enumerate(RULES, 1))
 trouble = ''.join(f'<section><h3>{t}</h3><ol>{"".join(f"<li>{s}</li>" for s in l)}</ol></section>' for t, l in TROUBLE)
 reuse = ''.join(f'<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>' for a, b, c in REUSE)
-groups = [('The ship', 'WHCSF'), ('The deck', 'DKL'), ('The jets', 'ORT')]; by = {m['id']: m for m in MACHINES}
+groups = [('The ship', 'WHCSF'), ('The deck', 'DKL'), ('The jets', 'ORGT')]; by = {m['id']: m for m in MACHINES}
 nav = ''.join(f'<li><span>{g}</span>' + ''.join(f'<a href="#m{k}">{by[k]["name"]}</a>' for k in ids) + '</li>' for g, ids in groups)
 body = ''.join(f'<h2 id="{g.split()[1]}">{g}</h2>' + ''.join(section(by[k]) for k in ids) for g, ids in groups)
 page = (HERE / 'page.html').read_text()
