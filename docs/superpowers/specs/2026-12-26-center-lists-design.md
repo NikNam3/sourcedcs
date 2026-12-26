@@ -211,3 +211,25 @@ server lets me change it. A click on a callsign is a click on its contact (`maps
 **Does this duplicate anything?** (searched 2026-12-26) The strips' sections `inbound` and `outbound` show the flights I have a strip of; these lists add the
 time and those I have none of yet, and hold no data of their own. The automatic Center's `arrival-picture.js` orders arrivals to clear them; it reads
 what a human must not see (the simulated aircraft), so it stays apart. The release is the clearance fact's and its request's, no second switch.
+
+## 13. Handoff (2026-12-26): what is left
+
+**State.** Built, tested and pushed on `center-lists` (worktree `../sourcedcs-lists`), no PR. It holds all of `arrivals-path` (e1f63f70) and
+`ankara-sector-ids` (83a995f9). Decided by the human: `arrivals-path` is released first, then the sector rename and the lists together.
+
+**When `arrivals-path` has moved on or is merged:**
+
+1. Merge it (or `origin/main`) into `center-lists`.
+2. New code there still writes the old sector ids (`S15U`). Find them, templates such as `S${n}` too, and make them `LTAA15U` (in `LTAA/S15U`: `LTAA/15U`):
+   `git grep -nP '(?<![/A-Za-z0-9])S(1?[0-9]|2[01])[LMU]\b|\bLTAA/S(1?[0-9]|2[01])[LMU]\b' -- ':!docs' ':!perf'`
+   Leave those that name an old id on purpose: `infra/RUNBOOK.md` "Ankara's sector names", `sot/tools/rename-sectors.ts` and its test, the negative
+   test in `crc-sync/tests/facility-schema.test.mjs`.
+3. If it changed the way ahead (`crc-sync/src/automation/way-ahead.js`), run `crc-sync/tests/lists-times.test.mjs`: the lists are only as good as their times.
+4. `cd crc-sync && npm run wire:record`: the wire has the new table `ways`, which must not reach a client of a released protocol without a bump.
+5. In crc-desktop, `GOLDEN_RECORD=1 node --test tests/module-graph.test.mjs` if only the list of modules differs.
+6. Both unit suites, then the full Playwright run, not done yet on this branch. `e2e/par-walk.spec.js:85` is flaky on main too.
+
+**At the release** the human runs the runbook's "Ankara's sector names", right before a DCS restart.
+
+**Open:** no try against the live DCS yet; which columns the controller who asked wants on at first (`off` in `flight-lists.js`); wide lists are cut off
+at the right edge of a narrow map.
