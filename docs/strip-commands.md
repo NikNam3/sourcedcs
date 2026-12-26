@@ -197,6 +197,7 @@ frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
 |---|---|
 | `S250` | 250 knots; `S250+` or greater, `S250-` or less |
 | `M82` | Mach .82 |
+| `S180 @5` | 180 knots until a 5 mile final, 5 to 60; there it ends by itself. With an approach in one line: `S180 @5 ILS 05` |
 | `X S` | resume normal speed |
 
 ## Pattern

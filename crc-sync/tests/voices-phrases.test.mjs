@@ -205,3 +205,8 @@ test('the first call after landing: where it is and to ground control what it wa
   assert.match(said(ROLES.LC, true), /, clear of runway zero five\.$/i);
   assert.doesNotMatch(said(ROLES.GC, true), /climbing|leaving/i);
 });
+
+test('a speed until a mile of the final (5-7-2)', () => {
+  assert.equal(said({ speed: speed({ kt: 180, untilFinalNm: 5 }) }, { speed: speed() }), 'maintain one eight zero knots until five mile final');
+  assert.equal(said({ speed: speed({ kt: 250, mod: '+', untilFinalNm: 10 }) }, { speed: speed() }), 'maintain two five zero knots or greater until one zero mile final');
+});

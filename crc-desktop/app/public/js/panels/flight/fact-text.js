@@ -68,7 +68,7 @@ function verticalText({ state, values: v }) {
 
 function speedText({ state, values: v }) {
   if (state !== 'ASSIGNED') return '';
-  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}`;
+  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}${v.untilFinalNm ? ` @${v.untilFinalNm}` : ''}`;
 }
 
 function headingText(v) {

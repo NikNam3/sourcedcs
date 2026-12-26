@@ -72,3 +72,9 @@ with something on the runway, from an order DCS did not take, or from a go-aroun
 An approach clearance to a refused end is `UNABLE_RUNWAY`: the strip does not take it, and the pilot says "unable runway two three, request I L S runway zero five
 approach" to the Position that gave it (P/CG UNABLE). The first call asks for the open end too. One cleared before that still goes around. A mission load or a restart
 of crc-sync forgets it, so the first arrival after one can be sent around. This replaces §3 of the design: nothing was refused on the strip.
+
+## A speed until a mile of the final
+
+`S180 @5` ends by itself 5 miles from the threshold on final (JO 7110.65 5-7-1, 5-7-2: "maintain one eight zero knots until five mile final"): the world's
+`speed reached`, read from the track of any flight, a player's too. Not inside 5 miles (5-7-1 c 4). It is measured on final to the runway of the approach it is cleared
+for, so without one it holds until told. The strip shows `S180 @5`.

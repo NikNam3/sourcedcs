@@ -90,8 +90,8 @@ const NOT_REACHED = Object.freeze({
   'ENT MOAE': 'AIRSPACE_COLD', 'ENT MOAE 210': 'AIRSPACE_COLD', 'ENT B': 'UNKNOWN_AIRSPACE', 'X ENT MOAE': 'BAD_TRANSITION', 'H KEMER': 'HOLD_NEEDS_EFC',
 });
 
-/** Never typed: a clearance that cancels a speed clears it by an effect (5-7-1 e). */
-const NOT_TYPED = Object.freeze(['speed clear']);
+/** Never typed: a clearance that cancels a speed clears it by an effect (5-7-1 e), the world ends one at its mile of the final. */
+const NOT_TYPED = Object.freeze(['speed clear', 'speed reached']);
 
 const COMMANDS = [...new Set([...firstCells, ...ruleCells])].filter(c => !ON_RUNWAY.test(c));
 

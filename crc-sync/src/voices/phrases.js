@@ -156,7 +156,8 @@ function speedWords(before, { state, values: v }, said, { limited }, now, change
     const { limitKt: kt, limitMach: mach, isMax } = limited.speed;
     said.speed.push(`UNABLE ${W.spokenSpeed(v)}`, `${isMax ? 'MAXIMUM' : 'MINIMUM'} SPEED ${W.spokenSpeed({ kt, mach })}`); // AIM 4-4-12
   } else if (state === 'ASSIGNED') {
-    said.speed.push(v.mod === '-' ? `DO NOT EXCEED ${W.spokenSpeed(v)}` : `MAINTAIN ${W.spokenSpeed(v)}${v.mod === '+' ? ' OR GREATER' : ''}`);
+    const until = known(v.untilFinalNm) ? ` UNTIL ${W.spokenNumber(v.untilFinalNm)} MILE FINAL` : '';
+    said.speed.push(`${v.mod === '-' ? `DO NOT EXCEED ${W.spokenSpeed(v)}` : `MAINTAIN ${W.spokenSpeed(v)}${v.mod === '+' ? ' OR GREATER' : ''}`}${until}`);
   } else if (before?.state === 'ASSIGNED' && !isEndedBy('vertical', ['CLIMB_VIA', 'DESCEND_VIA']) && !isEndedBy('lateral', ['APPROACH_CLEARED'])) {
     said.speed.push('RESUME NORMAL SPEED');
   }

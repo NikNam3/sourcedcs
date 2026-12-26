@@ -10,6 +10,7 @@
 //                40 kt line is local: a touch-and-go or a go-around stays faster), so 5-1-9 b's rows fire
 //   7700, 7500   `emergency squawk { code }` unless already DISTRESS for that code (10-2-5 e; 5-2-3, 5-2-5)
 //   7600         `frequency lost { cause: '7600' }` unless the frequency is LOST (5-2-4, 2-1-17 c; H222)
+//   speed        the mile of the final an assigned speed was good until (facts/speed.js): `speed reached`
 //   contact      `radarId lost` when an IDENTIFIED flight's radar contact is lost (5-3-7 b; docs/adr/0213), `radarId regained`
 //                when a CONTACT_LOST flight is bound again where the automation identifies it (5-3-3 d, en route); an
 //                approach or a tower identifies it itself (5-3-4 a, 5-3-7 a 2)
@@ -32,6 +33,14 @@ function stoppedOn(view) {
   return typeof end === 'string' && end ? end : null;
 }
 
+/** Whether it is on final to its approach's runway at, or inside, the mile its speed ends at. */
+function isUntilHere(fl, view) {
+  const untilNm = fl.facts.speed?.values.untilFinalNm ?? null;
+  const end = fl.facts.lateral?.values.approach?.runwayEnd ?? null;
+  const nm = untilNm !== null && end !== null && typeof view.finalNm === 'function' ? view.finalNm(end) : null;
+  return nm !== null && nm <= untilNm;
+}
+
 /**
  * @param {object} fl an ACTIVE flight
  * @param {object} view its bound track's view (track-view.js)
@@ -43,6 +52,7 @@ function trackInputs(fl, view) {
   if (view.airborne === true && GROUND.includes(surface)) out.push(worldInput(fl, 'surface', 'airborne'));
   const end = LANDING.includes(surface) ? stoppedOn(view) : null;
   if (end) out.push(worldInput(fl, 'surface', 'landed', { runwayEnd: end, landingType: 'FULL_STOP' }));
+  if (isUntilHere(fl, view)) out.push(worldInput(fl, 'speed', 'reached'));
   const em = fl.facts.emergency;
   if (DISTRESS_CODES.includes(view.code) && !(em?.state === 'DISTRESS' && em.values.cause === view.code)) {
     out.push(worldInput(fl, 'emergency', 'squawk', { code: view.code }));

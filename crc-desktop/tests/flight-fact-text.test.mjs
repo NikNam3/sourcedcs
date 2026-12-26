@@ -66,6 +66,7 @@ const ROWS = [
   ['vertical', 'GLIDEPATH', { alt: null }, T, 'GP'], // 5-12-3 begin descent (ADR 0190)
   ['speed', 'NONE', {}, T, ''],
   ['speed', 'ASSIGNED', { kt: 250, mod: '+' }, T, 'S250+'],
+  ['speed', 'ASSIGNED', { kt: 180, untilFinalNm: 5 }, T, 'S180 @5'],
   ['speed', 'ASSIGNED', { mach: 0.82 }, T, 'M82'],
   ['speed', 'ASSIGNED', { mach: 0.8, mod: '-' }, T, 'M80-'],
   ['lateral', 'ROUTE', {}, I, ''],

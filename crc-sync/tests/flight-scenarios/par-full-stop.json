@@ -13,7 +13,7 @@
     { "id": "F1", "callsign": "VIPER41", "aircraft": { "type": "F16", "wake": "L", "military": true },
       "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
       "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }],
-                 "vertical": ["ASSIGNED", { "alt": 50 }], "speed": ["ASSIGNED", { "kt": 200, "mach": null, "mod": null }] } }
+                 "vertical": ["ASSIGNED", { "alt": 50 }], "speed": ["ASSIGNED", { "kt": 200, "mach": null, "mod": null, "untilFinalNm": null }] } }
   ],
   "track": { "F1": { "airborne": true, "altFt": 5000, "aglFt": 4800, "turning": false, "finalNm": { "LTAG/05": 14 } } },
   "steps": [

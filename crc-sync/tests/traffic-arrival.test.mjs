@@ -246,3 +246,17 @@ test('a go-around with another reason says nothing about the end: a player there
   await goesAround(k, id, 'one that is parked there without a player is no reason');
   assert.deepEqual(refusedWith(k, id, `LO ${CLEARED}`), ['UNABLE_RUNWAY', '23']);
 });
+
+test('a speed until a mile of the final: kept to there through the approach clearance, then its own approach speed, and it lands (5-7-1)', async () => {
+  const k = arrivalKit();
+  const id = k.arrive({ nm: 14 });
+  await k.run(5);
+  must(k.type(MID, id, `S190 @7 ${CLEARED}`));
+  const speed = () => k.record(id).facts.speed;
+  assert.equal(speed().values.untilFinalNm, 7);
+  assert.ok(await k.run(10 * MINUTE, () => nmTo(k.trackOf(id)) <= 7.2));
+  assert.equal(speed().state, 'ASSIGNED');
+  assert.ok(await k.run(20, () => speed().state === 'NONE'), 'over at 7 miles');
+  assert.ok(nmTo(k.trackOf(id)) > 6.5);
+  assert.ok(await landed(k, id));
+});
