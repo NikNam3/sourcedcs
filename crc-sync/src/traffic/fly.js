@@ -51,7 +51,9 @@ const TURN_BEGUN_DEG = 25; // off the outbound course: more than the wind makes 
 const HOLD_NEAR_NM = 15;   // farther out it flies straight to the fix
 const HIGH_HOLD_FT = 14000;
 const HOLD_KT = 240;       // indicated; 265 at most above 14,000 ft (AIM 5-3-8)
-const APPROACH_MOST_KT = 250; // indicated, below 10,000 ft (14 CFR 91.117 a)
+const LOW_MOST_KT = 250;   // indicated, below 10,000 ft (14 CFR 91.117 a)
+const LOW_FT = 10_000;
+const SLOWING_FT = 3500;   // it comes down that much while it slows to it
 const HOLD_SLOW_MIN = 3;   // before the fix it slows down for the hold (AIM 5-3-8)
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
@@ -137,13 +139,17 @@ function pathWay(ac, path, { pointOf, magVarAt }, rates) {
 
 /**
  * The true airspeed the path asks for: its Mach number or indicated speed as far as the aircraft can, else its cruise, and in a
- * hold, or near it, no more than a holding speed.
+ * hold, or near it, no more than a holding speed. With no speed assigned it is at 250 knots by the time it is below 10,000 ft.
  */
-function pathKt(ac, { kt, mach, keepKt = null, hold, fixes }, { pointOf, limitsOf }, rates) {
+function pathKt(ac, { kt, mach, keepKt = null, hold, fixes, altFt = null }, { pointOf, limitsOf }, rates) {
   const { minKt, maxMach } = limitsOf?.(ac) ?? rates;
   if (keepKt !== null) return keepKt;
   const isNear = () => (nmAlong(ac, fixes.filter(pointOf), hold.fix, pointOf) ?? 0) / (ac.groundKt ?? ac.kt) * 60 <= HOLD_SLOW_MIN;
-  if (kt === null && mach === null) return hold && isNear() ? Math.min(ac.cruiseKt, trueOfIndicated(HOLD_KT, ac.levelFt)) : ac.cruiseKt;
+  if (kt === null && mach === null) {
+    const isLow = ac.levelFt < LOW_FT || ((altFt ?? Infinity) < LOW_FT && ac.levelFt < LOW_FT + SLOWING_FT);
+    const most = hold && isNear() ? HOLD_KT : isLow ? LOW_MOST_KT : null;
+    return most === null ? ac.cruiseKt : Math.min(ac.cruiseKt, trueOfIndicated(most, ac.levelFt));
+  }
   const asked = mach === null ? trueOfIndicated(kt, ac.levelFt) : trueOfMach(mach, ac.levelFt);
   return Math.min(trueOfMach(maxMach, ac.levelFt), Math.max(trueOfIndicated(minKt, ac.levelFt), asked));
 }
@@ -187,7 +193,7 @@ function approachKt(ac, way, path, { arcKt, finalKt }, env, rates) {
   if (way.kt === null || way.hold) return pathKt(ac, { ...path, hold: way.hold ?? null, fixes: [] }, env, rates);
   const isInTime = way.fafNm === null || way.fafNm - SLOW_EARLY_NM > slowingNm(ac, arcKt, rates);
   const isAssigned = way.kt === arcKt && path.kt !== null && isInTime;
-  return trueOfIndicated(isAssigned ? Math.min(APPROACH_MOST_KT, Math.max(finalKt, path.kt)) : way.kt, ac.levelFt);
+  return trueOfIndicated(isAssigned ? Math.min(LOW_MOST_KT, Math.max(finalKt, path.kt)) : way.kt, ac.levelFt);
 }
 
 /** `step` along a published approach. */

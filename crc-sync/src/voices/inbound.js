@@ -6,13 +6,12 @@
 
 const { bearingDeg, haversineM } = require('../geo.js');
 const { isEstablishedOn } = require('../flight/approach-path.js');
-const { atisOf, endsInUse } = require('../flight/world-reads.js');
+const { atisOf } = require('../flight/world-reads.js');
+const { approachInUse } = require('../flight/approach-in-use.js');
 const { onRunway } = require('../flight-runtime/track-geometry.js');
 
 const M_PER_NM = 1852;
 const COMPASS = Object.freeze(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
-/** Which approach it asks for, the first that is published: one with a glideslope before one without. */
-const WANTED = Object.freeze(['ILS', 'TAC', 'LOC']);
 
 /**
  * @param {object} d
@@ -26,17 +25,10 @@ function createInbound({ store, lookupsFor, directory }) {
     return atis?.state === 'ON_AIR' ? atis.letter : null;
   }
 
-  /** The approach it asks for: to the one runway end arrivals use, or the one left when its aircraft is not landed on that; null while it
-   * is not one or nothing is published. */
+  /** The approach it asks for, or null. */
   function wanted(field, refusedEnds) {
-    const world = store.world();
-    const all = directory.endsOfField(field);
-    const open = all.filter(end => !refusedEnds.includes(end));
-    const inUse = endsInUse(world, all).filter(e => e.use !== 'DEPARTURES' && open.includes(e.end)).map(e => e.end);
-    const ends = inUse.length || open.length === all.length ? inUse : open;
-    if (ends.length !== 1) return null;
-    const type = WANTED.find(t => lookupsFor(world).procedure(t, ends[0]) !== null);
-    return type ? { type, runwayEnd: ends[0], isCleared: false } : null;
+    const approach = approachInUse({ world: store.world(), lookups: lookupsFor(store.world()), ends: directory.endsOfField(field), refusedEnds });
+    return approach && { ...approach, isCleared: false };
   }
 
   return {

@@ -8,6 +8,8 @@
 //   - only a flight whose track is simulated: a player's flight offered to an empty Center waits, nobody there hears a player;
 //     or one the traffic says is lost, which has no track any more
 //   - the Positions that may act on it, in this order: the ones it is offered to, the one it was sent to, its holder
+//   - an arrival, one made to land at a field, has duties of its own (arrival-duties.js), and is worked at that field's empty Positions
+//     too (worked-by.js)
 //   - what a duty needs from the way ahead is worked out when it asks: that walk is the slow part
 //   - a refused act is logged once per flight and refusal, and tried again on the next tick
 // Its duties are one small pure module per role (center-duties.js); a role of who-works.js without one stops start-up.
@@ -19,6 +21,9 @@ const { destinationFieldOf } = require('../flight/world-reads.js');
 const { routeEndPast } = require('../flight/clearance-limit.js');
 const { isOpen, compareIds } = require('../flight/requests.js');
 const { centerDuty } = require('./center-duties.js');
+const { arrivalDuty, GIVE_UP } = require('./arrival-duties.js');
+const { createArrivalPicture } = require('./arrival-picture.js');
+const { createWorkedBy } = require('./worked-by.js');
 const { wayOf } = require('./way-ahead.js');
 
 const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
@@ -32,14 +37,17 @@ const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
  * @param {(name) => { lat, lon }|null} d.pointOf
  * @param {{ areaAt(point) }} d.areas lookupsFor.areas
  * @param {(flightId) => number|null} d.lostS the seconds since the flight's aircraft was lost, null when it is not (traffic/fleet.js)
+ * @param {object} d.directory the facility directory @param {(lat, lon) => number|null} [d.groundFt]
+ * @param {(aircraftType: string) => string|null} [d.startOf] the approach start the type heads for
  * @param {{ now(): number }} d.clock the mission clock
  * @param {{ warn }} d.log
  * @param {object} [d.duties] role -> its duty function
  * @returns {{ tick(): void }}
  */
-function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, lostS, clock, log, duties = DUTIES }) {
+function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, directory, groundFt = () => null, startOf = () => null, lostS, clock, log, duties = DUTIES }) {
   for (const role of AUTOMATIC_ROLES) if (typeof duties[role] !== 'function') throw new Error(`src/automation: role ${role} is automatic and has no duties`);
   const warnings = createInputWarnings();
+  const arrivals = createArrivalPicture({ directory, whoWorks, pointOf, groundFt });
 
   /** The requests by the flight they are about, oldest first. */
   function requestsBySubject(world) {
@@ -58,10 +66,20 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
 
   /** The first act due for the flight, `{ pos, act }`, or null. */
   function dueFor(flight, requests, track, world, lookups) {
+    const { surface } = flight.facts;
+    const field = track?.landsAt ?? (surface.state === 'LANDED' ? lookups.fieldOf(surface.values.runwayEnd) : null);
+    const workedBy = createWorkedBy({ directory, whoWorks, coverOf: lookupsFor.cover.coverOf });
     for (const pos of actorsOf(flight, requests)) {
-      if (whoWorks(pos) !== 'AUTOMATIC') continue;
-      const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id), lostS: lostS(flight.id),
-        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, isOwn: lookups.ownAreas(pos) }),
+      const center = field === null ? (whoWorks(pos) === 'AUTOMATIC' ? pos : null) : workedBy(pos);
+      if (center === null) continue;
+      const items = store.items(flight.id);
+      const isOwnArea = lookups.ownAreas(center);
+      const isOwn = field === null ? isOwnArea : (area) => isOwnArea(area) || area.ownerPositionIds.some(o => workedBy(o) === center);
+      const picture = field === null ? null : arrivals.of({ flight, field, track, items, world, lookups, startName: startOf(flight.aircraft.type) });
+      const isLeaving = picture !== null && picture.misses >= GIVE_UP;
+      const duty = picture === null ? duties[lookups.roleOf(pos)] : arrivalDuty;
+      const act = duty({ pos, flight, requests, items, lostS: lostS(flight.id), picture,
+        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, isOwn, endAt: field === null || isLeaving ? null : arrivals.threshold(field) }),
         offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
         clearedTo: routeEndPast(flight.facts, pointOf), now: clock.now() });
       if (act) return { pos, act };

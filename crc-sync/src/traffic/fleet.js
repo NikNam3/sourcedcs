@@ -39,7 +39,7 @@ const SAVE_TICKS = 5;
  * @param {{ fly(ac, facts), tick(ids) }|null} [d.dcs] dcs-pilot.js, null: crc-sync flies them all
  * @param {{ look(was, ac, facts, q), refusedEnds() }|null} [d.arrival] arrival.js, null: nobody lands
  * @param {{ warn }} d.log
- * @returns {{ add(aircraft): void, tick(): void, lostS(flightId): number|null, stop(): void }}
+ * @returns {{ add(aircraft): void, tick(): void, atField(field): { onTheWay: number, down: number }, lostS(flightId): number|null, stop(): void }}
  */
 function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arrival = null, log }) {
   const aircraft = new Map(file.read().map(ac => [ac.id, ac]));
@@ -146,6 +146,12 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
       save();
     },
     tick,
+    /** How many are made to land at the field: on their way, and landed and still there. */
+    atField(field) {
+      const all = [...aircraft.values()].filter(ac => ac.field === field && ac.lostS === null);
+      const down = all.filter(ac => isDown(ac.step)).length;
+      return { onTheWay: all.length - down, down };
+    },
     /** @returns {number|null} the seconds since the flight's aircraft was lost in DCS; null: it is not, or is none of the fleet's */
     lostS: (flightId) => [...aircraft.values()].find(ac => ac.flightId === flightId)?.lostS ?? null,
     stop: save,

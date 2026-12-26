@@ -17,6 +17,21 @@ function levelsOf({ minFl, maxFl }, rule) {
 }
 
 /**
+ * One of `types` and one of `callsigns` that flies it; null when TRIES callsigns were all taken.
+ * @param {{ random: () => number, callsigns: string[], types: object[], level: 'ODD'|'EVEN'|'ANY', taken: (callsign: string) => boolean }} d
+ */
+function drawOf({ random, callsigns, types, level, taken }) {
+  for (let i = 0; i < TRIES; i++) {
+    const prefix = pick(random, callsigns);
+    const callsign = `${prefix}${100 + Math.floor(random() * 900)}`;
+    if (taken(callsign)) continue;
+    const { type, cruiseKt, dcsType, fuelKg, paints, ...limits } = pick(random, types.filter(t => Object.hasOwn(t.paints, prefix)));
+    return { callsign, type, cruiseKt, level: pick(random, levelsOf(limits, level)), dcsType, fuelKg, paint: paints[prefix] };
+  }
+  return null;
+}
+
+/**
  * @param {object} d
  * @param {() => number} d.random [0, 1)
  * @param {object} d.settings settings.js
@@ -28,15 +43,22 @@ function levelsOf({ minFl, maxFl }, rule) {
  */
 function drawFlight({ random, settings, route, taken }) {
   const military = random() < settings.militaryShare;
-  const [prefixes, types] = military ? [settings.militaryCallsigns, settings.militaryTypes] : [settings.airlines, settings.civilTypes];
-  for (let i = 0; i < TRIES; i++) {
-    const prefix = pick(random, prefixes);
-    const callsign = `${prefix}${100 + Math.floor(random() * 900)}`;
-    if (taken(callsign)) continue;
-    const { type, cruiseKt, dcsType, fuelKg, paints, ...limits } = pick(random, types.filter(t => Object.hasOwn(t.paints, prefix)));
-    return { callsign, type, military, cruiseKt, level: pick(random, levelsOf(limits, route.level)), dcsType, fuelKg, paint: paints[prefix] };
-  }
-  return null;
+  const [callsigns, types] = military ? [settings.militaryCallsigns, settings.militaryTypes] : [settings.airlines, settings.civilTypes];
+  const flight = drawOf({ random, callsigns, types, level: route.level, taken });
+  return flight && { ...flight, military };
 }
 
-module.exports = { drawFlight };
+/** A type for a field's arrivals, one of `rule.types` (settings.js arrivals), with `military`. */
+function drawArrivalType({ random, settings, rule }) {
+  const type = pick(random, rule.types);
+  const civil = settings.civilTypes.find(t => t.type === type);
+  return civil ? { ...civil, military: false } : { ...[...settings.militaryTypes, ...settings.arrivalTypes].find(t => t.type === type), military: true };
+}
+
+/** An arrival of that type, whoever has it in their paint: drawFlight's, or null. */
+function drawArrival({ random, type: { military, ...type }, level, taken }) {
+  const flight = drawOf({ random, callsigns: Object.keys(type.paints), types: [type], level, taken });
+  return flight && { ...flight, military };
+}
+
+module.exports = { drawFlight, drawArrivalType, drawArrival };

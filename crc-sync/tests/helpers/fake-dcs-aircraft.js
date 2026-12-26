@@ -22,7 +22,7 @@ const pointsOf = (lua) => [...lua.matchAll(/\{lat=([\d.-]+),lon=([\d.-]+),alt=([
 /** Where a landing leads: the runway's threshold, at the height of the invented field. */
 const placeOf = (lua) => { const [, lat, lon] = /fieldAt\(\{lat=([\d.-]+),lon=([\d.-]+)\}\)/.exec(lua); return { lat: Number(lat), lon: Number(lon), alt: GROUND_M, speed: 70 }; };
 
-/** @param {{ landAt?, firstId?: number, wind?: { eastKt, northKt } }} [d] @returns {{ evalLua, step, kill, aircraft, asked }} `asked` every order, `[what, names]` */
+/** @param {{ landAt?: { lat, lon }|((runway) => { lat, lon }), firstId?: number, wind?: { eastKt, northKt } }} [d] @returns {{ evalLua, step, kill, aircraft, asked }} `asked` every order, `[what, names]` */
 function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}) {
   const aircraft = new Map(); // group name -> what flies
   const asked = [];
@@ -46,7 +46,7 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
       if (what === 'land' && fake.isFieldTaken) { // it says yes and flies a circle
         const [lat, lon] = projectPos(a.lat, a.lon, a.course + 60, 60_000);
         Object.assign(a, { landing: { course: a.course, leg: 'AWAY' }, deaf: Infinity, way: [{ lat, lon, alt: 900, speed: 115 }] });
-      } else if (what === 'land') Object.assign(a, { landing: { course: a.course, leg: 'DOWN' }, deaf: Infinity, way: [landAt ? { ...placeOf(lua), ...landAt } : placeOf(lua)] });
+      } else if (what === 'land') Object.assign(a, { landing: { course: a.course, leg: 'DOWN' }, deaf: Infinity, way: [{ ...placeOf(lua), ...(typeof landAt === 'function' ? landAt(placeOf(lua)) : landAt) }] });
       else if (a.landing) Object.assign(a, { deaf: 1 });
     }
     if (what === 'spawn' && !aircraft.has(names)) {

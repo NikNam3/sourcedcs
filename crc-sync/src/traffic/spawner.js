@@ -5,7 +5,7 @@
 // the strips, the tracks and who works; it keeps only when it looks next.
 //   - every EVERY_MS of mission time it looks for one flight, one try a tick and TRIES at most: a try takes long
 //     (draw-route.js)
-//   - its first Center is one an automatic controller works; NEAR_NM around its place nobody is at its level
+//   - what every new aircraft has to be is new-flight.js's
 //   - the number counts where humans work (room.js aimOf): the sectors of the Center they have, and every new flight leads through
 //     one of them; the whole Center while nobody works any
 //   - no flight goes where flights hold, and none that would make more than one over `settings.flights` there: with one over
@@ -13,17 +13,12 @@
 //   - a flight lost in DCS has no track and counts no more, whoever still holds its strip
 //   - with no mission, no airspace or no points there is no traffic; that is logged once until a flight was made again
 
-const { haversineM } = require('../geo.js');
-const { callsignOf, callsignHolder } = require('../flight/engine/callsigns.js');
 const { sortPoints, drawWay, routeOver } = require('./draw-route.js');
 const { drawFlight } = require('./draw-flight.js');
 const { aheadOf, heldFor, aimOf, mostDuring } = require('./room.js');
 
-const M_PER_NM = 1852;
 const EVERY_MS = 60_000;
 const TRIES = 40;
-const NEAR_NM = 15;
-const LEVEL_FT = 1000;
 
 /**
  * @param {object} d
@@ -32,27 +27,20 @@ const LEVEL_FT = 1000;
  * @param {(world) => object} d.lookupsFor flight-runtime/lookups.js, with `areas`
  * @param {{ positionsOf(facilityId): string[] }} d.directory the facility directory
  * @param {Function} d.makeFlight make-flight.js
- * @param {{ getAll() }} d.trackStore src/tracks.js
+ * @param {object} d.newFlight new-flight.js
  * @param {(pos) => 'HUMAN'|'AUTOMATIC'|'NOBODY'} d.whoWorks flight-runtime/who-works.js
- * @param {(callsign) => boolean} d.hasOpenPlan whether a filed plan has the callsign
  * @param {() => object[]} d.points points/published-points.js all()
- * @param {{ ready(), pointOf(name), pressureAltFt(altM) }} d.geometry the fleet's
+ * @param {{ ready(), pointOf(name) }} d.geometry the fleet's
  * @param {{ now(): number }} d.clock the mission clock
  * @param {() => number} d.random [0, 1)
  * @param {{ warn }} d.log
  * @returns {{ tick(): void }}
  */
-function createSpawner({ settings, store, lookupsFor, directory, makeFlight, trackStore, whoWorks, hasOpenPlan, points, geometry, clock, random, log }) {
+function createSpawner({ settings, store, lookupsFor, directory, makeFlight, newFlight, whoWorks, points, geometry, clock, random, log }) {
   const ownersAt = lookupsFor.areas.areaAt;
   let nextAt = null;
   let looking = null; // { sorted, tries, since } while it looks for a flight
   let told = false;
-
-  const isTaken = (callsign) => callsignHolder(store.world(), callsign) !== null || hasOpenPlan(callsign)
-    || trackStore.getAll().some(t => callsignOf(t.callsign) === callsign);
-
-  const isClear = (start, levelFt) => trackStore.getAll().every(t => haversineM(start.lat, start.lon, t.lat, t.lon) >= NEAR_NM * M_PER_NM
-    || Math.abs((geometry.pressureAltFt(t.alt) ?? levelFt) - levelFt) >= LEVEL_FT);
 
   /** The simulated flights: what each will cross, and the Position it holds for. */
   function flightsNow() {
@@ -78,16 +66,15 @@ function createSpawner({ settings, store, lookupsFor, directory, makeFlight, tra
 
   /** @returns {boolean} whether a flight over the way's fixes is in the air now */
   function appear(way) {
-    const flight = drawFlight({ random, settings, route: way, taken: isTaken });
+    const flight = drawFlight({ random, settings, route: way, taken: newFlight.isTaken });
     if (!flight) return false;
     const aim = aimOf({ facilityId: settings.inside, directory, whoWorks });
     const aimed = (pos) => aim.includes(pos);
     const route = routeOver(way.fixes, flight.level * 100, ownersAt, aimed);
     if (!route) return false;
-    const owners = route.sectors[0].ownerPositionIds;
-    if (owners.length !== 1 || whoWorks(owners[0]) !== 'AUTOMATIC') return false;
-    if (!isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt, aimed)) return false;
-    return makeFlight(owners[0], flight, { fixes: route.fixes, start: route.start, hdg: route.startHdg }) !== null;
+    const first = newFlight.firstOf(route.sectors);
+    if (first === null || !newFlight.isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt, aimed)) return false;
+    return makeFlight(first, flight, { fixes: route.fixes, start: route.start, hdg: route.startHdg }) !== null;
   }
 
   /** The points sorted for a new look, or null, logged once. */

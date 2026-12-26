@@ -1,0 +1,104 @@
+'use strict';
+
+// What the automatic Center knows of an arrival and its field, read when asked and never kept: the approach in use and where it
+// starts, who is before it, who a human works there, how high the ground is on its way. No field is named: it is the one its aircraft is
+// made to land at (`landsAt`), or has landed at.
+
+const { haversineM } = require('../geo.js');
+const { ROLES } = require('../facility/roles.js');
+const { approachInUse } = require('../flight/approach-in-use.js');
+const { compareIds } = require('../flight/requests.js');
+const { legsOver, pointsAlong } = require('../flight/along.js');
+const { sideFor } = require('./way-ahead.js');
+
+const M_PER_NM = 1852;
+const GROUND_EVERY_NM = 2;
+const GROUND_BESIDE = [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.085], [0, -0.085]]; // degrees, about 4 NM (91.177 a 1)
+const ON_IT = Object.freeze(['APPROACH_CLEARED', 'MISSED_APPROACH']);
+
+const nmBetween = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / M_PER_NM;
+
+/** How often it went around with no controller sending it, one after the other. */
+function missesOf(items) {
+  let misses = 0;
+  for (const { source, changes } of items) {
+    const isMissed = changes.some(c => c.ref.type === 'fact' && c.ref.fact === 'lateral' && c.to?.state === 'MISSED_APPROACH' && c.from?.state !== 'MISSED_APPROACH');
+    if (isMissed) misses = source === 'world' ? misses + 1 : 0;
+  }
+  return misses;
+}
+
+/** The altitude it was first given, less 1,000 ft: the way back is the other direction (4-5-1). */
+function cruiseBack(items) {
+  const first = items.flatMap(i => i.changes).find(c => c.ref.type === 'fact' && c.ref.fact === 'vertical' && Number.isInteger(c.to?.values.alt));
+  return first ? (first.to.values.alt - 10) * 100 : null;
+}
+
+/**
+ * @param {object} d
+ * @param {{ endsOfField, endGeometry, runwayOwner, facilityOf, positionsOf, roleOf }} d.directory the facility directory
+ * @param {(pos) => string} d.whoWorks flight-runtime/who-works.js @param {(name) => { lat, lon }|null} d.pointOf
+ * @param {(lat, lon) => number|null} d.groundFt the ground's height, null where it is not known
+ */
+function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
+  const humanAt = (pos) => (pos !== null && whoWorks(pos) === 'HUMAN' ? pos : null);
+
+  function highestGround(track, fix) {
+    let most = 0;
+    const legs = legsOver(track, [fix]).slice(0, 1);
+    for (const p of [...pointsAlong(legs, GROUND_EVERY_NM, legs[0].toNm), fix]) {
+      for (const [north, east] of GROUND_BESIDE) {
+        const ft = groundFt(p.lat + north, p.lon + east);
+        if (ft === null) return null;
+        most = Math.max(most, ft);
+      }
+    }
+    return most;
+  }
+
+  /** The arrivals of the field still to be cleared for an approach, the first to land first: who holds, then who is nearest. */
+  function waiting(world, lookups, field, at) {
+    const all = Object.values(world.flights).filter(f => f.life.state === 'ACTIVE' && !ON_IT.includes(f.facts.lateral.state) && f.facts.surface.state !== 'LANDED')
+      .map(f => ({ id: f.id, isHolding: f.facts.lateral.state === 'HOLDING', track: lookups.aircraft(f.id) })).filter(f => f.track?.landsAt === field);
+    return all.map(f => ({ ...f, nm: nmBetween(f.track, at) }))
+      .sort((a, b) => Number(b.isHolding) - Number(a.isHolding) || (a.isHolding ? 0 : a.nm - b.nm) || compareIds(a.id, b.id)).map(f => f.id);
+  }
+
+  /** Whether another is on an approach there, a player too. */
+  const isBusy = (world, lookups, field, id) => Object.values(world.flights).some(({ id: other, life, facts: { lateral, surface } }) => other !== id
+    && life.state === 'ACTIVE' && ON_IT.includes(lateral.state) && surface.state !== 'LANDED'
+    && (lookups.fieldOf(lateral.values.approach?.runwayEnd) === field || lookups.aircraft(other)?.landsAt === field));
+
+  return {
+    threshold: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
+    /** @param {{ flight, field: string, track, items: object[], world, lookups, startName: string|null }} q `startName` the start its type heads for */
+    of({ flight, field, track, items, world, lookups, startName }) {
+      const ends = directory.endsOfField(field);
+      const { threshold } = directory.endGeometry(ends[0]);
+      const approach = approachInUse({ world, lookups, ends, refusedEnds: track.refusedEnds });
+      const procedure = approach && lookups.procedure(approach.type, approach.runwayEnd);
+      const published = procedure && (procedure.starts.find(s => s.name === startName) ?? (procedure.starts.length === 1 ? procedure.starts[0] : null));
+      const start = published && pointOf(published.fix) ? published : null;
+      const towerPos = directory.runwayOwner(field);
+      const approaches = directory.positionsOf(directory.facilityOf(towerPos)).filter(p => directory.roleOf(p) === ROLES.AP);
+      const nmToStart = start ? nmBetween(track, start) : null;
+      const line = start ? waiting(world, lookups, field, start) : [];
+      const { alt = null } = flight.facts.vertical.values;
+      return {
+        approach, start, nmToStart, nmToField: nmBetween(track, threshold),
+        minutesToStart: start && track.groundSpeedKt > 0 ? nmToStart / track.groundSpeedKt * 60 : null,
+        holdSide: start?.hold ? sideFor((start.hold.outboundTrue + 180) % 360) : start && sideFor(track.courseDeg ?? 0),
+        before: Math.max(0, line.indexOf(flight.id)),
+        isBusy: isBusy(world, lookups, field, flight.id),
+        levelFt: track.altFt, assignedFt: alt === null ? null : alt * 100,
+        get highestGroundFt() { return highestGround(track, start); },
+        approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
+        towerPos: humanAt(towerPos),
+        misses: missesOf(items), cruiseFt: cruiseBack(items),
+        backWay: [...(flight.facts.clearance.values.route ?? [])].filter(name => name !== start?.fix && pointOf(name)).reverse(),
+      };
+    },
+  };
+}
+
+module.exports = { createArrivalPicture };
