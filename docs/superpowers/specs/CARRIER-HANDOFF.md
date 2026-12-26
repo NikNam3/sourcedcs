@@ -93,7 +93,7 @@ Side numbers (can a script read them, also of a player from a dynamic slot); doe
 
 ## Needed from the human at some time
 
-Training areas (none for the Navy yet, do not wait for them), frequencies of FACSFAC and the ship, divert fields; a check of 22 kt least headwind, 5 min steady, 5 min gap,
+Training areas (the human adds them later, do not wait for them), frequencies of FACSFAC and STRIKE; a check of 22 kt least headwind, 5 min steady, 5 min gap,
 the knots of each engine order, turn radii 1.5/0.75/0.5 NM, 1 NM between ships, the formation distances; TACAN and ICLS seen from a cockpit; a player on the tanker's hose.
 
 ## Later

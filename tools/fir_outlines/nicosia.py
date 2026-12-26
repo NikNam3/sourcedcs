@@ -1,6 +1,6 @@
 """Nicosia's real sectors and FACSFAC (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §4; docs/adr/0222). The lines come
-from VATGlasses' file of the Nicosia FIR (`lc.json`), read where it lies: its licence is not settled, so neither it nor a
-number of it is in the repo.
+from VATGlasses' file of the Nicosia FIR (`lc.json`), read where it lies: it is CC BY-NC-SA 4.0 and this repo is MIT, so neither it
+nor a number of it is in the repo.
 
 FACSFAC has the sector East Low, surface to FL305, with Ercan's part of it. Larnaca approach's air inside it is left out below FL205:
 nobody's below FL195, as all of Nicosia's, and West Low's above, the first Center sector to work Larnaca. Above FL305 the sector East keeps what
@@ -17,7 +17,7 @@ from sectors import _degrees, neighbours, split
 from spec import FL, MAX_POINTS, Band, Fir
 
 FIR, ERCAN = "LCCC", "ERCAN"
-SOURCE = "Sector lines VATGlasses (VATSIM), fitted to the FIR's outline; the Cyprus AIP is not checked"
+SOURCE = "Sector lines VATGlasses (VATSIM), CC BY-NC-SA 4.0, fitted to the FIR's outline; the Cyprus AIP is not checked"
 # The pieces the two FIRs are cut into; every area below is one or two of them. LARNACA: Larnaca approach's air in the sector East.
 WEST, SOUTH_1, SOUTH_2, EAST, LARNACA, ERCAN_EAST = "N-W", "N-S1", "N-S2", "N-E", "N-LCA", "ERCAN-E"
 _SHAPES = {WEST: "West", SOUTH_1: "South 1", SOUTH_2: "South 2", EAST: "East"}  # the file's names
@@ -45,7 +45,7 @@ NICOSIA = (
 )
 RADAR_SITES = {
     "NICOSIA": ("LCCC-1", "NICOSIA WEST", 34.95, 32.85, 1600),  # as today
-    "FACSFAC": ("FACSFAC-1", "CYPRUS EAST", 34.96, 34.05, 100),  # local: any high ground at the east end would do
+    "FACSFAC": ("FACSFAC-1", "KANTARA", 35.38, 33.882, 653),  # local: the ridge sees all of FACSFAC's airspace from 5,000 ft up
 }
 
 

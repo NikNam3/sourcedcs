@@ -14,7 +14,7 @@
   "positionClasses": {"FACSFAC": "CIVIL_ATC"},
   "positionLetters": {"FACSFAC": "F"},
   "positionRadars": {"FACSFAC": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}]},
-  "radarSites": [{"id": "FACSFAC-1", "name": "CYPRUS EAST", "lat": 34.96, "lon": 34.05, "elevM": 100}],
+  "radarSites": [{"id": "FACSFAC-1", "name": "KANTARA", "lat": 35.38, "lon": 33.882, "elevM": 653}],
   "frequencyOwners": ["FACSFAC"],
   "positionServices": {"FACSFAC": ["FACSFAC/CTR", "FACSFAC/CTR-VHF"]},
   "modeCIntruder": {"baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": []}

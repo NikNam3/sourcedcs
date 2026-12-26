@@ -15,7 +15,9 @@ no longer one area), [0191](0191-pickups-at-fields-without-an-operating-tower.md
 3. Larnaca approach's air is left out of FACSFAC's below FL205: nobody's to FL195, West Low's from there. No area is made for Larnaca:
    it has no Position.
 4. Above FL305 each keeps what it had: Nicosia East its own, Ercan its own (H308).
-5. **The sector lines are not in the repo.** They come from VATGlasses' file, whose licence is not settled; the tool reads it where it
+5. **The sector lines are not in the repo.** They come from VATGlasses' file, which is CC BY-NC-SA 4.0 (credit, no
+   commercial use, same licence) while this repo is MIT. The human allowed their use (2026-12-27): they reach production through the
+   SOT's import, with the credit in each record's `sourceText`. The tool reads the file where it
    lies, as it reads openAIP's, and the built file stays outside git. The two facility files (no coordinates of it) are test
    fixtures, `crc-sync/tests/fixtures/facility-facsfac/`. Without `--nicosia` the build gives today's records.
 

@@ -150,7 +150,7 @@ def main() -> int:
         "sources": {"openaip": args.openaip, "borders": args.borders, "sectors": args.sectors,
                     **({"nicosia": args.nicosia} if args.nicosia else {})},
         "attribution": "Airspace data © openAIP (https://www.openaip.net), CC BY-NC 4.0; borders Natural Earth "
-                       "(public domain)" + ("; Nicosia's sector lines VATGlasses" if args.nicosia else ""),
+                       "(public domain)" + ("; Nicosia's sector lines VATGlasses, CC BY-NC-SA 4.0, changed" if args.nicosia else ""),
         "simplifyToleranceM": {c: round(t) for c, t in tolerance.items()},
         "largestShiftM": {c: round(s) for c, s in shift.items()},
         "notes": notes,

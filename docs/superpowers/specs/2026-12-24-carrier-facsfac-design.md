@@ -54,7 +54,7 @@ Searched in the code (origin/main, v2.11.0) on 2026-12-24.
   Larnaca approach's airspace is cut out to FL205. The eastern land of northern Cyprus is FACSFAC's too (told to the human, not confirmed).
 - **Nicosia becomes its other five sectors**: West, West Low, South 1, South 2, East. East keeps everything above FL305. Where Nicosia has
   nothing below FL195 today, it stays that way **(my call)**.
-- Source of the lines: VATGlasses `lc.json` (VATSIM). The Cyprus AIP could not be read; EUROCONTROL's 2022 report confirms five sectors
+- Source of the lines: VATGlasses `lc.json` (VATSIM), CC BY-NC-SA 4.0, may be used **(human, 2026-12-27)**; not in this MIT repo, only in the SOT, with the credit. The Cyprus AIP could not be read; EUROCONTROL's 2022 report confirms five sectors
   and a planned sixth, not the lines. The outline is fitted to our borders with Ankara, Beirut, Damascus and Tel Aviv.
 - **The ship's area** is 50 NM around the ship, surface up, **limited to FACSFAC's airspace** (CV NATOPS: may be limited by adjacent controlled
   airspace). It exists while a ship Position is staffed; else FACSFAC works it **(my call)**. It moves with the ship and is never stored
@@ -417,9 +417,12 @@ Names of ids and files, the frequencies' records, how the automatic Center flies
 
 ## 11. Open for the human
 
-1. The custom training areas: outlines, heights. Names on the radio list: LTR 1 to 4, LCR 6. Not the SOT's `LTR-1`, `LTR-2` (AIP, near Ankara), if they are elsewhere: then the codes must differ. The SOT copy of 2026-12 has no LCR 6.
+1. The custom training areas (the human adds them later): outlines, heights. Names on the radio list: LTR 1 to 4, LCR 6. Not the SOT's `LTR-1`, `LTR-2` (AIP, near Ankara), if they are elsewhere: then the codes must differ. The SOT copy of 2026-12 has no LCR 6.
 2. Frequencies of FACSFAC, STRIKE and the other Nicosia sectors.
 
 **Settled 2026-12-27 (the human's list).** Ship: PRIFLY 307.5, DEPARTURE 315.5, MARSHAL 377.2, APPROACH A 339.5, APPROACH B 339.6. They equal the SOT's records `CVN-72/{PFLY,DEP,MRSHL,APP1,APP2}`
 (ADR 0171), so the facility file names those records; no new ones. BRIDGE and HANDLER are not on the radio list. Recovery tanker: Mauler 6-1, 311.5.
+LTAG's values on that list are out of date; the SOT's stay.
+**Divert fields (the human, 2026-12-27):** Incirlik (LTAG), then Konya (LTAN).
+**FACSFAC's radar:** on the Turkish side of Cyprus (the human). KANTARA, 35.380 N 33.882 E, 653 m: over DCS's terrain it sees 82 % of FACSFAC's airspace at 1,000 ft, all of it from 5,000 ft.
 Range control: LTR 1 231.54, LTR 2 342.775, LTR 3 276.5, LTR 4 247.8, LCR 6 280.175. The rest of the list: Magic 261.5, common advisory 251.0, SHELL 2-1 254.0.
