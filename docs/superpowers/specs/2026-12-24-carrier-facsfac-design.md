@@ -328,7 +328,7 @@ CATCC keeps the flight until CDC or another agency accepts it (5.13), here FACSF
 | FORMATION | BRIDGE | every ship's station and the minutes to it; a single ship moved, plane guard | new (mockup approved 2026-12-26) |
 | FLIGHT DECK | HANDLER | every jet on deck, catapults, landing area, the next player's spot, tows, hangar | new (mockup approved 2026-12-26) |
 | PRIFLY | PRIFLY | Case, ready or foul deck, launch list, landing order, aircraft left to recover | new |
-| MARSHAL | MARSHAL; the others read it | stack: side number, angels, distance, approach time, fuel, approach frequency; Delta | new, from the sorties; the old board was cut |
+| MARSHAL | MARSHAL; the others read it | stack: side number, angels, distance, approach time, fuel, approach frequency; Delta | new, from the ship aircraft; the old board was cut |
 | FINAL | APPROACH A, APPROACH B | azimuth and glidepath to the moving deck | the PAR panel (ADR 0190) with the ship as its runway; this replaces ADR 0116 for the ship |
 
 **FINAL against a moving deck.** The radar's own computer puts the aircraft into a stabilised system fixed to the touchdown point on the deck (NRTC 14030 ch. 9), so the picture
@@ -355,25 +355,26 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 | Backend | Builds | Needs |
 |---|---|---|
 | 1. The ship's own states | the ship and each catapult as places; air plan, landing area, catapults, Case, Delta; the clock. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md` | - |
-| 2. An aircraft at the ship | the sortie (below) with `launch` and `recovery`, its link to the flight; flight fact `dueRegard`; ship's numbers; practice landings, AGAIN; handoffs between her Positions. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-2-sorties.md` | 1 |
+| 2. An aircraft at the ship | the ship aircraft (below) with `launch` and `recovery`, its link to the flight; flight fact `dueRegard`; ship's numbers; practice landings, AGAIN; handoffs between her Positions. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-2-ship-aircraft.md` | 1 |
 | 3. What DCS shows | carrier, escorts and formation measured; launches and landings seen; low altitude and conflict alert near her; her weather | 1, 2 |
 | 4. Steering | course into the wind, route planner, stations, `shipOrder`; one shared queue for orders to DCS | 3; branch `arrivals-path` in `main` |
 | 5. Airspace | FACSFAC and Nicosia's sectors; her moving area; plans that depart from a ship | 1 |
 | 6. The deck | cold jets, respot, elevators, players' spots | 3, 4 (the queue) |
-| 7. The recovery tanker | a sortie's fact and a relation, its pilot | 2, 4 |
+| 7. The recovery tanker | a ship aircraft's fact and a relation, its pilot | 2, 4 |
 | 8. Panels | the approved mockups on top, the ship's facility file, the wire protocol number | all |
 
-**One flight record, and one sortie for each aircraft at the ship (the human, 2026-12-26: "option C").** A flight at the ship differs too much from one at an airfield to carry both in one record.
+**One flight record, and one ship aircraft for each aircraft at the ship (the human, 2026-12-26: "option C").** A flight at the ship differs too much from one at an airfield to carry both in one record.
 
 | Record | One for | Holds | Lives |
 |---|---|---|---|
 | **flight** (as today) | one flight, 1 to N aircraft | callsign, plan, track, controller, frequency, radar contact, altitude, rules, due regard | from the filed plan or the first contact until it has landed |
-| **sortie** (new) | one aircraft at one ship | side number, type, DCS unit; `launch`: event, order, catapult, HOLD, report; `recovery`: event, approach time, approach, fuel, hook, passes | from the launch list or the check-in until it is aboard for good |
+| **ship aircraft** (new) | one aircraft at one ship | side number, type, DCS unit; `launch`: event, order, catapult, HOLD, report; `recovery`: event, approach time, approach, fuel, hook, passes | from the launch list or the check-in until it is aboard for good |
 
-- **Nothing is stored twice.** A sortie names its flight and reads the rest from it; the altitude given by MARSHAL is the flight's `vertical`. A jet on deck may have no flight yet; one that takes off without gets one.
-- **Two jets of one flight** are two sorties with the same flight. When MARSHAL gives them approach times of their own, or one breaks away, the existing formation split makes the second flight and its sortie follows it.
-- **A visitor** (from Incirlik) gets a sortie when it checks in with the ship.
-- **Strips:** the ship's Positions work from the sorties, in their panels. Her sorties are no strips and airfield strips carry nothing of the ship; FACSFAC sees the flight's ordinary strip. The sorting of strips stays as it is.
+- **The name is ship aircraft, in code `shipAircraft`** (the human, 2026-12-26): not "sortie", which tactical may need, and which `flight/sections.js` already uses for an airfield flight out and back.
+- **Nothing is stored twice.** A ship aircraft names its flight and reads the rest from it; the altitude given by MARSHAL is the flight's `vertical`. A jet on deck may have no flight yet; one that takes off without gets one.
+- **Two jets of one flight** are two ship aircraft with the same flight. When MARSHAL gives them approach times of their own, or one breaks away, the existing formation split makes the second flight and its ship aircraft follows it.
+- **A visitor** (from Incirlik) gets a ship aircraft when it checks in with the ship.
+- **Strips:** the ship's Positions work from the ship aircraft, in their panels. Her ship aircraft are no strips and airfield strips carry nothing of the ship; FACSFAC sees the flight's ordinary strip. The sorting of strips stays as it is.
 - Rejected: launch and recovery as facts of the flight (data for each aircraft inside a record of several, ship exceptions in the strip and runway rules used every day); a ship record with its own callsign, track and controller (two truths, and a translation at every handoff to FACSFAC).
 - Cost, read in the code: a third table beside `flights` and `places` in the engine's world, so the places that tell the two apart, the change references undo uses, saving and what a controller is sent all learn it. Transitions, writer rules, effects and history stay as they are. The care goes into the link.
 
@@ -393,7 +394,7 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 
 **Practice landings (the human, 2026-12-26: an important part of training).** HOOK UP marks a jet for touch and goes; states R15 to R17 on the state page. CNATRA P-816: touch and go and bolter are flown alike.
 **Launching and landing at once (the human, 2026-12-26): from catapults 1 and 2 only.** The landing area and each catapult have a state of their own (machines D and Y). 3 and 4 launch only while the landing area is CLOSED, because it crosses them;
-CV NATOPS has the waist catapults made flush before a recovery and leaves the bow slots unsealed for carrier qualification (6.5, 6.7). It needs a window of the kind BOTH, on the course of a recovery. A jet marked AGAIN lands, taxies to 1 or 2 and launches on the same sortie.
+CV NATOPS has the waist catapults made flush before a recovery and leaves the bow slots unsealed for carrier qualification (6.5, 6.7). It needs a window of the kind BOTH, on the course of a recovery. A jet marked AGAIN lands, taxies to 1 or 2 and launches on the same ship aircraft.
 The approved panels need for it: PRIFLY keys for the catapults apart from the landing area, HOOK UP and AGAIN; AIR PLAN the kind BOTH; FLIGHT DECK a RESPOT BOTH.
 
 **Rescue helicopter: later, the way stays open (the human, 2026-12-26).** A script in the mission flies it today and it stays up for ever. For now:

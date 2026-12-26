@@ -28,7 +28,7 @@ Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219):
 ## The cut between record, aircraft and tanker
 
 - An **aircraft** has no saved state. DCS reports what it does, and each report moves something saved.
-- The **flight record** is a set of facts, each with its own state. New: due regard. One record holds 1 to N aircraft. **Launch, Recovery and Tanker stand on the sortie**, a record of its own for each aircraft at the ship (the human, 2026-12-26, "option C"; design §9).
+- The **flight record** is a set of facts, each with its own state. New: due regard. One record holds 1 to N aircraft. **Launch, Recovery and Tanker stand on the ship aircraft**, a record of its own for each aircraft at the ship (the human, 2026-12-26, "option C"; design §9).
 - **Tanking** is a link between two records.
 - The **tanker's pilot** is crc-sync. Only it knows circle, hawking and racetrack. With a player in the tanker it would not exist.
 - Today a record is tied to one track (`crc-sync/src/flight-runtime/world-feed/bindings.js`); it must hold one for each side number.
@@ -105,4 +105,4 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 - PR #180 (PAR: no automatic zoom, the cross) belongs to FINAL and waits for the human.
 - How panels were judged: from real photos, never like a web app or arcade; no chatty text; keep a look the human liked and change only what they named; one panel at a time.
 
-**Round 2, state on 2026-12-26 (late):** option C is in the design (§9), the state page (`machines.py`, `index.html`) and the plan of step 2 (`docs/superpowers/plans/2026-12-26-carrier-backend-2-sorties.md`). Shared names for the three agents are in: `ships.<id>.area`, `shipAreaOf`, lookups `shipPosition` and `coastNm`, the test ship's transfers and coverage. Not written yet: the plans of the route maths (`src/ship/`, also the coast distance; ADR 0221) and of the airspace (step 5; ADR 0222); option C changes neither. No agent has been started; ask the human for the go.
+**Round 2, state on 2026-12-26 (late):** option C is in the design (§9), the state page (`machines.py`, `index.html`) and the plan of step 2 (`docs/superpowers/plans/2026-12-26-carrier-backend-2-ship-aircraft.md`). Shared names for the three agents are in: `ships.<id>.area`, `shipAreaOf`, lookups `shipPosition` and `coastNm`, the test ship's transfers and coverage. Not written yet: the plans of the route maths (`src/ship/`, also the coast distance; ADR 0221) and of the airspace (step 5; ADR 0222); option C changes neither. No agent has been started; ask the human for the go.
