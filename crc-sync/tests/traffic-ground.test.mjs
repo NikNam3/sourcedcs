@@ -98,6 +98,14 @@ test('DCS takes off from the other end only: nobody goes there, and the pilot tu
   assert.equal(surface(k, id).values.runwayEnd, 'QQQQ/05');
 });
 
+test('the same with nobody on: the pilot takes the other end by itself', async () => {
+  const k = groundKit();
+  const far = TAXIWAYS.nodes[4];
+  k.dcs.hook.takesOffAt = { lat: far[0], lon: far[1] };
+  const id = await departure(k);
+  await until(k, id, 1500, () => k.aircraft(id)?.step.name === 'FLYING', 'away');
+});
+
 test('hold position stops it, continue taxiing lets it go on', async () => {
   const k = groundKit();
   k.signOn('QCD', 'QGC', 'QLC', 'QAP');

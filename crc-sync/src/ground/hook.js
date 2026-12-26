@@ -10,7 +10,7 @@
 
 const { text } = require('../traffic/dcs-lua.js');
 
-const VERSION = 1;
+const VERSION = 2;
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
 const ANSWER_MS = 8_000;
@@ -93,7 +93,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     drive(id, order) { wanted.set(id, order); },
     /** DCS's own again. */
     forget(id) { wanted.delete(id); },
-    /** @returns {{ alongM, offM, kt, isSet, why, status, mayLand }|null} what the hook last said of the aircraft */
+    /** @returns {{ key, alongM, offM, kt, isSet, why, status, mayLand }|null} what the hook last said of the aircraft */
     of: (id) => (isUp() ? seen.get(id) ?? null : null),
     missionLoaded() { wanted.clear(); lost('a mission was loaded'); helloAt = -Infinity; },
     /** Once a second. @returns {Promise<void>} when what it asked was answered */

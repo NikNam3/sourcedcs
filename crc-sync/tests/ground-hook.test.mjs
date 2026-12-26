@@ -7,7 +7,7 @@ const { createGroundHook } = require('../src/ground/hook.js');
 
 const WAY = { key: 'w1', to: 'SPOT', points: [[1, 2], [3, 4]] };
 function kit() {
-  const t = { now: 100_000, up: true, version: 1, there: true };
+  const t = { now: 100_000, up: true, version: 2, there: true };
   const asked = [];
   const logs = [];
   const evalHook = async (lua) => {
@@ -29,7 +29,7 @@ test('it is up once it said hello in our version, and not without it', async () 
   await k.second();
   assert.equal(k.hook.isUp(), true);
   const other = kit();
-  other.t.version = 2;
+  other.t.version = 1;
   await other.second(5);
   assert.equal(other.hook.isUp(), false);
   assert.equal(other.sent('hello').length, 1, 'not asked every second');

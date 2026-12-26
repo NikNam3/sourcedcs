@@ -2,10 +2,11 @@
 -- HookService.Eval, one text of JSON in, one out:
 --   { do = "hello" }                                 -> { ok, version }, `ok` false with `why` where native/ does not find its way about DCS
 --   { do = "drive", orders = { { id, way, stopM, tower }, ... } }   movement.lua's, `id` DCS's object id (Unit.id_), places as { lat, lon }
---   { do = "look" }                                  -> { ok, time, aircraft = { { id, alongM, offM, kt, isSet, why, status, mayLand }, ... } }
+--   { do = "look" }                                  -> { ok, time, aircraft = { { id, key, alongM, offM, kt, isSet, why, status, mayLand }, ... } }
+--                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
-local VERSION = 1
+local VERSION = 2
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
 
@@ -56,7 +57,7 @@ local ANSWERS = {
     local all = {}
     for id, known in pairs(moving) do
       local m = known.m
-      all[#all + 1] = { id = id, alongM = m.alongM, offM = m.offM, kt = m.speed / MS_PER_KT, isSet = m.isSet == true, why = m.why,
+      all[#all + 1] = { id = id, key = m.order.way and m.order.way.key, alongM = m.alongM, offM = m.offM, kt = m.speed / MS_PER_KT, isSet = m.isSet == true, why = m.why,
         status = native.status(id), mayLand = native.mayLand(id) }
     end
     return { ok = true, time = DCS.getModelTime(), aircraft = all }

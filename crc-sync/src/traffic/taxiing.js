@@ -42,10 +42,14 @@ function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks
   }
 
   const isHuman = (pos) => pos !== null && whoWorks(pos) === 'HUMAN';
-  /** The one end departures use and DCS takes off from, or null. */
+  /** `end`, or the other end of its runway where DCS does not take off from it. */
+  const openEnd = (end) => (takeoffEnds.refused().includes(end) ? directory.runwayEnds(end).find(e => e !== end) ?? null : end);
+  /** The one end departures use and DCS takes off from, or null. With nobody at the tower the pilot takes the other end where DCS wants it (AIM 4-1-9). */
   function departureEndOf(field) {
-    const ends = endsInUse(world(), directory.endsOfField(field)).filter(e => e.use !== 'ARRIVALS' && !takeoffEnds.refused().includes(e.end));
-    return ends.length === 1 ? ends[0].end : null;
+    const ends = endsInUse(world(), directory.endsOfField(field)).filter(e => e.use !== 'ARRIVALS');
+    if (ends.length !== 1) return null;
+    const open = openEnd(ends[0].end);
+    return open === ends[0].end || !isHuman(directory.runwayOwner(field)) ? open : null;
   }
   const isReady = (field) => networks.of(field) !== null && hook.isUp();
   const noseOf = (ac) => (sizeOf(ac.dcsType)?.lengthM ?? 2 * OTHER_NOSE_M) / 2;
@@ -59,8 +63,11 @@ function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks
   function wordOf(ac, facts) {
     const { field, isIn } = ac.ground;
     const own = trackIdOf(ac);
-    return { spot: isIn ? ac.ground.spot : null, ...wordFor(facts, { isIn, groundHuman: isHuman(directory.movementAreaOwner(field)), towerHuman: isHuman(directory.runwayOwner(field)),
-      isFree: (end) => runway.isFree(end, own, ARRIVES_NM), departureEnd: isIn ? null : departureEndOf(field) }) };
+    const groundHuman = isHuman(directory.movementAreaOwner(field));
+    const towerHuman = isHuman(directory.runwayOwner(field));
+    const word = wordFor(facts, { isIn, groundHuman, towerHuman, isFree: (end) => runway.isFree(end, own, ARRIVES_NM), departureEnd: isIn ? null : departureEndOf(field) });
+    const isAlone = !groundHuman && !towerHuman;
+    return { ...word, spot: isIn ? ac.ground.spot : null, end: isAlone && word.end !== null ? openEnd(word.end) : word.end };
   }
 
   /** The end of the runway it stands short of as its strip names it, once it stands there and the strip does not say so yet. */

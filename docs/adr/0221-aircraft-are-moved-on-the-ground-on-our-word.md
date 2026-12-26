@@ -31,7 +31,7 @@ holds it short, so ground control and the tower had nothing to say to it, and th
 ## The runway end
 
 DCS takes off only from the end it chose itself. Sent to the other one, an F-16 lined up there, turned round and ran off the end (2026-12-26). So the hook does not take a way there (`OTHER_END`), the aircraft stays in its
-place, and from then on until the next mission the pilot is unable that end (`UNABLE_RUNWAY`), as for landings. The aircraft that finds it out has only started its engines by then.
+place, and from then on until the next mission the pilot is unable that end (`UNABLE_RUNWAY`), as for landings. With nobody at ground control or the tower it takes the other end by itself. The aircraft that finds it out has only started its engines by then.
 
 DCS's tower has a function that gives an aircraft a runway (`woATC::setRunwayNumberToClient`). It may be the way out, for landings too. The first attempt to read the runways beside it crashed DCS (a result bigger than expected), so it is not
 in the product; it is to be tried with the human there.

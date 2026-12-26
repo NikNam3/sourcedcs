@@ -31,7 +31,7 @@ function createFakeGroundHook(aircraft) {
   const isMoved = (a) => orders.has(a.id + OBJECT_IDS) && !a.isOff;
 
   function call(q) {
-    if (q.do === 'hello') return { ok: true, version: 1 };
+    if (q.do === 'hello') return { ok: true, version: 2 };
     if (q.do === 'forget') {
       for (const id of q.ids) {
         const a = [...aircraft.values()].find(x => x.id + OBJECT_IDS === id);
@@ -48,7 +48,7 @@ function createFakeGroundHook(aircraft) {
     }
     if (q.do !== 'look') return { ok: true };
     const there = new Map([...aircraft.values()].map(a => [a.id + OBJECT_IDS, a]));
-    return { ok: true, aircraft: [...orders].filter(([id]) => there.has(id)).map(([id, o]) => ({ id, alongM: o.alongM, offM: 0, kt: (there.get(id).groundSpeed ?? 0) / 0.514444, isSet: !isOther(o), ...(isOther(o) ? { why: 'OTHER_END' } : {}), status: 9, mayLand: false })) };
+    return { ok: true, aircraft: [...orders].filter(([id]) => there.has(id)).map(([id, o]) => ({ id, key: o.way?.key, alongM: o.alongM, offM: 0, kt: (there.get(id).groundSpeed ?? 0) / 0.514444, isSet: !isOther(o), ...(isOther(o) ? { why: 'OTHER_END' } : {}), status: 9, mayLand: false })) };
   }
 
   const hook = {

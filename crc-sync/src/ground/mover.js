@@ -6,6 +6,7 @@
 //   - no way over the taxiways it was given: it stands, and that is logged once
 //   - the DCS side could not take the way (too few points left in DCS's own): DCS drives it on over its own, and it still stands on our word
 //   - OTHER_END: DCS takes off from the other end of that runway only (movement.lua): it stays where it is
+//   - what the DCS side says counts only for the way it names: just after a new one it still speaks of the last
 //   - its place on the way is the DCS side's; before that has it, where it is
 
 const { localM } = require('../flight-runtime/nav.js');
@@ -21,7 +22,7 @@ const AHEAD_M = 150; // of a way others are told of
  * @param {{ of(field) }} d.networks network.js @param {object} d.hook hook.js @param {{ now() }} d.wallClock @param {{ warn }} d.log
  */
 function createMover({ networks, hook, wallClock, log }) {
-  const ways = new Map(); // id -> { text, key, route, alongM, objectId }
+  const ways = new Map(); // id -> { text, key, route, alongM, objectId, why } `why` the DCS side did not take it, null: it did, or has not said
   let made = 0;
 
   function wayFor(id, net, at, { end, via, spot }) {
@@ -30,7 +31,7 @@ function createMover({ networks, hook, wallClock, log }) {
     if (had?.text === text) return had;
     const route = end === null && spot === null ? null : routeOver(net, { from: at, to: end !== null ? { runwayEnd: end } : { spot }, via });
     if (!route && (end ?? spot) !== null) log.warn('no way over the taxiways', { id, from: `${at.lat.toFixed(5)} ${at.lon.toFixed(5)}`, to: end ?? spot, via });
-    const way = { text, route, alongM: 0, key: `${wallClock.now().toString(36)}-${made += 1}` };
+    const way = { text, route, alongM: 0, why: null, key: `${wallClock.now().toString(36)}-${made += 1}` };
     ways.set(id, way);
     return way;
   }
@@ -57,22 +58,24 @@ function createMover({ networks, hook, wallClock, log }) {
       const at = local(ac);
       const way = wayFor(ac.id, net, at, word);
       way.objectId = ac.objectId;
-      const seen = hook.of(ac.objectId);
       if (!way.route) {
         hook.drive(ac.objectId, { stopM: 0, tower: 'TAXI' });
         return { why: 'NO_WAY', isFree: false, shortOf: null, isAtStop: true, leftM: null };
       }
+      const said = hook.of(ac.objectId);
+      const seen = said?.key === way.key ? said : null;
+      way.why ??= seen?.why ?? null;
       way.alongM = seen?.isSet ? seen.alongM : alongLine(way.route.points, at, way.alongM).atM;
       const near = others.map(o => ({ ...local(o), ahead: aheadOf(o.id), isFirst: !ways.has(o.id) || o.id < ac.id }));
       const told = howFar(way.route, { alongM: way.alongM, kt: ac.kt, noseM: ac.noseM }, word, near);
       // one that landed and waits for its taxi clearance stands clear of the runway (AIM 4-3-20)
       const stopM = told.why === 'WORD' && !word.isHeld ? Math.max(told.stopM, word.end === null ? way.route.clearM : 0) : told.stopM;
       const wayOrder = { key: way.key, to: way.route.toRunway ? 'RUNWAY' : 'SPOT', points: way.route.points.map(p => [p.lat, p.lon]) };
-      if (seen?.why === OTHER_END) {
+      if (way.why === OTHER_END) {
         hook.drive(ac.objectId, { way: wayOrder, stopM: 0, tower: 'TAXI' });
         return { why: OTHER_END, isFree: false, shortOf: null, isAtStop: true, leftM: null };
       }
-      if (seen?.why) hook.drive(ac.objectId, { stopM: stopM !== null && stopM - way.alongM <= ac.noseM ? 0 : null, tower: told.tower });
+      if (way.why) hook.drive(ac.objectId, { stopM: stopM !== null && stopM - way.alongM <= ac.noseM ? 0 : null, tower: told.tower });
       else hook.drive(ac.objectId, { way: wayOrder, stopM: stopM === null ? null : Math.round(stopM), tower: told.tower });
       return { why: told.why, isFree: stopM === null && way.alongM + ac.noseM > way.route.holds.at(-1).atM, shortOf: told.shortOf, isAtStop: stopM !== null && stopM - way.alongM < 5 && ac.kt < 1, leftM: way.route.lengthM - way.alongM };
     },
