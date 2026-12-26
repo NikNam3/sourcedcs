@@ -42,7 +42,7 @@ class PausesTest(unittest.TestCase):
     def test_the_cut_does_not_click(self) -> None:
         hum = tone(0.3, 60, 0.02)  # quiet, not silent
         out = shorten_pauses(np.concatenate([tone(0.5), hum, tone(0.5)]), RATE)
-        self.assertLess(len(out) / RATE, 1.1)
+        self.assertLess(len(out) / RATE, 1 + PAUSE_S + 0.03)
         steepest = np.abs(np.diff(tone(0.5))).max()
         self.assertLessEqual(np.abs(np.diff(out)).max(), steepest * 1.05)
 
