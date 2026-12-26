@@ -3,9 +3,11 @@
 // The keys a record may carry, on disk and in memory (docs/wip/DES-STATE-MODEL.md §5.1, §5.9, §5.10), and the default
 // fact registries. record.js makes records with them, record-io.js reads and writes them; an unknown key is an error.
 
-const { FLIGHT_FACTS, PLACE_FACTS } = require('./facts/index.js');
+const { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require('./facts/index.js');
+const { KEYS: SHIP_AIRCRAFT_KEYS } = require('./ship-aircraft/record.js');
 
-const REGISTRY = Object.freeze({ flight: FLIGHT_FACTS, place: PLACE_FACTS });
+/** The facts a record of each kind may carry, by the record's `kind`. */
+const REGISTRY = Object.freeze({ flight: FLIGHT_FACTS, place: PLACE_FACTS, shipAircraft: SHIP_AIRCRAFT_FACTS });
 const FLIGHT_KEYS = Object.freeze(['kind', 'id', 'callsign', 'aircraft', 'beacon', 'bindings', 'planRef', 'life', 'facts']);
 const PLACE_KEYS = Object.freeze(['kind', 'id', 'placeKind', 'binding', 'position', 'values', 'facts']);
 const AIRCRAFT_KEYS = Object.freeze(['type', 'wake', 'equipment', 'military']);
@@ -47,5 +49,5 @@ function placeValuesProblem(placeKind, values) {
   return null;
 }
 
-module.exports = { placeValuesProblem, placeFactProblem, REGISTRY, FLIGHT_KEYS, PLACE_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, bindingsProblem, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
+module.exports = { placeValuesProblem, placeFactProblem, REGISTRY, FLIGHT_KEYS, PLACE_KEYS, SHIP_AIRCRAFT_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, bindingsProblem, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
   STORED_FACT_KEYS };

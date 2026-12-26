@@ -37,14 +37,15 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { sameValues } = require('../facts/values-check.js');
-const { readRef, writeRef, keyOf, changesOf } = require('./world.js');
+const { recordOf, readRef, writeRef, keyOf, changesOf } = require('./world.js');
 const { versionOf } = require('./step.js');
 const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
-const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
+const { REGISTRY } = require('../record-shape.js');
+const { allOf, takenBy } = require('../ship-aircraft/reads.js');
 
 const VERSIONED = ['fact', 'relation'];
 /** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
@@ -122,9 +123,19 @@ function planSent(item) {
 function mayNotStand(next, written, ctx) {
   for (const { ref, to, value } of written) {
     if (ref.type !== 'fact' || value === null || value.state === to?.state) continue;
-    const mod = PLACE_FACTS[ref.fact] ?? FLIGHT_FACTS[ref.fact];
+    const mod = REGISTRY[recordOf(next, ref.subjectId)?.kind]?.[ref.fact];
     const refusal = mod?.mayStand?.(value, { ...ctx, world: next, subjectId: ref.subjectId }) ?? null;
     if (refusal) return refusal;
+  }
+  return null;
+}
+
+/** A ship aircraft the undo brings back beside another with its side number or its DCS unit, as a detail, or null. */
+function aircraftTaken(next, written) {
+  for (const { ref, value } of written) {
+    const aircraft = value !== null && ['life', 'link'].includes(ref.type) ? next.shipAircraft?.[ref.subjectId] : null;
+    const other = aircraft?.life.state === 'ACTIVE' ? takenBy(next, aircraft) : null;
+    if (other) return `${other.id} is ${other.side ?? `unit ${other.unit}`} now`;
   }
   return null;
 }
@@ -148,10 +159,13 @@ function laterChange(world, item) {
     if (inItem.has(keyOf({ type: 'relation', id: rel.id }))) continue;
     if (flightsOf(rel).some(id => goneFlights.has(id))) return `relation ${rel.id} names a record the undo removes`;
   }
+  for (const a of allOf(world)) {
+    if (!inItem.has(keyOf({ type: 'record', subjectId: a.id })) && goneFlights.has(a.flightId)) return `ship aircraft ${a.id} flies as what the undo removes`;
+  }
   const endedHere = new Set(item.changes.filter(c => c.ref.type === 'life').map(c => c.ref.subjectId));
-  const ended = item.changes.find(c => c.ref.type === 'fact' && !endedHere.has(c.ref.subjectId)
-    && Object.hasOwn(world.flights, c.ref.subjectId) && world.flights[c.ref.subjectId].life.state === 'ENDED');
-  return ended ? `flight ${ended.ref.subjectId} ended since` : null;
+  const ended = item.changes.find(c => ['fact', 'link'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
+    && recordOf(world, c.ref.subjectId)?.life?.state === 'ENDED');
+  return ended ? `${recordOf(world, ended.ref.subjectId).kind === 'flight' ? 'flight' : 'ship aircraft'} ${ended.ref.subjectId} ended since` : null;
 }
 
 /**
@@ -181,7 +195,7 @@ function undo(world, item, hat, ctx, deps = {}) {
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
   const standing = mayNotStand(next, written, ctx);
   if (standing) return standing;
-  const code = codeTaken(world, next, item, ctx);
+  const code = codeTaken(world, next, item, ctx) ?? aircraftTaken(next, written);
   if (code) return refuse('UNDO_SUPERSEDED', { detail: `${code} (since ${item.id})` });
   const bumped = new Set(written.filter(c => c.value !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));
   for (const c of written) {

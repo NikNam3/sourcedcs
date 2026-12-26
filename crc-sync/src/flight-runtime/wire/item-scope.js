@@ -2,7 +2,7 @@
 
 // A history item as one session may see it (STATE-MODEL-PLAN-S2 Task 12 fix; docs/wip/DES-STATE-MODEL.md §6.1 read
 // scope, §7: truth never reaches a client). An item keeps only its changes on what the session is shown:
-//   fact, life, record   the change's subject (`ref.subjectId`) is a shown flight or place
+//   fact, life, link, record   the change's subject (`ref.subjectId`) is a shown flight, place or ship aircraft
 //   relation             a party of the relation (before or after the change) is a shown flight or place, or one of
 //                        the session's hats (session-view.js shows the same relations)
 //   request              its subject is shown, or it is to or from one of the hats

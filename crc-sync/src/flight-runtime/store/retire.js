@@ -6,15 +6,17 @@
 // names it (its module still has an end step, as end.js and session-view.js read it: a JOINED formation's members) or
 // an open request is on it, so the world file never names a flight it lacks. It leaves with every relation not in force
 // that names it and every request on it or on such a relation; ended-log.js keeps them for the archive. Pure.
-//   retireDue({ world, itemsOf, endedAt, wallNow, keep })  the flight ids to retire, in id order. `itemsOf(id)` the
+// A ship aircraft leaves the same way (ADR 0220), and a flight stays while one that stays is tied to it.
+//   retireDue({ world, itemsOf, endedAt, wallNow, keep })  the ids to retire, in id order. `itemsOf(id)` the
 //                     kept items on a subject (store.items), `endedAt` the wall ms each end was seen (a Map), `keep` the
 //                     ids the current item touches (never retired by the item that ended them: its listeners read them)
-//   withoutFlights(world, ids)  `{ world, gone: [{ record, relations, requests }] }`, the records written as
+//   withoutRecords(world, ids)  `{ world, gone: [{ record, relations, requests }] }`, the records written as
 //                     record-io.js writes them
 
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
 const { writeRecord } = require('../../flight/record-io.js');
+const { allOf } = require('../../flight/ship-aircraft/reads.js');
 const { ends } = require('./retention.js');
 
 /** S7: an end is undoable for 15 wall minutes at most (end review R3a I4). */
@@ -27,20 +29,26 @@ const inForce = (rel) => rel.parties.some(p => typeof p.flightId === 'string' &&
 function retireDue({ world, itemsOf, endedAt, wallNow, keep }) {
   const live = Object.values(world.relations).filter(inForce);
   const asked = new Set(Object.values(world.requests).filter(isOpen).map(r => r.subjectId));
-  return Object.values(world.flights).filter((fl) => {
+  const isDue = (fl) => {
     if (fl.life.state !== 'ENDED' || keep.has(fl.id) || asked.has(fl.id) || live.some(rel => names(rel, fl.id))) return false;
     const endKept = itemsOf(fl.id).some(it => ends(it, fl.id));
     return !endKept || wallNow - (endedAt.get(fl.id) ?? wallNow) >= RETIRE_AFTER_MS;
-  }).map(fl => fl.id).sort(compareIds);
+  };
+  const aircraft = allOf(world).filter(isDue);
+  const tied = new Set(allOf(world).filter(a => !aircraft.includes(a)).map(a => a.flightId));
+  const flights = Object.values(world.flights).filter(fl => isDue(fl) && !tied.has(fl.id));
+  return [...flights, ...aircraft].map(r => r.id).sort(compareIds);
 }
 
-function withoutFlights(world, ids) {
+function withoutRecords(world, ids) {
   const flights = { ...world.flights };
+  const shipAircraft = { ...world.shipAircraft };
   const relations = { ...world.relations };
   const requests = { ...world.requests };
   const gone = ids.map((id) => {
-    const record = writeRecord(flights[id]);
-    delete flights[id];
+    const table = Object.hasOwn(flights, id) ? flights : shipAircraft;
+    const record = writeRecord(table[id]);
+    delete table[id];
     const rels = Object.values(relations).filter(rel => names(rel, id)).sort(byId);
     for (const rel of rels) delete relations[rel.id];
     const relIds = new Set(rels.map(r => r.id));
@@ -48,7 +56,7 @@ function withoutFlights(world, ids) {
     for (const r of reqs) delete requests[r.id];
     return { record, relations: rels, requests: reqs };
   });
-  return { world: { ...world, flights, relations, requests }, gone };
+  return { world: { ...world, flights, shipAircraft, relations, requests }, gone };
 }
 
-module.exports = { RETIRE_AFTER_MS, retireDue, withoutFlights };
+module.exports = { RETIRE_AFTER_MS, retireDue, withoutRecords };

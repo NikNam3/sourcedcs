@@ -4,6 +4,7 @@
 // one line per module it builds, `require('./<file>.js'),`, to its list and nothing else, so parallel lanes merge by
 // keeping both sides. Order does not matter; a name registered twice stops the load.
 //   FLIGHT_FACTS: every flight carries all of them (DES §5.1, §5.2).
+//   SHIP_AIRCRAFT_FACTS: every ship aircraft carries all of them (ADR 0220), in ./ship-aircraft/.
 //   PLACE_FACTS:  a place carries the ones it is made with (DES §5.10), in ./place/.
 
 const { registry } = require('../fact-kit.js');
@@ -37,4 +38,7 @@ const PLACE_FACTS = registry('place', [
   require('./place/delta.js'),
 ]);
 
-module.exports = { FLIGHT_FACTS, PLACE_FACTS };
+// launch and recovery: carrier backend 2, Tasks 2 and 3
+const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', []);
+
+module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS };

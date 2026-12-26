@@ -2,9 +2,9 @@
 
 // A session view as a snapshot body, and the difference of two views as a delta body (STATE-MODEL-PLAN-S2 Task 12;
 // docs/wip/DES-STATE-MODEL.md §5.7 "sent as diffs", H197). Views are session-view.js's.
-//   snapshot  { hats, records, relations, requests, places } as lists in id order, `views`, `sections`, `options` as
+//   snapshot  { hats, records, relations, requests, places, shipAircraft } as lists in id order, `views`, `sections`, `options` as
 //             maps, `items` oldest first
-//   delta     records, relations, requests, places: `{ updated: [whole object], removed: [id] }` (a subject that became
+//   delta     records, relations, requests, places, shipAircraft: `{ updated: [whole object], removed: [id] }` (a subject that became
 //             shown comes whole; one that went is in `removed`); views `{ [facilityId]: { [flightId]: marks | null } }`
 //             and sections `{ [flightId]: { [hat]: Section | null } | null }` name only what changed (null: gone);
 //             options is diffOptions (Task 6) of the two views' option maps; items as session-view.js deltaItems
@@ -13,7 +13,7 @@
 const { diffOptions } = require('../../flight/options-diff.js');
 const { compareIds } = require('../../flight/requests.js');
 
-const TABLES = Object.freeze(['records', 'relations', 'requests', 'places']);
+const TABLES = Object.freeze(['records', 'relations', 'requests', 'places', 'shipAircraft']);
 const MAPS = Object.freeze(['views', 'sections']);
 
 const objects = (table) => [...table.values()].map(e => e.obj);

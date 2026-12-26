@@ -36,6 +36,8 @@ const { subjectOf } = require('./step.js');
 const { draftOf } = require('./world.js');
 const { runDerived } = require('./derive.js');
 const { partiesOf, seesFlight } = require('../visibility.js');
+const { endOfFlight } = require('../ship-aircraft/follow-flight.js');
+const { endOne } = require('../ship-aircraft/change.js');
 
 const REASONS = Object.freeze({
   controller: Object.freeze(['DROPPED']),
@@ -78,6 +80,7 @@ function endDerived(world, subjectId, reason) {
     if (!step || typeof step.kind !== 'string') throw new Error(`${rel.kind}.onFlightEnded: ${JSON.stringify(step)}`);
     out.push(relationInput(firstFlight(rel), rel.kind, rel.id, step.kind, { ...(step.args ?? {}) }));
   }
+  out.push(...endOfFlight(world, subjectId));
   out.push({ life: { subjectId, state: 'ENDED', reason } });
   return out;
 }
@@ -110,6 +113,7 @@ function viaEnd(world, input, env) {
   const { subjectId, reason } = spec;
   const subject = subjectOf(world, subjectId);
   if (isRefusal(subject)) return subject;
+  if (subject.kind === 'shipAircraft') return endOne(world, subject, input, env);
   if (subject.kind !== 'flight') return refuse('UNKNOWN_SUBJECT', { detail: `${subjectId} is not a flight` });
   const allowed = Object.hasOwn(REASONS, input.source) && input.source !== 'effect' ? REASONS[input.source] : [];
   if (!allowed.includes(reason)) return refuse('BAD_ARGS', { detail: `a ${input.source} does not end a record ${reason}` });

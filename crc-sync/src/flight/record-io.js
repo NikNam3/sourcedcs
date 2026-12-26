@@ -2,7 +2,7 @@
 
 // A record on disk (docs/wip/DES-STATE-MODEL.md §5.9; STATE-MODEL-PLAN-S1 Task 1). Each fact persists its own shape
 // with its module's persist.version, `{ v, state, values, version }`:
-//   - a flight fact missing on disk starts at its initial state, version 0 (adding a fact needs no migration);
+//   - a flight's or a ship aircraft's fact missing on disk starts at its initial state, version 0 (adding a fact needs no migration);
 //     a place keeps the facts it was made with, so nothing is added to a place on read;
 //   - an older `v` runs the fact's migrate steps v -> v+1 -> ... (a missing step is an error);
 //   - a newer `v`, an unknown fact, an unknown key anywhere, or a state the fact's check refuses is an error naming
@@ -12,6 +12,7 @@
 
 const { checkNext, initialOf } = require('./fact-kit.js');
 const shape = require('./record-shape.js');
+const { valuesProblem } = require('./ship-aircraft/record.js');
 
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isNullableString = (x) => x === null || typeof x === 'string';
@@ -34,7 +35,7 @@ function keysOf(where, obj, allowed, required = allowed) {
  * @throws on a fact no registry knows (a programming error: such a record was never made by newFlight/newPlace)
  */
 function writeRecord(record, registry = shape.REGISTRY) {
-  const mods = record.kind === 'place' ? registry.place : registry.flight;
+  const mods = registry[record.kind];
   const facts = {};
   for (const [name, fact] of Object.entries(record.facts)) {
     if (!Object.hasOwn(mods, name)) throw new Error(`writeRecord ${record.id}: unknown fact ${name}`);
@@ -71,6 +72,10 @@ function readFlightFields(json) {
   keysOf('bindings', json.bindings, shape.BINDING_KEYS, []);
   const bindingsBad = shape.bindingsProblem(json.bindings);
   if (bindingsBad) fail(`bindings: ${bindingsBad}`);
+  readLife(json);
+}
+
+function readLife(json) {
   keysOf('life', json.life, shape.LIFE_KEYS, ['state']);
   if (!shape.LIFE_STATES.includes(json.life.state)) fail(`life: unknown state ${json.life.state}`);
   for (const k of ['reason', 'lead']) if (Object.hasOwn(json.life, k) && !isText(json.life[k])) fail(`life: ${k} is not a non-empty string`);
@@ -84,21 +89,34 @@ function readPlaceFields(json) {
   if (json.position !== null && !isPlain(json.position)) fail('position is not an object or null');
 }
 
+function readShipAircraftFields(json) {
+  const problem = valuesProblem(json);
+  if (problem) fail(problem);
+  readLife(json);
+}
+
+/** By a record's kind: its keys, the check of its own fields, and whether it carries every fact of its kind. */
+const KINDS = Object.freeze({
+  flight: { keys: shape.FLIGHT_KEYS, readFields: readFlightFields, hasAll: true },
+  place: { keys: shape.PLACE_KEYS, readFields: readPlaceFields, hasAll: false },
+  shipAircraft: { keys: shape.SHIP_AIRCRAFT_KEYS, readFields: readShipAircraftFields, hasAll: true },
+});
+
 function read(json, registry) {
   if (!isPlain(json)) fail('record: not an object');
-  if (json.kind !== 'flight' && json.kind !== 'place') fail(`record: unknown kind ${json.kind}`);
-  const isFlight = json.kind === 'flight';
+  if (typeof json.kind !== 'string' || !Object.hasOwn(KINDS, json.kind)) fail(`record: unknown kind ${json.kind}`);
+  const { keys, readFields, hasAll } = KINDS[json.kind];
   const where = `record ${typeof json.id === 'string' ? json.id : '?'}`;
   try {
-    keysOf('record', json, isFlight ? shape.FLIGHT_KEYS : shape.PLACE_KEYS);
+    keysOf('record', json, keys);
     if (typeof json.id !== 'string' || !json.id) fail('id is not a non-empty string');
-    if (isFlight) readFlightFields(json); else readPlaceFields(json);
+    readFields(json);
     if (!isPlain(json.facts)) fail('facts is not an object');
-    const mods = isFlight ? registry.flight : registry.place;
+    const mods = registry[json.kind];
     const facts = {};
     for (const [name, stored] of Object.entries(json.facts)) {
       if (!Object.hasOwn(mods, name)) fail(`unknown fact ${name}`);
-      if (!isFlight) {
+      if (json.kind === 'place') {
         const wrong = shape.placeFactProblem(json.placeKind, name, mods[name]);
         if (wrong) fail(wrong);
       }
@@ -109,7 +127,7 @@ function read(json, registry) {
         fail(`${name}: unreadable: ${e.message}`);   // a migrate step or check that threw
       }
     }
-    if (isFlight) {
+    if (hasAll) {
       for (const [name, mod] of Object.entries(mods)) {
         if (Object.hasOwn(facts, name)) continue;
         if (mod.initialNeeds) fail(`${name}: missing on disk, its initial needs ${mod.initialNeeds.join(', ')}`);
@@ -128,7 +146,7 @@ function read(json, registry) {
 
 /**
  * A record read back from writeRecord's object.
- * @returns {object | { error: string }} the Flight or Place, or the reason it cannot be read
+ * @returns {object | { error: string }} the Flight, Place or ShipAircraft, or the reason it cannot be read
  */
 function readRecord(json, registry = shape.REGISTRY) {
   try {

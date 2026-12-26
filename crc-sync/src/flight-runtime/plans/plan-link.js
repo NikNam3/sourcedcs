@@ -110,7 +110,7 @@ function createPlanLink(deps) {
 
   function onItem(item) {
     for (const change of item.changes) {
-      if (change.ref.type === 'record') onRecord(change, item);
+      if (change.ref.type === 'record' && (change.from ?? change.to).kind === 'flight') onRecord(change, item);
       else if (change.ref.type === 'life') onRerouted(change);
       else if (change.ref.type === 'fact' && change.ref.fact === 'plan') onPlanFact(change);
     }

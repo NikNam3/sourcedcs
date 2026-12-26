@@ -9,11 +9,12 @@
 //   landingAreaOf(world, ship)   the landing area's state, or null
 //   launchingCatapults(world, ship, lookups)   her catapults that may launch now
 //   deckIsOpen(world, ship, lookups)           jets may land or launch
-//   holdsShip(world, ship)       the flights on their way down to her: she must sail straight on and her window stays until
-//                                they are down (a flight's fact `recovery`, carrier backend 2; a flight without it holds nothing)
+//   holdsShip(world, ship)       the ship aircraft on their way down to her: she must sail straight on and her window stays until
+//                                they are down (their fact `recovery`, carrier backend 2; one without it holds nothing)
 
 const { LIMITS, MINUTE_MS } = require('./limits.js');
 const { isRunning, isAhead, lands } = require('./windows.js');
+const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
 const ON_THE_WAY_DOWN = Object.freeze(['COMMENCED', 'GOING_AROUND']);
 
@@ -28,10 +29,6 @@ const landingAreaOf = (world, ship) => factOf(world, ship, 'landingArea')?.state
 const launchingCatapults = (world, ship, lookups) => lookups.catapultsOf(ship).filter(id => factOf(world, id, 'catapult')?.state === 'LAUNCHING');
 const deckIsOpen = (world, ship, lookups) => landingAreaOf(world, ship) === 'READY' || launchingCatapults(world, ship, lookups).length > 0;
 
-function holdsShip(world, ship) {
-  return Object.values(world.flights)
-    .filter(f => f.life.state === 'ACTIVE' && ON_THE_WAY_DOWN.includes(f.facts.recovery?.state) && f.facts.recovery.values.ship === ship)
-    .map(f => f.id);
-}
+const holdsShip = (world, ship) => shipAircraftOf(world, ship).filter(a => ON_THE_WAY_DOWN.includes(a.facts.recovery?.state)).map(a => a.id);
 
 module.exports = { windowsOf, openWindow, runningWindow, isRecoveryNear, landingAreaOf, launchingCatapults, deckIsOpen, holdsShip };

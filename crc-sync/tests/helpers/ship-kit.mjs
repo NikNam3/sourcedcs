@@ -39,7 +39,7 @@ export function twoShips() {
 /** The Lookups a ship needs, from `directory`; `motionOf(ship)` answers a motion's name or null. */
 export const shipMembers = (directory, motionOf) => ({
   isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
-  facilityOf: directory.facilityOf, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
+  facilityOf: directory.facilityOf, mayCreate: directory.mayCreate, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
   shipIds: directory.shipIds, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
   shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
 });

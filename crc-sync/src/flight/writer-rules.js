@@ -42,7 +42,7 @@
 //                       entry (runway-checks.js, ADR 0190)
 //   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
 //                       field's PAR values, not another field's (ADR 0190)
-//   shipRole            a ship or one of her catapults: the hat has rule.role and works that ship (shipsOf)
+//   shipRole            a ship, one of her catapults or an aircraft at her: the hat has rule.role and works that ship (shipsOf)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -216,7 +216,9 @@ function roleAt(home, homesOf, what, rule, q) {
 
 /** Q16: a field's `positions`. */
 const fieldRole = (rule, q) => roleAt(isPlace(q.subject) ? placeField(q.subject, q.lookups) : null, q.lookups.fieldsOf, 'field', rule, q);
-const shipRole = (rule, q) => roleAt(isPlace(q.subject) ? q.lookups.shipOf(q.subject.id) : null, q.lookups.shipsOf, 'ship', rule, q);
+/** The ship the subject belongs to, or null. */
+const shipOfSubject = (subject, lookups) => (isPlace(subject) ? lookups.shipOf(subject.id) : subject?.kind === 'shipAircraft' ? subject.ship : null);
+const shipRole = (rule, q) => roleAt(shipOfSubject(q.subject, q.lookups), q.lookups.shipsOf, 'ship', rule, q);
 
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),

@@ -1,5 +1,5 @@
 {
-  "protocol": 16,
+  "protocol": 17,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -199,6 +199,7 @@
         "relations",
         "requests",
         "sections",
+        "shipAircraft",
         "type",
         "version",
         "views"
@@ -222,6 +223,7 @@
         "relations",
         "requests",
         "sections",
+        "shipAircraft",
         "type",
         "version",
         "views"

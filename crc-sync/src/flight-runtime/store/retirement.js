@@ -12,7 +12,7 @@
 //                     log could not be written (logged once per run of failures; the records stay and are tried again)
 //   clear()           the mission reset
 
-const { retireDue, withoutFlights } = require('./retire.js');
+const { retireDue, withoutRecords } = require('./retire.js');
 const { FlightFileError } = require('./persist.js');
 
 /** @param {{ ended, wallClock: { now() }, log: { error }, startedWall: number }} d ended is ended-log.js's */
@@ -23,9 +23,9 @@ function createRetirement({ ended, wallClock, log, startedWall }) {
   function restore(world) {
     let logged;
     try { logged = ended.ids(); } catch (e) { throw new FlightFileError(ended.file, `unreadable: ${e.message}`); }
-    const back = Object.keys(world.flights).filter(id => logged.has(id));
-    const out = back.length ? withoutFlights(world, back).world : world;
-    for (const fl of Object.values(out.flights)) if (fl.life.state === 'ENDED') endedAt.set(fl.id, startedWall);
+    const back = [...Object.keys(world.flights), ...Object.keys(world.shipAircraft)].filter(id => logged.has(id));
+    const out = back.length ? withoutRecords(world, back).world : world;
+    for (const fl of [...Object.values(out.flights), ...Object.values(out.shipAircraft)]) if (fl.life.state === 'ENDED') endedAt.set(fl.id, startedWall);
     return out;
   }
 
@@ -41,7 +41,7 @@ function createRetirement({ ended, wallClock, log, startedWall }) {
     const wallNow = wallClock.now();
     const due = retireDue({ world, itemsOf, endedAt, wallNow, keep });
     if (due.length === 0) return null;
-    const out = withoutFlights(world, due);
+    const out = withoutRecords(world, due);
     try {
       ended.append(out.gone, missionId, wallNow);
     } catch (e) {

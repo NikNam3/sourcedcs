@@ -37,6 +37,8 @@ const CODES = [
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
   // a ship's air plan and deck (CV NATOPS 5.2, 6.5, 4.2; ship/windows.js)
   'WINDOW_NO_ROOM', 'WINDOW_OVER', 'NO_WINDOW_OPEN', 'SHIP_NOT_STEADY', 'LANDING_AREA_IN_USE', 'CATAPULTS_IN_USE', 'CASES_DO_NOT_MATCH',
+  // one record for each aircraft at a ship (ship-aircraft/change.js; ADR 0220)
+  'SHIP_AIRCRAFT_EXISTS',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
 ];

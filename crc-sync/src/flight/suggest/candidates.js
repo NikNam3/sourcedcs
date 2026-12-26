@@ -171,6 +171,7 @@ function relationWords(world, flight, f) {
  */
 function candidatesFor(world, subject, hat, options, ctx) {
   if (subject.kind === 'place') return placeWords(subject);
+  if (subject.kind === 'shipAircraft') return []; // its words come with launch and recovery (carrier backend 2)
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
     ...serviceWords(subject), ...relationWords(world, subject, f)];

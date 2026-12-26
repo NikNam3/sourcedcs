@@ -33,3 +33,21 @@ test('plan, open, launch, close: her Positions see it, and only the right one ma
   assert.equal(factOf(closed.out.get(dep), SHIP, 'airPlan').values.windows[0].state, 'DONE');
   assert.equal(factOf(closed.out.get(dep), cat(3), 'catapult').state, 'SECURED');
 });
+
+test('the aircraft at her, and the flights they fly as, go to her Positions only', () => {
+  const directory = directoryOf(['carrier', 'incirlik']);
+  const w = wireKit({ directory, over: shipMembers(directory, () => 'STEADY') });
+  const deck = w.session('alice', ['CV_HANDLER']);
+  const field = w.session('bob', [directory.positionsOf('INCIRLIK')[0]]);
+  const hat = 'CV_HANDLER';
+  const send = (input) => { w.outside.length = 0; const out = w.store.apply(input); assert.ok(out.ok, JSON.stringify(out)); return [out.item.cause.subjectId, w.deliver(w.outside)]; };
+  const [id, made] = send({ source: 'controller', hat, sessionHats: [hat], shipAircraft: { ship: SHIP, side: '405' } });
+  const shown = (frames, s) => (frames.get(s) ?? []).flatMap(f => f.shipAircraft?.updated ?? []).map(a => [a.id, a.side]);
+  assert.deepEqual([shown(made, deck), shown(made, field)], [[[id, '405']], []]);
+  assert.deepEqual(made.get(deck)[0].items.map(i => i.cause.kind), ['create']);
+  const [flightId] = send({ source: 'controller', hat: 'CV_PRIFLY', sessionHats: ['CV_PRIFLY'], create: { callsign: 'DAGGER11', rules: 'VFR', airborne: true } });
+  const [, tied] = send({ source: 'controller', hat, sessionHats: [hat], link: { subjectId: id, flightId } });
+  assert.deepEqual([deck, field].map(s => tied.get(s)[0].records.updated.map(f => f.callsign)), [['DAGGER11'], []]);
+  const [, over] = send({ source: 'world', end: { subjectId: id, reason: 'ABOARD' } });
+  assert.deepEqual(over.get(deck)[0].shipAircraft.removed, [id]);
+});

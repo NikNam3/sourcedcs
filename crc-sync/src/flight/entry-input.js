@@ -8,6 +8,8 @@
 //                                         (an answer word, a word that creates a relation)
 //   inputOf(parsed, { hat, sessionHats, subjectId }, basedOnVersion)   the Input, source `controller`
 
+const { recordOf } = require('./engine/world.js');
+
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
 /** The entry writes a fact or a relation that exists: a version it must be based on. */
@@ -26,8 +28,7 @@ function routedTo(parsed, world) {
 function baseOf(parsed, world, subjectId) {
   if (!isBased(parsed)) return undefined;
   if (parsed.fact === undefined) return own(world.relations, parsed.relationId)?.version;
-  const record = own(world.flights, subjectId) ?? own(world.places, subjectId);
-  return record?.facts[parsed.fact]?.version;
+  return recordOf(world, subjectId)?.facts[parsed.fact]?.version;
 }
 
 /** @returns {object} the engine Input (see the head of this file) */

@@ -61,7 +61,7 @@ function judge(candidate, run, options) {
 /** The words for the subject as it is in `at`, each tried by `run`. */
 function wordsAt(at, subjectId, hat, sessionHats, ctx, run) {
   const subject = recordOf(at, subjectId);
-  if (!subject || (subject.kind === 'flight' && subject.life.state !== 'ACTIVE')) return [];
+  if (!subject || (subject.life && subject.life.state !== 'ACTIVE')) return [];
   const options = optionsFor(at, subjectId, hat, sessionHats, ctx);
   const out = [];
   for (const c of candidatesFor(at, subject, hat, options, ctx)) {

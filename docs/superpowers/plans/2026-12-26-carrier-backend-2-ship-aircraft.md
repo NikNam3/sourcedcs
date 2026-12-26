@@ -85,9 +85,9 @@ Not touched: `src/ship/`, `src/airspace/`, `src/flight-runtime/plans/`, `tools/`
 
 **Interfaces, produces:** `newShipAircraft({ id, ship, side, type, unit, flightId })`; `world.shipAircraft`; engine input `{ source, hat?, shipAircraft: { ship, side?, type?, unit?, flightId? } }` that makes one; change refs `{ type: 'record', subjectId }` for ship aircraft too and `{ type: 'link', subjectId }` for `{ flightId, unit, side }`; reads `shipAircraftOf(world, ship)`, `shipAircraftOfFlight(world, flightId)`, `flightOfShipAircraft(world, id)`.
 
-- [ ] **Test** `tests/ship-aircraft-record.test.mjs`: made, written, read back; an unknown ship or flight is refused; one ACTIVE ship aircraft for each DCS unit and for each ship and side number (`SIDE_IN_USE`); undo of its making removes it; a world file without `shipAircraft` starts with none, one with an unknown key or a ship no file names stops start-up with the reason; a mission reset leaves none.
-- [ ] **Build** the third table. Each place that picks the registry by `kind` asks one function, `registryOf(subject)` in `record-shape.js`, instead of a second `? :`.
-- [ ] **Commit.**
+- [x] **Test** `tests/ship-aircraft-record.test.mjs`: made, written, read back; an unknown ship or flight is refused; one ACTIVE ship aircraft for each DCS unit and for each ship and side number (`SHIP_AIRCRAFT_EXISTS`); undo of its making removes it; a world file without `shipAircraft` starts with none, one with an unknown key or a ship no file names stops start-up with the reason; a mission reset leaves none.
+- [x] **Build** the third table. Each place that picks the registry by `kind` reads one table, `REGISTRY[record.kind]` in `record-shape.js`, instead of a second `? :`.
+- [x] **Commit.**
 
 ### Task 2: Launch (O1 to O17)
 

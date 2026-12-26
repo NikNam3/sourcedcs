@@ -11,7 +11,8 @@
 //             (ahead-view.js), null with no track. One without a radar return has `coast`, `{ state: 'CST'|'LIST', at, contact }`:
 //             since when, and the contact its label is drawn at (tracker/index.js; docs/adr/0213)
 //   places    every place of the fields of the hats' Facilities (Q9; directory fieldsOfFacility): the field, its
-//             runways and their ends; and of the ships they work: the ship and her catapults
+//             runways and their ends; and of the ships they work: the ship and her catapults (ship-view.js)
+//   shipAircraft  the aircraft at those ships, and among the flights the ones they fly as (ship-view.js; ADR 0220)
 //   relations every relation in force (its module still has an end step for it, as end.js and visibility.js read it)
 //             with a shown flight, a shown place or one of the hats as a party (DES §5.5)
 //   requests  every open request on a shown subject (DES §5.4)
@@ -29,6 +30,7 @@ const { optionsFor } = require('../../flight/options.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
 const { scopedItem } = require('./item-scope.js');
+const { shipPlaces, shipAircraftShown, flightsAtShips } = require('./ship-view.js');
 const { altitudeMark } = require('./altitude-mark.js');
 
 const ITEMS_PER_SUBJECT = 50;
@@ -51,9 +53,6 @@ function placesOfField(world, directory, fieldId) {
     || (p.placeKind === 'runwayEnd' && ends.has(p.id))
     || (p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.length > 0 && p.values.ends.every(e => ends.has(e))));
 }
-
-/** The places of `shipId`: the ship and her catapults. */
-const placesOfShip = (world, directory, shipId) => [shipId, ...directory.catapultsOf(shipId)].map(id => world.places[id]).filter(Boolean);
 
 /**
  * The hats that see flight `id` (see the head): a party whose Facility has not dismissed it. Empty for an id that is no
@@ -80,14 +79,14 @@ function seersOf(world, hats, marks, directory, ctx) {
  * @param {{ world, hats: string[], marks: object, lookups, now: number, directory, planLink }} q `marks` is
  *   store.views(); `planLink` answers filedOf(flightId) and planNoteOf(flightId); `probeOf(world, flightId)` the airspace
  *   probe, `aheadOf(world, flightId)` where it goes next, `coastOf(flightId)` its track without a return (all optional: null)
- * @returns {object} View: `{ hats, records, places, relations, requests` (each Map id -> { obj, json }) `, views, sections,
- *   options, subjects` (the shown flight and place ids) `}`
+ * @returns {object} View: `{ hats, records, places, shipAircraft, relations, requests` (each Map id -> { obj, json }) `, views, sections,
+ *   options, subjects` (the ids of the flights, places and ship aircraft shown) `}`
  */
 function sessionView(q) {
   const { world, hats, marks, directory, planLink } = q;
   const ctx = { now: q.now, lookups: q.lookups };
   const seers = seersOf(world, hats, marks, directory, ctx);
-  const flights = [...seers.keys()].map(id => world.flights[id]);
+  const flights = [...new Set([...seers.keys(), ...flightsAtShips(world, hats, directory)])].map(id => world.flights[id]);
   const probeOf = (f) => (q.probeOf && hats.includes(f.facts.control?.values?.holder) ? q.probeOf(world, f.id) : null);
   // A coasting track reports no altitude to mark (JO 7110.311B 5-1-6 b)
   const reporting = (id) => { const t = q.lookups.track(id); return t?.coasting ? null : t; };
@@ -99,10 +98,10 @@ function sessionView(q) {
   const records = tableOf(flights.map(recordOf));
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
-  const shipIds = facilities.flatMap(f => directory.shipsOfFacility(f));
-  const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipIds.flatMap(s => placesOfShip(world, directory, s))];
+  const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipPlaces(world, hats, directory)];
   const places = tableOf([...new Map(shown.map(p => [p.id, p])).values()]);
-  const subjects = new Set([...records.keys(), ...places.keys()]);
+  const shipAircraft = tableOf(shipAircraftShown(world, hats, directory));
+  const subjects = new Set([...records.keys(), ...places.keys(), ...shipAircraft.keys()]);
 
   const touches = (p) => (p.flightId && subjects.has(p.flightId)) || (p.positionId && hats.includes(p.positionId));
   const relations = tableOf(Object.values(world.relations).filter(r => inForce(r) && r.parties.some(touches)));
@@ -129,7 +128,7 @@ function sessionView(q) {
       if (o) (options[id] ??= {})[hat] = o;
     }
   }
-  return { hats: [...hats], records, places, relations, requests, views, sections, options, subjects };
+  return { hats: [...hats], records, places, shipAircraft, relations, requests, views, sections, options, subjects };
 }
 
 /** The last ITEMS_PER_SUBJECT items of each subject `view` shows, each once, oldest first, scoped (item-scope.js). */

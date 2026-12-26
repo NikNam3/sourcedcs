@@ -7,7 +7,7 @@ import { shipKit, twoShips, cat, SHIP } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { shipInputs } = require('../src/flight/ship/due.js');
-const { newFlight } = require('../src/flight/record.js');
+const { newShipAircraft } = require('../src/flight/record.js');
 
 const MIN = 60_000;
 const T = (h, m, s = 0) => (h * 60 + m) * MIN + s * 1000;
@@ -71,8 +71,7 @@ test('a jet on its way down keeps the window and the landing area', () => {
   const k = shipKit({ now: T(14, 0) });
   plan(k, 'RECOVERY', T(14, 0), 20); tick(k); area(k, 'prepare'); area(k, 'ready');
   const jet = (state, ship = SHIP) => {
-    const f = newFlight({ id: 'f1', callsign: 'DAGGER1', rules: 'IFR', init: { surface: { airborne: true } } });
-    k.setWorld({ ...k.world(), flights: { f1: { ...f, facts: { ...f.facts, recovery: { state, values: { ship }, version: 1 } } } } });
+    k.setWorld({ ...k.world(), shipAircraft: { sa1: { ...newShipAircraft({ id: 'sa1', ship }), facts: { recovery: { state, values: {}, version: 1 } } } } });
   };
   jet('GOING_AROUND');
   runTo(k, T(14, 25)); assert.deepEqual([states(k)[0], deck(k)], ['CLOSING', 'READY S S S S']);
@@ -83,8 +82,7 @@ test('a jet on its way down keeps the window and the landing area', () => {
 test('a jet on its way to another ship holds nothing here', () => {
   const k = shipKit({ now: T(14, 0), files: twoShips() });
   plan(k, 'RECOVERY', T(14, 0), 20); tick(k);
-  const f = newFlight({ id: 'f1', callsign: 'DAGGER1', rules: 'IFR', init: { surface: { airborne: true } } });
-  k.setWorld({ ...k.world(), flights: { f1: { ...f, facts: { ...f.facts, recovery: { state: 'COMMENCED', values: { ship: 'CVN71' }, version: 1 } } } } });
+  k.setWorld({ ...k.world(), shipAircraft: { sa1: { ...newShipAircraft({ id: 'sa1', ship: 'CVN71' }), facts: { recovery: { state: 'COMMENCED', values: {}, version: 1 } } } } });
   runTo(k, T(14, 20)); assert.equal(states(k)[0], 'DONE');
 });
 
