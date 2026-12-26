@@ -185,6 +185,7 @@ function parse(words, ctx) {
 }
 
 module.exports = {
+  flightCalled,
   // no `fact`: this module parses relation entries; the relation kinds it can answer (for Task 15's router)
   relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow']),
   tokens: Object.keys(BY_TOKEN).map(t => `^${t}$`),

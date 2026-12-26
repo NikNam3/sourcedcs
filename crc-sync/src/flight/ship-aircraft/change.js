@@ -1,12 +1,10 @@
 'use strict';
 
-// Making, linking and ending a ship aircraft (record.js): the engine's three inputs for it. Pure.
+// Making and linking a ship aircraft (record.js): two of the engine's three inputs for it (the third: end.js). Pure.
 //   make   { source, hat?, sessionHats?, shipAircraft: { ship, side?, type?, unit?, flightId? } }
 //   link   { source, hat?, sessionHats?, link: { subjectId, side?, unit?, flightId? } }   only the keys that change
-//   end    { source, hat?, sessionHats?, end: { subjectId, reason } }   engine/end.js hands it here; the flight goes on
-// Causes `{ subjectId, kind: 'create' | 'link' }` and `{ subjectId, kind: 'end', reason }`, as a flight's.
-// A controller's hat must work the ship in one of WORKS_THEM: the handler lists a jet, STRIKE or MARSHAL checks one in, the Air
-// Boss takes a visitor (state page rows O1, R1, R20). The world is not asked. One ACTIVE record for each DCS unit, and one
+// Causes `{ subjectId, kind: 'create' | 'link' }`, as a flight's.
+// A controller's hat must work the ship in one of WORKS_THEM. The world is not asked. One ACTIVE record for each DCS unit, and one
 // for each side number at a ship: SHIP_AIRCRAFT_EXISTS.
 
 const { ROLES } = require('../../facility/roles.js');
@@ -21,19 +19,18 @@ const { LINK_KEYS, linkOf, valuesProblem } = require('./record.js');
 const { takenBy } = require('./reads.js');
 
 const WORKS_THEM = Object.freeze([ROLES.CV_HANDLER, ROLES.CV_STRIKE, ROLES.CV_MARSHAL, ROLES.CV_PRIFLY]);
-const REASONS = Object.freeze({ controller: Object.freeze(['DROPPED']), world: Object.freeze(['ABOARD', 'GONE', 'MISSION_RESET']) });
 
 const bad = (detail) => refuse('BAD_ARGS', { detail });
 
-/** Who may (see the head), or null. */
-function hatRefusal(input, ship, lookups) {
+/** Who may: null, or a refusal unless the hat works the ship in one of `roles`. */
+function hatRefusal(input, ship, lookups, roles = WORKS_THEM) {
   if (input.source === 'world') return null;
   if (input.source !== 'controller') return bad(`a ${input.source} does not change a ship aircraft`);
   const hat = hatProblem(input, lookups);
   if (hat) return hat;
   const may = (pos) => lookups.shipsOf(pos).includes(ship);
-  if (WORKS_THEM.includes(lookups.roleOf(input.hat)) && may(input.hat)) return null;
-  return notWriter(WORKS_THEM.flatMap(role => lookups.positionsWithRole(role)).filter(may));
+  if (roles.includes(lookups.roleOf(input.hat)) && may(input.hat)) return null;
+  return notWriter(roles.flatMap(role => lookups.positionsWithRole(role)).filter(may));
 }
 
 /** Its values, its ship, its flight and that it is the only one, or null. */
@@ -79,14 +76,4 @@ function relink(world, input, { ctx }) {
   return { draft: put(draftOf(world), { type: 'link', subjectId }, linkOf(next)), subjectId, cause: { subjectId, kind: 'link' } };
 }
 
-/** @param {object} aircraft the record `input.end.subjectId` names, ACTIVE */
-function endOne(world, aircraft, input, { ctx }) {
-  const { reason } = input.end;
-  if (!(REASONS[input.source] ?? []).includes(reason)) return bad(`a ${input.source} does not end a ship aircraft ${reason}`);
-  const no = hatRefusal(input, aircraft.ship, ctx.lookups);
-  if (no) return no;
-  const { id } = aircraft;
-  return { draft: put(draftOf(world), { type: 'life', subjectId: id }, { state: 'ENDED', reason }), subjectId: id, cause: { subjectId: id, kind: 'end', reason } };
-}
-
-module.exports = { make, relink, endOne };
+module.exports = { WORKS_THEM, hatRefusal, make, relink };

@@ -7,6 +7,10 @@
 //     as(hat, placeId, fact, kind, args) a controller's entry, by the version of now
 //     event(placeId, fact, kind, args)   a world input
 //   Both answer `{ item }` or `{ refusal, detail? … }`, and keep the new world.
+//     jet({ side, type, unit, flightId }) a ship aircraft of the first ship, its id · jetNow(id) it now
+//     fly(callsign, { airborne, rules, track, type, altFt }) a flight nobody holds, its id · bind(id, track) · hand(id, to) its control
+//     asFlight(hat, id, fact, kind, args) a controller's entry on a flight · type(hat, id, text) a typed line
+//     units    what DCS calls a unit: { 71: { callsign, type, group } }
 // shipMembers() and shipFeed() put a ship into the store kit and the wire kit.
 // twoShips() is the carrier's file and a second one, CVN71, whose Positions end in _71.
 import fs from 'node:fs';
@@ -20,6 +24,9 @@ const { createDirectory } = require('../../src/facility/directory.js');
 const { initialPlaces } = require('../../src/flight-runtime/store/places.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 const { apply } = require('../../src/flight/engine/apply.js');
+const { enterLine } = require('../../src/flight/line/index.js');
+const { newFlight } = require('../../src/flight/record.js');
+const { recordOf } = require('../../src/flight/engine/world.js');
 const { createWorldFeed } = require('../../src/flight-runtime/world-feed/ticker.js');
 
 export const SHIP = 'CVN72';
@@ -49,13 +56,15 @@ export const shipFeed = (store, members, t, log) => createWorldFeed({ store, tra
   trackView: { trackOf: () => null, forget: () => {} }, tracker: trackerOf({}, () => t.wall), lookupsFor: () => fixtureLookups(members),
   airspaces: { state: () => 'NONE', all: () => [] }, clock: { now: () => t.now }, wallClock: { now: () => t.wall }, log });
 
-export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0 } = {}) {
+export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0, units = {} } = {}) {
   const directory = createDirectory(files.map(config => ({ config })));
   let world = { ...emptyWorld(), places: initialPlaces(directory) };
   let clock = now;
   let ids = 0;
   const motions = new Map(directory.shipIds().map(id => [id, motion]));
-  const lookups = fixtureLookups(shipMembers(directory, (id) => motions.get(id)));
+  const altitudes = {};
+  const lookups = fixtureLookups({ ...shipMembers(directory, (id) => motions.get(id)), unit: (id) => units[id] ?? null,
+    track: (id) => (altitudes[id] === undefined ? null : { airborne: true, altFt: altitudes[id] }) });
   const ctx = () => ({ now: clock, nextId: (p) => `${p}${++ids}`, lookups });
   function run(input) {
     const out = apply(world, input, ctx());
@@ -68,12 +77,34 @@ export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0 } 
     setWorld: (w) => { world = w; },
     now: () => clock,
     at: (ms) => { clock = ms; },
-    fact: (id, name) => world.places[id].facts[name],
+    fact: (id, name) => recordOf(world, id).facts[name],
     setMotion: (state, ship = directory.shipIds()[0]) => { motions.set(ship, state); },
     apply: run,
     as: (hat, subjectId, fact, kind, args = {}) => run({ source: 'controller', hat, sessionHats: [hat], subjectId, fact, kind, args,
-      basedOnVersion: world.places[subjectId].facts[fact].version }),
+      basedOnVersion: recordOf(world, subjectId).facts[fact].version }),
     event: (subjectId, fact, kind, args = {}) => run({ source: 'world', subjectId, fact, kind, args }),
+    jet: (spec = {}) => run({ source: 'world', shipAircraft: { ship: directory.shipIds()[0], ...spec } }).item.cause.subjectId,
+    jetNow: (id) => world.shipAircraft[id],
+    fly(callsign, { airborne = true, rules = 'IFR', track = null, type = null, altFt } = {}) {
+      const id = `f${++ids}`;
+      const fl = newFlight({ id, callsign, rules, aircraft: { type }, init: { surface: { airborne } } });
+      world = { ...world, flights: { ...world.flights, [id]: { ...fl, bindings: track === null ? {} : { track } } } };
+      altitudes[id] = altFt;
+      return id;
+    },
+    bind(id, track) {
+      world = { ...world, flights: { ...world.flights, [id]: { ...world.flights[id], bindings: track === null ? {} : { track } } } };
+    },
+    hand(id, to) {
+      const agreed = run({ source: 'world', subjectId: id, fact: 'control', kind: 'agree', args: { receiving: { position: to }, route: null, trigger: null } });
+      if (agreed.refusal) throw new Error(JSON.stringify(agreed));
+    },
+    type(hat, subjectId, text) {
+      const out = enterLine(world, { hat, sessionHats: [hat], subjectId, text, basedOn: null, anyHat: false }, ctx());
+      if (out.world) world = out.world;
+      return out;
+    },
   };
+  kit.asFlight = kit.as;
   return kit;
 }

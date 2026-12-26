@@ -15,6 +15,8 @@
 //                           nobody measures it (late-bound, optional: carrier backend 3)
 //   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
 //                           optional: carrier backend 3)
+//   unit(id)                what DCS calls one of its units, `{ callsign, type, group }`, or null: for the aircraft on her own deck
+//                           only (ship-aircraft/link-due.js), never for a radar contact
 //   coastNm(lat, lon)       NM to the nearest coast, 0 over land; null where it is not known (late-bound, optional: ship/sea.js)
 //   staffed(pos) holderHats(pos)  staffing.js
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
@@ -160,6 +162,10 @@ function createLookups(deps) {
       isClearOfLandingArea: D.isClearOfLandingArea,
       shipMotion: shipMotionOf,
       shipPosition: shipPositionOf,
+      unit(id) {
+        const t = trackStore.get(id);
+        return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null } : null;
+      },
       coastNm: coastNmAt,
       towered: D.towered,
       runwayOwner: D.runwayOwner,

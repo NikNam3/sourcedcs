@@ -13,7 +13,8 @@
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
-//   tickers     flight-recheck (the feed, then the wire's 1 Hz check), own-sectors (own-sectors.js) and flight-plans (the
+//   tickers     flight-recheck (the feed, then the wire's 1 Hz check), ship-aircraft (world-feed/ship-aircraft.js, ADR 0220),
+//               own-sectors (own-sectors.js) and flight-plans (the
 //               plan link)
 // The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
 // allocator restored by the kept stores first (Q35; efsp/index.js), the wire's world feed (Q37).
@@ -27,6 +28,7 @@ const { createWhoseRadars } = require('./tracker/whose-radars.js');
 const { loadTrackerSettings } = require('./tracker/settings.js');
 const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
+const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
 const { createShipTest } = require('./plans/ship-departure.js');
@@ -109,6 +111,7 @@ function createFlightRuntime(d) {
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
+  const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
@@ -129,6 +132,7 @@ function createFlightRuntime(d) {
   };
   const tickers = [
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
+    { name: 'ship-aircraft', periodMs: TICK_MS, tick: () => shipAircraft.tick() },
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];

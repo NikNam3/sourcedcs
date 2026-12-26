@@ -73,10 +73,9 @@ test('a jet on its way down keeps the window and the landing area', () => {
   const jet = (state, ship = SHIP) => {
     k.setWorld({ ...k.world(), shipAircraft: { sa1: { ...newShipAircraft({ id: 'sa1', ship }), facts: { recovery: { state, values: {}, version: 1 } } } } });
   };
-  jet('GOING_AROUND');
+  jet('COMMENCED');
   runTo(k, T(14, 25)); assert.deepEqual([states(k)[0], deck(k)], ['CLOSING', 'READY S S S S']);
-  jet('COMMENCED'); tick(k); assert.equal(states(k)[0], 'CLOSING');
-  jet('ABOARD'); tick(k); assert.deepEqual([states(k)[0], deck(k)], ['DONE', 'CLOSED S S S S']);
+  jet('CHECKED_IN'); tick(k); assert.deepEqual([states(k)[0], deck(k)], ['DONE', 'CLOSED S S S S']);
 });
 
 test('a jet on its way to another ship holds nothing here', () => {

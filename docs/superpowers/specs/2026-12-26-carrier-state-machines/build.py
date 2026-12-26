@@ -59,7 +59,7 @@ def timeline():
      ('Catapults', [(0, 5, 'SECURED', 'lo'), (5, 20, 'LAUNCHING', 'go'), (20, 95, 'SECURED', 'lo')]), ('Landing area', [(0, 20, 'CLOSED', 'lo'), (20, 25, 'FOUL', 'warn'), (25, 45, 'READY, FOUL by turns', 'go'), (45, 95, 'CLOSED', 'lo')]),
      ('Cold jets', [(0, 20, 'STANDING aft', 'lo'), (20, 25, 'TOWED', 'warn'), (25, 45, 'STANDING on the bow', 'lo'), (45, 51, 'TOWED', 'warn'), (51, 95, 'STANDING aft', 'lo')]),
      ('Jets out', [(0, 5, 'LISTED', 'lo'), (5, 20, 'LAUNCHED one by one', 'go'), (20, 32, 'ON TOP, KILO', 'mid'), (32, 95, 'with FACSFAC', 'lo')]),
-     ('Jets back', [(0, 6, 'CHECKED IN', 'lo'), (6, 17, 'ASSIGNED, ESTABLISHED', 'mid'), (17, 45, 'COMMENCED, ABOARD from minute 25', 'key')])]
+     ('Jets back', [(0, 6, 'CHECKED IN', 'lo'), (6, 17, 'ESTABLISHED', 'mid'), (17, 45, 'COMMENCED, ABOARD from minute 25', 'key')])]
     H = 34; o = ''
     for i, (name, bars) in enumerate(lanes):
         y = 34 + i * H; o += f'<text class="lane" x="0" y="{y + 17}">{name}</text>'

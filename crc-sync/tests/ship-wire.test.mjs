@@ -45,7 +45,7 @@ test('the aircraft at her, and the flights they fly as, go to her Positions only
   const shown = (frames, s) => (frames.get(s) ?? []).flatMap(f => f.shipAircraft?.updated ?? []).map(a => [a.id, a.side]);
   assert.deepEqual([shown(made, deck), shown(made, field)], [[[id, '405']], []]);
   assert.deepEqual(made.get(deck)[0].items.map(i => i.cause.kind), ['create']);
-  const [flightId] = send({ source: 'controller', hat: 'CV_PRIFLY', sessionHats: ['CV_PRIFLY'], create: { callsign: 'DAGGER11', rules: 'VFR', airborne: true } });
+  const [flightId] = send({ source: 'controller', hat: 'CV_PRIFLY', sessionHats: ['CV_PRIFLY'], create: { callsign: 'DAGGER11', rules: 'VFR', airborne: false } });
   const [, tied] = send({ source: 'controller', hat, sessionHats: [hat], link: { subjectId: id, flightId } });
   assert.deepEqual([deck, field].map(s => tied.get(s)[0].records.updated.map(f => f.callsign)), [['DAGGER11'], []]);
   const [, over] = send({ source: 'world', end: { subjectId: id, reason: 'ABOARD' } });

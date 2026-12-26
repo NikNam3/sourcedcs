@@ -38,7 +38,9 @@ const PLACE_FACTS = registry('place', [
   require('./place/delta.js'),
 ]);
 
-// launch and recovery: carrier backend 2, Tasks 2 and 3
-const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', []);
+const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [
+  require('./ship-aircraft/launch.js'),
+  require('./ship-aircraft/recovery.js'),
+]);
 
 module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS };

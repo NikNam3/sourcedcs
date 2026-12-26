@@ -18,6 +18,7 @@ const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
 const { shipWords, catapultWords } = require('./ship-words.js');
+const { shipAircraftWords } = require('./ship-aircraft-words.js');
 const { WORDS: PAR_WORDS, CLEAR_WORDS: PAR_CLEAR_WORDS } = require('../grammar/par-approach.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
@@ -163,7 +164,7 @@ function relationWords(world, flight, f) {
 
 /**
  * @param {object} world
- * @param {object} subject a flight or a place record
+ * @param {object} subject a flight, a place or a ship aircraft
  * @param {string} hat
  * @param {object} options options.js optionsFor of the same subject and hat
  * @param {object} ctx { now, lookups }
@@ -171,7 +172,7 @@ function relationWords(world, flight, f) {
  */
 function candidatesFor(world, subject, hat, options, ctx) {
   if (subject.kind === 'place') return placeWords(subject);
-  if (subject.kind === 'shipAircraft') return []; // its words come with launch and recovery (carrier backend 2)
+  if (subject.kind === 'shipAircraft') return shipAircraftWords(world, subject, ctx);
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
     ...serviceWords(subject), ...relationWords(world, subject, f)];

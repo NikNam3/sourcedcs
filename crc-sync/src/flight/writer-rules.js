@@ -18,7 +18,8 @@
 //                       another field is BAD_ARGS (facts/surface-field.js, Q4 rule 2), before anyone's authority. This
 //                       supersedes final review 2 #6 ("a typed end of another field does not move it"): an arrival may
 //                       be cleared to another field's runway by that field's tower (S11). For a place its own field (a
-//                       runway: its first end's, Q22)
+//                       runway: its first end's, Q22). The pattern of a flight at a ship, with no field named, is her Air Boss's
+//                       (CV NATOPS 4.1.3; ADR 0220)
 //   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either). The approval of 5-4-5 b binds
 //                       the transferring controller, the holder (Q19 "by the holder"): the posting target, transferring
 //                       nothing, needs none (final review 2 #8)
@@ -57,6 +58,8 @@ const { otherFieldProblem, filedDeparture } = require('./facts/surface-field.js'
 const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
 const { RADAR_APPROACHES } = require('./facts/lateral-args.js');
+const { shipAircraftOfFlight } = require('./ship-aircraft/reads.js');
+const { ROLES } = require('../facility/roles.js');
 const { refuse } = require('./refusal.js');
 
 const isFlight = (x) => Boolean(x) && x.kind === 'flight';
@@ -100,10 +103,17 @@ function writerField(q) {
   return q.args.field !== undefined ? q.args.field : null;
 }
 
+/** Whether the hat is the Air Boss of the ship the flight flies at (null, a refusal), or undefined when it is at none. */
+function airBoss(q) {
+  const [aircraft] = isFlight(q.subject) ? shipAircraftOfFlight(q.world, q.subject.id) : [];
+  return aircraft && roleAt(aircraft.ship, q.lookups.shipsOf, 'ship', { role: ROLES.CV_PRIFLY }, q);
+}
+
 /** A refusal over the field's owner, answered by `lookup` (movementAreaOwner or runwayOwner). */
 const fieldOwner = (lookup) => (rule, q) => {
   const field = writerField(q);
   if (field !== null && typeof field === 'object') return field;
+  if (!known(field) && q.input.fact === 'pattern') { const boss = airBoss(q); if (boss !== undefined) return boss; }
   if (!known(field)) return notWriter([], 'no field: the runway end or the field typed decides who may');
   return ownerIs(q.lookups[lookup](field), q, `${field}: no ${lookup}`);
 };

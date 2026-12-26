@@ -28,4 +28,4 @@ function shipWords({ facts }) {
 
 const catapultWords = () => closed('LCH', 'SEC');
 
-module.exports = { shipWords, catapultWords };
+module.exports = { closed, open, otherThan, shipWords, catapultWords };

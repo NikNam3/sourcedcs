@@ -16,10 +16,11 @@ const { emptyWorld } = require('../src/flight/engine/world.js');
 
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
-  const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT)\b/;
+  const lookedUp = /^(405 )?(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT|LINK)\b/;
   const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR } }) });
   const world = emptyWorld();
   for (const [id, placeKind] of [['LTAG/05', 'runwayEnd'], ['CVN72', 'ship'], ['CVN72/CAT3', 'catapult']]) world.places[id] = { kind: 'place', id, placeKind, facts: {} };
+  world.shipAircraft = { sa1: { kind: 'shipAircraft', id: 'sa1', ship: 'CVN72', side: '405', facts: {} } };
   const on = (cell) => (placeOf(cell) ? { ...ctx, world, subjectId: placeOf(cell) } : ctx);
   const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), on(c)).refusal]);
   assert.deepStrictEqual(answers.filter(([e, refusal]) => refusal !== undefined

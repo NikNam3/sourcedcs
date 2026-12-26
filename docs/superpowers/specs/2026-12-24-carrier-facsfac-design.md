@@ -368,10 +368,10 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 | Record | One for | Holds | Lives |
 |---|---|---|---|
 | **flight** (as today) | one flight, 1 to N aircraft | callsign, plan, track, controller, frequency, radar contact, altitude, rules, due regard | from the filed plan or the first contact until it has landed |
-| **ship aircraft** (new) | one aircraft at one ship | side number, type, DCS unit; `launch`: event, order, catapult, HOLD, report; `recovery`: event, approach time, approach, fuel, hook, passes | from the launch list or the check-in until it is aboard for good |
+| **ship aircraft** (new) | one aircraft at one ship | side number, type, DCS unit; `launch`: event, order, catapult, HOLD, report; `recovery`: event, approach time, approach, fuel, hook, passes | from its appearing on deck or the check-in until it is aboard for good |
 
 - **The name is ship aircraft, in code `shipAircraft`** (the human, 2026-12-26): not "sortie", which tactical may need, and which `flight/sections.js` already uses for an airfield flight out and back.
-- **Nothing is stored twice.** A ship aircraft names its flight and reads the rest from it; the altitude given by MARSHAL is the flight's `vertical`. A jet on deck may have no flight yet; one that takes off without gets one.
+- **Nothing is stored twice.** A ship aircraft names its flight and reads the rest from it; the altitude given by MARSHAL is the flight's `vertical`. A ship aircraft always means a real aircraft: a filed plan makes a flight only. A jet on deck may have no flight yet; it gets one when HANDLER lists it, at the latest when it takes off. The two are tied by the DCS unit, by the system; the plan of step 2 has the whole table.
 - **Two jets of one flight** are two ship aircraft with the same flight. When MARSHAL gives them approach times of their own, or one breaks away, the existing formation split makes the second flight and its ship aircraft follows it.
 - **A visitor** (from Incirlik) gets a ship aircraft when it checks in with the ship.
 - **Strips:** the ship's Positions work from the ship aircraft, in their panels. Her ship aircraft are no strips and airfield strips carry nothing of the ship; FACSFAC sees the flight's ordinary strip. The sorting of strips stays as it is.

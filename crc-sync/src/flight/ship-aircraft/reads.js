@@ -7,6 +7,9 @@
 //                                       record ended when it joined and names its lead (2-1-13; effects/rows-relations.js), and
 //                                       the ship aircraft stays linked to its own, so a split finds it again
 //   shipAircraftOfFlight(world, flightId)   the ACTIVE ones that fly as this flight, a formation's all with the lead
+//   isUp(flight)                        the flight is in the air
+//   isOnDeck(world, aircraft)           it stands on her deck: on the launch list, or not launched, not on its way back and its flight
+//                                       (if it has one) on the ground
 //   takenBy(world, aircraft)            the other ACTIVE one with its DCS unit, or with its side number at the same ship, or null
 
 const { compareIds } = require('../requests.js');
@@ -33,7 +36,14 @@ function flying(world, id) {
 const flightOfShipAircraft = (world, id) => flying(world, world.shipAircraft?.[id]?.flightId ?? null);
 const shipAircraftOfFlight = (world, flightId) => activeOnes(world, a => flying(world, a.flightId)?.id === flightId);
 
+const isUp = (flight) => ['AIRBORNE', 'CLEARED_TO_LAND'].includes(flight?.facts.surface.state);
+
+function isOnDeck(world, { id, facts: { launch, recovery } }) {
+  if (['LISTED', 'UP_AND_READY'].includes(launch.state)) return true;
+  return launch.state === 'NONE' && launch.values.offAt === null && recovery.state === 'NONE' && !isUp(flightOfShipAircraft(world, id));
+}
+
 const takenBy = (world, { id, ship, side, unit }) => activeOnes(world, a => a.id !== id
   && ((unit !== null && a.unit === unit) || (side !== null && a.ship === ship && a.side === side)))[0] ?? null;
 
-module.exports = { allOf, shipAircraftOf, flightOfShipAircraft, shipAircraftOfFlight, takenBy };
+module.exports = { allOf, shipAircraftOf, flightOfShipAircraft, shipAircraftOfFlight, isUp, isOnDeck, takenBy };
