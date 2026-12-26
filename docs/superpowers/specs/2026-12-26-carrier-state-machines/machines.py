@@ -208,7 +208,7 @@ TROUBLE = [
  ('BRIDGE moves a recovery by 10 minutes', ['Window moves (W2); new route.', 'Ramp time changes and is marked on every ship panel.', 'Approach times that no longer fit turn orange (rule 4).', 'MARSHAL gives a Delta or new times. The system never does.']),
  ('The wind changes during a recovery', ['Carrier leaves STEADY (C5): alarm WIND.', 'The deck stays as it is; PRIFLY decides.', 'The planner only changes the course for the next window.']),
  ('A ship is sunk', ['Escort: LOST (S5), the rest goes on.', 'Carrier: LOST (C7), all windows cancelled, jets need a divert.']),
- ('crc-sync restarts', ['Everything stored comes back from disk.', 'Carrier, escorts and formation are measured again within seconds.', 'Cold jets stand where they stood: DCS is asked what is there, and that wins. A tow that was running is finished in DCS.', 'Meanwhile the ships follow their last route: it is planned two cycles long.', '5 min of STEADYING start again, unless the course before the restart is known.']),
+ ('crc-sync restarts', ['Everything stored comes back from disk.', 'Carrier, escorts and formation are measured again within seconds.', 'Cold jets stand where they stood: DCS is asked what is there, and that wins. A tow that was running: the jet is put in its new place.', 'Meanwhile the ships follow their last route: it is planned two cycles long.', '5 min of STEADYING start again, unless the course before the restart is known.']),
  ('DCS does not answer', ['The ships and the tanker keep to their last route; the tanker\u2019s is planned 25 min long.', 'An order without an answer is sent again.', 'Panels show how old the data is.', 'Windows cannot open; an open deck stays as it is.']),
  ('A new mission starts', ['Windows, deck, Delta and all jets are cleared, as CRC does with flights today.', 'The Case is suggested again from the new weather.', 'Cold jets, spares and broken jets start again from what the mission has on deck.']),
 ]
@@ -224,7 +224,7 @@ REUSE = [
  ('A pilot who is crc-sync', '<code>traffic/dcs-pilot.js</code>, for airliners', 'not the same: it flies a cleared route. The tanker\u2019s pilot flies round a moving ship. Both send through the same queue'),
  ('Rules between facts', 'effects table <code>flight/effects/</code>', 'extended with rows for the ship; no second engine'),
  ('Saving, history, undo', 'the flight store', 'reused; ship facts are place facts'),
- ('Orders to DCS', '<code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs', 'taken out and shared by aircraft, ships and deck. A tow is one order with the whole way; a small script in DCS moves the jet step by step, so four tows do not fill the queue'),
+ ('Orders to DCS', '<code>traffic/dcs-aircraft.js</code>: queue, limits, time-outs', 'taken out and shared by aircraft, ships and deck. A tow is two orders: take the jet away, put it down again'),
  ('Wind and weather', '<code>sim.weather</code>, <code>src/wind.js</code>', 'reused'),
  ('Parked, taxiing', 'fact <code>surface</code>: PARKED, TAXIING with a route', 'reused: TAXI in FLIGHT DECK is its <code>taxi</code>, the catapult is the route. HANDLER owns it on the ship'),
  ('Moving display objects', 'nothing in crc-sync, the SOT or the weather service does this', 'new: <code>src/ship/deck/</code>. Its orders go through the queue below'),
