@@ -19,8 +19,11 @@ export function keep(view, key, changes) {
   view.save();
 }
 
-/** Puts `box` where it was left on the map. */
+const _dragged = new WeakSet(); // the boxes under the pointer now
+
+/** Puts `box` where it was left on the map; one that is being dragged stays with the pointer. */
 export function placeList(view, key, box, fallback) {
+  if (_dragged.has(box)) return;
   const { container } = view;
   const p = clampPlace(kept(view, key).place, { width: container.clientWidth, height: container.clientHeight }, { width: box.offsetWidth, height: box.offsetHeight }, fallback);
   box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;
@@ -32,9 +35,11 @@ export function dragList(view, key, box, handle, onDrop) {
     if (e.target.closest('button')) return;
     e.preventDefault(); e.stopPropagation();
     const start = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop };
+    _dragged.add(box);
     const move = (m) => { box.style.left = `${m.clientX - start.x}px`; box.style.top = `${m.clientY - start.y}px`; };
     const up = () => {
       handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      _dragged.delete(box);
       keep(view, key, { place: { x: box.offsetLeft, y: box.offsetTop } });
       onDrop();
     };

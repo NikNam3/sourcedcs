@@ -203,6 +203,11 @@ An arrival nobody has cleared down yet is taken to come down at three degrees, e
 - `REL` shows `REQ` while a release waits for me; a click answers it with the request's own menu.
 - ETA knows the distance left and slows down near the field; it knows no sequence and no vectors.
 
+**The client** (`crc-desktop/app/public/js/scope-lists/`): `flight-rows.js` joins strip, times and contact into a row; `flight-lists.js` says who is in
+which list, `flight-columns.js` what a column shows, `table-state.js` the order and what is kept, `flight-table.js` draws it. The lists are switches of the map
+(group LISTS; `sectorIn`, `sectorOut`, `arrivals`, `departures`), `✕` turns the switch off. A value opens the popup the label has for it, and only where the
+server lets me change it. A click on a callsign is a click on its contact (`maps/contact-press.js`). While the pointer is over a list its order holds.
+
 **Does this duplicate anything?** (searched 2026-12-26) The strips' sections `inbound` and `outbound` show the flights I have a strip of; these lists add the
 time and those I have none of yet, and hold no data of their own. The automatic Center's `arrival-picture.js` orders arrivals to clear them; it reads
 what a human must not see (the simulated aircraft), so it stays apart. The release is the clearance fact's and its request's, no second switch.

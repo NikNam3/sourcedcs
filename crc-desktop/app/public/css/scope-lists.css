@@ -21,14 +21,14 @@
 .flight-list-bar .flight-list-key:hover { background: var(--bg-3); color: var(--text-hi); }
 .flight-list-head, .flight-list-row { display: grid; column-gap: 7px; padding: 0 4px; }
 .flight-list-head[hidden], .flight-list-rows[hidden] { display: none; }
-.flight-list-head { padding-top: 2px; color: #8f9593; }
-.flight-list-head .is-sorted { color: #c9cecc; }
+.flight-list-head { padding-top: 2px; color: color-mix(in srgb, currentColor 70%, transparent); }
+.flight-list-head .is-sorted { text-decoration: underline; }
 .flight-list-rows { padding-bottom: 2px; }
-.flight-list-cs { color: #9a9a9a; }
+.flight-list-cs { color: color-mix(in srgb, currentColor 75%, transparent); }
 .is-mine .flight-list-cs { color: #5fe3f2; }
 .is-offered .flight-list-cs, .is-offered .flight-list-si, .is-asked .flight-list-rel { color: #f0a060; }
 .flight-list-row.is-pointed { background: rgba(255, 255, 255, .12); }
 .flight-list-row.is-selected { background: rgba(74, 125, 191, .5); }
 .flight-list-row span { overflow: hidden; }
-.flight-list-row button:not(:disabled):hover, .flight-list-head button:hover { background: #2a2e31; color: #fff; }
+.flight-list-row button:not(:disabled):hover, .flight-list-head button:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .flight-list-row button:disabled { color: inherit; cursor: default; }

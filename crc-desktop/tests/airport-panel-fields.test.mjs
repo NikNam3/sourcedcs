@@ -18,7 +18,7 @@ async function setup() {
   let seq = 0;
   const hold = (...fields) => {
     flights.applyFlightSnapshot({ flightSeq: ++seq, flightEpoch: 'e', hats: [], records: [], relations: [], requests: [], items: [], views: {}, sections: {}, options: {},
-      places: fields.map(id => ({ id, placeKind: 'field', facts: {} })) });
+      places: fields.map(id => ({ id, placeKind: 'field', facts: {} })), ways: [] });
     markEfspChanged('flights');
   };
   const open = async (id) => {
