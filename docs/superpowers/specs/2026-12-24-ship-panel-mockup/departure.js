@@ -23,13 +23,8 @@ const Departure = (() => {
     put('radio', f.radio.slice(-7).reverse().map(r => `<div>${hhmm(Math.floor(r.t))} &ldquo;${r.side}, ${r.text}.&rdquo;</div>`).join(''));
   }
   $('dnotes').innerHTML = Array.from({ length: 6 }, (_, k) => `<input aria-label="Comment ${k + 1}" maxlength="42" value="${k ? '' : '207 TACAN DOWN'}">`).join('');
-  const LETTER = { INBOUND: 'S', STACK: 'M', PATTERN: 'P', SPIN: 'P', STBD: 'P', ASK: 'P', BOLTER: 'A', APPROACH: 'A', AWAY: 'F' };
   // the ship's divert fields: a list the ship sets, here an example
-  const FIELDS = [['LTAG', 37.002, 35.426], ['LTDA', 36.363, 36.282], ['LCGK', 35.236, 33.724], ['LCRA', 34.590, 32.988]].map(([id, la, lo]) => ({ id, x: (lo - SHIP.MID[1]) * 60 * SHIP.K, y: (la - SHIP.MID[0]) * 60 }));
-  function radar(c, radials) {
-    const jets = f.jets.filter(j => !['DECK', 'ABOARD'].includes(j.state)).map(j => ({ key: j.id, id: j.id, side: j.side, x: j.x, y: j.y, alt: j.alt, own: j.state === 'OUT' && !j.handed && !D.boss(j), letter: D.boss(j) ? 'P' : j.state === 'OUT' ? 'D' : j.state === 'APPROACH' && j.r > 8 ? 'M' : LETTER[j.state] ?? '' }));
-    ShipRadar.draw({ course: c.leg ? c.leg.crs : null, radials, altimeter: ALT, fields: FIELDS, tracks: [...jets, ...f.tankers.map(t => ({ key: 't' + t.side, side: t.side, x: t.x, y: t.y, alt: t.alt * 1000, own: true, letter: 'D' })), ...ESCORTS.list().map((e, i) => ({ key: 'e' + i, ship: true, x: e.x, y: e.y }))] });
-  }
+  const screen = ShipRadar('dradar', 'dvid', { scale: 2, rings: 10 }), radar = (c, radials) => screen.draw({ ...ShipTraffic.common(c), radials, tracks: ShipTraffic.tracks('D') });
   /** The words for one aircraft, from its line or its label on the radar. */
   function menu(anchor, j) { Popup.show(anchor, { label: String(j.side), choices: D.words(j), on: j.rep, pick: (w) => { if (w !== 'RADIAL') return own((x) => D.tell(s, j, x))(w); num(anchor, 'Radial', Object.values(D.OFFSET).map(o => PL.n360(D.drr(Sim.current()) + o)).map(x => [n3(x), x]), j.rad, (t) => /^\d{1,3}$/.test(t) && +t >= 1 && +t <= 360, (x) => { j.rad = +x; delete j.fly.out; }); } }); }
   $('dradar').addEventListener('pointerdown', (e) => { const g = e.target.closest('[data-j]'); if (g) { e.preventDefault(); const j = jet(g.dataset.j); if (j) menu(g, j); } });
