@@ -21,7 +21,7 @@ const Sim = (() => {
   function put(w, at) { w.at = w.want = at; w.asap = false; const o = inOrder(); if (o.some((x, i) => i && x.at < o[i - 1].at)) for (const x of o) { x.want = x.at; x.asap = false; } }
   function reset() {
     nextId = 1; Object.assign(s, { now: 840, hand: null, run: null, kept: null, pose: { x: 5, y: 2, h: 90 }, ref: 270, segs: [], legs: [], info: {}, trail: [], fresh: true, wind: s.wind ?? { from: 245, kt: 10, gust: 0 } });
-    s.events = [780, 870, 960, 1050].map(newEvent); s.events[0].launch.len = 0; push(); replan(); s.ref = s.legs[0]?.crs ?? s.ref; ESCORTS.reset(here(), s.ref); FLIGHTS.reset(s);
+    s.events = [780, 870, 960, 1050].map(newEvent); s.events[0].launch.len = 0; push(); replan(); s.ref = s.legs[0]?.crs ?? s.ref; ESCORTS.reset(here(), s.ref); FLIGHTS.reset(s); DeckJets.reset();
   }
   const open = () => s.events.flatMap(e => [e.launch, e.recover]).filter(w => !w.done && w.len > 0);
   function here() { return (s.segs.length ? PL.at(s.segs, s.now) : null) ?? { ...s.pose, kt: 0, seg: null }; }
@@ -65,7 +65,7 @@ const Sim = (() => {
       const c = current(); if (c.leg) { const x = ((c.leg.crs - s.ref + 540) % 360) - 180, l = (c.leg.openAt ?? 0) - s.now; s.ref += s.run || l < d ? x : x * d / l; }
       else if (!s.hand) { const x = ((ready(s.wind) - s.ref + 540) % 360) - 180; s.ref += Math.sign(x) * Math.min(Math.abs(x), 1.5 * d); }
       if (s.segs.length && s.now >= s.segs.at(-1).t1) replan();
-      ESCORTS.tick(c.ship, s.ref, d); FLIGHTS.tick(s, c, d);
+      ESCORTS.tick(c.ship, s.ref, d); FLIGHTS.tick(s, c, d); DeckJets.tick(s, c, d);
       // the ship does not turn under a jet that has commenced: the window stays open for it
       const w = running(), busy = w?.kind === 'recover' && FLIGHTS.committed().length; if (busy && s.info[w.key].e - s.now < 1) { w.len += 2; push(); replan(); } else if (w && !busy && FLIGHTS.f.closing) { FLIGHTS.f.closing = false; finish(w); replan(); }
       const q = s.trail.at(-1); if (!q || Math.hypot(c.ship.x - q.x, c.ship.y - q.y) > 0.15) s.trail.push({ x: c.ship.x, y: c.ship.y }); if (s.trail.length > 600) s.trail.shift();

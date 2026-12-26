@@ -28,13 +28,21 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 
 ## Next steps
 
-1. FLIGHT DECK mockup (the handler moves jets on the deck, its own panel). Test A is done, see below.
+1. FLIGHT DECK mockup: drawn 2026-12-26 (`index.html#FLIGHTDECK`), waits for the human's word. See "FLIGHT DECK" below.
 2. The build plan (`superpowers:writing-plans`), then wait for "go".
 
 **Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**
 - Display jets (static objects linked to the ship) keep their place through a 90 degree turn and can be moved in 1 m steps and turned. How it looks from a cockpit is not seen yet.
 - A cold AI jet always takes DCS's first free parking place; the place asked for is ignored. A ground start stands where asked, but is left hanging in the air when the ship sails.
 - So FLIGHT DECK can move display jets; a jet that is to launch needs DCS's own parking place, or a player. Not tested: cold AI jets while the mission's carrier sails.
+
+**FLIGHT DECK (2026-12-26, not approved yet).** For the aircraft handling officer (CV NATOPS 5.10, 7.1). A computer version of the deck table (the human asked for that; look from DVIDS 1548129). No Navy standard for the table's pins: every ship has its own (the handler of USS Enterprise in an Air & Space article the human pasted), so there are none.
+- Cyclic operations: before a launch the cold jets stand aft, the bow is clear; before a recovery the landing area is cleared, jets that land park on the bow; after it they are towed aft. RESPOT FOR moves only what stands in the way.
+- **Where a player appears** (DCS's own file `USS_Nimitz_RunwaysAndRoutes.lua`, tested live with AI Hornets, 7 of 7): 16 spots; DCS takes the lowest-numbered one with nothing on it. A display jet on a spot shuts it, taking it away opens it. Spots 1 to 4 were never used. With 5 to 16 all shut the jet came out by catapult 1.
+- So the panel keeps **exactly one spot open**; a cold jet or gear shuts the others. After a player has appeared the next one opens. The spot must be open before the player takes the slot, so the display jet goes first.
+- Not tested: a real player (needs somebody in a cockpit); whether deck gear shuts a spot as a jet does; two players at the same moment; how a towed jet looks.
+- Ours, no source: the parking places aft and on the bow, 4 tractors at 2 m/s, a jet turning cold 4 minutes after landing.
+- Files: `deck-plan.js` (geometry), `deck-jets.js` (what stands where), `deck-view.js` (picture), `flightdeck.js` (panel). `deck-picture.js` is the old small drawing, used by nothing.
 
 **Asked, not answered:** may test B run on the DCS server while nobody is on it?
 - B: the tighter tanker circle, about 2.5 NM with the ship on its right edge, and hawking from it.

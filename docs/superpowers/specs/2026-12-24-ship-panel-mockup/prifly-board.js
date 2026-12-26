@@ -5,7 +5,7 @@ const PriflyBoard = (() => {
   const NAMES = ['CARLTON', 'DOWNING', 'REYES', 'KOEHR', 'HAUPT', 'SMITH', 'HARTMAN', 'FARMER', 'HOBSON', 'FURCO', 'HUBER', 'PARKER', 'GRAY', 'LEWIS', 'CONK', 'FERGUS', 'WILEY', 'SPAHR'], pilot = (j) => NAMES[(j.id + NAMES.length) % NAMES.length]; // the players' names in CRC
   /** Where an aircraft is now, in words; the times off and aboard have columns of their own. */
   function profile(j, k) {
-    if (j.state === 'DECK') return j.hold ? 'HOLD' : `CAT ${k % 4 + 1}`; if (j.state === 'ABOARD') return ''; if (j.gone) return 'BINGO'; if (['OUT', 'AWAY'].includes(j.state)) return ''; if (j.state === 'INBOUND') return 'INBOUND';
+    if (j.state === 'DECK') return j.hold ? 'HOLD' : `CAT ${j.cat ?? k % 4 + 1}`; if (j.state === 'ABOARD') return ''; if (j.gone) return 'BINGO'; if (['OUT', 'AWAY'].includes(j.state)) return ''; if (j.state === 'INBOUND') return 'INBOUND';
     if (j.state === 'ASK') return 'REQ ZONE'; if (j.emerg) return 'EMERGENCY'; if (j.state === 'STBD') return 'STARBOARD DELTA'; if (j.state === 'SPIN') return 'SPIN';
     if (j.state === 'STACK') return `ANGELS ${j.ang}`; if (j.state === 'APPROACH') return `${Math.max(0, j.r).toFixed(1)} NM`; if (j.state === 'BOLTER') return j.missed;
     const n = j.path.length - 2 - j.leg; return n === 0 ? 'GROOVE' : j.direct ? 'STRAIGHT IN' : n < 3 ? '180' : n === 3 ? 'DOWNWIND' : j.again ? j.missed : n === 4 ? 'BREAK' : 'INITIAL';
