@@ -10,6 +10,9 @@
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner luawRules   the directory (facility files)
+//   shipIds shipOf shipsOf catapultsOf isClearOfLandingArea   the directory (directory-ships.js)
+//   shipMotion(ship)        what the ship does in DCS, `{ state }`: ON_THE_WAY, TURNING, STEADYING, STEADY or LOST; null while
+//                           nobody measures it (late-bound, optional: carrier backend 3)
 //   staffed(pos) holderHats(pos)  staffing.js
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
 //                           H284)
@@ -79,6 +82,7 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const coastViewOf = deps.coastViewOf ?? (() => null);
+  const shipMotionOf = deps.shipMotionOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
@@ -144,6 +148,12 @@ function createLookups(deps) {
       fieldOf: D.fieldOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,
+      shipIds: D.shipIds,
+      shipOf: D.shipOf,
+      shipsOf: D.shipsOf,
+      catapultsOf: D.catapultsOf,
+      isClearOfLandingArea: D.isClearOfLandingArea,
+      shipMotion: shipMotionOf,
       towered: D.towered,
       runwayOwner: D.runwayOwner,
       movementAreaOwner: D.movementAreaOwner,

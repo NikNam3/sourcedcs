@@ -25,8 +25,9 @@ function bindingsProblem(bindings) {
 }
 const LIFE_KEYS = Object.freeze(['state', 'reason', 'lead']);
 const LIFE_STATES = Object.freeze(['ACTIVE', 'ENDED']);
+// `ship` is a ship and `catapult` one of hers, `values.ship` whose (facility/schema-ships.js).
 // `runway` is one physical runway, `values.ends` its runway ends (questions.md Q22: status belongs to the pavement).
-const PLACE_KINDS = Object.freeze(['field', 'runway', 'runwayEnd', 'ship']);
+const PLACE_KINDS = Object.freeze(['field', 'runway', 'runwayEnd', 'ship', 'catapult']);
 /** A fact on disk: `v` its module's persist.version when written, then the Fact. */
 const STORED_FACT_KEYS = Object.freeze(['v', 'state', 'values', 'version']);
 

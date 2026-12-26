@@ -11,7 +11,7 @@
 //             (ahead-view.js), null with no track. One without a radar return has `coast`, `{ state: 'CST'|'LIST', at, contact }`:
 //             since when, and the contact its label is drawn at (tracker/index.js; docs/adr/0213)
 //   places    every place of the fields of the hats' Facilities (Q9; directory fieldsOfFacility): the field, its
-//             runways and their ends
+//             runways and their ends; and of the ships they work: the ship and her catapults
 //   relations every relation in force (its module still has an end step for it, as end.js and visibility.js read it)
 //             with a shown flight, a shown place or one of the hats as a party (DES §5.5)
 //   requests  every open request on a shown subject (DES §5.4)
@@ -51,6 +51,9 @@ function placesOfField(world, directory, fieldId) {
     || (p.placeKind === 'runwayEnd' && ends.has(p.id))
     || (p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.length > 0 && p.values.ends.every(e => ends.has(e))));
 }
+
+/** The places of `shipId`: the ship and her catapults. */
+const placesOfShip = (world, directory, shipId) => [shipId, ...directory.catapultsOf(shipId)].map(id => world.places[id]).filter(Boolean);
 
 /**
  * The hats that see flight `id` (see the head): a party whose Facility has not dismissed it. Empty for an id that is no
@@ -96,7 +99,9 @@ function sessionView(q) {
   const records = tableOf(flights.map(recordOf));
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
-  const places = tableOf([...new Map(fieldIds.flatMap(f => placesOfField(world, directory, f)).map(p => [p.id, p])).values()]);
+  const shipIds = facilities.flatMap(f => directory.shipsOfFacility(f));
+  const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipIds.flatMap(s => placesOfShip(world, directory, s))];
+  const places = tableOf([...new Map(shown.map(p => [p.id, p])).values()]);
   const subjects = new Set([...records.keys(), ...places.keys()]);
 
   const touches = (p) => (p.flightId && subjects.has(p.flightId)) || (p.positionId && hats.includes(p.positionId));

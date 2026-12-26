@@ -92,6 +92,12 @@ export function fixtureLookups(over = {}) {
     irRoutes: () => [],
     hotAirspaces: () => [],
     classAt: () => null,
+    shipIds: () => [],                                     // no ship here (ship-kit.mjs has the test one)
+    shipOf: () => null,
+    shipsOf: () => [],
+    catapultsOf: () => [],
+    isClearOfLandingArea: () => null,
+    shipMotion: () => null,
     mayCreate: (id) => id === 'CD',                        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
     isSharedCode,                                          // us-special-codes.js (world-reads.js codeHeldBy, Q35)
