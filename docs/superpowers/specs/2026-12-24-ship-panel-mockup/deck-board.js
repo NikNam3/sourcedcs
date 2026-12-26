@@ -9,8 +9,8 @@ const DeckBoard = (() => {
   /** Jets of a recovery still to come. */
   const due = (w) => FLIGHTS.f.jets.filter(j => j.event === w.id && !['DECK', 'ABOARD'].includes(j.state)).length, fact = (k, v, tip = '') => `<span title="${tip}"><i>${k}</i><b>${v}</b></span>`;
   function head(w) { const n = w?.kind === 'recover' && coming('launch'); put('dkhead', (w ? fact(`${NAME[w.kind]} ${w.id}`, hhmm(start(w))) + fact('TO GO', w.s !== undefined ? 'OPEN' : clock(start(w) - s.now)) : fact('NEXT', DASH)) + (n ? fact(`LAUNCH ${n.id}`, hhmm(start(n)), 'The launch in the list') : '') + fact('TOWS', J.towing().length || DASH, 'Jets still to be towed') + fact('DONE IN', J.towing().length ? clock(J.left()) : DASH, 'How long the tows still take') + fact('TIME', hhmm(Math.floor(s.now)))); }
-  /** When the respot for what comes next must begin at the latest, if the deck is not set for it. */
-  function startBy(w) { const kind = w && NAME[w.kind]; return !w || kind === d.set || w.s !== undefined ? null : { kind, t: start(w) - J.takes(kind) }; }
+  /** When the respot for what comes next must begin at the latest (for a launch: before its pilots appear), if the deck is not set for it. */
+  function startBy(w) { const kind = w && NAME[w.kind]; return !w || kind === d.set || w.s !== undefined ? null : { kind, t: start(w) - (w.kind === 'launch' ? DeckPlayers.EARLY : 0) - J.takes(kind) }; }
   function launch(pick) {
     const w = coming('launch'), cats = w ? L.plan(w.id) : new Map();
     put('dklau', rows((w ? L.all(w.id) : []).slice(-LINES).map((x, i) => { const j = L.on(x), up = j?.up, k = up ?? cats.get(x), off = Boolean(x.launched), n = j && P.spotOf(j), st = L.stat(x), bad = !off && (L.stray(x) || L.taken(x) || (!up && L.blocks(k).length > 0));
