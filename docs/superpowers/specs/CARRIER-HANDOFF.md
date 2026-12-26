@@ -19,6 +19,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - STRIKE is one seat; Red Crown's friendly check is a step of its own in it, so it can become a seat with the tactical work; MARSHAL covers STRIKE when empty (2026-12-26, design §8a).
 - Backend check, 2026-12-26: 14 transitions and two machines added (direct landings hold the ship, way out after a bolter, practice landings, the PRIFLY words, marshal radial, due regard). What today's code cannot do for a ship, and the new order of work: design §9. Practice landings are in; the rescue helicopter is later, its script stays.
 - Launching from catapults 1 and 2 while others land: yes (2026-12-26). Landing area and catapults are separate states now. PRIFLY, AIR PLAN and FLIGHT DECK mockups do not show it yet (design §9).
+- The backend as on the state page: "makes sense" (the human, 2026-12-26), with the two elevator rules.
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
 - The path algorithm, the southern border at 34°27'N, the decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.

@@ -50,7 +50,7 @@ FLIGHTDECK = [
   about='DCS moves its own elevators; the mod BAC on the server passes on our order. Without the mod this machine stays AT DECK, and jets only appear and disappear.',
   states=['AT DECK', 'GOING DOWN', 'AT HANGAR', 'GOING UP'], start='AT DECK', end=[], values='number, the jet it moves',
   rows=[
-  ('E1', 'AT DECK', 'GOING DOWN', 'S', 'a jet to be lowered stands on it (J7), or one is to be raised (J9)', 'no player on it', '', '', 'D'),
+  ('E1', 'AT DECK', 'GOING DOWN', 'S', 'a jet to be lowered stands on it (J7), or one is to be raised (J9)', 'no player on it. Elevator 4: only while the landing area is CLOSED', '', '', 'D'),
   ('E2', 'GOING DOWN', 'AT HANGAR', 'S', '20 s after the order', '', '', '', 'D'),
   ('E3', 'AT HANGAR', 'GOING UP', 'S', 'done below', 'no player on it', 'we must send it up ourselves: the mod does that only for players', '', 'D'),
   ('E4', 'GOING UP', 'AT DECK', 'S', '27 s after the order', '', 'the way over it is free again', '', 'D'),
@@ -61,6 +61,8 @@ FLIGHTDECK = [
 EVENTS = [('A9', 'ON A CATAPULT', 'it stands on one', 'Catapult: JET ON IT (X3)')]
 
 RULES = [
+ ('Elevator 4 stays up while the landing area is FOUL or READY', 'waits', 'E, D', 'It is at the edge of the landing area: lowered, it leaves a hole there. A jet to be lowered or raised gets another elevator.'),
+ ('No jet is sent across an elevator that is not AT DECK', 'waits', 'E, J, O', 'TAXI and tows wait until it is up again, or take another way.'),
  ('No tow through the landing area while it is READY, or over a catapult that is LAUNCHING', 'waits', 'J, B, D, Y', 'The deck stays ready as long as aircraft are airborne (CV NATOPS 7.1).'),
  ('Spots for players are kept free ahead of time: 5 to 8 before a launch, 5 and 6 before a recovery', 'automatic', 'B, P, J', 'DCS picks the spot the moment a player takes a slot; clearing it then is too late.'),
  ('A cold jet outside the areas of DCS\u2019s guide stands in the taxi route', 'marked yellow', 'J, B', 'DCS may find no way for a pilot who has landed (guide pp. 101 to 106). By hand it is allowed.'),

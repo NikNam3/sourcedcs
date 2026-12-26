@@ -70,7 +70,7 @@ MACHINES = [
   states=['CLOSED', 'FOUL', 'READY'], start='CLOSED', end=[], values='foul: until when, by hand or after a landing; minimum wind over the deck',
   rows=[
   ('D3', 'CLOSED', 'FOUL', 'P', 'PRIFLY prepares a recovery, or by itself after the last launch', 'recovery within 20 min', 'catapults 3 and 4 are secured (Y4)', '', 'own'),
-  ('D4', 'FOUL', 'READY', 'P', 'PRIFLY', 'window for RECOVERY or BOTH is OPEN, carrier STEADY, catapults 3 and 4 SECURED, landing area not BLOCKED', 'Case I: the lowest jet may leave the stack', '"99, Charlie."', 'N 6.5'),
+  ('D4', 'FOUL', 'READY', 'P', 'PRIFLY', 'window for RECOVERY or BOTH is OPEN, carrier STEADY, catapults 3 and 4 SECURED, elevator 4 AT DECK, landing area not BLOCKED', 'Case I: the lowest jet may leave the stack', '"99, Charlie."', 'N 6.5'),
   ('D5', 'READY', 'FOUL', 'S', 'an aircraft is in the wires (A3)', '', 'the next one is waved off by the LSO if it is still foul', '', 'N 6.5.3'),
   ('D6', 'FOUL', 'READY', 'S', 'it has left the landing area (A4)', 'only if D5 made it foul', '', '', 'M'),
   ('D7', 'READY', 'FOUL', 'P', 'PRIFLY, with minutes', '', 'ramp time moves by those minutes; approach times that no longer fit are marked', 'intercom to MARSHAL', 'M'),
@@ -122,7 +122,7 @@ MACHINES = [
   ('O2', 'LISTED', 'LISTED', 'P', 'HANDLER: event, order, catapult (also UP AND READY)', 'a catapult is proposed: not BLOCKED, fewest jets, nearest; for a window BOTH only 1 or 2', 'STATUS BOARD and DEPARTURE show the same plan', '', 'N 5.1, M'),
   ('O3', 'LISTED', 'LISTED', 'P', 'PRIFLY: HOLD, and off again (also UP AND READY)', '', 'the others go first. A mark, not a state: the jet stays where it is', '', 'M'),
   ('O12', 'LISTED', 'UP AND READY', 'A', 'engines running, the pilot calls the tower and PRIFLY records it', 'he sits in a jet on deck', 'STATUS shows READY', '"Tower, 405, up and ready, 62,000."', 'P, your ruling'),
-  ('O14', 'UP AND READY', 'UP AND READY', 'P', 'HANDLER: TAXI (also LISTED)', 'not on HOLD; his catapult is not BLOCKED', '<code>surface</code> becomes TAXIING, with the catapult as its route', 'on the tower frequency, by PRIFLY, or by the automatic voice when PRIFLY is empty: "405, taxi catapult 2."', 'N 7.1, your ruling'),
+  ('O14', 'UP AND READY', 'UP AND READY', 'P', 'HANDLER: TAXI (also LISTED)', 'not on HOLD; his catapult is not BLOCKED; no lowered elevator on his way', '<code>surface</code> becomes TAXIING, with the catapult as its route', 'on the tower frequency, by PRIFLY, or by the automatic voice when PRIFLY is empty: "405, taxi catapult 2."', 'N 7.1, your ruling'),
   ('O13', 'UP AND READY', 'LISTED', 'P', 'HANDLER: DOWN, his jet is broken (also if it is GONE, A8)', '', 'STATUS shows NO JET; he gets a spare and its side number; the broken jet becomes a cold one (J2)', '', 'N 5.1'),
   ('O15', 'LISTED', 'LISTED', 'S', 'the launch window is DONE and he is still on deck', '', 'last in the next launch', '', 'M'),
   ('O4', 'UP AND READY', 'LAUNCHED', 'S', 'its first aircraft leaves the deck (A2; also from LISTED)', 'always believed. Its catapult not LAUNCHING: alarm for PRIFLY', 'surface AIRBORNE; Case II, III: DEPARTURE has it at once; Case I: PRIFLY until 5 NM', 'Case III: "Departure, 405, airborne."', 'N 5.13'),
