@@ -7,12 +7,14 @@ const DeckView = (() => {
   const label = (j, cls, p = j) => { const a = p.h * Math.PI / 180, m = mid(j.type); return `<text class="${cls}" x="${X(p.f - m * Math.cos(a))}" y="${Y(p.r - m * Math.sin(a)) + 3.2}" text-anchor="middle">${j.side}</text>`; };
   /** @param {object|null} pick the picked jet @param {{ j, p, bad }|null} drag where one is held now @param {boolean} soon a recovery comes: jets in the landing area are marked @param {boolean[]} shut catapults that something blocks */
   function draw(pick, drag, soon, shut) {
-    const { jets, open } = J.d; let o = STILL;
+    const { jets } = J.d; let o = STILL;
     DeckMarks.JBD.forEach(([f, r, l, w], i) => { o += `<text class="cn ${shut[i] ? 'no' : ''}" x="${X(f + l / 2)}" y="${Y(r + w / 2) + 4.5}" text-anchor="middle">${i + 1}</text>`; });
-    for (const [n, [f, r, h]] of Object.entries(P.SPOTS)) { if (+n === open) o += `<g class="open" data-spot="${n}">${shape({ type: 'FA18' }, 'gh', { f, r, h })}<text x="${X(f)}" y="${Y(r) + 4}" text-anchor="middle">${n}</text></g>`; else if (!J.at(+n)) o += `<g class="gear" data-spot="${n}"><path d="M${X(f) - 5} ${Y(r) - 5}h10v10h-10zM${X(f) - 5} ${Y(r) - 5}l10 10m0 -10l-10 10"/><rect class="hit" x="${X(f) - 14}" y="${Y(r) - 20}" width="28" height="40"/></g>`; }
+    if (drag) o += `<path class="zone8" d="${DeckZones[J.d.set].map(z => `${line(z)}Z`).join('')}"/>`;
+    const next = DeckPlayers.spotFor('FA18'), list = J.d.set === 'LAUNCH' ? P.KEEP.LAUNCH.map(n => P.place(P.SPOTS[n], n)) : DeckPlayers.free(); if (next && !list.some(q => q.n === next)) list.push(P.place(P.SPOTS[next], next));
+    for (const q of list) if (!q.n || !J.at(q.n)) o += `<g class="open ${q.n === next ? 'nx' : ''}">${shape({ type: 'FA18' }, 'gh', q)}${q.n ? `<text x="${X(q.f)}" y="${Y(q.r) + 4}" text-anchor="middle">${q.n}</text>` : ''}</g>`;
     for (const j of jets) if (j.way) o += `<path class="way ${J.hot(j) ? 'hot' : ''}" d="${line([[j.f, j.r], ...j.way.path.map(q => [q.f, q.r])])}"/>` + shape(j, 'to', j.way.to);
     for (const j of jets) { const on = j === pick, foul = soon && P.fouls(j) && j.fl?.state !== 'ABOARD'; o += `<g class="jt ${J.hot(j) ? 'hot' : ''} ${on ? 'pk' : ''} ${foul ? 'fo' : ''}" data-side="${j.side}">${shape(j, 'ac', j, Boolean(j.up) && !j.way)}${label(j, '')}</g>`; }
-    if (drag) o += `<g class="dr ${drag.bad ? 'no' : ''}">${shape(drag.j, 'ac', drag.p)}${label(drag.j, '', drag.p)}</g>`;
+    if (drag) o += `<g class="dr ${drag.bad ? 'no' : drag.way ? 'inway' : ''}">${shape(drag.j, 'ac', drag.p)}${label(drag.j, '', drag.p)}</g>`;
     if (o !== last) { el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = last = o; }
   }
   const place = (e) => { const b = el.getBoundingClientRect(); return { f: ((e.clientX - b.left) / b.width * W - W / 2) / K + 5, r: ((e.clientY - b.top) / b.height * H - H / 2) / K - 1 }; };

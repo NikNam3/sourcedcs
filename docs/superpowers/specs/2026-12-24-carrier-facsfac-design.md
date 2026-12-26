@@ -14,7 +14,7 @@ Bring the carrier back exactly as the FAA and the Navy work it **(human)**. Our 
 4. The strike group is steered from CRC, in the formation the mission has **(human)**.
 5. The ship shares Incirlik's training areas **(human)**.
 
-**Non-goals**: deck handling, the LSO, PAR on the ship, a second carrier's own box (the code must allow several ships), enemy avoidance.
+**Non-goals**: the LSO, PAR on the ship, a second carrier's own box (the code must allow several ships), enemy avoidance.
 
 **Anti-goals**: a second handoff, booking or DCS order system; a panel that tells controllers their job; any rule only an LOA fixes.
 
@@ -250,7 +250,9 @@ It is refused over land and in territorial waters (12 NM). In FACSFAC's airspace
 
 **In scope (human):** PriFly, Marshal, Departure, Approach 1 and Approach 2 all work; FACSFAC; due regard; the ship and its escorts steered from CRC by the planner;
 launch and recovery windows; several formations, ordered by the bridge; Air Boss and bridge can be one person.
-**Not in scope (my proposal):** the LSO (sits in DCS, not in CRC), CDC/Strike and tactical control, deck handling, a second carrier (the code allows it).
+**Deck handling** came in on 2026-12-26 at the human's wish: panel FLIGHT DECK, see `CARRIER-HANDOFF.md`.
+
+**Not in scope (my proposal):** the LSO (sits in DCS, not in CRC), CDC/Strike and tactical control, a second carrier (the code allows it).
 
 **Positions of a ship's Facility (my proposal).** Any of them can be combined; what is empty is covered by the next.
 
