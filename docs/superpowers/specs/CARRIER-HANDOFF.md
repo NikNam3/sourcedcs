@@ -112,6 +112,12 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 
 **Backend 2, Tasks 2 to 4 are built (2026-12-26, night): linking, launch, recovery** (`crc-sync/src/flight/ship-aircraft/`, `facts/ship-aircraft/`, `effects/rows-ship-aircraft.js`, `world-feed/ship-aircraft.js`; ADR 0220's amendment). What a controller types on an aircraft of the ship is in `docs/strip-commands.md`, "Aircraft at the ship". Backend 3 has to send these world inputs, all tested here with hand-made ones: `launch off`, `recovery seen`, `recovery passed { touched }`, end `ABOARD`, end `GONE`, and make a ship aircraft (`{ source: 'world', shipAircraft: { ship, unit, side, type } }`) for each jet that stands on deck.
 
+**Backend 4a and 5 are built and merged (2026-12-26, night).** The ship's route as pure maths (`crc-sync/src/ship/`, ADR 0221): nothing calls it yet. FACSFAC and Nicosia's sectors in the outline tool, the ship's moving area, and plans from a ship (ADR 0222): no real facility file names a ship or FACSFAC yet, so nobody sees it.
+
+- Backend 3 must pass `shipPositionOf` to `createLookups` in `flight-runtime/index.js`; then the ship's area works. `coastNm` is `createSea(terrainStore.grid).coastNm`, made again at every mission load.
+- Backend 4b: a plan of an evening takes 0.1 s, at worst 0.3 s, and a new sea chart 0.4 s, on crc-sync's one event loop, where the radio relay runs too. Measure what the radio hears before it goes live; if it stutters, move the planning to a worker thread.
+- Backend 8: the list "What her facility file must say" in ADR 0222, and the hand steps in the plan of backend 5.
+
 **Round 2, state on 2026-12-26 (late):** option C is in the design (§9), the state page (`machines.py`, `index.html`) and the plan of step 2 (`docs/superpowers/plans/2026-12-26-carrier-backend-2-ship-aircraft.md`). Shared names for the three agents are in: `ships.<id>.area`, `shipAreaOf`, lookups `shipPosition` and `coastNm`, the test ship's transfers and coverage. Not written yet: the plans of the route maths (`src/ship/`, also the coast distance; ADR 0221) and of the airspace (step 5; ADR 0222); option C changes neither. No agent has been started; ask the human for the go.
 
 ## The record is built (2026-12-26, ADR 0220)
