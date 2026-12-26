@@ -7,7 +7,10 @@
 //     "positions": ["CV_BRIDGE", ...],                     the Positions working the ship
 //     "deck": {
 //       "landingAreaDeg": 9,                               how far the landing area points left of the bow
-//       "catapults": { "1": { "clearOfLandingArea": true }, ... } } } }   by number; {}: a ship without any
+//       "catapults": { "1": { "clearOfLandingArea": true }, ... } },      by number; {}: a ship without any
+//     "area": { "radiusNm": 50, "owners": ["CV_STRIKE"], "within": ["FACSFAC"] } } }
+//                                                        optional: her own airspace, moving with her: who owns it, and
+//                                                        the areas (airspace ids) it is limited to
 //
 // A catapult clear of the landing area may launch while others land; the landing area crosses the others (CV NATOPS 6.5).
 // How many ships and catapults there are is the file's word only: no rule counts them. A ship's id is a place's id, so it
@@ -15,7 +18,8 @@
 
 const SHIP_ID = /^[A-Z][A-Z0-9]*$/;
 const CATAPULT_NO = /^[1-9]$/;
-const SHIP_KEYS = Object.freeze(['positions', 'deck']);
+const SHIP_KEYS = Object.freeze(['positions', 'deck', 'area']);
+const AREA_KEYS = Object.freeze(['radiusNm', 'owners', 'within']);
 const DECK_KEYS = Object.freeze(['landingAreaDeg', 'catapults']);
 const LANDING_AREA_MAX_DEG = 45;
 
@@ -49,6 +53,17 @@ function checkDeck(at, deck) {
   return checkCatapults(`${at}.catapults`, deck.catapults);
 }
 
+function checkArea(at, area, shipPositions) {
+  if (area === undefined) return null;
+  if (!isPlainObject(area)) return `${at}: must be { ${AREA_KEYS.join(', ')} }`;
+  const stray = strayOf(area, AREA_KEYS);
+  if (stray) return `${at}: unknown key ${stray}`;
+  if (!(Number.isFinite(area.radiusNm) && area.radiusNm > 0)) return `${at}.radiusNm: must be nautical miles above 0`;
+  const { within } = area;
+  if (!Array.isArray(within) || !within.length || !within.every(id => typeof id === 'string' && id)) return `${at}.within: must be a non-empty list of airspace ids`;
+  return checkPositions(`${at}.owners`, area.owners, shipPositions);
+}
+
 /** @returns {string|null} the first problem of the file's `ships`, or null (also without any) */
 function checkShips(c) {
   if (c.ships === undefined) return null;
@@ -59,7 +74,8 @@ function checkShips(c) {
     if (!isPlainObject(ship)) return `${at}: must be { ${SHIP_KEYS.join(', ')} }`;
     const stray = strayOf(ship, SHIP_KEYS);
     if (stray) return `${at}: unknown key ${stray}`;
-    const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck);
+    const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
+      ?? checkArea(`${at}.area`, ship.area, ship.positions);
     if (problem) return problem;
   }
   return null;

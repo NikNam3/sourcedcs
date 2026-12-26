@@ -36,6 +36,8 @@ test('the directory answers for her', () => {
   assert.equal(d.isClearOfLandingArea('CVN72/CAT2'), true);
   assert.equal(d.isClearOfLandingArea('CVN72/CAT3'), false);
   assert.equal(d.isClearOfLandingArea('CVN72/CAT9'), null);
+  assert.deepEqual(d.shipAreaOf('CVN72'), { radiusNm: 50, owners: ['CV_STRIKE'], within: ['FACSFAC'] });
+  assert.equal(d.shipAreaOf('CVN71'), null);
   assert.equal(d.deckOf('CVN71'), null);
   d.deckOf('CVN72').landingAreaDeg = 1;
   assert.equal(d.deckOf('CVN72').landingAreaDeg, 9, 'a copy');
@@ -54,6 +56,9 @@ const ROWS = [
   ['an unknown key', (c) => { ship(c).hull = 72; }, /^ships\.CVN72: unknown key hull/],
   ['an unknown Position', (c) => { ship(c).positions = ['LC']; }, /^ships\.CVN72\.positions: names unknown Position LC/],
   ['no Position', (c) => { ship(c).positions = []; }, /^ships\.CVN72\.positions: must be a non-empty list/],
+  ['an area with no size', (c) => { ship(c).area.radiusNm = 0; }, /^ships\.CVN72\.area\.radiusNm: /],
+  ['an area of a stranger', (c) => { ship(c).area.owners = ['LC']; }, /^ships\.CVN72\.area\.owners: names unknown Position LC/],
+  ['an area cut out of nothing', (c) => { ship(c).area.within = []; }, /^ships\.CVN72\.area\.within: /],
   ['no deck', (c) => { delete ship(c).deck; }, /^ships\.CVN72\.deck: /],
   ['a landing area across the deck', (c) => { ship(c).deck.landingAreaDeg = 95; }, /^ships\.CVN72\.deck\.landingAreaDeg: /],
   ['a catapult that is no number', (c) => { ship(c).deck.catapults.bow = { clearOfLandingArea: true }; }, /^ships\.CVN72\.deck\.catapults: "bow" is not a catapult's number/],

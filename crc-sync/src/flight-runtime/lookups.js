@@ -13,6 +13,9 @@
 //   shipIds shipOf shipsOf catapultsOf isClearOfLandingArea   the directory (directory-ships.js)
 //   shipMotion(ship)        what the ship does in DCS, `{ state }`: ON_THE_WAY, TURNING, STEADYING, STEADY or LOST; null while
 //                           nobody measures it (late-bound, optional: carrier backend 3)
+//   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
+//                           optional: carrier backend 3)
+//   coastNm(lat, lon)       NM to the nearest coast, 0 over land; null where it is not known (late-bound, optional: ship/sea.js)
 //   staffed(pos) holderHats(pos)  staffing.js
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
 //                           H284)
@@ -83,6 +86,8 @@ function createLookups(deps) {
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const coastViewOf = deps.coastViewOf ?? (() => null);
   const shipMotionOf = deps.shipMotionOf ?? (() => null);
+  const shipPositionOf = deps.shipPositionOf ?? (() => null);
+  const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
@@ -154,6 +159,8 @@ function createLookups(deps) {
       catapultsOf: D.catapultsOf,
       isClearOfLandingArea: D.isClearOfLandingArea,
       shipMotion: shipMotionOf,
+      shipPosition: shipPositionOf,
+      coastNm: coastNmAt,
       towered: D.towered,
       runwayOwner: D.runwayOwner,
       movementAreaOwner: D.movementAreaOwner,

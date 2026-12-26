@@ -49,7 +49,12 @@
       "outbound"
     ]
   },
-  "create": [],
+  "create": [
+    "CV_PRIFLY",
+    "CV_DEP",
+    "CV_STRIKE",
+    "CV_MARSHAL"
+  ],
   "file": [],
   "fields": {},
   "ships": {
@@ -80,13 +85,159 @@
             "clearOfLandingArea": false
           }
         }
+      },
+      "area": {
+        "radiusNm": 50,
+        "owners": [
+          "CV_STRIKE"
+        ],
+        "within": [
+          "FACSFAC"
+        ]
       }
     }
   },
-  "transfers": [],
-  "outbound": {},
-  "inbound": {},
-  "consolidation": {},
+  "transfers": [
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_DEP",
+      "flow": "outbound",
+      "controlAt": "AIRBORNE",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_DEP",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_STRIKE",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_APP_A",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_APP_B",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_A",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_B",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_A",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_B",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_APP_A",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_APP_B",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    }
+  ],
+  "outbound": {
+    "CV_DEP": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_STRIKE": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_MARSHAL": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_APP_A": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_APP_B": {
+      "released": true,
+      "frequency": "contact"
+    }
+  },
+  "inbound": {
+    "CV_STRIKE": {
+      "controlAt": "CHECK_IN"
+    },
+    "CV_MARSHAL": {
+      "controlAt": "CHECK_IN"
+    }
+  },
+  "consolidation": {
+    "CV_DEP": [
+      "CV_PRIFLY"
+    ],
+    "CV_STRIKE": [
+      "CV_MARSHAL"
+    ],
+    "CV_MARSHAL": [
+      "CV_PRIFLY"
+    ],
+    "CV_APP_A": [
+      "CV_MARSHAL"
+    ],
+    "CV_APP_B": [
+      "CV_APP_A",
+      "CV_MARSHAL"
+    ]
+  },
   "positionClasses": {
     "CV_BRIDGE": "CARRIER_ATC",
     "CV_PRIFLY": "CARRIER_ATC",
