@@ -28,6 +28,12 @@ function missesOf(items) {
   return misses;
 }
 
+/** How long ago it landed, in seconds. */
+function landedFor(items, now) {
+  const landing = items.findLast(({ changes }) => changes.some(c => c.ref.type === 'fact' && c.ref.fact === 'surface' && c.to?.state === 'LANDED' && c.from?.state !== 'LANDED'));
+  return landing ? (now - landing.at) / 1000 : Infinity;
+}
+
 /** The altitude it was first given, less 1,000 ft: the way back is the other direction (4-5-1). */
 function cruiseBack(items) {
   const first = items.flatMap(i => i.changes).find(c => c.ref.type === 'fact' && c.ref.fact === 'vertical' && Number.isInteger(c.to?.values.alt));
@@ -71,8 +77,8 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
 
   return {
     threshold: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
-    /** @param {{ flight, field: string, track, items: object[], world, lookups, startName: string|null }} q `startName` the start its type heads for */
-    of({ flight, field, track, items, world, lookups, startName }) {
+    /** @param {{ flight, field: string, track, items: object[], world, lookups, startName: string|null, now: number }} q `startName` the start its type heads for */
+    of({ flight, field, track, items, world, lookups, startName, now }) {
       const ends = directory.endsOfField(field);
       const { threshold } = directory.endGeometry(ends[0]);
       const approach = approachInUse({ world, lookups, ends, refusedEnds: track.refusedEnds });
@@ -94,7 +100,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
         get highestGroundFt() { return highestGround(track, start); },
         approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
         towerPos: humanAt(towerPos),
-        misses: missesOf(items), cruiseFt: cruiseBack(items),
+        landedS: landedFor(items, now), misses: missesOf(items), cruiseFt: cruiseBack(items),
         backWay: [...(flight.facts.clearance.values.route ?? [])].filter(name => name !== start?.fix && pointOf(name)).reverse(),
       };
     },

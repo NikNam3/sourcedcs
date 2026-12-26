@@ -75,7 +75,7 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
       const items = store.items(flight.id);
       const isOwnArea = lookups.ownAreas(center);
       const isOwn = field === null ? isOwnArea : (area) => isOwnArea(area) || area.ownerPositionIds.some(o => workedBy(o) === center);
-      const picture = field === null ? null : arrivals.of({ flight, field, track, items, world, lookups, startName: startOf(flight.aircraft.type) });
+      const picture = field === null ? null : arrivals.of({ flight, field, track, items, world, lookups, startName: startOf(flight.aircraft.type), now: clock.now() });
       const isLeaving = picture !== null && picture.misses >= GIVE_UP;
       const duty = picture === null ? duties[lookups.roleOf(pos)] : arrivalDuty;
       const act = duty({ pos, flight, requests, items, lostS: lostS(flight.id), picture,

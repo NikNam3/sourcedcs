@@ -89,6 +89,8 @@ export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, ste
   }
   const active = () => Object.values(k.flight.store.world().flights).filter(f => f.life.state === 'ACTIVE');
   return { ...k, dcs, traffic, acts, use, run, active, trackOf: (id) => k.trackStore.get(`sim:${id}`),
+    /** The aircraft as the fleet keeps it. */
+    aircraft(id) { traffic.stop(); return JSON.parse(fs.readFileSync(path.join(k.dir, 'traffic-flights.json'), 'utf8')).aircraft.find(a => a.id === id) ?? null; },
     /** What was typed on the flight, `[position, text]`. */
     typed: (id) => acts.filter(([, subject, , why]) => subject === id && why === null).map(([hat, , text]) => [hat, text]),
     refused: () => acts.filter(([, , , why]) => why !== null) };

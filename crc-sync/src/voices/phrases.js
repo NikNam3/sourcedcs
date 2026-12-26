@@ -10,6 +10,7 @@
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
 //                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing.
 //                After landing: where it is, and to ground control what it wants (AIM 4-2-3 a 1), no altitude
+//   announcementOf   an arrival's own words with nobody at the tower
 //   goingAroundOf, clearOf, establishedOf, unableRunwayOf   P/CG GO AROUND, ESTABLISHED, UNABLE; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
@@ -244,4 +245,16 @@ function unableRunwayOf(runwayEnd, ctx) {
 const establishedOf = (ctx) => W.asSentence(`ESTABLISHED, ${ctx.callsign}`);
 const clearOf = (runwayEnd, ctx) => W.asSentence(`CLEAR OF ${W.spokenRunway(runwayEnd)}, ${ctx.callsign}`);
 
-module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };
+/** What an arrival tells whoever listens on the tower's frequency while nobody works it (AIM 4-1-9 g 1), `field` first and last. */
+const ANNOUNCED = Object.freeze({
+  INBOUND: ({ nm, dir, type, end }) => `${W.spokenNumber(nm)} MILES ${DIRECTIONS[dir]}, ${approachName(type, end)}, FULL STOP`,
+  FINAL: ({ nm, end }) => `${W.spokenNumber(nm)} MILE FINAL, ${W.spokenRunway(end)}, FULL STOP`,
+  MISSED: ({ end }) => `GOING AROUND, ${W.spokenRunway(end)}`,
+  CLEAR: ({ end }) => `CLEAR OF ${W.spokenRunway(end)}`,
+});
+function announcementOf(kind, said, ctx) {
+  const field = ctx.placeName(said.field);
+  return W.asSentence(`${field} TRAFFIC, ${ctx.callsign}, ${ANNOUNCED[kind](said)}, ${field}`);
+}
+
+module.exports = { announcementOf, QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };

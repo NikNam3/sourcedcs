@@ -8,7 +8,8 @@
 //   - it squawks the code its clearance gave (store/codes.js boundCode)
 //   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it, after EDGE_S
 //     outside: two outlines need not meet exactly. A new aircraft starts outside and has WAIT_S to come in
-//   - a strip that ended, however, takes its aircraft with it on the next tick; one that has landed taxis in and stands a while
+//   - a strip that ended, however, takes its aircraft with it on the next tick; one that has landed taxis in and stands a while,
+//     and a strip still there when it is taken away ends then
 //   - time is the mission's: what passed since the last tick, STEP_S at most (a clock set, a pause) and never back
 //   - with no mission or no airspace known (a start, a mission load) they stand still and give no target
 //   - one that is lost in DCS has no target any more; its strip stays for its controller, and nobody flies it again.
@@ -103,6 +104,9 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }
 
+  /** The strip ends with its aircraft, whoever holds it. */
+  const leftArea = ({ id }) => ({ subjectId: id, source: 'world', end: { subjectId: id, reason: 'LEFT_AREA' } });
+
   function flyAll(dtS) {
     const inputs = [];
     dcs?.tick(new Set([...aircraft.values()].filter(ac => ac.lostS === null && isKept(ac)).map(ac => ac.id)));
@@ -110,11 +114,15 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
       const flight = flightOf(ac);
       if (!isKept(ac)) { drop(ac); continue; }
       const now = moved(ac, flight, dtS);
-      if (now.isOver) { drop(ac); continue; }
+      if (now.isOver) {
+        drop(ac);
+        if (flight) inputs.push(leftArea(flight));
+        continue;
+      }
       aircraft.set(ac.id, now.ac);
       if (now.isThere) show(now.ac, flight); else trackStore.remove(trackIdOf(ac));
       if (now.missed) inputs.push({ subjectId: flight.id, source: 'world', fact: 'lateral', kind: 'missed', args: {} });
-      if (now.left) inputs.push({ subjectId: flight.id, source: 'world', end: { subjectId: flight.id, reason: 'LEFT_AREA' } });
+      if (now.left) inputs.push(leftArea(flight));
     }
     toStrips.run(inputs);
     for (const ac of [...aircraft.values()]) if (!isKept(ac)) drop(ac);

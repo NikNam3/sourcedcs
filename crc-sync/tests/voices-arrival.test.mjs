@@ -69,6 +69,31 @@ test('the first call to a tower: position, approach, full stop; clear of the run
   assert.deepEqual(saidBy(k, /going around/i), []);
 });
 
+test('nobody at the tower: it tells the field what it does, each once, on the tower\'s frequency (AIM 4-1-9)', async () => {
+  const k = kitOf();
+  k.signOn(MID);
+  const id = k.arrive({ nm: 12 });
+  await k.pass(20);
+  must(k.type(MID, id, CLEARED));
+  const announced = () => saidBy(k, /traffic, /i);
+  for (let i = 0; i < 60 && !announced().some(t => /clear of/i.test(t)); i++) await k.pass(10);
+  await k.pass(10);
+  assert.equal(k.heard().filter(khz => khz === 257_800).length, 3);
+  const [inbound, final, clear, ...more] = announced();
+  assert.deepEqual(more, []);
+  assert.match(inbound, /traffic, .+, one zero miles northeast, tacan runway two three approach, full stop, /i);
+  assert.match(final, /traffic, .+, five mile final, runway two three, full stop, /i);
+  assert.match(clear, /traffic, .+, clear of runway two three, /i);
+
+  const t = kitOf();
+  t.signOn(MID, TOWER);
+  const other = t.arrive({ nm: 12 });
+  await t.pass(20);
+  must(t.type(MID, other, CLEARED));
+  await t.pass(200);
+  assert.deepEqual(saidBy(t, /traffic, /i), [], 'somebody works the tower');
+});
+
 test('going around: said once, by itself or as the readback, to whom it talks to; with nobody there not at all', async () => {
   for (const [how, where] of [['ALONE', TOWER], ['GA', TOWER], ['ALONE', null]]) {
     const k = kitOf();

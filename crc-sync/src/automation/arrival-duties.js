@@ -3,7 +3,7 @@
 // What an automatic Center does for an arrival (docs/superpowers/specs/2026-12-25-ifr-arrivals-design.md §6): the first duty that is
 // due, read from the strip and the picture of the field (arrival-picture.js). Pure and without a memory, as center-duties.js is, whose
 // duties come first where the way still leads into somebody else's airspace, a human approach's too. The acts are what a controller types.
-//   1  landed                                              ends the strip
+//   1  landed, LANDED_S ago: it has said it is clear of the runway    ends the strip
 //   2  went around GIVE_UP times with nobody sending it    VIA <the way it came>, up again, then an overflight like any other
 //   3  cleared for the approach, a human approach or a human tower within TOWER_NM that the strip offers    HO <it>, once
 //   4  went around: too low for the start of the next one  the altitude there
@@ -16,6 +16,7 @@
 const { centerDuty, holdText, sameHold, isEfcNear } = require('./center-duties.js');
 
 const GIVE_UP = 2;
+const LANDED_S = 120;
 const TOWER_NM = 15;
 const CLEAR_NM = 25;
 const HOLD_MIN = 5;
@@ -89,7 +90,7 @@ function bringIn({ flight, picture, now }) {
 function arrivalDuty(q) {
   const { pos, flight: { facts }, lostS, picture } = q;
   const { state, values } = facts.control;
-  if (lostS === null && values.holder === pos && facts.surface.state === 'LANDED') return { end: true };
+  if (lostS === null && values.holder === pos && facts.surface.state === 'LANDED') return picture.landedS >= LANDED_S ? { end: true } : null;
   const isOffered = q.requests.some(r => r.fact === 'control' && ['OPEN', 'STANDING_BY'].includes(r.state));
   if (lostS !== null || state !== 'HELD' || values.holder !== pos || isOffered || facts.frequency.state === 'SENT') return centerDuty(q);
   if (picture.misses >= GIVE_UP) return leave(q);

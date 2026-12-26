@@ -70,7 +70,7 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
 
   function flown(a, dtS) {
     if (a.landing && !['DOWN', 'AWAY'].includes(a.landing.leg)) return rolled(a, dtS);
-    if (a.landing?.leg === 'DOWN' && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < 150) return { ...a, alt: a.way[0].alt, landing: { ...a.landing, leg: 'ROLL' } };
+    if (a.landing?.leg === 'DOWN' && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < Math.max(150, a.speed * dtS)) return { ...a, alt: a.way[0].alt, landing: { ...a.landing, leg: 'ROLL' } };
     while (a.way.length > 1 && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < Math.max(1500, a.speed * dtS)) a.way.shift();
     const to = a.way[0] ?? a;
     const off = a.way.length ? norm(bearingDeg(a.lat, a.lon, to.lat, to.lon) - a.course + 180) - 180 : 0;
