@@ -70,7 +70,7 @@ const FLIGHTS = (() => {
     if (f.auto.prifly) f.deck = phase === 'LAUNCH' ? (f.jets.some(j => j.state === 'DECK' && j.event === c.win?.id) ? 'LAUNCHING' : 'FOUL') : phase === 'RECOVER' ? 'READY' : 'CLOSED';
     else if ((f.deck === 'LAUNCHING' && phase !== 'LAUNCH') || (f.deck === 'READY' && phase !== 'RECOVER')) f.deck = 'CLOSED';
     if (phase !== 'RECOVER' && f.closing) f.closing = false;
-    if (f.deck === 'LAUNCHING' && phase === 'LAUNCH' && s.now - f.last >= 1) { const j = f.jets.find(x => x.state === 'DECK' && !x.hold && x.event === c.win?.id); if (j) { f.last = s.now; Object.assign(j, { state: 'OUT', launched: s.now, x: ship.x, y: ship.y, alt: 100, h0: ship.h }); } }
+    if (f.deck === 'LAUNCHING' && phase === 'LAUNCH' && s.now - f.last >= 1) { const j = DeckLaunch.list(c.win?.id).find(x => x.oncat && !x.hold); if (j) { f.last = s.now; Object.assign(j, { state: 'OUT', launched: s.now, x: ship.x, y: ship.y, alt: 100, h0: ship.h }); } }
     for (const j of f.jets) if (j.state === 'INBOUND' && j.checked) assign(j);
     if (f.auto.marshal) { const fit = fitting(s); for (const j of [...fit.keys()].reverse()) if (!fits(j, fit.get(j))) give(j, fit.get(j)); if (!fit.size && !w) for (const j of stack()) j.eat = null; }
     if (f.cas.recover === 1 && f.delta && s.now >= f.notBefore) f.delta = null;

@@ -13,7 +13,7 @@ const DeckView = (() => {
     const next = DeckPlayers.spotFor('FA18'), list = J.d.set === 'LAUNCH' ? P.KEEP.LAUNCH.map(n => P.place(P.SPOTS[n], n)) : DeckPlayers.free(); if (next && !list.some(q => q.n === next)) list.push(P.place(P.SPOTS[next], next));
     for (const q of list) if (!q.n || !J.at(q.n)) { const a = q.h * Math.PI / 180, at = (m) => [q.f + m * Math.cos(a), q.r + m * Math.sin(a)], side = (m, w) => [at(m)[0] - w * Math.sin(a), at(m)[1] + w * Math.cos(a)]; o += `<g class="open ${q.n && q.n === next ? 'nx' : ''}"><path d="${line([at(q.n ? 2.6 : -4), at(8)])}${line([side(8, -2), side(8, 2)])}"/>${q.n ? `<text x="${X(at(-1.5)[0])}" y="${Y(at(-1.5)[1]) + 4}" text-anchor="middle">${q.n}</text>` : ''}</g>`; }
     for (const j of jets) if (j.way) o += `<path class="way ${J.hot(j) ? 'hot' : ''}" d="${line([[j.f, j.r], ...j.way.path.map(q => [q.f, q.r])])}"/>` + shape(j, 'to', j.way.to);
-    for (const j of jets) { const on = j === pick, foul = soon && P.fouls(j) && j.fl?.state !== 'ABOARD'; o += `<g class="jt ${J.hot(j) ? 'hot' : ''} ${on ? 'pk' : ''} ${foul ? 'fo' : ''}" data-side="${j.side}">${shape(j, 'ac', j, Boolean(j.up) && !j.way)}${label(j, '')}</g>`; }
+    for (const j of jets) { const on = j === pick, foul = soon && P.fouls(j) && j.fl?.state !== 'ABOARD'; o += `<g class="jt ${J.hot(j) ? 'hot' : ''} ${on ? 'pk' : ''} ${foul ? 'fo' : ''} ${j.mark === 'DOWN' ? 'dn' : ''}" data-side="${j.side}">${shape(j, 'ac', j, Boolean(j.up) && !j.way)}${label(j, '')}</g>`; }
     if (drag) o += `<g class="dr ${drag.bad ? 'no' : drag.way ? 'inway' : ''}">${shape(drag.j, 'ac', drag.p)}${label(drag.j, '', drag.p)}</g>`;
     if (o !== last) { el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = last = o; }
   }
