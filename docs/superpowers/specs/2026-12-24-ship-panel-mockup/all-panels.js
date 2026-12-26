@@ -2,7 +2,7 @@
 // index.html#ALL: all panels at once on one simulation, by the room they stand in, and what the values on the boards mean. Help for looking at the mockup, no part of any panel.
 const AllPanels = (() => {
   const $ = (id) => document.getElementById(id);
-  const ROOMS = [['Bridge', [['ship', 'SHIP', 880], ['radar', 'RADAR', 880]]], ['Tower (Air Boss)', [['prifly', 'PRIFLY', 402], ['board', 'STATUS BOARD', 880], ['racetrack', 'RACETRACK', 616]]], ['Control room', [['marshal', 'MARSHAL', 880], ['departure', 'DEPARTURE', 880], ['mapframe', 'DEPARTURE radar', 600], ['marshalmap', 'MARSHAL radar', 600], ['approachmap', 'APPROACH radar', 600], ['final', 'FINAL', 880]]], ['FACSFAC, ashore', [['facsfac', 'MAP FACSFAC', 1180]]]];
+  const ROOMS = [['Bridge', [['helm', 'HELM', 880], ['airplan', 'AIR PLAN', 880], ['formation', 'FORMATION', 880], ['radar', 'RADAR', 880]]], ['Tower (Air Boss)', [['prifly', 'PRIFLY', 402], ['board', 'STATUS BOARD', 880], ['racetrack', 'RACETRACK', 616]]], ['Control room', [['marshal', 'MARSHAL', 880], ['departure', 'DEPARTURE', 880], ['mapframe', 'DEPARTURE radar', 600], ['marshalmap', 'MARSHAL radar', 600], ['approachmap', 'APPROACH radar', 600], ['final', 'FINAL', 880]]], ['FACSFAC, ashore', [['facsfac', 'MAP FACSFAC', 1180]]]];
   /** Name, meaning; `*` marks a reading of ours that no source spells out. */
   const LEGEND = {
     'STATUS BOARD, lines on top (one per event)': [['EVENT', 'Number of the launch and recovery group'], ['CASE', 'Weather procedure: 1 visual, 2 mixed, 3 instruments or night'], ['LAUNCH', 'When its launch starts. Lighter field: running now'], ['RECOVERY', 'When its recovery starts'], ['TO GO', 'Its aircraft still in the air']],
@@ -25,7 +25,7 @@ const AllPanels = (() => {
       $('panels').append(box);
     }
     const help = document.createElement('section'); help.id = 'legend'; help.innerHTML = `<h2>What the values mean (help, not part of the panels)</h2><div class="cols">${Object.entries(LEGEND).map(([k, l]) => `<section><h3>${k}</h3>${l.map(([n, m]) => `<p><b class="${n.endsWith('*') ? 'own' : ''}">${n}</b><span>${m}</span></p>`).join('')}</section>`).join('')}</div><p><span class="own">*</span> Our reading: the real boards have it, no source spells it out.</p>`; $('test').after(help);
-    addEventListener('pointerdown', (e) => document.body.classList.toggle('SHIP', Boolean(e.target.closest('#ship'))), true); // its popups keep the ship's look
+    addEventListener('pointerdown', (e) => document.body.classList.toggle('BRG', Boolean(e.target.closest('.bridge'))), true); // its popups keep the bridge's look
   }
   return { arrange };
 })();

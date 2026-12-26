@@ -6,11 +6,11 @@ const makeEscorts = (PL) => {
   const rad = PL.rad, station = (cv, ref, brg, r) => ({ x: cv.x + r * Math.sin(rad(ref + brg)), y: cv.y + r * Math.cos(rad(ref + brg)) });
   // a formation is a list of stations, one for each ship: bearing on the recovery course, NM
   const FORMS = { OPS: TYPES.map(([, b, r]) => [b, r]), COLUMN: [[0, 2], [180, 2], [180, 4], [180, 6], [0, 4], [0, 6], [0, 8], [0, 10], [180, 8]] }, GUARD = [165, 0.55];
-  let ships = [], name = 'OPS', guard = false;
-  const order = () => ships.forEach((s, i) => { [s.brg, s.r] = guard && i === 8 ? GUARD : FORMS[name][i]; });
-  const form = (n) => { name = n; order(); }, setGuard = (g) => { guard = g; order(); };
-  const state = () => { const far = Math.max(0, ...ships.map(s => s.off)); return { name, guard, far, mins: far < 0.4 ? 0 : Math.ceil(far / LIMIT.closeKt * 60) }; };
-  const reset = (cv, ref) => { name = 'OPS'; guard = false; ships = TYPES.map(([type, brg, r]) => ({ type, brg, r, ...station(cv, ref, brg, r), h: cv.h, kt: cv.kt || 10, off: 0 })); };
+  let ships = [], name = 'OPS', guard = -1, own = {}; // the ship that is plane guard, and the stations given one by one
+  const order = () => ships.forEach((s, i) => { [s.brg, s.r] = guard === i ? GUARD : own[i] ?? FORMS[name][i]; });
+  const form = (n) => { name = n; own = {}; order(); }, setGuard = (i) => { guard = i; order(); }, place = (i, brg, r) => { if (guard === i) guard = -1; own[i] = [PL.n360(brg), r]; order(); };
+  const state = () => { const far = Math.max(0, ...ships.map(s => s.off)); return { name, guard, own: Object.keys(own).length > 0, far, mins: far < 0.4 ? 0 : Math.ceil(far / LIMIT.closeKt * 60) }; };
+  const reset = (cv, ref) => { name = 'OPS'; guard = -1; own = {}; const n = {}; ships = TYPES.map(([type, brg, r]) => ({ type, name: `${type} ${n[type] = (n[type] ?? 0) + 1}`, brg, r, ...station(cv, ref, brg, r), h: cv.h, kt: cv.kt || 10, off: 0 })); };
   /** `mins` on: the carrier's own course and speed, plus what closes the distance to the station. */
   function tick(cv, ref, mins) {
     for (const s of ships) {
@@ -23,6 +23,6 @@ const makeEscorts = (PL) => {
       s.kt += Math.max(-dk, Math.min(dk, kt - s.kt)); s.x += s.kt * mins / 60 * Math.sin(rad(s.h)); s.y += s.kt * mins / 60 * Math.cos(rad(s.h));
     }
   }
-  return { reset, tick, form, guard: setGuard, state, list: () => ships };
+  return { GUARD, reset, tick, form, guard: setGuard, place, state, list: () => ships };
 };
 const PL = makePlanner(GRID), ESCORTS = makeEscorts(PL);

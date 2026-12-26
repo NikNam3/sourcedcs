@@ -10,11 +10,11 @@ const makePlanner = (GRID) => {
   const Q = Object.fromEntries(Object.entries(GRID.Q).map(([c, two]) => [c, two.map(t => Int8Array.from(t, x => x.charCodeAt(0) - 48))]));
   const inSea = (p) => { const c = cell(p.x, p.y); return c >= 0 && Q[0][1][c] >= 0; };
 
-  /** One step along a track: S straight, R/L a turn, `nm` along it. */
+  /** One step along a track: S straight, R/L a turn, `nm` along it; a number behind the letter is a turn's own radius, R1.5. */
   function step(p, kind, nm) {
-    const h = rad(p.h);
+    const h = rad(p.h), R = +kind.slice(1) || SHIP.R;
     if (kind === 'S') return { x: p.x + nm * Math.sin(h), y: p.y + nm * Math.cos(h), h: p.h };
-    const s = kind === 'R' ? 1 : -1, g = h + s * nm / R;
+    const s = kind[0] === 'R' ? 1 : -1, g = h + s * nm / R;
     return { x: p.x + s * R * (Math.cos(h) - Math.cos(g)), y: p.y - s * R * (Math.sin(h) - Math.sin(g)), h: n360(deg(g)) };
   }
   /** Is a leg clear from its first to its last minute: BOW ahead, and with `stack` STACK astern? */

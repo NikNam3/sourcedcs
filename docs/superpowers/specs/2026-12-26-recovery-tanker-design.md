@@ -36,8 +36,9 @@ Searched on 2026-12-26 in the code of `arrivals-path` (newest traffic code).
 ## 4. What it does
 
 - **Launch**: first off the deck before a recovery. Then the package check: sweet or sour.
-- **Case I, II**: left-hand circle round the ship, inside 5 NM, at least 1,500 ft by day and 2,500 ft by night.
-- **Case III**: racetrack, at most 10 NM ahead, 3 to 5 NM abeam, refuelling done before 6 NM astern, at least 2,500 ft and clear of cloud.
+- **Waiting, every Case**: left-hand circle inside 5 NM. The ship is on its **right edge**, not in the middle: the tanker passes over her on her course and circles on the port side (CV NATOPS fig. 6-13), so its radius is at most 2.5 NM.
+  Case I, II: at least 1,500 ft by day, 2,500 ft by night. Case III: at least 2,500 ft, 1,000 ft above the overcast or clear between layers (6.10.1.2; NAVEDTRA 14342 11-F).
+- **Refuelling, every Case**: once the jet is connected, a racetrack: at most 10 NM ahead, 3 to 5 NM abeam, done before 6 NM astern (6.10.3). It must be in the route before the jet connects (rule 1 below).
 - **Hawk**: DEPARTURE names the jet, at least 8 minutes before it reaches the deck. The approach times are known, so this is no burden. The tanker is then at the jet's 2 o'clock, about 1 NM, as it passes the deck.
   The jet joins on the tanker. 500 ft apart until the pilot sees it.
 - **Give**: worked out from its fuel, less what it needs to get home. Shown to DEPARTURE, never typed.
@@ -76,6 +77,8 @@ Two test ships at 22 kt and the mission's own carrier. Scripts and recordings ar
 | Launch from the mission's carrier (she stood still) | works, 2 minutes from the parking spot to the catapult shot |
 | Landing | 3 of 3: once on the mission's carrier, twice on a ship sailing at 22 kt. 18.7 minutes from the order |
 
+**Corrected 2026-12-26**: the circle was tested round the ship as its middle, at 3.5 NM. The real one lies beside her and is tighter: **to test again**, with the hawk from it.
+
 **Not tested**: a player at the hose (does a new route throw a player off too? does the radio menu keep working after new routes?), TACAN after new routes,
 the catapult launch while the ship sails, night and bad weather, the hose failing.
 
@@ -101,6 +104,6 @@ The trigger "INITIATE RECOVERY TANKER" must be removed when crc-sync takes over,
 
 ## 9. Open for the human
 
-1. Launch first and land last (recommended), or appear in the air.
-2. With every recovery by itself (recommended), or only when DEPARTURE asks.
-3. A try at the hose with a player, once it is built or in a short test together.
+Decided 2026-12-26: it launches first and lands last; one with every recovery. **BRIDGE** can take it out in the air plan (the air plan names the aircraft, 3.1.1; that this covers the tanker is my reading), PRIFLY launches it, DEPARTURE controls it in the air.
+
+1. A try at the hose with a player, once it is built or in a short test together.

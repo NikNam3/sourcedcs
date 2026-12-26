@@ -25,12 +25,16 @@ const Sim = (() => {
   }
   const open = () => s.events.flatMap(e => [e.launch, e.recover]).filter(w => !w.done && w.len > 0);
   function here() { return (s.segs.length ? PL.at(s.segs, s.now) : null) ?? { ...s.pose, kt: 0, seg: null }; }
+  /** By hand: the way from `p` onto the ordered course. `dir` L or R, else the short way round; `rud` degrees of rudder, 15 is the planner's own turn. */
+  function handWay(p, { crs, kt, dir, rud = 15 }) {
+    const d = ((crs - p.h + 540) % 360) - 180, k = dir ?? (d >= 0 ? 'R' : 'L'), r = SHIP.R * 15 / rud, a = Math.abs(d) < 0.5 ? 0 : PL.n360(k === 'R' ? crs - p.h : p.h - crs), nm = PL.rad(a) * r, m = nm / SHIP.TURN_KT * 60, kind = r === SHIP.R ? k : k + r;
+    return [{ t0: s.now, t1: s.now + m, from: p, kind, nm, kt: SHIP.TURN_KT, rud }, { t0: s.now + m, t1: s.now + m + 900, from: PL.step(p, kind, nm), kind: 'S', nm: kt * 15, kt }].filter(x => x.t1 > x.t0);
+  }
   function replan() {
     const a = here(); s.pose = { x: a.x, y: a.y, h: a.h };
     if (s.kept && !open().some(w => w.kind === 'recover' && w.at - s.now <= SHIP.LOCK)) s.kept = null;
     if (s.hand) {
-      const d = ((s.hand.crs - a.h + 540) % 360) - 180, nm = Math.abs(PL.rad(d)) * SHIP.R, k = d >= 0 ? 'R' : 'L', m = nm / SHIP.TURN_KT * 60, e = PL.step(s.pose, k, nm);
-      s.segs = [{ t0: s.now, t1: s.now + m, from: s.pose, kind: k, nm, kt: SHIP.TURN_KT }, { t0: s.now + m, t1: s.now + m + 900, from: e, kind: 'S', nm: s.hand.kt * 15, kt: s.hand.kt }].filter(x => x.t1 > x.t0);
+      s.segs = handWay(s.pose, s.hand);
       s.info = {}; s.legs = [];
     } else {
       Object.assign(s, PL.plan({ now: s.now, pose: s.pose, windows: open(), wind: s.wind, run: s.run, kept: s.kept, axis: PL.n360(s.ref), deckAt: deckAt() }));
@@ -97,7 +101,7 @@ const Sim = (() => {
   const setSouth = (lat) => { PL.setSouth(lat); replan(); };
   const locked = (w) => { const l = s.info[w.key]?.leg; return Boolean(l && l === s.legs[0] && (s.run || s.kept)); };
   reset();
-  return { s, reset, tick, current, change, closeNow, more, setHand, add, callNow, remove, restore, setWind, setSouth, locked, here, list };
+  return { s, reset, tick, current, change, closeNow, more, setHand, add, callNow, remove, restore, handWay, setWind, setSouth, locked, here, list };
 })();
 const n3 = (x) => String(Math.round(x + 360) % 360 || 360).padStart(3, '0');
 const hhmm = (t) => { const m = ((Math.round(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0'); };

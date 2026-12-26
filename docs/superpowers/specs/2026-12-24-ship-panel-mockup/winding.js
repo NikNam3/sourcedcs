@@ -28,6 +28,6 @@ const Winding = (() => {
   box.onclick = (e) => { const v = e.target.dataset.v; if (v === undefined) return; show(v === 'true'); again(); Sim.paint(); };
   // the example starts with an hour's run, so a long route is there at once
   const again = () => { Sim.reset(); if (Sim.s.bend) { Sim.remove('r1'); Sim.change('l2', 'at', 30); } };
-  show(['#SHIP', '#RADAR'].includes(location.hash)); again();
+  show(['#RADAR'].includes(location.hash)); again();
   return { again };
 })();

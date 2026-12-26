@@ -2,7 +2,7 @@
 // The simulation: its clock, its wind and the page's theme. Nothing here is part of a panel.
 (() => {
   const $ = (id) => document.getElementById(id), s = Sim.s;
-  let rate = ['#SHIP', '#RADAR'].includes(location.hash) ? 5 : 60, playing = true, last = 0;
+  let rate = ['#HELM', '#AIRPLAN', '#FORMATION', '#RADAR'].includes(location.hash) ? 5 : 60, playing = true, last = 0;
   const RATES = [['PAUSE', 0], ['1x', 1], ['5x', 5], ['60x', 60], ['300x', 300]];
   $('rates').innerHTML = RATES.map(([n, r]) => `<button data-r="${r}">${n}</button>`).join('');
   const showRate = () => [...$('rates').children].forEach(b => b.classList.toggle('on', +b.dataset.r === (playing ? rate : 0)));
