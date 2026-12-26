@@ -55,8 +55,7 @@ the knots of each engine order, turn radii 1.5/0.75/0.5 NM, 1 NM between ships, 
 ## Later
 
 An alarm system (other ships, coast); the planner steering round other ships; launches with their own wind area; ship height in crc-sync's horizon check
-(ships count as height 0 today, so ship radars lose them at 14 NM instead of about 25); the comm-flow page still has the old Case I handover;
-`all-panels.js` has no legend for the three bridge panels.
+(ships count as height 0 today, so ship radars lose them at 14 NM instead of about 25); the comm-flow page still has the old Case I handover.
 
 ## Working notes
 
