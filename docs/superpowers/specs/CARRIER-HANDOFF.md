@@ -36,7 +36,7 @@ Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219):
 ## Next steps
 
 1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3, then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
-2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
+2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. The ship's frequencies: settled 2026-12-27 (design §11), FACSFAC and STRIKE have none yet. Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
 3. Before backend 4: `arrivals-path` in `main` (the queue for orders to DCS).
 
 **Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**

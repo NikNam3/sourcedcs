@@ -418,4 +418,8 @@ Names of ids and files, the frequencies' records, how the automatic Center flies
 ## 11. Open for the human
 
 1. The custom training areas: outlines, heights, names.
-2. FACSFAC's and the ship's frequencies.
+2. Frequencies of FACSFAC, STRIKE and the other Nicosia sectors.
+
+**Settled 2026-12-27 (the human's list).** Ship: PRIFLY 307.5, DEPARTURE 315.5, MARSHAL 377.2, APPROACH A 339.5, APPROACH B 339.6. They equal the SOT's records `CVN-72/{PFLY,DEP,MRSHL,APP1,APP2}`
+(ADR 0171), so the facility file names those records; no new ones. BRIDGE and HANDLER are not on the radio list. Recovery tanker: Mauler 6-1, 311.5.
+Range control: LTR 1 231.54, LTR 2 342.775, LTR 3 276.5, LTR 4 247.8, LCR 6 280.175. The rest of the list: Magic 261.5, common advisory 251.0, SHELL 2-1 254.0.
