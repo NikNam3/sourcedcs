@@ -315,7 +315,7 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 
 ## 9. Order of work
 
-Each step is its own plan and is usable alone. Step 0 is under way on the empty live server, with the human's leave (2026-12-25); results in §5a when it ends.
+Each step is its own plan and is usable alone. Step 0 was run on the empty live server with the human's leave (2026-12-25); results in §5a, what is still untested in `CARRIER-HANDOFF.md`.
 
 0. **Test in DCS**, on a separate mission, never the live server: how tightly each ship type turns, whether ten routes stay in step, whether speeds are
    kept, and whether the carrier's TACAN and ICLS survive a new route. If ships cannot keep step, §5 comes back to the human.

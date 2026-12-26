@@ -1,0 +1,68 @@
+# Carrier and FACSFAC: where it stands (2026-12-26)
+
+Branch `carrier-facsfac`, documents and mockups only. **No product code exists, and none is written before the human says "go".**
+
+## Read in this order
+
+1. This file.
+2. `2026-12-26-carrier-state-machines/index.html`: every state, what changes it, the rules between them, what CRC already has, the human's five decisions.
+   `everything.html` beside it is all of it in one diagram. Both are built from `machines.py`; where an older document disagrees, this page is right.
+3. `2026-12-24-ship-panel-mockup/index.html#ALL`: every panel on one simulation. One panel: `#HELM`, `#AIRPLAN`, `#FORMATION`, `#FACSFAC` and so on.
+4. `2026-12-24-carrier-facsfac-design.md`: airspace, the ship's path, DCS tests (§5a), Positions and panels (§8a), order of work (§9).
+5. `2026-12-26-recovery-tanker-design.md`, `2026-12-25-carrier-state-machines.md` (who says what to whom), `2026-12-25-carrier-comm-flow/`.
+
+## Approved by the human
+
+- All panels: HELM, AIR PLAN, FORMATION, RADAR, PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, DEPARTURE with its radar, FINAL; the ship radars of Marshal and Approach.
+- MAP FACSFAC: the idea is liked (the Center map with other tags).
+- The path algorithm, the southern border at 34°27'N, the five decisions at the end of the state page.
+- Record and aircraft: the human said "good" to this on 2026-12-26.
+
+## The cut between record, aircraft and tanker
+
+- An **aircraft** has no saved state. DCS reports what it does, and each report moves something saved.
+- The **flight record** is a set of facts, each with its own state. New ones: Launch, Recovery, and Tanker on a tanker only. One record holds 1 to N aircraft.
+- **Tanking** is a link between two records.
+- The **tanker's pilot** is crc-sync. Only it knows circle, hawking and racetrack. With a player in the tanker it would not exist.
+- Today a record is tied to one track (`crc-sync/src/flight-runtime/world-feed/bindings.js`); it must hold one for each side number.
+
+## Next steps
+
+1. FLIGHT DECK mockup (the handler moves jets on the deck, its own panel). It depends on test A, or it is left for later.
+2. The build plan (`superpowers:writing-plans`), then wait for "go".
+
+**Asked, not answered:** may two tests run on the DCS server while nobody is on it?
+- A: can parked jets be moved on the sailing deck?
+- B: the tighter tanker circle, about 2.5 NM with the ship on its right edge, and hawking from it.
+
+The leave for tests was for the night of 2026-12-26 only. The alternative offered: write the build plan now, FLIGHT DECK later.
+
+## Told to the human, not confirmed
+
+- STRIKE is one seat with Red Crown's friendly check; MARSHAL covers it when empty.
+- The deck turns FOUL by itself after a landing. BINGO is entered by the Air Boss.
+- FACSFAC over the eastern land of northern Cyprus: yes (the design document §4 still says Ercan's).
+- FACSFAC's map shows callsigns, the ship's radars side numbers. The ship layer on a Center map is one switch in Settings. The fuel state stands in the opened tag only.
+- When the Case changes, a jet that has COMMENCED finishes under the old Case; the others hold their old place, marked, until MARSHAL gives a new one.
+- Ship out of airspace with a jet on approach and nobody on BRIDGE: PRIFLY gets the alarm, she turns back once no jet is on approach.
+- Nobody controls: an open recovery is never cut off; a jet standing idle on deck stops holding her after one cycle; recoveries at the same minutes of each cycle.
+
+## Needed from the human at some time
+
+Training areas (none for the Navy yet, do not wait for them), frequencies of FACSFAC and the ship, divert fields; a check of 22 kt least headwind, 5 min steady, 5 min gap,
+the knots of each engine order, turn radii 1.5/0.75/0.5 NM, 1 NM between ships, the formation distances; TACAN and ICLS seen from a cockpit; a player on the tanker's hose.
+
+## Later
+
+An alarm system (other ships, coast); the planner steering round other ships; launches with their own wind area; ship height in crc-sync's horizon check
+(ships count as height 0 today, so ship radars lose them at 14 NM instead of about 25); the comm-flow page still has the old Case I handover;
+`all-panels.js` has no legend for the three bridge panels.
+
+## Working notes
+
+- Rebuild the state pages in their folder: `nix shell nixpkgs#graphviz -c sh -c 'python3 -B build.py && python3 -B everything.py'`.
+- Manuals, photos, DCS test scripts and the check scripts are on the maintainer's machine only (`carrier-research/`, checks in `checks/`). They never go into this repo.
+- Before touching `crc-sync/src/traffic/`, read what the AI traffic work (branch `arrivals-path`) has changed there: its queue for orders to DCS is to be shared with the ships.
+- The branch was 33 commits behind `main` on 2026-12-26. Merge `main` in before planning.
+- PR #180 (PAR: no automatic zoom, the cross) belongs to FINAL and waits for the human.
+- How panels were judged: from real photos, never like a web app or arcade; no chatty text; keep a look the human liked and change only what they named; one panel at a time.
