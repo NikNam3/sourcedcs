@@ -1,0 +1,120 @@
+{
+  "facility": "CARRIER",
+  "displayOrder": 9,
+  "positions": [
+    "CV_BRIDGE",
+    "CV_PRIFLY",
+    "CV_HANDLER",
+    "CV_DEP",
+    "CV_STRIKE",
+    "CV_MARSHAL",
+    "CV_APP_A",
+    "CV_APP_B"
+  ],
+  "positionRoles": {
+    "CV_BRIDGE": "CV_BRIDGE",
+    "CV_PRIFLY": "CV_PRIFLY",
+    "CV_HANDLER": "CV_HANDLER",
+    "CV_DEP": "CV_DEP",
+    "CV_STRIKE": "CV_STRIKE",
+    "CV_MARSHAL": "CV_MARSHAL",
+    "CV_APP_A": "CV_APP",
+    "CV_APP_B": "CV_APP"
+  },
+  "sections": {
+    "CV_BRIDGE": [],
+    "CV_PRIFLY": [
+      "inbound",
+      "outbound"
+    ],
+    "CV_HANDLER": [],
+    "CV_DEP": [
+      "inbound",
+      "outbound"
+    ],
+    "CV_STRIKE": [
+      "inbound",
+      "outbound"
+    ],
+    "CV_MARSHAL": [
+      "inbound",
+      "outbound"
+    ],
+    "CV_APP_A": [
+      "inbound",
+      "outbound"
+    ],
+    "CV_APP_B": [
+      "inbound",
+      "outbound"
+    ]
+  },
+  "create": [],
+  "file": [],
+  "fields": {},
+  "ships": {
+    "CVN72": {
+      "positions": [
+        "CV_BRIDGE",
+        "CV_PRIFLY",
+        "CV_HANDLER",
+        "CV_DEP",
+        "CV_STRIKE",
+        "CV_MARSHAL",
+        "CV_APP_A",
+        "CV_APP_B"
+      ],
+      "deck": {
+        "landingAreaDeg": 9,
+        "catapults": {
+          "1": {
+            "clearOfLandingArea": true
+          },
+          "2": {
+            "clearOfLandingArea": true
+          },
+          "3": {
+            "clearOfLandingArea": false
+          },
+          "4": {
+            "clearOfLandingArea": false
+          }
+        }
+      }
+    }
+  },
+  "transfers": [],
+  "outbound": {},
+  "inbound": {},
+  "consolidation": {},
+  "positionClasses": {
+    "CV_BRIDGE": "CARRIER_ATC",
+    "CV_PRIFLY": "CARRIER_ATC",
+    "CV_HANDLER": "CARRIER_ATC",
+    "CV_DEP": "CARRIER_ATC",
+    "CV_STRIKE": "CARRIER_ATC",
+    "CV_MARSHAL": "CARRIER_ATC",
+    "CV_APP_A": "CARRIER_ATC",
+    "CV_APP_B": "CARRIER_ATC"
+  },
+  "positionLetters": {
+    "CV_BRIDGE": "B",
+    "CV_PRIFLY": "P",
+    "CV_HANDLER": "H",
+    "CV_DEP": "D",
+    "CV_STRIKE": "S",
+    "CV_MARSHAL": "M",
+    "CV_APP_A": "A",
+    "CV_APP_B": "X"
+  },
+  "positionRadars": {
+    "CV_BRIDGE": [],
+    "CV_PRIFLY": [],
+    "CV_HANDLER": [],
+    "CV_DEP": [],
+    "CV_STRIKE": [],
+    "CV_MARSHAL": [],
+    "CV_APP_A": [],
+    "CV_APP_B": []
+  }
+}

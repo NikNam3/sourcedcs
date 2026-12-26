@@ -30,6 +30,9 @@ const MAPS_OF = Object.freeze({
   [ROLES.CV_PRIFLY]: [APPROACH],
   [ROLES.CV_APP]: [APPROACH],
   [ROLES.CV_DEP]: [APPROACH],
+  [ROLES.CV_BRIDGE]: [APPROACH],
+  [ROLES.CV_HANDLER]: [APPROACH],
+  [ROLES.CV_STRIKE]: [APPROACH],
 });
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;

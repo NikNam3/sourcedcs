@@ -26,7 +26,8 @@
 //                 (Q18: FAA consolidation is within a facility; DES §2 anti-goal: no file names another)
 //  positionClasses, positionLetters, positionRadars   schema-kept.js
 // Optional (Q22; their status as the old facility-schema.js had it): airportSurfacePositions, frequencyOwners,
-//  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js); combinesWith, planPickup (schema-combines.js).
+//  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js); combinesWith, planPickup (schema-combines.js);
+//  ships (schema-ships.js).
 
 const { isRole, ROLE_NAMES } = require('./roles.js');
 const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-fields.js');
@@ -34,6 +35,7 @@ const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');
 const { checkCombines } = require('./schema-combines.js');
 const { checkSectorNames } = require('./sector-names.js');
+const { checkShips } = require('./schema-ships.js');
 
 const OLD_FORMAT = 'old facility format (ADR 0177): rewrite the file';
 // DES §6.4 "Removed", the handoff's list, and two keys the old loader already refused (standingReleases, ADR 0174;
@@ -46,7 +48,7 @@ const REQUIRED = Object.freeze({
   create: 'array', file: 'array', fields: 'object', transfers: 'array', outbound: 'object', inbound: 'object', consolidation: 'object',
   ...REQUIRED_KEPT,
 });
-const KNOWN = Object.freeze([...Object.keys(REQUIRED), ...OPTIONAL_KEPT]);
+const KNOWN = Object.freeze([...Object.keys(REQUIRED), ...OPTIONAL_KEPT, 'ships']);
 // A Facility id names a world and a file's Facility on the wire: upper-case letters, digits, _, a letter first.
 const FACILITY_ID = /^[A-Z][A-Z0-9_]*$/;
 const SECTIONS = Object.freeze(['outbound', 'inbound', 'transit']);
@@ -168,7 +170,7 @@ function validateFacility(c) {
   if (!isPlainObject(c)) return 'a facility file must be an object';
   const first = checkOldFormat(c) || checkKeys(c) || checkRoles(c) || checkSections(c)
     || positionListProblem('create', c.create, c.positions) || positionListProblem('file', c.file, c.positions)
-    || checkConsolidation(c) || checkFields(c);
+    || checkConsolidation(c) || checkFields(c) || checkShips(c);
   if (first) return first;
   return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c) || checkStripless(c)
     || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) }) || checkCombines(c) || checkSectorNames(c);

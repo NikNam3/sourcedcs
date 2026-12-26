@@ -7,9 +7,9 @@ const require = createRequire(import.meta.url);
 const { ROLES, ROLE_NAMES, isRole } = require('../src/facility/roles.js');
 
 const EXPECTED = ['OPS', 'CD', 'GC', 'LC', 'LOCAL_ASSIST', 'AP', 'PAR', 'CTR', 'TAC_C2', 'AIC', 'GCI', 'JTAC',
-  'CV_MARSHAL', 'CV_PRIFLY', 'CV_APP', 'CV_DEP'];
+  'CV_MARSHAL', 'CV_PRIFLY', 'CV_APP', 'CV_DEP', 'CV_BRIDGE', 'CV_HANDLER', 'CV_STRIKE'];
 
-test('the vocabulary is the sixteen roles, in order, each its own name', () => {
+test('the vocabulary is the nineteen roles, in order, each its own name', () => {
   assert.deepEqual([...ROLE_NAMES], EXPECTED);
   for (const name of EXPECTED) { assert.equal(ROLES[name], name); assert.equal(isRole(name), true); }
   assert.deepEqual(Object.keys(ROLES), EXPECTED);
