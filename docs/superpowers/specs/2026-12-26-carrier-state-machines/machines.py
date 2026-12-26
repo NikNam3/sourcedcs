@@ -57,7 +57,7 @@ MACHINES = [
   about='Stored are the chosen formation and the plane guard. Whether it is formed follows from the escorts, so the two can never disagree.',
   states=['FORMED', 'CHANGING'], start='FORMED', end=[], values='formation, plane guard, which ship has which station',
   rows=[
-  ('F1', 'FORMED', 'CHANGING', 'P', 'BRIDGE orders another formation or plane guard', '', 'each ship gets the station that keeps their ways apart', '', 'M'),
+  ('F1', 'FORMED', 'CHANGING', 'P', 'BRIDGE orders another formation or plane guard', '', 'every ship that has a new station moves (S2), on ways that keep apart. Nothing else changes: not the carrier\u2019s course, the deck or the jets', '', 'M'),
   ('F2', 'FORMED', 'CHANGING', 'S', 'the course for flying moves by more than 20 degrees', 'not while the deck is open', 'the same stations, laid out on the new course', '', 'own'),
   ('F3', 'CHANGING', 'FORMED', 'S', 'every ship not LOST is IN STATION', '', '', '', 'own'),
   ('F4', 'CHANGING', 'CHANGING', 'S', 'a window opens in less time than the ships need', '', 'warning STATIONS. The deck may still open', '', 'own'),
@@ -81,10 +81,10 @@ MACHINES = [
   about='The weather suggests it, PRIFLY sets it. Drawn is the recovery. A launch has the same three, and may be Case III only when the recovery is Case III.',
   states=['CASE I', 'CASE II', 'CASE III'], start='', end=[], values='launch 1-3, recovery 1-3',
   rows=[
-  ('K1', 'CASE I', 'CASE II', 'P', 'PRIFLY: ceiling under 3,000 ft', '', 'jets in the stack get new places and times', 'MARSHAL: "99, Case II recovery"', 'N 4.2, 6.3'),
-  ('K2', 'CASE II', 'CASE III', 'P', 'PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night', '', 'approach and final are needed; as K1', '"99, Case III recovery"', 'N 4.2, 6.4'),
+  ('K1', 'CASE I', 'CASE II', 'P', 'PRIFLY: ceiling under 3,000 ft', '', 'holding jets need a new place and time (R13); pairs may stay together, larger flights are split', 'MARSHAL: "99, Case II recovery"', 'N 4.2, 6.3'),
+  ('K2', 'CASE II', 'CASE III', 'P', 'PRIFLY: ceiling under 1,000 ft, less than 5 NM, or night', '', 'as K1, but every flight is split into single jets. Approach and final are needed', '"99, Case III recovery"', 'N 4.2, 6.4'),
   ('K3', 'CASE III', 'CASE II', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'as K1', '', 'N 6.3'),
-  ('K4', 'CASE II', 'CASE I', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'jets go to the overhead stack', '', 'N 6.2'),
+  ('K4', 'CASE II', 'CASE I', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'holding jets go to the overhead stack (R13); flights stay together until the break', '', 'N 6.2'),
   ('K5', 'CASE I', 'CASE III', 'P', 'PRIFLY: as K2', '', 'as K2', '"99, Case III recovery"', 'N 4.2, 6.4'),
   ('K6', 'CASE III', 'CASE I', 'P', 'PRIFLY: weather improves', 'launch must not be Case III', 'as K4', '', 'N 6.2'),
   ]),
@@ -95,19 +95,6 @@ MACHINES = [
   ('L1', 'NONE', 'DELTA', 'P', 'MARSHAL (Case I: PRIFLY)', 'even number, at least 4', 'ramp time moves; approach times are cleared; jets on the approach above 7,000 ft go back to holding (R9); lower ones continue', '"99, Delta 6."', 'N 6.4.9'),
   ('L2', 'DELTA', 'DELTA', 'P', 'a longer one', 'as L1', 'as L1', '"99, Delta 8."', 'N 6.4.9'),
   ('L3', 'DELTA', 'NONE', 'S', 'every waiting jet has a new time', 'given from the top of the stack down', '', '', 'N 6.4.9'),
-  ]),
- dict(id='A', name='Aircraft', sub='one for each airframe in DCS, tankers too', kind='measured', owner='nobody', where='worked out from the tracks, <code>src/ship/</code>', new=True,
-  about='What the machine really does. It knows nothing of plans, Cases or controllers, and it is the same for a fighter and a tanker. No controller sees it directly: it only moves the record along, and the scope shows what a radar sees.',
-  states=['ON DECK', 'AIRBORNE', 'IN THE WIRES', 'ON THE HOSE', 'GONE'], start='ON DECK', end=['GONE'], values='position, altitude, speed; which record it belongs to, if any',
-  rows=[
-  ('A1', '', 'ON DECK', 'S', 'it appears on the ship (or first seen in the air: AIRBORNE)', '', 'tied to its record by side number or beacon code', '', 'own'),
-  ('A2', 'ON DECK', 'AIRBORNE', 'S', 'it leaves the deck', '', 'its record: one more is off (O4)', '', 'own'),
-  ('A3', 'AIRBORNE', 'IN THE WIRES', 'S', 'it stands in the landing area', '', 'its record is ABOARD (R7); deck FOUL (D5)', '', 'own'),
-  ('A4', 'IN THE WIRES', 'ON DECK', 'S', 'it has left the landing area', '', 'deck READY again (D6)', '', 'own'),
-  ('A5', 'AIRBORNE', 'AIRBORNE', 'S', 'it passes over the landing area without stopping', '', 'its record: BOLTER (R8)', '', 'own'),
-  ('A6', 'AIRBORNE', 'ON THE HOSE', 'S', 'DCS reports fuel flowing', '', 'the tanking begins (T3)', '', 'own'),
-  ('A7', 'ON THE HOSE', 'AIRBORNE', 'S', 'DCS reports the end', '', 'the tanking ends (T5)', '', 'own'),
-  ('A8', 'AIRBORNE', 'GONE', 'S', 'it is no more in DCS: crash, or the player left (from any state)', '', 'its record loses this side number; with none left the record ends and lets go of the ship', '', 'own'),
   ]),
  dict(id='O', name='Launch', sub='a fact on the flight record', kind='stored', owner='PRIFLY, then DEPARTURE', where='flight fact <code>launch</code>', new=True,
   about='What the controllers know and decided about a flight on its way out. One record may hold several aircraft: it counts how many are off. Radial, level and last report stand on the DEPARTURE panel.',
@@ -133,6 +120,7 @@ MACHINES = [
   ('R2', 'CHECKED IN', 'ASSIGNED', 'P', 'MARSHAL gives altitude and approach time', 'altitude free: Case I 2,000 ft up, else 6,000 ft up', 'holding and altitude stand on the strip', '"405, Case III, marshal on the 160, 22, angels 7, expected approach time 22."', 'N 6.4.1'),
   ('R3', 'ASSIGNED', 'ASSIGNED', 'P', 'new altitude or time', '', '', '"405, expected approach time 26."', 'N 6.4'),
   ('R4', 'ASSIGNED', 'ESTABLISHED', 'A', 'pilot is holding, MARSHAL records it', '', 'fuel state is updated', '"405, established angels 7, state 2.3."', 'P'),
+  ('R13', 'ESTABLISHED', 'ASSIGNED', 'P', 'MARSHAL gives a new holding place after the Case has changed', 'the old place and time are marked until then; a jet that has COMMENCED finishes its approach under the old Case', '', '"405, marshal on the 160, 24, angels 9, expected approach time 31."', 'N 6.3, own'),
   ('R5', 'ESTABLISHED', 'COMMENCED', 'A', 'Case II, III: pilot leaves at the approach time', 'it has a time; window not CLOSING', '<b>holds the ship</b>; altitude is free again', '"405, commencing, state 2.2."', 'P'),
   ('R6', 'ESTABLISHED', 'COMMENCED', 'S', 'Case I: seen leaving the stack for the pattern', 'deck READY; fewer than six in the pattern; window not CLOSING', '<b>holds the ship</b>; <code>pattern</code> starts', 'nothing (zip lip)', 'N 6.2'),
   ('R7', 'COMMENCED', 'ABOARD', 'S', 'its aircraft is in the wires (A3; from any state)', '', 'the record ends: its next launch is a new one; lets go of the ship; deck FOUL for a moment (D5); one less to come', '', 'own'),
@@ -165,18 +153,30 @@ MACHINES = [
   ]),
  dict(id='V', name='Tanker\u2019s pilot', sub='crc-sync flying one tanker', kind='flown', owner='nobody', where='<code>src/ship/tanker-pilot/</code>', new=True,
   about='The pilot in the cockpit, who happens to be crc-sync. It reads the records as a pilot hears the radio, and tells DCS where to fly. Controllers never see or set it. If a player flew the tanker, this machine would not exist and all the others would stay the same.',
-  states=['STANDING BY', 'CLIMBING', 'CIRCLE', 'BESIDE THE JET', 'RACETRACK', 'GOING HOME'], start='STANDING BY', end=['GOING HOME'], values='the route given to DCS, fuel needed to get home',
+  states=['STANDING BY', 'CLIMBING', 'CIRCLE', 'HAWKING', 'RACETRACK', 'GOING HOME'], start='STANDING BY', end=['GOING HOME'], values='the route given to DCS, fuel needed to get home',
   rows=[
   ('V1', 'STANDING BY', 'CLIMBING', 'S', 'its aircraft leaves the deck (A2)', '', 'climbs to its altitude', '"Departure, 727, airborne."', 'N 6.10'),
   ('V2', 'CLIMBING', 'CIRCLE', 'S', 'at its altitude', '', 'checks the hose and reports (G2, G3). Left-hand circle inside 5 NM, the ship on its right edge', '', 'N 6.10'),
   ('V3', 'CIRCLE', 'CIRCLE', 'P', 'DEPARTURE changes its altitude, on the strip as for any flight', '', 'one new route', '', 'N 6.10'),
-  ('V4', 'CIRCLE', 'BESIDE THE JET', 'S', 'the tanking is HAWKED (T2)', '', 'plans to be at the jet\u2019s 2 o\u2019clock as it passes the deck', '', 'N 6.10, T'),
+  ('V4', 'CIRCLE', 'HAWKING', 'S', 'the tanking is HAWKED (T2)', '', 'plans to be at the jet\u2019s 2 o\u2019clock as it passes the deck', '', 'N 6.10, T'),
   ('V5', 'CIRCLE', 'RACETRACK', 'S', 'the tanking is RECEIVING', 'the racetrack is already in the route', '<b>the route must not change</b>', '', 'own'),
-  ('V6', 'BESIDE THE JET', 'RACETRACK', 'S', 'as V5', '', 'as V5', '', 'own'),
+  ('V6', 'HAWKING', 'RACETRACK', 'S', 'as V5', '', 'as V5', '', 'own'),
   ('V7', 'RACETRACK', 'CIRCLE', 'S', 'the tanking is ENDED', '', 'one new route', '', 'N 6.10'),
-  ('V8', 'BESIDE THE JET', 'CIRCLE', 'S', 'the tanking is ENDED', '', 'one new route', '', 'own'),
+  ('V8', 'HAWKING', 'CIRCLE', 'S', 'the tanking is ENDED', '', 'one new route', '', 'own'),
   ('V9', 'CIRCLE', 'GOING HOME', 'S', 'about 20 min before its own landing time, or fuel down to what it needs to get home', '', 'checks in with MARSHAL as any jet (R1); DCS flies the approach and the landing', '"Departure, 727, last tanker, going home."', 'own'),
   ]),
+]
+
+# What DCS reports about an aircraft. No state of its own is kept: each report moves something that is saved.
+EVENTS = [
+ ('A1', 'APPEARS', 'it stands on the ship, or is first seen in the air', 'tied to its record by side number or beacon code; on deck without a record: one is made (O1)'),
+ ('A2', 'TAKES OFF', 'it leaves the deck', 'Launch: one more is off (O4)'),
+ ('A3', 'IN THE WIRES', 'it stands in the landing area', 'Recovery: ABOARD (R7); deck FOUL (D5)'),
+ ('A4', 'CLEAR', 'it has left the landing area', 'deck READY again (D6)'),
+ ('A5', 'PASSES THE DECK', 'it flies over the landing area without stopping', 'Recovery: BOLTER (R8)'),
+ ('A6', 'FUEL FLOWS', 'it is on the hose of a tanker', 'Tanking: RECEIVING (T3)'),
+ ('A7', 'FUEL STOPS', 'it is off the hose', 'Tanking: ENDED (T5), with the amount'),
+ ('A8', 'GONE', 'it is no more in DCS: crash, or the player left', 'the record loses this side number; with none left it ends and lets go of the ship'),
 ]
 
 RULES = [
@@ -189,10 +189,10 @@ RULES = [
  ('A Case III launch never goes with a Case I or II recovery', 'refused', 'K', 'CV NATOPS 6.2, 6.3.'),
  ('A Delta or a foul deck moves the ramp time; the ship follows if she can', 'automatic', 'L, D, W', 'The window gets longer, else the jets see the next open deck.'),
  ('Closing or removing a recovery with jets waiting shows how many', 'second click', 'W, R', 'Your ruling.'),
- ('A landing makes the deck FOUL by itself, and READY again when the jet is clear', 'automatic', 'A, D', 'Nobody has to click after every landing.'),
+ ('A landing makes the deck FOUL by itself, and READY again when the jet is clear', 'automatic', 'D, R', 'Nobody has to click after every landing.'),
  ('While a jet is on the hose, the tanker keeps its route', 'waits', 'T, V', 'Tested: any new route throws the jet off, even the same one again. Speed may change by up to 15 kt at a time.'),
- ('What DCS shows is always believed', 'alarm if not allowed', 'A, O, R, C', 'A jet that launches or lands without permission is still recorded.'),
- ('An aircraft that disappears (player leaves, crash) lets go of the ship', 'automatic', 'A, R, W', 'Otherwise she would sail straight on for a jet that is gone.'),
+ ('What DCS shows is always believed', 'alarm if not allowed', 'O, R, C', 'A jet that launches or lands without permission is still recorded.'),
+ ('An aircraft that disappears (player leaves, crash) lets go of the ship', 'automatic', 'R, W', 'Otherwise she would sail straight on for a jet that is gone.'),
 ]
 
 TROUBLE = [

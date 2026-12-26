@@ -3,7 +3,7 @@ nix shell nixpkgs#graphviz -c python3 everything.py
 The links are read from the texts: a transition that names another machine's state is tied to it."""
 import html, re, subprocess, textwrap
 from pathlib import Path
-from machines import MACHINES
+from machines import EVENTS, MACHINES
 COLOR = dict(zip('WHCSFDKLORGTAV', ['#1f6feb', '#8250df', '#0a7ea4', '#3b8c6e', '#6b8e23', '#c2410c', '#a16207', '#be185d', '#0f766e', '#b91c1c', '#4338ca', '#7c2d12', '#15803d', '#475569']))
 WHO = {'P': 'bold', 'S': 'dashed', 'A': 'dotted'}
 q = lambda s: '"' + s.replace('"', "'") + '"'
@@ -19,7 +19,7 @@ def named(text, own):
             text = text.replace(s, ''); out |= {s} if home[s][0] != own else set()
     return sorted(out)
 o = ['digraph{rankdir=LR;compound=true;nodesep=.3;ranksep=1;fontname="Arial";node[shape=box,style="rounded,filled",fillcolor=white,fontname="Arial",fontsize=15];edge[fontname="Arial",fontsize=9,arrowsize=.7];']
-links, to = set(), {r[0]: r[2] for m in MACHINES for r in m['rows']}
+links, to = set(), {r[0]: r[2] for m in MACHINES for r in m['rows']} | {a: b for a, b, *_ in EVENTS}
 for m in MACHINES:
     i, c = m['id'], COLOR[m['id']]
     o.append(f'subgraph cluster_{i}{{label={q(i + "  " + m["name"])};fontsize=34;fontcolor="{c}";color="{c}";penwidth=3;style="rounded,filled";fillcolor="{c}12";node[color="{c}"];edge[color="{c}",fontcolor="{c}"];')
@@ -33,6 +33,11 @@ for m in MACHINES:
         for n in re.findall(r'\b([A-Z]\d+)\b', r[4] + ' ' + r[5]): links |= {(n[0] + to[n], i + r[2], r[0])} if n in to and n[0] != i else set()
         for n in re.findall(r'\b([A-Z]\d+)\b', r[6]): links |= {(i + r[2], n[0] + to[n], r[0])} if n in to and n[0] != i else set()
     o.append('}')
+c = COLOR['A']; o.append(f'subgraph cluster_A{{label="A  What DCS reports";fontsize=34;fontcolor="{c}";color="{c}";penwidth=3;style="rounded,filled";fillcolor="{c}12";node[color="{c}",shape=cds];' + ''.join(f'{q("A" + b)}[label={q(a + " " + b)}];' for a, b, *_ in EVENTS) + '}')
+for m in MACHINES:
+    if m['id'] == 'K': continue
+    for r in m['rows']: # the Case a row names, "Case II, III" both
+        for x in re.findall(r'Case (I+(?:, I+)*)', ' '.join(r[4:7])): links |= {('KCASE ' + n, m['id'] + r[2], r[0]) for n in x.split(', ')}
 o += [f'{q(a)}->{q(b)}[color="#99999999",fontcolor="#777777",xlabel={q(n)},constraint=false,penwidth=1.6];' for a, b, n in sorted(links)]
 svg = subprocess.run(['dot', '-Tsvg'], input='\n'.join(o) + '}', capture_output=True, text=True, check=True).stdout
 svg = re.sub(r'<title>.*?</title>', '', svg[svg.index('<svg'):], flags=re.S); w, h = map(float, re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', svg).groups())

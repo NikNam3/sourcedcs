@@ -111,6 +111,6 @@ Decided 2026-12-26: it launches first and lands last; one with every recovery. *
 ## Aircraft, record, pilot (2026-12-26)
 
 The human: "the separation between record and jet and tanker is not sharp enough". So (state page, "Aircraft, flight record, tanker"):
-- **Aircraft**: what an airframe does in DCS, measured, the same for a fighter and a tanker.
+- **Aircraft**: an airframe in DCS. It has no saved state: DCS reports what it does (takes off, in the wires, fuel flows, gone), and each report moves a fact on the flight record or the tanking link.
 - **Flight record**: what controllers know and decided; 1 to N aircraft. A tanker's record has one fact more, `tanker` (UNCHECKED, SWEET, SOUR). `tanking` is a relation between two records.
-- **The tanker's pilot**: crc-sync in the cockpit. It alone holds circle, racetrack, beside the jet, going home, and it alone gives DCS a route. With a player in the tanker it would not exist and nothing else would change.
+- **The tanker's pilot**: crc-sync in the cockpit. It alone holds circle, racetrack, hawking, going home, and it alone gives DCS a route. With a player in the tanker it would not exist and nothing else would change.
