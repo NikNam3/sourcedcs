@@ -37,6 +37,8 @@
   if (isAdminRole(token)) {
     var adminCard = document.getElementById('toolSkillsAdminLink');
     if (adminCard) adminCard.style.display = '';
+  }
+  if (isBookingAdminRole(token)) {
     var weatherCard = document.getElementById('toolWeatherAdminLink');
     if (weatherCard) weatherCard.style.display = '';
   }

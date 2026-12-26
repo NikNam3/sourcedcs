@@ -20,7 +20,7 @@ param(
   [int]$FetchSeconds = $(if ($Reload) { 4 } else { 20 }),
   # From here until the mission runs (dcs.log): a reload, and the daily restart.
   [int]$LoadSeconds = $(if ($Reload) { 27 } else { 100 }),
-  [int]$ReplaceSeconds = 8   # how long a reload waits for DCS to let go of the file
+  [int]$ReplaceSeconds = 20   # DCS locks the file until the mission has stopped, 6 to 12 s (dcs.log)
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'

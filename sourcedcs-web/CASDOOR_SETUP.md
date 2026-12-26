@@ -77,7 +77,7 @@ Admin access is controlled via Casdoor **roles**. Assign the built-in `admin` ro
 
 ### Other roles
 
-`admin` is not the only role the server reads. Skill-tree and grading administration (`requireSkillAdmin`) accepts the roles in `config.json`'s `skillAdminRoles` (`admin`, `squadronlead`, `flightlead` as shipped), and the booking resources and ranges (`requireBookingAdmin`) accept `admin` and `squadronlead`. Create those roles in Casdoor the same way.
+`admin` is not the only role the server reads. Skill-tree and grading administration (`requireSkillAdmin`) accepts the roles in `config.json`'s `skillAdminRoles` (`admin`, `squadronlead`, `flightlead` as shipped), and the booking resources, ranges, airspaces and the weather admin page (`requireBookingAdmin`) accept `admin` and `squadronlead`. Create those roles in Casdoor the same way.
 
 ### How it works
 

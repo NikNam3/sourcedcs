@@ -91,7 +91,7 @@
 
   function press(name) { $('wxReady').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === name)); }); }
 
-  if (!isAdminRole(getToken())) { $('wxDenied').hidden = false; return; }
+  if (!isBookingAdminRole(getToken())) { $('wxDenied').hidden = false; return; }
   form.addEventListener('input', function () { press(null); check(); });
   form.addEventListener('submit', function (e) { e.preventDefault(); if (check()) send(Form.toRequest(values(), automatic())); });
   $('wxReady').addEventListener('click', function (e) {

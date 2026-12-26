@@ -22,8 +22,9 @@ Install or update: copy the folder to the machine and, in an administrator Power
   is the original, which is never changed. A mission started from the server's own list runs until the next restart.
 - **The website's token**: one line in `%LOCALAPPDATA%\SOURCE DCS\dcs-host-token.txt`, the same as `DCS_HOST_TOKEN` in the
   website's `infra/.env`.
-- **A reload that came too early** (DCS loaded before the new mission was written) is in `start-dcs.log`; DCS then flies the
-  mission of the start before, and an admin's request stays open.
+- **Reload a mission by stopping and starting the server.** DCS locks the mission file while it is loaded, and only then is it
+  free for some seconds. After an instant reload (DCS-gRPC's `ReloadCurrentMission`) DCS flies the mission of the start
+  before, an admin's request stays open, and `start-dcs.log` says so.
 - **Without the website** the saved package (`weather-package.json`, same folder) goes on for ever; after the last planned day
   that day's weather repeats. If the mission cannot be written, DCS starts with the last one.
 - **Update DCS with the icon**, not from inside DCS: DCS's own updater may start the server before the repair.
