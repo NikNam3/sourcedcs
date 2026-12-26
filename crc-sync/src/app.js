@@ -166,6 +166,8 @@ function createApp(deps = {}) {
   // ── Airspace (docs/wip/DES-AIRSPACE.md): definitions and bookings from the SOT, one reader for everyone who asks ──
   const airspace = createAirspace({
     directory, theater: () => theaterContext.theatre || null, wallClock, log: require('./log').logger('airspace'),
+    // a ship's own area (docs/adr/0222), asked only while a facility file names one
+    shipPosition: (ship) => flightLink.get().lookupsFor.shipPosition(ship), staffed: (pos) => flightLink.get().staffing.staffed(pos),
     groundFt: (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; },
   });
 

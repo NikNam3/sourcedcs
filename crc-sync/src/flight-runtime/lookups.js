@@ -186,6 +186,7 @@ function createLookups(deps) {
   lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
   // The areas reader the routes between Facilities use: whose airspace a point is in (src/automation/, src/traffic/)
   lookupsFor.areas = areas;
+  lookupsFor.shipPosition = shipPositionOf; // outside a world too: a ship's own area (src/airspace/ship-areas.js)
   return lookupsFor;
 }
 

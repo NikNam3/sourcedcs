@@ -1,9 +1,9 @@
 'use strict';
 
 // The airspace definitions (docs/wip/DES-AIRSPACE.md §4, §5.1, §6.1): follows the SOT's airspaces.all and keeps its last answer
-// by theater. crc-sync only reads it (H300). Two things the SOT cannot know are settled here, each logged on every answer:
+// by theater. crc-sync only reads it (H300). Three things the SOT cannot know are settled here, each logged on every answer:
 // a Position no facility file has is left out of its area, never guessed; a code that is a word of the commands could not be
-// typed, so that area is left out.
+// typed, so that area is left out; and a ship limited to an area there is none of (`within`, ship-areas.js) has no airspace there.
 
 const { followCollection } = require('../sim/collection-follower');
 const { claimsOf } = require('../flight/grammar/index.js');
@@ -14,7 +14,7 @@ const AREA_WORDS = Object.freeze(['HOT', 'COLD']);
 const isWord = (code) => AREA_WORDS.includes(code) || claimsOf(code).length > 0 || claimsOf(code, true).length > 0;
 
 /**
- * @param {{ directory: { isPosition(id): boolean }, log: { warn }, onAnswer: (known: object) => void }} d
+ * @param {{ directory: { isPosition(id): boolean, shipIds(), shipAreaOf(ship) }, log: { warn }, onAnswer: (known: object) => void }} d
  * @returns {{ start(sot), stop(), known(): object|null, of(theater: string): Map<string, Area>, count(): number }} `count()` moves with every
  *   answer read
  */
@@ -43,6 +43,14 @@ function createDefinitions({ directory, log, onAnswer }) {
       ...(area.ownerPositionIds ? { ownerPositionIds: area.ownerPositionIds.filter(known) } : {}) };
   }
 
+  function checkShips() {
+    const codes = new Set([...byTheater.values()].flatMap(areas => [...areas.keys()]));
+    for (const ship of directory.shipIds()) {
+      const missing = (directory.shipAreaOf(ship)?.within ?? []).filter(id => !codes.has(id));
+      if (missing.length > 0) log.warn('a ship is limited to airspaces there are none of', { ship, missing });
+    }
+  }
+
   function read(known) {
     byTheater = new Map();
     answers += 1;
@@ -52,6 +60,7 @@ function createDefinitions({ directory, log, onAnswer }) {
       if (!byTheater.has(area.theater)) byTheater.set(area.theater, new Map());
       byTheater.get(area.theater).set(area.airspaceId, area);
     }
+    if (known.state === 'OK') checkShips();
     onAnswer(known);
   }
 
