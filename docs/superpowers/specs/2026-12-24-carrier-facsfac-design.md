@@ -417,7 +417,7 @@ Names of ids and files, the frequencies' records, how the automatic Center flies
 
 ## 11. Open for the human
 
-1. The custom training areas: outlines, heights, names.
+1. The custom training areas: outlines, heights. Names on the radio list: LTR 1 to 4, LCR 6. Not the SOT's `LTR-1`, `LTR-2` (AIP, near Ankara), if they are elsewhere: then the codes must differ. The SOT copy of 2026-12 has no LCR 6.
 2. Frequencies of FACSFAC, STRIKE and the other Nicosia sectors.
 
 **Settled 2026-12-27 (the human's list).** Ship: PRIFLY 307.5, DEPARTURE 315.5, MARSHAL 377.2, APPROACH A 339.5, APPROACH B 339.6. They equal the SOT's records `CVN-72/{PFLY,DEP,MRSHL,APP1,APP2}`
