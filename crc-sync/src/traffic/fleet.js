@@ -20,7 +20,7 @@
 const { boundCode } = require('../flight-runtime/store/codes.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 const { assignedAltFt } = require('../flight/cleared-path.js');
-const { FLYING, isDcsOwn, isDown } = require('./phase.js');
+const { FLYING, isDcsOwn, isDown, isOut } = require('./phase.js');
 const { follow } = require('./fly.js');
 const { asTrack, trackIdOf } = require('./as-track.js');
 
@@ -39,10 +39,11 @@ const SAVE_TICKS = 5;
  *   insideCenters(point): boolean }} d.geometry `ready` whether the loaded mission's points and airspace are known
  * @param {{ fly(ac, facts), tick(ids) }|null} [d.dcs] dcs-pilot.js, null: crc-sync flies them all
  * @param {{ look(was, ac, facts, q), refusedEnds() }|null} [d.arrival] arrival.js, null: nobody lands
+ * @param {{ look(ac, facts, q) }|null} [d.departure] departure.js, null: nobody takes off @param {object|null} [d.taxiing] taxiing.js
  * @param {{ warn }} d.log
  * @returns {{ add(aircraft): void, tick(): void, atField(field): { onTheWay: number, down: number }, lostS(flightId): number|null, stop(): void }}
  */
-function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arrival = null, log }) {
+function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arrival = null, departure = null, taxiing = null, log }) {
   const aircraft = new Map(file.read().map(ac => [ac.id, ac]));
   const toStrips = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'traffic' });
   let last = null;
@@ -73,8 +74,9 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
   const isLanding = (field, id) => [...aircraft.values()].some(ac => ac.id !== id && ac.field === field && ac.step.name === 'RELEASED');
 
   /** One DCS has no more, or does not report: `lost`, arrived when it had landed, or crc-sync's again in another mission. */
-  function unreported(ac, flight, { lost, isGone }) {
-    const answer = (o) => ({ ac, isThere: false, left: false, missed: false, isOver: false, ...o });
+  function unreported(ac, flight, { lost: isLost, isGone }) {
+    const answer = (o) => ({ ac, isThere: false, left: false, missed: false, isOver: false, shortOf: null, ...o });
+    const lost = isLost || (isGone && isOut(ac.step)); // it has nowhere to go on from
     if (isDown(ac.step)) return answer({ isOver: lost || isGone });
     if (isGone) return answer({ ac: { ...ac, step: FLYING } });
     if (lost) log.warn('a traffic flight was lost in DCS', { callsign: flight.callsign });
@@ -83,24 +85,25 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
 
   /** The aircraft after `dtS`: where it is, whether it has a target, is past the outer edge, goes around unasked or is taken away. */
   function moved(ac, flight, dtS) {
-    if (ac.lostS !== null) return { ac: { ...ac, lostS: ac.lostS + dtS }, isThere: false, left: false, missed: false, isOver: false };
+    if (ac.lostS !== null) return { ac: { ...ac, lostS: ac.lostS + dtS }, isThere: false, left: false, missed: false, isOver: false, shortOf: null };
     const facts = flight?.facts ?? null;
     const { by, ac: at, missedS, lost, isGone } = dcs?.fly(ac, facts) ?? { by: 'CRC', ac, missedS: null };
     if (by === 'NOBODY') return unreported(ac, flight, { lost, isGone });
     const there = by === 'DCS' ? at : flyOn(at, facts, missedS ?? dtS);
-    const { ac: next, missed, isOver } = arrival?.look(ac, there, facts, { isInDcs: by === 'DCS', isFieldTaken: isLanding(ac.field, ac.id), dtS }) ?? { ac: there, missed: false, isOver: false };
-    if (isDcsOwn(next.step)) return { ac: { ...next, outsideS: 0 }, isThere: true, left: false, missed, isOver };
+    const q = { isInDcs: by === 'DCS', isFieldTaken: isLanding(ac.field, ac.id), dtS };
+    const { ac: next, missed, isOver, shortOf = null } = (isOut(ac.step) ? departure?.look(there, facts, q) : arrival?.look(ac, there, facts, q)) ?? { ac: there, missed: false, isOver: false };
+    if (isDcsOwn(next.step)) return { ac: { ...next, outsideS: 0 }, isThere: true, left: false, missed, isOver, shortOf };
     // One that falls out of the sky in DCS falls below the airspace, not out of it
     const altFt = Math.max(next.levelFt, assignedAltFt(facts) ?? 0);
     const inside = geometry.insideCenters({ lat: next.lat, lon: next.lon, altFt });
     const entered = ac.entered || inside;
     const outsideS = inside ? 0 : ac.outsideS + dtS;
-    return { ac: { ...next, entered, outsideS }, isThere: true, left: outsideS > (entered ? EDGE_S : WAIT_S), missed, isOver };
+    return { ac: { ...next, entered, outsideS }, isThere: true, left: outsideS > (entered ? EDGE_S : WAIT_S), missed, isOver, shortOf };
   }
 
   function show(ac, flight) {
     const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
-    trackStore.update(asTrack(ac, { ...said, refusedEnds: arrival?.refusedEnds() ?? [],
+    trackStore.update(asTrack(ac, { ...said, taxisAt: ac.ground && ac.step.name !== 'PARKED' && taxiing?.isReady(ac.ground.field) ? ac.ground.field : null, refusedEnds: (isOut(ac.step) ? taxiing?.refusedEnds() : arrival?.refusedEnds()) ?? [],
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }
 
@@ -109,7 +112,9 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
 
   function flyAll(dtS) {
     const inputs = [];
-    dcs?.tick(new Set([...aircraft.values()].filter(ac => ac.lostS === null && isKept(ac)).map(ac => ac.id)));
+    const there = new Set([...aircraft.values()].filter(ac => ac.lostS === null && isKept(ac)).map(ac => ac.id));
+    dcs?.tick(there);
+    taxiing?.keepOnly(there);
     for (const ac of [...aircraft.values()]) {
       const flight = flightOf(ac);
       if (!isKept(ac)) { drop(ac); continue; }
@@ -122,6 +127,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
       aircraft.set(ac.id, now.ac);
       if (now.isThere) show(now.ac, flight); else trackStore.remove(trackIdOf(ac));
       if (now.missed) inputs.push({ subjectId: flight.id, source: 'world', fact: 'lateral', kind: 'missed', args: {} });
+      if (now.shortOf) inputs.push({ subjectId: flight.id, source: 'world', fact: 'surface', kind: 'holdShort', args: { runwayEnd: now.shortOf } });
       if (now.left) inputs.push(leftArea(flight));
     }
     toStrips.run(inputs);
@@ -147,10 +153,10 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
   return {
     /**
      * @param {object} ac its strip made already: fly.js's `{ id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt }` and what DCS is to
-     *   show, `{ dcsType, paint, fuelKg }` (settings.js)
+     *   show, `{ dcsType, paint, fuelKg }` (settings.js); one that is to take off with `step` COLD and its `ground` (taxiing.js)
      */
     add(ac) {
-      aircraft.set(ac.id, { field: null, ...ac, step: FLYING, stillS: 0, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lostS: null });
+      aircraft.set(ac.id, { field: null, ground: null, step: FLYING, ...ac, stillS: 0, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lostS: null });
       save();
     },
     tick,
@@ -160,6 +166,9 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
       const down = all.filter(ac => isDown(ac.step)).length;
       return { onTheWay: all.length - down, down };
     },
+    /** How many of the field's are still to fly. */
+    outAt: (field) => [...aircraft.values()].filter(ac => isOut(ac.step) && ac.ground.field === field && ac.lostS === null).length,
+    has: (flightId) => [...aircraft.values()].some(ac => ac.flightId === flightId),
     /** @returns {number|null} the seconds since the flight's aircraft was lost in DCS; null: it is not, or is none of the fleet's */
     lostS: (flightId) => [...aircraft.values()].find(ac => ac.flightId === flightId)?.lostS ?? null,
     stop: save,

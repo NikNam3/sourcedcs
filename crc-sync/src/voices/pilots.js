@@ -10,6 +10,7 @@
 //                UNABLE). On a heading it cannot know yet, and takes the restriction
 //   limited      the speed or altitude it cannot fly as told, as its aircraft found (traffic/limits.js)
 //   inbound      what the pilot of an arrival says of itself (inbound.js)
+//   outbound     what the pilot of a departure wants next on the ground (outbound.js)
 //   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
 const { clearedPath } = require('../flight/cleared-path.js');
@@ -29,9 +30,9 @@ const M_PER_NM = 1852;
  * @param {() => number|null} d.transitionAltFt
  * @param {(icao: string) => string|null} d.airportName the name of an airport's code, null for any other word
  * @param {(name: string) => { lat, lon }|null} d.pointOf
- * @param {object} d.inbound inbound.js @param {object} d.settings settings.js
+ * @param {object} d.inbound inbound.js @param {object} d.outbound outbound.js @param {object} d.settings settings.js
  */
-function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, pointOf, inbound, settings }) {
+function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, pointOf, inbound, outbound, settings }) {
   const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
   const isPilot = (f) => f?.life.state === 'ACTIVE' && trackOf(f.id)?.simulated === true;
   const voiceOf = (flight) => (flight.aircraft.military ? settings.military : settings.civil);
@@ -90,11 +91,12 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     unableAt,
     heldFix,
     inbound,
+    outbound,
     /** How far the aircraft is from the fix, null when that is not known. */
     nmTo,
     /** @param {{ altFt: number|null, unable: string[], inbound: object|null }} seen what the pilot last saw: altFtOf, unableAt, inbound.of */
-    wordsFor(flight, { altFt, unable, inbound: arriving, landed = null }) {
-      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, landed, limited: limitedNow(flight), roleOf: directory.roleOf,
+    wordsFor(flight, { altFt, unable, inbound: arriving, landed = null, outbound: leaving = null }) {
+      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, landed, outbound: leaving, limited: limitedNow(flight), roleOf: directory.roleOf,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };

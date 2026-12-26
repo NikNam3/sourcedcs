@@ -241,7 +241,7 @@ function createApp(deps = {}) {
 
   // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
   const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, procedureOf: approaches.procedureOf, missionData: () => hubLink.get().getMissionData(), theaterContext, pressureAltFt, groundFt,
-    grpcClient, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
+    grpcClient, sot, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
     random: deps.random, log: require('./log').logger('traffic') });
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
   const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, airfields, ownCoalition,

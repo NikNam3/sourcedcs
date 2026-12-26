@@ -11,7 +11,7 @@
 //     it again (3-7-2 c: every runway it crosses is one to hold short of). The last one of a way to a runway end is that runway, `toM` null
 //   - a way to a runway end leads on to the middle of the runway and LINE_UP_M down it: how far it may go is the controller's word
 
-const { distance, bearing, turnBetween, nearestOn, onRunwayLine, rounded, lengths, alongLine, toLatLon } = require('./geometry.js');
+const { distance, bearing, turnBetween, nearestOn, onRunwayLine, rounded, lengths, pointAt, toLatLon } = require('./geometry.js');
 
 const HOLD_M = 90;       // the hold lines of the fields we have are 82 to 91 m from the middle
 const NEAR_END_M = 200;  // a taxiway this near to the end is one for a full-length departure
@@ -22,6 +22,7 @@ const CORNER_DEG = 60;
 const CORNER_M = 60;
 const CROSSING_M = 400;
 const LANE = 1.6;
+const ANY = 'ANY'; // runway: the taxiways given may lead onto one
 const BEFORE = 3;
 const RADIUS_M = 18;
 const JOIN_M = 250;      // a place farther from every line has no way
@@ -80,7 +81,7 @@ function stepCost(net, s, edge, { via, endRunway }) {
   const k = isOther && !isBefore ? s.k + 1 : s.k;
   const under = runwayUnder(net, to);
   const cost = edge.m * (isBefore ? BEFORE : edge.name === null ? LANE : 1) + (turn > CORNER_DEG ? CORNER_M : 0);
-  if (under) return under === endRunway ? { cost, k } : null; // only onto the runway it is to depart from
+  if (under) return under === endRunway || endRunway === ANY ? { cost, k } : null; // only onto the runway it is to depart from
   const isCrossing = net.runways.some(r => crosses(r, from, to));
   return { cost: cost + (isCrossing ? CROSSING_M : 0), k };
 }
@@ -148,11 +149,19 @@ function holdsOn(net, points, endRunway) {
     .map(({ over, ...h }) => h);
 }
 
+/** How far along the way it is clear of the runway it starts beside: one that has landed stops there and waits for its taxi clearance (AIM 4-3-20). */
+function clearOn(net, points) {
+  const lengthM = lengths(points).at(-1);
+  const isClear = (p) => net.runways.every((r) => { const { along, across, len } = onRunwayLine(r, p); return across >= HOLD_M || along < -PAST_END_M || along > len + PAST_END_M; });
+  for (let m = 0; m < lengthM; m += 2) if (isClear(pointAt(points, m))) return m;
+  return lengthM;
+}
+
 /**
  * @param {object} net network.js's
  * @param {{ from: { lat?, lon?, x, y, hdg: number|null }, to: { runwayEnd: string }|{ spot: number }, via?: string[]|null }} q `hdg` degrees true
  *   where it rolls or points, null for one in its parking place, which leaves it either way
- * @returns {{ points: { lat, lon, x, y }[], lengthM: number, via: string[], holds: { ends: string[], atM: number, toM: number|null }[] }|null}
+ * @returns {{ points: { lat, lon, x, y }[], lengthM: number, toRunway: boolean, clearM: number, via: string[], holds: { ends: string[], atM: number, toM: number|null }[] }|null}
  */
 function routeOver(net, { from, to, via = null }) {
   const start = joinAt(net, from);
@@ -190,7 +199,18 @@ function routeOver(net, { from, to, via = null }) {
   const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...found.nodes.map(i => net.nodes[i]), ...tail]
     .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);
   const points = rounded(raw, RADIUS_M).map(({ x, y }) => ({ x, y, ...toLatLon(net.origin, { x, y }) }));
-  return { points, lengthM: lengths(points).at(-1), via: namesOver(net, found.nodes), holds: holdsOn(net, points, endRunway) };
+  return { points, lengthM: lengths(points).at(-1), toRunway: endRunway !== null, clearM: clearOn(net, points), via: namesOver(net, found.nodes),
+    holds: holdsOn(net, points, endRunway) };
 }
 
-module.exports = { routeOver, joinAt, HOLD_M, alongLine };
+/** Whether the taxiways can be followed in that order from there; what comes after them is not asked. */
+function isWay(net, from, via) {
+  if (!via?.length) return true;
+  const start = joinAt(net, from);
+  if (!start || !via.every(name => net.names.includes(name))) return false;
+  const first = [[start.a, start.b], [start.b, start.a]].map(([node, prev]) => ({ node, prev, k: via[0] === start.name ? 0 : -1,
+    cost: distance(start, net.nodes[node]), dir: distance(start, net.nodes[node]) < 0.5 ? null : bearing(start, net.nodes[node]), before: null, isFirst: true }));
+  return search(net, first, s => s.k === via.length - 1, { via, endRunway: ANY }) !== null;
+}
+
+module.exports = { routeOver, isWay, joinAt };

@@ -2,9 +2,10 @@
 
 // The surface grammar (STATE-MODEL-PLAN-S1 Task 6; docs/wip/DES-STATE-MODEL.md §5.7).
 //   T [@<field>] <taxiway…> [<rwy>…]   taxi (local), holding short of every runway named      HS <rwy>   hold short
+//   CR <rwy>  cross it (3-7-2 c; local)      HP  hold position, X HP  continue taxiing (3-7-2; local)
 //   W <rwy> [@<intersection>]  line up and wait (3-9-4)       TO <rwy>        cleared for takeoff (local)
 //   X TO  cancel takeoff (local)    AB   airborne (local)     CONT <rwy>      continue (local)
-//   (X TO, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
+//   (X TO, HP, X HP, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
 //   LD|TG|SG|LA|OPT <rwy> [RSTR]   land: full stop (TBL 2-3-11 L; LD is local: `L 05` reads like the
 //                              turn `L050`, H288), touch-and-go, stop-and-go, low approach, option (local);
 //                              RSTR = altitude-restricted low approach (3-10-10; the transition refuses it on any but LA)
@@ -97,6 +98,9 @@ const withField = (kind) => (all, ctx) => {
 module.exports = grammarOf('surface', {
   '^T$': taxi,
   '^HS$': withRunway('holdShort'),
+  '^CR$': withRunway('cross'),
+  '^HP$': withField('holdPosition'),
+  '^X HP$': withField('continueTaxi'),
   '^W$': luaw,
   '^TO$': withRunway('takeoff'),
   '^X TO$': withField('cancelTakeoff'),

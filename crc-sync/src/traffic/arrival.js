@@ -12,6 +12,7 @@ const { trackIdOf } = require('./as-track.js');
 const DOWN_FT = 40;          // over the field on a runway: flaring or rolling, too late to go around
 const STANDS_KT = 1;
 const PLAYER_NM = 3;
+const TAXIES_KT = 40;        // slower than that it is off the runway for good
 const CLIMBING_FT_MIN = 500;
 const FOLLOWS_AFTER_S = 12; // the way was sent again twice by then
 
@@ -23,8 +24,9 @@ const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAr
  * @param {object} d.runway runway-watch.js
  * @param {object} d.ends landing-ends.js
  * @param {{ order(ac, facts, order), isRefused(id), canAsk() }} d.dcs dcs-pilot.js
+ * @param {object|null} [d.taxiing] taxiing.js, null: DCS taxis them all
  */
-function createArrival({ geometry, runway, dcs, ends }) {
+function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
   /** The approach the strip clears it for, `{ end, procedure }`, or null. */
   function clearedFor(facts) {
     const { state, values: { approach } } = facts.lateral;
@@ -45,6 +47,13 @@ function createArrival({ geometry, runway, dcs, ends }) {
       onRunway: runway.onRunway(end, trackIdOf(ac)) });
     return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null,
       isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
+  }
+
+  /** Off the runway, for the first time or not yet with a parking place of ours: the aircraft with one, or null. */
+  function takenOver(ac, onRunway) {
+    if (ac.step.name !== 'ROLLING_OUT' || onRunway || !taxiing?.isReady(ac.field) || ac.groundKt > TAXIES_KT) return null;
+    const spot = taxiing.spotFor(ac.field, ac.dcsType, ac);
+    return spot === null ? null : { ...ac, ground: { field: ac.field, spot, isIn: true } };
   }
 
   /** Whether it climbs on our way again: DCS holds on to a landing for a while. */
@@ -75,18 +84,23 @@ function createArrival({ geometry, runway, dcs, ends }) {
       const onRunway = isInDcs && ac.step.name !== 'FLYING' ? runway.ownOn(ac.field, trackIdOf(ac)) : null;
       const stillS = stillFor(ac, onRunway, dtS);
       const way = facts ? onTheWay(ac, facts, isInDcs && dcs.canAsk() && !isFieldTaken) : NOTHING_CLEARED;
+      const taken = takenOver(ac, onRunway);
+      const taxi = ac.step.name === 'TAXIING_IN' ? taxiing?.look(ac, facts) ?? null : null;
       const { step, order, missed } = nextStep(ac.step, {
         ...way,
+        canTaxi: taken !== null,
+        isThere: taxi === null || taxi.isThere,
         stillS,
         isRefused: dcs.isRefused(ac.id) || way.isLeaving,
         isOnGround: onRunway !== null && onRunway.aglFt !== null && onRunway.aglFt < DOWN_FT,
         isFollowing: !isInDcs || isFollowing(was, ac, dtS),
         isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac),
       }, dtS);
-      const next = { ...ac, step, stillS };
+      const next = { ...(taken ?? ac), step, stillS };
+      if (step.name === 'PARKED' && ac.step.name === 'TAXIING_IN') taxiing.letGo(ac.id);
       learn(ac, next, way, trackIdOf(ac));
       if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
-      return { ac: next, missed, isOver: order === 'REMOVE' };
+      return { ac: next, missed, isOver: order === 'REMOVE', shortOf: taxi?.shortOf ?? null };
     },
   };
 }

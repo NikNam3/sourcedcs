@@ -2,9 +2,10 @@
 -- by never letting it be faster than it may be to stop where it must. Nothing is steered. Pure: `body` is what native/ offers for the aircraft
 -- (SourceGround.lua), or tests/fake-body.lua.
 --   way    { key, to = "RUNWAY"|"SPOT", points = { { x, z }, ... } }. Set once per `key`, as soon as the AI has a route; written while it rolls, what it
---          has driven stays as it was and the points that are left go over the new way. To a runway the end stays DCS's: from there it takes off
+--          has driven stays as it was and the points that are left go over the new way. The last bit to the runway stays DCS's own. DCS takes off from the end it
+--          chose itself, wherever it stands (seen 2026-12-26: from the other end it turned round and ran off): a way to another is not taken, OTHER_END
 --   stopM  metres along the way where it is to stand; nil: as far as the way goes
---   tower  "TAXI": DCS's tower forgets that it wants to take off, so others land meanwhile. "GO": it may take off. nil: left as DCS has it
+--   tower  "TAXI": DCS's tower takes it for one that taxis in, so others land and taxi meanwhile. "GO": it may take off. nil: left as DCS has it
 local way = SOURCE_GROUND_WAY or require("way")
 local movement = {}
 
@@ -13,6 +14,9 @@ local MOST_OFF_M = 4     -- DCS's curve may leave the way so far, else there are
 local SLOWS = 0.9        -- m/s^2
 local CREEPS = 1.3        -- 1/s: the last metre is taken slower and slower
 local THERE_M = 0.1
+local SEEN_S = 0.2
+local SAME_END_M = 300   -- from the end of DCS's own way: the same runway end
+local STARTED_M = 3      -- farther from the start of its route it is on it
 local LOOK_M = 80        -- along the way it is looked for so far ahead of where it was
 local TAXIES, CROSSES, GIVEN_WAY = 9, 10, 23 -- what DCS's tower has written down for an aircraft (native/tower.h)
 
@@ -41,14 +45,15 @@ local function restOf(points, from)
 end
 
 --- DCS's points with ours in them, or nil and why not.
-local function written(old, ours, aim, hasMoved)
+local function written(old, ours, at, aim)
   local n = #old
-  local keep = hasMoved and partAt(old, aim) + KEEP or 2
+  local keep = way.dist(at, old[2]) > STARTED_M and partAt(old, aim) + KEEP or 2
   if n - keep < 6 then return nil, "NO_ROOM" end
   local rest = restOf(ours.points, old[keep])
   local last = rest[#rest]
   local beyond
   if ours.to == "RUNWAY" then
+    if way.dist(last, old[n - 1]) > SAME_END_M then return nil, "OTHER_END" end
     rest[#rest], beyond = old[n - 1], old[n]
   else
     local before = rest[#rest - 1]
@@ -64,12 +69,13 @@ local function written(old, ours, aim, hasMoved)
   return out
 end
 
-function movement.new() return { alongM = 0, offM = 0, speed = 0, hasMoved = false, order = {} } end
+function movement.new() return { alongM = 0, offM = 0, speed = 0, order = {} } end
 
 --- What it is to do from now on: the whole order each time.
 function movement.order(m, order)
   local isNewWay = order.way and (not m.order.way or m.order.way.key ~= order.way.key)
   if isNewWay then m.isSet, m.why, m.alongM = false, nil, 0 end
+  if not order.way then m.isSet, m.why = false, nil end
   if order.way and not isNewWay then order.way = m.order.way end
   m.order = order
 end
@@ -77,7 +83,8 @@ end
 local function setWay(m, body, at)
   local flat = body.route()
   if not flat then return end -- its AI has none yet
-  local points, why = written(pairsOf(flat), m.order.way, body.aim() or at, m.hasMoved)
+  local old = pairsOf(flat)
+  local points, why = written(old, m.order.way, at, body.aim() or at)
   m.why = why
   if points then
     local out = {}
@@ -95,10 +102,14 @@ local function hold(m, body, at, heading)
   if m.speed > most or most == 0 then body.setPace(math.cos(heading) * most, math.sin(heading) * most) end
 end
 
+--- The tower's own words before TAXIES are left alone: DCS lets it out of its parking place by itself, and one it has not let out never rolls.
 local function tell(m, body)
   local status = body.status()
-  if m.order.tower == "TAXI" and (status == TAXIES or status == CROSSES) then body.setStatus(GIVEN_WAY)
-  elseif m.order.tower == "GO" and status == GIVEN_WAY then body.setStatus(TAXIES) end
+  if status ~= TAXIES and status ~= CROSSES and status ~= GIVEN_WAY then return end
+  local wanted
+  if m.order.tower == "GO" then wanted = status == CROSSES and CROSSES or TAXIES
+  elseif m.order.tower == "TAXI" then wanted = GIVEN_WAY end
+  if wanted and wanted ~= status then body.setStatus(wanted) end
 end
 
 --- Once a frame; false when the aircraft is not there any more.
@@ -106,11 +117,10 @@ function movement.step(m, body, now)
   local x, _, z, heading = body.pose()
   if not x then return false end
   local at = { x, z }
-  if m.at and now > m.now then
-    m.speed = way.dist(at, m.at) / (now - m.now)
-    m.hasMoved = m.hasMoved or m.speed > 0.5
+  if not m.at or now - m.now >= SEEN_S then -- not each frame moves it
+    m.speed = m.at and way.dist(at, m.at) / (now - m.now) or 0
+    m.at, m.now = at, now
   end
-  m.at, m.now = at, now
   if m.order.way and not m.isSet and not m.why then setWay(m, body, at) end
   if m.isSet then m.alongM, m.offM = way.along(m.order.way.points, at, m.alongM, LOOK_M) end
   hold(m, body, at, heading)

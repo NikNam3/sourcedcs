@@ -113,7 +113,7 @@ function clearanceWords(flight, f, options) {
 }
 
 function groundWords(f) {
-  return [open('T ', 'T A'), ...['HS', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('X TO'),
+  return [open('T ', 'T A'), ...['HS', 'CR', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('HP', 'X HP', 'X TO'),
     ...(f.tracked ? [] : closed('AB')), ...closed('PRK')];
 }
 

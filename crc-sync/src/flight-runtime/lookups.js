@@ -32,6 +32,8 @@
 //                           Without a return it is the coasting track (`coasting: true`, tracker/index.js), then null
 //   aircraft(id)            the simulated aircraft that flies it, wherever the radars see it (its pilot's and the automatic
 //                           controller's view, docs/adr/0194), else `track`
+//   canTaxi(id, args)       whether there is a way over the taxiways of `args.route` from where the simulated aircraft stands (ground/route.js,
+//                           late-bound, optional: canTaxiOf); true where nobody is moved on our word
 //   procedure(type, end)    the published approach (late-bound, optional: approaches/approaches.js procedureOf), or null
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
@@ -81,6 +83,7 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const procedureOf = deps.procedureOf ?? (() => null);
+  const canTaxiOf = deps.canTaxiOf ?? (() => true);
   const coastViewOf = deps.coastViewOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
@@ -172,6 +175,7 @@ function createLookups(deps) {
       daylight,
       track,
       aircraft,
+      canTaxi: (id, args) => canTaxiOf(aircraft(id), args),
       inAirspace,
       classAt,
       isSharedCode,

@@ -104,6 +104,9 @@ One call is one line. Type the actions one after the other, with a space between
 |---|---|
 | `T A B 05` | taxi via A, B, hold short of 05 |
 | `HS 05` | hold short of 05 |
+| `CR 05` | cross 05; of several on the way, one at a time |
+| `HP` | hold position |
+| `X HP` | continue taxiing |
 | `W 05` | line up and wait |
 | `W 05 @B2` | the same, at intersection B2 |
 | `TO 05` | cleared for takeoff |

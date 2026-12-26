@@ -49,6 +49,14 @@ test("how far along a way is not lost where it comes back beside itself", functi
   near(way.along(loop, { 50, 6 }, 140, 30), 160, 0.1)
 end)
 
+test("a way to another runway end than DCS's is not taken", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = { { 0, 0 }, { 0, 400 }, { -900, 400 } } }, stopM = 0, tower = "TAXI" })
+  run(m, body, 30)
+  assert(m.why == "OTHER_END" and not m.isSet)
+  near(way.dist(body.at(), { 0, 0 }), 0, 3)
+end)
+
 test("it drives our way to the end DCS had, and keeps DCS's last points", function()
   local body, m = fakeBody(dcsWay()), movement.new()
   local last = { body.flat[298], body.flat[300], body.flat[295], body.flat[297] }
@@ -111,21 +119,17 @@ test("too few points for the way: it says so, and stands", function()
   assert(m.why == "NO_ROOM" and body.written == 0 and body.v == 0)
 end)
 
-test("DCS's tower is told that it gives way, and that it may take off", function()
+test("DCS's tower: nobody waits for one that taxis, and it lets each out of its parking place itself", function()
   local body, m = fakeBody(dcsWay()), movement.new()
-  movement.order(m, { tower = "TAXI" })
-  body.status_ = 6
-  movement.step(m, body, 1)
-  assert(body.status_ == 6, "starting is left alone")
-  body.status_ = 9
-  movement.step(m, body, 2)
-  assert(body.status_ == 23)
-  movement.order(m, { tower = "GO" })
-  movement.step(m, body, 3)
-  assert(body.status_ == 9)
-  body.status_ = 14
-  movement.step(m, body, 4)
-  assert(body.status_ == 14)
+  local function told(status, now) body.status_ = status movement.step(m, body, now) return body.status_ end
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS }, stopM = 0, tower = "TAXI" })
+  assert(told(6, 1) == 6, "starting is left alone")
+  assert(told(8, 2) == 8, "waiting to be let out too")
+  assert(told(9, 3) == 23 and told(10, 4) == 23, "on its way")
+  movement.order(m, { way = { key = "a" }, tower = "GO" })
+  assert(told(23, 61) == 9 and told(10, 62) == 10 and told(14, 63) == 14)
+  movement.order(m, {})
+  assert(told(9, 64) == 9)
 end)
 
 test("one that is gone is let go", function()

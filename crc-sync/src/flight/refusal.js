@@ -45,6 +45,8 @@ const CODES = [
   'SAY_HI_OR_LO', 'NO_CHART',
   // its aircraft is not landed on that end now (traffic/landing-ends.js; ADR 0218); `runwayEnd` which
   'UNABLE_RUNWAY',
+  // no line of the field leads over that taxi route for an aircraft moved on our word (surface.js; ADR 0221)
+  'UNABLE_TAXI',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

@@ -6,6 +6,7 @@
 const { runwayLayout } = require('../alerts/runway-layout.js');
 const { occupancy } = require('../alerts/runway-occupancy.js');
 const { targetOf } = require('../alerts/target.js');
+const { finalNm } = require('../flight-runtime/track-geometry.js');
 const { haversineM } = require('../geo.js');
 
 const M_PER_NM = 1852;
@@ -17,7 +18,7 @@ const AIRCRAFT = Object.freeze([1, 2]);
 const ON_THE_GROUND = Object.freeze([1, 2, 4]); // DCS group categories: aeroplane, helicopter, ground vehicle
 
 /**
- * @param {{ directory: { fieldOf(end), fieldLayout(field) }, trackStore: { get(id), getAll() }, missionData(): object|null,
+ * @param {{ directory: { fieldOf(end), fieldLayout(field), runwayEnds(end), endGeometry(end) }, trackStore: { get(id), getAll() }, missionData(): object|null,
  *   convergenceAt(lat, lon): number|null, config: { arrivalSec, alignDeg, rollingKt } }} d `config` alerting.json's runwaySafety
  */
 function createRunwayWatch({ directory, trackStore, missionData, convergenceAt, config }) {
@@ -39,6 +40,30 @@ function createRunwayWatch({ directory, trackStore, missionData, convergenceAt, 
     onRunway(end, except) {
       const layout = layoutOf(directory.fieldOf(end));
       return occupied(layout, trackStore.getAll().filter(t => t.id !== except)).get(layout.runways.find(r => r.ends.some(e => e.end === end)).id);
+    },
+    /** Whether nobody is on the runway of `end`, nor on final to it within `nm`. */
+    isFree(end, except, nm) {
+      if (this.onRunway(end, except).length) return false;
+      const ctx = { missionData: missionData(), convergenceAt };
+      return !trackStore.getAll().some((t) => {
+        if (t.id === except || !AIRCRAFT.includes(t.category) || !Number.isFinite(t.lat)) return false;
+        const target = targetOf(t, ctx);
+        return target.airborne !== false && directory.runwayEnds(end).some((e) => { const d = finalNm(directory, target, target.courseTrue, e); return d !== null && d <= nm; });
+      });
+    },
+    /** Every aircraft and vehicle on the ground of the field. */
+    onTheGround(field, except) {
+      const { origin } = layoutOf(field);
+      const ctx = { missionData: missionData(), convergenceAt };
+      return trackStore.getAll().filter(t => t.id !== except && ON_THE_GROUND.includes(t.category) && Number.isFinite(t.lat)
+        && haversineM(t.lat, t.lon, origin.lat, origin.lon) <= NEAR_FIELD_M).map(t => targetOf(t, ctx)).filter(t => t.airborne === false);
+    },
+    isPlayerOnTheGround(field) { return this.onTheGround(field, null).some(t => Boolean(trackStore.get(t.trackId)?.player)); },
+    /** How high over the ground of a field the track is, Infinity away from every field, null when that is not known. */
+    aglFtOf(trackId) {
+      const track = trackStore.get(trackId);
+      if (!track || !missionData() || !Number.isFinite(track.alt)) return null;
+      return targetOf(track, { missionData: missionData(), convergenceAt }).aglFt ?? Infinity;
     },
     /** @returns {object|null} the track's target when it is on, or low over, a runway of the field, whichever DCS chose */
     ownOn(field, trackId) {

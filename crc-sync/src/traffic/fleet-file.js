@@ -8,20 +8,20 @@
 const fs = require('fs');
 const { writePath } = require('../state-paths');
 const { checkShape, anyOf, arrayOf } = require('../persisted-shape');
-const { FLYING, STEPS } = require('./phase.js');
+const { FLYING, STEPS, isOut } = require('./phase.js');
 const { LEGS } = require('../flight/approach-path.js');
 const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 
 const VERSION = 1;
 const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS', 'stillS']);
 const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
-const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS', 'field']);
+const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS', 'field', 'ground']);
 /** What a file from before the arrivals does not have (docs/adr/0218). */
-const BEFORE = Object.freeze({ field: null, step: FLYING, stillS: 0 });
+const BEFORE = Object.freeze({ field: null, step: FLYING, stillS: 0, ground: null });
 const SPEED = Object.freeze(['version', 'keepKt', 'limitKt', 'limitMach', 'isMax']);
 const ALTITUDE = Object.freeze(['version', 'keepFt', 'floorFt']);
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix'),
-  step: anyOf('name', 'end', 'forS'), approach: anyOf('version', 'end', 'start', 'fix', 'leg'),
+  step: anyOf('name', 'end', 'forS'), ground: anyOf('field', 'spot', 'isIn'), approach: anyOf('version', 'end', 'start', 'fix', 'leg'),
   limited: { speed: anyOf(...SPEED), altitude: anyOf(...ALTITUDE) } }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
@@ -58,7 +58,14 @@ function limitedProblem(limited) {
 function stepProblem(step) {
   if (step === null || typeof step !== 'object' || !STEPS.includes(step.name)) return 'step is not one of its steps';
   if (!Number.isFinite(step.forS)) return 'step.forS is not a number';
-  return (step.name === 'FLYING' ? step.end === null : typeof step.end === 'string') ? null : 'step.end is not the runway end of the step';
+  return (step.name === 'FLYING' || isOut(step) ? step.end === null : typeof step.end === 'string') ? null : 'step.end is not the runway end of the step';
+}
+
+/** taxiing.js's: the parking place it comes from or goes to; one that is to take off has it. */
+function groundProblem({ ground, step }) {
+  if (ground === null) return isOut(step) ? 'ground is not its parking place' : null;
+  const isPlace = typeof ground === 'object' && typeof ground.field === 'string' && ground.field && Number.isInteger(ground.spot) && typeof ground.isIn === 'boolean';
+  return isPlace ? null : 'ground is not a parking place';
 }
 
 function aircraftProblem(ac) {
@@ -70,7 +77,7 @@ function aircraftProblem(ac) {
   if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
   if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
   if (ac.field !== null && (typeof ac.field !== 'string' || !ac.field)) return 'field is not a field or null';
-  return stepProblem(ac.step) ?? flownProblem(ac.flown) ?? approachProblem(ac.approach) ?? limitedProblem(ac.limited);
+  return stepProblem(ac.step) ?? groundProblem(ac) ?? flownProblem(ac.flown) ?? approachProblem(ac.approach) ?? limitedProblem(ac.limited);
 }
 
 /** @param {{ env: object, log: { error } }} d */

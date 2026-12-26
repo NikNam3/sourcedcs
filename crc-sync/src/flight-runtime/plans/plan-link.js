@@ -14,6 +14,7 @@
 //   filedOf(flightId) the record view's `filed` block (Task 12): `{ route, altitude, departure, destination, eobtReal,
 //                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
 //                     or null
+//   filedBy(flightId) the `sub` of who filed the flight's plan, or null (the traffic knows its own by it, src/traffic/departures-spawner.js)
 //   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
 //   adoptablePlanOf(flightId, hat, world?)  the planRef a flight with no plan adopts on hat's IFR clearance or `IFR`
 //                     (adopt.js adoptableFor; Lookups.adoptablePlan, effect rows 11, 36; ADR 0191 §7), else null
@@ -226,6 +227,8 @@ function createPlanLink(deps) {
       eobtMission: real === null ? null : toMissionMs(real, wallClock.now(), clock.now()) };
   }
 
+  const filedBy = (flightId) => planOf(flightId)?.submittedBy?.sub ?? null;
+
   function planNoteOf(flightId) {
     const l = linkOf(flightOf(flightId));
     return l ? noteOf(l.link) : null;
@@ -238,7 +241,7 @@ function createPlanLink(deps) {
   const hasOpenPlan = (callsign) => cache.byCallsign(callsign).length > 0;
 
   outbox.kick();   // entries a restart kept (Review Focus 4)
-  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, planNoteOf, hasOpenPlan };
+  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, filedBy, planNoteOf, hasOpenPlan };
 }
 
 module.exports = { createPlanLink };

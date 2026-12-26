@@ -99,13 +99,15 @@ Compared with what was there: the ways, types, callsigns and checks of a new air
 airspace are `center-duties.js`; the approach asked for by a pilot's first call and the one an arrival is made for come from one function. There is no second
 spawner of aircraft, no second list of duties for handoffs and no second phraseology.
 
-## What DCS did on the ground (trials 2026-12-26, for the departures to come)
+## What DCS did on the ground (trials 2026-12-26)
+
+With scripts alone. What is built is [0221](0221-aircraft-are-moved-on-the-ground-on-our-word.md).
 
 | Seen, with six types | So |
 |---|---|
-| No AI aircraft is landed while another has its engines running for a departure, even at its parking place; it circles for about 2.5 minutes and tries again. One with its engines off does not matter | a departure stays cold until there is a gap between arrivals |
+| No AI aircraft is landed while another has its engines running for a departure, even at its parking place; it circles for about 2.5 minutes and tries again. One with its engines off does not matter | with 0221's hook DCS's tower is told that it taxis in, and arrivals land |
 | A departure waits at its place while an arrival taxis past | one direction at a time |
-| A static soldier up to 110 m ahead stops a taxiing aircraft, and it goes on within 2 s of its removal; orders to its controller do nothing | taxi clearances and hold short can be flown; DCS chose the taxi route each time, forcing another one is not tried |
+| A static soldier up to 110 m ahead stops a taxiing aircraft, and it goes on within 2 s of its removal; orders to its controller do nothing | taxi clearances and hold short can be flown; DCS chose the taxi route each time, another one needs 0221's hook |
 | A new way 3 s after takeoff is taken | departures fly their strips as every other flight |
 | Take-off is from the active end only: placed at the other one it circles low and crashes | as for landings |
 | An F-16, and a pair of them, land straight in like the heavies | its type's numbers are enough |

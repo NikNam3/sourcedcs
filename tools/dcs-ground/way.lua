@@ -41,7 +41,7 @@ end
 local function gaps(places)
   local gap = {}
   for i = 1, #places do gap[i] = bendAt(places, i) >= BEND_DEG and NEAR_M or FAR_M end
-  gap[#gap] = NEAR_M -- the curve ends short of its last point by a part of this
+  gap[1], gap[#gap] = NEAR_M, NEAR_M -- the curve starts and ends beside its outermost points by a part of this
   for i = 2, #places do gap[i] = math.min(gap[i], gap[i - 1] + GROWS * STEP_M) end
   for i = #places - 1, 1, -1 do gap[i] = math.min(gap[i], gap[i + 1] + GROWS * STEP_M) end
   return gap

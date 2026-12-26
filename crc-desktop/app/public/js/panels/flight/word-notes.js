@@ -23,7 +23,7 @@ const NOTES = {
   RC: 'radar contact', 'X RC': 'radar service terminated',
   IFR: 'IFR', SVFR: 'special VFR', 'X SVFR': 'special VFR over', 'X IFR': 'cancel IFR', INIT: 'reported initial',
   'X S': 'resume normal speed', E: 'expect altitude', BD: 'begin descent', 'X E': 'altitude no longer expected',
-  T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
+  T: 'taxi', HS: 'hold short', CR: 'cross', HP: 'hold position', 'X HP': 'continue taxiing', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
   LD: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',
   CRZ: 'cruise', SID: 'climb via', STAR: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',

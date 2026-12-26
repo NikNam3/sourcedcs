@@ -902,6 +902,23 @@ Aircraft that come to land by themselves. As shipped none do.
 
 **Off again**: `"perHour": 0` and restart. Those on their way still land.
 
+### Ground traffic and departures: switching a field on (ADR 0221)
+
+Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped nothing of it happens.
+
+1. **The DCS side.** Install `tools/dcs-ground` on the DCS machine (its README). `docker compose logs crc-sync | grep "on the ground"`: `aircraft are moved on the ground`, or why not.
+2. **Arrivals** taxi over our taxiways from then on, at every field with a `config/ground/<field>.json` (shipped: LTAG), for every type with a `size` in `config/traffic.json`.
+3. **Departures.** In `state/traffic.json`: `{ "departures": [{ "field": "LTAG", "perHour": 2, "most": 2, "types": ["C17", "C130"], "to": ["ETAR", "LICZ"] }] }`, then restart crc-sync. The list replaces the shipped one whole. crc-sync
+   must reach the SOT: it files the plans there.
+4. **Check.** `grep "no departures"` says why a field gets none: a player on the ground, not one runway end in use for departures, no free parking place, nobody is moved. `DCS does not take off from that runway end`: DCS uses the other one until
+   the mission is loaded again; pilots refuse the end. `no way over the taxiways` names a place the file does not reach.
+
+**Off again**: `"perHour": 0` and restart; those on the ground still leave. Without the hook (`install.ps1 -Remove`) DCS taxis the arrivals again.
+
+**A field's taxiways**: `crc-sync/tools/taxiways/build.js` puts them together from two files (options in its head). `--osm`: on overpass-turbo.eu, `[out:json];way["aeroway"~"runway|taxiway|taxilane"](around:4000,<lat>,<lon>);out geom;`, exported as raw
+data. `--spots`: DCS's list of stands (`terrain.getStandList` in the hook environment: number, place, width, length, shelter), each with the `Term_Index` of the nearest place of `Airbase:getParking()`.
+`--shift`: how far DCS's runway thresholds lie from the real ones. Watch one aircraft on each taxiway: DCS's scenery is not always where the map has it.
+
 **A new field** needs, and nothing in the code: an entry with its runway ends in a facility file, each end's `approaches`; its charts in the SOT; the
 theater's `terrainExtent` around it; parking places in DCS for the types sent there, on a field of the side the aircraft are on or a neutral one; one
 runway, or parallel ones DCS does not mix up. A type needs an `approach` in `config/traffic.json`. Watch the first landings.

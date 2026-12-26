@@ -10,7 +10,8 @@
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
 //                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing.
 //                After landing: where it is, and to ground control what it wants (AIM 4-2-3 a 1), no altitude
-//   announcementOf   an arrival's own words with nobody at the tower
+//   requestOf    a departure on the ground: its clearance, to taxi, the runway (AIM 4-2-3 a 1)
+//   announcementOf   its own words with nobody at the tower
 //   goingAroundOf, clearOf, establishedOf, unableRunwayOf   P/CG GO AROUND, ESTABLISHED, UNABLE; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
@@ -86,8 +87,27 @@ function wayWords(before, joins, ctx) {
   return [];
 }
 
-/** What the tower said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */
-function surfaceWords(_before, { state, values: v }, said) {
+const ON_THE_WAY = Object.freeze(['TAXIING', 'HOLDING_SHORT']);
+
+/** What ground control said (3-7-2; read back: AIM 4-3-18 a 9): what is new in it. */
+function taxiWords(before, { state, values: v }, said) {
+  const was = { taxiRoute: null, holdShort: [], crossing: [], held: false, ...before?.values };
+  if (v.held !== was.held) { said.runway.push(v.held ? 'HOLDING POSITION' : 'CONTINUE TAXIING'); return; }
+  const crossed = v.crossing.filter(e => !was.crossing.includes(e));
+  const isNew = !ON_THE_WAY.includes(before?.state) || !sameValues(v.taxiRoute, was.taxiRoute);
+  if (isNew && !crossed.length) said.runway.push(v.taxiRoute?.length ? `TAXI VIA ${v.taxiRoute.map(W.spelled).join(', ')}` : 'TAXI');
+  for (const end of crossed) said.runway.push(`CROSS ${W.spokenRunway(end)}`);
+  const short = state === 'HOLDING_SHORT' ? [v.runwayEnd] : v.holdShort.filter(e => isNew || !was.holdShort.includes(e));
+  for (const end of short) said.runway.push(`HOLD SHORT OF ${W.spokenRunway(end)}`);
+}
+
+/** What the tower and ground control said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */
+function surfaceWords(before, now, said) {
+  const { state, values: v } = now;
+  if (before?.state === 'CLEARED_FOR_TAKEOFF' && [...ON_THE_WAY, 'LUAW'].includes(state)) { said.runway.push('CANCEL TAKEOFF CLEARANCE'); return; } // 3-9-11
+  if (ON_THE_WAY.includes(state)) { taxiWords(before, now, said); return; }
+  if (state === 'LUAW') said.runway.push(`${W.spokenRunway(v.runwayEnd)}, LINE UP AND WAIT`); // 3-9-4
+  if (state === 'CLEARED_FOR_TAKEOFF') said.runway.push(`${W.spokenRunway(v.runwayEnd)}, CLEARED FOR TAKEOFF`); // 3-9-10
   if (state === 'CLEARED_TO_LAND') said.runway.push(`${W.spokenRunway(v.runwayEnd)}, CLEARED TO LAND`);
   else if (state === 'AIRBORNE' && v.continue) said.runway.push(`CONTINUE, ${W.spokenRunway(v.runwayEnd)}`);
 }
@@ -210,12 +230,23 @@ function fixReportOf(fix, atMs, facts, ctx) {
 /** @returns {string|null} the first call on a new frequency; null while the aircraft's altitude is not known */
 function checkInOf(pos, facts, ctx) {
   if (ctx.landed) return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...onTheGround(ctx.roleOf(pos), ctx.landed)].join(', '));
+  if (ctx.outbound) return requestOf(pos, ctx);
   if (ctx.altFt === null) return null;
   const to = facts.vertical.values.alt;
   const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
   const way = known(to) ? direction(to, ctx) : null;
   const altitude = way ? `LEAVING ${levelNow(facts, ctx)}, ${way}ING TO ${say(to)}` : levelNow(facts, ctx);
   return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...arriving(ctx.roleOf(pos), altitude, ctx.inbound)].join(', '));
+}
+
+const REQUESTS = Object.freeze({
+  CLEARANCE: ({ to }, ctx) => [to ? `I F R TO ${ctx.placeName(to)}` : 'I F R', 'READY TO COPY'],
+  TAXI: () => ['READY TO TAXI'],
+  TAKEOFF: ({ end }) => [`HOLDING SHORT OF ${W.spokenRunway(end)}`, 'READY FOR DEPARTURE'],
+});
+/** What one that is to take off asks the Position for (AIM 4-2-3 a 1); with nothing to ask for, its callsign. */
+function requestOf(pos, ctx) {
+  return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...(REQUESTS[ctx.outbound?.wants]?.(ctx.outbound, ctx) ?? [])].join(', '));
 }
 
 /** What one that has landed says after its callsign. */
@@ -245,16 +276,17 @@ function unableRunwayOf(runwayEnd, ctx) {
 const establishedOf = (ctx) => W.asSentence(`ESTABLISHED, ${ctx.callsign}`);
 const clearOf = (runwayEnd, ctx) => W.asSentence(`CLEAR OF ${W.spokenRunway(runwayEnd)}, ${ctx.callsign}`);
 
-/** What an arrival tells whoever listens on the tower's frequency while nobody works it (AIM 4-1-9 g 1), `field` first and last. */
+/** What an arrival or a departure tells whoever listens on the tower's frequency while nobody works it (AIM 4-1-9 g 1), `field` first and last. */
 const ANNOUNCED = Object.freeze({
   INBOUND: ({ nm, dir, type, end }) => `${W.spokenNumber(nm)} MILES ${DIRECTIONS[dir]}, ${approachName(type, end)}, FULL STOP`,
   FINAL: ({ nm, end }) => `${W.spokenNumber(nm)} MILE FINAL, ${W.spokenRunway(end)}, FULL STOP`,
   MISSED: ({ end }) => `GOING AROUND, ${W.spokenRunway(end)}`,
   CLEAR: ({ end }) => `CLEAR OF ${W.spokenRunway(end)}`,
+  DEPARTS: ({ end }) => `DEPARTING ${W.spokenRunway(end)}`,
 });
 function announcementOf(kind, said, ctx) {
   const field = ctx.placeName(said.field);
   return W.asSentence(`${field} TRAFFIC, ${ctx.callsign}, ${ANNOUNCED[kind](said)}, ${field}`);
 }
 
-module.exports = { announcementOf, QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };
+module.exports = { requestOf, announcementOf, QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };

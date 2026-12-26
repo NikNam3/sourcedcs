@@ -9,6 +9,7 @@
 // An entry is a word, or `(args, { role, lookups, aircraft }) => word` where it depends: `role` is the simulated flight's in a
 // relation, `aircraft` its lookups.aircraft. Only one made to land at a field (`aircraft.landsAt`, traffic/make-flight.js) takes an
 // approach and a landing clearance, for that field (`forItsField`), and goes around until it is down (`whileLanding`).
+// Taxi words, line up and takeoff are for one that is moved on the ground on our word (`onGround`).
 // A fact may have `pilotRefusal(kind, args, flight, lookups)` beside its table: what is missing for a word it can fly.
 // What CANNOT refuses is a controller's entry only: the world, an effect and a grant go on as for any flight. Pure.
 
@@ -45,6 +46,12 @@ const whileLanding = (word) => (_args, { aircraft }) => (aircraft?.landsAt ? wor
 const forItsField = (word, isFlown = () => true) => (args, q) => (
   isFlown(args) && q.lookups.fieldOf(args.runwayEnd) === q.aircraft?.landsAt ? whileLanding(word)(args, q) : 'CANNOT');
 
+/** `word` for one that is moved on the ground on our word (`aircraft.taxisAt`, ground/; docs/adr/0221), at that field, else CANNOT. */
+const onGround = (word) => (args, { lookups, aircraft }) => {
+  const field = args.field ?? (args.runwayEnd ? lookups.fieldOf(args.runwayEnd) : null) ?? aircraft?.taxisAt;
+  return aircraft?.taxisAt && field === aircraft.taxisAt ? word : 'CANNOT';
+};
+
 /** Whether a simulated aircraft flies it. False before it has one: a strip is written before its aircraft is there. */
 const isSimulated = (flightId, lookups) => lookups.aircraft(flightId)?.simulated === true;
 
@@ -64,4 +71,4 @@ function relationRefusal(mod, kind, args, parties, world, lookups) {
   return cannot ? unable(world.flights[cannot.flightId]) : null;
 }
 
-module.exports = { PILOT_WORDS, checkPilotTable, pilotWord, whileLanding, forItsField, factRefusal, relationRefusal };
+module.exports = { PILOT_WORDS, checkPilotTable, pilotWord, whileLanding, forItsField, onGround, factRefusal, relationRefusal };
