@@ -1,10 +1,12 @@
 'use strict';
 
 // The world feed's one way into the store (STATE-MODEL-PLAN-S2 Task 10): `store.apply` for each world input. A refused
-// world event is logged once per flight and kind and not sent again while the flight's fact is at the version it was
+// world event is logged once per flight and kind and not sent again while the flight's (or place's) fact is at the version it was
 // refused at (never retried in a loop); a change to that fact, or a pass in which the event is no longer asked for,
 // lets it try again. An end is judged against every fact of the flight: a change to any of them asks it again (end
 // review R3a M6; Task 10).
+
+const { recordOf } = require('../../flight/engine/world.js');
 
 /** Every fact version of the flight, as one text: an end is asked again once any of them moves. */
 const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:${fl.facts[n].version}`).join(' ') : null);
@@ -17,8 +19,9 @@ function keyOf(world, input) {
     const which = input.relationId ?? `${airspace} ${bookingId}`;
     return { key: `${input.subjectId} ${input.relation}.${input.kind} ${which}`, version: world.relations[input.relationId]?.version ?? null };
   }
-  const fact = world.flights[input.subjectId]?.facts?.[input.fact];
-  return { key: `${input.subjectId} ${input.fact}.${input.kind}`, version: fact ? fact.version : null };
+  const fact = recordOf(world, input.subjectId)?.facts?.[input.fact];
+  const which = input.args?.window === undefined ? '' : ` ${input.args.window}`; // one of a ship's windows (facts/place/air-plan.js)
+  return { key: `${input.subjectId} ${input.fact}.${input.kind}${which}`, version: fact ? fact.version : null };
 }
 
 /**

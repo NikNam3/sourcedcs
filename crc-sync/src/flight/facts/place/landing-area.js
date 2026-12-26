@@ -12,8 +12,8 @@ const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
 const { ROLES } = require('../../../facility/roles.js');
 const { LIMITS, MINUTE_MS } = require('../../ship/limits.js');
-const { lands, isAhead } = require('../../ship/windows.js');
-const { windowsOf, runningWindow, launchingCatapults } = require('../../ship/reads.js');
+const { lands } = require('../../ship/windows.js');
+const { isRecoveryNear, runningWindow, launchingCatapults } = require('../../ship/reads.js');
 
 const WHYS = Object.freeze(['PREPARED', 'HAND', 'LANDING']);
 const within = ({ min, max }, n) => Number.isInteger(n) && n >= min && n <= max;
@@ -25,11 +25,7 @@ const kind = (from, next, required = []) => (fact, args, ctx) => checkArgs(args,
   ?? (from.includes(fact.state) ? next(fact, args, ctx) : no('BAD_TRANSITION', `the landing area is ${fact.state}`));
 const be = (state, fact, why = null, until = null) => ({ state, values: { ...fact.values, why, until } });
 
-/** A window that lands is running, or starts within prepareMin. */
-const isWanted = (ctx) => windowsOf(ctx.world, ctx.subjectId)
-  .some(w => lands(w) && (w.state === 'OPEN' || (isAhead(w) && w.startAt - ctx.now <= LIMITS.prepareMin * MINUTE_MS)));
-
-const prepare = kind(['CLOSED'], (fact, args, ctx) => (isWanted(ctx) ? be('FOUL', fact, 'PREPARED')
+const prepare = kind(['CLOSED'], (fact, args, ctx) => (isRecoveryNear(ctx.world, ctx.subjectId, ctx.now) ? be('FOUL', fact, 'PREPARED')
   : no('NO_WINDOW_OPEN', `no recovery within ${LIMITS.prepareMin} minutes`)));
 
 const ready = kind(['FOUL'], (fact, args, ctx) => {
