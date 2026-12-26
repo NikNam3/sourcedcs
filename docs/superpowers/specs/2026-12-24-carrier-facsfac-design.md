@@ -350,19 +350,21 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 
 ## 9. Order of work
 
-Each step is its own plan and is usable alone. Step 0 was run on the empty live server with the human's leave (2026-12-25); results in §5a, what is still untested in `CARRIER-HANDOFF.md`.
+**The backend first, all of it, then the panels (the human, 2026-12-26).** Each step is a plan of its own with its own tests; nothing reaches a controller until the ship's facility file ships, so no step can disturb the running squadron.
 
-0. **Test in DCS**, on a separate mission, never the live server: how tightly each ship type turns, whether ten routes stay in step, whether speeds are
-   kept, and whether the carrier's TACAN and ICLS survive a new route. If ships cannot keep step, §5 comes back to the human.
-1. Nicosia's sectors and FACSFAC.
-2. The queue for orders to DCS, shared with the AI traffic (needs branch `arrivals-path` merged first), and the ship as a place: her area, what is sent to the controllers, landing and
-   take-off on her, both alerts (list below).
-3. The strike group: mission, `src/ship/`, panels HELM, AIR PLAN, FORMATION, RADAR.
-4. Departures and STRIKE, panel DEPARTURE, handoffs with FACSFAC.
-5. Recovery: Case, deck, MARSHAL, APPROACH, practice landings; panels PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, FINAL and the ship radars.
-6. The flight deck: HANDLER, cold jets, elevators.
-7. The recovery tanker.
-8. Due regard.
+| Backend | Builds | Needs |
+|---|---|---|
+| 1. The ship's own states | the ship and each catapult as places; air plan, landing area, catapults, Case, Delta; the clock. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md` | - |
+| 2. A flight at the ship | facts `launch`, `recovery`, `dueRegard`; ship's numbers; practice landings, AGAIN; handoffs between her Positions | 1 |
+| 3. What DCS shows | carrier, escorts and formation measured; launches and landings seen; low altitude and conflict alert near her; her weather | 1, 2 |
+| 4. Steering | course into the wind, route planner, stations, `shipOrder`; one shared queue for orders to DCS | 3; branch `arrivals-path` in `main` |
+| 5. Airspace | FACSFAC and Nicosia's sectors; her moving area; plans that depart from a ship | 1 |
+| 6. The deck | cold jets, respot, elevators, players' spots | 3, 4 (the queue) |
+| 7. The recovery tanker | facts and relation, its pilot | 2, 4 |
+| 8. Panels | the approved mockups on top, the ship's facility file, the wire protocol number | all |
+
+**Open for more later, without a rebuild:** ships, catapults, elevators and Positions are data (a second carrier, an assault ship with no catapults); a new job on board is a role; a new state is one fact file and one line in the registry; a new rule is a row. The rescue helicopter, Red Crown and tactical work come in that way.
+**No test with AI jets taking off (the human, 2026-12-26):** players launch. Only the tanker, and later the helicopter, are flown by CRC.
 
 **Where today's code knows airfields only (found 2026-12-26, read in the code, not run):**
 

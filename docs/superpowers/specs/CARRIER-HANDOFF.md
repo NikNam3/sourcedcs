@@ -20,6 +20,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - Backend check, 2026-12-26: 14 transitions and two machines added (direct landings hold the ship, way out after a bolter, practice landings, the PRIFLY words, marshal radial, due regard). What today's code cannot do for a ship, and the new order of work: design §9. Practice landings are in; the rescue helicopter is later, its script stays.
 - Launching from catapults 1 and 2 while others land: yes (2026-12-26). Landing area and catapults are separate states now. PRIFLY, AIR PLAN and FLIGHT DECK mockups do not show it yet (design §9).
 - The backend as on the state page: "makes sense" (the human, 2026-12-26), with the two elevator rules.
+- **Order: the whole backend first, then the panels (the human, 2026-12-26).** Eight steps in design §9; plan 1 is written, `docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md`, waiting for a go.
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
 - The path algorithm, the southern border at 34°27'N, the decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.
@@ -34,9 +35,9 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 
 ## Next steps
 
-1. Talk through the seats with the human (which seat covers which when empty, how many people on a normal evening; HANDLER, STRIKE and APPROACH A and B are settled).
-2. DCS tests of the deck: done 2026-12-26. Left for the build: can the mission's own display jets be taken away.
-3. The build plan (`superpowers:writing-plans`), then wait for "go".
+1. The human's go for backend 1 (plan above). Then build it, task by task, no subagents.
+2. Still open with the human: who covers which seat when it is empty (suggestion told 2026-12-26), how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
+3. Before backend 4: `arrivals-path` in `main` (the queue for orders to DCS).
 
 **Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**
 - Display jets (static objects linked to the ship) keep their place through a 90 degree turn and can be moved in 1 m steps and turned. How it looks from a cockpit is not seen yet.
@@ -83,7 +84,7 @@ Leave for test A was given on 2026-12-26 (with no player on the carrier); B need
 
 ## DCS tests still open
 
-Side numbers (can a script read them, also of a player from a dynamic slot); does the rescue helicopter's script follow a ship that crc-sync steers; does the deck height tell a touch and go from a wave off; does DCS let a jet launch from the bow while another lands.
+Side numbers (can a script read them, also of a player from a dynamic slot); does the rescue helicopter's script follow a ship that crc-sync steers; does the deck height tell a touch and go from a wave off. (No test of AI jets launching: players do that, the human, 2026-12-26.)
 
 ## Needed from the human at some time
 
