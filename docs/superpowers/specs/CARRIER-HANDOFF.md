@@ -5,7 +5,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 ## Read in this order
 
 1. This file.
-2. `2026-12-26-carrier-state-machines/index.html`: every state, what changes it, the rules between them, what CRC already has, the human's five decisions.
+2. `2026-12-26-carrier-state-machines/index.html`: every state, what changes it, the rules between them, what CRC already has, the human's decisions.
    `everything.html` beside it is all of it in one diagram. Both are built from `machines.py` and `flightdeck.py`; where an older document disagrees, this page is right.
 3. `2026-12-24-ship-panel-mockup/index.html#ALL`: every panel on one simulation. One panel: `#HELM`, `#AIRPLAN`, `#FORMATION`, `#FACSFAC` and so on.
 4. `2026-12-24-carrier-facsfac-design.md`: airspace, the ship's path, DCS tests (§5a), Positions and panels (§8a), order of work (§9).
@@ -17,8 +17,9 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - MAP FACSFAC: the idea is liked (the Center map with other tags).
 - FLIGHT DECK (2026-12-26). With it: pilots are briefed, report ready to the tower, and TAXI is spoken on the tower frequency; the elevators through the mod BAC; HANDLER a seat of its own (yes, the seats are still to be talked through).
 - STRIKE is one seat; Red Crown's friendly check is a step of its own in it, so it can become a seat with the tactical work; MARSHAL covers STRIKE when empty (2026-12-26, design §8a).
+- Backend check, 2026-12-26: 15 states added (direct landings hold the ship, way out after a bolter, practice landings, the PRIFLY words, marshal radial, due regard). What today's code cannot do for a ship, and the new order of work: design §9. Practice landings are in; the rescue helicopter is later, its script stays.
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
-- The path algorithm, the southern border at 34°27'N, the five decisions at the end of the state page.
+- The path algorithm, the southern border at 34°27'N, the decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.
 
 ## The cut between record, aircraft and tanker
@@ -72,11 +73,15 @@ Leave for test A was given on 2026-12-26 (with no player on the carrier); B need
 ## Told to the human, not confirmed
 
 - The deck turns FOUL by itself after a landing. BINGO is entered by the Air Boss.
-- FACSFAC over the eastern land of northern Cyprus: yes (the design document §4 still says Ercan's).
+- FACSFAC over the eastern land of northern Cyprus: yes.
 - FACSFAC's map shows callsigns, the ship's radars side numbers. The ship layer on a Center map is one switch in Settings. The fuel state stands in the opened tag only.
 - When the Case changes, a jet that has COMMENCED finishes under the old Case; the others hold their old place, marked, until MARSHAL gives a new one.
 - Ship out of airspace with a jet on approach and nobody on BRIDGE: PRIFLY gets the alarm, she turns back once no jet is on approach.
 - Nobody controls: an open recovery is never cut off; a jet standing idle on deck stops holding her after one cycle; recoveries at the same minutes of each cycle.
+
+## DCS tests still open
+
+Side numbers (can a script read them, also of a player from a dynamic slot); does the rescue helicopter's script follow a ship that crc-sync steers; does the deck height tell a touch and go from a wave off.
 
 ## Needed from the human at some time
 

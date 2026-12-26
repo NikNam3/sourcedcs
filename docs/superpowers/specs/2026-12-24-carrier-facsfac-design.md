@@ -14,7 +14,7 @@ Bring the carrier back exactly as the FAA and the Navy work it **(human)**. Our 
 4. The strike group is steered from CRC, in the formation the mission has **(human)**.
 5. The ship shares Incirlik's training areas **(human)**.
 
-**Non-goals**: the LSO, PAR on the ship, a second carrier's own box (the code must allow several ships), enemy avoidance.
+**Non-goals**: the LSO, helicopters flown by CRC (for now, §9), a second carrier's own box (the code must allow several ships), enemy avoidance.
 
 **Anti-goals**: a second handoff, booking or DCS order system; a panel that tells controllers their job; any rule only an LOA fixes.
 
@@ -51,7 +51,7 @@ Searched in the code (origin/main, v2.11.0) on 2026-12-24.
 ## 4. Airspace
 
 - **FACSFAC owns East Low**: surface to FL305, the real Nicosia sector east of Cyprus, including Ercan's part of it.
-  Larnaca approach's airspace is cut out to FL205. The land of northern Cyprus stays Ercan's **(my call)**.
+  Larnaca approach's airspace is cut out to FL205. The eastern land of northern Cyprus is FACSFAC's too (told to the human, not confirmed).
 - **Nicosia becomes its other five sectors**: West, West Low, South 1, South 2, East. East keeps everything above FL305. Where Nicosia has
   nothing below FL195 today, it stays that way **(my call)**.
 - Source of the lines: VATGlasses `lc.json` (VATSIM). The Cyprus AIP could not be read; EUROCONTROL's 2022 report confirms five sectors
@@ -355,10 +355,34 @@ Each step is its own plan and is usable alone. Step 0 was run on the empty live 
 0. **Test in DCS**, on a separate mission, never the live server: how tightly each ship type turns, whether ten routes stay in step, whether speeds are
    kept, and whether the carrier's TACAN and ICLS survive a new route. If ships cannot keep step, §5 comes back to the human.
 1. Nicosia's sectors and FACSFAC.
-2. The strike group: mission, `src/ship/`, SHIP panel.
-3. The ship's area, departures, handoffs with FACSFAC.
-4. Recovery: Marshal, approach, final, Case I to III.
-5. Due regard.
+2. The queue for orders to DCS, shared with the AI traffic (needs branch `arrivals-path` merged first), and the ship as a place: her area, what is sent to the controllers, landing and
+   take-off on her, both alerts (list below).
+3. The strike group: mission, `src/ship/`, panels HELM, AIR PLAN, FORMATION, RADAR.
+4. Departures and STRIKE, panel DEPARTURE, handoffs with FACSFAC.
+5. Recovery: Case, deck, MARSHAL, APPROACH, practice landings; panels PRIFLY, STATUS BOARD, RACETRACK, MARSHAL, FINAL and the ship radars.
+6. The flight deck: HANDLER, cold jets, elevators.
+7. The recovery tanker.
+8. Due regard.
+
+**Where today's code knows airfields only (found 2026-12-26, read in the code, not run):**
+
+| What | Today | Needed |
+|---|---|---|
+| landing | `surface` `landed` needs a runway end (`world-feed/track-events.js`) | landing on the ship |
+| low altitude alert | off within 2 NM of runway ends (`alerts/low-altitude-kind.js`) | off on the ship's final, in her pattern, after a launch; else IFR approaches to her set it off |
+| conflict alert | 3 NM, 1,000 ft everywhere (`config/alerting.json`) | the smaller minima of CV NATOPS 4.3 in her area, none in her pattern |
+| what is sent | places of the Facility's airfields (`wire/session-view.js`) | the ship's place, and what is measured (carrier, escorts, spots); a wire protocol change |
+| side numbers | not read from DCS; the DCS-gRPC unit has none | a DCS test (mission file, dynamic slots); else typed once on the launch list |
+| weather | observations for airfields (`sim/field-observations.js`) | one at the ship |
+
+**Practice landings (the human, 2026-12-26: an important part of training).** HOOK UP marks a jet for touch and goes; states R15 to R17 on the state page. CNATRA P-816: touch and go and bolter are flown alike.
+Not designed: launching from the bow catapults while others land ("cat-trap-cat", CV NATOPS 6.7). Today's deck is LAUNCHING or READY, never both.
+
+**Rescue helicopter: later, the way stays open (the human, 2026-12-26).** A script in the mission flies it today and it stays up for ever. For now:
+- The script goes on. To check once: that it follows a ship steered by crc-sync.
+- CRC leaves it out of the landing order, the bolters and the alerts near the ship. It is on the map as any contact.
+- Later: PRIFLY controls it during launches and recoveries (CV NATOPS 4.6.1). Its pilot would be crc-sync, as the tanker's, sending routes; that needs no DLL as far as we know. Landing and refuelling on the ship are the open part: helicopters were never tested.
+- Nothing in the build may take every aircraft at the ship for a jet with a hook.
 
 ## 10. Left to the builder
 

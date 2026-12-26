@@ -75,7 +75,7 @@ e = html.escape
 rules = ''.join(f'<tr><th scope="row">{i}</th><td>{r[0]}</td><td><span class="act a{r[1].split()[0]}">{r[1]}</span></td><td class="lk">{" ".join(f"<a href=#m{k}>{k}</a>" for k in r[2].split(", "))}</td><td>{r[3]}</td></tr>' for i, r in enumerate(RULES, 1))
 trouble = ''.join(f'<section><h3>{t}</h3><ol>{"".join(f"<li>{s}</li>" for s in l)}</ol></section>' for t, l in TROUBLE)
 reuse = ''.join(f'<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>' for a, b, c in REUSE)
-groups = [('The ship', 'WHCSF'), ('The deck', 'DKL'), ('Moving jets', 'JBPXE'), ('The flight record', 'ORGT'), ('The pilot of the tanker', 'V')]; by = {m['id']: m for m in MACHINES}
+groups = [('The ship', 'WHCSF'), ('The deck', 'DKLN'), ('Moving jets', 'JBPXE'), ('The flight record', 'ORUGT'), ('The pilot of the tanker', 'V')]; by = {m['id']: m for m in MACHINES}
 nav = ''.join(f'<li><span>{g}</span>' + ''.join(f'<a href="#m{k}">{by[k]["name"]}</a>' for k in ids) + '</li>' for g, ids in groups)
 body = ''.join(f'<h2 id="{g.split()[1]}">{g}</h2>' + ''.join(section(by[k]) for k in ids) for g, ids in groups)
 events = ''.join(f'<tr id="{a}"><th scope="row">{a}</th><td class="ch">{b}</td><td>{c}</td><td>{d}</td></tr>' for a, b, c, d in EVENTS)
