@@ -140,6 +140,11 @@ class Host {
     return zip(UNPACK, file, 'mission').toString();
   }
 
+  /** The start time of the written mission, as DCS tells the hook. */
+  get startTime(): string {
+    return String((readLuaAssignment(this.text(), 'mission') as Record<string, unknown>).start_time);
+  }
+
   /** The written mission as the SOT will read it, its start in Zulu. */
   mission(): { weather: MissionWeather; startZulu: string; fog: { at: string; visibilityM: number }[] } {
     const raw = readLuaAssignment(this.text(), 'mission') as Record<string, unknown>;
@@ -281,6 +286,50 @@ describe('prepare-mission.ps1', { skip: hasPwsh ? false : 'no PowerShell here', 
       assert.equal(host.mission().startZulu, '2026-12-22T20:01');
       assert.equal(host.answer.reports.at(-1)?.requestId, 'r-1');
       assert.ok(Math.abs(host.mission().weather.qnhHpa - (plan.days[1]?.weather.qnhHpa ?? 0)) < 0.01);
+    }));
+
+  test('a reload inside the running server: the clock of now, and an open request, used once DCS runs it', () =>
+    withHost(async (host) => {
+      host.answer.body = pack(planOf());
+      await host.start('2026-12-22T06:00:00Z');
+      const settings = readFileSync(host.settings, 'utf8');
+      host.answer.body = pack(planOf(requestAt({ date: '2026-07-01', localTime: '14:00' })));
+      await host.start('2026-12-22T15:00:00Z', { args: ['-Reload'] });
+      assert.equal(host.mission().startZulu, '2026-07-01T11:00');
+      assert.equal(host.answer.reports.length, 1, 'not used yet');
+      await host.start('2026-12-22T15:00:30Z', { args: ['-Started', host.startTime] });
+      assert.equal(host.answer.reports.at(-1)?.requestId, 'r-1');
+      assert.equal(host.answer.reports.at(-1)?.requestAt, at('2026-12-22T15:00:00Z'));
+      await host.start('2026-12-22T17:00:00Z', { args: ['-Reload'] });
+      assert.equal(host.mission().startZulu, '2026-07-01T13:00', "the request's clock went on");
+      assert.equal(readFileSync(host.settings, 'utf8'), settings, 'a running DCS holds its own list');
+    }));
+
+  test('a reload without a request starts by the sunset rule, however long DCS has run', () =>
+    withHost(async (host) => {
+      host.answer.body = pack(planOf());
+      await host.start('2026-12-22T06:00:00Z');
+      await host.start('2026-12-22T20:00:00Z', { args: ['-Reload'] });
+      assert.equal(host.mission().startZulu, '2026-12-22T10:00');
+    }));
+
+  test('a stop because DCS closes, or a load that came too early, uses no request up', () =>
+    withHost(async (host) => {
+      host.answer.body = pack(planOf());
+      await host.start('2026-12-22T06:00:00Z');
+      const running = host.startTime;
+      host.answer.body = pack(planOf(requestAt({ date: '2026-07-01', localTime: '14:00' })));
+      await host.start('2026-12-22T15:00:00Z', { args: ['-Reload'] });
+      await host.start('2026-12-22T15:00:30Z', { args: ['-Started', running] });
+      assert.match(host.log, /loaded before the reloaded mission was written/);
+      await host.start('2026-12-23T05:58:00Z', { args: ['-Reload'] });
+      await host.start('2026-12-23T06:01:00Z');
+      assert.equal(host.mission().startZulu, '2026-07-01T11:00');
+      assert.deepEqual(
+        host.answer.reports.map((report) => report.requestId),
+        [null, 'r-1'],
+      );
+      assert.equal(host.answer.reports.at(-1)?.requestAt, at('2026-12-23T06:01:00Z'));
     }));
 
   test('a start in the middle of the fog begins in it', () =>

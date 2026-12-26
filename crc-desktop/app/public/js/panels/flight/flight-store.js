@@ -115,10 +115,10 @@ export function flightRecords() { return [..._tables.records.values()].sort(byId
 export function flightRecord(id) { return _tables.records.get(id) ?? null; }
 export function flightPlaces() { return [..._tables.places.values()]; }
 
-/** The flight bound to this track, or null. */
+/** The flight bound to this track, or whose coasting label it is (crc-sync docs/adr/0213), or null. */
 export function flightByTrack(trackId) {
   if (trackId === null || trackId === undefined) return null;
-  return flightRecords().find(r => r.bindings.track === trackId) ?? null;
+  return flightRecords().find(r => r.bindings.track === trackId || r.coast?.contact === trackId) ?? null;
 }
 
 /** The requests waiting for an answer on this strip or place, oldest first. */

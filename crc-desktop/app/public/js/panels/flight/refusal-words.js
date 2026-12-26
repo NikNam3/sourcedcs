@@ -31,6 +31,7 @@ const WORDS = {
   UNKNOWN_AIRSPACE: naming('no such airspace'),
   AIRSPACE_COLD: (r) => r.detail ?? 'the airspace is cold',
   NO_PERMISSION_NEEDED: naming('needs no permission'),
+  PILOT_UNABLE: always('the simulated pilot cannot do that'),
   CHOOSE: always('more than one fits'),
   NO_ROUTE: always('no handoff that way'),
   REQUEST_CLOSED: always('already answered'),

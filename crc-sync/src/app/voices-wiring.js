@@ -16,20 +16,21 @@ const PILOTS_NAME = 'CRC PILOTS';
 /**
  * @param {object} d
  * @param {object} d.env @param {object} d.flight the flight runtime @param {(pos) => string} d.whoWorks traffic-wiring.js's
- * @param {{ positionFrequencies(facilityId) }} d.serviceFrequencies @param {{ transitionAltFt() }} d.theaterContext
+ * @param {{ positionFrequencies(facilityId) }} d.serviceFrequencies @param {{ transitionAltFt(), theatre }} d.theaterContext
+ * @param {{ nameFor(theater, icao) }} d.airfields airfields.js
  * @param {number} d.ownCoalition DCS-gRPC numbering @param {{ now() }} d.missionClock @param {{ now() }} d.wallClock
  * @param {() => number} [d.random] @param {Function} [d.createConnection] tests: replaces the SRS connection
  * @param {typeof fetch} [d.fetch] @param {{ warn, info }} d.log
  * @returns {{ tickers: object[], stop(): void }}
  */
-function createVoicesWiring({ env, flight, whoWorks, serviceFrequencies, theaterContext, ownCoalition, missionClock, wallClock,
+function createVoicesWiring({ env, flight, whoWorks, serviceFrequencies, theaterContext, airfields, ownCoalition, missionClock, wallClock,
   random = Math.random, createConnection, fetch, log }) {
   const url = piperUrlOf(env);
   if (url === null) return { tickers: [], stop() {} };
   const srs = { ...SrsClient.endpointOf(env), coalition: srsCoalitionOf(ownCoalition), name: PILOTS_NAME };
   const voices = createVoices({ piper: { url, fetch }, settings: loadVoiceSettings({ env }), flight, whoWorks,
     positionFrequencies: (facilityId) => serviceFrequencies.positionFrequencies(facilityId),
-    transitionAltFt: () => theaterContext.transitionAltFt(),
+    transitionAltFt: () => theaterContext.transitionAltFt(), airportName: (icao) => airfields.nameFor(theaterContext.theatre || null, icao),
     createConnection: createConnection || ((on) => createRelaySrsClient({ ...srs, ...on })),
     clock: missionClock, wallClock, random, log });
   return { tickers: [{ name: 'voices', periodMs: TICK_MS, tick: () => voices.tick() }], stop: () => voices.stop() };

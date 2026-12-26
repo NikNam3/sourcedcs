@@ -31,7 +31,6 @@ async function setup() {
       shown: () => (head.hidden ? null : byClass('ap-id')[0].textContent), title: () => api.title, close: () => content.dispose(),
       choice: () => (select.hidden ? [] : select.children.map(o => o.value)), select,
       pick(field) { select.value = field; select.fire('change'); },
-      input() { const n = byClass('ap-freq')[0]; n.tagName = 'INPUT'; return n; }, // the stub keeps the tag as written
     };
   };
   return { hold, open };
@@ -55,32 +54,39 @@ test('the field shown stays while others come and go; it changes by its dropdown
   assert.equal(p.shown(), 'LTAN');
 });
 
-test('several panels: a new one shows a field no other does, each keeps its own, and typing in one does not hold the others', async () => {
+test('several panels: a new one shows a field no other does, each keeps its own', async () => {
   const { hold, open } = await setup();
   hold('LTAG', 'LTAN', 'LTAF');
   const a = await open('airport'), b = await open('airport-2'), c = await open('airport-3'), d = await open('airport-4');
   assert.deepEqual([a, b, c, d].map(p => p.shown()), ['LTAF', 'LTAG', 'LTAN', 'LTAF'], 'with none left, the first');
   b.pick('LTAF');
   assert.deepEqual([a, b, c].map(p => p.title()), ['AIRPORT LTAF', 'AIRPORT LTAF', 'AIRPORT LTAN']);
-  assert.ok(a.input() !== b.input(), 'the same field twice: inputs of its own');
-  const input = a.input();
-  input.focus();
-  input.value = '25';
   hold('LTAF', 'LTAG');
-  assert.deepEqual([input.value, c.shown()], ['25', 'LTAG']);
+  assert.equal(c.shown(), 'LTAG');
   c.close();
   hold('LTAF');
   assert.equal(c.shown(), 'LTAG', 'a closed one is drawn no more');
 });
 
-test('typing holds the panel still, but not on a field signed off: what was typed is dropped, not sent', async () => {
-  const p = await panel();
-  p.hold('LTAG', 'LTAN');
-  const input = p.input();
-  input.focus();
-  input.value = '25';
-  p.hold('LTAG', 'LTAN');
-  assert.deepEqual([p.shown(), input.value], ['LTAG', '25']);
-  p.hold('LTAN');
-  assert.deepEqual([p.shown(), input.value], ['LTAN', '']);
+test('two panels keep their fields over a sign-off and a sign-on one field at a time, in either order', async () => {
+  for (const first of ['LTAG', 'LTAN']) {
+    const { hold, open } = await setup();
+    hold('LTAG', 'LTAN');
+    const a = await open('airport'), b = await open('airport-2');
+    hold(first);
+    assert.deepEqual([a, b].map(p => p.shown()), [first, first], 'one field held: both show it');
+    hold();
+    hold(first);
+    hold('LTAG', 'LTAN');
+    assert.deepEqual([a, b].map(p => p.title()), ['AIRPORT LTAG', 'AIRPORT LTAN'], `${first} first`);
+  }
+});
+
+test('two new panels with one field held: the second takes the next field that comes', async () => {
+  const { hold, open } = await setup();
+  hold('LTAG');
+  const a = await open('airport'), b = await open('airport-2');
+  assert.deepEqual([a, b].map(p => p.shown()), ['LTAG', 'LTAG']);
+  hold('LTAG', 'LTAN');
+  assert.deepEqual([a, b].map(p => p.shown()), ['LTAG', 'LTAN']);
 });

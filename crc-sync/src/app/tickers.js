@@ -7,15 +7,15 @@
 
 const log = require('../log').logger('app');
 
-// One sweep for the whole server, over only the radars somebody is actually looking through — an unattended airfield's radar
-// costs nothing. Illumination instants are computed rather than sampled (docs/adr/0043), so this interval is a delivery
+// One sweep for the whole server, over only the radars somebody is actually looking through, and those the strips are tracked with
+// (docs/adr/0213) — an unattended airfield's radar costs nothing. Illumination instants are computed rather than sampled (docs/adr/0043), so this interval is a delivery
 // choice: it bounds how late a contact can appear, not whether it appears at all. 250ms against real scan periods of 2-3s is
 // well inside the noise.
 const COVERAGE_TICK_MS = 250;
 
 /**
  * @param {object} d everything a tick reads or drives: wsHub, trackStore, collabStore, surveillance, theaterContext,
- *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors
+ *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, sweptRadars, currentRadars, datalink}`), monitors
  *   (monitors.js: the conflict alert and broadcastEfspAlerts), `flightTickers` (the flight runtime's flight-recheck and
  *   flight-plans, src/flight-runtime/index.js), `atisTicker` (the runway in use from the wind, the automatic ATIS and the
  *   airport-state message, app/atis-wiring.js), `reportsTicker` (app/reports-wiring.js), `missionState` (`{ lastMissionData }`, kept by
@@ -31,7 +31,7 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
   if (!par) throw new Error('buildTickers needs the PAR (app/par-wiring.js)');
   if (!Array.isArray(trafficTickers)) throw new Error('buildTickers needs the traffic\'s tickers (app/traffic-wiring.js)');
   const { alerts, broadcastEfspAlerts, inhibitsChanged } = monitors;
-  const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
+  const { sensorSpecs, coverageEngine, sweptRadars, currentRadars, datalink } = picture;
 
   // The radar list itself changes under everyone — an AWACS takes off or lands, a ship spawns — and until this existed nothing
   // told a client about it. A GCI controller whose AWACS had just got airborne started receiving contacts through it while their
@@ -49,7 +49,7 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
         lastRadarIds = ids;
         wsHub.refreshAllCoverage();
       }
-      coverageEngine.tick(positionCoverage.activeRadars(), trackStore.getAll(), wsHub.getMissionData());
+      coverageEngine.tick(sweptRadars(), trackStore.getAll(), wsHub.getMissionData(), wallClock.now());
     } },
     // An injected clock (a test's) has no sim.time poll to broadcast after each answer, so this does it: on the wall
     // clock every 5 s, and when the source changes. While the poll runs (clockPolled()) the poll's own callback does both; with no

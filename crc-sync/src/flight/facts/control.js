@@ -131,5 +131,6 @@ module.exports = defineFact({
     agree: '5-4-5, H205; outside: H213',
     move: '2-1-15 a 2, H213',
   },
+  pilot: { take: 'NOTHING', offer: 'NOTHING', agree: 'NOTHING', move: 'NOTHING' },
   persist: { version: 1, check: ({ state, values }) => valuesProblem(state, values) },
 });

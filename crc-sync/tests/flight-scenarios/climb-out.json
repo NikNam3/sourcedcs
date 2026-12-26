@@ -1,0 +1,35 @@
+{
+  "name": "climb-out",
+  "note": "Climb-out instructions are given before the final descent for what follows a low approach or a touch-and-go (4-8-12). Until the threshold the flight is an arrival on its approach: a go-around or a missed approach flies the published procedure (4-8-9 a), and the approach clearance can be cancelled. Past the threshold it is a departure and flies the climb-out.",
+  "cites": ["4-8-12", "P/CG GO AROUND", "AIM 5-4-21", "4-8-1"],
+  "facility": "incirlik-example",
+  "now": "13:00:00",
+  "flights": [
+    { "id": "F1", "callsign": "VIPER15", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "LC" }], "frequency": ["ON_FREQUENCY", { "position": "LC", "mode": "CONTACT" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 3000, "aglFt": 2800, "turning": false, "finalNm": { "LTAG/05": 9 } } },
+  "steps": [
+    { "cite": "4-8-1", "as": ["LC"], "on": "F1", "enter": "ILS 05" },
+    { "cite": "4-8-12", "note": "behind the approach clearance", "as": ["LC"], "on": "F1", "enter": "CO RWY HDG 040",
+      "expect": { "F1.lateral": ["APPROACH_CLEARED", { "approach": { "type": "ILS", "runwayEnd": "LTAG/05" }, "instruction": { "kind": "climbOut", "text": "RWY HDG 040" } }] } },
+    { "cite": "4-8-12", "as": ["LC"], "on": "F1", "enter": "LA 05", "expect": { "F1.surface": ["CLEARED_TO_LAND", { "landingType": "LOW_APPROACH" }] } },
+    { "cite": "P/CG GO AROUND", "note": "before the threshold: the missed approach, not the climb-out", "as": ["LC"], "on": "F1", "enter": "GA",
+      "expect": { "F1.pattern": "GO_AROUND", "F1.surface": "AIRBORNE", "F1.lateral": ["MISSED_APPROACH", { "instruction": { "kind": "missed" } }] } },
+
+    { "cite": "4-8-1", "as": ["LC"], "on": "F1", "enter": "ILS 05" },
+    { "cite": "4-8-12", "note": "the next approach; the go-around before it does not matter", "as": ["LC"], "on": "F1", "enter": "CO H090 040" },
+    { "cite": "AIM 5-4-21", "as": ["LC"], "on": "F1", "enter": "MA", "expect": { "F1.lateral": "MISSED_APPROACH" } },
+
+    { "cite": "4-8-1", "as": ["LC"], "on": "F1", "enter": "ILS 05" },
+    { "cite": "4-8-12", "as": ["LC"], "on": "F1", "enter": "CO H090 040" },
+    { "cite": "4-8-1", "as": ["LC"], "on": "F1", "enter": "X ILS", "expect": { "F1.lateral": ["VECTORED", { "approach": null }] } },
+
+    { "cite": "4-8-1", "as": ["LC"], "on": "F1", "enter": "ILS 05" },
+    { "cite": "4-8-12", "as": ["LC"], "on": "F1", "enter": "CO H090 040" },
+    { "cite": "4-8-12", "as": ["LC"], "on": "F1", "enter": "LA 05" },
+    { "cite": "4-8-12", "note": "over the threshold and climbing: a departure from here", "as": ["LC"], "on": "F1", "enter": "AB",
+      "expect": { "F1.surface": "AIRBORNE", "F1.lateral": ["CLIMB_OUT", { "instruction": { "kind": "climbOut", "text": "H090 040" } }] } }
+  ]
+}

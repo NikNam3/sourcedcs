@@ -8,7 +8,8 @@
 //      from step 5 with source 'grant'
 //   2  the subject: missing UNKNOWN_SUBJECT, ENDED SUBJECT_ENDED, any source; only the input's own subject (M1)
 //   3  the fact or relation module and the kind (step.js target): UNKNOWN_FACT, UNKNOWN_KIND
-//   4  a controller's entry: STALE_FACT unless based on the version it changes (a relation it creates has none); an
+//   4  a controller's entry: PILOT_UNABLE when a simulated pilot cannot do it (pilot-word.js; for a relation after 5, when
+//      its flights are known); STALE_FACT unless based on the version it changes (a relation it creates has none); an
 //      entry matching an open request to the hat is that request's grant, or its stand-by for HOLD n (Q12 a, b; before
 //      may: Q26); may (authority.js);
 //      checkRunway (effects/runway-checks.js)
@@ -28,6 +29,7 @@ const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { checkRunway } = require('../effects/runway-checks.js');
 const { may } = require('../authority.js');
 const { refuse, isRefusal } = require('../refusal.js');
+const { factRefusal, relationRefusal } = require('../pilot-word.js');
 const { draftOf, changesOf } = require('./world.js');
 const { subjectOf, target, runStep, ctxFor } = require('./step.js');
 const { follow } = require('./derive.js');
@@ -64,6 +66,8 @@ function viaEntry(world, input, env) {
   const tgt = target(world, input, subject);
   if (isRefusal(tgt)) return tgt;
   if (input.source === 'controller') {
+    const unable = tgt.type === 'fact' ? factRefusal(tgt.mod, input.kind, input.args ?? {}, subject, env.ctx.lookups) : null;
+    if (unable) return unable;
     const stale = staleness(input, tgt);
     if (stale) return stale;
     const match = matchingRequest(world, input);
@@ -78,6 +82,10 @@ function viaEntry(world, input, env) {
   const start = draftOf(world);
   const done = runStep(start, input, tgt, env.ctx);
   if (isRefusal(done)) return done;
+  if (input.source === 'controller' && tgt.type === 'relation') {
+    const unable = relationRefusal(tgt.mod, input.kind, input.args ?? {}, done.change.to.parties, world, env.ctx.lookups);
+    if (unable) return unable;
+  }
   const draft = follow(start, done, env, 0);
   if (isRefusal(draft)) return draft;
   const what = input.relation !== undefined ? { relation: input.relation } : { fact: input.fact };

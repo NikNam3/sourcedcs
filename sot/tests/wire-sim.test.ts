@@ -18,7 +18,7 @@ function rig() {
   };
   const clock = {
     forget: () => calls.push('clock.forget'),
-    sample: (d: string) => (calls.push(`clock.sample ${d}`), true),
+    sample: (ms: number) => calls.push(`clock.sample ${String(ms)}`),
     setTheater: (t: string | null) => calls.push(`clock.setTheater ${String(t)}`),
     setLink: (up: boolean) => calls.push(`clock.setLink ${String(up)}`),
   };
@@ -45,8 +45,8 @@ test('mission-start makes the clock forget its sample, then tells the tracker', 
 
 test('time samples the clock, then the tracker observes it', () => {
   const { calls, fire } = rig();
-  fire('time', '2016-06-21T02:40:07Z');
-  assert.deepEqual(calls, ['clock.sample 2016-06-21T02:40:07Z', 'tracker.observeClock']);
+  fire('time', 1000);
+  assert.deepEqual(calls, ['clock.sample 1000', 'tracker.observeClock']);
 });
 
 test('load sets the theater, then notes the load with its fingerprint; a null theater skips the tracker', () => {

@@ -39,13 +39,4 @@ button.ap-chip { cursor: pointer; }
 button.ap-chip:hover { border-color: var(--line-2); }
 .ap-chip.attn { border-color: var(--attn); color: var(--attn-text); }
 
-.ap-freqs { padding: 0 10px 8px 74px; display: flex; flex-direction: column; gap: 4px; }
-.ap-freq-row { display: flex; gap: 8px; align-items: center; }
-.ap-freq-row .ap-t { width: 28px; }
-.ap-freq {
-  width: 90px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text);
-  font: inherit; font-family: monospace; padding: 2px 6px;
-}
-.ap-freq.bad { border-color: var(--attn); }
-.ap-freq.stale { color: var(--text-off); }
 .ap-theater { padding: 8px 10px; font-family: monospace; }

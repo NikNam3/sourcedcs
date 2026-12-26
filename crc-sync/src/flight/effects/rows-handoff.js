@@ -112,10 +112,13 @@ module.exports = [
     return to && to.outside ? releaseOutside(c, world, ctx, to.outside, c.args.when, c.args) : [];
   }),
 
-  row('16', '5-4-5', (c, world) => {
+  // The receiver takes the identification over with the target on their display (5-4-5); a coasting label is none (5-3-4 a 2),
+  // so the flight comes to them with radar contact lost, theirs to identify.
+  row('16', '5-4-5, 5-3-4 a 2', (c, world, ctx) => {
     const position = agreedTo(c);
-    return position && factOf(world, c.subjectId, 'radarId')?.state === 'IDENTIFIED'
-      ? [input(c.subjectId, 'radarId', 'handedTo', { position })] : [];
+    if (!position || factOf(world, c.subjectId, 'radarId')?.state !== 'IDENTIFIED') return [];
+    return ctx.lookups.track(c.subjectId)?.coasting === true ? [input(c.subjectId, 'radarId', 'lost')]
+      : [input(c.subjectId, 'radarId', 'handedTo', { position })];
   }),
 
   row('17', 'H205; local (DES §5.8)', (c, world) => {

@@ -81,7 +81,8 @@ def _faults(polygon_lonlat, band) -> list[str]:
     return faults
 
 
-def records_of(firs, simplified: dict, openaip: dict, theater: str) -> list[dict]:
+def records_of(firs, simplified: dict, openaip: dict, theater: str, own: tuple = ()) -> list[dict]:
+    """`own`: own_areas.py's areas inside a Center's lowest band, cut out of it beside spec.py's EXCLUDES."""
     out = []
     for fir in firs:
         parts = sorted(geo.parts(simplified.get(fir.shape, shapely.Polygon())), key=lambda p: -p.area)
@@ -89,6 +90,7 @@ def records_of(firs, simplified: dict, openaip: dict, theater: str) -> list[dict
         for i, part in enumerate(parts):
             rounded = shapely.Polygon([(lon, lat) for lat, lon in _points(part)])
             excludes = [code for code, *circle in EXCLUDES.get(fir.facility, ()) if part.intersects(geo.circle(*circle))]
+            excludes += [a.code for a in own if a.around == fir.facility and part.intersects(a.shape)]
             for band in bands:
                 b = band if band is not None else _Unknown()
                 code = f"{fir.code}-{_band_tag(b)}" + (f"-{i + 1}" if len(parts) > 1 else "")

@@ -27,7 +27,10 @@
 //                           plan adopts on `hat`'s IFR clearance or `IFR` (plans/adopt.js, H193; ADR 0191 §7), else null
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
-//                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
+//                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11).
+//                           Without a return it is the coasting track (`coasting: true`, tracker/index.js), then null
+//   aircraft(id)            the simulated aircraft that flies it, wherever the radars see it (its pilot's and the automatic
+//                           controller's view, docs/adr/0194), else `track`
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
 //   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
@@ -45,6 +48,7 @@ const { createStaffing } = require('./staffing.js');
 const { createApproachCover, withCover } = require('./approach-cover.js');
 const { airspaceLookups } = require('./airspace-lookups.js');
 const { fixAt } = require('./track-geometry.js');
+const { trackIdOf } = require('../traffic/as-track.js');
 
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
@@ -74,6 +78,7 @@ function createLookups(deps) {
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
+  const coastViewOf = deps.coastViewOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
@@ -84,10 +89,12 @@ function createLookups(deps) {
 
     function track(id) {
       const trackId = flight(id)?.bindings?.track;
-      if (trackId === undefined || trackId === null) return null;
+      if (trackId === undefined || trackId === null) return coastViewOf(id);
       // a lookup is a read: the view Task 10's feed built at the last update, none before it (R2 M11; Q32 b)
       return trackStore.get(trackId) ? trackView.viewOf(trackId) ?? null : null;
     }
+
+    const aircraft = (id) => trackView.viewOf(trackIdOf({ id })) ?? track(id);
 
     /** The Positions the controller at `pos` works, `pos` first; a Position nobody works is alone. */
     const hatsAt = (pos) => [pos, ...staffing.holderHats(pos).filter(p => p !== pos)];
@@ -151,6 +158,7 @@ function createLookups(deps) {
       adoptablePlan: (id, hat) => (flight(id) ? adoptablePlanOf(id, hat, world) ?? null : null),
       daylight,
       track,
+      aircraft,
       inAirspace,
       classAt,
       isSharedCode,

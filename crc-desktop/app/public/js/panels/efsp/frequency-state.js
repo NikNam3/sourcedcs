@@ -9,11 +9,8 @@
 // positions, rackId?, use?, state }`, keyed `<owner>/<service>`; `positions` are the Positions that work it,
 // an SFA row carries its Rack and use. The server decides; the input check here mirrors the SOT's channel rule,
 // sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts holds the two to each other), so a
-// typo is answered at once, before a round trip. An ATIS row is read-only here: the APRT panel is its only editor (crc-sync
-// atis-frequencies.js), which keeps the VHF band rule.
-
-// An airport's ATIS services (crc-sync atis-frequencies.js's isAtisKey): set only through APRT.
-const ATIS_SERVICES = Object.freeze(['ATIS', 'ATIS-VHF']);
+// typo is answered at once, before a round trip. The VHF band rule of an
+// airport's VHF ATIS is crc-sync's alone (atis/frequencies.js): its refusal stands in the row.
 
 let _rows = [];
 let _state = 'NONE'; // the answer's: OK, OLD (a kept one, the SOT unreachable) or NONE (no answer)
@@ -67,18 +64,12 @@ export function frequencyRowWho(row) {
   return (row.positions || []).join(' ');
 }
 
-/** An airport's ATIS row (`ATIS`, `ATIS-VHF`): read-only here, set on the APRT panel. */
-export function isAtisRow(row) { return !!row && ATIS_SERVICES.includes(row.service); }
-
-/** SET: every row but an ATIS one. */
-export function isFrequencyEditable(row) { return !!row && !isAtisRow(row); }
-
 /**
- * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync src/frequencies/frequency-wire.js,
+ * REMOVE: a row no Position works; on an SFA row only a SPARE (crc-sync src/frequencies/frequency-wire.js,
  * sfa-frequencies.js). A Position's own service is changed, never removed.
  */
 export function isFrequencyRemovable(row) {
-  return isFrequencyEditable(row) && !(row.positions || []).length && (row.kind !== 'SFA' || row.use === 'SPARE');
+  return !!row && !(row.positions || []).length && (row.kind !== 'SFA' || row.use === 'SPARE');
 }
 
 /** The grey note: `Viper 1432Z` (who, and when in Zulu). Empty when the record says neither. */
@@ -148,12 +139,11 @@ const SERVICE = /^[A-Z0-9-]{1,12}$/;
 
 /**
  * What the controller typed as a new service: `{ service }` (upper case, trimmed) or `{ error }`. `taken`: the owner's
- * services. An ATIS service is never added here (crc-sync refuses it): APRT sets it.
+ * services.
  */
 export function parseFrequencyService(text, taken = []) {
   const service = String(text == null ? '' : text).trim().toUpperCase();
   if (!SERVICE.test(service)) return { error: 'a service of 1 to 12 letters, digits or -, e.g. GND' };
-  if (ATIS_SERVICES.includes(service)) return { error: `${service} is set on the APRT panel` };
   if (taken.includes(service)) return { error: `${service} is already there` };
   return { service };
 }

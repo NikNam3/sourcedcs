@@ -85,6 +85,7 @@ export function fixtureLookups(over = {}) {
     luawRules: () => ({ nightIntersections: [], notVisible: [], departurePointVisible: true }),
     daylight: () => 'DAY',
     track: () => null,
+    aircraft: () => null,                                  // nobody is simulated (pilot-word.js)
     inAirspace: () => false,
     airspace: () => null,                                  // no airspaces (flight-airspace-entry.test.mjs brings its own)
     classB: () => [],

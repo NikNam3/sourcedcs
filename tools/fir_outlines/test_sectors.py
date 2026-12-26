@@ -11,6 +11,7 @@ from shapely.geometry import box
 import geo
 from facility_file import facility_of
 from frequencies import allot
+from own_areas import read_own_areas
 from records import records_of
 from sectors import Layer, neighbours, outlines, read_sectors, split
 from spec import Band, Fir
@@ -86,6 +87,23 @@ class Excludes(unittest.TestCase):
         far = geo.lonlat_polygon([(36, 29), (38, 29), (38, 33), (36, 33)])
         got = {r["record"]["airspaceId"]: r["record"]["excludes"] for r in records_of(firs, {"S1": west, "S2": cut, "S3": far}, {}, "Syria")}
         self.assertEqual(got, {"T-1-E": ["ADANA-MTMA"], "T-1-C": [], "T-2-E": ["ADANA-MTMA", "INCIRLIK-CTR"], "T-2-C": [], "T-3-E": [], "T-3-C": []})
+
+
+class OwnAreas(unittest.TestCase):
+    ENR = "  Konya MTMA\n380000N-0320000E, 383000N-0330000E,\n  APP 122.1\n373000N-0330000E, 373000N-0320000E\n  FL280\n  6500FT AMSL\n  Malatya MTMA\n"
+    AD = "LTAN AD 2.17  ATS AIRSPACE\n CTR: Centered on 380000N-0323000E Radius 5 NM\n 6500 FT AMSL/SFC\nLTAN AD 2.18"
+
+    def test_the_zone_and_the_approach_from_the_surface(self):
+        zone, approach = read_own_areas(self.ENR, {"LTAN": self.AD}, "Syria")
+        self.assertEqual((zone.code, zone.record["geometry"]["radiusNm"], zone.record["ceiling"]), ("KONYA-CTR", 5.0, {"value": 6500, "unit": "MSL"}))
+        self.assertEqual((approach.code, len(approach.record["geometry"]["points"]), approach.record["floor"]), ("KONYA-MTMA", 4, None))
+        self.assertEqual((approach.record["ceiling"], approach.record["excludes"]), ({"value": 280, "unit": "FL"}, ["KONYA-CTR"]))
+
+    def test_the_center_leaves_them_out(self):
+        own = read_own_areas(self.ENR, {"LTAN": self.AD}, "Syria")
+        firs = [Fir("T-1", "T", "S1", "ANKARA", classes=(Band(None, (305, "FL"), "E"),), outline="S1", unit="T 1")]
+        shape = geo.lonlat_polygon([(37, 31), (39, 31), (39, 33.2), (37, 33.2)])
+        self.assertEqual(records_of(firs, {"S1": shape}, {}, "Syria", own)[0]["record"]["excludes"], ["KONYA-CTR", "KONYA-MTMA"])
 
 
 class Frequencies(unittest.TestCase):

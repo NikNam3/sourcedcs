@@ -74,6 +74,7 @@ module.exports = defineFact({
     lostContact: '10-2-5 b, 10-3-1 b',
     end: '10-1-1',
   },
+  pilot: { minimumFuel: 'NOTHING', declare: 'NOTHING', squawk: 'NOTHING', lostContact: 'NOTHING', end: 'NOTHING' },
   persist: {
     version: 1,
     check: ({ values: v }) => firstProblem(keysProblem(v, ['cause', 'declaredBy']), oneOfOrNull('cause', v.cause, CAUSES),

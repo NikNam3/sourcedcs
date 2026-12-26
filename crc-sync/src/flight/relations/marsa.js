@@ -50,6 +50,7 @@ module.exports = defineRelation({
   writers: { record: { by: 'party' }, terminate: [{ by: 'controlHolder' }, { by: 'party' }], leave: { by: 'world' } },
   cites: { record: '2-1-11; 9-2-13; H206', terminate: '9-2-13; 2-1-11; H206', leave: '2-1-11; questions.md Q10; mid review R1 M6' },
   onFlightEnded,
+  pilot: { terminate: 'NOTHING', leave: 'NOTHING', record: 'CANNOT' },
   persist: {
     version: 1,
     check: (next) => {

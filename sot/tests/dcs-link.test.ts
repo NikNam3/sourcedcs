@@ -16,7 +16,7 @@ async function withLink(
   const link = createDcsLink({ host: dcs.host, token, protoRoot: PROTO_ROOT, pollMs: 50 });
   const seen: Seen[] = [];
   link.on('link', (up) => seen.push({ kind: 'link', detail: up }));
-  link.on('time', (datetime) => seen.push({ kind: 'time', detail: datetime }));
+  link.on('time', (localMs) => seen.push({ kind: 'time', detail: new Date(localMs).toISOString() }));
   link.on('mission-start', () => seen.push({ kind: 'mission-start' }));
   link.on('load', (theater, fields) => seen.push({ kind: 'load', detail: { theater, fields } }));
   try {
@@ -46,7 +46,7 @@ test('emits link up, load and time against the fake', () =>
     );
     assert.deepEqual(
       seen.find((s) => s.kind === 'time'),
-      { kind: 'time', detail: '2016-06-21T02:40:07Z' },
+      { kind: 'time', detail: '2016-06-21T02:40:07.000Z' },
     );
   }));
 
@@ -71,18 +71,25 @@ test('a time answer from before a mission_start is dropped', () =>
     dcs.silence();
     assert.ok(await waitFor(() => dcs.held() >= 1));
     const old = dcs.held();
+    dcs.setTime('2020-01-01T12:00:00Z');
     dcs.missionStart();
     assert.ok(await waitFor(() => kinds(seen).includes('mission-start')));
     const start = seen.findIndex((s) => s.kind === 'mission-start');
     dcs.answerHeld(old, '2016-06-21T09:00:00Z');
-    dcs.setTime('2020-01-01T12:00:00Z');
     dcs.speak();
     assert.ok(await waitFor(() => seen.slice(start).some((s) => s.kind === 'time')));
     // Give a late answer from before the mission_start time to show up.
     await new Promise((resolve) => setTimeout(resolve, 100));
     const times = seen.slice(start).filter((s) => s.kind === 'time');
     assert.ok(times.length > 0);
-    for (const t of times) assert.equal(t.detail, '2020-01-01T12:00:00Z');
+    for (const t of times) assert.equal(t.detail, '2020-01-01T12:00:00.000Z');
+  }));
+
+test('the time goes on into the next day at midnight', () =>
+  withLink(async (dcs, _link, seen) => {
+    dcs.setTime('2026-12-23T23:59:00Z');
+    dcs.runOn(120);
+    assert.ok(await waitFor(() => seen.some((s) => s.detail === '2026-12-24T00:01:00.000Z')));
   }));
 
 test('a time ask DCS holds is not asked again until it answers; a mission_start asks at once', () =>
@@ -130,7 +137,7 @@ test('the reconnect backoff doubles from 1 s to the cap, jittered to 50-100 % an
 for (const token of ['s3cret', null]) {
   test(`every call carries ${token === null ? 'no X-API-Key without a token' : 'the token as X-API-Key'}`, () =>
     withLink(async (dcs) => {
-      const methods = ['GetTheatre', 'GetScenarioCurrentTime', 'StreamEvents', 'Eval'];
+      const methods = ['GetTheatre', 'GetTime', 'GetTimeZero', 'StreamEvents', 'Eval'];
       assert.ok(await waitFor(() => methods.every((m) => dcs.tokens.has(m))));
       for (const method of methods) assert.equal(dcs.tokens.get(method), token, method);
     }, token));

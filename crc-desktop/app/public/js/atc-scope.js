@@ -1,6 +1,6 @@
 'use strict';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
-import { kinematics, projectPos, verticalFpm } from './geo.js';
+import { kinematics, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
 import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
@@ -11,7 +11,7 @@ import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { _resetContactStatesForTest, answeredAt, clickState, CONTACT_STATES, contactState, noteOwnership } from './contact-state.js';
 import { atpaBlockSeg } from './atpa-display.js';
-import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
+import { coverageDatalink, coverageRadars, history, tracks } from './picture.js';
 import { centerBlockLines } from './maps/center-label.js';
 import { groundBox } from './maps/ground-symbols.js';
 import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
@@ -76,12 +76,9 @@ ATC_PALETTES.APPROACH = { ...ATC_PALETTES.BLACK, name: 'APPROACH', own: ATC_PALE
 ATC_PALETTES.GROUND = { ...ATC_PALETTES.CENTER, name: 'GROUND', own: '#ffffff', other: '#ffffff', halo: 0 };
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
-// publishes no blink or time-share period we could cite, and the coast rule is
-// our model of "missed returns".
+// publishes no blink or time-share period we could cite.
 export const ATC_SENDER_BLINK_MS = 5000;   // an accepted handoff / point-out blinks this long at the sender
 export const ATC_TIMESHARE_MS = 2000;      // ground speed and type alternate this often (approximation)
-const ATC_COAST_SWEEPS = 2;         // a correlated track coasts after missing this many ATC sweeps
-const ATC_COAST_FALLBACK_MS = 6000; // when no ATC radar says how often it sweeps
 export const ATC_ALERT_FLASH_MS = 5000; // until crc-sync's efsp-alerts says its display.flashSec
 
 // The line-0 text of each alert kind (TC-17-61), the display map: which alert stands is crc-sync's. CA/MCI are one tag;
@@ -197,19 +194,6 @@ export function offeredPositions() {
   return rels.flatMap(({ handoffIn, poIn }) => [handoffIn?.to, poIn?.request?.to]).filter(Boolean);
 }
 
-/** How long after its last return a correlated ATC contact starts to coast. */
-export function atcCoastAfterMs() {
-  const radars = coverageRadars;
-  const sweeps = radars.filter(r => r.presentation === 'ATC' && Number.isFinite(r.sweepMs)).map(r => r.sweepMs);
-  return sweeps.length ? ATC_COAST_SWEEPS * Math.max(...sweeps) : ATC_COAST_FALLBACK_MS;
-}
-
-/**
- * Everything the map needs to draw one ATC contact. Coasting (H41 S6, a
- * correlated contact whose returns stopped) moves the symbol and block to the
- * dead-reckoned position, for as long as the app keeps the contact at all
- * (its fade window).
- */
 /** Where the flight goes, for the Center map's label: its next fix and the Position whose airspace comes next are crc-sync's (`ahead`). */
 function goingTo(record) {
   if (!record) return {};
@@ -222,18 +206,12 @@ function receivedKey(t, assignedCode) {
   return code ? `RC:${t.id}:${code}` : null;
 }
 
-/** @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text @param {Function} [placeAt] atc-relation.js's */
+/** Everything the map needs to draw one ATC contact. @param {object} [palette] the map's; a Center map's also gives the block EuroScope's text @param {Function} [placeAt] atc-relation.js's */
 export function atcDisplay(id, t, now = Date.now(), palette = ATC_PALETTES.MAP, placeAt = undefined) {
   const { record, rel } = _flightOf(id, now, placeAt);
-  const sinceReturn = now - (lastSweepMs.get(id) || now);
-  const coast = rel.associated && sinceReturn > atcCoastAfterMs();
-
-  let lat = t.lat; let lon = t.lon;
+  const coast = !!t.coast; // a track without a return, where crc-sync takes it to be (its docs/adr/0213)
+  const { lat, lon } = t;
   const hist = (history.get && history.get(id)) || [];
-  if (coast) {
-    const { heading, speedMs } = kinematics(hist);
-    if (speedMs > 0) [lat, lon] = projectPos(t.lat, t.lon, heading, speedMs * (sinceReturn / 1000));
-  }
 
   const forTrack = alertsForTrack(id);
   const alerts = forTrack.map(a => ({ id: a.id, kind: a.kind, suppressed: isAlertSuppressed(a) }));
@@ -273,22 +251,6 @@ export function atcTargetClick(id, now = Date.now(), placeAt = undefined) {
     flightMark: contactFacts(record).flightMark,
     receivedKey: receivedKey(t, contactFacts(record).assignedCode),
   });
-}
-
-/**
- * The ATC contacts with their coasting state, for the Coast/Suspend list: callsign, whether this controller works it,
- * whether it coasts, and the time since its last radar return.
- * @returns {{ id:string, callsign:string, mine:boolean, coast:boolean, sinceMs:number }[]}
- */
-export function coastingTracks(now = Date.now()) {
-  const out = [];
-  for (const [id, t] of tracks) {
-    if (t.scheme !== 'ATC') continue;
-    const { rel } = _flightOf(id, now);
-    const sinceMs = now - (lastSweepMs.get(id) || now);
-    out.push({ id, callsign: t.label?.callsign || t.label?.trackNumber || id, mine: !!rel.mine, coast: !!rel.associated && sinceMs > atcCoastAfterMs(), sinceMs });
-  }
-  return out;
 }
 
 /** atcTargetClick's decision, with the effects passed in (testable). */

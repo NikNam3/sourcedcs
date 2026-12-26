@@ -13,7 +13,7 @@ import { foldToggle } from '../../radio/fold-toggle.js';
 import { el } from '../../radio/radio-dom.js';
 import {
   addFrequencyOp, frequencyRowKey, frequencyRowName, frequencyRowWho, frequencySetNote,
-  frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyEditable, isFrequencyRemovable, parseFrequencyInput,
+  frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyRemovable, parseFrequencyInput,
   parseFrequencyService, removeFrequencyOp, setFrequencyOp,
 } from './frequency-state.js';
 
@@ -29,7 +29,7 @@ import {
 // Edit in place: click the value, type, Enter sends, Escape abandons. A Facility's rows are edited only from one of its
 // own Positions (crc-sync docs/adr/0138, H156 FQ-Q2 b): another Facility's only read, with no edit affordance and no
 // text saying why. REMOVE only on a row no Position works (a Position's own service is changed, never removed), on an
-// SFA row only a SPARE. An ATIS row is read-only, no SET and no REMOVE: the APRT panel is its editor. ADD opens one line: an owner of
+// SFA row only a SPARE. ADD opens one line: an owner of
 // the Facility's and a service, or SFA where the Facility has a pool (crc-sync names its key); then the frequency.
 //
 // The ack is the outcome only: the row and its value come with the delta, before or after the ack.
@@ -133,7 +133,7 @@ function _freqRow(row, pool, canEdit, old) {
   const line = el('div', `freq-row${old ? ' freq-row-old' : ''}`);
   line.dataset.key = key;
   line.append(el('span', 'freq-name', frequencyRowName(row), { title: frequencyRowName(row) }));
-  line.append(_freqValueCell(row, pool, canEdit && isFrequencyEditable(row)));
+  line.append(_freqValueCell(row, pool, canEdit));
   const tail = el('div', 'freq-tail');
   tail.append(el('span', 'freq-who', frequencyRowWho(row), { title: frequencyRowWho(row) }));
   const note = frequencySetNote(row);

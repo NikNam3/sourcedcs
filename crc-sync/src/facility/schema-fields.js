@@ -18,6 +18,8 @@
 //                                                         crossing height (the ILS, never the VGSI); none, no APM
 //           "approaches": ["ILS"],                        optional: the published instrument approaches to the end, by
 //                                                         lateral-args.js's names, best first (the PAR is `par`'s)
+//           "windUse": "ARRIVALS",                         optional: ARRIVALS or DEPARTURES, how the end is used when the wind picks it
+//                                                         with its parallel (01L lands, 01R departs); none, both
 //           "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },   towered only
 //           "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3.00 } }   optional: the end has a precision
 //                                                         approach radar (ADR 0190); the values a PAR approach is measured
@@ -36,6 +38,7 @@
 // taxiway-landing alert (S4 Task 12).
 
 const { haversineM } = require('../geo.js');
+const { isParallel } = require('../flight/suggest/into-wind.js');
 const { APPROACH_TYPES } = require('../flight/facts/lateral-args.js');
 const { PAR_VALUE_FIELDS, FILE_KEY, fileValueProblem } = require('../flight/facts/place/par-values.js');
 
@@ -44,7 +47,7 @@ const END_ID = /^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
 const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 'taxiways', 'calmWindEnd', 'atisObservationMin']);
 const OBSERVATION_MIN = Object.freeze({ min: 15, max: 180 });
 const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
-const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'approaches', 'luaw', 'par']);
+const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'approaches', 'windUse', 'luaw', 'par']);
 // The surveillance and visual ones are not published for an end, and the PAR is its `par`.
 const INSTRUMENT_APPROACHES = Object.freeze(APPROACH_TYPES.filter(a => !['PA', 'SA', 'VA', 'CT'].includes(a)));
 const RUNWAY_KEYS = Object.freeze(['id', 'widthFt', 'ends']);
@@ -54,6 +57,7 @@ const GLIDEPATH = Object.freeze({ maxAngleDeg: 10, maxTchFt: 200 });
 const LUAW_LISTS = Object.freeze(['nightIntersections', 'notVisible']);
 const LUAW_KEYS = Object.freeze([...LUAW_LISTS, 'departurePointVisible']);
 
+const WIND_USES = Object.freeze(['ARRIVALS', 'DEPARTURES']);
 const END_PAIR = Object.freeze({ headingDeg: 10, apartM: 300 });
 
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -155,6 +159,7 @@ function checkEnd(at, end, towered) {
   if (own(end, 'approaches') && !(isUniqueNames(end.approaches) && end.approaches.every(a => INSTRUMENT_APPROACHES.includes(a)))) {
     return `${at}.approaches: must be a list of ${INSTRUMENT_APPROACHES.join(', ')}`;
   }
+  if (own(end, 'windUse') && !WIND_USES.includes(end.windUse)) return `${at}.windUse: must be ${WIND_USES.join(' or ')}`;
   if (own(end, 'par')) {
     const problem = checkPar(`${at}.par`, end.par);
     if (problem) return problem;
@@ -204,6 +209,16 @@ function checkRunways(at, field) {
   return null;
 }
 
+/** The wind picks parallel ends together: one of them must land and one depart. */
+function checkWindUse(at, field) {
+  const ends = field.runways.flatMap(r => Object.entries(r.ends));
+  for (const [id, end] of ends.filter(([, e]) => own(e, 'windUse'))) {
+    const together = ends.filter(([, e]) => isParallel(e, end));
+    if (together.every(([, e]) => e.windUse === end.windUse)) return `${at}: windUse ${end.windUse} at ${id}, and no parallel end takes the ${WIND_USES.find(u => u !== end.windUse)}`;
+  }
+  return null;
+}
+
 /** The calm-wind end and the observation interval (see the head), both optional; a checked field's runways. */
 function checkWeatherSettings(at, field) {
   if (own(field, 'calmWindEnd')) {
@@ -222,7 +237,7 @@ function checkField(at, field, positions) {
   const stray = strayOf(field, FIELD_KEYS);
   if (stray) return `${at}: unknown key ${stray}`;
   if (typeof field.towered !== 'boolean') return `${at}.towered: must be true or false`;
-  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field) || checkTaxiways(at, field)
+  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field) || checkWindUse(at, field) || checkTaxiways(at, field)
     || checkWeatherSettings(at, field);
 }
 

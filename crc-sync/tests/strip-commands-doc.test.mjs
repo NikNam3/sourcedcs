@@ -2,9 +2,9 @@
 // every word the grammar knows is in it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
+import { doc, firstCells, ruleCells, ON_RUNWAY, spoken } from './helpers/strip-commands.mjs';
 import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
@@ -13,14 +13,6 @@ const { ROLES } = require('../src/facility/roles.js');
 const { headed } = require('../src/flight/grammar/words.js');
 const { foldLine } = require('../src/flight/line/fold.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
-const doc = fs.readFileSync(new URL('../../docs/strip-commands.md', import.meta.url), 'utf8');
-const sections = doc.split(/^## /m).slice(1).filter(s => !/^(The five rules|Keys|Which strip|Several actions)/.test(s));
-const firstCells = sections.flatMap(s => s.split('\n').filter(l => l.startsWith('| `')).map(l => /^\| `([^`]+)`/.exec(l)[1]));
-// a runway in front is the place, which the client takes off (command-line-model.js placeLine)
-const ON_RUNWAY = /^05 /;
-const spoken = (cell) => cell.replace(ON_RUNWAY, '');
-const rules = /^## The five rules$([\s\S]*?)^Altitudes/m.exec(doc)[1];
-const ruleCells = [...rules.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => !/^(@|X|E|R|05)$/.test(c));
 
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.

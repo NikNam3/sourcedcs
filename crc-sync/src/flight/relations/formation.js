@@ -86,5 +86,6 @@ module.exports = defineRelation({
   cites: { join: '2-1-13; 5-5-8; 9-2-21; H207', split: '2-1-13; 9-2-21 e; H207', end: '2-1-13; questions.md Q10 (the lead ended)' },
   // only the lead's record can end while JOINED: the members' records ended when they joined (row 19)
   onFlightEnded: (relation) => (relation.state === 'JOINED' ? { kind: 'end', args: {} } : null),
+  pilot: { split: 'NOTHING', end: 'NOTHING', join: 'CANNOT' },
   persist: { version: 1, check },
 });

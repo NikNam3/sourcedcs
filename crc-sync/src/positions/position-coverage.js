@@ -200,6 +200,17 @@ class PositionCoverage {
 
     return radars.filter(r => wanted.has(r.id));
   }
+
+  /**
+   * Every radar the Positions of one Facility look through, whoever is signed on: what the Facility's own computer makes
+   * its tracks of (flight-runtime/tracker/, docs/adr/0213).
+   */
+  facilityRadars(facilityId) {
+    const radars = this._radars() || [];
+    const opts = { ownCoalition: this._ownCoalition, facilityId };
+    const wanted = new Set(this._directory.positionsOf(facilityId).flatMap(p => [...resolveSelectors(this._directory.radarSelectorsOf(p), radars, opts)]));
+    return radars.filter(r => wanted.has(r.id));
+  }
 }
 
 /**

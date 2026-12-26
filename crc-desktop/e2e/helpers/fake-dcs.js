@@ -2,7 +2,7 @@
 
 /* A DCS-gRPC stand-in that is just enough for the SOT and crc-sync to load a mission: GetTheatre, one airdrome, and what the
  * SOT's DCS link asks for (sot/src/sim/dcs-link.ts; the handler shapes are sot/tests/helpers/fake-dcs.ts's):
- * GetScenarioCurrentTime (the wall clock by default, as crc-sync showed before the SOT), StreamEvents (open and silent, no
+ * TimerService's GetTimeZero and GetTime (the wall clock by default, as crc-sync showed before the SOT), StreamEvents (open and silent, no
  * mission_start) and CustomService.Eval for the SOT's fingerprint Lua only (the mission's sortie, date and start time).
  * Every other RPC, and an Eval of any other Lua, is left unimplemented, which crc-sync already treats as "not available"
  * (navpoints, drawings and bullseye resolve empty, the unit stream retries). The harness points crc-sync's DCS_GRPC_HOST and
@@ -63,9 +63,9 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
   };
   const world = load('dcs/world/v0/world.proto', 'dcs', 'world', 'v0', 'WorldService');
   const mission = load('dcs/mission/v0/mission.proto', 'dcs', 'mission', 'v0', 'MissionService');
+  const timer = load('dcs/timer/v0/timer.proto', 'dcs', 'timer', 'v0', 'TimerService');
   const custom = load('dcs/custom/v0/custom.proto', 'dcs', 'custom', 'v0', 'CustomService');
   server.addService(mission.service, {
-    GetScenarioCurrentTime: (_call, cb) => cb(null, { datetime: time || new Date().toISOString() }),
     StreamEvents: (call) => track(events, call),
     ...(units || traffic ? {
       StreamUnits: (call) => {
@@ -73,6 +73,11 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
         for (const msg of live.values()) call.write(msg);
       },
     } : {}),
+  });
+  const now = () => new Date(time || Date.now());
+  server.addService(timer.service, {
+    GetTimeZero: (_call, cb) => cb(null, { time: 0, day: now().getUTCDate(), month: now().getUTCMonth() + 1, year: now().getUTCFullYear() }),
+    GetTime: (_call, cb) => cb(null, { time: (now().getTime() % 86400000) / 1000 }),
   });
   server.addService(custom.service, {
     // Double-encoded, as DCS-gRPC answers net.lua2json.

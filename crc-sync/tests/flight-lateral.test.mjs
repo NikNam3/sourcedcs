@@ -22,6 +22,7 @@ const SID = 'TARSU1A';
 const ADANA = { lookups: fixtureLookups({ fixes: ['ADANA'] }) };
 const HOLD = { fix: 'TARSU', dir: null, legNm: null, legMin: null, turns: 'R', efc: 1000, noDelay: false, via: null };
 const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+const CO = { kind: 'climbOut', text: 'RH 030' };
 const climbVia = (alt) => withFlight({ vertical: { state: 'CLIMB_VIA', values: { alt } } });
 const Q8 = 'BAD_ARGS';
 
@@ -30,7 +31,7 @@ test('lateral is registered, starts on an empty route, and names its writers', (
   assert.deepEqual(lateral.initial(), { state: 'ROUTE', values: L() });
   const ctlWorld = [{ by: 'controlHolder' }, { by: 'world' }];
   for (const [kind, w] of Object.entries(lateral.writers)) {
-    const want = kind === 'cancelSid' ? { by: 'world' } : kind === 'missed' ? ctlWorld : { by: 'controlHolder' };
+    const want = ['cancelSid', 'flyClimbOut'].includes(kind) ? { by: 'world' } : kind === 'missed' ? ctlWorld : { by: 'controlHolder' };
     assert.deepEqual(w, want, kind);
   }
 });
@@ -133,7 +134,17 @@ test('lateral transitions', (t) => factTable(t, lateral, [
   ['AIM 5-4-21 (no approach to miss)', ['ROUTE', L()], 'missed', {}, 'BAD_TRANSITION'],
   // climbOut
   ['4-8-12', ['APPROACH_CLEARED', L({ approach: ILS05 })], 'climbOut', { text: 'RH 030' },
-    ['CLIMB_OUT', { approach: ILS05, instruction: { kind: 'climbOut', text: 'RH 030' } }]],
+    ['APPROACH_CLEARED', { approach: ILS05, instruction: { kind: 'climbOut', text: 'RH 030' } }]],
+  ['4-8-12 (other instructions, before the threshold)', ['APPROACH_CLEARED', L({ approach: ILS05, instruction: CO })], 'climbOut', { text: 'H090 040' },
+    ['APPROACH_CLEARED', { approach: ILS05, instruction: { kind: 'climbOut', text: 'H090 040' } }]],
+  ['AIM 5-4-21 (the missed approach is still there to fly, 4-8-9 a)', ['APPROACH_CLEARED', L({ approach: ILS05, instruction: CO })], 'missed', {},
+    ['MISSED_APPROACH', { approach: ILS05, instruction: { kind: 'missed' } }]],
+  ['4-8-1 (the approach clearance can still be cancelled)', ['APPROACH_CLEARED', L({ approach: ILS05, instruction: CO })], 'cancelApproach', {},
+    ['VECTORED', { approach: null }]],
+  // flyClimbOut (the effect of passing the threshold)
+  ['4-8-12 (past the threshold it is a departure)', ['APPROACH_CLEARED', L({ approach: ILS05, instruction: CO })], 'flyClimbOut', {},
+    ['CLIMB_OUT', { approach: ILS05, instruction: CO }]],
+  ['4-8-12 (no climb-out instructions)', ['APPROACH_CLEARED', L({ approach: ILS05 })], 'flyClimbOut', {}, 'BAD_TRANSITION'],
   ['4-8-12 (before final descent of a cleared approach only)', ['ROUTE', L()], 'climbOut', { text: 'RH 030' }, 'BAD_TRANSITION'],
   ['4-8-12 (the instructions are text)', ['APPROACH_CLEARED', L({ approach: ILS05 })], 'climbOut', { text: '' }, 'BAD_ARGS'],
   // cancelSid (the effect of a vector off a SID, Task 13 row 1)

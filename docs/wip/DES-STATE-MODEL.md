@@ -159,7 +159,8 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   missed approach unless approved (4-8-11 e).
 - MISSED APPROACH (E or C) → VECTORED/HOLDING/new limit (AIM 5-4-21). A go-around on an instrument approach is its
   missed approach (P/CG GO AROUND; not on a visual or contact approach; H229) → fan-out. CLIMB OUT: climb-out
-  instructions before final descent (4-8-12).
+  instructions before final descent (4-8-12), kept beside the approach until the threshold; a go-around or missed approach
+  before it flies the published one.
 - Divert / return to field (today's ConvertToArrival, divert): a **new clearance limit** and destination (C5); no
   strip-type change.
 
@@ -416,7 +417,7 @@ Marked so nobody cites them as FAA. Each fills a gap the FAA leaves to a facilit
   (adding a fact, e.g. carrier's, needs no migration); a changed shape needs that fact's migration step; unknown data
   still stops start-up with the file and the reason (ADR 0095's strictness kept for the rest).
 - **Tests:** each fact's machine is tested by tables that quote the FAA paragraph. Walks across facts and flights are
-  one scenario format that the unit tests, the freeze goldens and the soak replay alike.
+  one scenario format the unit tests replay.
 
 ### 5.10 Places, outside agencies, areas (H212; `state-model-audit/fit-carrier-tactical.md`)
 
@@ -673,8 +674,8 @@ Renumbered by the human's rulings for stage 2 (H232, H236: no coexistence, so th
 4. **Alerts and add-ons** moved onto facts (conformance, CA/MCI exemptions, airspace entry, SFA, PAR, metrics, traffic
    counts, alert scramble, time chains, the runway-status extras, stereo routes, SUA places), what the human's 1A
    (H234) cut.
-5. **Release readiness**: the soak and the freeze goldens rebuilt on the new wire (the freeze from the scenario
-   format), Playwright, full suites, the prod `state/` checks.
+5. **Release readiness**: the soak rebuilt on the new wire (done 2026-12-24, `crc-sync/tools/soak/`; the freeze goldens are
+   not, the human), Playwright, full suites, the prod `state/` checks.
 6. **Piece 1b** (pickups) on the new model; then v2.6.0.
 
 Each stage gets one review mid-way and one at the end (memory `feedback_small_jobs_two_reviews`).

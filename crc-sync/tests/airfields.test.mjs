@@ -99,3 +99,10 @@ test('the gRPC client gives each airport its DCS names; the mission picture tags
   assert.deepEqual(Object.keys(ready.airports[0]), ['name', 'icao', 'coalition', 'lat', 'lon', 'elev'], 'the airport shape on the wire is unchanged');
   c.close();
 });
+
+test('nameFor: the DCS name of an ICAO code, null for one the theater does not have', () => {
+  assert.equal(airfields.nameFor('Syria', 'LTAG'), 'Incirlik');
+  assert.equal(airfields.nameFor('Syria', 'KEMER'), null);
+  assert.equal(airfields.nameFor(null, 'LTAG'), null);
+  assert.equal(createAirfieldIndex().nameFor('Syria', 'LTAG'), null);
+});

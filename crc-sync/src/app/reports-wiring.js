@@ -48,7 +48,7 @@ function buildReports({ directory, atis, store, missionClock, wallClock, theater
     const calmWindEnd = directory.calmWindEnd(icao);
     return fieldReport({
       icao, airport, source, now, utcOffsetHours: theaterContext.entry()?.utcOffsetHours ?? null,
-      ends: ends.map(end => ({ id: idOf(end), headingTrue: directory.endGeometry(end).headingTrue, approaches: directory.approachesOf(end) })),
+      ends: ends.map(end => ({ id: idOf(end), headingTrue: directory.endGeometry(end).headingTrue, approaches: directory.approachesOf(end), windUse: directory.windUseOf(end) })),
       calmWindEnd: calmWindEnd && idOf(calmWindEnd),
       inUse: endsInUse(world, ends).filter(e => e.use !== 'DEPARTURES').map(e => idOf(e.end)),
       official: atis.officialOf(icao),

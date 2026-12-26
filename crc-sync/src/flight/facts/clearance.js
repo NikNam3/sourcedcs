@@ -236,5 +236,10 @@ module.exports = defineFact({
     holdRelease: '4-3-4 b 2',
     voidPassed: '4-3-4 f note',
   },
+  pilot: {
+    clear: 'FLIES', limit: 'FLIES',
+    holdForRelease: 'NOTHING', voidPassed: 'NOTHING',
+    released: 'CANNOT', holdRelease: 'CANNOT',
+  },
   persist: { version: 1, check: ({ state, values }) => valuesProblem(state, values) },
 });

@@ -66,7 +66,7 @@ function wired() {
   const world = { places: { LTAG: { facts: { atis: { state: 'ON_AIR', values: { letter: 'K', text: 'T', key: 'k', observedAt: 1, offAirAt: null } } } },
     'LTAG/05': { facts: { runwayUse: { state: 'BOTH', values: { use: 'BOTH', approach: null } } } } } };
   const reports = buildReports({
-    directory: { fieldIds: () => ['LTAG'], endsOfField: () => ['LTAG/05', 'LTAG/23'], calmWindEnd: () => 'LTAG/05', approachesOf: () => ['ILS'],
+    directory: { fieldIds: () => ['LTAG'], endsOfField: () => ['LTAG/05', 'LTAG/23'], calmWindEnd: () => 'LTAG/05', approachesOf: () => ['ILS'], windUseOf: () => 'BOTH',
       endGeometry: (end) => ({ headingTrue: end.endsWith('05') ? 52.7 : 232.7 }) },
     atis: { airportOf: () => AIRPORT, officialOf: () => ({ observedAt: z('22T06:00'), observation }), offReasons: () => s.off,
       frequencies: { mhzOf: () => ({ uhf: 251, vhf: null }) }, weather: { weather: () => null } },

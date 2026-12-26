@@ -19,7 +19,7 @@ UNKNOWN_FIX CHOOSE NO_ROUTE REQUEST_CLOSED NOT_ADDRESSEE NOT_PROPOSER LUAW_CONFL
 LOW_APPROACH_OVER_LUAW SECOND_LUAW LUAW_NIGHT_INTERSECTION LUAW_NOT_VISIBLE RUNWAY_NOT_OPEN NOT_RELEASED SPEED_INSIDE_5NM SPEED_IN_HOLDING IN_A_HOLD FREQ_CHANGE_RESTRICTED
 OTP_NOT_IFR OTP_CLASS_A SVFR_OUTSIDE_SURFACE_AREA HOLD_NEEDS_EFC RELEASE_NOT_STATED NOT_UNDOABLE UNDO_SUPERSEDED
 EFFECT_LOOP NO_CREATE_GRANT CALLSIGN_IN_USE CODE_IN_USE CODE_NOT_ASSIGNED OPPOSITE_END_IN_USE
-UNKNOWN_AIRSPACE AIRSPACE_COLD NO_PERMISSION_NEEDED`.split(/\s+/);
+UNKNOWN_AIRSPACE AIRSPACE_COLD NO_PERMISSION_NEEDED PILOT_UNABLE`.split(/\s+/);
 
 const base = () => ({
   name: 'x', states: ['A'], initial: () => ({ state: 'A', values: {} }),
@@ -89,10 +89,11 @@ test('defineFact checks names, initial and persist', () => {
 });
 
 test('registry: one entry per module, by its name; a duplicate or an undefined module is refused', () => {
-  const r = registry('flight', [demo, rulesFake]);
+  const [demoF, rulesF] = [demo, rulesFake].map(m => defineFact({ ...m, pilot: Object.fromEntries(Object.keys(m.transitions).map(k => [k, 'NOTHING'])) }));
+  const r = registry('flight', [demoF, rulesF]);
   assert.deepEqual(Object.keys(r).sort(), ['demo', 'rules']);
   assert.ok(Object.isFrozen(r));
-  assert.throws(() => registry('flight', [demo, demo]), /demo/);
+  assert.throws(() => registry('flight', [demoF, demoF]), /demo.*twice/);
   assert.throws(() => registry('flight', [{ name: 'raw' }]), /raw/);
   assert.ok(Object.isFrozen(FLIGHT_FACTS) && Object.isFrozen(PLACE_FACTS));
 });

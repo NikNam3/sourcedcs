@@ -13,7 +13,7 @@ const TAXI_KT = 25;
 const ROTATE_KT = 150;
 const APPROACH_KT = 160;
 const CLIMB_FT_S = 60; // a fighter's
-const RATES = { upFtPerS: () => CLIMB_FT_S, downFtPerS: () => CLIMB_FT_S, ktPerS: 4, degPerS: () => 3, minKt: 100, maxMach: 1.5 };
+const RATES = { upFtPerS: () => CLIMB_FT_S, downFtPerS: () => CLIMB_FT_S, mostDownFtMin: CLIMB_FT_S * 60, ktPerS: 4, degPerS: () => 3, minKt: 100, maxMach: 1.5 };
 const GLIDE_FT_NM = 318;
 const JOIN_NM = 5;   // final is joined no closer in than this
 const DECIDE_NM = 1; // no landing clearance by here: go around
@@ -71,9 +71,9 @@ function fly(ac, { deg, altFt, kt }, dt) {
 function flyStrip(ac, facts, points, dt) {
   const pointOf = (name) => points[name] ?? null;
   ac.flown = flownOn(facts, ac.flown, ac, pointOf);
-  const path = clearedPath(facts, ac.flown, pointOf);
+  const path = clearedPath(facts, ac.flown, pointOf, ac);
   const altFt = ac.missed ? 2500 : path.altFt ?? Math.max(5000, ac.altFt);
-  become(ac, flyPath({ ...ac, levelFt: ac.altFt, cruiseKt: ac.altFt < 10000 ? 300 : 420 }, { ...path, altFt },
+  become(ac, flyPath({ ...ac, levelFt: ac.altFt, cruiseKt: ac.altFt < 10000 ? 300 : 420 }, { ...path, altFt, crossings: ac.missed ? [] : path.crossings },
     { pointOf, magVarAt: () => MAG_VAR, rates: RATES }, dt));
 }
 

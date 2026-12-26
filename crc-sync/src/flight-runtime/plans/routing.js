@@ -4,7 +4,7 @@
 // facility directory (src/facility/directory.js). Each step's answer stands; never a first match.
 //   1. explicit  a Facility's `planFields` (directory.planFieldsOf: the file's list, else every towered field of the
 //                file, Q21) names the departure field (AIM 5-2-3: the Chart Supplement names the facility per airport).
-//                Its own towered field: the one Position with role CD whose `fieldsOf` holds it (Q21, H303: OPS files
+//                Its own towered field: the one CD working it, else its one GC (posting-target.js; Q21, H303: OPS files
 //                plans, it works no strips). Any other field: a pickup, to the Facility's one AP, else its one CTR
 //                (facility/checks.js refuses a file that would need a choice, so posting never chooses at run time)
 //   2. owner     no file names the field: the owner of the airspace over it (field-owner.js; the human's Q1, "as the
@@ -23,6 +23,7 @@
 
 const { ROLES } = require('../../facility/roles.js');
 const { CATCH_ALL } = require('../../facility/schema-kept.js');
+const { postingTarget } = require('../../facility/posting-target.js');
 
 const LEAD_MIN = 45;
 const PURGE_MIN = 120;
@@ -65,8 +66,8 @@ function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () =>
   }
 
   function targetAt(facilityId, field) {
-    const working = directory.positionsWithRole(ROLES.CD, facilityId).filter(p => directory.fieldsOf(p).includes(field));
-    return working.length === 1 ? working[0] : null;
+    const working = directory.positionsOf(facilityId).filter(p => directory.fieldsOf(p).includes(field));
+    return postingTarget(working, directory.roleOf).positionId;
   }
 
   function timesOf(facilityId) {

@@ -6,6 +6,7 @@ callsign rungs (3 exact, 4 fuzzy) of the correlation ladder in ADR 0046 and the 
 record. **Amends** ADR 0059 (the synthetic block: a controller may now type a code from it into a Strip), ADR 0076
 (S-L27's former-holder exclusion, which only guarded the callsign rungs, is gone with them) and H135 (unchanged for a
 discrete code; a synthetic code gets the rule in 3 below).
+**Amended by** [0213](0213-a-strips-track-is-what-the-radars-return.md): what a binding follows once it is made.
 
 ## Context
 

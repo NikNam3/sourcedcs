@@ -13,6 +13,7 @@
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
 const { flownOn } = require('../flight/cleared-path.js');
+const { shortLimitOf } = require('../flight/clearance-limit.js');
 const { MS_PER_KT } = require('../units.js');
 const { throughAir } = require('../wind.js');
 const { lookAhead } = require('./look-ahead.js');
@@ -29,9 +30,6 @@ const ROUTE_AGAIN_S = 10;
 const LATE_S = 15;           // how far DCS may be behind the points
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
-/** What a new way depends on: the clearance, the level and the speed as given. */
-const keyOf = (facts) => ['lateral', 'vertical', 'speed'].map(name => facts[name]?.version ?? 0).join();
-
 /**
  * @param {object} d
  * @param {object} d.dcs dcs-aircraft.js @param {() => boolean} d.linkUp
@@ -44,6 +42,8 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
   const tries = new Map();  // id -> { at: when it was asked for or null, count, notBefore }
 
   const now = () => wallClock.now();
+  /** What a new way depends on: the clearance and its limit, the level and the speed as given. */
+  const keyOf = (facts) => [...['lateral', 'vertical', 'speed'].map(name => facts[name]?.version ?? 0), shortLimitOf(facts, pointOf)].join();
   const triesOf = (id) => tries.get(id) ?? { at: null, count: 0, notBefore: -Infinity };
   const inS = (s) => now() + s * 1000;
   const forDcs = ({ lat, lon, levelFt, kt }) => ({ lat, lon, kt, altM: altMFor(levelFt) });

@@ -238,6 +238,11 @@ test('routing: the one CD working the field, OPS beside it or not; the catch-all
   assert.deepStrictEqual(noOps.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'CD', pickup: false, leadMin: 45, purgeMin: 90 });
 });
 
+test('routing: a field without a CD posts to its one GC: Konya (ADR 0212)', () => {
+  const r = createPlanRouting(createDirectory([{ config: shipped('konya') }]));
+  assert.deepStrictEqual(r.routeField('LTAN'), { facilityId: 'KONYA', positionId: 'KY_GC', pickup: false, leadMin: 45, purgeMin: 120 });
+});
+
 // --- pickups (V26-PLAN-PICKUPS §4.1, §11 Q1, Q5; ADR 0191 §1, §8) ---------------------------------------------------
 
 const config = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/facility-s2/efsp-facility-${name}.json`, import.meta.url), 'utf8'));

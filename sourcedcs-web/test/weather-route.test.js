@@ -35,13 +35,11 @@ test('no reports: an error, never a default', async (t) => {
   assert.ok((await call('GET', '/weather')).status >= 400);
 });
 
-test('only an admin reads the plan or changes the weather', async (t) => {
+test('only an admin or a squadron lead reads the plan or changes the weather', async (t) => {
   const { sot, call } = await web(t);
   assert.equal((await call('GET', '/weather/admin')).status, 401);
-  for (const token of [tokens.member, tokens.lead]) {
-    assert.equal((await call('GET', '/weather/admin', token)).status, 403);
-    assert.equal((await call('POST', '/weather/request', token, { kind: 'REROLL' })).status, 403);
-  }
+  assert.equal((await call('GET', '/weather/admin', tokens.member)).status, 403);
+  assert.equal((await call('POST', '/weather/request', tokens.member, { kind: 'REROLL' })).status, 403);
   assert.equal(sot.sends.length, 0);
   const { status, body } = await call('GET', '/weather/admin', tokens.admin);
   assert.equal(status, 200);
@@ -49,6 +47,9 @@ test('only an admin reads the plan or changes the weather', async (t) => {
     plan: { restartHourZ: 6 }, request: null, start: { mode: 'PACKAGE' }, tafs: { LTAG: 'TAF LTAG' },
     presets: [{ key: 'Preset3', baseMinM: 840, baseMaxM: 2520, covers: ['SCT', 'FEW'], precipitation: 'NONE' }],
   });
+  assert.deepEqual((await call('GET', '/weather/admin', tokens.lead)).body, body);
+  assert.equal((await call('POST', '/weather/request', tokens.lead, { kind: 'REROLL' })).status, 201);
+  assert.equal(sot.sends[0].actor.sub, 'u-lead');
 });
 
 test("an admin's request goes to the SOT with an id of its own and their name; its refusal comes back", async (t) => {

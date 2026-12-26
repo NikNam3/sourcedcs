@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --import ./tests/helpers/isolate-state.mjs --test tests/*.test.mjs",
+    "soak": "node --expose-gc tools/soak/run.mjs",
+    "soak:selfcheck": "node tools/soak/selfcheck.mjs",
     "wire:record": "node tools/wire-record.js",
     "terrain:build": "node tools/terrain/cli.js build",
     "terrain:validate": "node tools/terrain/cli.js validate",

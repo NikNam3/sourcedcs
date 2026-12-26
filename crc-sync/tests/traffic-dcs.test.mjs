@@ -227,3 +227,17 @@ test('the way DCS gets is the one crc-sync would fly: a point where a turn or a 
   const laps = lookAhead(ac, hold, env);
   assert.ok(laps.points.length <= 60 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
 });
+
+test('a clearance limit alone sends DCS a new way: it holds there, and goes on when cleared on', async () => {
+  const k = dcsKit();
+  const id = k.fly();
+  await k.run(10 * MINUTE, () => k.inDcs());
+  const { route } = k.record(id).facts.lateral.values;
+  const before = k.orders('route');
+  k.type(WEST, id, `C ${route.at(-2)}`);
+  await k.run(20);
+  assert.equal(k.orders('route'), before + 1);
+  k.type(WEST, id, `C ${route.at(-1)}`);
+  await k.run(20);
+  assert.equal(k.orders('route'), before + 2);
+});

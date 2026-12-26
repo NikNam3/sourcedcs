@@ -1,11 +1,14 @@
 'use strict';
 
 // The voices of the simulated pilots (docs/adr/0196): a hub that reads the flight store and sends sound. It writes no fact and
-// keeps no strip state. One way through: the strips (pilots.js, calls.js, phrases.js) -> the text to speech (speech/piper.js) -> SRS
-// (radio.js), driven by speaker.js on one ticker.
+// keeps no strip state. One way through: the strips (pilots.js, calls.js, own-calls.js, phrases.js) -> the text to
+// speech (speech/piper.js) -> SRS (radio.js), driven by speaker.js on one ticker.
 
+const { fixAt } = require('../flight-runtime/track-geometry.js');
 const { createPilots } = require('./pilots.js');
 const { createCalls } = require('./calls.js');
+const { createOwnCalls } = require('./own-calls.js');
+const { createSaying } = require('./saying.js');
 const { createPiper } = require('../speech/piper.js');
 const { createPilotRadio } = require('./radio.js');
 const { createSpeaker } = require('./speaker.js');
@@ -15,19 +18,29 @@ const { createSpeaker } = require('./speaker.js');
  * @param {{ url: string, fetch? }} d.piper @param {object} d.settings settings.js
  * @param {{ store, lookupsFor, directory }} d.flight the flight runtime @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => object} d.positionFrequencies @param {() => number|null} d.transitionAltFt
+ * @param {(icao: string) => string|null} d.airportName
  * @param {Function} d.createConnection radio.js's @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
  * @param {() => number} d.random @param {object} [d.timers] @param {{ warn, info }} d.log
  * @returns {{ tick(): void, stop(): void }}
  */
-function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, createConnection, clock, wallClock, random, timers, log }) {
+function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, createConnection, clock, wallClock,
+  random, timers, log }) {
   const { store, lookupsFor, directory } = flight;
-  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, settings });
-  const calls = createCalls({ pilots, settings, clock, wallClock, random, log });
+  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, settings,
+    pointOf: (name) => fixAt(flight.pointIndex(), name) });
+  const saying = createSaying({ pilots, settings, wallClock, random, log });
+  const readbacks = createCalls({ pilots, saying, settings, reportedFix: (id) => own.reportedFix(id), log });
+  const own = createOwnCalls({ pilots, saying, hasReadback: readbacks.hasReadback, settings, clock });
+  const calls = {
+    /** Every call still to be made, the one due first at the front. */
+    waiting: () => [...readbacks.waiting(), ...own.waiting()].sort((a, b) => a.dueAt - b.dueAt),
+    over(id, how) { readbacks.over(id, how); own.over(id, how); },
+  };
   const radio = createPilotRadio({ createConnection, wallClock, timers });
   const speaker = createSpeaker({ calls, pilots, piper: createPiper({ ...piper, log }), radio, settings, wallClock });
 
-  store.onChange(({ items }) => items.forEach(calls.note));
-  store.onReset(calls.clear);
+  store.onChange(({ items }) => items.forEach(item => { readbacks.note(item); own.note(item); }));
+  store.onReset(() => { readbacks.clear(); own.clear(); });
 
   /** The frequencies the pilots listen on: each one's, where a human works. */
   const channels = () => pilots.all().map(f => [f, pilots.positionOf(f.facts)]).filter(([, pos]) => pilots.isHeard(pos))

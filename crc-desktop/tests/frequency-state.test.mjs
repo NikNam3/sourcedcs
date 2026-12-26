@@ -47,13 +47,9 @@ test('parseFrequencyInput', () => {
   assert.deepEqual(fs.parseFrequencyInput(' 276,1 ', service), { mhz: 276.1 });
 });
 
-test('an ATIS row is read-only (APRT sets it): no SET, no REMOVE; every other row is set', () => {
-  for (const key of ['UGTB/ATIS', 'LTAG/ATIS-VHF']) {
-    assert.equal(fs.isAtisRow(row(key)), true, key);
-    assert.equal(fs.isFrequencyEditable(row(key)), false, key);
-    assert.equal(fs.isFrequencyRemovable(row(key)), false, key);
-  }
-  for (const key of ['LTAG/GND', 'LTAG/SFA-2', 'LTAG/CLR']) assert.equal(fs.isFrequencyEditable(row(key)), true, key);
+test('REMOVE: an ATIS row as any other no Position works', () => {
+  for (const key of ['UGTB/ATIS', 'LTAG/ATIS-VHF', 'LTAG/CLR']) assert.equal(fs.isFrequencyRemovable(row(key)), true, key);
+  assert.equal(fs.isFrequencyRemovable(row('LTAG/GND')), false);
 });
 
 test('the ops are the ones crc-sync takes: by key, no reset', () => {
@@ -81,7 +77,7 @@ test('parseFrequencyService: the SOT\'s service rule, and a key already there', 
   }
   assert.deepEqual(fs.parseFrequencyService(' clr '), { service: 'CLR' });
   assert.match(fs.parseFrequencyService('gnd', ['GND']).error, /already/);
-  for (const text of ['ATIS', 'atis-vhf']) assert.match(fs.parseFrequencyService(text).error, /APRT panel/, text);
+  assert.deepEqual(fs.parseFrequencyService('atis-vhf'), { service: 'ATIS-VHF' });
 });
 
 test('the note: who and when, Zulu (the SOT stamps wall time)', () => {

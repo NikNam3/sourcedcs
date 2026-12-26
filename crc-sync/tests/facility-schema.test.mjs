@@ -133,6 +133,8 @@ const ROWS = [
   ['a glidepath angle out of range', (j) => { END05(j).glidepath = { angleDeg: 12, tchFt: 50 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.angleDeg: must be degrees above 0, at most 10/],
   ['a glidepath without a TCH', (j) => { END05(j).glidepath = { angleDeg: 3 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.tchFt: must be feet above 0, at most 200/],
   // V26-PLAN-4A: the calm-wind runway (3-5-1 a) and the ATIS observation interval
+  ['a windUse that is none', (j) => { LTAG(j).runways[0].ends['05'].windUse = 'BOTH'; }, /ends.05.windUse: must be ARRIVALS or DEPARTURES/],
+  ['a landing end with no parallel to depart', (j) => { LTAG(j).runways[0].ends['05'].windUse = 'ARRIVALS'; }, /windUse ARRIVALS at 05, and no parallel end takes the DEPARTURES/],
   ['a calm-wind end the field does not have', (j) => { LTAG(j).calmWindEnd = '06'; }, /^fields.LTAG.calmWindEnd: 06 is not an end of the field \(05, 23\)/],
   ['an observation interval of 0', (j) => { LTAG(j).atisObservationMin = 0; }, /^fields.LTAG.atisObservationMin: must be whole minutes, 15 to 180/],
   ['an observation interval not whole', (j) => { LTAG(j).atisObservationMin = 30.5; }, /^fields.LTAG.atisObservationMin: must be whole minutes, 15 to 180/],

@@ -1,6 +1,6 @@
 # 0196: The simulated pilots talk on SRS, from what their strips say
 
-**Status.** Accepted (2026-12-22). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-22-center-overflights-design.md` §8 and
+**Status.** Accepted (2026-12-22), amended by [0214](0214-every-transition-says-what-a-simulated-pilot-does.md). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-22-center-overflights-design.md` §8 and
 `docs/superpowers/plans/2026-12-22-center-overflights-2-and-4.md`, "Step 4", approved by the human on 2026-12-22, with what the
 voice trial settled (`2026-12-22-center-overflights-4-voices-brief.md`). Built on branch `voices`. **Extends**
 [0194](0194-an-automatic-controller-types-on-strips-and-traffic-is-simulated-by-crc-sync.md), whose step 1 had no voices, and

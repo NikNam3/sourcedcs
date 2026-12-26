@@ -293,6 +293,19 @@ test('row 27: a go-around on an instrument approach is the missed approach (P/CG
     { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'] } }, { fact: 'pattern', kind: 'goAround', hat: 'LC' }, []],
 ]));
 
+const WITH_CO = { lateral: ['APPROACH_CLEARED', { approach: ILS05, instruction: { kind: 'climbOut', text: 'RH 030' } }] };
+const LOW = ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'LOW_APPROACH' }];
+test('row 37: past the threshold the climb-out instructions are flown (4-8-12)', (t) => effectsTable(t, [
+  ['4-8-12', '37', 'airborne after a low approach', { f1: { surface: ['AIRBORNE'], ...WITH_CO } },
+    { fact: 'surface', kind: 'airborne', hat: 'LC', from: LOW }, [eff('lateral', 'flyClimbOut')]],
+  ['4-8-12 (a touch-and-go the radar saw)', '37', 'airborne again', { f1: { surface: ['AIRBORNE'], ...WITH_CO } },
+    { fact: 'surface', kind: 'airborne', source: 'world', from: ['LANDED', { runwayEnd: 'LTAG/05', landingType: 'TOUCH_AND_GO' }] }, [eff('lateral', 'flyClimbOut')]],
+  ['4-8-12; 4-8-9 a (a go-around is before the threshold)', '37', 'off the landing clearance by a go-around',
+    { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], ...WITH_CO } }, { fact: 'surface', kind: 'airborne', source: 'effect', from: LOW }, []],
+  ['4-8-12 (guard, Q28)', '37', 'no climb-out instructions', { f1: { surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach: ILS05 }] } },
+    { fact: 'surface', kind: 'airborne', hat: 'LC', from: LOW }, []],
+]));
+
 test('row 21: a flight handed off ends its point-outs, proposed or approved (M2; local, DES §11b; 5-4-7 a)', (t) => {
   const po = (id, state, flightId = 'f1', reason = null) => relation(id, 'pointOut', state,
     [flightParty(flightId), { role: 'transferring', positionId: 'AP' }, { role: 'receiver', positionId: 'PAR' }],
@@ -319,5 +332,5 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.equal(typeof r.derive, 'function', r.id);
   }
   for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '19', '20',
-    '21', '23', '24', '25', '26', '27', '33', '34', '35', '36']) assert.ok(ids.includes(n), `row ${n}`);
+    '21', '23', '24', '25', '26', '27', '33', '34', '35', '36', '37']) assert.ok(ids.includes(n), `row ${n}`);
 });

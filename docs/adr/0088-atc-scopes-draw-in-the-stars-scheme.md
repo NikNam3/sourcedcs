@@ -1,7 +1,7 @@
 # 0088 — ATC scopes draw contacts in the STARS scheme, chosen per contact per session
 
 Decided by the human: H5, H41 (variant B), H47, H48, H49, H50, and H71 (the approved mockup
-`docs/wip/L22-mockup.html` with its nine defaults). Amends nothing. It adds one field to the wire
+`docs/wip/L22-mockup.html` with its nine defaults). Amends nothing. [0213](0213-a-strips-track-is-what-the-radars-return.md) amends it: crc-sync works out a coasting label. It adds one field to the wire
 track defined in `0059`, and `0059` itself is unchanged. Research: `docs/parallel/research/stars.md`.
 
 ## Context

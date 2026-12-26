@@ -1,3 +1,12 @@
+### Changed in 2.12.2
+- **Konya lands on one runway and departs from the other:** 01L or 19R to land, 01R or 19L to depart. The ATIS says it that way
+- **Konya has its MVA** on the Approach map
+- **ATIS frequencies are changed in the FREQUENCIES panel**, like every other frequency. The AIRPORT panel only shows them
+- **The RADIO panel fits a narrow space:** volume, pan, mute and link move to a second line
+- DCS and SRS are white when connected
+- SETTINGS → MAPS: Training is now called MOA / MTR
+- Fixed: two AIRPORT panels both showed the same airfield after signing off and on again
+
 ### Changed in 2.11.1
 - **A closed Approach map leaves nothing behind.** The Center map also shows its MVA, control zones, final and runway box, once you zoom in to about 60 NM
 

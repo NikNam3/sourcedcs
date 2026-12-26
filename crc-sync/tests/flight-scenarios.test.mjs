@@ -21,7 +21,7 @@ const report = (result) => result.steps.filter(r => !r.ok && r.pending === undef
   .map(r => `step ${r.i}${r.label ? ` (${r.label})` : ''}: ${r.mismatches.join('; ')}`).join('\n');
 
 test('the walks are there, one file each, named as they say', () => {
-  assert.deepStrictEqual(FILES.map(f => f.replace(/\.json$/, '')), ['arrival-5-9-5', 'arrival-sfa', 'departure-auto',
+  assert.deepStrictEqual(FILES.map(f => f.replace(/\.json$/, '')), ['arrival-5-9-5', 'arrival-sfa', 'climb-out', 'departure-auto',
     'departure-release-required', 'go-around-hand-back', 'lost-comms-emergency', 'luaw-conflicts', 'outside-lso',
     'par-full-stop', 'par-low-approach', 'par-missed-approach', 'pickup-untowered', 'strict-handover', 'undo-with-effects']);
   for (const f of FILES) {

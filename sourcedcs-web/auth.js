@@ -156,7 +156,7 @@ function isBookingAdminUser(req) {
 }
 
 function requireBookingAdmin(req, res, next) {
-  if (!isBookingAdminUser(req)) return res.status(403).json({ error: 'Booking admin access required' });
+  if (!isBookingAdminUser(req)) return res.status(403).json({ error: 'Squadron lead or admin access required' });
   next();
 }
 

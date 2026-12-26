@@ -6,7 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 
 /* The frequency ops are SOT changes (docs/wip/DES-SSOT-P05-FREQ.md §5.3, docs/adr/0171), on their own request/answer wire
- * (src/frequencies/frequency-wire.js): crc-sync checks the gate, an ATIS key, the key's owner, the SFA rules (§5.2a) and a
+ * (src/frequencies/frequency-wire.js): crc-sync checks the gate, the key's owner, the SFA rules (§5.2a) and a
  * Position's own service on a remove, sends the change with the controller as the actor, and acks with the SOT's answer.
  * The ack carries no row: the delta follows the re-read. */
 
@@ -116,19 +116,24 @@ test('an owner outside the Facility is FACILITY_MISMATCH and sends nothing', asy
   assert.deepEqual(sot.sent, []);
 });
 
-test('an ATIS key is VALIDATION_ERROR on Set, Add and Remove, before the SOT: APRT is its only editor', async () => {
+test('an ATIS key is set, added and removed as any other; a VHF ATIS outside the VHF band is refused before the SOT', async () => {
   const { efsp, c, sot } = fresh();
   for (const op of [
-    { kind: 'SetFrequency', key: 'LTAG/ATIS-VHF', mhz: 121.5 },
-    { kind: 'AddFrequency', key: 'LTAG/ATIS-VHF', mhz: 251 },
     { kind: 'SetFrequency', key: 'LTAG/ATIS', mhz: 251 },
-    { kind: 'RemoveFrequency', key: 'LTAG/ATIS' },
-  ]) {
-    const out = await settled(freqOp(efsp, c.GC, 'GC', op));
-    assert.equal(code(out.ack), 'VALIDATION_ERROR', JSON.stringify(op));
-    assert.equal(detail(out.ack), `${op.key} is an ATIS frequency: set it on the APRT panel`);
+    { kind: 'AddFrequency', key: 'LTAG/ATIS-VHF', mhz: 121.5 },
+    { kind: 'RemoveFrequency', key: 'LTAG/ATIS-VHF' },
+  ]) assert.equal((await settled(freqOp(efsp, c.GC, 'GC', op))).ack.ok, true, JSON.stringify(op));
+  assert.deepEqual(sot.sent.map(s => s[2]), [
+    { op: 'put', key: 'LTAG/ATIS', record: { mhz: 251 }, expect: 'present' },
+    { op: 'put', key: 'LTAG/ATIS-VHF', record: { mhz: 121.5 }, expect: 'absent' },
+    { op: 'delete', key: 'LTAG/ATIS-VHF' },
+  ]);
+  for (const kind of ['SetFrequency', 'AddFrequency']) {
+    const { ack } = await settled(freqOp(efsp, c.GC, 'GC', { kind, key: 'LTAG/ATIS-VHF', mhz: 251 }));
+    assert.equal(code(ack), 'VALIDATION_ERROR');
+    assert.match(detail(ack), /251 MHz is not in the VHF band/);
   }
-  assert.deepEqual(sot.sent, []);
+  assert.equal(sot.sent.length, 3);
 });
 
 test('Remove of a service a Position works is VALIDATION_ERROR before the SOT; change it instead', async () => {

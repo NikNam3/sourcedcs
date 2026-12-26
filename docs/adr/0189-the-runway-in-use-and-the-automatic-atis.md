@@ -131,7 +131,7 @@ model's `activeRunway`.
   of the session's hats. Each field has three sections, each one grey line that opens with a click:
   - RUNWAY: the ends in use as the strips header's chips, and the wind on each end;
   - WEATHER: the observation; amber in IFR, orange in LIFR;
-  - ATIS: the letter and time, on air or why not, the text, and the two frequency inputs.
+  - ATIS: the letter and time, on air or why not, the text, and the two frequencies (set in the FREQUENCIES panel since 2026-12-25, ADR 0171).
 
   The theater's transition altitude and variation are its footer. The APRT panel (picker, manual weather, ATIS loop) is gone.
 - The map's airport popup reads the same observation. The extended centreline follows the panel's field's landing end in use.

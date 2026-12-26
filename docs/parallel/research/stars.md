@@ -251,6 +251,7 @@ FDB layout, as the community sims render it [vNAS "FDBs", vice "FDBs"; illustrat
   `OLD`, `AMB`/`AM`, `NAT`/`NT`. **Coast tracks must not be used for separation** [65 §5-13-7,
   en-route text; same principle].
 - Tracks coasting for 30 s go to the **Coast/Suspend list** and stay there for 5 min [vNAS].
+  The FAA texts on lost returns, coasting and primary-only targets: `coast-and-primary-tracks.md`.
 - **Time-sharing period:** not given in any public source I found. Community sims alternate roughly
   every 1–2 s. **Treat any value as an approximation.**
 - **Ident:** a flashing **`ID`**. In an FDB it replaces the category letter and hides the type while

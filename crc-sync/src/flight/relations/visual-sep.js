@@ -36,6 +36,7 @@ module.exports = defineRelation({
   writers: { apply: { by: 'party' }, end: { by: 'party' } },
   cites: { apply: '7-2-1', end: '7-2-1' },
   onFlightEnded: (relation) => (relation.state === 'APPLIED' ? { kind: 'end', args: {} } : null),
+  pilot: { apply: ({ by }, { role }) => (by === 'pilot' && role === 'flight' ? 'CANNOT' : 'NOTHING'), end: 'NOTHING' },
   persist: {
     version: 1,
     check: (next) => (Object.keys(next.values).join() === 'by' && BY.includes(next.values.by) ? null : 'visualSep values are { by }'),

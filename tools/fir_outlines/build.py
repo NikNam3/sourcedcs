@@ -3,7 +3,8 @@ decisions H308), for the human's review: a records file and a map. Sends nothing
 
     nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; python3.withPackages (p: [ p.shapely p.pyproj ])' \\
       -c python3 tools/fir_outlines/build.py --openaip <cache>.json [<cache>.json ...] \\
-         --borders ne_10m_admin_0_countries.geojson --sectors <ENR 2.1 as text> --out <dir>
+         --borders ne_10m_admin_0_countries.geojson --sectors <ENR 2.1 as text> \\
+         --aerodromes <folder with LTAN.txt> --out <dir>
 
 Writes <dir>/fir-outlines-Syria.json and .html, and of Ankara's sectors (AIP Türkiye ENR 2.1, `pdftotext -layout`; sectors.py)
 <dir>/efsp-facility-ankara.json (crc-sync/config/) and <dir>/frequencies-ankara.json (sot/tools/); overwrites nothing.
@@ -21,6 +22,7 @@ import geo
 from cut import NOBODY, as_coverage, first_cut, give_away_slivers, region_of
 from facility_file import as_text, facility_of, frequency_records
 from frequencies import allot
+from own_areas import OWN_FIELDS, read_own_areas
 from records import records_of, simplify
 from report import write_map
 from sectors import as_firs, bands_of, neighbours, outlines, position_of, read_sectors, split
@@ -90,6 +92,7 @@ def main() -> int:
     ap.add_argument("--openaip", nargs="+", required=True)
     ap.add_argument("--borders", required=True)
     ap.add_argument("--sectors", required=True)
+    ap.add_argument("--aerodromes", required=True, help="the AD 2 texts, <ICAO>.txt, of own_areas.py's fields")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     files = [os.path.join(args.out, name) for name in (f"fir-outlines-{THEATER}.json", f"fir-outlines-{THEATER}.html",
@@ -103,13 +106,21 @@ def main() -> int:
     countries = {name: g & region for name, g in every.items() if g.intersects(region)}
     pieces, notes = first_cut(region, openaip, countries)
     with open(args.sectors) as f:
-        sectors = read_sectors(f.read())
+        enr = f.read()
+    sectors = read_sectors(enr)
+    aerodromes = {}
+    for field in OWN_FIELDS:
+        with open(os.path.join(args.aerodromes, f"{field.icao}.txt")) as f:
+            aerodromes[field.icao] = f.read()
+    own = read_own_areas(enr, aerodromes, THEATER)
     notes += cut_sectors(pieces, sectors)
     notes += give_away_slivers(pieces)
     coverage = as_coverage(pieces)
     simplified, tolerance, shift = simplify(coverage)
     firs = [*as_firs(sectors, SECTOR_ACC.classes), *(f for f in FIRS if not f.sectors)]
-    records = records_of(firs, {c: g for c, g in simplified.items() if c != NOBODY}, openaip, THEATER)
+    records = records_of(firs, {c: g for c, g in simplified.items() if c != NOBODY}, openaip, THEATER, own)
+    records += [{"record": a.record, "fir": a.code, "facility": a.facility, "openaipId": None, "km2": round(geo.km2(a.shape)), "faults": []}
+                for a in own]
     nobody = [{"km2": round(geo.km2(p)), "centre": list(geo.to_lonlat(p.representative_point()).coords)[0]}
               for p in geo.parts(simplified.get(NOBODY, shapely.Polygon()))]
     result = {
@@ -134,7 +145,7 @@ def main() -> int:
     for r in records:
         rec = r["record"]
         print(f"{rec['airspaceId']:<14} {rec['ownerPositionIds'][0]:<5} {rec['airspaceClass'] or rec['vfrService'] or '?':<9}"
-              f" {r['km2']:>8,} km²  {len(rec['geometry']['points']):>3} pts  {'; '.join(r['faults'])}")
+              f" {r['km2']:>8,} km²  {len(rec['geometry'].get('points', ())):>3} pts  {'; '.join(r['faults'])}")
     print(f"Class G (nobody's): {[n['km2'] for n in nobody]} km²")
     print("written:", *files)
     return 0

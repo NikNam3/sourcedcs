@@ -41,6 +41,7 @@ module.exports = defineRelation({
   transitions: { end },
   writers: { issue: WRITERS, end: WRITERS },
   cites: { issue: '3-8-1; 7-4-3 b 2', end: '3-8-1; local (landed or re-sequenced)' },
+  pilot: { issue: (args, { role }) => (role === 'follower' ? 'CANNOT' : 'NOTHING'), end: 'NOTHING' },
   persist: { version: 1, check: (next) => (Object.keys(next.values).length ? 'follow carries no values' : null) },
   onFlightEnded: (relation) => (relation.state === 'ISSUED' ? { kind: 'end', args: {} } : null),
 });

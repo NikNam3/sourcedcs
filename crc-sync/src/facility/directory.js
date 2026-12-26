@@ -20,6 +20,7 @@
 //  fieldLayout(field) (its runways with width and ends, and its taxiways: the runway safety logic, S4 Task 12) ·
 //  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped
 //  as today's modules read them) · calmWindEnd(field) (the end named by facility directive, 3-5-1 a, or null) ·
+//  windUseOf(end) (how the end is used when the wind picks it: ARRIVALS, DEPARTURES, or BOTH when the file names none) ·
 //  atisObservationMin(field) (the routine observation interval, 60 when the file names none; null: not a field)
 // The radar picture's and the alerts' (the kept keys): positionClassOf(pos) (guide §4.1's class, null: none) ·
 //  radarSelectorsOf(pos) (docs/adr/0043; [] for a Position with no scope) · radarSites() (every Facility's long-range
@@ -146,6 +147,7 @@ function createDirectory(files) {
     mayCreate: (pos) => isPosition(pos) && configOf(pos).create.includes(pos),
     mayFile: (pos) => isPosition(pos) && configOf(pos).file.includes(pos),
     calmWindEnd: (field) => (fieldAt.has(field) && own(fieldEntry(field).field, 'calmWindEnd') ? `${field}/${fieldEntry(field).field.calmWindEnd}` : null),
+    windUseOf: (end) => (endAt.has(end) ? endAt.get(end).end.windUse ?? 'BOTH' : null),
     atisObservationMin: (field) => (fieldAt.has(field) ? fieldEntry(field).field.atisObservationMin ?? ATIS_OBSERVATION_MIN : null),
     planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
     kept,

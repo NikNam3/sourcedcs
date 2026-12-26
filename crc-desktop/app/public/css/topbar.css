@@ -36,7 +36,7 @@ button.bar-cell:disabled { color: var(--text-dim); cursor: default; }
 
 /* A link that is up is grey; one that is not says so. */
 .dot { display: none; }
-#status-grpc, #status-srs { color: var(--text-dim); }
+#status-grpc, #status-srs { color: var(--text-hi); }
 .dot.reconnecting + span { color: var(--attn); }
 .dot.disconnected + span { color: var(--danger); }
 #status-update.clickable { cursor: pointer; }

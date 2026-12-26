@@ -86,8 +86,8 @@ export function wireSim({ link, clock, tracker, weather }: WireSimDeps): void {
     clock.forget();
     tracker.noteMissionStart();
   });
-  link.on('time', (datetime) => {
-    clock.sample(datetime);
+  link.on('time', (localMs) => {
+    clock.sample(localMs);
     tracker.observeClock().catch(logFailure('observing the sim clock'));
   });
   link.on('load', (theater, fields) => {

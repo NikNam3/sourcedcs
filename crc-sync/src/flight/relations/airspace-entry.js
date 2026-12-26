@@ -99,6 +99,11 @@ module.exports = defineRelation({
     enter: 'local (DES-AIRSPACE §3.3)',
     end: '9-3-1; 14 CFR 73.15; local (DES-AIRSPACE §3.3)',
   },
+  // a permission, not an instruction: 9-3-1 and 9-3-4 have no words to a pilot for it. No simulated flight flies an IR route
+  pilot: {
+    grant: ({ airspace }, { lookups }) => (lookups.airspace(airspace)?.rule === 'IR' ? 'CANNOT' : 'NOTHING'),
+    regrant: 'NOTHING', enter: 'NOTHING', end: 'NOTHING',
+  },
   persist: { version: 1, check },
   onFlightEnded: (relation) => (relation.state === 'GRANTED' ? { kind: 'end', args: { reason: 'FLIGHT_ENDED' } } : null),
 });

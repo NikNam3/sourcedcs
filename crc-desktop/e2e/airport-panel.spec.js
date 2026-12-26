@@ -55,18 +55,23 @@ test('the tower reads the weather, the runway in use and the ATIS; a runway chan
   expect(errors()).toEqual([]);
 });
 
-test('a redraw never takes an ATIS frequency the controller is typing (V26-PLAN-4A review)', async ({ browser, baseURL }) => {
-  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-typing');
+test('the ATIS frequency is only shown here; the FREQUENCIES panel sets it', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-freq');
   await waitForTheater(page, expect);
   await page.evaluate(() => crc.dock.toggleDockPanel('airport', true));
-  await expect(value(page, 'atis')).toHaveText(/on air$/, { timeout: 20000 });
-  const vhf = section(page, 'atis').locator('input[aria-label="LTAG ATIS VHF"]');
-  await vhf.fill('12');
-  await page.evaluate(() => crc.changeBus.markEfspChanged('airport', 'flights'));
-  await expect(vhf).toBeFocused();
-  await expect(vhf).toHaveValue('12');
-  await vhf.fill('129.775');
-  await vhf.press('Tab');
+  await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.750', { timeout: 20000 });
+  await expect(page.locator('.airport-panel input')).toHaveCount(0);
+  await page.evaluate(() => crc.dock.toggleDockPanel('frequencies', true));
+  await page.locator('#frequency-find').fill('ltag atis-vhf');
+  const row = page.locator('#frequency-panel .freq-row[data-key="LTAG/ATIS-VHF"]');
+  await row.locator('.freq-value').click();
+  await row.locator('.freq-input').fill('251');
+  await row.locator('.freq-input').press('Enter');
+  await expect(row.locator('.freq-error')).toContainText('VHF band');
+  await row.locator('.freq-input').fill('129.775');
+  await row.locator('.freq-input').press('Enter');
+  await expect(row.locator('.freq-value')).toHaveText('129.775');
+  await page.evaluate(() => crc.dock.toggleDockPanel('frequencies', false)); // the airport's tab is in front again
   await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.775');
   expect(errors()).toEqual([]);
 });

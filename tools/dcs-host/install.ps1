@@ -12,6 +12,8 @@ function Script-Args([string]$name, [string]$window) { "-NoProfile -ExecutionPol
 New-Item -ItemType Directory -Force $Dir, "$Data\backup", "$env:USERPROFILE\Saved Games\DCS.dcs_serverrelease\Missions\Template" | Out-Null
 foreach ($name in 'repair-mission-scripting.ps1', 'prepare-mission.ps1', 'start-dcs.ps1', 'update-dcs.ps1') { Copy-Item "$From\$name" $Dir -Force }
 
+Copy-Item "$From\SourceMissionReload.lua" (New-Item -ItemType Directory -Force "$env:USERPROFILE\Saved Games\DCS.dcs_serverrelease\Scripts\Hooks").FullName -Force
+
 function Add-Task([string]$name, [string]$script, [string]$level, [string]$dailyZulu = '') {
   $file, $switches = $script -split ' ', 2
   $action = New-ScheduledTaskAction -Execute $PowerShell -Argument "$(Script-Args $file 'Hidden') $switches".Trim()

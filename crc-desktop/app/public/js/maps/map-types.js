@@ -26,7 +26,7 @@ export const SWITCHES = [
   { key: 'tma', group: 'AIRSPACE', label: 'TMA', values: ON_OFF, title: 'Approach airspace' },
   { key: 'ctr', group: 'AIRSPACE', label: 'CTR', values: ON_OFF, title: 'Control zones' },
   { key: 'areas', group: 'AIRSPACE', label: 'P/R/D', values: ON_OFF, title: 'Areas that are hot, hot within the hour or always active' },
-  { key: 'training', group: 'AIRSPACE', label: 'Training', values: ON_OFF, title: 'Training areas and military routes, also while they are cold' },
+  { key: 'training', group: 'AIRSPACE', label: 'MOA / MTR', values: ON_OFF, title: 'Military operations areas, ATCAAs and military training routes, also while they are cold' },
   { key: 'minimums', group: 'AIRSPACE', label: 'MVA', values: ON_OFF, title: 'Lowest altitudes to vector an IFR flight at, in hundreds of feet' },
   { key: 'routes', group: 'NAVIGATION', label: 'Airways', values: AIRWAYS, title: 'On a Center map inside your own airspace' },
   { key: 'navaids', group: 'NAVIGATION', label: 'Navaids', values: ON_OFF },

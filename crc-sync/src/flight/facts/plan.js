@@ -85,6 +85,7 @@ module.exports = defineFact({
     cancel: 'AIM 5-1-15 (FILED too: cancelled before the clearance, ADR 0191 §7)',
     purge: 'AIM 5-1-13',
   },
+  pilot: { file: 'NOTHING', activate: 'NOTHING', awaitCancel: 'NOTHING', close: 'NOTHING', cancel: 'NOTHING', purge: 'NOTHING' },
   persist: {
     version: 1,
     check: ({ state, values: v }) => firstProblem(keysProblem(v, ['planRef', 'arrivalAt']), textOrNull('planRef', v.planRef),

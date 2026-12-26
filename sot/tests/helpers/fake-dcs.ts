@@ -1,6 +1,7 @@
 // A DCS-gRPC stand-in on 127.0.0.1, port chosen by the system: just what the SOT's DCS link calls.
 //   GetTheatre                the theater (settable);
-//   GetScenarioCurrentTime    the datetime (settable); silence() holds every answer, as DCS does in a pause;
+//   GetTimeZero, GetTime      when the mission started and the seconds since (settable: setTime starts it at 00:00 of that
+//                             day); silence() holds every GetTime answer, as DCS does in a pause;
 //   StreamEvents              missionStart() pushes a mission_start to every open stream;
 //   CustomService.Eval        the load fields (the fingerprint's and the weather, settable), double-encoded as DCS-gRPC
 //                             answers net.lua2json.
@@ -14,12 +15,16 @@ import * as protoLoader from '@grpc/proto-loader';
 export const PROTO_ROOT = fileURLToPath(new URL('../../../dcs-grpc-protos', import.meta.url));
 
 type Fields = { sortie?: unknown; date?: unknown; start_time?: unknown; weather?: unknown };
-type TimeCallback = grpc.sendUnaryData<{ datetime: string }>;
+type TimeCallback = grpc.sendUnaryData<{ time: number }>;
+// Seconds since 00:00 of the datetime's day.
+const secondsOf = (datetime: string): number => (Date.parse(datetime) % 86_400_000) / 1000;
 
 export type FakeDcs = {
   host: string;
   setTheater(name: string): void;
   setTime(datetime: string): void;
+  /** The mission goes on this long, over midnight too. */
+  runOn(seconds: number): void;
   setFields(fields: Fields): void;
   /** Holds every time answer until speak() or answerHeld(). */
   silence(): void;
@@ -49,6 +54,7 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
   let theater = opts.theater ?? 'Syria';
   let time = opts.time ?? '2016-06-21T02:40:07Z';
   let fields: Fields = opts.fields ?? { sortie: 'Op One', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 9000 };
+  let ranOn = 0;
   let silent = false;
   let requests = 0;
   const held: TimeCallback[] = [];
@@ -66,12 +72,6 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
     },
   });
   server.addService(service('dcs/mission/v0/mission.proto', ['dcs', 'mission', 'v0', 'MissionService']).service, {
-    GetScenarioCurrentTime: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: TimeCallback) => {
-      note('GetScenarioCurrentTime', call);
-      requests += 1;
-      if (silent) held.push(cb);
-      else cb(null, { datetime: time });
-    },
     StreamEvents: (call: grpc.ServerWritableStream<unknown, unknown>) => {
       note('StreamEvents', call);
       streams.add(call);
@@ -89,6 +89,19 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
       cb(null, { json: JSON.stringify(JSON.stringify(fields)) });
     },
   });
+  server.addService(service('dcs/timer/v0/timer.proto', ['dcs', 'timer', 'v0', 'TimerService']).service, {
+    GetTime: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: TimeCallback) => {
+      note('GetTime', call);
+      requests += 1;
+      if (silent) held.push(cb);
+      else cb(null, { time: secondsOf(time) + ranOn });
+    },
+    GetTimeZero: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: grpc.sendUnaryData<object>) => {
+      note('GetTimeZero', call);
+      const day = new Date(time);
+      cb(null, { time: 0, day: day.getUTCDate(), month: day.getUTCMonth() + 1, year: day.getUTCFullYear() });
+    },
+  });
   const port = await new Promise<number>((resolve, reject) => {
     server.bindAsync('127.0.0.1:0', grpc.ServerCredentials.createInsecure(), (error, bound) => {
       if (error === null) resolve(bound);
@@ -103,6 +116,10 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
     },
     setTime(datetime) {
       time = datetime;
+      ranOn = 0;
+    },
+    runOn(seconds) {
+      ranOn += seconds;
     },
     setFields(next) {
       fields = next;
@@ -112,10 +129,10 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
     },
     speak() {
       silent = false;
-      for (const cb of held.splice(0)) cb(null, { datetime: time });
+      for (const cb of held.splice(0)) cb(null, { time: secondsOf(time) + ranOn });
     },
     answerHeld(n, datetime) {
-      for (const cb of held.splice(0, n)) cb(null, { datetime });
+      for (const cb of held.splice(0, n)) cb(null, { time: secondsOf(datetime) });
     },
     held: () => held.length,
     timeRequests: () => requests,

@@ -10,7 +10,7 @@
 //  - a frequency owner in one file (docs/adr/0171)
 //  - an outside agency never spelled like a Position of any file (route-pick's knownReceiver asks isPosition first)
 //  - ADR 0175 §1 / DES-V26 §3.1: a plan field received by one file, one "*" catch-all whenever any file receives a field
-//  - Q21: every towered field a file receives plans for has one posting target, the one CD working it, so posting
+//  - Q21: every towered field a file receives plans for has one posting target (posting-target.js), so posting
 //    never chooses at run time (H303)
 //  - ADR 0191 §1: a file that receives a field it does not tower (or "*") has one pickup target, its one AP, else (no
 //    AP) its one CTR, unless it names its planPickup, so a pickup never chooses at run time either (the Q21 rule for CD, applied to the pickup)
@@ -18,6 +18,7 @@
 const { ROLES } = require('./roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
 const { sectorLettersOf } = require('./sector-names.js');
+const { postingTarget } = require('./posting-target.js');
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const refuse = (files, reason) => ({ files, reason });
@@ -63,9 +64,10 @@ function postingTargets(loaded) {
     const received = planFieldsOf(config);
     for (const [id, field] of Object.entries(config.fields)) {
       if (field.towered !== true || !received.includes(id)) continue;
-      const cd = field.positions.filter(p => config.positionRoles[p] === ROLES.CD);
-      if (cd.length === 1) continue;
-      return refuse([file], `${file} fields.${id}: plans post to the one ${ROLES.CD} working it; it has ${cd.length}${cd.length ? ` (${cd.join(', ')})` : ''} (Q21)`);
+      const target = postingTarget(field.positions, p => config.positionRoles[p]);
+      if (target.positionId !== null) continue;
+      const { role, working } = target;
+      return refuse([file], `${file} fields.${id}: plans post to the one ${ROLES.CD} working it, else to the one ${ROLES.GC}; it has ${working.length} ${role}${working.length ? ` (${working.join(', ')})` : ''} (Q21, ADR 0212)`);
     }
   }
   return null;

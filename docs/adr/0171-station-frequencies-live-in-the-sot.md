@@ -13,6 +13,11 @@ op forms, §2 (the `added` rows in the state file) and §4's SET mark. **Amends*
 only) and [0158](0158-the-radio-is-part-of-crc-desktop-position-radios-and-linked-frequencies.md) §3 (a VHF per
 Position by an added row) and §5 (where the ATIS frequencies are kept). Section 9 lists what stands.
 
+**Amended 2026-12-25** (human: a frequency is edited in the FREQUENCIES panel alone, the airport panel only shows it). The ATIS records are set,
+added and removed on the frequency wire like every other service no Position works, from a Position of the airport's Facility. The VHF band rule
+stands, checked there. `aptAtisFrequencySet`, its ack and `isAtisKey` are gone (wire protocol 16). What sections 5, 6 and 7 say of APRT as the only
+editor no longer holds.
+
 ## Context
 
 One station frequency had several values. The LTAG tower was 251 in the facility file and 233.95 in prod's

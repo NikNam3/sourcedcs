@@ -72,7 +72,7 @@ test('a heading and a hold: what is left of the route', () => {
 
 test('clearedPath in ROUTE, VECTORED and HOLDING', () => {
   const says = (facts) => clearedPath(facts, null, pointOf);
-  const none = { headingMag: null, fixes: [], hold: null, altFt: null, kt: null, mach: null };
+  const none = { headingMag: null, fixes: [], hold: null, altFt: null, kt: null, mach: null, crossings: [] };
   assert.deepEqual(says({ ...lateral('ROUTE'), vertical: { values: { alt: 350 } }, speed: { values: { kt: 420 } } }),
     { ...none, fixes: ['AAA', 'BBB', 'CCC', 'DDD'], altFt: 35000, kt: 420 });
   assert.equal(says({ speed: { values: { kt: null, mach: 0.78 } } }).mach, 0.78);
@@ -80,6 +80,18 @@ test('clearedPath in ROUTE, VECTORED and HOLDING', () => {
   assert.deepEqual(says(lateral('VECTORED', { heading: 'RH' })), none, 'nothing says where to: it keeps its heading');
   assert.deepEqual(says(lateral('HOLDING', { hold: HOLD })), { ...none, hold: HOLD, fixes: ['BBB'] });
   assert.deepEqual(says(null), none);
+});
+
+test('crossings: those at the fixes ahead, in their order, until the aircraft is over the fix', () => {
+  const crossings = [{ fix: 'CCC', alt: 200, mode: 'AT' }, { fix: 'BBB', alt: 240, mode: 'AT_OR_ABOVE' }, { fix: 'OFFFF', alt: 100, mode: 'AT' }];
+  const facts = (l) => ({ ...l, vertical: { values: { alt: 350, crossings } } });
+  const route = facts(lateral('ROUTE'));
+  const at = (place) => clearedPath(route, over(route, ['AAA', place]), pointOf, place).crossings.map(c => c.fix);
+  assert.deepEqual(clearedPath(route, null, pointOf).crossings, [{ fix: 'BBB', altFt: 24000, mode: 'AT_OR_ABOVE' }, { fix: 'CCC', altFt: 20000, mode: 'AT' }]);
+  assert.deepEqual(at({ lat: 38, lon: 30.98 }), ['BBB', 'CCC'], 'it turns already, and is not there yet');
+  assert.deepEqual(at({ lat: 38, lon: 31.01 }), ['CCC']);
+  assert.deepEqual(clearedPath(facts(lateral('VECTORED', { heading: 40 })), null, pointOf).crossings, []);
+  assert.deepEqual(clearedPath(facts(lateral('HOLDING', { hold: HOLD })), null, pointOf).crossings.map(c => c.fix), ['BBB']);
 });
 
 test('the assigned altitude is the one, else the top of a block', () => {

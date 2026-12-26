@@ -44,7 +44,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
     } },
     settings, flight: k.flight, whoWorks: k.whoWorks,
     positionFrequencies: (facilityId) => Object.fromEntries(k.directory.positionsOf(facilityId).map(p => [p, frequencies[p].map(mhz => ({ label: '', mhz }))])),
-    transitionAltFt: () => 10_000, createConnection: createConnection ?? fakeConnection, clock: k.clock, wallClock: k.wallClock, random: () => 0,
+    transitionAltFt: () => 10_000, airportName: () => null, createConnection: createConnection ?? fakeConnection, clock: k.clock, wallClock: k.wallClock, random: () => 0,
     timers: { setTimeout: (fn, ms) => { const x = { fn, at: k.t.wall + ms }; timers.push(x); return x; }, clearTimeout: (x) => { timers.splice(timers.indexOf(x), 1); } },
     log: k.log });
 

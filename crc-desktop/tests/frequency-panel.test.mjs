@@ -73,14 +73,12 @@ test('a row: service, MHz, its Positions (an SFA row its Rack and use), the grey
   assert.deepEqual(all(list).filter(n => n.textContent === 'WALL'), [], 'setAt is always wall time: nothing to mark');
 });
 
-test('an ATIS row is read-only: no SET, no REMOVE (APRT is its editor)', async () => {
+test('an ATIS row is set and removed here, as any other no Position works', async () => {
   const { list } = await mount({ extra: { 'LTAG/ATIS': 251.1, 'LTAG/ATIS-VHF': 121.1 } });
   for (const key of ['LTAG/ATIS', 'LTAG/ATIS-VHF']) {
-    const r = rowOf(list, key);
-    assert.ok(byClass(r, 'freq-value').every(n => n.tagName === 'span'), `${key}: value only read`);
-    assert.deepEqual(byClass(r, 'freq-remove'), [], `${key}: no REMOVE`);
+    assert.equal(byClass(rowOf(list, key), 'freq-value')[0].tagName, 'button', key);
+    assert.equal(byClass(rowOf(list, key), 'freq-remove').length, 1, key);
   }
-  assert.equal(byClass(rowOf(list, 'LTAG/GND'), 'freq-value')[0].tagName, 'button', 'another row of the Facility is still set');
 });
 
 test('no RESET; REMOVE only on a service no Position works, SFA REMOVE only on SPARE', async () => {

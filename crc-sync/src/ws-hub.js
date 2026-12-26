@@ -2,6 +2,7 @@
 
 const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
+const { coastContactsFor } = require('./surveillance/coast-contact');
 const { createSurveillance } = require('./surveillance');
 const { duplicateCodes } = require('./surveillance/duplicate-beacon');
 const { createAtisFrequencies } = require('./atis/frequencies');
@@ -33,6 +34,7 @@ const NO_AIRPORT_STATE = () => ({ observations: {}, weather: null, atisOff: {} }
 const NO_PICTURE = {
   coverageFor: () => ({ radars: [], radarIds: new Set(), signedOnPositions: [], radarBearingPositions: [], datalink: false }),
   illuminated: () => new Map(),
+  coasting: () => [],
   radars: () => [],
 };
 
@@ -68,7 +70,7 @@ class WsHub {
    * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
    * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the airport-state message
-   *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
+   *   carries (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none.
    * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    * @param {() => object} [deps.publishedPoints] the published-points frame (points/points-frame.js, docs/adr/0193). Absent: no point.
@@ -410,13 +412,6 @@ class WsHub {
     this._broadcast(frame);
   }
 
-  /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
-  async _setAtisFrequency(ws, session, msg) {
-    const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
-    if (ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ok: outcome.ok,
-      ...(outcome.ok ? {} : { refusal: wireRefusal(outcome.refusal) }) }));
-  }
   _initMsg() {
     return {
       version:   VERSION,
@@ -523,6 +518,11 @@ class WsHub {
     });
   }
 
+  /** The strips' tracks without a return, where this session's radars are the ones they are made of (docs/adr/0213). */
+  _coastingFor(session) {
+    return coastContactsFor(this._picture.coasting ? this._picture.coasting() : [], session);
+  }
+
   /** A full track snapshot, scoped to what this session can see. */
   _pictureSnapshot(session) {
     const visible = this._visibleTo(session);
@@ -535,6 +535,10 @@ class WsHub {
       tracks.push(wire);
       session.lastSent.set(id, hit.at);
       session.labelRevs.set(id, (this._labels.get(id) || {}).rev);
+    }
+    for (const [id, wire] of this._coastingFor(session)) {
+      tracks.push(wire);
+      session.lastSent.set(id, wire.illuminatedAt);
     }
     return { version: VERSION, type: 'snapshot', time: Date.now() / 1000, tracks };
   }
@@ -773,8 +777,14 @@ class WsHub {
       else relabeled.push(labelPart(wire));
       labelRevs.set(trackId, rev);
     }
+    const coasting = this._coastingFor(session);
+    for (const [id, wire] of coasting) {
+      if (lastSent.get(id) === wire.illuminatedAt) continue;
+      updated.push(wire);
+      lastSent.set(id, wire.illuminatedAt);
+    }
     for (const trackId of [...lastSent.keys()]) {
-      if (visible.has(trackId)) continue;
+      if (visible.has(trackId) || coasting.has(trackId)) continue;
       gone.push(trackId);
       lastSent.delete(trackId);
       labelRevs.delete(trackId);
@@ -847,12 +857,6 @@ class WsHub {
       const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : refused('VALIDATION_ERROR', 'this server raises no runway alerts');
       ws.send(JSON.stringify(alertInhibitAck(msg, result)));
       if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
-      return;
-    }
-
-    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): any connected session.
-    if (msg.type === 'aptAtisFrequencySet') {
-      this._setAtisFrequency(ws, session, msg).catch(err => log.error('ATIS frequency set failed', { error: err && err.message }));
       return;
     }
 

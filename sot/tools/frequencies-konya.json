@@ -1,0 +1,13 @@
+{
+  "source": "AIP Türkiye LTAN AD 2.18 (7 AUG 2025); approach's UHF 362.3 is Incirlik approach's too, as published (ADR 0212)",
+  "records": {
+    "LTAN/GND": 257.8,
+    "LTAN/GND-VHF": 118.625,
+    "LTAN/TWR": 257.8,
+    "LTAN/TWR-VHF": 118.625,
+    "LTAN/APP": 362.3,
+    "LTAN/APP-VHF": 122.1,
+    "LTAN/ATIS": 233.4,
+    "LTAN/ATIS-VHF": 124.325
+  }
+}
