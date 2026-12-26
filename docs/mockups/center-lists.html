@@ -63,7 +63,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 </style>
 </head>
 <body>
-<div id="bar"><span><i>POS</i>S8U</span><span class="wide"><i>VECTOR</i>60 s</span><span id="clock"></span><span class="gap"></span><button id="bStrips">STRIPS</button><button id="bSet">SETTINGS</button></div>
+<div id="bar"><span><i>POS</i>8U</span><span class="wide"><i>VECTOR</i>60 s</span><span id="clock"></span><span class="gap"></span><button id="bStrips">STRIPS</button><button id="bSet">SETTINGS</button></div>
 <div id="main">
   <div id="strips"></div>
   <div id="map" class="half"><canvas id="cv"></canvas>
@@ -80,13 +80,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <script>
 {
 const $ = id => document.getElementById(id), map = $('map'), cv = $('cv'), ctx = cv.getContext('2d');
-const ME = 'S8U', RATE = 6, C = { own:'#5fe3f2', other:'#9a9a9a', offer:'#f0a060' };
+const ME = '8U', RATE = 6, C = { own:'#5fe3f2', other:'#9a9a9a', offer:'#f0a060' };
 const SECTOR = [[110,40],[235,28],[262,95],[240,165],[150,182],[98,120]];
 const LINES = [[[110,40],[60,-40]],[[235,28],[250,-60]],[[262,95],[420,90]],[[240,165],[290,290]],[[150,182],[120,290]],[[98,120],[-60,140]]];
-const NAMES = [['S5U',45,60],['S10U',160,2],['S12U',315,45],['S13U',315,150],['S15U',200,212],['S6U',60,180],['S8U',222,140]];
+const NAMES = [['5U',45,60],['10U',160,2],['12U',315,45],['13U',315,150],['15U',200,212],['6U',60,180],['8U',222,140]];
 const FIX = { OLGAR:[104,80],INKOM:[170,34.2],ROLUN:[249.5,64],SIVRA:[252.3,126],KUDAK:[195,173.5],ADOPU:[124,151],BAGLU:[178,100],TEKMA:[205,72],ERGIS:[156,132] };
 const OUT = { OLGAR:[-60,66],INKOM:[158,-90],ROLUN:[400,20],SIVRA:[420,150],KUDAK:[212,300],ADOPU:[40,290] };
-const NEIGHBOUR = { OLGAR:'S5U',INKOM:'S10U',ROLUN:'S12U',SIVRA:'S13U',KUDAK:'S15U',ADOPU:'S6U' };
+const NEIGHBOUR = { OLGAR:'5U',INKOM:'10U',ROLUN:'12U',SIVRA:'13U',KUDAK:'15U',ADOPU:'6U' };
 const ALL = [...new Set(Object.values(NEIGHBOUR))];
 // callsign, type, destination, route (first and last fix stand on my boundary), level, cleared, knots, miles flown before (-) or after the entry, state
 const PLAN = [
