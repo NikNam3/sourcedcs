@@ -289,9 +289,9 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 |---|---|---|
 | which aircraft fly in each event of the air plan | N 5.1 | launch list; EVENT moves a jet to another launch |
 | the order in which they start and launch, and so the catapult of each | N 5.1; the catapult is our reading | NO, ORDER; CAT proposed (free, not blocked, near), changed by hand; the panel follows a pilot who takes another one (DCS, Launch Operations) |
-| the launch spot of each aircraft, told to the ready rooms | N 5.1 | SPOT in the list, SPOT FA18, SPOT F14; DCS gives the spot, the handler keeps it free |
+| the launch spot of each aircraft, told to the ready rooms | N 5.1 | SPOT in the list, PARKING FA18, PARKING F14; DCS gives the spot, the handler keeps it free |
 | tells PriFly, CATCC and the ready rooms the side numbers of the launch, early | N 5.1 | nothing to do: STATUS BOARD and DEPARTURE show them |
-| what is towed or taxied forward after the launch, and where jets that land are parked | N 5.1, 5.10 | RESPOT RECOVERY, a drag, SPOT LDG, SPOT OPEN; DCS leads the player's jet, the handler steers it by what he keeps free |
+| what is towed or taxied forward after the launch, and where jets that land are parked | N 5.1, 5.10 | RESPOT RECOVERY, a drag, PARKING LDG, PARKING OPEN; DCS leads the player's jet, the handler steers it by what he keeps free |
 | begins a respot early enough, but keeps the deck ready as long as aircraft are airborne | N 7.1 | RESPOT (latest time), TOWS; a warning 5 minutes before |
 | the landing area is clear of parked jets in time | reading of N 5.10, 7.1; the check for loose gear is the arresting gear officer's (N 6.5.1) | LA, yellow or orange when fouled before a recovery |
 | what is done with broken and spare aircraft | N 5.1 | DOWN, SPARE, LOWER; a pilot whose jet is DOWN gets the spare |
