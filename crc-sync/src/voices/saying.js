@@ -39,7 +39,7 @@ function createSaying({ pilots, settings, wallClock, random, log }) {
       const now = wallClock.now();
       if (!call.seen || call.seen.altFt === null || now - call.seen.at > SEEN_MS) {
         const altFt = pilots.altFtOf(flight);
-        call.seen = { at: now, altFt, unable: pilots.unableAt(flight, altFt), inbound: pilots.inbound.of(flight) };
+        call.seen = { at: now, altFt, unable: pilots.unableAt(flight, altFt), inbound: pilots.inbound.of(flight), landed: pilots.inbound.landedOn(flight) };
       }
       return pilots.wordsFor(flight, call.seen);
     },

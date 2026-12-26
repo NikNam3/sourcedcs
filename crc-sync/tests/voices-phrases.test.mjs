@@ -197,3 +197,11 @@ test('a speed or an altitude the aircraft cannot fly: unable, with the limit (AI
   const low = limited({ altitude: { floorFt: 1210 } });
   assert.equal(said({ vertical: vertical(1) }, { vertical: vertical(80) }, { limited: low, altFt: 8000 }), 'unable one hundred, minimum altitude one thousand three hundred');
 });
+
+test('the first call after landing: where it is and to ground control what it wants (AIM 4-2-3), no altitude though the strip still has one', () => {
+  const said = (role, isOff) => checkInOf('X', { ...FACTS, vertical: vertical(50) }, { ...ctx, altFt: 200, roleOf: () => role, landed: { end: 'LTAG/05', isOff } });
+  assert.match(said(ROLES.GC, true), /, clear of runway zero five, taxi to parking\.$/i);
+  assert.match(said(ROLES.GC, false), /, on runway zero five, taxi to parking\.$/i);
+  assert.match(said(ROLES.LC, true), /, clear of runway zero five\.$/i);
+  assert.doesNotMatch(said(ROLES.GC, true), /climbing|leaving/i);
+});

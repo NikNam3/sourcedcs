@@ -52,6 +52,11 @@ Told to report it, a pilot says "established" once it is stable on the approach 
 (1.25 degrees on a localizer, 5 on a TACAN), its course within 10 degrees of it, for 4 seconds, and past the first fix of the final course on the
 chart. The glideslope is not asked for: the chart has steps to fly before it. Before, one lined up 30 NM out said it. `approach-path.js` `isEstablishedOn`.
 
+## The first call after landing
+
+"(Name) GROUND, (callsign), CLEAR OF RUNWAY 05, TAXI TO PARKING" (AIM 4-2-3 a 1: who, where, what it wants), no altitude: the strip still holds the last one
+assigned in the air. Only ground control is asked for the taxi.
+
 ## Left out
 
 Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.

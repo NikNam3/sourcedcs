@@ -93,8 +93,8 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     /** How far the aircraft is from the fix, null when that is not known. */
     nmTo,
     /** @param {{ altFt: number|null, unable: string[], inbound: object|null }} seen what the pilot last saw: altFtOf, unableAt, inbound.of */
-    wordsFor(flight, { altFt, unable, inbound: arriving }) {
-      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, limited: limitedNow(flight), roleOf: directory.roleOf,
+    wordsFor(flight, { altFt, unable, inbound: arriving, landed = null }) {
+      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, landed, limited: limitedNow(flight), roleOf: directory.roleOf,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };

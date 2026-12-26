@@ -8,7 +8,8 @@
 //   fixReportOf  AIM 5-3-3 a 6
 //   checkInOf    AIM 5-3-1 b 2: "(Name) CENTER, (identification), LEVEL (altitude)", or "LEAVING (exact altitude), CLIMBING TO /
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
-//                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing
+//                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing.
+//                After landing: where it is, and to ground control what it wants (AIM 4-2-3 a 1), no altitude
 //   goingAroundOf, clearOf, establishedOf   P/CG GO AROUND, ESTABLISHED; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
@@ -19,7 +20,7 @@
 //   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
 //         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
 //         placeName(name): string, a fix, an airway, or an airport by its name,
-//         roleOf(pos): string|null, inbound: object|null (inbound.js `of`) }
+//         roleOf(pos): string|null, inbound: object|null (inbound.js `of`), landed: object|null (`landedOn`) }
 
 const { ROLES } = require('../facility/roles.js');
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -206,6 +207,7 @@ function fixReportOf(fix, atMs, facts, ctx) {
 
 /** @returns {string|null} the first call on a new frequency; null while the aircraft's altitude is not known */
 function checkInOf(pos, facts, ctx) {
+  if (ctx.landed) return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...onTheGround(ctx.roleOf(pos), ctx.landed)].join(', '));
   if (ctx.altFt === null) return null;
   const to = facts.vertical.values.alt;
   const say = (alt) => W.spokenAltitude(alt, ctx.transitionAltFt);
@@ -213,6 +215,10 @@ function checkInOf(pos, facts, ctx) {
   const altitude = way ? `LEAVING ${levelNow(facts, ctx)}, ${way}ING TO ${say(to)}` : levelNow(facts, ctx);
   return W.asSentence([ctx.nameOf(pos), ctx.callsign, ...arriving(ctx.roleOf(pos), altitude, ctx.inbound)].join(', '));
 }
+
+/** What one that has landed says after its callsign. */
+const onTheGround = (role, { end, isOff }) =>
+  [`${isOff ? 'CLEAR OF' : 'ON'} ${W.spokenRunway(end)}`, ...(role === ROLES.GC ? ['TAXI TO PARKING'] : [])];
 
 /** What follows the callsign in a first call: the altitude, and what an arrival tells an approach control or a tower besides,
  * also that it went around (AIM 5-4-21). */
