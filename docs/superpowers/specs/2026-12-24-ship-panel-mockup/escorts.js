@@ -5,12 +5,13 @@ const makeEscorts = (PL) => {
   const LIMIT = { minKt: 4, maxKt: 30, turnPerMin: 360 / (2 * Math.PI * SHIP.R / SHIP.TURN_KT * 60) * 1.15, ktPerMin: 20, closeKt: 14 };
   const rad = PL.rad, station = (cv, ref, brg, r) => ({ x: cv.x + r * Math.sin(rad(ref + brg)), y: cv.y + r * Math.cos(rad(ref + brg)) });
   // a formation is a list of stations, one for each ship: bearing on the recovery course, NM
-  const FORMS = { OPS: TYPES.map(([, b, r]) => [b, r]), COLUMN: [[0, 2], [180, 2], [180, 4], [180, 6], [0, 4], [0, 6], [0, 8], [0, 10], [180, 8]] }, GUARD = [165, 0.55];
-  let ships = [], name = 'OPS', guard = -1, own = {}; // the ship that is plane guard, and the stations given one by one
-  const order = () => ships.forEach((s, i) => { [s.brg, s.r] = guard === i ? GUARD : own[i] ?? FORMS[name][i]; });
-  const form = (n) => { name = n; own = {}; order(); }, setGuard = (i) => { guard = i; order(); }, place = (i, brg, r) => { if (guard === i) guard = -1; own[i] = [PL.n360(brg), r]; order(); };
-  const state = () => { const far = Math.max(0, ...ships.map(s => s.off)); return { name, guard, own: Object.keys(own).length > 0, far, mins: far < 0.4 ? 0 : Math.ceil(far / LIMIT.closeKt * 60) }; };
-  const reset = (cv, ref) => { name = 'OPS'; guard = -1; own = {}; const n = {}; ships = TYPES.map(([type, brg, r]) => ({ type, name: `${type} ${n[type] = (n[type] ?? 0) + 1}`, brg, r, ...station(cv, ref, brg, r), h: cv.h, kt: cv.kt || 10, off: 0 })); };
+  const FORMS = { 'FLIGHT OPS': TYPES.map(([, b, r]) => [b, r]), COLUMN: [[0, 2], [180, 2], [180, 4], [180, 6], [0, 4], [0, 6], [0, 8], [0, 10], [180, 8]] }, FIXED = Object.keys(FORMS), GUARD = [165, 0.55];
+  /** What is ordered: a formation's name ('' once a ship was moved), every ship's station, the plane guard or -1. */
+  const start = () => ({ name: FIXED[0], st: FORMS[FIXED[0]].map(q => [...q]), guard: -1 }), placed = (o, i) => (o.guard === i ? GUARD : o.st[i]); let ships = [], given = start();
+  const set = (o) => { given = o; ships.forEach((s, i) => { [s.brg, s.r] = placed(o, i); }); };
+  const save = (n, st) => { FORMS[n] = st.map(q => [...q]); }, drop = (n) => { if (!FIXED.includes(n)) delete FORMS[n]; };
+  const state = () => { const far = Math.max(0, ...ships.map(s => s.off)); return { ...given, far, mins: far < 0.4 ? 0 : Math.ceil(far / LIMIT.closeKt * 60) }; };
+  const reset = (cv, ref) => { given = start(); const n = {}; ships = TYPES.map(([type, brg, r]) => ({ type, name: `${type} ${n[type] = (n[type] ?? 0) + 1}`, brg, r, ...station(cv, ref, brg, r), h: cv.h, kt: cv.kt || 10, off: 0 })); };
   /** `mins` on: the carrier's own course and speed, plus what closes the distance to the station. */
   function tick(cv, ref, mins) {
     for (const s of ships) {
@@ -23,6 +24,6 @@ const makeEscorts = (PL) => {
       s.kt += Math.max(-dk, Math.min(dk, kt - s.kt)); s.x += s.kt * mins / 60 * Math.sin(rad(s.h)); s.y += s.kt * mins / 60 * Math.cos(rad(s.h));
     }
   }
-  return { GUARD, reset, tick, form, guard: setGuard, place, state, list: () => ships };
+  return { FORMS, FIXED, GUARD, placed, reset, tick, set, save, drop, state, list: () => ships };
 };
 const PL = makePlanner(GRID), ESCORTS = makeEscorts(PL);
