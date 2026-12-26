@@ -10,18 +10,23 @@ const RadarVideo = (() => {
   const hash = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); };
   const hills = (x, y) => { let v = 0; for (const [k, a] of [[0.45, 0.6], [1.7, 0.4]]) { const X = x * k, Y = y * k, i = Math.floor(X), j = Math.floor(Y), u = X - i, w = Y - j; v += a * ((hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w); } return v; };
 
-  /** `look`: another radar's antenna and colours (BRIDGE); `square`: the picture fills the canvas, `range` reaches its corners; `straight`: a ship never seen before has steered straight.
+  /** `look`: another radar's antenna and colours (BRIDGE); `square`: the picture fills the canvas, the scene gives `half` (NM from the middle to a side) and `at` (where the ship stands); `straight`: a ship never seen before has steered straight.
    *  @param {HTMLCanvasElement} canvas @param {() => object} scene own ship, wind, ships and settings now @param {number[][][]} shore rings, NM */
   function start(canvas, scene, shore, look = {}) {
     const { rpm: RPM, beam: BEAM, step: STEP, memory: MEMORY, land: LAND, square, straight, speed, echo, trail: tint } = { ...BRIDGE, ...look };
-    const W = canvas.width, C = W / 2, R = Math.floor(square ? C * Math.SQRT2 : C), ctx = canvas.getContext('2d'), img = ctx.createImageData(W, W), px = new Uint32Array(img.data.buffer);
+    const W = canvas.width, C = W / 2, ctx = canvas.getContext('2d'), img = ctx.createImageData(W, W), px = new Uint32Array(img.data.buffer);
     const back = Object.assign(document.createElement('canvas'), { width: W, height: W }).getContext('2d', { willReadFrequently: true });
-    // every picture point belongs to one bearing and one range
-    const first = new Int32Array(SPOKES + 1), of = new Int16Array(W * W).fill(-1), bin = new Int16Array(W * W); let total = 0;
-    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const dx = x + 0.5 - C, dy = C - y - 0.5, r = Math.hypot(dx, dy); if (r >= R) continue; const i = y * W + x, a = Math.floor(((Math.atan2(dx, dy) / CENTRE + 360) % 360) * 4) % SPOKES; of[i] = a; bin[i] = r; first[a + 1]++; total++; }
-    for (let a = 0; a < SPOKES; a++) first[a + 1] += first[a];
-    const points = new Int32Array(total), fill = first.slice(); for (let i = 0; i < W * W; i++) if (of[i] >= 0) points[fill[of[i]]++] = i;
-    const level = new Float32Array(R), speck = new Float32Array(R), past = new Map(), seen = new Map(); let trail = null, land = [], at = 0, dues = 0, last = 0, drawn = 0, shown = false;
+    let R, cx, cy, first, of, bin, points, level, speck, spot = '';
+    /** Every picture point belongs to one bearing and one range; the ship stands at (ax, ay), -1 to 1 from the middle. */
+    function layout([ax, ay]) {
+      spot = `${ax},${ay}`; cx = C * (1 + ax); cy = C * (1 + ay); R = Math.floor(square ? Math.hypot(Math.max(cx, W - cx), Math.max(cy, W - cy)) : C); level = new Float32Array(R); speck = new Float32Array(R);
+      first = new Int32Array(SPOKES + 1); of = new Int16Array(W * W).fill(-1); bin = new Int16Array(W * W); let total = 0;
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const dx = x + 0.5 - cx, dy = cy - y - 0.5, r = Math.hypot(dx, dy); if (r >= R) continue; const i = y * W + x, a = Math.floor(((Math.atan2(dx, dy) / CENTRE + 360) % 360) * 4) % SPOKES; of[i] = a; bin[i] = r; first[a + 1]++; total++; }
+      for (let a = 0; a < SPOKES; a++) first[a + 1] += first[a];
+      points = new Int32Array(total); const fill = first.slice(); for (let i = 0; i < W * W; i++) if (of[i] >= 0) points[fill[of[i]]++] = i;
+    }
+    layout([0, 0]);
+    const past = new Map(), seen = new Map(); let trail = null, land = [], at = 0, dues = 0, last = 0, drawn = 0, shown = false;
 
     const rgb = (r, g, b) => (255 << 24 | b << 16 | g << 8 | r) >>> 0, BLACK = rgb(0, 0, 0);
     const ECHO = Array.from({ length: 41 }, (_, d) => (echo ? rgb(...echo(d)) : d < 7 ? rgb(12, 74 + d * 7, 22) : d < 13 ? rgb(70 + (d - 7) * 17, 135 + (d - 7) * 8, 26) : rgb(Math.min(250, 196 + (d - 13) * 5), Math.min(240, 190 + (d - 13) * 5), 44)));
@@ -42,7 +47,7 @@ const RadarVideo = (() => {
       const k = R / q.range; back.globalCompositeOperation = 'source-over'; back.fillStyle = '#000'; back.fillRect(0, 0, W, W);
       if (q.trail) for (const [id, list] of past) for (const p of list) {
         const age = q.now - p.t; if (age > q.trail || age < 0) continue; const dx = p.x - q.own.x, dy = p.y - q.own.y, r = Math.hypot(dx, dy); if (r > q.range || (id !== 'own' && !seen.get(id)?.ok)) continue;
-        const v = Math.round((1 - age / q.trail * 0.72) * 255 * (0.8 + 0.2 * p.n)), wide = Math.max(4, r * k * BEAM * CENTRE * 1.5) * (0.8 + 0.35 * p.n); back.save(); back.translate(C + dx * k, C - dy * k); back.rotate(Math.atan2(dx, dy)); back.fillStyle = `rgb(${v},${v},${v})`; back.beginPath(); back.ellipse(0, 0, wide / 2, 2.6, 0, 0, 7); back.fill(); back.restore();
+        const v = Math.round((1 - age / q.trail * 0.72) * 255 * (0.8 + 0.2 * p.n)), wide = Math.max(4, r * k * BEAM * CENTRE * 1.5) * (0.8 + 0.35 * p.n); back.save(); back.translate(cx + dx * k, cy - dy * k); back.rotate(Math.atan2(dx, dy)); back.fillStyle = `rgb(${v},${v},${v})`; back.beginPath(); back.ellipse(0, 0, wide / 2, 2.6, 0, 0, 7); back.fill(); back.restore();
       }
       trail = back.getImageData(0, 0, W, W).data;
     }
@@ -77,7 +82,7 @@ const RadarVideo = (() => {
       for (let n = first[a]; n < first[a + 1]; n++) { const i = points[n], d = level[bin[i]] - floor; px[i] = d > 0 ? ECHO[Math.min(40, d | 0)] : trail[i * 4] > 12 ? TRAIL[trail[i * 4]] : BLACK; }
     }
     function scan(n) {
-      const q = scene(); remember(q);
+      const q = scene(), a0 = q.at ?? [0, 0]; if (`${a0[0]},${a0[1]}` !== spot) { layout(a0); at = 0; trail = null; n = SPOKES; img.data.fill(0); } if (q.half) q.range = q.half * R / C; remember(q);
       q.seenBy = q.ships.map(t => { const dx = t.x - q.own.x, dy = t.y - q.own.y, r = Math.hypot(dx, dy), b = (Math.atan2(dx, dy) / CENTRE + 360) % 360; return { ...t, r, b, s: strength(t, r) + (Math.sin(t.id.length * 7 + drawn * 1.7 + t.x * 9) * 2.5) }; }).filter(t => t.r < (t.far ?? HORIZON));
       const near = new Set(q.seenBy.map(t => t.id)); for (const id of seen.keys()) if (!near.has(id)) seen.delete(id);
       if (!trail || at === 0) { trails(q); coasts(q.own, q.range); }

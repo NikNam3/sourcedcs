@@ -24,7 +24,7 @@ const Departure = (() => {
   }
   $('dnotes').innerHTML = Array.from({ length: 6 }, (_, k) => `<input aria-label="Comment ${k + 1}" maxlength="42" value="${k ? '' : '207 TACAN DOWN'}">`).join('');
   // the ship's divert fields: a list the ship sets, here an example
-  const screen = ShipRadar('dradar', 'dvid', { scale: 2, rings: 10 }), radar = (c, radials) => screen.draw({ ...ShipTraffic.common(c), radials, tracks: ShipTraffic.tracks('D') });
+  const screen = ShipRadar('dradar', 'dvid', { scale: 1, rings: 10, offset: false, share: 0.4 }), radar = (c, radials) => screen.draw({ ...ShipTraffic.common(c), radials, toward: c.leg?.crs, tracks: ShipTraffic.tracks('D') });
   /** The words for one aircraft, from its line or its label on the radar. */
   function menu(anchor, j) { Popup.show(anchor, { label: String(j.side), choices: D.words(j), on: j.rep, pick: (w) => { if (w !== 'RADIAL') return own((x) => D.tell(s, j, x))(w); num(anchor, 'Radial', Object.values(D.OFFSET).map(o => PL.n360(D.drr(Sim.current()) + o)).map(x => [n3(x), x]), j.rad, (t) => /^\d{1,3}$/.test(t) && +t >= 1 && +t <= 360, (x) => { j.rad = +x; delete j.fly.out; }); } }); }
   $('dradar').addEventListener('pointerdown', (e) => { const g = e.target.closest('[data-j]'); if (g) { e.preventDefault(); const j = jet(g.dataset.j); if (j) menu(g, j); } });

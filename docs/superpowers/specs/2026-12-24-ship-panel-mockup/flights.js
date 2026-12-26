@@ -52,7 +52,7 @@ const FLIGHTS = (() => {
   function setCase(what, n) { if (!caseOk(what, n)) return; f.cas[what] = n; if (what === 'recover') for (const j of f.jets) if (j.state === 'STACK') { j.eat = null; j.ang = null; assign(j); } }
 
   // the visual pattern in the ship's frame: NM right of and ahead of the ship
-  const VISUAL = [[-2.5, 0], [-1.4, -4], [0.1, -4], [0.1, 1.2], [-1.2, 1.4], [-1.2, -0.4], [-0.7, -1], [0, -0.8], [0, 0]], AGAIN = [[0, 0], [0.1, 1.5], [-1.2, 1.6], ...VISUAL.slice(5)], TEN = [[0, -10], ...VISUAL.slice(2)], BOLT = [[0, 0], [0.2, 4], [-2.2, 4.6], [-2.2, -5], [0, -6]];
+  const VISUAL = [[-2.5, 0], [-1.4, -4], [0.1, -4], [0.1, 1.2], [-1.2, 1.4], [-1.2, -0.4], [-0.7, -1], [0, -0.8], [0, 0]], AGAIN = [[0, 0], [0.1, 1.5], [-1.2, 1.6], ...VISUAL.slice(5)], TEN = [[0, -10], ...VISUAL.slice(2)], BOLT = [[0, 0], [0.2, 4], [-2.2, 4.6], [-2.2, -4], [0, -5]];
   const enter = (j, state, path) => { j.direct = false; j.state = state; j.path = path; j.leg = 0; j.part = 0; };
   function along(j, ship, d) {
     let n = (j.leg >= j.path.length - 3 ? 125 : 230) * d / 60;
@@ -61,7 +61,7 @@ const FLIGHTS = (() => {
   /** A jet that has just landed is in the landing area for CLEAR minutes: the deck is foul (CV NATOPS 6.5.3). */
   const CLEAR = 0.6, fouled = (now) => f.jets.some(j => j.state === 'ABOARD' && now - j.trapped < CLEAR);
   function atRamp(j) {
-    const foul = f.deck !== 'READY' || fouled(f.now), miss = rnd() < 0.12;
+    const foul = f.deck !== 'READY' || fouled(f.now), miss = rnd() < 0.12 || (f.miss ?? 0) > 0; if (!foul && miss && f.miss) f.miss--;
     if (!foul && !miss) { j.state = 'ABOARD'; j.trapped = f.now; f.traps++; return; }
     f.bolters++; j.missed = foul ? 'WAVE OFF' : 'BOLTER'; j.again = (j.again ?? 0) + 1; if (f.cas.recover === 3) enter(j, 'BOLTER', BOLT); else enter(j, 'PATTERN', AGAIN);
   }
@@ -97,12 +97,12 @@ const FLIGHTS = (() => {
         if (f.cas.recover === 2 && j.r <= 10) { enter(j, 'PATTERN', TEN); continue; }
         if (j.r <= 0) atRamp(j);
       } else if (j.state === 'PATTERN') { climb(j, j.leg > j.path.length - 5 ? 600 : 800, 4000, d); if (along(j, ship, d)) atRamp(j); }
-      else if (j.state === 'BOLTER') { climb(j, 1200, 3000, d); if (along(j, { ...ship, h: fb }, d)) { j.state = 'APPROACH'; j.r = 6; j.side0 = 0; j.trail = []; } }
+      else if (j.state === 'BOLTER') { climb(j, 1200, 3000, d); if (along(j, { ...ship, h: fb }, d)) { j.state = 'APPROACH'; j.r = 5; j.side0 = 0; j.trail = []; } }
     }
     TOWER.tick(s, c, d); if (f.depart) DEPARTURES.tick(s, c, d); if (f.jets.length > 60) f.jets = f.jets.filter(j => j.state !== 'ABOARD');
   }
   /** On the way down or going round: the ship may not turn under these. */
   const committed = () => f.jets.filter(j => ['APPROACH', 'PATTERN', 'BOLTER'].includes(j.state));
   const airborne = () => f.jets.filter(j => UP.includes(j.state));
-  return { f, move: { rel, go, climb, enter }, VISUAL, CLEAR, fouled, commence, fits, report, setAngels, reset, crew, tick, ramp, fitting, give, assign, setDelta, setRamp, setDeck, setCase, caseOk, stack, committed, airborne, nextRecovery, slope, closing };
+  return { f, move: { rel, go, climb, enter }, VISUAL, CLEAR, fouled, commence, fits, report, setAngels, reset, crew, tick, ramp, fitting, give, assign, setDelta, setRamp, setDeck, setCase, caseOk, stack, committed, airborne, nextRecovery, slope, closing, BOLT };
 })();
