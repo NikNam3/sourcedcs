@@ -153,6 +153,7 @@ function pilotRefusal(kind, args, flight, lookups) {
   const procedure = lookups.procedure(args.type, args.runwayEnd);
   const detail = `${args.type} ${args.runwayEnd.split('/')[1]}`;
   if (!procedure) return refuse('NO_CHART', { detail });
+  if (lookups.aircraft(flight.id)?.refusedEnds?.includes(args.runwayEnd)) return refuse('UNABLE_RUNWAY', { detail: args.runwayEnd.split('/')[1], runwayEnd: args.runwayEnd });
   const { lateral } = flight.facts;
   const approach = { start: args.start ?? null, joins: joinsFrom(lateral) };
   return saysHow({ approach, route: lateral.values.route }, procedure) ? null : refuse('SAY_HI_OR_LO', { detail });

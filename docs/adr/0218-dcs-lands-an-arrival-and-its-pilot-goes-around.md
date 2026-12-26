@@ -61,3 +61,14 @@ assigned in the air. Only ground control is asked for the taxi.
 
 Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.
 Low approaches, touch-and-go, circling, visual and radar approaches are refused.
+
+## The end DCS does not land on
+
+DCS lands its aircraft on one end of a runway at a time (seen at Incirlik, Hatay and Konya). It is not always the end into the wind (Hatay: 8 kt of tailwind), and no
+script function we know tells which. So crc-sync remembers what it saw (`traffic/landing-ends.js`; human, 2026-12-26): an end DCS took a landing for and did not land on is
+refused, and where it landed the other end is. The newest counts, so one end is always open. Nothing is learned while a player or a moving aircraft is near the field,
+with something on the runway, from an order DCS did not take, or from a go-around the strip or the pilot asked for.
+
+An approach clearance to a refused end is `UNABLE_RUNWAY`: the strip does not take it, and the pilot says "unable runway two three, request I L S runway zero five
+approach" to the Position that gave it (P/CG UNABLE). The first call asks for the open end too. One cleared before that still goes around. A mission load or a restart
+of crc-sync forgets it, so the first arrival after one can be sent around. This replaces §3 of the design: nothing was refused on the strip.

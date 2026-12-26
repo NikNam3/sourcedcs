@@ -93,6 +93,7 @@ function createTrackView(deps) {
       flown: track.flown ?? null,
       limited: track.limited ?? null,
       landsAt: track.landsAt ?? null,
+      refusedEnds: track.refusedEnds ?? [],
       lat: track.lat,
       lon: track.lon,
       altFt,

@@ -10,6 +10,10 @@ const { haversineM } = require('../geo.js');
 
 const M_PER_NM = 1852;
 const NEAR_FIELD_M = 10_000;
+const TRAFFIC_NM = 5;
+const ABOVE_M = 600;
+const TAXIES_MS = 1.5;
+const AIRCRAFT = Object.freeze([1, 2]);
 const ON_THE_GROUND = Object.freeze([1, 2, 4]); // DCS group categories: aeroplane, helicopter, ground vehicle
 
 /**
@@ -40,6 +44,18 @@ function createRunwayWatch({ directory, trackStore, missionData, convergenceAt, 
     ownOn(field, trackId) {
       const track = trackStore.get(trackId);
       return track ? [...occupied(layoutOf(field), [track]).values()].flat()[0] ?? null : null;
+    },
+    /**
+     * Whether something else may be why DCS does not land the track on `end`: a player's aircraft or a moving one near the field and not high
+     * above it, or anything on the runway. A parked one without a player is none, DCS lands past it. The fleet's own are not looked at:
+     * one is landed at a time.
+     */
+    isBusy(end, trackId) {
+      const own = trackStore.get(trackId);
+      const { origin } = layoutOf(directory.fieldOf(end));
+      const isInTheWay = (t) => !t.simulated && AIRCRAFT.includes(t.category) && (Boolean(t.player) || (t.groundSpeed ?? 0) >= TAXIES_MS)
+        && t.alt <= (own?.alt ?? Infinity) + ABOVE_M && haversineM(t.lat, t.lon, origin.lat, origin.lon) <= TRAFFIC_NM * M_PER_NM;
+      return this.onRunway(end, trackId).length > 0 || trackStore.getAll().some(isInTheWay);
     },
     isPlayerWithin: (nm, { lat, lon }) => trackStore.getAll().some(t => t.player && haversineM(t.lat, t.lon, lat, lon) <= nm * M_PER_NM),
   };

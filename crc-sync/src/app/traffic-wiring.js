@@ -20,6 +20,7 @@ const { altMFor } = require('../traffic/as-track.js');
 const { windAt } = require('../wind.js');
 const { createFlightMaker } = require('../traffic/make-flight.js');
 const { createArrival } = require('../traffic/arrival.js');
+const { createLandingEnds } = require('../traffic/landing-ends.js');
 const { createRunwayWatch } = require('../traffic/runway-watch.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { createSpawner } = require('../traffic/spawner.js');
@@ -79,7 +80,8 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
   const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
   const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
-  const arrival = dcs && createArrival({ geometry, runway, dcs });
+  const ends = createLandingEnds(directory);
+  const arrival = dcs && createArrival({ geometry, runway, dcs, ends });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
     lostS: fleet.lostS, clock: missionClock, log });
@@ -96,7 +98,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     ],
     takesUnit: (unit) => dcsAircraft?.takes(unit) ?? false,
     unitGone: (unitId) => dcsAircraft?.gone(unitId) ?? false,
-    missionLoaded: () => dcs?.missionLoaded(),
+    missionLoaded: () => { ends.clear(); dcs?.missionLoaded(); },
     stop: () => fleet.stop(),
   };
 }

@@ -18,6 +18,7 @@ async function onApproach(k, nm, options) {
   assert.ok(await k.run(15 * MINUTE, () => nmTo(k.trackOf(id)) <= nm), `${nm} NM`);
   return id;
 }
+const refusedWith = (k, id, text) => { const { refusal } = k.type(MID, id, text); return [refusal?.refusal, refusal?.detail]; };
 const landed = (k, id) => k.run(6 * MINUTE, () => k.surface(id).state === 'LANDED');
 /** It climbs away on our points and flies the missed approach. */
 async function goesAround(k, id, what) {
@@ -198,4 +199,50 @@ test('nobody clears it on: it holds at its clearance limit (AIM 5-3-8), and goes
   assert.ok(over >= 2 && farthest < 15, `${over} times over it, ${farthest} NM away`);
   must(k.type(MID, id, 'H090'));
   assert.ok(await k.run(10 * MINUTE, () => nm() > 20), 'on its way');
+});
+
+test('DCS does not land it on that end, with nobody in the way: from then on no approach to it is taken, one to the other end is; a new mission forgets', async () => {
+  const k = arrivalKit();
+  k.dcs.isFieldTaken = true;
+  const id = await onApproach(k, 5.1);
+  assert.ok(await k.run(MINUTE, () => k.lateral(id) === 'MISSED_APPROACH'));
+  await goesAround(k, id, 'sent on a circle');
+  for (const text of [`LO ${CLEARED}`, 'LO ILS QQQQ/23']) assert.deepEqual(refusedWith(k, id, text), ['UNABLE_RUNWAY', '23'], text);
+  must(k.type(MID, id, 'LO ILS QQQQ/05'));
+  k.traffic.missionLoaded();
+  await k.run(5);
+  must(k.type(MID, id, `LO ${CLEARED}`));
+});
+
+test('where it landed is open, the other end is not', async () => {
+  const k = arrivalKit();
+  assert.ok(await landed(k, await onApproach(k, 5.1)));
+  const next = k.arrive({ callsign: 'RCH413' });
+  await k.run(5);
+  assert.deepEqual(refusedWith(k, next, 'LO TAC QQQQ/05'), ['UNABLE_RUNWAY', '05']);
+  must(k.type(MID, next, CLEARED));
+});
+
+test('a go-around with another reason says nothing about the end: a player there, DCS not taking the order, the tower', async () => {
+  const PLAYER = { besideM: 500, player: 'somebody', category: 1 };
+  for (const [what, before] of [
+    ['a player parked near', (k) => { k.dcs.isFieldTaken = true; k.put(901, 1500, PLAYER); }],
+    ['another taxiing', (k) => { k.dcs.isFieldTaken = true; k.put(901, 1500, { besideM: 500, kt: 15, category: 1 }); }],
+    ['the order failed', (k) => { k.link.isDeafToLanding = true; }],
+    ['sent around', (k, id) => { must(k.type(MID, id, 'MA')); }],
+  ]) {
+    const k = arrivalKit();
+    const id = await onApproach(k, what === 'sent around' ? 3 : 6);
+    before(k, id);
+    assert.ok(await k.run(3 * MINUTE, () => k.lateral(id) === 'MISSED_APPROACH'), what);
+    await k.run(90);
+    must(k.type(MID, id, `LO ${CLEARED}`));
+  }
+  const k = arrivalKit();
+  k.dcs.isFieldTaken = true;
+  k.put(901, 1500, { besideM: 500, category: 1 });
+  const id = await onApproach(k, 5.1);
+  assert.ok(await k.run(MINUTE, () => k.lateral(id) === 'MISSED_APPROACH'));
+  await goesAround(k, id, 'one that is parked there without a player is no reason');
+  assert.deepEqual(refusedWith(k, id, `LO ${CLEARED}`), ['UNABLE_RUNWAY', '23']);
 });

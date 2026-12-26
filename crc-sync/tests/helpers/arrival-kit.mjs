@@ -34,7 +34,10 @@ function fieldFile() {
       runways: [{ id: '05/23', widthFt: 148, ends: { 23: end(threshold, courseTrue), '05': end(place(threshold, courseTrue, RUNWAY_M), courseTrue - 180) } }] } } } };
 }
 
-const procedureOf = (type, end) => (end === END && type !== 'RNAV' ? procedureFrom(chart, runwayEnd, { end, type }) : null);
+/** The same charts from the other side, to 05. */
+const OTHER = inventedField({ at: place(threshold, courseTrue, RUNWAY_M), courseTrue: courseTrue - 180 });
+const CHARTS = { [END]: { chart, geometry: runwayEnd }, 'QQQQ/05': OTHER };
+const procedureOf = (type, end) => (CHARTS[end] && type !== 'RNAV' ? procedureFrom(CHARTS[end].chart, CHARTS[end].geometry, { end, type }) : null);
 
 /** @param {{ dcs?, dir?, now?, wall? }} [options] those of a kit before: a crc-sync restart */
 export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold, courseTrue, 300) }), ...options } = {}) {

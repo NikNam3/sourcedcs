@@ -131,3 +131,25 @@ test('told to report established while lined up far out: said at the start of th
   const nm = nmTo(k.trackOf(id));
   assert.ok(nm < 13.1 && nm > 11, `${nm} NM`);
 });
+
+test('cleared to an end it is not landed on: unable, with the approach to the other end (P/CG UNABLE), once, and not after a new instruction', async () => {
+  const UNABLE = /^Unable runway two three/;
+  for (const isAnswered of [false, true]) {
+    const k = kitOf();
+    k.signOn(MID);
+    k.dcs.isFieldTaken = true;
+    const id = k.arrive({ nm: 12 });
+    await k.pass(20);
+    must(k.type(MID, id, CLEARED));
+    assert.ok(await k.run(8 * 60, () => k.lateral(id) === 'MISSED_APPROACH'));
+    await k.pass(60);
+    const before = k.record(id).facts.lateral;
+    assert.equal(k.type(MID, id, `LO ${CLEARED}`).refusal.refusal, 'UNABLE_RUNWAY');
+    assert.deepEqual(k.record(id).facts.lateral, before, 'nothing on the strip');
+    if (isAnswered) must(k.type(MID, id, 'LO ILS QQQQ/05'));
+    await k.pass(30);
+    const said = k.texts().filter(t => UNABLE.test(t));
+    if (isAnswered) assert.deepEqual(said, []);
+    else { assert.equal(said.length, 1, k.texts().join(' | ')); assert.match(said[0], /^Unable runway two three, request i l s runway zero five approach, [^,]+\.$/i); }
+  }
+});

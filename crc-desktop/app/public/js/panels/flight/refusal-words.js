@@ -35,6 +35,7 @@ const WORDS = {
   NOTHING_SAID: always('the pilot has said nothing here'),
   PILOT_UNABLE: always('the simulated pilot cannot do that'),
   SAY_HI_OR_LO: always('say HI or LO'),
+  UNABLE_RUNWAY: naming('the pilot is unable that runway'),
   NO_CHART: naming('no chart'),
   CHOOSE: always('more than one fits'),
   NO_ROUTE: always('no handoff that way'),

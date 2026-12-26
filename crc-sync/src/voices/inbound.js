@@ -26,10 +26,14 @@ function createInbound({ store, lookupsFor, directory }) {
     return atis?.state === 'ON_AIR' ? atis.letter : null;
   }
 
-  /** The approach it asks for: to the one runway end arrivals use, null while that is open or nothing is published. */
-  function wanted(field) {
+  /** The approach it asks for: to the one runway end arrivals use, or the one left when its aircraft is not landed on that; null while it
+   * is not one or nothing is published. */
+  function wanted(field, refusedEnds) {
     const world = store.world();
-    const ends = endsInUse(world, directory.endsOfField(field)).filter(e => e.use !== 'DEPARTURES').map(e => e.end);
+    const all = directory.endsOfField(field);
+    const open = all.filter(end => !refusedEnds.includes(end));
+    const inUse = endsInUse(world, all).filter(e => e.use !== 'DEPARTURES' && open.includes(e.end)).map(e => e.end);
+    const ends = inUse.length || open.length === all.length ? inUse : open;
     if (ends.length !== 1) return null;
     const type = WANTED.find(t => lookupsFor(world).procedure(t, ends[0]) !== null);
     return type ? { type, runwayEnd: ends[0], isCleared: false } : null;
@@ -45,7 +49,7 @@ function createInbound({ store, lookupsFor, directory }) {
       const at = [threshold.lat, threshold.lon, track.lat, track.lon];
       const given = lateral.state === 'APPROACH_CLEARED' ? lateral.values.approach : null;
       return { isMissed: lateral.state === 'MISSED_APPROACH', nm: Math.round(haversineM(...at) / M_PER_NM), dir: COMPASS[Math.round(bearingDeg(...at) / 45) % 8], letter: letterAt(field),
-        approach: given ? { type: given.type, runwayEnd: given.runwayEnd, isCleared: true } : wanted(field) };
+        approach: given ? { type: given.type, runwayEnd: given.runwayEnd, isCleared: true } : wanted(field, track.refusedEnds) };
     },
     /** Established on the approach it is cleared for (P/CG ESTABLISHED), at this moment. False where no chart describes that. */
     isEstablished({ id, facts: { lateral } }) {

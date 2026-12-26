@@ -21,9 +21,10 @@ const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAr
  * @param {object} d
  * @param {object} d.geometry the fleet's, with `procedureOf`, `speedsOf` and `isTowerHuman(end)`
  * @param {object} d.runway runway-watch.js
+ * @param {object} d.ends landing-ends.js
  * @param {{ order(ac, facts, order), isRefused(id), canAsk() }} d.dcs dcs-pilot.js
  */
-function createArrival({ geometry, runway, dcs }) {
+function createArrival({ geometry, runway, dcs, ends }) {
   /** The approach the strip clears it for, `{ end, procedure }`, or null. */
   function clearedFor(facts) {
     const { state, values: { approach } } = facts.lateral;
@@ -53,7 +54,15 @@ function createArrival({ geometry, runway, dcs }) {
     return isDown(ac.step) && ac.groundKt < STANDS_KT && !onRunway ? ac.stillS + dtS : 0;
   }
 
+  /** What the landing DCS was given says about the runway end: it landed there, or left the approach with nothing to explain it. */
+  function learn({ step: was }, { step: is }, way, trackId) {
+    if (was.name !== 'RELEASED') return;
+    if (is.name === 'ROLLING_OUT') ends.lands(was.end);
+    else if (is.name === 'BREAKING_OFF' && way.isLeaving && !way.goesAround && way.clearedEnd === was.end && !runway.isBusy(was.end, trackId)) ends.refuses(was.end);
+  }
+
   return {
+    refusedEnds: ends.refused,
     /**
      * @param {object} was the aircraft a moment ago @param {object} ac where it is now
      * @param {object|null} facts its strip's; null: the strip ended, which only one that has landed outlives
@@ -75,6 +84,7 @@ function createArrival({ geometry, runway, dcs }) {
         isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac),
       }, dtS);
       const next = { ...ac, step, stillS };
+      learn(ac, next, way, trackIdOf(ac));
       if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
       return { ac: next, missed, isOver: order === 'REMOVE' };
     },

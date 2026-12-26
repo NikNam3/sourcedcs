@@ -45,11 +45,11 @@ const own = (table, id) => (Object.hasOwn(table, id) ? table[id] : null);
 /**
  * @param {{ store, directory, planLink: { adopt }, codes: { allocate, release }, lookupsFor: (world) => Lookups,
  *   clock: { now() }, feed: { bindByHand } }} deps `clock` is mission time (ADR 0079)
- * @param {{ canRepeat, repeat }} [deps.pilotVoices] voices/repeats.js's; without it nobody says anything again
+ * @param {{ canRepeat, repeat, unable }} [deps.pilotVoices] voices/index.js's; without it nobody says anything
  * @returns {object} the commands (see the head), each `({ hat, sessionHats, … }) => { ok: true, itemId? } |
  *   { ok: false, refusal }`
  */
-function createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices = { canRepeat: () => false, repeat: () => false } }) {
+function createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices = { canRepeat: () => false, repeat: () => false, unable() {} } }) {
   /** The ctx the writer checks and a dry run read: mission time, the Lookups over the store's world. */
   function ctxNow() {
     const world = store.world();
@@ -63,6 +63,7 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
     if (text.trim().toUpperCase() === SAY) return pilotVoices.repeat(subjectId, sessionHats) ? { ok: true } : refused(refuse('NOTHING_SAID'));
     const out = store.enter({ hat, sessionHats, subjectId, text, basedOn, anyHat: true });
     if (out.ok) { const note = noteOf(store.world(), out.item); return { ...outcomeOf(out), ...(note ? { note } : {}) }; }
+    if (out.refusal.refusal === 'UNABLE_RUNWAY') pilotVoices.unable(subjectId, sessionHats, out.refusal.runwayEnd);
     if (out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
     const { before, rest, ...choose } = out.refusal;
     const whole = (t) => (before ? `${before} ${t}` : t);

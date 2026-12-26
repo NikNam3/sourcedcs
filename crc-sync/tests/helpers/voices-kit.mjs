@@ -18,7 +18,7 @@ export const bodyOf = (frames) => Buffer.concat(frames.flatMap(f => { const n = 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setImmediate); };
 
 export function voicesKit({ createConnection, frequencies = FREQUENCIES, kit = flyingKit, ...options } = {}) {
-  const k = kit(options);
+  const k = kit({ ...options, pilotVoices: { canRepeat: (...a) => voices.canRepeat(...a), repeat: (...a) => voices.repeat(...a), unable: (...a) => voices.unable(...a) } });
   const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed, sound }`
   const piper = { isUp: true, frames: FRAMES, takesMs: 0 };
   const conns = [];

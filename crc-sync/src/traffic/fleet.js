@@ -37,7 +37,7 @@ const SAVE_TICKS = 5;
  * @param {{ ready(): boolean, pointOf(name), magVarAt(lat, lon), convergenceAt(lat, lon), windOver(levelFt), altMFor(levelFt),
  *   insideCenters(point): boolean }} d.geometry `ready` whether the loaded mission's points and airspace are known
  * @param {{ fly(ac, facts), tick(ids) }|null} [d.dcs] dcs-pilot.js, null: crc-sync flies them all
- * @param {{ look(was, ac, facts, q) }|null} [d.arrival] arrival.js, null: nobody lands
+ * @param {{ look(was, ac, facts, q), refusedEnds() }|null} [d.arrival] arrival.js, null: nobody lands
  * @param {{ warn }} d.log
  * @returns {{ add(aircraft): void, tick(): void, lostS(flightId): number|null, stop(): void }}
  */
@@ -99,7 +99,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
 
   function show(ac, flight) {
     const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
-    trackStore.update(asTrack(ac, { ...said,
+    trackStore.update(asTrack(ac, { ...said, refusedEnds: arrival?.refusedEnds() ?? [],
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }
 

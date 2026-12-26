@@ -191,7 +191,8 @@ function createApp(deps = {}) {
     pressureAltFt,
     missionData: () => hubLink.get().getMissionData(),
     procedureOf: approaches.procedureOf,
-    pilotVoices: { canRepeat: (id, hats) => voicesLink.get().canRepeat(id, hats), repeat: (id, hats) => voicesLink.get().repeat(id, hats) },
+    pilotVoices: { canRepeat: (id, hats) => voicesLink.get().canRepeat(id, hats), repeat: (id, hats) => voicesLink.get().repeat(id, hats),
+      unable: (id, hats, end) => voicesLink.get().unable(id, hats, end) },
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
   flightLink.bind(flight);

@@ -43,6 +43,8 @@ const CODES = [
   'NOTHING_SAID',
   // what its approach clearance lacks: HI or LO (4-8-1 a 1 b), a chart crc-sync has (ADR 0216)
   'SAY_HI_OR_LO', 'NO_CHART',
+  // its aircraft is not landed on that end now (traffic/landing-ends.js; ADR 0218); `runwayEnd` which
+  'UNABLE_RUNWAY',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

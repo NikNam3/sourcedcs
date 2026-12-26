@@ -88,7 +88,7 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
  * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
- * @param {{ canRepeat, repeat }} [d.pilotVoices] what the simulated pilots say again (voices/repeats.js)
+ * @param {{ canRepeat, repeat, unable }} [d.pilotVoices] what the simulated pilots say when asked, and to what they turn down (voices/index.js)
  * @param {{ warn, error, info }} d.log
  */
 function createFlightRuntime(d) {

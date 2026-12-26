@@ -102,7 +102,7 @@ const airspacesOf = (positionAt) => ({
   },
 });
 
-export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false, fields = [], procedureOf } = {}) {
+export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS, sectors = false, fields = [], procedureOf, pilotVoices } = {}) {
   const t = { now, wall };
   const logs = [];
   const log = { warn: (m, d) => logs.push([m, d]), error: (m, d) => logs.push([m, d]), info: (m, d) => logs.push([m, d]) };
@@ -120,7 +120,7 @@ export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'center
     publishedPoints: { version: () => published.points.length, all: () => published.points }, trackStore,
     transponders: { transponderOf: (tr) => { const code = tr.simulated ? tr.squawk : playerCodes.get(tr.id); return code ? { code } : null; } },
     convergenceAt: () => 0, pressureAltFt: (altM) => altM * FT_PER_M, missionData: () => mission.current, clock, wallClock,
-    signOnGraceMs: GRACE_MS, sot: null, procedureOf, log });
+    signOnGraceMs: GRACE_MS, sot: null, procedureOf, ...(pilotVoices ? { pilotVoices } : {}), log });
   const startedWall = wall;
   const whoWorks = createWhoWorks({ staffed: flight.staffing.staffed, coverOf: flight.lookupsFor.cover.coverOf, roleOf: directory.roleOf,
     startGraceOver: () => t.wall >= startedWall + GRACE_MS });

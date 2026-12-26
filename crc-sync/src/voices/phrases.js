@@ -10,7 +10,7 @@
 //                DESCENDING TO (altitude)"; the word "level" is left out (human): nobody says it. An arrival's to an approach control:
 //                position, altitude, ATIS code, request (AIM 4-2-3 a 1, 4-1-13; in one call, human), to a tower: position, approach, landing.
 //                After landing: where it is, and to ground control what it wants (AIM 4-2-3 a 1), no altitude
-//   goingAroundOf, clearOf, establishedOf   P/CG GO AROUND, ESTABLISHED; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
+//   goingAroundOf, clearOf, establishedOf, unableRunwayOf   P/CG GO AROUND, ESTABLISHED, UNABLE; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
 // The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
@@ -234,7 +234,13 @@ function arriving(role, altitude, inbound) {
 }
 
 const goingAroundOf = (ctx) => W.asSentence(`GOING AROUND, ${ctx.callsign}`);
+/** P/CG UNABLE, with the approach it asks for instead where there is one. */
+function unableRunwayOf(runwayEnd, ctx) {
+  const wish = ctx.inbound?.approach;
+  const other = wish && !wish.isCleared && wish.runwayEnd !== runwayEnd ? [`REQUEST ${approachName(wish.type, wish.runwayEnd)}`] : [];
+  return W.asSentence([`UNABLE ${W.spokenRunway(runwayEnd)}`, ...other, ctx.callsign].join(', '));
+}
 const establishedOf = (ctx) => W.asSentence(`ESTABLISHED, ${ctx.callsign}`);
 const clearOf = (runwayEnd, ctx) => W.asSentence(`CLEAR OF ${W.spokenRunway(runwayEnd)}, ${ctx.callsign}`);
 
-module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf };
+module.exports = { QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };
