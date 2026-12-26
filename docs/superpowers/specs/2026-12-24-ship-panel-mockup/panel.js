@@ -10,7 +10,7 @@
 
   function paint() { const c = Sim.current(); $('clock').textContent = hhmm(Math.floor(s.now)) + 'Z'; if (!location.hash || !$('test').hidden) MapView.draw(); Seats.draw(c); }
 
-  Sim.paint = paint; Sim.setRate = (r) => { rate = r; showRate(); };
+  Sim.paint = paint; Sim.rate = () => rate; Sim.setRate = (r) => { rate = r; showRate(); };
   // CRC's themes (settings.js THEMES): classes on the body, nothing else
   const THEMES = { GREY: [], BLACK: ['black-white'], LIGHT: ['light'], WHITE: ['black-white', 'light'] };
   const theme = (name) => { for (const c of ['black-white', 'light']) document.body.classList.toggle(c, THEMES[name].includes(c)); $('themes').innerHTML = Object.keys(THEMES).map(n => `<button data-theme="${n}" class="${n === name ? 'on' : ''}">${n}</button>`).join(''); };

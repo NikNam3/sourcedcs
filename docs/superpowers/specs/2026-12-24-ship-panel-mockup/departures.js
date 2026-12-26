@@ -35,13 +35,13 @@ const DEPARTURES = (() => {
   const words = (j) => j.state !== 'OUT' ? [] : [...(j.cas === 3 ? [['POPEYE', 'POPEYE'], ['ON TOP', 'ON TOP']] : []), ['KILO', 'KILO'], ...(j.rad === null ? [] : [['RADIAL', 'RADIAL']]), ['TO FACSFAC', 'FACSFAC'], ['TO MARSHAL', 'MARSHAL']];
   function tell(s, j, w) { if (w === 'FACSFAC' || w === 'MARSHAL') offer(s, j, w); else { j.rep = w; if (w === 'ON TOP') j.fl = null; } }
   // the recovery tanker: a left-hand circle within 5 NM of the ship (6.10.1.1)
-  function start() { f.tankers = [{ side: 703, type: 'S3B', give: 8, alt: 2.5, to: null, a: 0, x: 0, y: 0 }]; }
+  function start() { f.tankers = [{ side: 703, type: 'S3B', st: 14, give: 8, time: Sim.s.now, alt: 2.5, to: null, a: 0, x: 0, y: 0 }]; }
   const low = () => F.airborne().filter(j => j.said !== null).sort((a, b) => a.said - b.said).slice(0, 4);
   function tick(s, c, d) {
     for (const t of f.tankers) {
       t.a -= 240 / 60 / 4.5 * d; Object.assign(t, rel(c.ship, c.ship.h, 4.5 * Math.sin(t.a), 4.5 * Math.cos(t.a))); const j = f.jets.find(x => x.id === t.to);
       if (!j || !F.airborne().includes(j)) { t.to = null; t.since = null; continue; } t.since ??= s.now;
-      if (s.now - t.since > 3 && t.give >= 2) { j.fuel += 2; j.said = Math.round(j.fuel * 10) / 10; say(s, t.side, `${j.side} complete, two point zero, give ${spoken(1000 * (t.give - 2))}`); if (f.auto.departure) { t.give -= 2; } t.to = null; t.since = null; }
+      if (s.now - t.since > 3 && t.give >= 2) { j.fuel += 2; j.said = Math.round(j.fuel * 10) / 10; say(s, t.side, `${j.side} complete, two point zero, give ${spoken(1000 * (t.give - 2))}`); t.st -= 2; if (f.auto.departure) { t.give -= 2; t.time = s.now; } t.to = null; t.since = null; }
     }
   }
   return { fly, tick, words, tell, start, low, level, taken, radial, drr, mine, boss, LEVELS, OFFSET };

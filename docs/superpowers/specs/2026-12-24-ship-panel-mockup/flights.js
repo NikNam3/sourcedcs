@@ -36,11 +36,13 @@ const FLIGHTS = (() => {
   const fits = (j, t) => j.eat !== null && t !== undefined && Math.abs(j.eat - t) <= 1;
   const give = (j, t) => { j.eat = t; if (stack().every(x => x.eat !== null)) f.delta = null; };
   function assign(j) { const used = new Set(stack().map(x => x.ang)); let a = f.cas.recover === 1 ? 2 : 6; while (used.has(a)) a++; j.ang = a; j.state = 'STACK'; j.est = false; j.btn = f.jets.filter(x => x.btn).length % 2 ? 'B' : 'A'; }
-  const commence = (s, j) => { f.lastDown = s.now; Object.assign(j, { state: 'APPROACH', r: j.ang + 15, side0: 1.2, dx: 1.2, dy: 0, trail: [], ph: rnd() * 6 }); };
+  /** A fuel report and when it came. */
+  const report = (j, v) => { j.said = v; j.saidAt = f.now; };
+  const commence = (s, j) => { f.lastDown = s.now; report(j, j.fuel); Object.assign(j, { com: s.now, state: 'APPROACH', r: j.ang + 15, side0: 1.2, dx: 1.2, dy: 0, trail: [], ph: rnd() * 6 }); };
   const setAngels = (j, n) => { j.ang = n; j.est = false; };
   function setDelta(s, n) {
     const t = ramp(s); f.delta = n; if (t !== null) f.notBefore = Math.ceil(Math.max(t, s.now)) + n;
-    for (const j of f.jets) { if (j.state === 'STACK') j.eat = null; if (j.state === 'APPROACH' && j.alt > 7000) { const used = new Set(stack().map(x => x.ang)); let a = Math.floor(j.alt / 1000); if (a % 2 === 0) a--; while (used.has(a)) a += 2; j.ang = a; j.state = 'STACK'; j.eat = null; j.est = false; } }
+    for (const j of f.jets) { if (j.state === 'STACK') j.eat = null; if (j.state === 'APPROACH' && j.alt > 7000) { const used = new Set(stack().map(x => x.ang)); let a = Math.floor(j.alt / 1000); if (a % 2 === 0) a--; while (used.has(a)) a += 2; j.ang = a; j.state = 'STACK'; j.eat = null; j.est = false; j.com = undefined; } }
   }
   /** The ramp time is PRIFLY's: the approach times given before no longer fit and Marshal gives new ones. */
   const setRamp = (t) => { f.notBefore = t; };
@@ -81,10 +83,10 @@ const FLIGHTS = (() => {
       else if (j.state === 'AWAY' && j.leave) { if (go(j, AWAY, 420, d) < 2) j.leave = false; climb(j, 24000, 3000, d); }
       else if (j.state === 'AWAY' && j.gone) go(j, AWAY, 380, d);
       else if (j.state === 'AWAY') { const r = s.events.find(e => e.id === j.event)?.recover, at = r && !r.done && r.len ? r.at : w ? s.info[w.key].s : null; if (at !== null && at - s.now < 34) j.state = 'INBOUND'; }
-      else if (j.state === 'INBOUND') { go(j, rel(ship, out, 24), 400, d); climb(j, 14000, 3000, d); if (Math.hypot(j.x - ship.x, j.y - ship.y) < 50 && !j.checked) { j.checked = true; j.said = j.fuel; } }
+      else if (j.state === 'INBOUND') { go(j, rel(ship, out, 24), 400, d); climb(j, 14000, 3000, d); if (Math.hypot(j.x - ship.x, j.y - ship.y) < 50 && !j.checked) { j.checked = true; report(j, j.fuel); } }
       else if (j.state === 'STACK') {
         j.turn = (j.turn ?? rnd() * 6) + d; const a = j.turn / 6 * 2 * Math.PI, t = f.cas.recover === 1 ? rel(ship, ship.h, -2.2 * Math.cos(a), -2.4 + 2.2 * Math.sin(a)) : rel(ship, out, j.ang + 15 + 2.5 * Math.cos(a), 1.2 + 1.2 * Math.sin(a));
-        if (go(j, t, j.est ? 330 : 400, d) < 1 && Math.abs(j.alt - j.ang * 1000) < 100) j.est = true; climb(j, j.ang * 1000, 4000, d);
+        if (go(j, t, j.est ? 330 : 400, d) < 1 && Math.abs(j.alt - j.ang * 1000) < 100 && !j.est) { j.est = true; j.held = s.now; j.mode ??= j.id % 4 ? 2 : 1; report(j, j.fuel); } climb(j, j.ang * 1000, 4000, d);
         if (f.closing || !w) continue;
         if (f.cas.recover === 1) { if (j === low && j.est && !f.jets.some(x => x.emerg && UP.includes(x.state)) && phase === 'RECOVER' && f.deck === 'READY' && s.now >= f.notBefore && s.now - f.lastDown >= 1) { f.lastDown = s.now; enter(j, 'PATTERN', VISUAL); } }
         else if (j.eat !== null && s.now >= j.eat && j.est) commence(s, j);
@@ -102,5 +104,5 @@ const FLIGHTS = (() => {
   /** On the way down or going round: the ship may not turn under these. */
   const committed = () => f.jets.filter(j => ['APPROACH', 'PATTERN', 'BOLTER'].includes(j.state));
   const airborne = () => f.jets.filter(j => UP.includes(j.state));
-  return { f, move: { rel, go, climb, enter }, VISUAL, CLEAR, fouled, commence, fits, setAngels, reset, crew, tick, ramp, fitting, give, assign, setDelta, setRamp, setDeck, setCase, caseOk, stack, committed, airborne, nextRecovery, slope, closing };
+  return { f, move: { rel, go, climb, enter }, VISUAL, CLEAR, fouled, commence, fits, report, setAngels, reset, crew, tick, ramp, fitting, give, assign, setDelta, setRamp, setDeck, setCase, caseOk, stack, committed, airborne, nextRecovery, slope, closing };
 })();

@@ -6,11 +6,10 @@
 const BridgeRadar = (() => {
   const $ = (id) => document.getElementById(id), el = $('spic'), W = 680, C = W / 2, R = 292, SCALES = [[0.75, 0.25], [1.5, 0.25], [3, 0.5], [6, 1], [12, 2], [24, 4], [48, 8], [96, 16]], { CLEAR, AHEAD, ASTERN, FINAL } = DeckLanes, LIMIT = { nm: 2, min: 30 }, VECTORS = [3, 6, 12, 30], TRAILS = [0, 3, 6, 12, 30], DB = { CG: 50, DDG: 46 };
   const set = { scale: 4, gain: 50, sea: 45, vector: 6, trail: 6 }, acked = new Set(); let last = '', pick = null, cursor = null, mark = null, held = false;
-  const s = Sim.s, f = (v) => v.toFixed(1), rad = PL.rad, brg = (dx, dy) => (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, off = (p, b, r) => ({ x: p.x + r * Math.sin(rad(b)), y: p.y + r * Math.cos(rad(b)) }), deg = (b) => f(b % 360).padStart(5, '0');
-  const text = (x, y, t, c = '', a = 'start') => `<text class="${c}" x="${f(x)}" y="${f(y)}" text-anchor="${a}">${t}</text>`;
+  const { f, text, press, slide, next, brg } = RadarKeys, s = Sim.s, rad = PL.rad, off = (p, b, r) => ({ x: p.x + r * Math.sin(rad(b)), y: p.y + r * Math.cos(rad(b)) }), deg = (b) => f(b % 360).padStart(5, '0');
   // What the antenna can meet: a submerged submarine gives nothing back.
   const surface = () => [...ESCORTS.list().map((e, i) => ({ id: `e${i}`, name: e.type, x: e.x, y: e.y, h: e.h, kt: e.kt, len: 0.09, db: DB[e.type] })).filter(e => e.name !== 'SSN'), ...TRAFFIC.at(s.now).map(c => ({ id: `c${c.id}`, name: String(c.id).padStart(2, '0'), x: c.x, y: c.y, h: c.h, kt: c.kt, len: 0.15, db: 56 }))];
-  const video = RadarVideo.start($('svid'), () => ({ own: Sim.here(), now: s.now, wind: s.wind, range: SCALES[set.scale][0], gain: set.gain, sea: set.sea, trail: set.trail, ships: surface() }), ShipRadar.shore), track = makeTracker(video, LIMIT);
+  const video = RadarVideo.start($('svid'), () => ({ own: Sim.here(), now: s.now, wind: s.wind, range: SCALES[set.scale][0], gain: set.gain, sea: set.sea, trail: set.trail, ships: surface() }), SeaMap.shore), track = makeTracker(video, LIMIT);
 
   const compass = (() => {
     let o = ''; for (let b = 0; b < 360; b++) { const n = b % 10 ? b % 5 ? 3 : 5 : 8, sin = Math.sin(rad(b)), cos = -Math.cos(rad(b)); o += `M${f(C + R * sin)} ${f(C + R * cos)}L${f(C + (R + n) * sin)} ${f(C + (R + n) * cos)}`; }
@@ -29,14 +28,13 @@ const BridgeRadar = (() => {
     const x = C + q.dx * k, y = C - q.dy * k, r = 6, v = tr.kt === undefined ? null : off({ x: 0, y: 0 }, tr.h, tr.kt * set.vector / 60);
     return `<g class="tg ${danger ? acked.has(t.id) ? 'dg' : 'dg fl' : ''}" data-c="${t.id}"><circle cx="${f(x)}" cy="${f(y)}" r="${r}" class="${tr.stage === 'steady' ? '' : 'aq'}"/>${v ? `<path class="ve" d="M${f(x)} ${f(y)}L${f(x + v.x * k)} ${f(y - v.y * k)}"/>` : ''}${one ? `<path d="M${f(x - 11)} ${f(y - 6)}v-5h5m12 0h5v5m0 12v5h-5m-12 0h-5v-5"/>` : ''}${range > 24 ? '' : text(x + 14, y + 15, t.name)}<rect class="hit" x="${f(x - 11)}" y="${f(y - 11)}" width="22" height="22"/></g>`;
   }
-  const pair = (y, k, v, c = '') => text(W - 122, y, k, 'k') + text(W - 8, y, v, c, 'end'), press = (id, x, y, w, body, tip) => `<g class="bt" data-b="${id}"><title>${tip}</title><rect x="${x}" y="${y}" width="${w}" height="18"/>${body}</g>`;
-  const slide = (id, y, v, tip) => text(8, y, id, 'k') + `<g class="bt" data-b="${id}"><title>${tip}</title><rect x="52" y="${y - 10}" width="66" height="12"/><path class="lv" d="M54 ${y - 4}h${f(v * 0.62)}"/></g>`;
+  const pair = (y, k, v, c = '') => text(W - 122, y, k, 'k') + text(W - 8, y, v, c, 'end');
   function draw(_, { leg, ship }) {
     const [range, ring] = SCALES[set.scale], k = R / range, X = (p) => [C + (p.x - ship.x) * k, C - (p.y - ship.y) * k], all = surface(), tracks = track(s.now, ship), alarm = (id) => id[0] === 'c' && Boolean(tracks.get(id)?.cpa?.close);
     for (const id of acked) if (!alarm(id)) acked.delete(id);
     // the ship picked, else the stranger that comes closest
     const ahead = (t) => { const c = tracks.get(t.id).cpa; return !c ? 98 : c.min > 0 ? c.nm : 99; }, one = all.find(t => t.id === pick && tracks.has(t.id)) ?? all.filter(t => t.id[0] === 'c' && tracks.has(t.id)).sort((a, b) => ahead(a) - ahead(b))[0], q = one && video.seen.get(one.id), tr = one && tracks.get(one.id), sin = Math.sin(rad(ship.h)), cos = -Math.cos(rad(ship.h));
-    let o = `<g transform="translate(${f(C - ship.x * k)} ${f(C + ship.y * k)}) scale(${k.toFixed(3)})" class="mp">${ShipRadar.land}<path class="so" d="M-60 ${-(SHIP.SOUTH - SHIP.MID[0]) * 60}H90"/></g>`;
+    let o = `<g transform="translate(${f(C - ship.x * k)} ${f(C + ship.y * k)}) scale(${k.toFixed(3)})" class="mp">${SeaMap.land}<path class="so" d="M-60 ${-(SHIP.SOUTH - SHIP.MID[0]) * 60}H90"/></g>`;
     for (let r = ring; r < range - 0.01; r += ring) o += `<circle class="rr" cx="${C}" cy="${C}" r="${f(r * k)}"/>`;
     if (leg) o += lane(X, ship, leg.crs, AHEAD) + (leg.times.some(x => x.w.kind === 'recover') ? lane(X, ship, leg.crs + FINAL, ASTERN) : '');
     o += route(X, range) + `<path class="hl" d="M${C} ${C}L${f(C + R * sin)} ${f(C + R * cos)}M${f(C - 9 * cos)} ${f(C + 9 * sin)}L${f(C + 9 * cos)} ${f(C - 9 * sin)}"/>`;
@@ -51,7 +49,7 @@ const BridgeRadar = (() => {
       + (mark ? pair(W - 53, 'EBL', deg(mark.b)) + pair(W - 38, 'VRM', mark.r.toFixed(2)) : '') + (m ? pair(W - 23, 'CURSOR', deg(brg(m[0] - C, C - m[1]))) + text(W - 8, W - 8, (Math.hypot(m[0] - C, m[1] - C) / k).toFixed(2), '', 'end') : '');
     if (page !== last) { last = page; el.firstElementChild.innerHTML = page; }
   }
-  const place = (e) => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * W]; }, next = (l, v) => l[(l.indexOf(v) + 1) % l.length];
+  const place = (e) => RadarKeys.place(el, e, W);
   const go = (n) => { const v = Math.max(0, Math.min(SCALES.length - 1, n)); if (v === set.scale) return; set.scale = v; video.renew(); Sim.paint(); };
   el.setAttribute('viewBox', `0 0 ${W} ${W}`); el.innerHTML = `<g></g><defs><clipPath id="ppi"><circle cx="${C}" cy="${C}" r="${R}"/></clipPath></defs>`;
   // bearing line and range marker: put down with the button, and they follow it while it is held

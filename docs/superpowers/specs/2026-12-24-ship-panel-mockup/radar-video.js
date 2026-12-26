@@ -3,16 +3,18 @@
 // Look: the two ship-radar captures in NTSB MAR-20/02 fig. 6 (yellow echoes as wide as the beam, weak ones green, a solid trail behind each, clutter round the ship, no turning line).
 // Antenna: X-band, beam and turning rate of a 6.5 ft Furuno FAR-2127 (its manual, SP-1). The AN/SPS-73's own values were not found.
 const RadarVideo = (() => {
-  const SPOKES = 1440, RPM = 24, BEAM = 1.23, CENTRE = Math.PI / 180, STEP = 0.25, HORIZON = 26;
+  const SPOKES = 1440, CENTRE = Math.PI / 180, HORIZON = 26, BRIDGE = { rpm: 24, beam: 1.23, step: 0.25, memory: 30, land: 0, square: false, straight: true, speed: () => 1 };
   /** Pulse length on each range scale, NM: how deep an echo is. */
   const pulse = (range) => (range <= 1.5 ? 0.012 : range <= 3 ? 0.025 : range <= 6 ? 0.045 : range <= 12 ? 0.06 : 0.1);
   /** Value noise over the sea chart, 0 to 1: hills. */
   const hash = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); };
   const hills = (x, y) => { let v = 0; for (const [k, a] of [[0.45, 0.6], [1.7, 0.4]]) { const X = x * k, Y = y * k, i = Math.floor(X), j = Math.floor(Y), u = X - i, w = Y - j; v += a * ((hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w); } return v; };
 
-  /** @param {HTMLCanvasElement} canvas @param {() => object} scene own ship, wind, ships and settings now @param {number[][][]} shore rings, NM */
-  function start(canvas, scene, shore) {
-    const W = canvas.width, C = W / 2, R = Math.floor(C), ctx = canvas.getContext('2d'), img = ctx.createImageData(W, W), px = new Uint32Array(img.data.buffer);
+  /** `look`: another radar's antenna and colours (BRIDGE); `square`: the picture fills the canvas, `range` reaches its corners; `straight`: a ship never seen before has steered straight.
+   *  @param {HTMLCanvasElement} canvas @param {() => object} scene own ship, wind, ships and settings now @param {number[][][]} shore rings, NM */
+  function start(canvas, scene, shore, look = {}) {
+    const { rpm: RPM, beam: BEAM, step: STEP, memory: MEMORY, land: LAND, square, straight, speed, echo, trail: tint } = { ...BRIDGE, ...look };
+    const W = canvas.width, C = W / 2, R = Math.floor(square ? C * Math.SQRT2 : C), ctx = canvas.getContext('2d'), img = ctx.createImageData(W, W), px = new Uint32Array(img.data.buffer);
     const back = Object.assign(document.createElement('canvas'), { width: W, height: W }).getContext('2d', { willReadFrequently: true });
     // every picture point belongs to one bearing and one range
     const first = new Int32Array(SPOKES + 1), of = new Int16Array(W * W).fill(-1), bin = new Int16Array(W * W); let total = 0;
@@ -22,8 +24,8 @@ const RadarVideo = (() => {
     const level = new Float32Array(R), speck = new Float32Array(R), past = new Map(), seen = new Map(); let trail = null, land = [], at = 0, dues = 0, last = 0, drawn = 0, shown = false;
 
     const rgb = (r, g, b) => (255 << 24 | b << 16 | g << 8 | r) >>> 0, BLACK = rgb(0, 0, 0);
-    const ECHO = Array.from({ length: 41 }, (_, d) => (d < 7 ? rgb(12, 74 + d * 7, 22) : d < 13 ? rgb(70 + (d - 7) * 17, 135 + (d - 7) * 8, 26) : rgb(Math.min(250, 196 + (d - 13) * 5), Math.min(240, 190 + (d - 13) * 5), 44)));
-    const TRAIL = Array.from({ length: 256 }, (_, a) => rgb(a * 0.10, a * 0.62, a * 0.60));
+    const ECHO = Array.from({ length: 41 }, (_, d) => (echo ? rgb(...echo(d)) : d < 7 ? rgb(12, 74 + d * 7, 22) : d < 13 ? rgb(70 + (d - 7) * 17, 135 + (d - 7) * 8, 26) : rgb(Math.min(250, 196 + (d - 13) * 5), Math.min(240, 190 + (d - 13) * 5), 44)));
+    const TRAIL = Array.from({ length: 256 }, (_, a) => tint ? rgb(...tint(a)) : rgb(a * 0.10, a * 0.62, a * 0.60));
 
     /** Where every bearing crosses a coast, seen from the ship. */
     function coasts(o, range) {
@@ -48,10 +50,10 @@ const RadarVideo = (() => {
     function remember(q) {
       for (const t of [{ id: 'own', ...q.own }, ...q.ships]) {
         let l = past.get(t.id); const put = (m) => ({ t: q.now - m, n: Math.random(), x: t.x - t.kt * m / 60 * Math.sin(t.h * CENTRE), y: t.y - t.kt * m / 60 * Math.cos(t.h * CENTRE) });
-        if (!l || l.at(-1).t > q.now) { l = []; for (let m = 30; m > 0; m -= STEP) l.push(put(m)); past.set(t.id, l); }
+        if (!l || l.at(-1).t > q.now) { l = []; for (let m = straight ? MEMORY : STEP; m > 0; m -= STEP) l.push(put(m)); past.set(t.id, l); }
         const z = l.at(-1), gap = q.now - z.t; if (gap < STEP) continue;
         const n = Math.min(40, Math.ceil(gap / STEP)); for (let i = 1; i <= n; i++) l.push({ t: z.t + gap * i / n, n: Math.random(), x: z.x + (t.x - z.x) * i / n, y: z.y + (t.y - z.y) * i / n });
-        while (l[0].t < q.now - 31) l.shift();
+        while (l[0].t < q.now - MEMORY - 1) l.shift();
       }
     }
     const strength = (t, r) => Math.min(56, t.db - 40 * Math.log10(Math.max(0.2, r) / 6));
@@ -70,13 +72,13 @@ const RadarVideo = (() => {
         for (let i = Math.max(0, Math.floor(mid - long)); i <= mid + long && i < R; i++) { const e = 1 - ((i - mid) / long) ** 2, v = db - cut + 6 * e - 5 + (Math.random() - 0.5) * 5; if (v > level[i]) level[i] = v; }
       }
       const l = land[a]; for (let j = 0; j < l.length; j += 2) {
-        const r0 = l[j], r1 = Math.min(q.range, l[j + 1] ?? q.range); for (let i = Math.floor(r0 * k); i < r1 * k && i < R; i++) { const r = i / k, inl = r - r0, h = hills(q.own.x + r * sin, q.own.y + r * cos), v = 58 * h + 14 * Math.exp(-inl / 0.8) - 14 - inl * 0.5 - 14 * Math.log10(Math.max(3, r) / 12) + (Math.random() - 0.5) * 7; if (v > level[i]) level[i] = v; }
+        const r0 = l[j], r1 = Math.min(q.range, l[j + 1] ?? q.range); for (let i = Math.floor(r0 * k); i < r1 * k && i < R; i++) { const r = i / k, inl = r - r0, h = hills(q.own.x + r * sin, q.own.y + r * cos), v = LAND + 58 * h + 14 * Math.exp(-inl / 0.8) - 14 - inl * 0.5 - 14 * Math.log10(Math.max(3, r) / 12) + (Math.random() - 0.5) * 7; if (v > level[i]) level[i] = v; }
       }
       for (let n = first[a]; n < first[a + 1]; n++) { const i = points[n], d = level[bin[i]] - floor; px[i] = d > 0 ? ECHO[Math.min(40, d | 0)] : trail[i * 4] > 12 ? TRAIL[trail[i * 4]] : BLACK; }
     }
     function scan(n) {
       const q = scene(); remember(q);
-      q.seenBy = q.ships.map(t => { const dx = t.x - q.own.x, dy = t.y - q.own.y, r = Math.hypot(dx, dy), b = (Math.atan2(dx, dy) / CENTRE + 360) % 360; return { ...t, r, b, s: strength(t, r) + (Math.sin(t.id.length * 7 + drawn * 1.7 + t.x * 9) * 2.5) }; }).filter(t => t.r < HORIZON);
+      q.seenBy = q.ships.map(t => { const dx = t.x - q.own.x, dy = t.y - q.own.y, r = Math.hypot(dx, dy), b = (Math.atan2(dx, dy) / CENTRE + 360) % 360; return { ...t, r, b, s: strength(t, r) + (Math.sin(t.id.length * 7 + drawn * 1.7 + t.x * 9) * 2.5) }; }).filter(t => t.r < (t.far ?? HORIZON));
       const near = new Set(q.seenBy.map(t => t.id)); for (const id of seen.keys()) if (!near.has(id)) seen.delete(id);
       if (!trail || at === 0) { trails(q); coasts(q.own, q.range); }
       for (let i = 0; i < n; i++) { if (at === 0 && i) { trails(q); coasts(q.own, q.range); } spoke(at, q); for (const t of q.seenBy) if (Math.floor(t.b * 4) === at || !seen.has(t.id)) seen.set(t.id, { dx: t.x - q.own.x, dy: t.y - q.own.y, h: t.h, kt: t.kt, ok: t.s > 13 }); at = (at + 1) % SPOKES; if (at === 0) drawn++; }
@@ -86,7 +88,7 @@ const RadarVideo = (() => {
     }
     /** The whole picture at once: after a change of range, gain or time. */
     const renew = () => { at = 0; trail = null; scan(SPOKES); };
-    requestAnimationFrame(function loop(t) { if (!canvas.offsetParent) shown = false; else if (!shown) { shown = true; renew(); } else { dues = Math.min(SPOKES / 4, dues + (t - last) * RPM * SPOKES / 60000); const n = Math.floor(dues); if (n > 0) { dues -= n; scan(n); } } last = t; requestAnimationFrame(loop); });
+    requestAnimationFrame(function loop(t) { if (!canvas.offsetParent) shown = false; else if (!shown) { shown = true; renew(); } else { dues = Math.min(SPOKES / 4, dues + (t - last) * RPM * speed() * SPOKES / 60000); const n = Math.floor(dues); if (n > 0) { dues -= n; scan(n); } } last = t; requestAnimationFrame(loop); });
     return { renew, seen, past };
   }
   return { start };
