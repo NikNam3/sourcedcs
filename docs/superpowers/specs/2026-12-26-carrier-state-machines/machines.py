@@ -26,7 +26,7 @@ MACHINES = [
   states=['TRACK CONTROL', 'MANUAL'], start='TRACK CONTROL', end=[], values='by hand: course and speed',
   rows=[
   ('H1', '', 'TRACK CONTROL', 'S', 'mission start', '', 'the ship laps in the middle of her area', '', 'M'),
-  ('H2', 'TRACK CONTROL', 'MANUAL', 'P', 'BRIDGE takes course or speed', 'deck open, or a jet commenced: second click', 'planner stops; windows are marked BY MANUAL; time to the edge of the area is shown', 'intercom to PRIFLY before every turn (N 7.1)', 'M, N'),
+  ('H2', 'TRACK CONTROL', 'MANUAL', 'P', 'BRIDGE takes course or speed', 'deck open, or a jet commenced: second click', 'planner stops; windows are marked MANUAL STEERING; time to the edge of the area is shown', 'intercom to PRIFLY before every turn (N 7.1)', 'M, N'),
   ('H4', 'TRACK CONTROL', 'MANUAL', 'S', 'the planner finds no way for a jet on approach or stays without any track', '', 'alarm with the reason and the minutes to the edge, as early as the planner sees it; she keeps course and speed', '', 'your ruling'),
   ('H5', 'MANUAL', 'TRACK CONTROL', 'S', 'H4 happened, BRIDGE is empty, no jet COMMENCED or BOLTER', '', 'PRIFLY had the alarm; she turns back by herself', '', 'my call'),
   ('H3', 'MANUAL', 'TRACK CONTROL', 'P', 'BRIDGE gives it back', '', 'new route from where the ship really is; windows she can no longer make are LATE', '', 'M'),
