@@ -1,43 +1,42 @@
 'use strict';
-// The AIR PLAN panel, for air operations: the events with their launch and recovery times and the recovery tankers (CV NATOPS 3.1.1: event, launch time, recovery time, sunset). One line for one event; its hours beside it (airplan-chart.js).
-// No picture of a real air plan was found: the content is the manual's, the look that of the ISIS boards.
+// The AIR PLAN panel, for air operations: when the deck launches and recovers, and the recovery tankers (CV NATOPS 3.1.1: event, launch time, recovery time, sunset). The hours are a strip (airplan-chart.js); one window is picked, the next one when none is, and set in the line under it.
 const Airplan = (() => {
-  const $ = (id) => document.getElementById(id), s = Sim.s, html = {}, put = (id, h) => { if (html[id] !== h) $(id).innerHTML = html[id] = h; }, { DASH, short, across, head, side, open, clock } = DeckWind, NAME = { launch: 'LAUNCH', recover: 'RECOVERY' }, tankers = {}; let gone = null;
-  const todo = () => Sim.list().filter(w => !w.done), find = (k) => Sim.list().find(w => w.key === k), windAt = (w) => { const l = s.info[w.key]?.leg; return l ? PL.wod(l.crs, l.kt, s.wind) : null; }, tk = (e) => tankers[e.id] ?? 1;
-  const waiting = (w) => (w.kind === 'recover' && FLIGHTS.nextRecovery(s)?.key === w.key ? FLIGHTS.stack().length : 0);
+  const $ = (id) => document.getElementById(id), s = Sim.s, html = {}, put = (id, h) => { if (html[id] !== h) $(id).innerHTML = html[id] = h; }, { DASH, short, across, head, side, open, clock } = DeckWind, NAME = { launch: 'LAUNCH', recover: 'RECOVERY' }, tankers = {}; let sure = null, timer = 0, picked = null, gone = null;
+  const todo = () => Sim.list().filter(w => !w.done), windAt = (w) => { const l = s.info[w.key]?.leg; return l ? PL.wod(l.crs, l.kt, s.wind) : null; }, shown = () => (gone ? null : todo().find(w => w.key === picked) ?? todo()[0]), pickUp = (k) => { picked = k; gone = null; };
+  const ask = (k) => { sure = k; clearTimeout(timer); timer = setTimeout(() => { sure = null; Sim.paint(); }, 4000); }, waiting = (w) => (w.kind === 'recover' && FLIGHTS.nextRecovery(s)?.key === w.key ? FLIGHTS.stack().length : 0);
   /** What keeps a window from being as asked. */
   function trouble(w) {
-    const i = s.info[w.key], v = windAt(w); if (s.hand) return w.at - s.now < 30 ? 'SHIP STEERED BY HAND' : ''; if (w.s === undefined && !i) return ''; if (i?.none) return 'NO TRACK'; if (i?.late >= 0.5) return `LATE ${Math.ceil(i.late)} MIN`; if (i?.cut >= 0.5) return `SHORT ${Math.ceil(i.cut)} MIN`; return v && (short(v) || across(v)) ? `WIND ${head(v)} ${side(v)}` : '';
+    const i = s.info[w.key], v = windAt(w); if (s.hand) return w.at - s.now < 30 ? 'MANUAL STEERING' : ''; if (w.s === undefined && !i) return ''; if (i?.none) return 'NO TRACK'; if (i?.late >= 0.5) return `LATE ${Math.ceil(i.late)}`; if (i?.cut >= 0.5) return `SHORT ${Math.ceil(i.cut)}`; return v && (short(v) || across(v)) ? 'WIND OUT OF LIMITS' : '';
   }
-  const rows = () => s.events.filter(e => [e.launch, e.recover].some(w => w.len > 0) && (![e.launch, e.recover].every(w => w.done || !w.len) || s.now - Math.max(e.launch.closed ?? 0, e.recover.closed ?? 0) < 15));
-  function top(c) {
-    const now = PL.wod(c.ship.h, c.ship.kt, s.wind), w = todo()[0], i = w && s.info[w.key], l = c.leg, cell = (k, v, cls = '') => `<div><i>${k}</i><b class="${cls}">${v}</b></div>`, up = open(c.phase);
-    put('ahead', cell('DECK', up ? c.phase === 'LAUNCH' ? 'LAUNCH' : 'RECOVERY' : 'CLOSED', up ? 'gn' : '') + cell(w?.s !== undefined ? 'TIME LEFT' : 'NEXT IN', w ? clock((w.s !== undefined ? i?.e ?? w.s + w.len : i?.s ?? w.at) - s.now) : DASH) + cell(up || (w && Sim.locked(w)) ? 'BRC' : 'EBRC', l ? n3(l.crs) : DASH) + cell('WIND', `${head(now)} ${side(now)}`, up && (short(now) || across(now)) ? 'em' : '')
-      + `<div class="ab"><i title="As soon as the ship can">ASAP</i>${[['LAUNCH', 'launch'], ['RECOVER', 'recover']].map(([t, k]) => `<button data-a="now" data-v="${k}" ${s.hand || todo().some(x => x.kind === k && x.s !== undefined) ? 'disabled' : ''} class="${todo().some(x => x.kind === k && x.asap && x.s === undefined) ? 'on' : ''}">${t}</button>`).join('')}<button data-a="add" title="A launch and its recovery">ADD EVENT</button></div>`);
+  const get = (k, v, cls = '', tip = '') => `<div class="rd" title="${tip}"><i>${k}</i><b class="${cls}">${v}</b></div>`, keys = (a, list, v) => list.map(([t, x, off]) => `<button data-a="${a}" data-v="${x}" class="${x === v ? 'on' : ''}" ${off ? 'disabled' : ''}>${t}</button>`).join('');
+  function deck(c) {
+    const now = PL.wod(c.ship.h, c.ship.kt, s.wind), up = open(c.phase);
+    put('ahead', `<h3>FLIGHT DECK</h3><b class="${up ? 'open' : ''}">${up ? NAME[c.phase === 'LAUNCH' ? 'launch' : 'recover'] : 'CLOSED'}</b><i title="Wind over the angled deck: along, across">WIND</i><b class="${up && (short(now) || across(now)) ? 'warn' : ''}">${head(now)} ${side(now)}</b><span></span><i title="As soon as the ship can">ASAP</i><div class="keys">${keys('now', [['LAUNCH', 'launch'], ['RECOVER', 'recover']].map(([t, k]) => [t, k, s.hand || todo().some(x => x.kind === k && x.s !== undefined)]), todo().find(x => x.asap && x.s === undefined)?.kind)}</div><div class="keys"><button data-a="add" title="A launch and its recovery">ADD EVENT</button></div>`);
   }
-  function table(list) {
-    const two = (w) => { if (!w.len) return `<td colspan="2">${DASH}</td>`; const on = w.s !== undefined, bad = !w.done && trouble(w), at = hhmm(w.s ?? s.info[w.key]?.s ?? w.at); return w.done ? `<td class="gone">${at}</td><td class="gone">${Math.round(w.closed - (w.s ?? w.at))}</td>` : `<td class="${on ? 'live' : ''}"><button data-a="at" data-k="${w.key}" class="${bad ? 'attn' : ''}" title="${bad || (on ? 'Open now' : '')}">${at}</button></td><td><button data-a="len" data-k="${w.key}">${Math.round(w.len)}</button></td>`; };
-    put('atab', `<table><colgroup><col style="width:46px"><col style="width:66px"><col style="width:46px"><col style="width:66px"><col style="width:46px"><col style="width:50px"></colgroup><thead><tr><th rowspan="2" title="Event">EVT</th><th colspan="2">LAUNCH</th><th colspan="2">RECOVERY</th><th rowspan="2" title="Recovery tankers">TKR</th></tr><tr><th>TIME</th><th>MIN</th><th>TIME</th><th>MIN</th></tr></thead><tbody>${list.map(e => `<tr><th scope="row">${e.id}</th>${two(e.launch)}${two(e.recover)}<td>${e.recover.len && !e.recover.done ? `<button data-a="tk" data-k="${e.id}">${tk(e) || DASH}</button>` : DASH}</td></tr>`).join('')}</tbody></table><div class="shp">SHIP</div>`);
+  function line(w) {
+    if (gone) return put('awin', `<h3>${gone.name}</h3><b>${gone.len ? 'REMOVED' : 'CLOSED'}</b><span></span>${gone.len ? '<div class="keys"><button data-a="restore">RESTORE</button></div>' : ''}`); if (!w) return put('awin', '');
+    const on = w.s !== undefined, i = s.info[w.key], a = w.s ?? w.at, v = windAt(w), fixed = on || (i?.leg && Sim.locked(w)), key = (k, act, x, off) => `<div class="rd"><i>${k}</i><button data-a="${act}" ${off ? 'disabled' : ''}>${x}</button></div>`;
+    put('awin', `<h3>${NAME[w.kind]} ${w.id}</h3>${key('START', 'at', hhmm(a), on)}${key('MIN', 'len', Math.round(w.len))}${get('END', hhmm(a + w.len))}${w.kind === 'recover' ? `<div class="rd"><i title="Recovery tankers">TANKERS</i><div class="keys">${keys('tk', [['0', 0], ['1', 1], ['2', 2]], tankers[w.id] ?? 1)}</div></div>` : ''}${get(fixed ? 'BRC' : 'EBRC', i?.leg ? n3(i.leg.crs) : DASH, '', fixed ? 'Fixed' : 'Expected, may still change')}${get('WIND', v ? `${head(v)} ${side(v)}` : DASH, v && (short(v) || across(v)) ? 'warn' : '', 'Over the angled deck: along, across')}${get(on ? 'TIME LEFT' : 'TIME TO GO', clock(on ? (i?.e ?? a + w.len) - s.now : (i?.s ?? a) - s.now))}<span></span><div class="keys"><button data-a="x" class="${sure === w.key ? 'ask' : ''}">${sure === w.key ? `${waiting(w)} WAITING` : on ? 'CLOSE' : 'REMOVE'}</button></div>`);
   }
-  function remarks() {
-    const out = todo().map(w => [w, trouble(w)]).filter(x => x[1]).slice(0, 4).map(([w, t]) => `<p><b>${w.kind[0].toUpperCase()}${w.id}</b><span class="attn">${t}</span></p>`);
-    if (gone) out.push(`<p><b>${gone.w.kind[0].toUpperCase()}${gone.w.id}</b><span>REMOVED</span><button data-a="restore">RESTORE</button></p>`); put('armk', `<h3>REMARKS</h3><div>${out.join('')}</div>`);
+  function alarms(c) {
+    const now = PL.wod(c.ship.h, c.ship.kt, s.wind), out = open(c.phase) && (short(now) || across(now)) ? [['', 'WIND OUT OF LIMITS', 1]] : []; for (const w of todo()) { const t = trouble(w); if (t) out.push([w.key, `${NAME[w.kind]} ${w.id} ${t}`, 0]); }
+    put('aalarm', `<h3>ALARM SUMMARY</h3><div>${out.slice(0, 5).map(([k, t, red]) => `<button data-a="pick" data-v="${k}" class="${red ? 'red' : 'yel'}">${t}</button>`).join('')}</div>`);
   }
-  function draw(c) { const list = rows(); top(c); table(list); AirplanChart.draw(list, trouble); remarks(); }
+  function draw(c) { const w = shown(); deck(c); AirplanChart.draw(w?.key ?? null, trouble); line(w); alarms(c); }
 
-  const time = (t) => { const v = Math.floor(+t / 100) * 60 + (+t % 100); return v + Math.round((s.now - v) / 1440) * 1440; };
-  function remove(w) { const len = w.len; if (w.s !== undefined) return Sim.closeNow(); Sim.remove(w.key); const g = gone = { w, len }; setTimeout(() => { if (gone === g) { gone = null; Sim.paint(); } }, 10000); }
-  /** The start: earlier, later, typed, or out of the plan. With jets holding for it, taking it out needs a second press that says how many. */
-  function times(b, w, sure) {
-    const on = w.s !== undefined, n = waiting(w), off = [sure ? `${n} WAITING, ${on ? 'CLOSE' : 'REMOVE'}` : on ? 'CLOSE' : 'REMOVE', 'x'];
-    Popup.show(b, { label: 'Start', input: !on, choices: [...(on ? [] : [-10, -5, 5, 10, 20].map(q => [`${q > 0 ? '+' : ''}${q}`, w.at + q, w.at + q < s.now])), off], ok: (t) => /^([01]\d|2[0-3])[0-5]\d$/.test(t) && time(t) >= s.now, read: time, pick: (x) => { if (x === 'x') { if (n && !sure) return times(b, w, true); remove(w); } else if (+x !== w.at) Sim.change(w.key, 'at', +x - w.at); Sim.paint(); } });
+  const time = (t) => { const v = Math.floor(+t / 100) * 60 + (+t % 100); return v + Math.round((s.now - v) / 1440) * 1440; }, done = (fn) => (v) => { fn(v); Sim.paint(); };
+  /** With jets holding for it, taking a recovery out needs a second press that says how many. */
+  function remove(w) {
+    if (waiting(w) && sure !== w.key) return ask(w.key); sure = null; clearTimeout(timer); picked = null; const on = w.s !== undefined, len = w.len; if (on) Sim.closeNow(); else Sim.remove(w.key); if (on && !w.done) return; // a jet on the approach keeps the deck open
+    const g = gone = { key: w.key, len: on ? 0 : len, name: `${NAME[w.kind]} ${w.id}` }; setTimeout(() => { if (gone === g) { gone = null; Sim.paint(); } }, 10000); // the line stays on what went, so that a second press never takes the next window
   }
   function act(b) {
-    const { a, v, k } = b.dataset, w = find(k); if (a === 'now') Sim.callNow(v); if (a === 'add') Sim.add(); if (a === 'restore' && gone) { Sim.restore(gone.w.key, gone.len); gone = null; } if (a === 'at' && w) return times(b, w);
-    if (a === 'len' && w) return Popup.show(b, { label: 'Minutes', input: true, choices: [10, 15, 20, 25, 30, 40].map(n => [n, n, w.s !== undefined && n < s.now - w.s]), on: w.len, ok: (t) => /^\d{1,2}$/.test(t) && +t >= 1 && +t <= 90, pick: (x) => { Sim.change(k, 'len', +x - w.len); Sim.paint(); } });
-    if (a === 'tk') return Popup.show(b, { choices: [[DASH, 0], ['1', 1], ['2', 2]], on: tankers[k] ?? 1, pick: (x) => { tankers[k] = +x; Sim.paint(); } }); Sim.paint();
+    const { a, v } = b.dataset, w = shown(), k = w?.key;
+    if (a === 'at') return Popup.show(b, { label: 'Start', input: true, choices: [-10, -5, 5, 10, 20].map(n => [`${n > 0 ? '+' : ''}${n}`, w.at + n, w.at + n < s.now]), ok: (t) => /^([01]\d|2[0-3])[0-5]\d$/.test(t) && time(t) >= s.now, read: time, pick: done((x) => { picked = k; if (+x !== w.at) Sim.change(k, 'at', +x - w.at); }) });
+    if (a === 'len') return Popup.show(b, { label: 'Minutes', input: true, choices: [10, 15, 20, 25, 30, 40].map(n => [n, n, w.s !== undefined && n < s.now - w.s]), on: w.len, ok: (t) => /^\d{1,2}$/.test(t) && +t >= 1 && +t <= 90, pick: done((x) => Sim.change(k, 'len', +x - w.len)) });
+    if (a === 'pick' && v) pickUp(v); if (a === 'restore') { Sim.restore(gone.key, gone.len); pickUp(gone.key); } if (a === 'x') remove(w); if (a === 'tk') { picked = k; tankers[w.id] = +v; } if (a === 'now') pickUp(Sim.callNow(v).key); if (a === 'add') { gone = null; Sim.add(); } Sim.paint();
   }
   const press = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { e.preventDefault(); act(b); } };
-  $('airplan').addEventListener('pointerdown', press); $('airplan').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); });
+  AirplanChart.listen((key, dragged) => { pickUp(key === picked && !dragged ? null : key); }); $('airplan').addEventListener('pointerdown', press); $('airplan').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); });
   return { draw };
 })();
