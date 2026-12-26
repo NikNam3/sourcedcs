@@ -30,6 +30,11 @@ const PLACE_FACTS = registry('place', [
   require('./place/runway-use.js'),
   require('./place/atis.js'),
   require('./place/par-approach.js'),
+  require('./place/air-plan.js'),
+  require('./place/landing-area.js'),
+  require('./place/catapult.js'),
+  require('./place/flying-case.js'),
+  require('./place/delta.js'),
 ]);
 
 module.exports = { FLIGHT_FACTS, PLACE_FACTS };

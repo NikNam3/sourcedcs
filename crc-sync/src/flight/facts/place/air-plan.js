@@ -1,0 +1,139 @@
+'use strict';
+
+// airPlan, a place fact of a ship: the windows in which jets launch and land (state page machine W; CV NATOPS 3.1, 6.5.1: the
+// air plan; the rest `local`). One fact with a list, not a place for each window: a window is made and ended while the
+// mission runs, a place comes from a file. Each window carries its own state:
+//   PLANNED     may move by itself when an earlier one gets longer
+//   LOCKED      a recovery within 20 minutes: it stands, Marshal's radial and every holding place hang on it
+//   OPEN        the Air Boss may open the landing area and the catapults; `openedAt` since when
+//   CLOSING     its time is over and somebody is still on the way down; nobody new starts
+//   DONE        over · CANCELLED  taken out, or dropped by the world
+// LATE is no state: the start has passed and it is not OPEN. Where a window goes is ship/windows.js's.
+// Kinds: BRIDGE `add { kind, startAt?, minutes?, event? }` (no start: as soon as possible), `change { window, startAt?,
+// minutes? }`, `cancel { window }`; BRIDGE or PRIFLY `close { window }` (early); the world, by the clock and the ship's
+// motion (ship/due.js), `lock`, `open`, `finish`, `done`, `drop`, each `{ window }`.
+
+const { defineFact, checkArgs } = require('../../fact-kit.js');
+const { refuse, isRefusal } = require('../../refusal.js');
+const { ROLES } = require('../../../facility/roles.js');
+const { LIMITS, MINUTE_MS } = require('../../ship/limits.js');
+const { KINDS, WINDOW_STATES, place, endOf, lands, isAhead, isRunning, isOver } = require('../../ship/windows.js');
+const { holdsShip } = require('../../ship/reads.js');
+
+const ID = /^W[1-9][0-9]*$/;
+const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 'state'];
+
+const isTime = (x) => Number.isFinite(x);
+const isMinutes = (x) => Number.isInteger(x) && x >= LIMITS.minutes.min && x <= LIMITS.minutes.max;
+const isEvent = (x) => Number.isInteger(x) && x >= 1;
+const badArgs = (detail) => refuse('BAD_ARGS', { detail });
+
+function valueProblem({ kind, startAt, minutes, event }) {
+  if (kind !== undefined && !KINDS.includes(kind)) return badArgs(`kind is one of ${KINDS.join(', ')}`);
+  if (startAt !== undefined && !isTime(startAt)) return badArgs('startAt is a time');
+  if (minutes !== undefined && !isMinutes(minutes)) return badArgs(`minutes are ${LIMITS.minutes.min} to ${LIMITS.minutes.max}`);
+  if (event !== undefined && !isEvent(event)) return badArgs('event is a number from 1');
+  return null;
+}
+
+/** The plan with `windows`, the oldest that are over left out. */
+function planOf(values, windows) {
+  const over = windows.filter(isOver);
+  const gone = new Set(over.slice(0, Math.max(0, over.length - LIMITS.keptEnded)).map(w => w.id));
+  return { state: 'IN_FORCE', values: { ...values, windows: windows.filter(w => !gone.has(w.id)) } };
+}
+
+/** The plan with `w` in its place, or WINDOW_NO_ROOM. */
+function placed(fact, w, now, opts) {
+  const windows = place(fact.values.windows, w, now, opts);
+  return windows ? planOf(fact.values, windows) : refuse('WINDOW_NO_ROOM', { detail: `${w.id} reaches into the next window, which no longer moves` });
+}
+
+const swapped = (fact, w) => planOf(fact.values, fact.values.windows.map(o => (o.id === w.id ? w : o)));
+
+/** The window the args name, or a refusal: BAD_ARGS for none, WINDOW_OVER for one that is over. */
+function named(fact, args) {
+  const w = fact.values.windows.find(o => o.id === args.window);
+  if (!w) return badArgs(`no window ${args.window}`);
+  return isOver(w) ? refuse('WINDOW_OVER', { detail: `${w.id} is ${w.state}` }) : w;
+}
+
+function add(fact, args, ctx) {
+  const bad = checkArgs(args, { required: ['kind'], optional: ['startAt', 'minutes', 'event'] }) ?? valueProblem(args);
+  if (bad) return bad;
+  const w = { id: `W${fact.values.next}`, kind: args.kind, event: args.event ?? null, startAt: args.startAt ?? ctx.now,
+    minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED' };
+  return placed({ ...fact, values: { ...fact.values, next: fact.values.next + 1 } }, w, ctx.now);
+}
+
+function change(fact, args, ctx) {
+  const bad = checkArgs(args, { required: ['window'], optional: ['startAt', 'minutes'] }) ?? valueProblem(args);
+  if (bad) return bad;
+  if (args.startAt === undefined && args.minutes === undefined) return badArgs('startAt or minutes');
+  const w = named(fact, args);
+  if (isRefusal(w)) return w;
+  if (isRunning(w) && args.startAt !== undefined) return badArgs(`${w.id} is ${w.state}: only its minutes change`);
+  if (w.state === 'CLOSING') return refuse('BAD_TRANSITION', { detail: `${w.id} is CLOSING` });
+  const next = { ...w, startAt: args.startAt ?? w.startAt, minutes: args.minutes ?? w.minutes };
+  const isFarAgain = next.state === 'LOCKED' && next.startAt - ctx.now > LIMITS.lockMin * MINUTE_MS;
+  return placed(fact, isFarAgain ? { ...next, state: 'PLANNED' } : next, ctx.now);
+}
+
+/** A kind that takes one window from one of `from` on. */
+const step = (from, next) => (fact, args, ctx) => {
+  const bad = checkArgs(args, { required: ['window'] });
+  if (bad) return bad;
+  const w = named(fact, args);
+  if (isRefusal(w)) return w;
+  return from(w) ? next(fact, w, ctx) : refuse('BAD_TRANSITION', { detail: `${w.id} is ${w.state}` });
+};
+const to = (state) => (fact, w) => swapped(fact, { ...w, state });
+const isOpen = (w) => w.state === 'OPEN';
+
+const cancel = step(isAhead, to('CANCELLED'));
+const drop = step(() => true, to('CANCELLED'));
+const lock = step((w) => w.state === 'PLANNED' && lands(w), to('LOCKED'));
+const open = step(isAhead, (fact, w, ctx) => (fact.values.windows.some(isRunning)
+  ? refuse('BAD_TRANSITION', { detail: 'another window is still running' })
+  : placed(fact, { ...w, state: 'OPEN', openedAt: ctx.now }, ctx.now, { pushesLocked: true })));
+const finish = step(isOpen, to('CLOSING'));
+const done = step(isRunning, to('DONE'));
+const close = step(isOpen, (fact, w, ctx) => to(holdsShip(ctx.world, ctx.subjectId).length ? 'CLOSING' : 'DONE')(fact, w));
+
+function windowProblem(w, next) {
+  if (w === null || typeof w !== 'object' || Object.keys(w).sort().join() !== WINDOW_KEYS.join()) return `a window carries exactly { ${WINDOW_KEYS.join(', ')} }`;
+  if (!ID.test(w.id) || Number(w.id.slice(1)) >= next) return `window id ${w.id}`;
+  if (!KINDS.includes(w.kind) || !WINDOW_STATES.includes(w.state)) return `${w.id}: ${w.kind} ${w.state}`;
+  if (w.event !== null && !isEvent(w.event)) return `${w.id}: event ${w.event}`;
+  if (!isTime(w.startAt) || !isMinutes(w.minutes)) return `${w.id}: startAt or minutes`;
+  if (w.openedAt !== null && !isTime(w.openedAt)) return `${w.id}: openedAt`;
+  if (isAhead(w) && w.openedAt !== null) return `${w.id}: ${w.state} and opened`;
+  return isRunning(w) && w.openedAt === null ? `${w.id}: ${w.state} and never opened` : null;
+}
+
+function check({ values }) {
+  if (Object.keys(values).sort().join() !== 'next,windows') return 'airPlan carries exactly { next, windows }';
+  const { next, windows } = values;
+  if (!Number.isInteger(next) || next < 1 || !Array.isArray(windows)) return 'airPlan: next or windows';
+  for (const w of windows) { const p = windowProblem(w, next); if (p) return `airPlan ${p}`; }
+  if (new Set(windows.map(w => w.id)).size !== windows.length) return 'airPlan: a window twice';
+  if (windows.filter(isRunning).length > 1) return 'airPlan: two windows run at once';
+  const ahead = windows.filter(isAhead);
+  return ahead.some((w, i) => i > 0 && w.startAt < endOf(ahead[i - 1])) ? 'airPlan: two windows overlap' : null;
+}
+
+const BRIDGE = Object.freeze({ by: 'shipRole', role: ROLES.CV_BRIDGE });
+const WORLD = Object.freeze({ by: 'world' });
+const PLAN = 'CV NATOPS 3.1, 6.5.1';
+
+module.exports = defineFact({
+  name: 'airPlan',
+  placeKinds: ['ship'],
+  states: ['IN_FORCE'],
+  initial: () => ({ state: 'IN_FORCE', values: { next: 1, windows: [] } }),
+  transitions: { add, change, cancel, close, lock, open, finish, done, drop },
+  writers: { add: BRIDGE, change: BRIDGE, cancel: BRIDGE, close: [BRIDGE, { by: 'shipRole', role: ROLES.CV_PRIFLY }],
+    lock: WORLD, open: WORLD, finish: WORLD, done: WORLD, drop: WORLD },
+  cites: { add: PLAN, change: PLAN, cancel: PLAN, close: PLAN, lock: 'local', open: 'local', finish: 'local', done: 'local', drop: 'local' },
+  persist: { version: 1, check },
+});
