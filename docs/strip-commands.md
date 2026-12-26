@@ -85,14 +85,13 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `AP` | contact approach; on a handoff route it also offers the flight |
+| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Without a route: contact approach, no handoff. The word's tooltip says which |
 | `AP @KEMER` | the same, at a fix (or `@240` an altitude, `@1230` a time) |
-| `AP GA` | back to approach after a go-around |
 | `LC SFA` | to the tower on a single-frequency approach |
 | `ADV` | change to advisory frequency |
 | `MON LC` | monitor tower |
 | `CI` | the aircraft called you, sent to you or not |
-| `HO S15L` | offers the flight, the frequency stays; another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
+| `HO S15L` | offers the flight, the frequency stays until you type `S15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
 | `HO S15L @KEMER` | the same, control moves at the fix |
 | `HO S15L NR` | the same, not released for turns or altitude |
 | `PU` | takes control of a flight nobody controls |

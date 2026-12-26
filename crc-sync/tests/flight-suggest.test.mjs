@@ -263,3 +263,11 @@ test('AB for a pickup the radar did not see: offered to its issuer untracked, ne
   assert.ok(!texts(ask(w, 'CTR', { lookups: { ...center, ...TRACKED } })).includes('AB'), 'the track binds it');
   assert.ok(!texts(ask(runway(engineWorld({ f1: held('LC') })), 'LC')).includes('AB'), 'a towered field: the takeoff clearance first');
 });
+
+test('a handoff word says what it does now: with a route the handoff, without one the pilot alone (H212)', () => {
+  const noteOf = (lookups = {}) => Object.fromEntries(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), 'AP', { lookups: { ...TRACKED, ...lookups } }).map(w => [w.text, w.note]));
+  const n = noteOf();
+  assert.deepEqual([n.LC, n['MON LC'], n['HO LC'], n.RC], ['handoff, then contact', 'handoff, then monitor', 'handoff, no frequency change', undefined]);
+  const run = dryRun(deepFreeze(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } })), 'f1', 'AP', ['AP'], 'LC', engineCtx({ ...FILED, ...TRACKED, routes: () => [] }));
+  assert.equal(run.note, 'contact only, no handoff');
+});

@@ -64,7 +64,7 @@ test('row 13: FC to a Position along a route is only the offer (H205, H214)', (t
     { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' }, []],
   ['H205 (one offer per receiver)', '13', 'the handoff is already offered',
     { f1: { control: HELD('LC'), frequency: sentTo('GC') },
-      requests: [openRequest({ id: 'r4', subjectId: 'f1', fact: 'control', transition: { kind: 'agree', args: {} }, from: 'LC',
+      requests: [openRequest({ id: 'r4', subjectId: 'f1', fact: 'control', transition: { kind: 'agree', args: { frequency: { mode: 'CONTACT', at: null } } }, from: 'LC',
         to: 'GC', basedOnVersion: 3 })] },
     { fact: 'frequency', kind: 'send', args: { position: 'GC', mode: 'CONTACT' }, hat: 'LC' },
     [{ refuse: { refusal: 'BAD_TRANSITION', detail: 'the handoff to GC is already offered (r4)' } }]],
