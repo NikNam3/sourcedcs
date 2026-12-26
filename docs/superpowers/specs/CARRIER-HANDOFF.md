@@ -18,6 +18,7 @@ Branch `carrier-facsfac`, documents and mockups only. **No product code exists, 
 - FLIGHT DECK (2026-12-26). With it: pilots are briefed, report ready to the tower, and TAXI is spoken on the tower frequency; the elevators through the mod BAC; HANDLER a seat of its own (yes, the seats are still to be talked through).
 - STRIKE is one seat; Red Crown's friendly check is a step of its own in it, so it can become a seat with the tactical work; MARSHAL covers STRIKE when empty (2026-12-26, design §8a).
 - Backend check, 2026-12-26: 14 transitions and two machines added (direct landings hold the ship, way out after a bolter, practice landings, the PRIFLY words, marshal radial, due regard). What today's code cannot do for a ship, and the new order of work: design §9. Practice landings are in; the rescue helicopter is later, its script stays.
+- Launching from catapults 1 and 2 while others land: yes (2026-12-26). Landing area and catapults are separate states now. PRIFLY, AIR PLAN and FLIGHT DECK mockups do not show it yet (design §9).
 - No FINAL seats: APPROACH A and B each do approach and final, one frequency each (2026-12-26). The FINAL panel stays, for both.
 - The path algorithm, the southern border at 34°27'N, the decisions at the end of the state page.
 - Record and aircraft: the human said "good" to this on 2026-12-26.
@@ -81,7 +82,7 @@ Leave for test A was given on 2026-12-26 (with no player on the carrier); B need
 
 ## DCS tests still open
 
-Side numbers (can a script read them, also of a player from a dynamic slot); does the rescue helicopter's script follow a ship that crc-sync steers; does the deck height tell a touch and go from a wave off.
+Side numbers (can a script read them, also of a player from a dynamic slot); does the rescue helicopter's script follow a ship that crc-sync steers; does the deck height tell a touch and go from a wave off; does DCS let a jet launch from the bow while another lands.
 
 ## Needed from the human at some time
 

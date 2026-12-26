@@ -8,7 +8,7 @@ FLIGHTDECK = [
   rows=[
   ('J1', '', 'STANDING', 'S', 'mission start: the jets the mission has put on the deck; the rest of the air wing is IN HANGAR', '', 'each gets a side number of the air wing', '', 'own'),
   ('J2', '', 'STANDING', 'S', 'a player has landed and left his jet on deck (A8)', '', 'a cold jet stands in its place, same type and side number', '', 'own'),
-  ('J3', 'STANDING', 'TOWED', 'P', 'HANDLER drags it, or a respot moves it (B1)', 'a tractor is free (4), the way and the new place are free, rule 14', 'the display object goes; its old place is free at once, the new one is taken', '', 'M, N 7.1'),
+  ('J3', 'STANDING', 'TOWED', 'P', 'HANDLER drags it, or a respot moves it (B1)', 'a tractor is free (4), the way and the new place are free, no tow rule is broken', 'the display object goes; its old place is free at once, the new one is taken', '', 'M, N 7.1'),
   ('J4', 'TOWED', 'STANDING', 'S', 'its tow time is over', '', 'the display object stands in the new place. Nobody sees it move: step by step it flickers and the ship jumps', '', 'D'),
   ('J5', 'TOWED', 'STANDING', 'P', 'HANDLER: TOW STOP', '', 'it appears where the tow has got to, marked if it is in the way', '', 'M'),
   ('J6', 'STANDING', 'STANDING', 'P', 'HANDLER: SPARE, DOWN, or turned on the spot', '', 'a respot takes a DOWN jet below first', '', 'N 5.1'),
@@ -21,11 +21,11 @@ FLIGHTDECK = [
   ]),
  dict(id='B', name='Respot', sub='one for the ship', kind='stored', owner='HANDLER', where='ship fact <code>respot</code>', new=True,
   about='The cold jets change sides twice in each cycle. For a launch the bow and the spots for players are clear; for a recovery the landing area, the stern and the places beside the island.',
-  states=['DECK SET', 'TOWING', 'STOPPED'], start='DECK SET', end=[], values='set for launch or recovery, jets still to be towed, latest time to begin',
+  states=['DECK SET', 'TOWING', 'STOPPED'], start='DECK SET', end=[], values='set for launch, recovery or both, jets still to be towed, latest time to begin',
   rows=[
-  ('B1', 'DECK SET', 'TOWING', 'P', 'HANDLER: RESPOT LAUNCH or RECOVERY', 'recovery: the last jet of the launch is off. Launch: the last jet is aboard', 'only jets in the way get a new place (J3); what finds none goes below (J7)', '', 'N 5.10, 7.1'),
+  ('B1', 'DECK SET', 'TOWING', 'P', 'HANDLER: RESPOT LAUNCH, RECOVERY or BOTH', 'recovery: the last jet of the launch is off. Launch: the last jet is aboard', 'only jets in the way get a new place (J3); what finds none goes below (J7). BOTH: bow and landing area are clear, so more jets go below', '', 'N 5.10, 7.1'),
   ('B2', 'TOWING', 'DECK SET', 'S', 'the last tow is done', '', '', '', 'M'),
-  ('B3', 'TOWING', 'STOPPED', 'S', 'the deck becomes READY or LAUNCHING while jets are still to be towed', 'their way crosses what is in use', 'HANDLER sees which jets are left', '', 'own'),
+  ('B3', 'TOWING', 'STOPPED', 'S', 'the landing area becomes READY, or a catapult LAUNCHING, while jets are still to be towed', 'their way crosses what is in use', 'HANDLER sees which jets are left', '', 'own'),
   ('B4', 'STOPPED', 'TOWING', 'S', 'the way is clear again', '', '', '', 'own'),
   ]),
  dict(id='P', name='Player\u2019s spot', sub='one for each of DCS\u2019s spots 5 to 16', kind='measured', owner='nobody', where='worked out in <code>src/ship/deck/</code>', new=True,
@@ -37,8 +37,8 @@ FLIGHTDECK = [
   ('P3', 'FREE', 'IN USE', 'S', 'a player appears on it (A1), or parks there after landing', '', 'the next free one becomes next', '', 'D, G'),
   ('P4', 'IN USE', 'FREE', 'S', 'he has taxied off it, or is gone (A8)', '', '', '', 'G'),
   ]),
- dict(id='X', name='Catapults, landing area', sub='one for each catapult, one for the landing area', kind='measured', owner='nobody', where='worked out in <code>src/ship/deck/</code>', new=True,
-  about='Is there room to launch or land. Whether anybody may do so is the Deck above, and that is the Air Boss\u2019s.',
+ dict(id='X', name='Room on deck', sub='what stands on each catapult and in the landing area', kind='measured', owner='nobody', where='worked out in <code>src/ship/deck/</code>', new=True,
+  about='Is there room to launch or land. Whether anybody may do so is stored in Landing area and Catapult, and that is the Air Boss\u2019s (Landing area, Catapult).',
   states=['CLEAR', 'BLOCKED', 'JET ON IT'], start='CLEAR', end=[], values='side numbers of what stands there',
   rows=[
   ('X1', 'CLEAR', 'BLOCKED', 'S', 'a cold jet or a parked player stands in it', '', 'yellow within 15 min of its use; no jet is proposed for that catapult', '', 'M'),
@@ -61,10 +61,10 @@ FLIGHTDECK = [
 EVENTS = [('A9', 'ON A CATAPULT', 'it stands on one', 'Catapult: JET ON IT (X3)')]
 
 RULES = [
- ('No tow through the landing area while the deck is READY, or over a catapult in use while it is LAUNCHING', 'waits', 'J, B, D', 'The deck stays ready as long as aircraft are airborne (CV NATOPS 7.1).'),
+ ('No tow through the landing area while it is READY, or over a catapult that is LAUNCHING', 'waits', 'J, B, D, Y', 'The deck stays ready as long as aircraft are airborne (CV NATOPS 7.1).'),
  ('Spots for players are kept free ahead of time: 5 to 8 before a launch, 5 and 6 before a recovery', 'automatic', 'B, P, J', 'DCS picks the spot the moment a player takes a slot; clearing it then is too late.'),
  ('A cold jet outside the areas of DCS\u2019s guide stands in the taxi route', 'marked yellow', 'J, B', 'DCS may find no way for a pilot who has landed (guide pp. 101 to 106). By hand it is allowed.'),
- ('The deck does not become READY with a parked jet in the landing area', 'refused', 'D, X', 'Ready deck means landing area clear.'),
+ ('The landing area does not become READY with a parked jet in the landing area', 'refused', 'D, X', 'Ready deck means landing area clear.'),
  ('A respot begins in time: before pilots appear for a launch, before the first landing for a recovery', 'warning', 'B, W', 'Yellow 5 min before the latest time, orange after it.'),
  ('With nobody on HANDLER the system does all of it', 'automatic', 'B, J, O', 'It only does what HANDLER could do by button. PRIFLY can open the panel and step in.'),
 ]

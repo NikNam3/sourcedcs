@@ -376,7 +376,9 @@ Each step is its own plan and is usable alone. Step 0 was run on the empty live 
 | weather | observations for airfields (`sim/field-observations.js`) | one at the ship |
 
 **Practice landings (the human, 2026-12-26: an important part of training).** HOOK UP marks a jet for touch and goes; states R15 to R17 on the state page. CNATRA P-816: touch and go and bolter are flown alike.
-Not designed: launching from the bow catapults while others land ("cat-trap-cat", CV NATOPS 6.7). Today's deck is LAUNCHING or READY, never both.
+**Launching and landing at once (the human, 2026-12-26): from catapults 1 and 2 only.** The landing area and each catapult have a state of their own (machines D and Y). 3 and 4 launch only while the landing area is CLOSED, because it crosses them;
+CV NATOPS has the waist catapults made flush before a recovery and leaves the bow slots unsealed for carrier qualification (6.5, 6.7). It needs a window of the kind BOTH, on the course of a recovery. A jet marked AGAIN lands, taxies to 1 or 2 and launches on the same record.
+The approved panels need for it: PRIFLY keys for the catapults apart from the landing area, HOOK UP and AGAIN; AIR PLAN the kind BOTH; FLIGHT DECK a RESPOT BOTH.
 
 **Rescue helicopter: later, the way stays open (the human, 2026-12-26).** A script in the mission flies it today and it stays up for ever. For now:
 - The script goes on. To check once: that it follows a ship steered by crc-sync.
