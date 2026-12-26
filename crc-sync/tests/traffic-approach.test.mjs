@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const { follow } = require('../src/traffic/fly.js');
 const { lookAhead } = require('../src/traffic/look-ahead.js');
 const { procedureFrom, onLine, nmBetween } = require('../src/flight/approach-procedure.js');
+const { isEstablishedOn } = require('../src/flight/approach-path.js');
 const { haversineM, projectPos } = require('../src/geo.js');
 
 const END = 'QQQQ/23';
@@ -209,4 +210,19 @@ test('told to fly fast it slows down in time by itself, and turns onto the final
     const atFaf = final.find(f => f.alongNm <= p.fafNm);
     assert.ok(atFaf.at.kt <= 170, `${name}: ${atFaf.at.kt.toFixed(0)} kt at the final approach fix`);
   }
+});
+
+test('established (P/CG): within half scale of the final course, along it, and on the charted part of it', () => {
+  const field = FIELDS['right arc'];
+  const at = (nm, offDeg = 0, turnedDeg = 0) => {
+    const [lat, lon] = projectPos(field.geometry.threshold.lat, field.geometry.threshold.lon, field.courseTrue + 180 + offDeg, nm * 1852);
+    return { lat, lon, course: field.courseTrue + turnedDeg };
+  };
+  const says = (type, ...where) => isEstablishedOn(at(...where), procedure(field, type));
+  for (const type of ['ILS', 'LOC', 'TAC']) {
+    assert.deepEqual([says(type, 12), says(type, 5), says(type, 14), says(type, 30)], [true, true, false, false], `${type}: from the first fix, 13 NM`);
+    assert.deepEqual([says(type, 10, 0, 9), says(type, 10, 0, 15), says(type, 10, 0, 180)], [true, false, false], `${type}: along it`);
+  }
+  assert.deepEqual([says('ILS', 10, 1.1), says('ILS', 10, -1.4), says('LOC', 5, 1.4)], [true, false, false]);
+  assert.deepEqual([says('TAC', 10, 4.8), says('TAC', 10, -5.2)], [true, false]);
 });

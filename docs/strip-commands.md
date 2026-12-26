@@ -209,7 +209,7 @@ frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
 | `CL` | closed traffic |
 | `GA` | go around |
 | `R KEMER` | report that point |
-| `R ESTABLISHED` | report on the final approach course; the only report a simulated pilot makes |
+| `R ESTABLISHED` | report established on the approach: on the final course, past its first fix on the chart; the only report a simulated pilot makes |
 
 ## Radar and flight rules
 

@@ -35,7 +35,7 @@ function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, 
   const saying = createSaying({ pilots, settings, wallClock, random, log });
   const readbacks = createCalls({ pilots, saying, settings, reportedFix: (id) => own.reportedFix(id), log });
   const own = createOwnCalls({ pilots, saying, hasReadback: readbacks.hasReadback, settings, clock });
-  const arrivals = createArrivalCalls({ pilots, saying, hasReadback: readbacks.hasReadback, settings });
+  const arrivals = createArrivalCalls({ pilots, saying, hasReadback: readbacks.hasReadback, settings, wallClock });
   const repeats = createRepeats({ pilots, saying, settings });
   const calls = {
     /** Every call still to be made, the one due first at the front. */

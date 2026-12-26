@@ -118,3 +118,16 @@ test('told to report established: read back, then said once on the final course,
   await k.pass(60);
   assert.equal(calls(), 1, 'once');
 });
+
+test('told to report established while lined up far out: said at the start of the charted final course, not before', async () => {
+  const k = kitOf();
+  k.signOn(MID, TOWER);
+  const id = k.arrive({ nm: 20 });
+  await k.pass(5);
+  must(k.type(MID, id, 'R ESTABLISHED'));
+  must(k.type(MID, id, CLEARED));
+  for (let i = 0; i < 150 && !saidBy(k, /^Established, /).length; i++) await k.pass(3);
+  assert.equal(saidBy(k, /^Established, /).length, 1, k.texts().join(' | '));
+  const nm = nmTo(k.trackOf(id));
+  assert.ok(nm < 13.1 && nm > 11, `${nm} NM`);
+});

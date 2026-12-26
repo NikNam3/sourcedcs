@@ -5,7 +5,7 @@
 // landed on.
 
 const { bearingDeg, haversineM } = require('../geo.js');
-const { isOnCourse } = require('../flight/approach-path.js');
+const { isEstablishedOn } = require('../flight/approach-path.js');
 const { atisOf, endsInUse } = require('../flight/world-reads.js');
 const { onRunway } = require('../flight-runtime/track-geometry.js');
 
@@ -47,13 +47,13 @@ function createInbound({ store, lookupsFor, directory }) {
       return { isMissed: lateral.state === 'MISSED_APPROACH', nm: Math.round(haversineM(...at) / M_PER_NM), dir: COMPASS[Math.round(bearingDeg(...at) / 45) % 8], letter: letterAt(field),
         approach: given ? { type: given.type, runwayEnd: given.runwayEnd, isCleared: true } : wanted(field) };
     },
-    /** On the final course of the approach it is cleared for (P/CG ESTABLISHED). False where no chart describes that. */
+    /** Established on the approach it is cleared for (P/CG ESTABLISHED), at this moment. False where no chart describes that. */
     isEstablished({ id, facts: { lateral } }) {
       const track = trackOf(id);
       if (lateral.state !== 'APPROACH_CLEARED' || !track || track.courseDeg === null) return false;
       const { type, runwayEnd } = lateral.values.approach;
       const procedure = lookupsFor(store.world()).procedure(type, runwayEnd);
-      return procedure !== null && isOnCourse({ lat: track.lat, lon: track.lon, course: track.courseDeg }, procedure);
+      return procedure !== null && isEstablishedOn({ lat: track.lat, lon: track.lon, course: track.courseDeg }, procedure);
     },
     /** The runway it landed on, `{ end, pos, isOff }`: `pos` works it, `isOff` once it has left it, however it points. Null in the air. */
     landedOn({ id, facts: { surface } }) {

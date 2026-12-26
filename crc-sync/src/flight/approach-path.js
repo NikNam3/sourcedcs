@@ -27,6 +27,8 @@ const ESTABLISHED_NM = 0.5;
 const BESIDE_NM = 0.1;          // on the final course already: this near,
 const NEEDLE_DEG = 1;           // or the course needle this little off the middle, seen from the threshold
 const ESTABLISHED_DEG = 30;
+const HALF_SCALE_DEG = Object.freeze({ ILS: 1.25, LOC: 1.25, TAC: 5 }); // half the needle's way, a localizer's and a TACAN's
+const STEADY_DEG = 10;
 const OVER_NM = 0.5;            // a fix this near is reached, whatever the turn after it
 const SLOW_EARLY_NM = 2;        // before the final approach fix, for the final approach speed
 const VECTOR_SLOW_NM = 20;      // on a vector: the distance of a usual downwind and base
@@ -161,6 +163,16 @@ function isOnCourse(ac, { threshold, courseTrue }) {
   return Math.abs(onLine(ac, threshold, courseTrue).rightNm) <= ESTABLISHED_NM && Math.abs(turnTo(courseOf(ac), courseTrue)) <= ESTABLISHED_DEG;
 }
 
+/**
+ * Would its pilot say "established" (P/CG ESTABLISHED: stable on the approach)? On the final approach course by the needle, along it,
+ * and not before the published final course begins. Narrower than isOnCourse, which is when it may start down.
+ */
+function isEstablishedOn(ac, procedure) {
+  const { alongNm, rightNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
+  return alongNm > 0 && alongNm <= procedure.final[0].nm && Math.atan2(Math.abs(rightNm), alongNm) / RAD <= HALF_SCALE_DEG[procedure.type]
+    && Math.abs(turnTo(courseOf(ac), procedure.courseTrue)) <= STEADY_DEG;
+}
+
 /** Is it on a published stretch, so that its altitudes apply (4-8-1)? */
 function isEstablished(leg, ac, procedure) {
   const { navaid } = procedure;
@@ -237,4 +249,4 @@ function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, spee
     fafNm: toFafNm(leg, ac, procedure, leg.leg === 'ARC' ? startOf(leg, procedure).arcNm : null) };
 }
 
-module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, isOnCourse, lowestFt };
+module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, isEstablishedOn, lowestFt };

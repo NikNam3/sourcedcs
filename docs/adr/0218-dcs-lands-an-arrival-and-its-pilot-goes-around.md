@@ -46,6 +46,12 @@ An arrival whose clearance ends at the last fix of its route holds there, on the
 (AIM 5-3-8): its field is still ahead. Nobody else holds at a route's last fix: the overflights leave over theirs (ADR 0194). `clearance-limit.js`
 `holdLimitOf`. Seen live on 2026-12-25: a forgotten arrival flew on for 80 NM.
 
+## "Established"
+
+Told to report it, a pilot says "established" once it is stable on the approach (P/CG; human, 2026-12-26): within half the needle's scale of the final course
+(1.25 degrees on a localizer, 5 on a TACAN), its course within 10 degrees of it, for 4 seconds, and past the first fix of the final course on the
+chart. The glideslope is not asked for: the chart has steps to fly before it. Before, one lined up 30 NM out said it. `approach-path.js` `isEstablishedOn`.
+
 ## Left out
 
 Arrivals that come by themselves, the automatic Center's work with them, self-announcing at a field without a tower, giving up after two go-arounds: the third part.
