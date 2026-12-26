@@ -81,6 +81,39 @@ test('off the deck: believed from every state, and the flight is airborne with t
   }
 });
 
+test('the second of two still stands on deck when the first has gone', () => {
+  const k = shipKit({ files: twoShips() });
+  const f = k.fly('DAGGER11', { airborne: false });
+  const [lead, wing] = [k.jet({ side: '1', flightId: f }), k.jet({ side: '2', flightId: f })];
+  ok(k.asFlight(PRIFLY, f, 'control', 'take'));
+  ok(k.event(lead, 'launch', 'off'));
+  assert.equal(k.type('CV_MARSHAL', wing, 'CKIN').refusal, 'BAD_TRANSITION');
+  k.hand(f, 'CV_DEP_71');
+  assert.deepEqual([k.jetNow(lead).life.reason, k.jetNow(wing).life.state, k.jetNow(wing).flightId], ['LEFT', 'ACTIVE', null], 'the flight went without it');
+  say(k, HANDLER, wing, 'LIST');
+});
+
+test('a window ends whatever the next one is called; no event has three digits', () => {
+  const k = shipKit();
+  window(k, 'LAUNCH', 5);
+  assert.equal(k.type('CV_BRIDGE', SHIP, 'WIN LAUNCH 0100 10M E100').refusal, 'BAD_ARGS');
+  const [with5, without] = [k.jet({}), k.jet({})];
+  say(k, HANDLER, with5, 'EVT 5');
+  say(k, HANDLER, without, 'CAT 1');
+  ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
+  ok(k.event(SHIP, 'airPlan', 'done', { window: 'W1' }));
+  assert.deepEqual([launch(k, with5).values.event, launch(k, without).values.catapult], [null, cat(1)]);
+});
+
+test('its place in the order may change while its catapult is not clear', () => {
+  const k = shipKit();
+  const id = k.jet({});
+  say(k, HANDLER, id, 'CAT 3');
+  window(k, 'BOTH');
+  ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
+  say(k, HANDLER, id, 'ORD 2');
+});
+
 test('the reports of the departure: popeye, on top, kilo; then somebody else has it', () => {
   const k = shipKit({ files: twoShips() });
   const f = k.fly('DAGGER11', { airborne: false });

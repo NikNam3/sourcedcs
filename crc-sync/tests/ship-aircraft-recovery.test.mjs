@@ -205,6 +205,37 @@ test('two on one flight with times of their own: the one on the track keeps it, 
   assert.deepEqual(flightsToMake(k.world(), k.lookups), [{ callsign: '406', rules: 'IFR', holder: MARSHAL, airborne: true, shipAircraft: wing, aircraft: { type: null } }]);
 });
 
+test('two times while the flight has no track: the one that was given its own time leaves', () => {
+  const { k, f, id } = setUp();
+  ok(k.apply({ source: 'world', link: { subjectId: id, unit: 71 } }));
+  const wing = k.jet({ side: '406', unit: 72, flightId: f });
+  for (const x of [id, wing]) say(k, MARSHAL, x, 'CKIN');
+  say(k, MARSHAL, id, 'EAT 26');
+  say(k, MARSHAL, wing, 'EAT 28');
+  assert.deepEqual([k.jetNow(id).flightId, k.jetNow(wing).flightId], [f, null]);
+});
+
+test('sent away or dropped: not back with the next handoff on the ship, and out of the pattern', () => {
+  for (const [hat, leave] of [[APP, (k, id) => k.type(APP, id, 'BINGO')],
+    [MARSHAL, (k, id) => k.apply({ source: 'controller', hat: MARSHAL, sessionHats: [MARSHAL], end: { subjectId: id, reason: 'DROPPED' } })]]) {
+    const { k, f, id } = setUp({ n: 1 });
+    ok(k.event(id, 'recovery', 'seen'));
+    say(k, PRIFLY, id, 'WO');
+    ok(leave(k, id));
+    assert.equal(k.fact(f, 'pattern').state, 'NONE', hat);
+    k.hand(f, PRIFLY);
+    assert.equal(Object.values(k.world().shipAircraft).filter(a => a.life.state === 'ACTIVE').length, 0, hat);
+  }
+});
+
+test('seen flying though nobody saw it leave: its flight is airborne', () => {
+  const k = shipKit();
+  const f = k.fly('DAGGER11', { airborne: false });
+  const id = k.jet({ flightId: f });
+  ok(k.event(id, 'recovery', 'seen'));
+  assert.equal(k.fact(f, 'surface').state, 'AIRBORNE');
+});
+
 test('the Air Boss has the pattern of a flight at her ship, another tower has not', () => {
   const { k, f } = setUp({ n: 1 });
   assert.equal(k.type(MARSHAL, f, 'DOWNWIND').refusal, 'NOT_WRITER');

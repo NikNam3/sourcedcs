@@ -115,6 +115,24 @@ test('undo: the making takes it away, the tie goes back, and not over what came 
   assert.equal(k.world().shipAircraft[id].life.state, 'ACTIVE');
 });
 
+test('undo: never back to a flight that is over', () => {
+  const k = shipKit();
+  const back = (item) => { const out = undo(k.world(), item, item.hat, k.ctx()); if (out.world) k.setWorld(out.world); return out.refusal ?? 'ok'; };
+  const f = k.fly('DAGGER11', {});
+  const id = k.jet({});
+  k.type(HANDLER, id, 'LINK DAGGER11');
+  const untied = k.type('CV_PRIFLY', id, 'X LINK');
+  const { [f]: gone, ...flights } = k.world().flights;
+  k.setWorld({ ...k.world(), flights });
+  assert.equal(back(untied.item), 'UNDO_SUPERSEDED', 'it left the world: the file would not be read again');
+  k.setWorld({ ...k.world(), flights: { ...flights, [f]: gone } });
+  assert.equal(back(untied.item), 'ok');
+  k.event(id, 'recovery', 'seen');
+  const away = k.type('CV_PRIFLY', id, 'BINGO');
+  k.apply({ source: 'world', end: { subjectId: f, reason: 'NO_PARTY' } });
+  assert.equal(back(away.item), 'UNDO_SUPERSEDED');
+});
+
 test('on the store: kept over a restart, undone, gone with the mission, and in its archive', () => {
   const directory = directoryOf(['carrier']);
   const s = storeKit({ directory, now: 0 });

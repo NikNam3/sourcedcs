@@ -21,7 +21,7 @@ const start = (word, now) => {
 };
 const START = [/^\d{4}$/, start];
 const MINUTES = [/^\d{1,3}M$/, (word) => ({ minutes: Number(word.slice(0, -1)) })];
-const EVENT = [/^E\d{1,3}$/, (word) => ({ event: Number(word.slice(1)) })];
+const EVENT = [/^E\d{1,2}$/, (word) => ({ event: Number(word.slice(1)) })];
 
 /** The args of `words`, each read by the one form it has; a word with no form or a form twice is refused. */
 function read(words, forms, now) {

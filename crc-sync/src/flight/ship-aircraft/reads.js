@@ -9,7 +9,8 @@
 //   shipAircraftOfFlight(world, flightId)   the ACTIVE ones that fly as this flight, a formation's all with the lead
 //   isUp(flight)                        the flight is in the air
 //   isOnDeck(world, aircraft)           it stands on her deck: on the launch list, or not launched, not on its way back and its flight
-//                                       (if it has one) on the ground
+//                                       (if it has one) on the ground. `surface` is one for several aircraft: of two on one flight, the first
+//                                       off the deck has `offAt`, and the other stands there until it has its own
 //   takenBy(world, aircraft)            the other ACTIVE one with its DCS unit, or with its side number at the same ship, or null
 
 const { compareIds } = require('../requests.js');
@@ -38,9 +39,17 @@ const shipAircraftOfFlight = (world, flightId) => activeOnes(world, a => flying(
 
 const isUp = (flight) => ['AIRBORNE', 'CLEARED_TO_LAND'].includes(flight?.facts.surface.state);
 
-function isOnDeck(world, { id, facts: { launch, recovery } }) {
+/** Whether its flight being in the air says that it is. A member of a formation flew when it joined, or it did not. */
+function isUpWithFlight(world, { id, flightId }) {
+  const [own, flight] = [world.flights[flightId], flightOfShipAircraft(world, id)];
+  if (!isUp(flight)) return false;
+  return own === flight ? shipAircraftOfFlight(world, flight.id).every(a => a.facts.launch.values.offAt === null) : isUp(own);
+}
+
+function isOnDeck(world, aircraft) {
+  const { launch, recovery } = aircraft.facts;
   if (['LISTED', 'UP_AND_READY'].includes(launch.state)) return true;
-  return launch.state === 'NONE' && launch.values.offAt === null && recovery.state === 'NONE' && !isUp(flightOfShipAircraft(world, id));
+  return launch.state === 'NONE' && launch.values.offAt === null && recovery.state === 'NONE' && !isUpWithFlight(world, aircraft);
 }
 
 const takenBy = (world, { id, ship, side, unit }) => activeOnes(world, a => a.id !== id

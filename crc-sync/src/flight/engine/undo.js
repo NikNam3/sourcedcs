@@ -45,7 +45,7 @@ const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
 const { REGISTRY } = require('../record-shape.js');
-const { allOf, takenBy } = require('../ship-aircraft/reads.js');
+const { allOf, takenBy, flightOfShipAircraft } = require('../ship-aircraft/reads.js');
 
 const VERSIONED = ['fact', 'relation'];
 /** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
@@ -130,11 +130,13 @@ function mayNotStand(next, written, ctx) {
   return null;
 }
 
-/** A ship aircraft the undo brings back beside another with its side number or its DCS unit, as a detail, or null. */
-function aircraftTaken(next, written) {
+/** A ship aircraft the undo brings back to a flight that is over, or beside another with its side number or its DCS unit, as a detail, or null. */
+function aircraftProblem(next, written) {
   for (const { ref, value } of written) {
     const aircraft = value !== null && ['life', 'link'].includes(ref.type) ? next.shipAircraft?.[ref.subjectId] : null;
-    const other = aircraft?.life.state === 'ACTIVE' ? takenBy(next, aircraft) : null;
+    if (aircraft?.life.state !== 'ACTIVE') continue;
+    if (aircraft.flightId !== null && flightOfShipAircraft(next, aircraft.id) === null) return `flight ${aircraft.flightId} is over`;
+    const other = takenBy(next, aircraft);
     if (other) return `${other.id} is ${other.side ?? `unit ${other.unit}`} now`;
   }
   return null;
@@ -195,7 +197,7 @@ function undo(world, item, hat, ctx, deps = {}) {
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
   const standing = mayNotStand(next, written, ctx);
   if (standing) return standing;
-  const code = codeTaken(world, next, item, ctx) ?? aircraftTaken(next, written);
+  const code = codeTaken(world, next, item, ctx) ?? aircraftProblem(next, written);
   if (code) return refuse('UNDO_SUPERSEDED', { detail: `${code} (since ${item.id})` });
   const bumped = new Set(written.filter(c => c.value !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));
   for (const c of written) {

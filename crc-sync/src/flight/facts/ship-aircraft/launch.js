@@ -61,7 +61,7 @@ const plan = kind(['NONE', ...ON_DECK], (v, args, ctx, state) => {
   if (['event', 'order'].some(k => args[k] !== undefined && !isNumber(args[k]))) return refuse('BAD_ARGS', { detail: 'event and order are 1 to 99' });
   const now = state === 'NONE' ? EMPTY : v;
   const next = { ...now, ...args };
-  const no = (state === 'NONE' ? listProblem(ctx) : null) ?? catapultProblem(next, ctx);
+  const no = (state === 'NONE' ? listProblem(ctx) : null) ?? (args.event === undefined && args.catapult === undefined ? null : catapultProblem(next, ctx));
   return no ?? be(state === 'NONE' ? 'LISTED' : state, { ...next, told: next.catapult === now.catapult && now.told });
 }, { optional: PLAN_KEYS });
 

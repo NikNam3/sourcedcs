@@ -25,14 +25,14 @@ const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 's
 
 const isTime = (x) => Number.isFinite(x);
 const isMinutes = (x) => Number.isInteger(x) && x >= LIMITS.minutes.min && x <= LIMITS.minutes.max;
-const isEvent = (x) => Number.isInteger(x) && x >= 1;
+const isEvent = (x) => Number.isInteger(x) && x >= 1 && x <= 99;
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
 
 function valueProblem({ kind, startAt, minutes, event }) {
   if (kind !== undefined && !KINDS.includes(kind)) return badArgs(`kind is one of ${KINDS.join(', ')}`);
   if (startAt !== undefined && !isTime(startAt)) return badArgs('startAt is a time');
   if (minutes !== undefined && !isMinutes(minutes)) return badArgs(`minutes are ${LIMITS.minutes.min} to ${LIMITS.minutes.max}`);
-  if (event !== undefined && !isEvent(event)) return badArgs('event is a number from 1');
+  if (event !== undefined && !isEvent(event)) return badArgs('event is a number 1 to 99');
   return null;
 }
 
