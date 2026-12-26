@@ -98,3 +98,15 @@ the code. One takes part with a published approach in the SOT, a runway in use a
 Compared with what was there: the ways, types, callsigns and checks of a new aircraft are the overflights' own modules, extended; the duties before the field's
 airspace are `center-duties.js`; the approach asked for by a pilot's first call and the one an arrival is made for come from one function. There is no second
 spawner of aircraft, no second list of duties for handoffs and no second phraseology.
+
+## What DCS did on the ground (trials 2026-12-26, for the departures to come)
+
+| Seen, with six types | So |
+|---|---|
+| No AI aircraft is landed while another has its engines running for a departure, even at its parking place; it circles for about 2.5 minutes and tries again. One with its engines off does not matter | a departure stays cold until there is a gap between arrivals |
+| A departure waits at its place while an arrival taxis past | one direction at a time |
+| A static soldier up to 110 m ahead stops a taxiing aircraft, and it goes on within 2 s of its removal; orders to its controller do nothing | taxi clearances and hold short can be flown; the taxi route is DCS's |
+| A new way 3 s after takeoff is taken | departures fly their strips as every other flight |
+| Take-off is from the active end only: placed at the other one it circles low and crashes | as for landings |
+| An F-16, and a pair of them, land straight in like the heavies | its type's numbers are enough |
+| A helipad placed and removed by a script stays in DCS's list of airbases, and DCS-gRPC's `GetAirbases` fails until the mission restarts | never do that |
