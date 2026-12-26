@@ -663,7 +663,7 @@ To go back: the older release of crc-sync and CRC, and step 2 and 3 with the fil
 
 ### Ankara's sector names (ADR 0206, amended 2026-12-26)
 
-`LTAA15U` becomes `LTAA15U`, in crc-sync, CRC and the SOT's records. Do it with nobody controlling and right before DCS restarts: a flight held by an old
+`S15U` becomes `LTAA15U`, in crc-sync, CRC and the SOT's records. Do it with nobody controlling and right before DCS restarts: a flight held by an old
 name is held by a Position that no longer exists until the mission reset ends it. Merge, tag, approve the Deploy. Until step 2 Ankara's sectors have
 no airspace and no frequencies. Then, on the server in `/opt/sourcedcs/infra`:
 

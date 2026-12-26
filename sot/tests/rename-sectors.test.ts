@@ -33,10 +33,10 @@ const area = (airspaceId: string, owner: string, west: number): Obj => ({
   excludes: [],
   sourceText: null,
 });
-const FREQUENCIES = { 'LTAA/15U': 125.95, 'LTAA/1L-UHF': 264.7, 'LTAA/CTR': 380.25, 'LCCC/CTR': 126.3 };
+const FREQUENCIES = { 'LTAA/S15U': 125.95, 'LTAA/S1L-UHF': 264.7, 'LTAA/CTR': 380.25, 'LCCC/CTR': 126.3 };
 
 async function fill(sot: ToolSot): Promise<void> {
-  for (const record of [area('LTAA-15U-C', 'LTAA15U', 30), area('LCCC-C', 'NIC', 34)])
+  for (const record of [area('LTAA-15U-C', 'S15U', 30), area('LCCC-C', 'NIC', 34)])
     assert.equal(await sot.send('airspaces', { op: 'put', key: `Syria/${String(record['airspaceId'])}`, record }), 200);
   for (const [key, mhz] of Object.entries(FREQUENCIES))
     assert.equal(await sot.send('frequencies', { op: 'put', key, record: { mhz } }), 200);
@@ -93,7 +93,7 @@ test(
 
       await sot.send('frequencies', { op: 'put', key: 'LTAA/15U', record: { mhz: 125.95 } });
       assert.equal((await sot.tool(TOOL, ['--go'])).code, 0);
-      assert.equal('LTAA/15U' in (await frequencies(sot)), false);
+      assert.equal('LTAA/S15U' in (await frequencies(sot)), false);
       assert.equal((await sot.tool(TOOL, ['--now'])).code, 2);
     }),
 );

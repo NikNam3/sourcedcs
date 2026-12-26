@@ -277,7 +277,7 @@ test('a sector: its Position id is the Center\'s code and its number, one code f
   const named = (config) => checkSectorNames({ positions: Object.keys(config), positionLetters: config });
   assert.equal(named({ LTAA15L: '15L', LTAA15U: '15U', LTAA7: '7', AP: 'A' }), null);
   assert.match(named({ LTAA15L: '15U' }), /^positionLetters\.LTAA15L:/);
-  assert.match(named({ LTAA15L: '15L' }), /^positionLetters\.LTAA15L:/, 'a letter alone names no Center');
+  assert.match(named({ S15L: '15L' }), /^positionLetters\.S15L:/, 'a letter alone names no Center');
   assert.match(named({ LTAAX15L: '15L' }), /^positionLetters\.LTAAX15L:/);
   assert.match(named({ LTAA15L: '15L', LCCC16L: '16L' }), /^positions: LTAA15L and LCCC16L are sectors of one Center/);
 });

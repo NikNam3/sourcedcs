@@ -1,6 +1,6 @@
-// The new Position ids of Ankara's sectors (docs/adr/0206, amended 2026-12-26: LTAA15U is LTAA15U) in the records that name
+// The new Position ids of Ankara's sectors (docs/adr/0206, amended 2026-12-26: S15U is LTAA15U) in the records that name
 // them: the owners and the controlling and using Positions of airspaces.all, and the keys of frequencies.all
-// (LTAA/15U is LTAA/15U). Run once by hand inside the sot container, after the crc-sync with the new ids is up:
+// (LTAA/S15U is LTAA/15U). Run once by hand inside the sot container, after the crc-sync with the new ids is up:
 //   docker compose exec -T sot node tools/rename-sectors.ts
 //   docker compose exec -T -e SOT_ACTOR_NAME=<name> sot node tools/rename-sectors.ts --go [--back]
 // Without --go it only lists what it would do. It reads what is stored now, so an edited area or frequency keeps its edit.
