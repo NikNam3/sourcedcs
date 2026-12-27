@@ -36,8 +36,8 @@ Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219):
 ## Next steps
 
 1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3 (built 2026-12-27), then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
-2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. The ship's frequencies: settled 2026-12-27 (design §11), FACSFAC and STRIKE have none yet. Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
-3. Before backend 4: `arrivals-path` in `main` (the queue for orders to DCS).
+2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. The ship's frequencies: settled 2026-12-27 (design §11), FACSFAC, STRIKE and Nicosia's sectors too (design §11). Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
+3. (Backend 4 did not need `arrivals-path`.)
 
 **Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**
 - Display jets (static objects linked to the ship) keep their place through a 90 degree turn and can be moved in 1 m steps and turned. How it looks from a cockpit is not seen yet.
@@ -93,7 +93,7 @@ Side numbers (can a script read them, also of a player from a dynamic slot); doe
 
 ## Needed from the human at some time
 
-Training areas (the human adds them later, do not wait for them), frequencies of FACSFAC and STRIKE; a check of 22 kt least headwind, 5 min steady, 5 min gap,
+Training areas (the human adds them later, do not wait for them); a check of 22 kt least headwind, 5 min steady, 5 min gap,
 the knots of each engine order, turn radii 1.5/0.75/0.5 NM, 1 NM between ships, the formation distances; TACAN and ICLS seen from a cockpit; a player on the tanker's hose.
 
 ## Later
@@ -135,6 +135,13 @@ words and messages for it. The plans of the planner (0221) and the airspace (022
 
 **Step 2 is finished (2026-12-27):** Tasks 5 to 8 of its plan: windows and waiting jets, due regard, the ship's numbers, what her controllers are sent
 (ADR 0220, last amendment). Before the merge: `arrivals-path` has an ADR 0221 too, one of the two needs another number.
-Next: step 4b, once `arrivals-path` is in `main`. It gives the expected final bearing for `shipNumbers` before she is on the wind.
+
+**Backend 4b is built (2026-12-27): the ship is steered** (`crc-sync/src/flight-runtime/ships/steering/`, `src/ship/{ship-points,escort-way,hand-route}.js`, `src/dcs-orders.js`; ADR 0224). It did
+not need `arrivals-path`. Nothing steers a ship yet: no facility file says `steering`. Before it does, on the server and with the human's leave: a mission with each of the
+ten ships in a group of her own, then `orders: true`, and listen to the radio relay while a route is planned.
+At the merge with `arrivals-path`: its queue in `traffic/dcs-aircraft.js` (`settle(ok, why, answer)`, `park`, `order`) goes onto `src/dcs-orders.js`, whose `done(ok, answer)` is the same.
+For the panels: a ship's place carries `steering` (legs, window answers, edge, escorts with state and minutes; `steering/index.js` `viewOf`).
+
+Next: step 7 (the tanker) needs nothing else; step 6 (the deck) needs `arrivals-path` only to move the jets in DCS.
 Known and left (review of 2026-12-27): a stranger marked AGAIN that is on deck and then joined with LINK loses its place on the launch list; a
 `flight-world.json` saved by this branch before 2026-12-27 stops start-up ("recovery values misses doubt"): delete such a development file.

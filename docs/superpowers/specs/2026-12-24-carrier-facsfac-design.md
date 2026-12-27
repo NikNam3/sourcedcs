@@ -365,9 +365,9 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 | 1. The ship's own states | the ship and each catapult as places; air plan, landing area, catapults, Case, Delta; the clock. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-1-ship-states.md` | - |
 | 2. An aircraft at the ship | the ship aircraft (below) with `launch` and `recovery`, its link to the flight; flight fact `dueRegard`; ship's numbers; practice landings, AGAIN; handoffs between her Positions. Plan: `docs/superpowers/plans/2026-12-26-carrier-backend-2-ship-aircraft.md` | 1 |
 | 3. What DCS shows | carrier, escorts and formation measured; launches and landings seen; low altitude and conflict alert near her; her weather | 1, 2 |
-| 4. Steering | course into the wind, route planner, stations, `shipOrder`; one shared queue for orders to DCS | 3; branch `arrivals-path` in `main` |
+| 4. Steering | course into the wind, route planner, stations, `shipOrder`; one shared queue for orders to DCS. Plan of 4b: `docs/superpowers/plans/2026-12-27-carrier-backend-4b-steering.md` | 3 |
 | 5. Airspace | FACSFAC and Nicosia's sectors; her moving area; plans that depart from a ship | 1 |
-| 6. The deck | cold jets, respot, elevators, players' spots; HANDLER's mode AUTO (default) or MANUAL | 3, 4 (the queue) |
+| 6. The deck | cold jets, respot, elevators, players' spots; HANDLER's mode AUTO (default) or MANUAL | 3, 4 (the queue); to move the jets in DCS branch `arrivals-path` |
 | 7. The recovery tanker | a ship aircraft's fact and a relation, its pilot | 2, 4 |
 | 8. Panels | the approved mockups on top, the ship's facility file, the wire protocol number | all |
 
@@ -418,11 +418,21 @@ Names of ids and files, the frequencies' records, how the automatic Center flies
 ## 11. Open for the human
 
 1. The custom training areas (the human adds them later): outlines, heights. Names on the radio list: LTR 1 to 4, LCR 6. Not the SOT's `LTR-1`, `LTR-2` (AIP, near Ankara), if they are elsewhere: then the codes must differ. The SOT copy of 2026-12 has no LCR 6.
-2. Frequencies of FACSFAC, STRIKE and the other Nicosia sectors.
 
 **Settled 2026-12-27 (the human's list).** Ship: PRIFLY 307.5, DEPARTURE 315.5, MARSHAL 377.2, APPROACH A 339.5, APPROACH B 339.6. They equal the SOT's records `CVN-72/{PFLY,DEP,MRSHL,APP1,APP2}`
 (ADR 0171), so the facility file names those records; no new ones. BRIDGE and HANDLER are not on the radio list. Recovery tanker: Mauler 6-1, 311.5.
 LTAG's values on that list are out of date; the SOT's stay.
+**FACSFAC, STRIKE, Nicosia (the human, 2026-12-27: Nicosia's real ones, the other two made up).** FACSFAC 249.8 and 120.95 (`FACSFAC/CTR`, `CTR-VHF`), STRIKE 270.8 (`CVN-72/STRK`): ours, free on every list we have.
+
+| Nicosia | Record | MHz | From |
+|---|---|---|---|
+| east | `LCCC/CTR` | 126.305 | in the SOT already |
+| west, upper | `LCCC/W` | 125.505 | AIP Cyprus, amendment 002/26: West / West Upper, primary |
+| west, lower | `LCCC/WL` | 131.005 | the same, secondary |
+| south 1 | `LCCC/S1` | 124.205 | the south sector's |
+| south 2 | `LCCC/S2` | 128.080 | Nicosia ACC in the same amendment; which sector it belongs to is not confirmed |
+
+The AIP was read through a search engine's quotes only: its site refuses automated reading. Check S1, S2 and WL in ENR 2.1 before the import.
 **Divert fields (the human, 2026-12-27):** Incirlik (LTAG), then Konya (LTAN).
 **FACSFAC's radar:** on the Turkish side of Cyprus (the human). KANTARA, 35.380 N 33.882 E, 653 m: over DCS's terrain it sees 82 % of FACSFAC's airspace at 1,000 ft, all of it from 5,000 ft.
 Range control: LTR 1 231.54, LTR 2 342.775, LTR 3 276.5, LTR 4 247.8, LCR 6 280.175. The rest of the list: Magic 261.5, common advisory 251.0, SHELL 2-1 254.0.
