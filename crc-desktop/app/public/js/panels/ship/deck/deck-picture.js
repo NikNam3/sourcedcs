@@ -1,7 +1,7 @@
 'use strict';
 
 // The picture of FLIGHT DECK, after the table in flight deck control (Navy photo DVIDS 1548129): the deck with its lines, flat models of the jets
-// with their side numbers, bow to the right. A tow's way is a line to the outline at its end, dashed while it waits. Yellow is in the way of what comes next.
+// with their side numbers, bow to the right. A tow's way is a line to the outline at its end, dashed while it waits; what is behind the jet is faint. Yellow is in the way of what comes next.
 // An elevator that is not at the deck is a hole: an arrow while it moves, and the jets it carries or fetches.
 //   deckPicture(look, { pick, drag }) -> markup for the svg     pick a jet's key · drag { jet, at } where it is held now, or null
 //   metresAt(svg, event)   { f, r } under the pointer
@@ -50,11 +50,21 @@ function lift({ no, state, sides }) {
   return html`<path class="hole ${ARROW[state] && 'mv'}" d="${line(area)}Z"/><text class="ln" x="${X(mid(0))}" y="${tenth(Y(mid(1)) + 3.5)}" text-anchor="middle">${ARROW[state]}${sides.join(' ')}</text>`;
 }
 
+/** The way cut where the jet is: [behind it, before it]. `done` 0 to 1 of its length. */
+function cut(way, done) {
+  const steps = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1]));
+  let left = done * steps.reduce((a, b) => a + b, 0), i = 0;
+  while (i < steps.length - 1 && left > steps[i]) left -= steps[i++];
+  const part = steps[i] > 0 ? Math.min(1, left / steps[i]) : 0, at = [0, 1].map(k => way[i][k] + (way[i + 1][k] - way[i][k]) * part);
+  return [[...way.slice(0, i + 1), at], [at, ...way.slice(i + 1)]];
+}
+const wayOf = (way, done = 0) => { const [behind, before] = cut(way, done); return html`${done > 0 ? html`<path class="way past" d="${line(behind)}"/>` : NOTHING}<path class="way" d="${line(before)}"/>`; };
+
 function jet(look, j, { pick, isFouling }) {
   const isOnCatapult = Boolean(j.a && standsOn(look, j.a));
   const cls = ['jt', j.isCold ? '' : 'hot', j.key && j.key === pick ? 'pk' : '', isFouling(j) ? 'fo' : '', j.mark === 'DOWN' ? 'dn' : ''].filter(Boolean).join(' ');
   const way = j.isCold && j.to ? look.picture.deck.tows[j.side] ?? [[j.at.f, j.at.r], [j.to.f, j.to.r]] : null, isWaiting = look.picture.deck.waits?.includes(j.side) ?? j.queue !== null;
-  return html`${way ? html`<g class="tow ${isWaiting ? 'wt' : ''}"><path class="way" d="${line(way)}"/>${shape(j.type, j.to, { isGoal: true })}</g>` : NOTHING}
+  return html`${way ? html`<g class="tow ${isWaiting ? 'wt' : ''}">${wayOf(way, j.at.done)}${shape(j.type, j.to, { isGoal: true })}</g>` : NOTHING}
     <g class="${cls}" data-jet="${j.key}">${shape(j.type, j.at, { isSpread: isOnCatapult })}${named(j.side, j.type, j.at)}</g>`;
 }
 

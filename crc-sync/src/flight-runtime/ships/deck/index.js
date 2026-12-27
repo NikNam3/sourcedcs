@@ -15,7 +15,7 @@
 
 const lua = require('./dcs-deck-lua.js');
 const { createRolling } = require('./rolling.js');
-const { TYPES } = require('../../../flight/ship/deck/types.js');
+const { TYPES, typeOf } = require('../../../flight/ship/deck/types.js');
 
 const SEC = 1000;
 const BETWEEN_MS = 5 * SEC;
@@ -107,7 +107,7 @@ function createDecks({ directory, store, ships, trackStore, orders, clock, wallC
 
   function tickOne(d) {
     const her = ships.unitNameOf(d.ship), now = wallClock.now(), { jets, lifts } = store.world().places[d.ship].facts.deckJets.values;
-    if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ f: j.place.aheadM, r: j.place.rightM })));
+    if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ unit: j.unit, type: typeOf(j.type), f: j.place.aheadM, r: j.place.rightM, h: j.h ?? 0 })));
     if (d.isOpen || her === null || !ships.isFresh(d.ship) || Object.keys(jets).length === 0 || !orders.canAsk(PATIENT)) return;
     if (d.shown === null || rolling.isStale(d) || now - d.lookedAt >= lookAgainMs(d)) { if (now >= d.nextAt) look(d, her); return; }
     if (wake(d, her)) return;

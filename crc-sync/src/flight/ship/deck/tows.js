@@ -35,6 +35,11 @@ const OFF = Object.freeze({ f: Infinity, r: Infinity }); // below
 const placeOf = (deck, name) => G.placeAt(deck.plan, name);
 /** How far a tow has come: DCS says it, else the time. */
 const alongOf = (deck, side, now) => deck.towed[side]?.alongM ?? W.alongAfter(W.wayOf(deck.jets[side]), now - deck.jets[side].since);
+/** Where one that is towed is now, and how much of its way is behind it, 0 to 1. */
+function underWay(deck, side, now) {
+  const way = W.wayOf(deck.jets[side]), m = alongOf(deck, side, now), long = W.lengthOf(way);
+  return { ...W.along(way, m), done: long > 0 ? Math.min(1, m / long) : 1 };
+}
 const isTowOver = (deck, side, now) => deck.towed[side]?.isThere ?? now >= deck.jets[side].since + W.towedMs(W.wayOf(deck.jets[side]));
 
 const middleOf = (deck, no) => { const [a, b] = deck.plan.elevators[no].places.map(n => placeOf(deck, n)); return { f: (a.f + b.f) / 2, r: (a.r + b.r) / 2 }; };
@@ -80,6 +85,14 @@ function liftsOf(deck, use) {
   const kept = (no) => deck.plan.elevators[no].places.some(n => deck.plan.keep[deck.setFor].includes(Number(n)));
   const isShut = (no) => deck.plan.elevators[no].isInLandingArea === true && !use.isLandingAreaClosed;
   return Object.keys(deck.plan.elevators).filter(no => deck.lifts[no].state === 'AT_DECK' && !isShut(no)).sort((a, b) => kept(a) - kept(b) || a - b).map(no => ({ no, isKept: kept(no) }));
+}
+
+/** Whether elevator `no` is free to go: { by: [{ side } or { unit }] on it or on their way to it, isShut: aircraft land over it, isKept: its place is kept for players, none is raised there }. */
+function liftUse(deck, use, no) {
+  const isNear = (p) => p !== null && G.gap(p, middleOf(deck, no)) < ON_LIFT_M;
+  const cold = Object.entries(deck.jets).filter(([, j]) => R.isCold(j) && j.state !== 'RIDING' && ((j.state === 'STANDING' && isNear(j.at)) || isNear(j.to))).map(([side]) => ({ side }));
+  const { isInLandingArea = false, places } = deck.plan.elevators[no];
+  return { by: [...cold, ...deck.units.filter(isNear)], isShut: isInLandingArea && !use.isLandingAreaClosed, isKept: places.some(n => deck.plan.keep[deck.setFor].includes(Number(n))) };
 }
 
 /** Where a tow that is broken off leaves it: where it has got to, or the next point of its way with room; its end is its own. */
@@ -189,4 +202,4 @@ function startDue(deck, use, now) {
   return null;
 }
 
-module.exports = { DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, liftFor, liftToRaise, startDue, blockersOf, placeOf };
+module.exports = { underWay, liftUse, DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, liftFor, liftToRaise, startDue, blockersOf, placeOf };

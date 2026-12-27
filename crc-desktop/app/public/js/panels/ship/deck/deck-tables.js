@@ -1,6 +1,6 @@
 'use strict';
 
-// The head and the tables of FLIGHT DECK as markup: the launch in its order, catapults and landing area, parking, hangar, one line of warning. A line
+// The head and the tables of FLIGHT DECK as markup: the launch in its order, catapults, landing area and elevators, parking, hangar, one line of warning. A line
 // picks its jet; what can be done stands on the keys (deck-keys.js).
 
 import { html, NOTHING } from '../html.js';
@@ -10,7 +10,7 @@ import { startOf } from '../airplan/airplan-model.js';
 import { comingOf, hangarOf, isSoon, lands, launchLines, launchOf, nameOf, respotBy, spotAt, stuckOf, towsOf } from './deck-model.js';
 
 const MINUTE_MS = 60_000;
-const LINES = 7, MANY = 6;
+const LINES = 9, MANY = 6;
 const NAMES = { LAUNCH: 'LAUNCH', RECOVERY: 'RECOVERY', BOTH: 'LAUNCH AND RECOVERY' };
 const cell = (value, cls = '', tip = '') => html`<td title="${tip}"><span class="${cls}">${value}</span></td>`;
 const row = (name, value, cls = '', tip = '') => html`<tr><th scope="row" title="${tip}">${name}</th>${cell(value, cls)}</tr>`;
@@ -38,11 +38,22 @@ function launchRow(look, pick) {
   };
 }
 
+const GOES = { GOING_DOWN: 'DOWN', AT_HANGAR: 'HANGAR', GOING_UP: 'UP' };
+/** An elevator: where it goes, else who or what keeps it, else free. */
+function liftRow(look, no, { state }) {
+  const { by, isShut, isKept } = look.picture.deck.lifts?.[no] ?? { by: [] }, name = `EL ${no}`;
+  if (state !== 'AT_DECK') return row(name, GOES[state], '', 'It moves, or waits at the hangar');
+  if (by.length) return row(name, by.slice(0, 3).map(side => nameOf(look, side)).join(' '), '', 'Not free: they stand on it or are towed to it');
+  if (isShut) return row(name, 'LA', '', 'Not free: the landing area is in use');
+  return isKept ? row(name, 'LOWER', 'ok', 'Free to lower a jet; none is raised here, its spot is kept for players') : row(name, 'FREE', 'ok', 'Free to lower or raise a jet');
+}
+
 function deckRows(look) {
   const { catapults, area } = look.picture.deck, next = comingOf(look), isLaunching = isSoon(look, launchOf(look)), isLanding = lands(next) && isSoon(look, next);
   const catapult = (no) => { const { blocked, by } = catapults[no]; return blocked.length ? row(`CAT ${no}`, 'BLOCKED', isLaunching ? 'ask' : '', blocked.map(name => nameOf(look, name)).join(', ')) : by ? row(`CAT ${no}`, nameOf(look, by)) : row(`CAT ${no}`, 'CLEAR', 'ok'); };
   const isAboard = (name) => look.aircraft.some(a => (a.side === name || a.id === name) && a.facts.recovery.state === 'ABOARD'), isFoul = isLanding && area.some(side => !isAboard(side));
-  return [...Object.keys(catapults).map(catapult), row('LA', area.length ? area.slice(0, 3).map(name => nameOf(look, name)).join(' ') : 'CLEAR', area.length ? (isFoul ? (next.openedAt !== null ? 'attn' : 'ask') : '') : 'ok', 'Landing area')];
+  return [...Object.keys(catapults).map(catapult), row('LA', area.length ? area.slice(0, 3).map(name => nameOf(look, name)).join(' ') : 'CLEAR', area.length ? (isFoul ? (next.openedAt !== null ? 'attn' : 'ask') : '') : 'ok', 'Landing area'),
+    ...Object.entries(look.facts.deckJets.values.lifts).map(([no, lift]) => liftRow(look, no, lift))];
 }
 
 function parkingRows(look) {

@@ -37,6 +37,14 @@ test('an elevator that is not at the deck is a hole, with the jet it carries', (
   assert.match(deckPicture(look()).text, /class="hole mv"[^>]*>.*▲ 410</s);
 });
 
+test('DECK says of each elevator whether it is free, moves, or who keeps it', () => {
+  load((f) => {
+    placeOf(f).facts.deckJets.values.lifts['4'] = { state: 'GOING_DOWN', since: 0 };
+    f.picture.deck.lifts = { 1: { by: ['410'], isShut: false, isKept: false }, 2: { by: [], isShut: false, isKept: false }, 3: { by: [], isShut: true, isKept: false }, 4: { by: [], isShut: false, isKept: false } };
+  });
+  assert.match(text(tables(look(), null).deck), /EL 1 410 EL 2 FREE EL 3 LA EL 4 DOWN/);
+});
+
 test('the picture: every jet can be taken, the way of a tow, what is in the way of a recovery', () => {
   load();
   const picture = deckPicture(look(), { pick: 'c:103' });
@@ -44,7 +52,11 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
   assert.equal([...picture.text.matchAll(/data-jet="[ac]:/g)].length, jetsOn(look()).length);
   assert.deepEqual([...picture.text.matchAll(/class="tow (wt)?"/g)].map(m => m[1] ?? 'rolls').sort(), ['rolls', 'wt'], 'one is on its way, one waits');
   load((f) => { f.picture.deck.waits = Object.keys(f.picture.deck.tows); });
-  assert.match(deckPicture(look()).text, /class="tow wt"><path class="way" d="M[^"]*L[^"]*L/, 'held on its way: the whole way, dashed');
+  assert.match(deckPicture(look()).text, /class="tow wt">(<path class="way past" d="[^"]*"\/>)?<path class="way" d="M[^"]*L/, 'held on its way: dashed');
+  const [side] = Object.keys(look().picture.deck.tows), at = { f: 10, r: 0, h: 0, done: 0.5 };
+  load((f) => { f.picture.deck.moving = { [side]: at }; });
+  assert.deepEqual(jetsOn(look()).find(j => j.side === side).at, at, 'it is drawn where it is, not where it began');
+  assert.match(deckPicture(look()).text, /class="way past" d="M[^"]*L[^"]*"\/><path class="way" d="M[^"]*L/, 'what is behind it is apart');
   load();
   assert.match(picture.text, /class="jt pk" data-jet="c:103"/);
   assert.doesNotMatch(picture.text, /jt fo/);
