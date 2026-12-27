@@ -1,5 +1,5 @@
 {
-  "protocol": 17,
+  "protocol": 18,
   "surface": {
     "clientToServer": [
       "airspace-change",
