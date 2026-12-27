@@ -10,7 +10,7 @@
 //     minutesLeft   until the tows ordered are done
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi, without those HANDLER put there
 //     catapults  { number: { blocked: [name], by: name|null } }
-//                a name is a side number; of a pilot who has none yet the id of his ship aircraft; JET: no record of it
+//                a name is a side number (the rescue helicopter's too); of a pilot who has none yet the id of his ship aircraft; JET: no record of it
 //     lifts      { number: { by: [name], isShut, isKept } }   who stands on an elevator or is towed to it, and what else keeps it (deck/tows.js liftUse)
 //     tows       { side: [[f, r], …] } the way of each tow · moving  { side: { f, r, h, done } } where each is on it, `done` 0 to 1 · waits  [side] of the tows that do not move: not begun, or held on their way
 //     noWay      { side: [name] } of those that wait, the ones for which there is no way, and who is in it ([]: nobody alone) · proposed  { aircraft id: catapult id } (deck-launch.js)
@@ -35,7 +35,7 @@ function deckView(world, ship, lookups, now) {
   const deck = R.deckOf(world, ship, lookups), { plan } = handled, seen = lookups.deckUnits(ship).here;
   const all = deck ?? { plan, ...world.places[ship].facts.deckJets.values, units: seen };
   const byUnit = new Map(shipAircraftOf(world, ship).filter(a => a.unit !== null).map(a => [a.unit, a]));
-  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? 'JET';
+  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? Object.keys(all.jets).find(s => all.jets[s].unit === unit) ?? 'JET';
   const use = deck && deckUse(world, ship, lookups);
   const [free] = R.landingRoom(all), waiting = Object.entries(all.jets).filter(([, j]) => j.queue !== null || j.state === 'TOWED').map(([side, j]) => ({ side, to: j.to }));
   return {

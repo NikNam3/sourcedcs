@@ -10,7 +10,7 @@
 const { angleDiff } = require('../../flight-runtime/nav.js');
 
 const RAD = Math.PI / 180;
-const MIN_NM = 0.3; // no two places nearer together
+const MIN_NM = 0.3; // no two places nearer together, also past a corner
 
 const placing = (shape, frameAt, plane) => (at, s) => {
   const f = frameAt(at);
@@ -49,11 +49,11 @@ function roundFrom({ place, s: from, at: since, points: before = [], until, kt, 
     const course = courseOf(p, next.p);
     lastCourse ??= course;
     const isTurning = angleDiff(course, was ?? course) > turnDeg;
-    if (was !== null && isTurning !== wasTurning && between(last, p) > MIN_NM) { points.push({ ...p, at }); [last, lastCourse] = [p, was]; }
+    if (was !== null && isTurning !== wasTurning && between(last, p) > MIN_NM) { points.push({ ...p, at }); [last, lastCourse] = [p, angleDiff(course, was) >= stepDeg ? course : was]; }
     [was, wasTurning] = [course, isTurning];
     ({ s, p } = next);
     at += stepSec * 1000;
-    if (angleDiff(course, lastCourse) >= stepDeg || between(last, p) >= stepNm) { points.push({ ...p, at }); [last, lastCourse] = [p, course]; }
+    if ((angleDiff(course, lastCourse) >= stepDeg && between(last, p) > MIN_NM) || between(last, p) >= stepNm) { points.push({ ...p, at }); [last, lastCourse] = [p, course]; }
   }
   return points;
 }
