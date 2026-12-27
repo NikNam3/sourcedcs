@@ -39,6 +39,20 @@ test('over the taxiways it was given, in their order; no such way is null', () =
   assert.equal(isWay(net, from(6), ['S', 'E']), true, 'the last one leads onto the runway');
 });
 
+test('back along the runway: across it, up the other side, in farther down, round at the end', () => {
+  const r = to05(['A', 'N', 'C']);
+  assert.equal(r.via.slice(-3).join(' '), 'A N C');
+  assert.equal(r.holds.length, 2);
+  assert.notEqual(r.holds[0].toM, null, 'crossed on A');
+  assert.equal(r.holds[1].toM, null, 'entered on C');
+  const runway = net.runways.find(w => w.ends.some(e => e.end === 'LTAG/05'));
+  const back = r.points.map(p => geometry.onRunwayLine(runway, p)).slice(-30);
+  assert.ok(back.every(p => p.across < runway.widthM / 2), 'it stays on the runway');
+  const [before, last] = r.points.slice(-2);
+  const [near, far] = runway.ends[0].end === 'LTAG/05' ? [runway.a, runway.b] : [runway.b, runway.a];
+  assert.ok(geometry.turnBetween(geometry.bearing(before, last), geometry.bearing(near, far)) < 5, 'lined up for takeoff');
+});
+
 const free = { isToTaxi: true, isHeld: false, mayCross: () => false, mayEnter: false, mayTakeOff: false };
 const me = (alongM, kt = 0) => ({ alongM, kt, noseM: 7.5 });
 

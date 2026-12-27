@@ -10,7 +10,7 @@
 
 const { text } = require('../traffic/dcs-lua.js');
 
-const VERSION = 2;
+const VERSION = 3;
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
 const ANSWER_MS = 8_000;

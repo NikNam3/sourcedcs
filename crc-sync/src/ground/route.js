@@ -9,6 +9,7 @@
 //   - a line without a name costs LANE times its length: aprons and shelters' lanes are for the first and the last bit
 //   - holds: where the way comes within HOLD_M of a runway's middle, that runway is ahead: `{ ends, atM, toM }`, `toM` where it is clear of
 //     it again (3-7-2 c: every runway it crosses is one to hold short of). The last one of a way to a runway end is that runway, `toM` null
+//   - taxiways given whose last one meets that runway farther down: it taxis back along it (back-taxi), turns round at the end and lines up
 //   - a way to a runway end leads on to the middle of the runway and LINE_UP_M down it: how far it may go is the controller's word
 
 const { distance, bearing, turnBetween, nearestOn, onRunwayLine, rounded, lengths, pointAt, toLatLon } = require('./geometry.js');
@@ -17,6 +18,9 @@ const HOLD_M = 90;       // the hold lines of the fields we have are 82 to 91 m 
 const NEAR_END_M = 200;  // a taxiway this near to the end is one for a full-length departure
 const PAST_END_M = 150;
 const LINE_UP_M = 60;
+const TURN_RADIUS_M = 16;   // round on the runway: beside its middle by that, back on the other side
+const LINED_UP_M = 38;      // after turning round it stands so far down the runway, where DCS lines its aircraft up too (39 m, 2026-12-27)
+const TURN_BEFORE_M = 50;   // from the end of the turn to where it stands lined up
 const SHARP_DEG = 135;
 const CORNER_DEG = 60;
 const CORNER_M = 60;
@@ -80,7 +84,8 @@ function stepCost(net, s, edge, { via, endRunway }) {
   if (isOther && !isBefore && via[s.k + 1] !== edge.name) return null;
   const k = isOther && !isBefore ? s.k + 1 : s.k;
   const under = runwayUnder(net, to);
-  const cost = edge.m * (isBefore ? BEFORE : edge.name === null ? LANE : 1) + (turn > CORNER_DEG ? CORNER_M : 0);
+  const isOnTheWayThere = via !== null && s.k < 0 && k < 0; // the first of those given is not reached: a lane stays dearer than a taxiway
+  const cost = edge.m * (isOnTheWayThere ? BEFORE : 1) * (edge.name === null ? LANE : 1) + (turn > CORNER_DEG ? CORNER_M : 0);
   if (under) return under === endRunway || endRunway === ANY ? { cost, k } : null; // only onto the runway it is to depart from
   const isCrossing = net.runways.some(r => crosses(r, from, to));
   return { cost: cost + (isCrossing ? CROSSING_M : 0), k };
@@ -149,6 +154,17 @@ function holdsOn(net, points, endRunway) {
     .map(({ over, ...h }) => h);
 }
 
+/** Back along the runway from `node` on its middle to the end `near`, round, and lined up there. */
+function backTaxi(node, near, far, lineUpM) {
+  const len = distance(near, far);
+  const u = { x: (far.x - near.x) / len, y: (far.y - near.y) / len };
+  const at = (along, side) => ({ x: near.x + u.x * along + u.y * side, y: near.y + u.y * along - u.x * side });
+  const from = (node.x - near.x) * u.x + (node.y - near.y) * u.y;
+  const turnAt = lineUpM - TURN_BEFORE_M;
+  const round = Array.from({ length: 13 }, (_, i) => i * Math.PI / 12).map(a => at(turnAt - TURN_RADIUS_M * Math.sin(a), TURN_RADIUS_M * Math.cos(a)));
+  return [at(from - 60, TURN_RADIUS_M), ...round, at(turnAt + TURN_BEFORE_M * 0.7, 0), at(lineUpM, 0)];
+}
+
 /** How far along the way it is clear of the runway it starts beside: one that has landed stops there and waits for its taxi clearance (AIM 4-3-20). */
 function clearOn(net, points) {
   const lengthM = lengths(points).at(-1);
@@ -186,15 +202,18 @@ function routeOver(net, { from, to, via = null }) {
   };
   const isAtSpot = (s) => (s.node === goal.a && s.prev !== goal.b) || (s.node === goal.b && s.prev !== goal.a);
   const isAll = (s) => via === null || s.k === via.length - 1;
-  const found = search(net, first, s => isAll(s) && (endRunway ? isAtEnd(s) : isAtSpot(s)), { via, endRunway });
+  const isOnMiddle = (s) => onRunwayLine(endRunway, net.nodes[s.node]).across < 8 && runwayUnder(net, net.nodes[s.node]) === endRunway;
+  const straight = search(net, first, s => isAll(s) && (endRunway ? isAtEnd(s) : isAtSpot(s)), { via, endRunway });
+  const found = straight ?? (endRunway && via ? search(net, first, s => isAll(s) && isOnMiddle(s), { via, endRunway }) : null);
   if (!found) return null;
 
   const tail = [];
   if (endRunway) {
     const [near, far] = to.runwayEnd === endRunway.ends[0].end ? [endRunway.a, endRunway.b] : [endRunway.b, endRunway.a];
-    const last = nearestOn(net.nodes[found.nodes.at(-1)], near, far);
+    const last = straight ? nearestOn(net.nodes[found.nodes.at(-1)], near, far) : null;
     const len = distance(near, far);
-    tail.push({ x: last.x + (far.x - near.x) / len * LINE_UP_M, y: last.y + (far.y - near.y) / len * LINE_UP_M });
+    if (last) tail.push({ x: last.x + (far.x - near.x) / len * LINE_UP_M, y: last.y + (far.y - near.y) / len * LINE_UP_M });
+    else tail.push(...backTaxi(net.nodes[found.nodes.at(-1)], near, far, LINED_UP_M));
   } else tail.push({ x: goal.x, y: goal.y }, { x: spot.x, y: spot.y });
   const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...found.nodes.map(i => net.nodes[i]), ...tail]
     .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);

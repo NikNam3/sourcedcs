@@ -1,7 +1,7 @@
 -- An aircraft as DCS taxis one: it drives along the B-spline over its route's points, never back to the start of it, at TAXI_MS where nothing
--- slows it.
+-- slows it, and at BEND_MS in a bend.
 local way = require("way")
-local TAXI_MS = 8
+local TAXI_MS, BEND_MS, BEND_RAD = 8, 4, 0.05
 
 return function(points)
   local b = { status_ = 9, part = 1, t = 0, v = 0, pushed = nil, written = 0 }
@@ -22,15 +22,21 @@ return function(points)
   function b.status() return b.status_ end
   function b.setStatus(s) b.status_ = s return true end
   function b.groundAt() return 50 end
+  local function isBend()
+    local points = list()
+    local function course(t) local a, c = way.curve(points, b.part, t), way.curve(points, b.part, t + 0.01) return math.atan2(c[2] - a[2], c[1] - a[1]) end
+    return math.abs(math.sin(course(0.99) - course(0))) > BEND_RAD
+  end
   function b.drive(dt)
-    b.v = math.min(b.pushed or math.huge, b.v + 1.5 * dt, TAXI_MS)
+    local most = isBend() and BEND_MS or TAXI_MS
+    b.v = b.pushed or (b.v > most and math.max(most, b.v - 2 * dt) or math.min(b.v + 1.5 * dt, most))
     b.pushed = nil
     local left, points = b.v * dt, list()
     while left > 1e-6 and (b.part < #points - 3 or b.t < 1) do
       local a = way.curve(points, b.part, b.t)
       local t = math.min(1, b.t + 0.01)
       local d = way.dist(a, way.curve(points, b.part, t))
-      if d > left then b.t = b.t + 0.01 * left / d return end
+      if d > left then b.t = b.t + (t - b.t) * left / d return end
       left, b.t = left - d, t
       if b.t >= 1 and b.part < #points - 3 then b.part, b.t = b.part + 1, 0 end
     end

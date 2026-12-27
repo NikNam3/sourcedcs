@@ -1,12 +1,14 @@
 -- One AI aircraft on the ground, moved by DCS's own driver over a way of ours: the way is written into the taxi route its AI has, and it is held
 -- by never letting it be faster than it may be to stop where it must. Nothing is steered. Pure: `body` is what native/ offers for the aircraft
 -- (SourceGround.lua), or tests/fake-body.lua.
---   way    { key, to = "RUNWAY"|"SPOT", points = { { x, z }, ... } }. Set once per `key`, as soon as the AI has a route; written while it rolls, what it
+--   Where its way is straight it is pushed on, faster than DCS drives (pace.lua).
+--   way    { key, fastM, to = "RUNWAY"|"SPOT", points = { { x, z }, ... } }. Set once per `key`, as soon as the AI has a route; written while it rolls, what it
 --          has driven stays as it was and the points that are left go over the new way. The last bit to the runway stays DCS's own. DCS takes off from the end it
 --          chose itself, wherever it stands (seen 2026-12-26: from the other end it turned round and ran off): a way to another is not taken, OTHER_END
 --   stopM  metres along the way where it is to stand; nil: as far as the way goes
 --   tower  "TAXI": DCS's tower takes it for one that taxis in, so others land and taxi meanwhile. "GO": it may take off. nil: left as DCS has it
 local way = SOURCE_GROUND_WAY or require("way")
+local pace = SOURCE_GROUND_PACE or require("pace")
 local movement = {}
 
 local KEEP = 3           -- a curve is made of four points: these beyond the one it drives on stay
@@ -14,6 +16,7 @@ local MOST_OFF_M = 4     -- DCS's curve may leave the way so far, else there are
 local SLOWS = 0.9        -- m/s^2
 local CREEPS = 1.3        -- 1/s: the last metre is taken slower and slower
 local THERE_M = 0.1
+local GAINS = 0.8        -- m/s^2, faster than DCS drives
 local SEEN_S = 0.2
 local SAME_END_M = 300   -- from the end of DCS's own way: the same runway end
 local STARTED_M = 3      -- farther from the start of its route it is on it
@@ -90,16 +93,32 @@ local function setWay(m, body, at)
     local out = {}
     for _, p in ipairs(points) do out[#out + 1], out[#out + 2], out[#out + 3] = p[1], body.groundAt(p[1], p[2]), p[2] end
     m.isSet = body.setRoute(out)
+    m.paces = pace.of(m.order.way.points, m.order.way.fastM)
     m.why = not m.isSet and "NOT_TAKEN" or nil
   end
 end
 
-local function hold(m, body, at, heading)
+--- Faster than DCS on a straight, and down again in time; true while it is this that moves it.
+local function push(m, body, heading, dt)
+  local most = m.isSet and m.offM < MOST_OFF_M and pace.at(m.paces, m.alongM) or 0
+  if most <= pace.TAXI_MS and (m.pushed or 0) <= most then m.pushed = nil return end
+  if not m.pushed and m.speed < pace.TAXI_MS - 1 then return end -- it gets going by itself
+  m.pushed = math.min(most, (m.pushed or m.speed) + GAINS * dt)
+  return m.pushed
+end
+
+local function hold(m, body, at, heading, dt)
+  local pushed = push(m, body, heading, dt)
   local stopM = m.order.stopM
-  if not stopM then return end
+  if not stopM then
+    if pushed then body.setPace(math.cos(heading) * pushed, math.sin(heading) * pushed) end
+    return
+  end
   local left = m.isSet and stopM - m.alongM or 0 -- without its way it stands: DCS's own is not the one it was given
   local most = left <= THERE_M and 0 or math.min(math.sqrt(2 * SLOWS * left), CREEPS * left)
-  if m.speed > most or most == 0 then body.setPace(math.cos(heading) * most, math.sin(heading) * most) end
+  if pushed and pushed <= most then most = pushed elseif m.speed <= most and most > 0 then return end
+  m.pushed = pushed and most > 0 and most or nil
+  body.setPace(math.cos(heading) * most, math.sin(heading) * most)
 end
 
 --- The tower's own words before TAXIES are left alone: DCS lets it out of its parking place by itself, and one it has not let out never rolls.
@@ -123,7 +142,8 @@ function movement.step(m, body, now)
   end
   if m.order.way and not m.isSet and not m.why then setWay(m, body, at) end
   if m.isSet then m.alongM, m.offM = way.along(m.order.way.points, at, m.alongM, LOOK_M) end
-  hold(m, body, at, heading)
+  hold(m, body, at, heading, m.steppedAt and now - m.steppedAt or 0)
+  m.steppedAt = now
   tell(m, body)
   return true
 end

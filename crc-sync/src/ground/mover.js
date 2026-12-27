@@ -70,7 +70,7 @@ function createMover({ networks, hook, wallClock, log }) {
       const told = howFar(way.route, { alongM: way.alongM, kt: ac.kt, noseM: ac.noseM }, word, near);
       // one that landed and waits for its taxi clearance stands clear of the runway (AIM 4-3-20)
       const stopM = told.why === 'WORD' && !word.isHeld ? Math.max(told.stopM, word.end === null ? way.route.clearM : 0) : told.stopM;
-      const wayOrder = { key: way.key, to: way.route.toRunway ? 'RUNWAY' : 'SPOT', points: way.route.points.map(p => [p.lat, p.lon]) };
+      const wayOrder = { key: way.key, fastM: way.route.toRunway ? Math.round(way.route.holds.at(-1).atM) : null, to: way.route.toRunway ? 'RUNWAY' : 'SPOT', points: way.route.points.map(p => [p.lat, p.lon]) };
       if (way.why === OTHER_END) {
         hook.drive(ac.objectId, { way: wayOrder, stopM: 0, tower: 'TAXI' });
         return { why: OTHER_END, isFree: false, shortOf: null, isAtStop: true, leftM: null };

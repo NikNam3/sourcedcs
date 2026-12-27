@@ -6,12 +6,13 @@
 --                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
-local VERSION = 2
+local VERSION = 3
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
 
 -- DCS gives every hook file globals of its own; what other files or Eval are to see goes into _G.
 _G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
+_G.SOURCE_GROUND_PACE = dofile(DIR .. "pace.lua")
 local movement = dofile(DIR .. "movement.lua")
 local terrain = require("terrain")
 local native, closed

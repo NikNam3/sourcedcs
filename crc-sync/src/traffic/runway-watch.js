@@ -3,7 +3,7 @@
 // What is on a runway, as the pilot of an arrival sees it: every aircraft and vehicle DCS reports. What counts as on it is the tower's
 // own safety logic's (alerts/runway-occupancy.js). Also whether the arrival itself is on one, and whether a player is near.
 
-const { runwayLayout } = require('../alerts/runway-layout.js');
+const { runwayLayout, along } = require('../alerts/runway-layout.js');
 const { occupancy } = require('../alerts/runway-occupancy.js');
 const { targetOf } = require('../alerts/target.js');
 const { finalNm } = require('../flight-runtime/track-geometry.js');
@@ -14,6 +14,9 @@ const NEAR_FIELD_M = 10_000;
 const TRAFFIC_NM = 5;
 const ABOVE_M = 600;
 const TAXIES_MS = 1.5;
+const FLIES_KT = 60;   // as low as an aircraft on the ground, but this fast: it lands or takes off
+const OVER_FT = 500;
+const BESIDE_M = 10;
 const AIRCRAFT = Object.freeze([1, 2]);
 const ON_THE_GROUND = Object.freeze([1, 2, 4]); // DCS group categories: aeroplane, helicopter, ground vehicle
 
@@ -41,14 +44,19 @@ function createRunwayWatch({ directory, trackStore, missionData, convergenceAt, 
       const layout = layoutOf(directory.fieldOf(end));
       return occupied(layout, trackStore.getAll().filter(t => t.id !== except)).get(layout.runways.find(r => r.ends.some(e => e.end === end)).id);
     },
-    /** Whether nobody is on the runway of `end`, nor on final to it within `nm`. */
+    /** Whether nobody is on the runway of `end`, low over it, nor on final to it within `nm`, down to the threshold: the last 100 ft are flown too. */
     isFree(end, except, nm) {
       if (this.onRunway(end, except).length) return false;
       const ctx = { missionData: missionData(), convergenceAt };
+      const layout = layoutOf(directory.fieldOf(end));
+      const runway = layout.runways.find(r => r.ends.some(e => e.end === end));
+      const isOver = ({ lat, lon, aglFt }) => aglFt !== null && aglFt <= OVER_FT && along(layout.local({ lat, lon }), runway.a, runway.b).dist <= runway.widthM / 2 + BESIDE_M;
       return !trackStore.getAll().some((t) => {
         if (t.id === except || !AIRCRAFT.includes(t.category) || !Number.isFinite(t.lat)) return false;
         const target = targetOf(t, ctx);
-        return target.airborne !== false && directory.runwayEnds(end).some((e) => { const d = finalNm(directory, target, target.courseTrue, e); return d !== null && d <= nm; });
+        if (target.airborne === false && !((target.groundSpeedKt ?? 0) >= FLIES_KT)) return false;
+        if (isOver(target)) return true;
+        return directory.runwayEnds(end).some((e) => { const d = finalNm(directory, target, target.courseTrue, e); return d !== null && d <= nm; });
       });
     },
     /** Every aircraft and vehicle on the ground of the field. */

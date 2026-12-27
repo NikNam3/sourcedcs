@@ -7,6 +7,7 @@
 //     HEADING   on the vector it was cleared on (5-9-1), until it meets the final course
 //     START     direct to the start fix of HI or LO; IN from there to the final course where neither arc nor that course begins
 //     ARC       round the navaid to the final course; FINAL   on it, down to the runway
+//     AROUND    going around, still before the missed approach point; cleared again from there it begins anew, at the start fix
 //     MISSED    past the missed approach point, straight on and to the missed approach's fix; HOLD   there
 // Which start (4-8-1 a 1 b): the one said, else the one it was cleared to or that lies on its route. With none of them the strip
 // does not say how to begin, and there is no way: the caller flies on as the strip said before.
@@ -33,7 +34,7 @@ const OVER_NM = 0.5;            // a fix this near is reached, whatever the turn
 const SLOW_EARLY_NM = 2;        // before the final approach fix, for the final approach speed
 const VECTOR_SLOW_NM = 20;      // on a vector: the distance of a usual downwind and base
 const WITH_APPROACH = Object.freeze(['APPROACH_CLEARED', 'MISSED_APPROACH']);
-const LEGS = Object.freeze(['HEADING', 'START', 'IN', 'ARC', 'FINAL', 'MISSED', 'HOLD']);
+const LEGS = Object.freeze(['HEADING', 'START', 'IN', 'ARC', 'FINAL', 'AROUND', 'MISSED', 'HOLD']);
 const KEPT = Object.freeze(['IN', 'ARC', 'FINAL']);
 
 const clamp = (v, most) => Math.max(-most, Math.min(most, v));
@@ -108,7 +109,7 @@ function advanced(leg, ac, radiusNm, procedure, isMissed) {
   }
   if (['HEADING', 'IN', 'ARC'].includes(leg.leg)) return meetsFinal(ac, radiusNm, procedure) ? { ...leg, leg: 'FINAL' } : leg;
   const { missed, threshold, courseTrue, missedNm } = procedure;
-  if (leg.leg === 'FINAL') return isMissed && onLine(ac, threshold, courseTrue).alongNm <= missedNm ? { ...leg, leg: 'MISSED' } : leg;
+  if (isMissed && ['FINAL', 'AROUND'].includes(leg.leg)) return { ...leg, leg: onLine(ac, threshold, courseTrue).alongNm <= missedNm ? 'MISSED' : 'AROUND' };
   if (leg.leg === 'MISSED' && missed.hold) return reaches(ac, missed, bearing(ac, missed), radiusNm) ? { ...leg, leg: 'HOLD' } : leg;
   return leg;
 }
@@ -152,7 +153,8 @@ function wayOf(leg, lateral, ac, magVar, procedure) {
       const outsideNm = nmBetween(navaid, ac) - start.arcNm;
       return { course: norm(bearing(navaid, ac) + side * (90 + cutDeg(outsideNm, ac))) };
     }
-    case 'FINAL': return { course: norm(courseTrue - cutDeg(onLine(ac, threshold, courseTrue).rightNm, ac)) };
+    case 'FINAL':
+    case 'AROUND': return { course: norm(courseTrue - cutDeg(onLine(ac, threshold, courseTrue).rightNm, ac)) };
     case 'HOLD': return { hold: missed.hold };
     default: return { to: missed };
   }
@@ -226,9 +228,9 @@ function toFafNm(leg, ac, { navaid, final, fafNm, threshold, courseTrue }, start
 }
 
 /** Which of the type's speeds: `arcKt`, `finalKt`, or null while it is still far. */
-function speedOf(leg, ac, procedure, { arcKt, finalKt }, slowNm) {
+function speedOf(leg, ac, procedure, { arcKt, finalKt }, slowNm, finalSlowNm) {
   const { alongNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
-  if (leg.leg === 'FINAL') return alongNm <= procedure.fafNm + SLOW_EARLY_NM ? finalKt : arcKt;
+  if (leg.leg === 'FINAL') return alongNm <= procedure.fafNm + Math.max(SLOW_EARLY_NM, finalSlowNm) ? finalKt : arcKt;
   if (leg.leg === 'START') return nmBetween(ac, startOf(leg, procedure)) <= slowNm ? arcKt : null;
   if (leg.leg === 'HEADING') return nmBetween(ac, procedure.threshold) <= VECTOR_SLOW_NM ? arcKt : null;
   return arcKt;
@@ -238,14 +240,14 @@ function speedOf(leg, ac, procedure, { arcKt, finalKt }, slowNm) {
  * What to fly now on `leg`.
  * @param {{ leg: object, procedure: object }} on approachOn's
  * @param {object} lateral @param {object} ac with `levelFt`
- * @param {{ assignedFt: number|null, magVar: number, speeds: { arcKt, finalKt }, slowNm: number }} d `slowNm` what it needs to slow
- *   down for the start
+ * @param {{ assignedFt: number|null, magVar: number, speeds: { arcKt, finalKt }, slowNm: number, finalSlowNm?: number }} d `slowNm` what it needs to slow
+ *   down for the start, `finalSlowNm` for the final approach
  * @returns {{ hdg?, course?, to?, hold?, altFt: number, downFtMin: number, kt: number|null }} `kt` indicated; null: as before the approach;
  *   `fafNm` how far to the final approach fix, null where that is not published
  */
-function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, speeds, slowNm }) {
+function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, speeds, slowNm, finalSlowNm = 0 }) {
   return { ...wayOf(leg, lateral, ac, magVar, procedure), altFt: altFtOf(leg, lateral, ac, assignedFt, procedure),
-    downFtMin: downFtMinOf(leg, ac, procedure), kt: speedOf(leg, ac, procedure, speeds, slowNm),
+    downFtMin: downFtMinOf(leg, ac, procedure), kt: speedOf(leg, ac, procedure, speeds, slowNm, finalSlowNm),
     fafNm: toFafNm(leg, ac, procedure, leg.leg === 'ARC' ? startOf(leg, procedure).arcNm : null) };
 }
 

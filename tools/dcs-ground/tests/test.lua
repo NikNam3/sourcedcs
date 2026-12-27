@@ -1,6 +1,6 @@
 -- In tools/dcs-ground: nix develop path:native -c lua tests/test.lua
 package.path = "./?.lua;./tests/?.lua;" .. package.path
-local way, movement, fakeBody = require("way"), require("movement"), require("fake-body")
+local way, movement, pace, fakeBody = require("way"), require("movement"), require("pace"), require("fake-body")
 
 local failed, ran = 0, 0
 local function test(name, fn)
@@ -130,6 +130,34 @@ test("DCS's tower: nobody waits for one that taxis, and it lets each out of its 
   assert(told(23, 61) == 9 and told(10, 62) == 10 and told(14, 63) == 14)
   movement.order(m, {})
   assert(told(9, 64) == 9)
+end)
+
+test("on a straight it is faster than DCS drives, faster still back along the runway, and slow before each bend", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS, fastM = 350 } })
+  local most, before, hardest = { 0, 0, 0 }, 0, 0
+  run(m, body, 150, 0, function()
+    local part = m.alongM < 190 and 1 or m.alongM > 360 and m.alongM < 740 and 2 or 0
+    if part > 0 then most[part] = math.max(most[part], body.v) end
+    for _, bend in ipairs({ 200, 350, 750 }) do if math.abs(m.alongM - bend) < 1 then most[3] = math.max(most[3], body.v) end end
+    if m.isSet then hardest = math.max(hardest, before - body.v) end
+    before = body.v
+  end)
+  near(most[1], 11, 0.3, "taxiway")
+  near(most[2], 15, 0.3, "runway")
+  assert(most[3] <= 8, "no faster than DCS into a bend, which slows for it by itself: " .. most[3])
+  assert(hardest / 0.05 < 3, "brakes with " .. hardest / 0.05)
+end)
+
+test("a hold line is stronger than the push, and a standing one is not pushed", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS, fastM = 0 }, stopM = 500 })
+  local furthest = 0
+  local now = run(m, body, 100, 0, function() furthest = math.max(furthest, m.alongM) end)
+  assert(body.v == 0 and furthest <= 500.5, "went to " .. furthest)
+  movement.order(m, { way = { key = "a" }, stopM = 560 })
+  run(m, body, 40, now)
+  near(m.alongM, 560, 1)
 end)
 
 test("one that is gone is let go", function()

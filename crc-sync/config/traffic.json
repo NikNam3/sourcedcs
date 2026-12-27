@@ -25,21 +25,21 @@
   ],
   "militaryTypes": [
     { "type": "C17", "dcsType": "C-17A", "fuelKg": 80000, "cruiseKt": 450, "minFl": 290, "maxFl": 370, "limits": { "minKt": 150, "maxKt": 330, "maxMach": 0.80 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 53, "spanM": 52 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 53, "spanM": 52 },
       "paints": { "RCH": "usaf standard", "RRR": "usaf standard" } },
     { "type": "K35R", "dcsType": "KC-135", "fuelKg": 60000, "cruiseKt": 455, "minFl": 290, "maxFl": 390, "limits": { "minKt": 150, "maxKt": 330, "maxMach": 0.83 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 42, "spanM": 40 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 42, "spanM": 40 },
       "paints": { "RCH": "Standard USAF" } },
     { "type": "C130", "dcsType": "C-130", "fuelKg": 18000, "cruiseKt": 320, "minFl": 240, "maxFl": 280, "limits": { "minKt": 125, "maxKt": 280, "maxMach": 0.60 },
-      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 5, "releaseMaxKt": 185, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 30, "spanM": 41 },
+      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 7, "releaseMaxKt": 185, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 30, "spanM": 41 },
       "paints": { "RCH": "US Air Force", "RRR": "Royal Air Force", "CTM": "French Air Force" } }
   ],
   "arrivalTypes": [
     { "type": "E3TF", "dcsType": "E-3A", "fuelKg": 60000, "cruiseKt": 440, "minFl": 290, "maxFl": 350, "limits": { "minKt": 150, "maxKt": 320, "maxMach": 0.78 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 47, "spanM": 45 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 47, "spanM": 45 },
       "paints": { "NATO": "nato" } },
     { "type": "F16", "dcsType": "F-16C_50", "fuelKg": 3200, "cruiseKt": 480, "minFl": 250, "maxFl": 350, "limits": { "minKt": 180, "maxKt": 500, "maxMach": 0.95 },
-      "approach": { "start": "HI", "arcKt": 250, "finalKt": 160, "releaseNm": 5, "releaseMaxKt": 210, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 15, "spanM": 10 },
+      "approach": { "start": "HI", "arcKt": 250, "finalKt": 160, "releaseNm": 7, "releaseMaxKt": 210, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 15, "spanM": 10 },
       "paints": { "VIPER": "default" } }
   ],
   "militaryCallsigns": ["RCH", "RRR", "CTM"]

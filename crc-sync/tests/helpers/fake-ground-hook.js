@@ -31,7 +31,7 @@ function createFakeGroundHook(aircraft) {
   const isMoved = (a) => orders.has(a.id + OBJECT_IDS) && !a.isOff;
 
   function call(q) {
-    if (q.do === 'hello') return { ok: true, version: 2 };
+    if (q.do === 'hello') return { ok: true, version: 3 };
     if (q.do === 'forget') {
       for (const id of q.ids) {
         const a = [...aircraft.values()].find(x => x.id + OBJECT_IDS === id);

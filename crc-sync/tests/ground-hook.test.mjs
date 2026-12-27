@@ -7,7 +7,7 @@ const { createGroundHook } = require('../src/ground/hook.js');
 
 const WAY = { key: 'w1', to: 'SPOT', points: [[1, 2], [3, 4]] };
 function kit() {
-  const t = { now: 100_000, up: true, version: 2, there: true };
+  const t = { now: 100_000, up: true, version: 3, there: true };
   const asked = [];
   const logs = [];
   const evalHook = async (lua) => {

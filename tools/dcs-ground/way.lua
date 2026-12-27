@@ -92,5 +92,5 @@ function way.along(points, p, from, most)
   return best, off
 end
 
-way.dist = dist
+way.dist, way.bendAt = dist, bendAt
 return way

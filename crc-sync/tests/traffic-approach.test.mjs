@@ -158,6 +158,17 @@ test('cleared again on the arc it goes on, to the other type too; told the other
   assert.equal(again({ start: 'LO' }), 'START');
 });
 
+test('cleared for the same approach again while it goes around over the final course, it starts at the start fix again', () => {
+  const field = Object.values(FIELDS)[0];
+  const env = envOf(field, WINDS['from the west']);
+  const p = procedure(field, 'ILS');
+  const s = p.starts[1];
+  const at4 = fly(outOf(s, p.courseTrue + 180 - 360 * (p.courseTrue > 180), 10, 5000), cleared({ type: 'ILS', start: 'LO' }, { altFt: 50 }), env, { done: at => at.approach?.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 4 }).at(-1);
+  const around = follow(at4, cleared({ type: 'ILS', start: 'LO' }, { state: 'MISSED_APPROACH', version: 6 }), env, 1);
+  assert.equal(around.approach.leg, 'AROUND');
+  assert.equal(follow(around, cleared({ type: 'ILS', start: 'LO' }, { version: 7 }), env, 1).approach.leg, 'START');
+});
+
 test('a missed approach goes on to the missed approach point, climbing, then to its fix, and holds there', () => {
   for (const [name, field] of Object.entries(FIELDS)) {
     const env = envOf(field, WINDS['from the west']);
@@ -165,7 +176,7 @@ test('a missed approach goes on to the missed approach point, climbing, then to 
     const s = p.starts[1];
     const at4 = fly(outOf(s, p.courseTrue + 180 - 360 * (p.courseTrue > 180), 10, 5000), cleared({ type: 'ILS', start: 'LO' }, { altFt: 50 }), env, { done: at => at.approach?.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 4 }).at(-1);
     const way = fly(at4, cleared({ type: 'ILS', start: 'LO' }, { state: 'MISSED_APPROACH', version: 6 }), env, { most: 1800 });
-    assert.deepEqual(legs(way), ['FINAL', 'MISSED', 'HOLD'], name);
+    assert.deepEqual(legs(way), ['AROUND', 'MISSED', 'HOLD'], name);
     assert.ok(way.every((at, i) => i === 0 || at.levelFt >= way[i - 1].levelFt) && way.at(-1).levelFt === 5000);
     const straight = way.filter(at => at.approach.leg !== 'HOLD').map(at => Math.abs(onLine(at, p.threshold, p.courseTrue).rightNm));
     assert.ok(Math.max(...straight) < 0.15, `${name}: ${Math.max(...straight)}`);
