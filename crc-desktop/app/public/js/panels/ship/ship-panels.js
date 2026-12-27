@@ -6,5 +6,8 @@
 import { helmPanels } from './helm/helm-panel.js';
 import { airPlanPanels } from './airplan/airplan-panel.js';
 import { formationPanels } from './formation/formation-panel.js';
+import { priflyPanels } from './prifly/prifly-panel.js';
+import { boardPanels } from './board/board-panel.js';
+import { racetrackPanels } from './racetrack/racetrack-panel.js';
 
-export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels });
+export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels, prifly: priflyPanels, statusboard: boardPanels, racetrack: racetrackPanels });

@@ -15,6 +15,13 @@ const _waiting = new Set();
 
 const optionFor = (options, head) => Object.values(options ?? {}).find(o => Array.isArray(o.tokens) && o.tokens.some(t => new RegExp(t).test(head)));
 
+const NOT_ITS_WORD = 'NOT_WRITER';
+function hatsFor(subjectId, text) {
+  const head = headOf(normal(text).trim()), hats = flightHats();
+  const may = hats.filter(hat => optionFor(optionsAt(subjectId, hat), head)?.writable);
+  return may.length > 0 ? may : hats.slice(0, 1);
+}
+
 export function mayType(subjectId, word) {
   const head = headOf(normal(word).trim());
   let reason = '';
@@ -26,11 +33,19 @@ export function mayType(subjectId, word) {
   return { hat: null, reason };
 }
 
-export async function sendOrder(subjectId, text, hat = mayType(subjectId, text).hat ?? flightHats()[0]) {
-  const key = `${subjectId} ${text}`;
-  if (!hat || _waiting.has(key)) return null;
+/** By the Position given, else by those that may write such words, one after the other while the server says it is not theirs to say. */
+export async function sendOrder(subjectId, text, given) {
+  const key = `${subjectId} ${text}`, hats = given ? [given] : hatsFor(subjectId, text);
+  if (hats.length === 0 || _waiting.has(key)) return null;
   _waiting.add(key);
-  try { return await sendTyped(hat, subjectId, text); } finally { _waiting.delete(key); }
+  try {
+    let ack = null;
+    for (const hat of hats) {
+      ack = await sendTyped(hat, subjectId, text);
+      if (ack?.ok || ack?.refusal?.code !== NOT_ITS_WORD) break;
+    }
+    return ack;
+  } finally { _waiting.delete(key); }
 }
 
 export const refusalOf = (ack) => (ack && !ack.ok ? refusalWords(ack.refusal) : '');

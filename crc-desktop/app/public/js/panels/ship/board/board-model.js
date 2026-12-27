@@ -1,0 +1,60 @@
+'use strict';
+
+// The STATUS BOARD's lines: one list for all events under way, a line per event with its Cases and times, then a line per aircraft that
+// keeps its place. Pure.
+//   eventsOf(look) -> [{ event, launch, recovery, toGo, lines }]    the first three; those without an event are the last, `event` null
+//   line { id, event, side, callsign, type, offAt, fuelLb, isLow, profile, tone, aboardAt, isGone, canTell }
+
+import { startOf } from '../airplan/airplan-model.js';
+
+const MOST = 3;
+/** Under this many pounds a jet's fuel is marked: about two passes and the way to the tanker (local). */
+const LOW_LB = 3000;
+const HOLDS = ['CHECKED_IN', 'ESTABLISHED'];
+const ON_DECK = ['LISTED', 'UP_AND_READY'];
+const UP_WORDS = { POPEYE: 'POPEYE', ON_TOP: 'ON TOP', KILO: 'KILO' };
+
+const levelOf = (flight) => flight?.facts.vertical.values.alt ?? null;
+export const isEmergency = (a) => ['EMERGENCY', 'DISTRESS', 'URGENCY'].includes(a.flight?.facts.emergency.state);
+export const isLow = (a) => a.facts.recovery.values.fuelLb !== null && a.facts.recovery.values.fuelLb < LOW_LB;
+
+/** Where it is now, in the words of the board, and its tone: `ask` somebody has to act, `em` an emergency. */
+export function profileOf(a) {
+  const { launch, recovery } = a.facts, { zone, wavedOff } = recovery.values, phase = a.seen?.phase;
+  if (isEmergency(a)) return ['EMERGENCY', 'em'];
+  if (a.mark) return [a.mark.replace('_', ' '), 'ask'];
+  if (recovery.state === 'COMMENCED') {
+    if (wavedOff) return ['WAVE OFF', ''];
+    if (a.flight?.facts.pattern.state === 'GO_AROUND' && phase !== 'FINAL') return ['AGAIN', ''];
+    if (phase === 'PATTERN') return ['PATTERN', ''];
+    return [a.seen ? `${a.seen.rangeNm.toFixed(1)} NM` : 'COMMENCED', ''];
+  }
+  if (zone) return ['IN THE ZONE', ''];
+  if (HOLDS.includes(recovery.state)) { const level = levelOf(a.flight); return [level === null ? 'INBOUND' : `ANGELS ${Math.round(level / 10)}`, '']; }
+  if (ON_DECK.includes(launch.state)) return launch.values.hold ? ['HOLD', 'ask'] : [launch.values.catapult === null ? '' : `CAT ${launch.values.catapult}`, ''];
+  return [UP_WORDS[launch.state] ?? (a.facts.tanker.state === 'NONE' ? '' : `TANKER ${a.facts.tanker.state}`.replaceAll('_', ' ')), ''];
+}
+
+export const isFlying = (a) => !ON_DECK.includes(a.facts.launch.state) && (a.facts.launch.values.offAt !== null || a.facts.recovery.state !== 'NONE');
+
+function lineOf(a) {
+  const { launch: { values: out }, recovery: { values: back } } = a.facts, [profile, tone] = profileOf(a);
+  return { id: a.id, event: out.event, side: a.side, callsign: a.flight?.callsign ?? null, type: a.type, offAt: out.offAt, fuelLb: back.fuelLb, isLow: isLow(a), profile, tone, aboardAt: null, isGone: false, canTell: true, isUp: isFlying(a) };
+}
+const goneLine = (g) => ({ ...g, fuelLb: null, isLow: false, profile: g.reason === 'DIVERTED' ? 'BINGO' : '', tone: '', aboardAt: g.reason === 'ABOARD' ? g.at : null, isGone: true, canTell: false, isUp: false });
+
+const bySide = (a, b) => String(a.side ?? '~').localeCompare(String(b.side ?? '~'), 'en', { numeric: true });
+
+export function eventsOf(look) {
+  const known = new Set(look.aircraft.map(a => a.id));
+  const lines = [...look.aircraft.map(lineOf), ...look.picture.cameBack.filter(g => !known.has(g.id)).map(goneLine)].sort(bySide);
+  const events = [...new Set([...look.windows, ...lines].map(x => x.event).filter(e => e !== null))].sort((a, b) => a - b);
+  const windowOf = (event, kinds) => look.windows.find(w => w.event === event && kinds.includes(w.kind)) ?? null;
+  const time = (w) => (w ? { at: startOf(look, w), isLive: look.running?.id === w.id } : { at: null, isLive: false });
+  const group = (event) => {
+    const of = lines.filter(l => l.event === event);
+    return { event, launch: time(windowOf(event, ['LAUNCH', 'BOTH'])), recovery: time(windowOf(event, ['RECOVERY', 'BOTH'])), toGo: of.filter(l => l.isUp).length, lines: of };
+  };
+  const shown = events.slice(0, MOST).map(group), others = lines.some(l => l.event === null) || look.windows.some(w => w.event === null);
+  return others ? [...shown.slice(0, MOST - 1), group(null)] : shown;
+}

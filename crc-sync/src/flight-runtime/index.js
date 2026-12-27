@@ -34,6 +34,7 @@ const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createShips } = require('./ships/index.js');
 const { createSteering } = require('./ships/steering/index.js');
+const { createCameBack } = require('./ships/came-back.js');
 const { createShipPicture } = require('./ships/picture.js');
 const { deckAir } = require('../ship/measured/deck-air.js');
 const { createTankers } = require('./ships/tanker/index.js');
@@ -139,8 +140,9 @@ function createFlightRuntime(d) {
     toMagnetic: d.toMagnetic ?? (() => null), orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
-  store.onReset(() => { steering.reset(); tankers.reset(); });
-  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, clock });
+  const cameBack = createCameBack({ store, clock });
+  store.onReset(() => { steering.reset(); tankers.reset(); cameBack.reset(); });
+  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of, clock });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });

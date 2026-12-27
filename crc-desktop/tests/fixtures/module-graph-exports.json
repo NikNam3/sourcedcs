@@ -1059,6 +1059,11 @@
   "panels/settings/theme-tab.js": [
    "buildThemeTab"
   ],
+  "panels/ship/aircraft-menu.js": [
+   "TOWER_WORDS",
+   "openAircraftMenu",
+   "wordsNow"
+  ],
   "panels/ship/airplan/airplan-model.js": [
    "CHART_MINUTES",
    "LANDS",
@@ -1086,6 +1091,20 @@
   ],
   "panels/ship/ask-value.js": [
    "askValue"
+  ],
+  "panels/ship/board/board-model.js": [
+   "eventsOf",
+   "isEmergency",
+   "isFlying",
+   "isLow",
+   "profileOf"
+  ],
+  "panels/ship/board/board-panel.js": [
+   "boardPanels"
+  ],
+  "panels/ship/board/board-view.js": [
+   "BOARD_FRAME",
+   "boardSlots"
   ],
   "panels/ship/dial.js": [
    "band",
@@ -1159,6 +1178,52 @@
    "keyButton",
    "reading"
   ],
+  "panels/ship/prifly/prifly-model.js": [
+   "CASES",
+   "READY_NAME",
+   "TYPES",
+   "comingDown",
+   "deckOf",
+   "deckReadyAt",
+   "isTurnNear",
+   "launchCase",
+   "nextDown",
+   "nextRecovery",
+   "readEven",
+   "readKnots",
+   "recoveryCase",
+   "turnAt"
+  ],
+  "panels/ship/prifly/prifly-panel.js": [
+   "priflyPanels"
+  ],
+  "panels/ship/prifly/prifly-view.js": [
+   "PRIFLY_FRAME",
+   "priflySlots"
+  ],
+  "panels/ship/prifly/wind-envelope.js": [
+   "windDisplay"
+  ],
+  "panels/ship/racetrack/racetrack-model.js": [
+   "sortedOut",
+   "stretchOf"
+  ],
+  "panels/ship/racetrack/racetrack-panel.js": [
+   "racetrackPanels"
+  ],
+  "panels/ship/racetrack/racetrack-view.js": [
+   "RACETRACK_FRAME",
+   "racetrackSlots"
+  ],
+  "panels/ship/racetrack/track-lines.js": [
+   "AGAIN",
+   "FAR_NM",
+   "FINAL",
+   "HULL",
+   "LINES",
+   "MILES",
+   "VISUAL"
+  ],
   "panels/ship/ship-messages.js": [],
   "panels/ship/ship-orders.js": [
    "mayType",
@@ -1191,7 +1256,9 @@
    "along",
    "clock",
    "deg3",
+   "fuel",
    "hhmm",
+   "shortType",
    "thousands",
    "wholeOf"
   ],

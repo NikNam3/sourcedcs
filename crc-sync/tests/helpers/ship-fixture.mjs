@@ -12,6 +12,7 @@ import { fixtureLookups } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { sessionView } = require('../../src/flight-runtime/wire/session-view.js');
 const { createShipPicture } = require('../../src/flight-runtime/ships/picture.js');
+const { createCameBack } = require('../../src/flight-runtime/ships/came-back.js');
 const { deckAir } = require('../../src/ship/measured/deck-air.js');
 
 export const FILE = path.join(import.meta.dirname, '../../../crc-desktop/tests/fixtures/ship.json');
@@ -22,6 +23,7 @@ const EAST = 5; // the variation of this sea
 async function scene() {
   const k = tankerKit().start();
   for (const [i, name] of Object.values(STEERING.escorts).entries()) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 * (i + 1) });
+  k.cameBack = createCameBack({ store: k.store, clock: { now: () => k.t.now } });
   await k.up({ inMin: 40 });
   k.bridge('airPlan', 'add', { kind: 'LAUNCH', startAt: k.t.now + 90 * 60_000, event: 2 });
   await k.min(22);
@@ -35,6 +37,8 @@ async function scene() {
     const id = k.ok({ source: 'world', shipAircraft: { ship: SHIP, side, type: 'FA-18C_hornet' } }).cause.subjectId;
     k.as('CV_HANDLER', id, 'launch', 'list');
   }
+  const home = k.ok({ source: 'world', shipAircraft: { ship: SHIP, side: '401', type: 'FA-18C_hornet' } }).cause.subjectId;
+  k.ok({ source: 'world', end: { subjectId: home, reason: 'ABOARD' } });
   k.bridge('shipOrder', 'stations', { stations: { DDG2: [200, 9] } }); // one on its way
   await k.sec(8);
   return k;
@@ -50,7 +54,7 @@ export async function shipSession() {
   const list = (table) => [...table.values()].map(e => e.obj);
   const plain = (v) => (v instanceof Map ? Object.fromEntries([...v].map(([id, x]) => [id, plain(x)])) : v?.obj ?? (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([id, x]) => [id, x?.obj ?? x])) : v));
   const picture = createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic, windNow: () => deckAir(k.weather), orderedNow: k.steering.orderedNow,
-    windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, clock: { now: () => k.t.now } }).pictureOf(SHIP);
+    windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: k.cameBack.of, clock: { now: () => k.t.now } }).pictureOf(SHIP);
   return { now: k.t.now, picture, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
     places: list(view.places), shipAircraft: list(view.shipAircraft), views: {}, sections: {}, options: plain(view.options), items: [] } };
 }

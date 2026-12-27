@@ -25,3 +25,7 @@ export function across(over) {
 }
 /** Hundreds of feet as altitudes are said to jets: 6.5 is thousands. */
 export const thousands = (ft) => (isNumber(ft) ? (ft / 1000).toFixed(1) : DASH);
+/** Fuel in thousands of pounds. */
+export const fuel = (lb) => (isNumber(lb) ? (lb / 1000).toFixed(1) : '');
+/** A DCS type as the boards write it: FA18, F14, E2; any other as it is. */
+export const shortType = (type) => (/^(FA?-\d+|[A-Z]+-\d+)/.exec(type ?? '')?.[1] ?? type ?? '').replace('-', '');

@@ -173,6 +173,18 @@
     "relKt": 233,
     "headingDeg": 269.7
    }
+  ],
+  "cameBack": [
+   {
+    "id": "sa49",
+    "side": "401",
+    "type": "FA-18C_hornet",
+    "callsign": null,
+    "event": null,
+    "offAt": null,
+    "reason": "ABOARD",
+    "at": 1591015962000
+   }
   ]
  },
  "snapshot": {
@@ -199,7 +211,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0406",
+    "beacon": "7443",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -366,7 +378,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0715",
+    "beacon": "2411",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -533,7 +545,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0112",
+    "beacon": "3674",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -692,7 +704,7 @@
    },
    {
     "kind": "flight",
-    "id": "f50",
+    "id": "f53",
     "callsign": "407",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -700,7 +712,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0002",
+    "beacon": "2373",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -859,7 +871,7 @@
    },
    {
     "kind": "flight",
-    "id": "f52",
+    "id": "f55",
     "callsign": "410",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -867,7 +879,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2264",
+    "beacon": "7056",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1725,7 +1737,7 @@
     "side": "407",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f50",
+    "flightId": "f53",
     "life": {
      "state": "ACTIVE"
     },
@@ -1782,7 +1794,7 @@
     "side": "410",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f52",
+    "flightId": "f55",
     "life": {
      "state": "ACTIVE"
     },
@@ -7284,7 +7296,7 @@
      "requests": []
     }
    },
-   "f50": {
+   "f53": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -9100,7 +9112,7 @@
      "requests": []
     }
    },
-   "f52": {
+   "f55": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",

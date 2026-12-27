@@ -10,11 +10,12 @@ import { MIN } from './ship-route-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { createShipPicture } = require('../src/flight-runtime/ships/picture.js');
+const { createCameBack } = require('../src/flight-runtime/ships/came-back.js');
 const { createShipPictureWire } = require('../src/flight-runtime/ships/picture-wire.js');
 const { deckAir } = require('../src/ship/measured/deck-air.js');
 
 const pictureOf = (k, more = {}) => createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic: (deg) => deg - 5, windNow: () => deckAir(k.weather),
-  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
+  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: createCameBack({ store: k.store, clock: { now: () => k.t.now } }).of, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
 
 test('under way: where she is, the wind over her deck, what she is steered to', async () => {
   const k = steerKit().start();
@@ -38,7 +39,7 @@ test('unknown is null: no wind, no ship', async () => {
   const p = pictureOf(k);
   assert.deepEqual([p.wind, p.overDeck, p.ordered?.overDeck ?? null, p.intoWind], [null, null, null, null]);
   const lost = createShipPicture({ ships: { positionOf: () => null, motionOf: () => ({ state: 'LOST' }), observationOf: () => null, escortsOf: () => [], jetsOf: () => [] }, store: k.store, directory: k.directory,
-    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), clock: { now: () => 0 } }).pictureOf(SHIP);
+    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), cameBackTo: () => [], clock: { now: () => 0 } }).pictureOf(SHIP);
   assert.equal(lost.sunsetAt, null);
   assert.deepEqual([lost.at, lost.motion.state, lost.weather, lost.ordered, lost.jets], [null, 'LOST', null, null, []]);
 });
@@ -85,6 +86,20 @@ test('the formation as seen from her: stations go round with its axis, the plane
   assert.deepEqual(['CG1', 'DDG1', 'DDG2'].map(id => of(id).station.isInWay), [false, true, false]);
   assert.ok(Math.abs((of('DDG2').station.bearingDeg - k.her().headingDeg + 720) % 360 - 165) < 2);
   assert.ok(Math.abs(of('CG1').at.nm - 3) < 1 && Math.abs((of('CG1').at.bearingDeg + 180) % 360 - 180) < 15, JSON.stringify(of('CG1')));
+});
+
+test('who came back stays on the board while the event lasts; one dropped does not', async () => {
+  const k = steerKit().start();
+  await k.min(1);
+  const cameBack = createCameBack({ store: k.store, clock: { now: () => k.t.now } });
+  const [aboard, dropped, away] = ['405', '406', '407'].map(side => k.ok({ source: 'world', shipAircraft: { ship: SHIP, side, type: 'FA-18C_hornet' } }).cause.subjectId);
+  k.ok({ source: 'world', subjectId: away, fact: 'recovery', kind: 'seen', args: {} });
+  k.ok({ source: 'world', end: { subjectId: aboard, reason: 'ABOARD' } });
+  k.ok({ source: 'controller', hat: 'CV_PRIFLY', sessionHats: ['CV_PRIFLY'], end: { subjectId: dropped, reason: 'DROPPED' } });
+  k.ok({ source: 'controller', hat: 'CV_PRIFLY', sessionHats: ['CV_PRIFLY'], end: { subjectId: away, reason: 'DIVERTED' } });
+  assert.deepEqual(cameBack.of(SHIP).map(l => [l.side, l.type, l.reason]), [['405', 'FA-18C_hornet', 'ABOARD'], ['407', 'FA-18C_hornet', 'DIVERTED']]);
+  k.t.now += 91 * MIN;
+  assert.deepEqual(cameBack.of(SHIP), []);
 });
 
 test('the frame: to those at her, one empty one when they leave, nothing to anybody else', () => {

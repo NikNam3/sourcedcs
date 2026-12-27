@@ -300,6 +300,7 @@
       ],
       "ship": [
         "at",
+        "cameBack",
         "deckDeg",
         "escorts",
         "formation",

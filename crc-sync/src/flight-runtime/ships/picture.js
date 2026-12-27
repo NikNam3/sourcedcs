@@ -2,7 +2,7 @@
 
 // A ship as she is this second, for the panels of her Positions (docs/adr/0226): what DCS shows of her (index.js), nothing of it stored
 // and nothing decided. What is on the records (windows, Case, catapults, her aircraft) and her planned way go with her place on the flight wire.
-//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets }
+//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack }
 //     at        { lat, lon, headingDeg, courseDeg, kt, magneticDeg } or null: she is not seen
 //     motion    { state, isWindAlarm } or null
 //     wind      { fromDeg, kt, gustKt } at her deck, true
@@ -20,6 +20,7 @@
 //               seen from her, true; `isInWay`: on one of those paths, of the plane guard never
 //     jets      [{ id, phase, rangeNm, bearingDeg, behindNm, acrossM, altFt, climbFpm, relKt, headingDeg }]   by ship aircraft, bearing from her, true;
 //               those with a record at her only, and none that stands on deck. headingDeg is its course over the ground
+//     cameBack  came-back.js's lines
 // Unknown is null everywhere. Numbers are rounded to what a panel can show, so a ship that lies still sends the same again.
 
 const { shipAircraftOf } = require('../../flight/ship-aircraft/reads.js');
@@ -47,9 +48,10 @@ function weatherOf(observation) {
  * @param {(trueDeg, lat, lon) => number|null} d.toMagnetic
  * @param {() => object|null} d.windNow the wind at a deck (ship/measured/deck-air.js)
  * @param {(ship) => { courseDeg, kt }|null} d.orderedNow @param {(ship) => object} d.windowsNow @param {(ship) => object} d.layoutNow steering/index.js
+ * @param {(ship) => object[]} d.cameBackTo came-back.js
  * @param {{ now() }} d.clock mission time
  */
-function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, clock }) {
+function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, cameBackTo, clock }) {
   const placeOf = ({ lat, lon, headingDeg, kt }) => ({ lat: round(lat, 5), lon: round(lon, 5), headingDeg: compassDeg(headingDeg), kt: round(kt, TENTH) });
 
   function jetsOf(ship, her) {
@@ -105,6 +107,7 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         weather: weatherOf(ships.observationOf(ship)),
         formation: { axisDeg: compassDeg(formation.axisDeg, 0), fairwayNm: SHIP.fairwayNm, fairwayHalfNm: SHIP.fairwayHalfNm }, escorts: escortsOf(ship, her, formation),
         jets: her ? jetsOf(ship, her) : [],
+        cameBack: cameBackTo(ship),
       };
     },
   };

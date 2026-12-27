@@ -28,6 +28,9 @@ export const PANEL_TITLES = {
   helm:     'HELM',           // a ship's panels (panels/ship/, crc-sync docs/adr/0226)
   airplan:  'AIR PLAN',
   formation: 'FORMATION',
+  prifly:   'PRIFLY',
+  statusboard: 'STATUS BOARD',
+  racetrack: 'RACETRACK',
 };
 
 /** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */
