@@ -8,7 +8,8 @@ import { deckKit, HORNET } from './helpers/deck-kit.mjs';
 const require = createRequire(import.meta.url);
 const { dueAtShips } = require('../src/flight/ship/now-due.js');
 const { deckOf, inLandingArea, onCatapult } = require('../src/flight/ship/deck/room.js');
-const { gap, along, wayTo } = require('../src/flight/ship/deck/geometry.js');
+const { gap } = require('../src/flight/ship/deck/geometry.js');
+const W = require('../src/flight/ship/deck/way.js');
 const { checkShips } = require('../src/facility/schema-ships.js');
 
 const HANDLER = 'CV_HANDLER', PRIFLY = 'CV_PRIFLY', BRIDGE = 'CV_BRIDGE', SEC = 1000, MIN = 60 * SEC;
@@ -102,7 +103,10 @@ test('a tow never waits for ever for a place, and a jet that is stopped touches 
     }
   });
   assert.equal(stopped.size, 4);
-  assert.ok(Object.values(k.values().jets).every(j => j.state !== 'TOWED' && j.queue === null), JSON.stringify(k.values().jets));
+  const waiting = () => Object.values(k.values().jets).filter(j => j.state === 'TOWED' || j.queue !== null);
+  if (waiting().length) for (const side of stopped) k.say(`AWAY ${side}`); // the four across the deck may shut a way to the bow: then it goes on when they are gone
+  k.run(6);
+  assert.deepEqual(waiting(), []);
 });
 
 test('a jet stopped where another is towed to: the other takes another place', () => {
@@ -114,7 +118,7 @@ test('a jet stopped where another is towed to: the other takes another place', (
   k.run(10, () => {
     const j = k.cold('204');
     if (isStopped || j.state !== 'TOWED') return;
-    const { f } = along(wayTo(j.at, j.to), 2 * (k.now() - j.since) / SEC);
+    const { f } = W.along(j.way, W.alongAfter(j.way, k.now() - j.since));
     if (f > 55 && f < 65) { k.apply({ source: 'controller', hat: HANDLER, subjectId: SHIP, fact: 'deckJets', kind: 'stop', args: { side: '204' } }); isStopped = true; }
   });
   assert.ok(isStopped);

@@ -12,6 +12,7 @@
 const R = require('./deck/room.js');
 const T = require('./deck/tows.js');
 const G = require('./deck/geometry.js');
+const W = require('./deck/way.js');
 const { typeOf } = require('./deck/types.js');
 const { deckUse } = require('./deck-use.js');
 const { deckWants } = require('./deck-wants.js');
@@ -19,7 +20,7 @@ const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
 const MOST_USED = 'FA18';
 const WAIT_MS = 3 * 60_000; // so long a tow that has come to its place waits for the jet that is to leave it
-const NEW = Object.freeze({ mark: null, at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false });
+const NEW = Object.freeze({ mark: null, at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false, way: null });
 
 /** Every jet of the file: on deck as far as the places go, the wide Hawkeye at their end, the rest below. */
 function wingOf({ plan, airWing }, units) {
@@ -56,12 +57,12 @@ function placeFor(deck, side, now) {
   const jet = deck.jets[side], { to } = jet, there = R.standingAt(deck, to, side);
   if (!there.length) return to;
   const isLeaving = there.every(q => q.side && (deck.jets[q.side].queue !== null || deck.jets[q.side].isBelow));
-  if (isLeaving && now < jet.since + T.towMs(jet) + WAIT_MS) return undefined;
+  if (isLeaving && now < jet.since + W.towedMs(W.wayOf(jet)) + WAIT_MS) return undefined;
   return deck.plan.order[deck.setFor].map(n => G.placeAt(deck.plan, n)).find(p => R.isRoom(deck, p, side) && !T.isGoingDown(deck, p, side) && !(jet.isBelow && T.isOnLift(deck, p)) && !R.standingAt(deck, p, side).length) ?? null;
 }
 
 function towInputs(deck, use, now) {
-  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && now >= deck.jets[s].since + T.towMs(deck.jets[s])).map(side => [side, placeFor(deck, side, now)]).filter(([, at]) => at !== undefined);
+  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now)).map(side => [side, placeFor(deck, side, now)]).filter(([, at]) => at !== undefined);
   const next = T.startDue(deck, use, now);
   return [...over.map(([side, at]) => ['arrive', { side, at }]), ...(next ? [['start', next]] : [])];
 }

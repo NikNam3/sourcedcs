@@ -13,7 +13,7 @@ const TURN_DEG = 15;
 const STEP_M = TURN_M * TURN_DEG * Math.PI / 180;
 const COST = Object.freeze({ pushed: 1.5, change: 9, curve: 0.12, steer: 0.4 });
 const HASTE = 1.6;                    // more than 1: not always the shortest, found sooner
-const MOST = 30_000;                  // places looked at, then there is no way
+const MOST = 12_000;                  // places looked at, then there is no way
 const CELL_M = 2;                     // of the rough map that says how far it still is
 const PASSES = 250;                   // of pulling a leg straight
 const TIGHTEST = 1.4 * TURN_DEG / STEP_M; // degrees a metre on the way to it
@@ -74,8 +74,8 @@ function moved(p, { way, steer }) {
 
 /** The steps from `from` to within a cell of `to`: [{ p, way }], or null. */
 function search(q) {
-  const { from, to } = q, isRoom = roomFor(q), far = farFrom(q), open = createHeap(), done = new Set();
-  const keyOf = (p, way) => `${Math.round(p.f)},${Math.round(p.r)},${((Math.round(p.h / TURN_DEG) % 24) + 24) % 24},${way}`;
+  const { from, to } = q, isRoom = roomFor(q), far = farFrom(q), open = createHeap(), done = new Set(), best = new Map();
+  const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const left = (p) => far(p) + Math.abs(turn(p.h, to.h)) / TURN_DEG * 0.3;
   open.push({ rank: 0, cost: 0, p: from, way: 0, steer: 0, before: null });
   while (open.size && done.size < MOST) {
@@ -89,10 +89,13 @@ function search(q) {
     }
     for (const arc of ARCS) {
       const p = moved(at.p, arc);
-      if (done.has(keyOf(p, arc.way)) || !isRoom(p)) continue;
+      const next = keyOf(p, arc.way);
+      if (done.has(next) || !isRoom(p)) continue;
       const cost = at.cost + STEP_M * (arc.way < 0 ? COST.pushed : 1) * (1 + COST.curve * Math.abs(arc.steer)) + (at.way !== 0 && at.way !== arc.way ? COST.change : 0) + COST.steer * Math.abs(arc.steer - at.steer);
       const rank = cost + HASTE * left(p);
-      if (rank < Infinity) open.push({ rank, cost, p, way: arc.way, steer: arc.steer, before: at });
+      if (rank === Infinity || (best.get(next) ?? Infinity) <= rank) continue;
+      best.set(next, rank);
+      open.push({ rank, cost, p, way: arc.way, steer: arc.steer, before: at });
     }
   }
   return null;

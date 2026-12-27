@@ -16,6 +16,7 @@
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
 const T = require('./deck/tows.js');
+const W = require('./deck/way.js');
 const { typeOf } = require('./deck/types.js');
 const { deckWants } = require('./deck-wants.js');
 const { proposedCatapults } = require('./deck-launch.js');
@@ -41,7 +42,7 @@ function deckView(world, ship, lookups, now) {
     minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0,
     area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => R.isInWay(all, all.jets[side])),
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
-    tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, G.wayTo(j.at, j.to).map(p => [tenth(p.f), tenth(p.r)])])),
+    tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, W.wayOf(j).flat().filter((_, i, all) => i % 4 === 0 || i === all.length - 1).map(p => [tenth(p.f), tenth(p.r)])])),
     proposed: proposedCatapults(world, ship, lookups),
   };
 }

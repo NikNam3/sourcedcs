@@ -36,14 +36,3 @@ test('the names and the numbers of places; off the deck and on the island nothin
   assert.equal(g.isInLandingArea(plan, { f: -30, r: -12, h: 0 }), true);
   assert.equal(g.isInLandingArea(plan, { f: -30, r: 7, h: -90 }), true, 'its nose reaches in');
 });
-
-test('a tow goes straight when it is short, else along the middle; so far along it', () => {
-  const short = g.wayTo({ f: 0, r: 30, h: 0 }, { f: 20, r: 30, h: 0 });
-  assert.equal(short.length, 2);
-  assert.equal(g.lengthOf(short), 20);
-  const long = g.wayTo({ f: -90, r: 34, h: -90 }, { f: 100, r: 10, h: 0 });
-  assert.deepEqual(long.map(p => p.r), [34, 0, 0, 10]);
-  assert.equal(g.lengthOf(long), 34 + 190 + 10);
-  assert.deepEqual(g.along(long, 34 + 95), { f: 5, r: 0, h: 0 });
-  assert.deepEqual(g.along(long, 9999), { f: 100, r: 10, h: 0 });
-});

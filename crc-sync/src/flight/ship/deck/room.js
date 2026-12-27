@@ -1,8 +1,9 @@
 'use strict';
 
 // What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
-//   Deck { plan, setFor, jets, lifts, units }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
+//   Deck { plan, setFor, jets, lifts, units, towed }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
+//   towed: { side: { alongM, isThere } }        the tows DCS shows; of one that is missing only the time says how far it is
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
 //   standing(deck, except)            all that takes room now or soon, [{ f, r, h, side?, unit?, isWide }]
@@ -16,6 +17,7 @@
 //   onCatapult(deck, no)              { blocked: what stands in its way, by: the unit at its start or null }
 
 const G = require('./geometry.js');
+const W = require('./way.js');
 const { TYPES, typeOf } = require('./types.js');
 
 const APART_M = 9.5;        // two jets side by side, wings folded
@@ -28,7 +30,7 @@ const at = ([f, r, h]) => ({ f, r, h });
 
 function deckOf(world, ship, lookups) {
   const handled = lookups.deckPlanOf(ship), fact = world.places[ship]?.facts.deckJets;
-  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here } : null;
+  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {} } : null;
 }
 
 function standing({ jets, units }, except = null) {
@@ -65,7 +67,7 @@ function spotToOpen(deck, type) {
 
 const landingRoom = (deck) => deck.plan.landing.map(at).filter(p => standing(deck).every(q => G.gap(p, q) >= SPOT_M));
 
-const isAcross = (plan, jet) => jet.state === 'TOWED' && G.stepsOf(G.wayTo(jet.at, jet.to)).some(p => G.isInLandingArea(plan, p));
+const isAcross = (plan, jet) => jet.state === 'TOWED' && W.wayOf(jet).flat().some(p => G.isInLandingArea(plan, p));
 function inLandingArea({ plan, jets, units }) {
   const cold = Object.keys(jets).filter(side => (jets[side].state === 'STANDING' && G.isInLandingArea(plan, jets[side].at)) || isAcross(plan, jets[side]));
   return [...cold.map(side => ({ side })), ...units.filter(u => G.isInLandingArea(plan, u)).map(({ unit }) => ({ unit }))];
