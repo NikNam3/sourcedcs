@@ -3,9 +3,10 @@
 // The orders for an aircraft in its parking place (docs/adr/0221), beside dcs-lua.js's. Pure text. Flown at Incirlik on 2026-12-26:
 //   parkLua      a new aircraft, engines off, in the parking place of that Term_Index: `uncontrolled`, so it stands there until it is started
 //   startLua     starts the engines, and it taxis when DCS's tower lets it
-//   parkingLua   `{ ok, places: [[Term_Index, lat, lon, isFree], ...], statics: [[lat, lon, spanM, isAircraft], ...] }` of the field at `runwayAt`: its places
+//   parkingLua   `{ ok, places: [[Term_Index, lat, lon, isFree], ...], statics: [[lat, lon, spanM, isAircraft, name], ...] }` of the field at `runwayAt`: its places
 //                (one that is not free, a player's slot too: DCS puts an aircraft asked for there into another, without a word), and the
 //                mission's static objects there, which are in no list of units
+//   clearLua     takes static objects away, by name; the next mission load has them again
 //   objectIdLua  `{ ok, id }`: the number the hook environment knows it by, which is not the unit id DCS-gRPC reports
 
 const STATICS_M = 5000;
@@ -40,8 +41,12 @@ function parkingLua({ runwayAt }) {
 local free={} for _,p in ipairs(base:getParking(true)) do free[p.Term_Index]=true end
 local out={} for _,p in ipairs(base:getParking()) do local lat,lon=coord.LOtoLL(p.vTerminalPos) out[#out+1]={p.Term_Index,lat,lon,free[p.Term_Index]==true} end
 local statics,c={},base:getPoint() for side=0,2 do for _,s in ipairs(coalition.getStaticObjects(side)) do pcall(function() local q=s:getPoint() if (q.x-c.x)^2+(q.z-c.z)^2<${STATICS_M}^2 then
- local d=s:getDesc() local lat,lon=coord.LOtoLL(q) local b,a=d.box,d.attributes statics[#statics+1]={lat,lon,b and math.max(b.max.x-b.min.x,b.max.z-b.min.z) or 0,a~=nil and a.Air==true} end end) end end
+ local d=s:getDesc() local lat,lon=coord.LOtoLL(q) local b,a=d.box,d.attributes statics[#statics+1]={lat,lon,b and math.max(b.max.x-b.min.x,b.max.z-b.min.z) or 0,a~=nil and a.Air==true,s:getName()} end end) end end
 return net.lua2json({ok=true,places=out,statics=statics})`;
+}
+
+function clearLua({ names }) {
+  return `-- traffic clear ${names.length}${COMMON}for _,n in ipairs({${names.map(text).join(',')}}) do local o=StaticObject.getByName(n) if o and o:isExist() then o:destroy() end end return net.lua2json({ok=true})`;
 }
 
 function objectIdLua({ name }) {
@@ -49,4 +54,4 @@ function objectIdLua({ name }) {
 return net.lua2json({ok=true,id=g:getUnit(1).id_})`;
 }
 
-module.exports = { parkLua, startLua, parkingLua, objectIdLua };
+module.exports = { parkLua, startLua, parkingLua, clearLua, objectIdLua };

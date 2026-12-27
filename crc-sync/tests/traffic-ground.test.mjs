@@ -102,6 +102,25 @@ test('a place DCS says is taken is not asked for; one it silently swaps for anot
   await until(m, next, 1200, () => surface(m, next).state === 'AIRBORNE', 'the next takes off');
 });
 
+test('static aircraft on every parking place: one of them goes, the others stay, and it takes off', async () => {
+  const k = groundKit();
+  k.dcs.statics = k.dcs.places.map(([id, lat, lon]) => [lat, lon, 40, true, `Static ${id}`]);
+  const id = await departure(k);
+  assert.equal(k.dcs.statics.length, 4, JSON.stringify(k.dcs.statics));
+  assert.ok(!k.dcs.statics.some(([, , , , name]) => name === `Static ${k.aircraft(id).ground.spot}`));
+  await until(k, id, 1200, () => surface(k, id).state === 'AIRBORNE', 'airborne');
+
+  const free = groundKit();
+  free.dcs.statics = free.dcs.places.slice(1).map(([no, lat, lon]) => [lat, lon, 40, true, `Static ${no}`]);
+  await departure(free);
+  assert.equal(free.dcs.statics.length, 4, 'one place is free: nobody goes');
+
+  const thing = groundKit();
+  thing.dcs.statics = thing.dcs.places.map(([no, lat, lon]) => [lat, lon, 40, false, `Hangar ${no}`]);
+  await thing.run(HOUR);
+  assert.deepEqual([thing.dcs.statics.length, thing.active().length], [5, 0], 'nothing but aircraft is taken away');
+});
+
 test('without the DCS side: arrivals as before, no departures', async () => {
   const k = groundKit({ perHour: { QQQQ: 1 } });
   k.dcs.hook.isUp = false;

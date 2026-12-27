@@ -12,6 +12,7 @@ const { haversineM } = require('../geo.js');
 const { localM } = require('../flight-runtime/nav.js');
 const { objectIdLua } = require('./dcs-parking-lua.js');
 const { trackIdOf } = require('./as-track.js');
+const { createRoomMaker } = require('./make-room.js');
 
 const OTHER_NOSE_M = 10;  // of an aircraft whose type we do not know
 const ASK_AGAIN_MS = 10_000;
@@ -30,7 +31,7 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
 
 /**
  * @param {object} d
- * @param {{ isRight(field): boolean, staticsAt(field), takenAt(field), refuses(field, id), clear() }} d.parking parking-check.js
+ * @param {{ isRight(field): boolean, staticsAt(field), takenAt(field), refuses(field, id), takeAway(field, names), clear() }} d.parking parking-check.js
  * @param {{ of(field) }} d.networks ground/network.js @param {object} d.hook ground/hook.js @param {object} d.mover ground/mover.js
  * @param {object} d.dcs dcs-aircraft.js @param {object} d.runway runway-watch.js @param {object} d.directory @param {(pos) => string} d.whoWorks
  * @param {() => object} d.world the flight store's @param {(dcsType) => { lengthM, spanM }|null} d.sizeOf @param {{ now() }} d.wallClock
@@ -41,6 +42,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
   const objectIds = new Map(); // id -> { id: number|null, askedAt }
   const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot, isIn }
   const facing = new Map();    // id -> since when it and another wait for each other
+  const room = createRoomMaker({ parking, isSeen: (place) => runway.isPlayerWithin(SEEN_NM, place), wallClock });
   const stood = new Map();     // id -> where it stands and since when, { lat, lon, at }
   let mission = null;          // of the object ids
 
@@ -122,18 +124,26 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     /** The runway ends it cannot take off from. */
     refusedEnds: () => takeoffEnds.refused(),
     isTowerHuman: (field) => isHuman(directory.runwayOwner(field)),
-    /** A parking place for the type nobody has or goes to, its id, or null; with `from` (an aircraft) one it can get to, without one it can leave for the runway. */
+    /** A parking place for the type nobody has or goes to, its id, or null; with `from` (an aircraft) one it can get to, without one it can leave for the runway.
+     *  With none, room is made where static aircraft are all that is in the way: it is there when asked again. */
     spotFor(field, dcsType, from = null) {
       const net = networks.of(field);
-      const [parked, things] = [true, false].map(is => parking.staticsAt(field).filter(s => s.isAircraft === is).map(s => ({ ...localM(net.origin, s), spanM: s.spanM })));
-      const places = [...runway.onTheGround(field, null).map(t => localM(net.origin, t)), ...parked];
+      const size = sizeOf(dcsType);
+      const [parked, things] = [true, false].map(is => parking.staticsAt(field).filter(s => s.isAircraft === is).map(s => ({ ...s, ...localM(net.origin, s) })));
+      const live = runway.onTheGround(field, null).map(t => localM(net.origin, t));
       const stand = standing(net, field, from && trackIdOf(from));
       const end = from ? null : departureEndOf(field);
-      const wide = { spanM: sizeOf(dcsType)?.spanM ?? 0, beside: [...parked, ...things] };
-      const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand, wide)
-        : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand, wide));
-      const own = [...kept.values()].filter(k => k.field === field).map(k => k.spot);
-      return freeSpot(net, sizeOf(dcsType), { places, things, kept: [...own, ...parking.takenAt(field)], metersTo })?.id ?? null;
+      const wayOf = (spot) => (from ? [from, { spot: spot.id }] : [{ ...spot, hdg: null }, { runwayEnd: end }]);
+      const isAnyWay = !from && end === null;
+      const past = (beside) => ({ spanM: size?.spanM ?? 0, beside });
+      const metersPast = (beside) => (spot) => (isAnyWay ? 0 : mover.metersTo(field, ...wayOf(spot), stand, past(beside)));
+      const taken = [...[...kept.values()].filter(k => k.field === field).map(k => k.spot), ...parking.takenAt(field)];
+      const spot = freeSpot(net, size, { places: [...live, ...parked], things, kept: taken, metersTo: metersPast([...parked, ...things]) });
+      if (!spot && parked.length) {
+        room.makeRoom(field, net, size, { places: live, things, parked, kept: taken, metersTo: metersPast(things),
+          touchedTo: (s) => (isAnyWay ? [] : mover.touchedOn(field, ...wayOf(s), past(parked))) });
+      }
+      return spot?.id ?? null;
     },
     /** Whether DCS put it into another place than the one it was made for: that one is not used again. */
     isElsewhere(ac) {
@@ -171,7 +181,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     letGo(id) { mover.letGo(id); for (const known of [objectIds, kept, facing, stood]) known.delete(id); },
     /** Those of the fleet that keep a parking place. */
     keepOnly(ids) { for (const id of [...kept.keys()]) if (!ids.has(id)) this.letGo(id); },
-    missionLoaded() { parking.clear(); for (const known of [objectIds, kept, facing, stood]) known.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
+    missionLoaded() { parking.clear(); room.missionLoaded(); for (const known of [objectIds, kept, facing, stood]) known.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
   };
 }
 

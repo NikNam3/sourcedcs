@@ -6,7 +6,7 @@
 // and which places DCS does not give: players' slots, or taken in a way nothing else shows.
 
 const { haversineM } = require('../geo.js');
-const { parkingLua } = require('./dcs-parking-lua.js');
+const { parkingLua, clearLua } = require('./dcs-parking-lua.js');
 
 const SAME_M = 5;            // two places are more than 20 m apart
 const ASK_AGAIN_MS = 10_000;
@@ -19,10 +19,10 @@ function wrongPlaces(spots, places) {
 }
 
 /**
- * @param {{ networks: { of(field) }, dcs: { askField(field, what, lua, done) }, runwayAt: (field) => { lat, lon }, wallClock: { now() }, log: { warn } }} d
+ * @param {{ networks: { of(field) }, dcs: { askField(field, what, lua, done) }, runwayAt: (field) => { lat, lon }, wallClock: { now() }, log: { info, warn } }} d
  */
 function createParkingCheck({ networks, dcs, runwayAt, wallClock, log }) {
-  const known = new Map(); // field -> { isRight: boolean|null, askedAt, statics: { lat, lon, spanM, isAircraft }[], taken: ids, refused: ids }
+  const known = new Map(); // field -> { isRight: boolean|null, askedAt, statics: { lat, lon, spanM, isAircraft, name }[], taken: ids, refused: ids }
 
   function ask(field, state) {
     if (wallClock.now() - state.askedAt < (state.isRight === null ? ASK_AGAIN_MS : LOOK_AGAIN_MS)) return;
@@ -32,7 +32,7 @@ function createParkingCheck({ networks, dcs, runwayAt, wallClock, log }) {
       const wasRight = state.isRight;
       state.isRight = wrong.length === 0;
       state.taken = answer.places.filter(([, , , isFree]) => isFree === false).map(([id]) => id);
-      state.statics = (Array.isArray(answer.statics) ? answer.statics : []).map(([lat, lon, spanM, isAircraft]) => ({ lat, lon, spanM, isAircraft }));
+      state.statics = (Array.isArray(answer.statics) ? answer.statics : []).map(([lat, lon, spanM, isAircraft, name = null]) => ({ lat, lon, spanM, isAircraft, name }));
       if (!state.isRight && wasRight !== false) log.warn('DCS has other parking places than the field\'s file: nobody is moved there', { field, places: wrong.slice(0, 10).join(' '), count: wrong.length });
     });
     if (isAsked) state.askedAt = wallClock.now();
@@ -52,6 +52,15 @@ function createParkingCheck({ networks, dcs, runwayAt, wallClock, log }) {
     takenAt: (field) => [...(known.get(field)?.taken ?? []), ...(known.get(field)?.refused ?? [])],
     /** DCS put an aircraft somewhere else than into this place: not asked for again in this mission. */
     refuses(field, id) { known.get(field)?.refused.add(id); },
+    /** Takes static objects of that name away from the field until the next mission load. */
+    takeAway(field, names) {
+      const state = known.get(field);
+      return Boolean(state) && dcs.askField(field, 'clear', clearLua({ names }), (ok) => {
+        if (!ok) return;
+        state.statics = state.statics.filter(s => !names.includes(s.name));
+        log.info('static aircraft in the way were taken away', { field, names: names.join(', ') });
+      });
+    },
     clear: () => known.clear(),
   };
 }

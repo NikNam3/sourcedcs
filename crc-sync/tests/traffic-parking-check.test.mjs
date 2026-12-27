@@ -12,7 +12,7 @@ const RIGHT = SPOTS.map(s => [s.id, s.lat, s.lon]);
 function kit() {
   const k = { ms: 0, asked: [], warned: [] };
   k.check = createParkingCheck({ networks: { of: () => ({ spots: SPOTS }) }, dcs: { askField: (_f, _w, _lua, done) => { k.asked.push(done); return true; } },
-    runwayAt: () => ({ lat: 34, lon: 32 }), wallClock: { now: () => k.ms }, log: { warn: (_text, d) => k.warned.push(d) } });
+    runwayAt: () => ({ lat: 34, lon: 32 }), wallClock: { now: () => k.ms }, log: { info() {}, warn: (_text, d) => k.warned.push(d) } });
   return k;
 }
 
@@ -65,6 +65,20 @@ test('the places DCS does not give: looked at again every few minutes, one it re
   assert.deepEqual(k.check.takenAt('QQQQ'), [2]);
   k.check.clear();
   assert.deepEqual(k.check.takenAt('QQQQ'), []);
+});
+
+test('static aircraft taken away are gone once DCS has done it', () => {
+  const k = kit();
+  assert.equal(k.check.takeAway('QQQQ', ['a']), false, 'nothing known there');
+  k.check.isRight('QQQQ');
+  k.asked[0](true, { places: RIGHT, statics: [[34, 32, 41, true, 'a'], [34.001, 32, 41, true, 'b']] });
+  k.check.takeAway('QQQQ', ['a']);
+  assert.equal(k.check.staticsAt('QQQQ').length, 2);
+  k.asked[1](false, null);
+  assert.equal(k.check.staticsAt('QQQQ').length, 2);
+  k.check.takeAway('QQQQ', ['a']);
+  k.asked[2](true, { ok: true });
+  assert.deepEqual(k.check.staticsAt('QQQQ').map(s => s.name), ['b']);
 });
 
 test('what the mission has standing there comes with the answer, and goes with the mission', () => {

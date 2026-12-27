@@ -37,6 +37,13 @@ function createMover({ networks, hook, wallClock, log }) {
     return way;
   }
 
+  function routeFrom(field, from, to) {
+    const net = networks.of(field);
+    return routeOver(net, { from: { ...from, ...localM(net.origin, from) }, to });
+  }
+  const offM = (route, p) => alongLine(route.points, p).offM;
+  const touches = (route, p, spanM) => offM(route, p) <= (spanM + p.spanM) / 2 + CLEAR_M;
+
   /** Where the way leads next, for the others. */
   function aheadOf(id) {
     const way = ways.get(id);
@@ -103,10 +110,13 @@ function createMover({ networks, hook, wallClock, log }) {
     /** The metres of a way from there to a parking place or a runway end, null when there is none, or when one of `standing` (local metres) is in it, or its
      *  wings, `spanM`, would touch one of `beside`. */
     metersTo(field, from, to, standing = [], { spanM = 0, beside = [] } = {}) {
-      const net = networks.of(field);
-      const route = routeOver(net, { from: { ...from, ...localM(net.origin, from) }, to });
-      const isIn = (p, m) => alongLine(route.points, p).offM <= m;
-      return route && !standing.some(p => isIn(p, BESIDE_M)) && !beside.some(p => isIn(p, (spanM + p.spanM) / 2 + CLEAR_M)) ? route.lengthM : null;
+      const route = routeFrom(field, from, to);
+      return route && !standing.some(p => offM(route, p) <= BESIDE_M) && !beside.some(p => touches(route, p, spanM)) ? route.lengthM : null;
+    },
+    /** Those of `beside` its wings would touch on that way. */
+    touchedOn(field, from, to, { spanM, beside }) {
+      const route = routeFrom(field, from, to);
+      return route ? beside.filter(p => touches(route, p, spanM)) : [];
     },
     missionLoaded() { ways.clear(); hook.missionLoaded(); },
   };

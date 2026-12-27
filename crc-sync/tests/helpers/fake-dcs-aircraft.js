@@ -33,10 +33,11 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
 
   /** What the Lua answers, null for Lua that is not the traffic's. */
   function evalLua(lua) {
-    const [, what, names] = /^-- traffic (spawn|route|remove|land|break|park|start|id|places) (.*)/.exec(lua) ?? [];
+    const [, what, names] = /^-- traffic (spawn|route|remove|land|break|park|start|id|places|clear) (.*)/.exec(lua) ?? [];
     if (!what) return null;
     asked.push([what, names]);
-    if (what === 'places') return { ok: true, places: fake.places };
+    if (what === 'places') return { ok: true, places: fake.places, statics: fake.statics };
+    if (what === 'clear') { fake.statics = fake.statics.filter(([, , , , name]) => !lua.includes(`"${name}"`)); return { ok: true }; }
     const way = pointsOf(lua);
     if (what === 'remove') for (const name of names.split(' ')) aircraft.delete(name);
     if (what === 'route') {
@@ -104,6 +105,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
   const fake = {
     /** DCS says yes to a landing and flies a wide circle instead. */
     isFieldTaken: false,
+    /** The mission's static objects, [lat, lon, spanM, isAircraft, name]. */
+    statics: [],
     /** Places it does not give: asked for one, it puts the aircraft into the other. */
     putsInto: {},
     /** Its parking places, [Term_Index, lat, lon] and false for one that is taken. */

@@ -24,8 +24,7 @@ const isTaken = (spot, places, size) => places.some(p => distance(p, spot) < Mat
  * @returns {object|null} the spot
  */
 function freeSpot(net, size, { places, things = [], kept, metersTo = () => 0 }) {
-  if (!size) return null;
-  const free = net.spots.filter(s => !s.isShelter && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size));
+  const free = openSpots(net, size, { places, things, kept });
   const area = (s) => s.widthM * s.lengthM;
   free.sort((a, b) => area(a) - area(b) || a.id - b.id);
   for (const group of groupsOf(free, area)) {
@@ -35,10 +34,14 @@ function freeSpot(net, size, { places, things = [], kept, metersTo = () => 0 }) 
   return null;
 }
 
+/** All it could stand in, whatever the way there. */
+const openSpots = (net, size, { places, things = [], kept }) => (!size ? []
+  : net.spots.filter(s => !s.isShelter && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size)));
+
 function groupsOf(list, keyOf) {
   const groups = new Map();
   for (const it of list) groups.set(keyOf(it), [...(groups.get(keyOf(it)) ?? []), it]);
   return [...groups.values()];
 }
 
-module.exports = { freeSpot, fits };
+module.exports = { freeSpot, openSpots, isTaken, fits };
