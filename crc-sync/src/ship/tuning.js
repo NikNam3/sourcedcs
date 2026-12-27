@@ -69,6 +69,8 @@ const SHIP = Object.freeze({
   inStationNm: 0.15,       // state page S1, measured
   offStationNm: 0.3,       // state page S2
   escortKt: Object.freeze({ min: 4, max: 30 }),
+  escortTurnDegPerMin: 60, escortKtPerMin: 27, // measured: how fast a ship of DCS turns and gains speed (the cruiser)
+  ktPerNmBehind: 40,       // measured with it: so much faster for each NM behind along her track
   holdOffNm: 1,            // told to the human, not confirmed: between two ships
   holdOffGuideNm: 0.5,     // the same, from the carrier: a plane guard is at 0.55
   fairwayNm: 8,            // local: the approach and departure path that escorts keep clear of,

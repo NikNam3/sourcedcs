@@ -12,7 +12,7 @@ const { MINUTE_MS } = require('../flight/ship/limits.js');
 const { planeAt } = require('./plane.js');
 const { SHIP } = require('./tuning.js');
 const { RAD } = require('./track.js');
-const { poseAt } = require('./route-reads.js');
+const { aimAt } = require('./route-reads.js');
 const { stationAt, minutesOff } = require('./stations.js');
 const { isInFairway, crossesFairway } = require('./fairway.js');
 
@@ -47,11 +47,12 @@ function apart(plane, others) {
  * @param {{ lat, lon, headingDeg, kt }} q.escort @param {Station} q.station stations.js's
  * @param {Array<{ lat, lon, isGuide?: boolean }>} q.others every other ship of the group
  * @param {Route} q.route the carrier's @param {number} q.now @param {number} q.deckDeg
+ * @param {number} [q.asked] the moment an order for `now` is given: while the deck is open then, nothing turns (route-reads.js aimAt)
  * @returns {{ courseDeg, kt, offNm, minutes, isWaiting }|null} `minutes` to her station; null where the route says nothing
  */
-function steerEscort({ escort, station, others, route, now, deckDeg }) {
-  const guide = poseAt(route, now);
-  const target = stationAt(route, station, now);
+function steerEscort({ escort, station, others, route, now, asked = now, deckDeg }) {
+  const guide = aimAt(route, asked, now);
+  const target = stationAt(route, station, now, asked);
   if (!guide || !target) return null;
   const plane = planeAt(escort);
   const to = plane.toXY(target);
