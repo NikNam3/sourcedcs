@@ -32,6 +32,7 @@ function lookAhead(ac, facts, env) {
   const over = [];
   let at = { ...ac, course: ac.course ?? ac.hdg };
   let now = null;
+  let wasTurning = false;
   let last = { s: 0, course: at.course };
   let s = 0;
   const put = (place) => {
@@ -42,11 +43,13 @@ function lookAhead(ac, facts, env) {
     const next = follow(at, facts, env, STEP_S);
     const [turning, climbing] = [turnBetween(at.course, next.course) > TURNING_DEG, next.levelFt !== at.levelFt];
     const then = doing(at, next);
-    const changes = now !== null && then !== now;
+    const isInTurn = turning && wasTurning; // a point more there, close to the last, is one sharp corner to DCS
+    const changes = now !== null && then !== now && !isInTurn;
     const turned = turnBetween(last.course, at.course);
-    const due = changes || s - last.s >= LEG_S || (climbing && s - last.s >= CLIMB_S) || turned >= (turning ? TURN_DEG : ARC_DEG);
+    const due = changes || s - last.s >= LEG_S || (climbing && !isInTurn && s - last.s >= CLIMB_S) || turned >= (turning ? TURN_DEG : ARC_DEG);
     if (s >= FIRST_S && (points.length === 0 || due)) put(at);
     now = then;
+    wasTurning = turning;
     if (next.flown !== at.flown) over.push({ s, flown: next.flown });
     at = next;
     s += STEP_S;
