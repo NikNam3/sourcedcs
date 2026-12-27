@@ -140,7 +140,7 @@ function createFlightRuntime(d) {
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   store.onReset(() => { steering.reset(); tankers.reset(); });
-  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, clock });
+  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, clock });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });

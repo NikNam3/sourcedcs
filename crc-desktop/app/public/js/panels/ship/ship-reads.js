@@ -17,7 +17,7 @@ import { shipPicture } from './ship-store.js';
 const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true });
 const OVER = ['DONE', 'CANCELLED'];
 
-export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null,
+export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null, formation: null,
   weather: null, escorts: [], jets: [] });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);

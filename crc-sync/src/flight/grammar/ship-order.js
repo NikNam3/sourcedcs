@@ -4,7 +4,7 @@
 //   HELM 020/18 · HELM 020 · HELM /18 [CFM]   by hand: course true, knots; CFM although the deck is open
 //   X HELM                                    the planner steers again
 //   FORM COLUMN                               a formation, the file's or a saved one
-//   STN DDG1 325/5.9                          one escort's station: right of the course for flying, NM
+//   STN DDG1 325/5.9 [DDG2 180/5 …]           stations of escorts, all of them or none: right of the course for flying, NM
 //   GUARD DDG1 · X GUARD                      the plane guard
 
 const { grammarOf, single, missingWord, noMoreThan, extraWord } = require('./words.js');
@@ -22,10 +22,16 @@ function helm(words) {
 }
 
 function station(words) {
-  const wrong = missingWord(words, 1, 'escort') ?? missingWord(words, 2, 'bearing/NM') ?? noMoreThan(words, 3);
-  if (wrong) return wrong;
-  const [, deg, nm] = STATION.exec(words[2]) ?? [];
-  return deg === undefined ? extraWord(words[2]) : { kind: 'stations', args: { stations: { [words[1]]: [Number(deg) % 360, Number(nm)] } } };
+  const stations = {};
+  for (let i = 1; i === 1 || i < words.length; i += 2) {
+    const wrong = missingWord(words, i, 'escort') ?? missingWord(words, i + 1, 'bearing/NM');
+    if (wrong) return wrong;
+    const [, deg, nm] = STATION.exec(words[i + 1]) ?? [];
+    if (deg === undefined) return extraWord(words[i + 1]);
+    if (Object.hasOwn(stations, words[i])) return extraWord(words[i]);
+    stations[words[i]] = [Number(deg) % 360, Number(nm)];
+  }
+  return { kind: 'stations', args: { stations } };
 }
 
 const named = (kind, key, what) => (words) => missingWord(words, 1, what) ?? noMoreThan(words, 2) ?? { kind, args: { [key]: words[1] } };

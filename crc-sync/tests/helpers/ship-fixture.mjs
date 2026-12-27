@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { tankerKit, SHIP } from './tanker-kit.mjs';
-import { shipMembers } from './ship-kit.mjs';
+import { shipMembers, STEERING } from './ship-kit.mjs';
 import { fixtureLookups } from './flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
@@ -21,6 +21,7 @@ const EAST = 5; // the variation of this sea
 /** An event under way: 405 coming down, 406 up and waiting, 407 and 410 on the launch list for the next launch, the tanker up. */
 async function scene() {
   const k = tankerKit().start();
+  for (const [i, name] of Object.values(STEERING.escorts).entries()) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 * (i + 1) });
   await k.up({ inMin: 40 });
   k.bridge('airPlan', 'add', { kind: 'LAUNCH', startAt: k.t.now + 90 * 60_000, event: 2 });
   await k.min(22);
@@ -34,6 +35,7 @@ async function scene() {
     const id = k.ok({ source: 'world', shipAircraft: { ship: SHIP, side, type: 'FA-18C_hornet' } }).cause.subjectId;
     k.as('CV_HANDLER', id, 'launch', 'list');
   }
+  k.bridge('shipOrder', 'stations', { stations: { DDG2: [200, 9] } }); // one on its way
   await k.sec(8);
   return k;
 }
@@ -48,7 +50,7 @@ export async function shipSession() {
   const list = (table) => [...table.values()].map(e => e.obj);
   const plain = (v) => (v instanceof Map ? Object.fromEntries([...v].map(([id, x]) => [id, plain(x)])) : v?.obj ?? (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([id, x]) => [id, x?.obj ?? x])) : v));
   const picture = createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic, windNow: () => deckAir(k.weather), orderedNow: k.steering.orderedNow,
-    windowsNow: k.steering.windowsNow, clock: { now: () => k.t.now } }).pictureOf(SHIP);
+    windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, clock: { now: () => k.t.now } }).pictureOf(SHIP);
   return { now: k.t.now, picture, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
     places: list(view.places), shipAircraft: list(view.shipAircraft), views: {}, sections: {}, options: plain(view.options), items: [] } };
 }

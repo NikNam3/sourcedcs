@@ -1094,6 +1094,33 @@
    "point",
    "turnOf"
   ],
+  "panels/ship/formation/board.js": [
+   "SIZE",
+   "boardOf",
+   "placeAt"
+  ],
+  "panels/ship/formation/formation-model.js": [
+   "apartNm",
+   "axisOf",
+   "draftAt",
+   "formationAlarms",
+   "formationsOf",
+   "guardOf",
+   "problemOf",
+   "problemsOf",
+   "readBearing",
+   "readName",
+   "readRange",
+   "rowsOf",
+   "wordsOf"
+  ],
+  "panels/ship/formation/formation-panel.js": [
+   "formationPanels"
+  ],
+  "panels/ship/formation/formation-view.js": [
+   "FORMATION_FRAME",
+   "formationSlots"
+  ],
   "panels/ship/helm/gauges.js": [
    "boxes",
    "compass",

@@ -215,6 +215,7 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 X HELM` | the planner steers again |
 | `CVN72 FORM COLUMN` | that formation, from the file or a saved one |
 | `CVN72 STN DDG1 325/5.9` | that escort 325 degrees right of the course for flying, 5.9 NM away |
+| `CVN72 STN DDG1 325/5.9 DDG2 180/5` | the same for several at once |
 | `CVN72 GUARD DDG1` | plane guard |
 | `CVN72 X GUARD` | no plane guard |
 | `CVN72 SAVE NIGHT` | keeps the formation as ordered now under a name, also into the next mission |

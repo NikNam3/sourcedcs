@@ -11,15 +11,18 @@
 //   orderedRouteOf(ship)  the route DCS sails her on; null while it does not: nobody steers her, or not by crc-sync
 //   orderedNow(ship)    { courseDeg, kt } she is steered to now, by hand or at the end of her turn; null: nobody steers her, or no route
 //   windowsNow(ship)    window id -> { courseDeg, kt } of the leg she sails for it; {} without a plan
+//   layoutNow(ship)     { axisDeg, stations }: how her formation is laid out as seen from her, for the picture (../picture.js)
 //   viewOf(ship)        what her Positions are shown (`steering` of her place, wire/ship-view.js); null for a ship nobody steers
 // While she, her sea or the wind is unknown nothing is guessed: she keeps the route she has, and without one she gets no order.
 
 const { deckAir } = require('../../../ship/measured/deck-air.js');
 const { pointsOnRoute } = require('../../../ship/ship-points.js');
 const { escortWays, escortsNow } = require('../../../ship/escort-way.js');
-const { stationAt } = require('../../../ship/stations.js');
+const { axisAt } = require('../../../ship/route-reads.js');
+const { isInFairway } = require('../../../ship/fairway.js');
+const { placeOf, stationAt } = require('../../../ship/stations.js');
 const { edgeMinOf } = require('../../../ship/hand-route.js');
-const { MINUTE_MS } = require('../../../flight/ship/limits.js');
+const { LIMITS, MINUTE_MS } = require('../../../flight/ship/limits.js');
 const { holdsShip, deckIsOpen } = require('../../../flight/ship/reads.js');
 const { placesOf, orderedStations } = require('../../../flight/ship/formations.js');
 const { ROLES } = require('../../../facility/roles.js');
@@ -147,6 +150,17 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       const route = steering.has(ship) && orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
       return Object.fromEntries((route?.legs ?? []).flatMap(leg => leg.windows.map(id => [id, { courseDeg: leg.courseDeg, kt: leg.kt }])));
     },
+    /** How her formation is laid out now: the course it is laid on and, by escort, where its station is seen from her; `isInWay`: that place is on the
+     *  approach or departure path of jets, which the plane guard's is meant to be. `axisDeg` null while she has no route. */
+    layoutNow(ship) {
+      const [route, her] = steering.has(ship) ? [keeper.routeOf(ship), ships.positionOf(ship)] : [null, null];
+      const axisDeg = route && her ? axisAt(route, clock.now()) : null;
+      if (axisDeg === null) return { axisDeg: null, stations: {} };
+      const guide = { lat: her.lat, lon: her.lon, courseDeg: axisDeg };
+      return { axisDeg, stations: Object.fromEntries(Object.entries(placesOf(store.world(), ship, steering.get(ship))).map(([id, station]) => [id, {
+        bearingDeg: (station.from === 'HEADING' ? her.courseDeg : axisDeg) + station.bearingDeg, nm: station.nm,
+        isInWay: station.from === 'AXIS' && isInFairway(guide, deckDegOf(ship), placeOf(guide, axisDeg, station)) }])) };
+    },
     viewOf(ship) {
       if (!steering.has(ship)) return null;
       const route = orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
@@ -154,7 +168,7 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       const { name, stations } = orderedStations(store.world(), ship, steering.get(ship));
       const seen = new Map(ships.escortsOf(ship).map(e => [e.id, e]));
       return {
-        isOrdered: isSteered(ship), windows: route?.windows ?? {}, track: trackOf(route).map(t => ({ ...t, magneticDeg: magneticAt(ship, t.courseDeg) })), edgeAt: edges.get(ship) ?? null, formation: name, stations, formations,
+        isOrdered: isSteered(ship), windows: route?.windows ?? {}, track: trackOf(route).map(t => ({ ...t, magneticDeg: magneticAt(ship, t.courseDeg) })), edgeAt: edges.get(ship) ?? null, formation: name, stations, formations, stationNm: LIMITS.stationNm,
         legs: (route?.legs ?? []).map(({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows }) => ({ courseDeg, brcDeg: magneticAt(ship, courseDeg), finalDeg, kt, startAt, steadyAt, closeAt, lands, windows })),
         escorts: Object.keys(escorts).map(id => ({ id, unit: seen.get(id)?.unit ?? null, state: seen.get(id)?.state ?? null, minutes: seen.get(id)?.minutes ?? null })),
       };

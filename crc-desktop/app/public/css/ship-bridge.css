@@ -116,3 +116,52 @@
 .aplot .gh text { fill: #fff; }
 .aplot .ss { stroke: #d6862c; }
 .bridge .aplot .sst { fill: #d6862c; font-size: 10px; }
+
+/* FORMATION */
+.fcols { display: grid; grid-template-columns: 1fr 292px; border-bottom: 1px solid var(--rule); }
+.fside { border-left: 1px solid var(--rule); display: flex; flex-direction: column; }
+.fside section + section { border-top: 1px solid var(--rule); }
+.fside [data-s="form"] .keys { margin-top: 6px; }
+.fside .own { display: grid; grid-template-columns: 1fr 56px 66px; gap: 2px; }
+.fside .own button { min-width: 0; padding: 0 6px; }
+.flist { flex: 1; }
+.flist :is(th, td) { height: 27px; padding-left: 4px; font-size: 13px; }
+.flist thead th { height: 16px; font-size: 11px; }
+.flist tbody th { color: var(--val); }
+.flist tbody tr { cursor: pointer; }
+.flist tbody tr:hover > * { color: #fff; }
+.flist .mv td { color: #fff; }
+.flist .pk > * { background: var(--sel); color: #fff; }
+.flist u { display: inline-block; min-width: 36px; padding: 0 4px; text-align: center; line-height: 18px; text-decoration: none; background: var(--on); color: #000; font-size: 12px; }
+.flist u.yel { background: var(--warn); }
+.flist u.red { background: var(--red); color: #fff; }
+.flist em { margin-left: 6px; font-size: 11px; color: var(--cap); }
+.flist .pk em { color: #fff; }
+.fone { height: 142px; }
+.fone .rds { display: grid; grid-template-columns: 58px 52px 1fr; gap: 6px; margin-top: 6px; }
+.fone .rds .keys button { min-width: 0; padding: 0 9px; }
+.fone p { margin: 6px 0; height: 20px; }
+.fone .none { color: #6f6f7a; }
+.fone .red { background: var(--red); color: #fff; padding: 1px 6px; }
+.fone button.go { background: var(--on); }
+.fboard { width: 100%; background: #000; touch-action: none; user-select: none; }
+.fboard :is(path, circle, rect) { fill: none; shape-rendering: crispEdges; }
+.fboard .rg { stroke: #0f6a22; }
+.fboard .five { stroke: #1c8a30; }
+.fboard .rim { stroke: #2bbf46; }
+.fboard .rd { stroke: #0f5a1e; stroke-dasharray: 1 5; }
+.fboard .main { stroke: #0f6a22; stroke-dasharray: none; }
+.bridge .fboard .bg { fill: #2ba842; font-size: 11px; font-weight: 400; }
+.fboard :is(.ln, .axis) { stroke: #b87324; }
+.fboard .cv { stroke: #fff; stroke-width: 2; }
+.fboard :is(.st, .way) { stroke: var(--cap); }
+.fboard .sp { stroke: var(--val); stroke-width: 2; }
+.bridge .fboard .nm { fill: var(--val); font-size: 12px; }
+.fboard .hit { fill: transparent; cursor: grab; }
+.fboard .lb { fill: var(--sel); }
+.fboard .pk .sp { stroke: #fff; }
+.bridge .fboard .pk .nm { fill: #fff; }
+.fboard .inway .sp { stroke: var(--warn); }
+.bridge .fboard .inway:not(.pk) .nm { fill: var(--warn); }
+.fboard .new path { stroke: #fff; }
+.fboard .no path { stroke: var(--red); }

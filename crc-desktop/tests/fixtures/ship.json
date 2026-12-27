@@ -66,7 +66,76 @@
    "isLess": false,
    "ceilingFt": null
   },
-  "escorts": [],
+  "formation": {
+   "axisDeg": 270,
+   "fairwayNm": 8,
+   "fairwayHalfNm": 0.5
+  },
+  "escorts": [
+   {
+    "id": "CG1",
+    "name": "Escort CG",
+    "type": "TICONDEROG",
+    "at": {
+     "lat": 35.08662,
+     "lon": 34.68455,
+     "headingDeg": 269.7,
+     "kt": 17.5,
+     "bearingDeg": 358.1,
+     "nm": 2.85
+    },
+    "state": "WAITING",
+    "minutes": 38,
+    "isInWay": false,
+    "station": {
+     "bearingDeg": 180.7,
+     "nm": 4.7,
+     "isInWay": false
+    }
+   },
+   {
+    "id": "DDG1",
+    "name": "Escort DDG 1",
+    "type": "TICONDEROG",
+    "at": {
+     "lat": 35.09402,
+     "lon": 34.7885,
+     "headingDeg": 269.7,
+     "kt": 17.5,
+     "bearingDeg": 56.7,
+     "nm": 6
+    },
+    "state": "IN_STATION",
+    "minutes": 0,
+    "isInWay": false,
+    "station": {
+     "bearingDeg": 56.7,
+     "nm": 6,
+     "isInWay": false
+    }
+   },
+   {
+    "id": "DDG2",
+    "name": "Escort DDG 2",
+    "type": "TICONDEROG",
+    "at": {
+     "lat": 35.17771,
+     "lon": 34.69178,
+     "headingDeg": 269.7,
+     "kt": 17.5,
+     "bearingDeg": 1.8,
+     "nm": 8.32
+    },
+    "state": "WAITING",
+    "minutes": 70,
+    "isInWay": false,
+    "station": {
+     "bearingDeg": 109.7,
+     "nm": 9,
+     "isInWay": false
+    }
+   }
+  ],
   "jets": [
    {
     "id": "sa3",
@@ -130,7 +199,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "5431",
+    "beacon": "0406",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -297,7 +366,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0270",
+    "beacon": "0715",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -464,7 +533,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0162",
+    "beacon": "0112",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -623,7 +692,7 @@
    },
    {
     "kind": "flight",
-    "id": "f49",
+    "id": "f50",
     "callsign": "407",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -631,7 +700,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2034",
+    "beacon": "0002",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -790,7 +859,7 @@
    },
    {
     "kind": "flight",
-    "id": "f51",
+    "id": "f52",
     "callsign": "410",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -798,7 +867,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "7301",
+    "beacon": "2264",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1045,10 +1114,23 @@
        "kt": null,
        "why": null,
        "formation": null,
-       "stations": null,
+       "stations": {
+        "CG1": [
+         271,
+         4.7
+        ],
+        "DDG1": [
+         147,
+         6
+        ],
+        "DDG2": [
+         200,
+         9
+        ]
+       },
        "guard": null
       },
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "state": "KNOWN",
@@ -1264,7 +1346,7 @@
       }
      ],
      "edgeAt": 1591019618000,
-     "formation": "OPS",
+     "formation": null,
      "stations": {
       "CG1": [
        271,
@@ -1275,8 +1357,8 @@
        6
       ],
       "DDG2": [
-       180,
-       5
+       200,
+       9
       ]
      },
      "formations": {
@@ -1309,6 +1391,11 @@
        ]
       }
      },
+     "stationNm": {
+      "min": 1,
+      "max": 10,
+      "apartNm": 1
+     },
      "legs": [
       {
        "courseDeg": 269.6666688335157,
@@ -1340,21 +1427,21 @@
      "escorts": [
       {
        "id": "CG1",
-       "unit": null,
-       "state": null,
-       "minutes": null
+       "unit": 2454,
+       "state": "WAITING",
+       "minutes": 38
       },
       {
        "id": "DDG1",
-       "unit": null,
-       "state": null,
-       "minutes": null
+       "unit": 2455,
+       "state": "IN_STATION",
+       "minutes": 0
       },
       {
        "id": "DDG2",
-       "unit": null,
-       "state": null,
-       "minutes": null
+       "unit": 2456,
+       "state": "WAITING",
+       "minutes": 70
       }
      ]
     },
@@ -1638,7 +1725,7 @@
     "side": "407",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f49",
+    "flightId": "f50",
     "life": {
      "state": "ACTIVE"
     },
@@ -1695,7 +1782,7 @@
     "side": "410",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f51",
+    "flightId": "f52",
     "life": {
      "state": "ACTIVE"
     },
@@ -7197,7 +7284,7 @@
      "requests": []
     }
    },
-   "f49": {
+   "f50": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -9013,7 +9100,7 @@
      "requests": []
     }
    },
-   "f51": {
+   "f52": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -10904,7 +10991,7 @@
        "^GUARD$",
        "^X GUARD$"
       ],
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -10993,7 +11080,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11084,7 +11171,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11173,7 +11260,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11260,7 +11347,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11351,7 +11438,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11442,7 +11529,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",
@@ -11533,7 +11620,7 @@
        "^X GUARD$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 0
+      "version": 1
      },
      "ownFormations": {
       "fact": "ownFormations",

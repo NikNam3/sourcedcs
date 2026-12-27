@@ -152,8 +152,8 @@ function parKeys() {
 function shipPictureKeys() {
   const { createShipPicture } = require(path.join(SHIPS, 'picture.js'));
   const none = () => null;
-  const ship = createShipPicture({ ships: { positionOf: none, motionOf: none, observationOf: none, escortsOf: () => [] }, store: { world: () => ({ places: { S: { facts: { landingArea: { values: { minWindKt: null } } } } } }) },
-    directory: { deckOf: () => ({ landingAreaDeg: 0 }) }, toMagnetic: none, windNow: none, orderedNow: none, windowsNow: () => ({}), clock: { now: () => 0 } }).pictureOf('S');
+  const ship = createShipPicture({ ships: { positionOf: none, motionOf: none, observationOf: none, escortsOf: () => [] }, store: { world: () => ({ places: { S: { facts: { landingArea: { values: { minWindKt: null } }, shipOrder: { values: { guard: null } } } } } }) },
+    directory: { deckOf: () => ({ landingAreaDeg: 0 }) }, toMagnetic: none, windNow: none, orderedNow: none, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), clock: { now: () => 0 } }).pictureOf('S');
   return { frame: keys(require(SHIP_PICTURE).pictureFrame(0, [])), ship: keys(ship) };
 }
 

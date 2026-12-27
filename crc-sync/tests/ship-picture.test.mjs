@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { steerKit, SHIP } from './helpers/ship-steer.mjs';
+import { STEERING } from './helpers/ship-kit.mjs';
 import { finalJet } from './helpers/ship-sea.mjs';
 import { MIN } from './ship-route-kit.mjs';
 
@@ -13,7 +14,7 @@ const { createShipPictureWire } = require('../src/flight-runtime/ships/picture-w
 const { deckAir } = require('../src/ship/measured/deck-air.js');
 
 const pictureOf = (k, more = {}) => createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic: (deg) => deg - 5, windNow: () => deckAir(k.weather),
-  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
+  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
 
 test('under way: where she is, the wind over her deck, what she is steered to', async () => {
   const k = steerKit().start();
@@ -37,7 +38,7 @@ test('unknown is null: no wind, no ship', async () => {
   const p = pictureOf(k);
   assert.deepEqual([p.wind, p.overDeck, p.ordered?.overDeck ?? null, p.intoWind], [null, null, null, null]);
   const lost = createShipPicture({ ships: { positionOf: () => null, motionOf: () => ({ state: 'LOST' }), observationOf: () => null, escortsOf: () => [], jetsOf: () => [] }, store: k.store, directory: k.directory,
-    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), clock: { now: () => 0 } }).pictureOf(SHIP);
+    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), clock: { now: () => 0 } }).pictureOf(SHIP);
   assert.equal(lost.sunsetAt, null);
   assert.deepEqual([lost.at, lost.motion.state, lost.weather, lost.ordered, lost.jets], [null, 'LOST', null, null, []]);
 });
@@ -68,6 +69,22 @@ test('her planned way: turns and straights without a gap, each with its course a
   assert.deepEqual(Object.keys(pictureOf(k).windows), ['W1']);
   assert.equal(pictureOf(k).windows.W1.isRight, true);
   assert.equal(legs[0].brcDeg, 265, 'magnetic: 5 degrees less in this kit');
+});
+
+test('the formation as seen from her: stations go round with its axis, the plane guard\'s with her; who is in the way of jets', async () => {
+  const k = steerKit().start();
+  k.bridge('airPlan', 'add', { kind: 'LAUNCH', startAt: k.t.now + 60 * MIN });
+  for (const name of Object.values(STEERING.escorts)) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 });
+  await k.min(2);
+  k.bridge('shipOrder', 'stations', { stations: { DDG1: [3, 6], CG1: [90, 5] } });
+  k.bridge('shipOrder', 'guard', { escort: 'DDG2' });
+  await k.sec(2);
+  const { formation, escorts } = pictureOf(k), of = (id) => escorts.find(e => e.id === id);
+  assert.ok(formation.axisDeg >= 0 && formation.fairwayNm > formation.fairwayHalfNm);
+  assert.ok(Math.abs((of('CG1').station.bearingDeg - formation.axisDeg + 720) % 360 - 90) < 1.1);
+  assert.deepEqual(['CG1', 'DDG1', 'DDG2'].map(id => of(id).station.isInWay), [false, true, false]);
+  assert.ok(Math.abs((of('DDG2').station.bearingDeg - k.her().headingDeg + 720) % 360 - 165) < 2);
+  assert.ok(Math.abs(of('CG1').at.nm - 3) < 1 && Math.abs((of('CG1').at.bearingDeg + 180) % 360 - 180) < 15, JSON.stringify(of('CG1')));
 });
 
 test('the frame: to those at her, one empty one when they leave, nothing to anybody else', () => {
