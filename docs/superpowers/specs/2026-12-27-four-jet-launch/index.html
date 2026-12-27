@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Four jet launch</title>
+<meta name="claude:search" content="Interactive walkthrough of a carrier launch: four human jets, two controllers. Press the lit key to go through every click and radio call, switch between today's panels and the proposed ones, Case I or III, FACSFAC open or closed, and compare how many clicks each controller needs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111315);--ink:light-dark(#111,#f1f1ee);--soft:light-dark(#5b5f63,#a9adb1);--rule:light-dark(#d0d4d6,#34393c);--sea:light-dark(#cfe7ee,#13292f);--one:light-dark(#b4460a,#ff9c5c);--two:light-dark(#2743b8,#93a7ff);--air:light-dark(#00695c,#5fd0bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,2.5vw,34px) max(16px,4vw)}.in{max-width:1320px;margin:auto}.sea{background:var(--sea)}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}h2{font-size:26px;line-height:1.15;margin:0 0 12px;font-weight:600}p{margin:0 0 12px;max-width:68ch}
+.picks{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:14px}fieldset{max-width:100%;border:0;margin:0;padding:0;display:flex}
+.picks label{border:2px solid var(--ink);margin-right:-2px;min-height:44px;padding:0 13px;display:flex;align-items:center;cursor:pointer}.picks label:has(:checked){background:var(--ink);color:var(--bg)}label:has(:focus-visible),button:focus-visible{outline:3px solid #c4007a;outline-offset:2px}input{position:absolute;opacity:0}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:16px}.now b{display:block;font-size:21px;line-height:1.25;font-weight:600}.now small{color:var(--soft);font-size:15px}
+.time{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav{display:flex;gap:8px}.nav button{font:inherit;min-width:52px;min-height:44px;border:2px solid var(--ink);background:none;color:inherit;cursor:pointer;padding:0 14px}.nav button:last-child{background:var(--ink);color:var(--bg)}.nav button:disabled{opacity:.35;cursor:default}
+.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.seat{border-top:5px solid var(--c);padding-top:10px}.seat.off .scr{filter:brightness(.62)}
+.seat h2{color:var(--c);margin:0;font-size:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px}.seat h2 span{font-weight:500}.seat>small{color:var(--soft);display:block;margin-bottom:8px;font-size:15px}
+.scr{background:#1b2327;color:#f4f6f5;font:600 15px/20px Jost,"Century Gothic",sans-serif;margin-bottom:10px;position:relative}.scr h3{margin:0;padding:3px 8px;background:#3b474c;font:inherit}
+.scr .wide{overflow-x:auto}.scr table{width:100%;border-collapse:collapse;min-width:430px}.scr td,.scr th{border:1px solid #66716f;height:30px;padding:0 4px;text-align:center;font:inherit;white-space:nowrap}.scr thead th{background:#2b363b;color:#aeb6b8}
+.scr button{font:inherit;color:inherit;background:#46535a;border:1px solid #93a0a4;border-radius:0;min-height:30px;min-width:34px;padding:0 9px;cursor:default}.scr :is(td,th) button{background:none;border:0;width:100%;min-width:0;padding:0}.scr button.on{background:#d8dedf;color:#111}.scr button.sug{color:#a3adad;text-decoration:underline dotted;text-underline-offset:4px}
+.scr .hit{outline:3px solid #ffd21f!important;outline-offset:-2px;background:#ffd21f!important;color:#111!important;cursor:pointer!important;text-decoration:none}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px;align-items:center}.keys i{font-style:normal;color:#aeb6b8;margin-right:6px}.keys span{display:flex;gap:4px;align-items:center}
+.menu{position:absolute;z-index:2;left:26%;top:62px;background:#0c1012;border:1px solid #aeb6b8;display:grid;min-width:190px}.menu button{background:none;border:0;text-align:left}.typed{background:#0c1012;border-top:1px solid #66716f;padding:6px 8px;min-height:33px;font-family:ui-monospace,Menlo,monospace;font-weight:400}.gone{color:#919b9b}.warn{background:#f0c419;color:#111}
+.radio{border-top:3px solid var(--air);padding-top:10px;margin-top:8px}.radio h2{color:var(--air);font-size:22px;margin:0}.call{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:2px 16px;padding:7px 0;border-bottom:1px solid var(--rule)}.call b{font-weight:600}.call small{color:var(--soft);font-size:15px}.none{color:var(--soft);padding:7px 0}
+.line{width:100%;border-collapse:collapse}.line td,.line th{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);line-height:1.4}.line th{font-weight:500;color:var(--soft)}.line tr[data-i]{cursor:pointer}.line tr.cur td{background:var(--sea)}.line td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+.c1{color:var(--one);font-weight:600}.c2{color:var(--two);font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}.bar{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;align-items:center;margin:8px 0}.bar div{height:30px;background:var(--c);display:flex;align-items:center}.bar span{padding-left:8px;line-height:1.2}.bar em{font-style:normal;display:flex;align-items:center}.bar em div{flex:none}
+svg{display:block;width:100%;height:auto}svg text{font:600 13px Jost,sans-serif;fill:#8df58d}
+@media(max-width:860px){.seats,.bars{grid-template-columns:minmax(0,1fr)}.now{grid-template-columns:auto auto;justify-content:space-between}.now>div:nth-child(2){grid-column:1/-1;grid-row:2}.call{grid-template-columns:minmax(0,1fr) auto}.call span{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.line thead{display:none}.line tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}.line td{border:0;padding:1px 8px}}
+</style></head><body>
+<div class="band sea"><div class="in"><h1>Four jet launch</h1>
+<p>Two controllers get 405, 406, 411 and 412 off the deck, all flown by people. Press the yellow key to go on. Draft: the proposed side is not built, and jets, codes and times are examples.</p>
+<div class="picks" id="picks"></div></div></div>
+<div class="band"><div class="in">
+<div class="now"><div class="time" id="time"></div><div id="what" aria-live="polite"></div><div class="nav"><button id="back" aria-label="Step back">Back</button><button id="next">Next</button></div></div>
+<div class="seats"><section class="seat" id="s1" style="--c:var(--one)"><h2>Controller 1 <span id="n1"></span></h2><small>Signs on as PRIFLY, also has BRIDGE and HANDLER</small><div id="p1"></div></section>
+<section class="seat" id="s2" style="--c:var(--two)"><h2>Controller 2 <span id="n2"></span></h2><small>Signs on as STRIKE, also has DEPARTURE, MARSHAL and APPROACH</small><div id="p2"></div></section></div>
+<section class="radio"><h2>Radio</h2><div id="radio"></div></section></div></div>
+<div class="band sea"><div class="in"><h2>Work for the whole launch</h2><div class="bars" id="bars"></div></div></div>
+<div class="band"><div class="in"><h2>Every step</h2><table class="line"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Said</th></tr></thead><tbody id="list"></tbody></table></div></div>
+<div class="band sea"><div class="in"><h2>Where this comes from</h2>
+<p>Real: "up and ready" to the tower, and the departure reports (CNATRA P-816). Launching on the departure frequency with the tower listening, and Departure keeping the jet until the next agency takes it (CV NATOPS 5.13). Code and frequency given in the briefing (CV NATOPS, prelaunch briefing).</p>
+<p>Ours: the start call, the taxi call and the contact call by radio. On a real deck, start and taxi are the loudspeaker and hand signals. With a cloud top above FL180, a Case III jet also reports "popeye" and gets a level; that is left out here.</p>
+<p>Today's side was checked with four jets in crc-sync's own engine, not in DCS. Reading the side number from the jet is not tried yet; if it fails, typing it stays: 2 clicks and 4 keystrokes for each jet.</p></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),SIDES=['405','406','411','412'],CALL=['CHEVY11','CHEVY12','FORD21','FORD22'],RAND=['3271','4634','5503','0754'],FIX=['5405','5406','5411','5412'],CATS=[3,4,2,1];
+const TWR='Tower 307.500',DEP='Departure 315.500';
+const opt={mode:'new',wx:'1',fac:'open',x:'on'};let at=0;
+const PICKS=[['mode',[['now','Today'],['new','Proposed']]],['wx',[['1','Case I'],['3','Case III']]],['fac',[['open','FACSFAC open'],['shut','FACSFAC closed']]],['x',[['on','All transponders on'],['off','412 forgot its transponder']]]];
+$('picks').innerHTML=PICKS.map(([k,os])=>`<fieldset aria-label="${k}">${os.map(([v,t])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}" ${opt[k]===v?'checked':''}>${t}</label>`).join('')}</fieldset>`).join('');
+const jets=()=>SIDES.map((side,i)=>({i,side,seen:false,known:false,up:false,cat:null,atd:null,stat:'',who:'',lit:false,nm:0}));
+const all=(s,f)=>s.jets.forEach(f);
+/* a step: t, who (1, 2, 0 nobody), do, hit (the key), clicks, keys, say [[who, words, frequency]], set(state), menu, typed */
+function steps({mode,wx,fac,x}){
+  const NEW=mode==='new',III=wx==='3',OPEN=fac==='open',L=[],add=(t,who,does,o={})=>L.push({t,who,does,clicks:0,keys:0,say:[],set(){},...o});
+  add('-35',1,'AIR PLAN: add the event',{hit:'add',clicks:1,set:s=>{s.win='1400'}});
+  add('-35',1,'AIR PLAN: open the start time',{hit:'start',clicks:1});
+  add('-35',1,'AIR PLAN: 5 minutes later',{hit:'t5',clicks:1,menu:'time',set:s=>{s.win='1405'}});
+  if(III)add('-34',1,'PRIFLY: launch Case III',{hit:'case3',clicks:1,set:s=>{s.wx=3}});
+  add('-30',0,NEW?'The pilots appear on spots 5 to 8. Each line has its side number and its event':'The pilots appear on spots 5 to 8. The lines have an event, but no side number',{set:s=>all(s,j=>{j.seen=true;if(NEW)j.known=true}),say:[['Tower','99, start engines.',TWR]]});
+  if(!NEW){
+    add('-28',1,'STATUS BOARD: press the line of CHEVY11',{hit:'side0',clicks:1,say:[['CHEVY11','Tower, CHEVY11 is 405.',TWR]]});
+    add('-28',1,'Menu: side number',{hit:'m1',clicks:1,menu:'side'});
+    add('-28',1,'Type 405 and Enter',{hit:'type',keys:4,typed:'405',set:s=>{s.jets[0].known=true}});
+    add('-27',1,'The same for 406, 411 and 412',{hit:'side1',clicks:6,keys:12,say:[1,2,3].map(i=>[CALL[i],`Tower, ${CALL[i]} is ${SIDES[i]}.`,TWR]),set:s=>all(s,j=>{j.known=true})});
+    add('-25',III?2:1,'STRIPS: read the four squawks from the strips and say them',{strips:true,say:SIDES.map((n,i)=>[III?'Departure':'Tower',`${n}, squawk ${RAND[i]}.`,III?DEP:TWR])});
+  }
+  const up=i=>['405','406','411','412'][i]&&[SIDES[i],`Tower, ${SIDES[i]}, up and ready, ${[44,45,43,44][i]},000.`,TWR];
+  if(NEW){SIDES.forEach((n,i)=>add('-10',1,`STATUS BOARD: ${n} is up`,{hit:'up'+i,clicks:1,say:[up(i)],set:s=>{s.jets[i].up=true}}))}
+  else{add('-10',1,'STATUS BOARD: press the line of 405',{hit:'side0',clicks:1,say:[up(0)]});add('-10',1,'Menu: up and ready',{hit:'m0',clicks:1,menu:'up',set:s=>{s.jets[0].up=true}});add('-10',1,'The same for 406, 411 and 412',{hit:'side1',clicks:6,say:[1,2,3].map(up),set:s=>all(s,j=>{j.up=true})})}
+  add('-5',1,'The system gives the catapults. Say them',{set:s=>all(s,j=>{j.cat=CATS[j.i]}),say:SIDES.map((n,i)=>['Tower',`${n}, taxi catapult ${CATS[i]}.`,TWR])});
+  add('0',0,'The ship is on the wind and the window opens by itself',{set:s=>{s.open=true}});
+  if(NEW)add('0',1,'PRIFLY: launch, all catapults',{hit:'launch',clicks:1,set:s=>{s.cats=4}});
+  else[1,2,3,4].forEach(c=>add('0',1,`PRIFLY: catapult ${c}`,{hit:'cat'+c,clicks:1,set:s=>{s.cats=c}}));
+  SIDES.forEach((n,i)=>add('+'+(i+1),0,`${n} is off catapult ${CATS[i]}. The time fills in by itself`,{say:III?[[n,`Departure, ${n}, airborne.`,DEP],[n,`Departure, ${n}, passing 2.5.`,DEP]]:[],set:s=>{const j=s.jets[i];j.atd='14'+String(6+i).padStart(2,'0');j.nm=4;j.who=III||NEW?'':'CV PRIFLY';j.lit=!NEW||x==='on'||i<3;s.jets.forEach(k=>{if(k.i<i)k.nm+=4})}}));
+  if(x==='off')add('+5',NEW?2:0,NEW?'RADAR: one blip has no number. Ask for it':'RADAR shows 412 all the same, so nobody notices. FACSFAC will see a blip without a name',{say:NEW?[['Departure','412, check transponder.',DEP],['412','412, squawking.',DEP]]:[],late:true,set:s=>{s.jets[3].lit=true}});
+  if(III)add('+6',0,'They turn on the 10 mile arc and out on their radials',{say:SIDES.flatMap(n=>[[n,`Departure, ${n}, arcing.`,DEP],[n,`Departure, ${n}, established outbound.`,DEP]]),set:s=>all(s,j=>{j.nm+=5})});
+  const kilo=n=>[n,`Departure, ${n}, kilo.`,DEP];
+  if(NEW)SIDES.forEach((n,i)=>add('+8',2,`DEPARTURE: ${n} is mission ready`,{hit:'kilo'+i,clicks:1,say:[kilo(n)],set:s=>{s.jets[i].stat='KILO'}}));
+  else{add('+8',2,'DEPARTURE: press 405',{hit:'dep0',clicks:1,say:[kilo('405')]});add('+8',2,'Menu: KILO',{hit:'m2',clicks:1,menu:'dep',set:s=>{s.jets[0].stat='KILO'}});add('+8',2,'The same for 406, 411 and 412',{hit:'dep1',clicks:6,say:SIDES.slice(1).map(kilo),set:s=>all(s,j=>{j.stat='KILO'})})}
+  const who=III||NEW?2:1,me=who===1?'Tower':'Departure',f=who===1?TWR:DEP,bye=n=>OPEN?[[me,`${n}, contact FACSFAC, (frequency).`,f],[n,`${n}, FACSFAC.`,f]]:[[n,`${me}, ${n}, proceeding due regard.`,f],[me,`${n}, roger.`,f]],gone=j=>{j.who=OPEN?'FACSFAC':'DUE'};
+  if(NEW)SIDES.forEach((n,i)=>add('+10',2,OPEN?`DEPARTURE: ${n} to FACSFAC`:`DEPARTURE: ${n} goes due regard`,{hit:'bye'+i,clicks:1,say:bye(n),set:s=>gone(s.jets[i])}));
+  else if(OPEN&&III){add('+10',2,'DEPARTURE: press 405',{hit:'dep0',clicks:1});add('+10',2,'Menu: to FACSFAC',{hit:'m3',clicks:1,menu:'dep',say:bye('405'),set:s=>gone(s.jets[0])});add('+10',2,'The same for 406, 411 and 412',{hit:'dep1',clicks:6,say:SIDES.slice(1).flatMap(bye),set:s=>all(s,gone)})}
+  else{const w=OPEN?'FC FACSFAC':'DUE';add('+10',who,'STRIPS: press the strip of CHEVY11. No panel of the ship has a key for this',{strips:true,hit:'strip0',clicks:1});add('+10',who,`Type ${w} and Enter`,{strips:true,hit:'type',keys:w.length+1,typed:w,say:bye('405'),set:s=>gone(s.jets[0])});add('+11',who,'The same for 406, 411 and 412',{strips:true,hit:'strip1',clicks:3,keys:3*(w.length+1),say:SIDES.slice(1).flatMap(bye),set:s=>all(s,gone)})}
+  add('+12',0,'Launch complete');
+  return L;
+}
+const key=(k,t,cls='')=>`<button type="button" data-k="${k}" class="${cls}" tabindex="-1">${t}</button>`;
+const MENU={time:[['t0','−5'],['t5','+5'],['t10','+10']],side:[['m0','UP AND READY'],['mh','HOLD'],['m1','SIDE NUMBER'],['ml','LINK']],up:[['m0','UP AND READY'],['mh','HOLD'],['m1','SIDE NUMBER'],['ml','LINK']],dep:[['mp','POPEYE'],['mo','ON TOP'],['m2','KILO'],['m3','TO FACSFAC'],['mr','REMARK']]};
+const menu=(n)=>`<div class="menu">${MENU[n].map(([k,t])=>key(k,t)).join('')}</div>`;
+const strips=(q)=>`<div class="scr"><h3>STRIPS</h3><div class="wide"><table><tbody>${CALL.map((c,i)=>`<tr><th>${key('strip'+i,c)}</th><td>F18</td><td>${RAND[i]}</td></tr>`).join('')}</tbody></table></div>${q.typed?`<div class="typed">${key('type',q.typed+' ⏎')}</div>`:''}</div>`;
+function one(s,q){const N=opt.mode==='new',mine=q.who===1;
+  return `<div class="scr"><h3>AIR PLAN</h3><div class="keys">${key('add','ADD EVENT')}${s.win?`<span><i>LAUNCH L1</i>${key('start',s.win)}</span><span>${s.open?'OPEN':'PLANNED'}</span>`:''}</div>${q.menu==='time'?menu('time'):''}</div>
+  <div class="scr"><h3>STATUS BOARD</h3><div class="wide"><table><thead><tr><th>EVT</th><th>SIDE</th><th>CALLSIGN</th>${N?'<th>UP</th>':''}<th>ATD</th><th>PROFILE</th></tr></thead><tbody>${s.jets.map(j=>j.seen?`<tr class="${j.who&&j.who!=='CV PRIFLY'?'gone':''}"><td>1</td><th>${key('side'+j.i,j.known?j.side:'–')}</th><td>${CALL[j.i]}</td>${N?`<td>${j.atd?'':key('up'+j.i,j.up?'✓':'UP',j.up?'':'sug')}</td>`:''}<td>${j.atd??''}</td><td>${j.atd?j.stat:j.cat?'CAT '+j.cat:''}</td></tr>`:`<tr>${'<td></td>'.repeat(N?6:5)}</tr>`).join('')}</tbody></table></div>${mine&&['side','up'].includes(q.menu)?menu(q.menu):''}${mine&&q.typed&&!q.strips?`<div class="typed">SIDE ${key('type',q.typed+' ⏎')}</div>`:''}</div>
+  <div class="scr"><h3>PRIFLY</h3><div class="keys"><span><i>LAUNCH CASE</i>${key('case1','I',s.wx===1?'on':'')}${key('case2','II')}${key('case3','III',s.wx===3?'on':'')}</span><span><i>CATAPULTS</i>${N?key('launch','LAUNCH',s.cats?'on':''):''}${[1,2,3,4].map(c=>key('cat'+c,c,s.cats>=c?'on':'')).join('')}</span></div></div>${mine&&q.strips?strips(q):''}`}
+function radar(s){const N=opt.mode==='new';return `<div class="scr"><h3>RADAR DEPARTURE</h3><svg viewBox="0 0 460 190" role="img" aria-label="Radar, the ship at the left, the jets going away from her"><rect width="460" height="190" fill="#050a07"/>${[90,180,270,360].map(r=>`<circle cx="40" cy="95" r="${r}" fill="none" stroke="#1c4a2b"/>`).join('')}<path d="M30 95h20M40 85v20" stroke="#8df58d" stroke-width="3"/>${s.jets.filter(j=>j.nm).map(j=>{const a=(j.i-1.5)*.13,ft=opt.wx==='3'?j.nm*8:j.nm<=7?5:5+(j.nm-7)*14,x=40+j.nm*15*Math.cos(a),y=95+j.nm*15*Math.sin(a);return `<circle cx="${x}" cy="${y}" r="4.5" fill="#d8ffd8"/>${j.lit?`<text x="${x+9}" y="${y-1}">${j.side}</text><text x="${x+9}" y="${y+13}">${String(ft).padStart(3,'0')}</text>`:''}`}).join('')}</svg></div>`}
+function two(s,q){const N=opt.mode==='new',mine=q.who===2,to=opt.fac==='open'?'FACSFAC':'DUE';
+  return `<div class="scr"><h3>DEPARTURE</h3><div class="wide"><table><thead><tr><th>EVT</th><th>SIDE</th><th>TYPE</th><th>ATD</th><th>STAT</th><th>PROFILE</th></tr></thead><tbody>${s.jets.map(j=>j.seen?`<tr class="${['FACSFAC','DUE'].includes(j.who)?'gone':''}"><td>1</td><th>${key('dep'+j.i,j.known?j.side:'–')}</th><td>F18</td><td>${j.atd??''}</td><td>${N&&j.atd&&!j.stat?key('kilo'+j.i,'KILO','sug'):j.stat}</td><td>${N&&j.stat&&!j.who?key('bye'+j.i,to,'sug'):j.who}</td></tr>`:`<tr>${'<td></td>'.repeat(6)}</tr>`).join('')}</tbody></table></div>${mine&&q.menu==='dep'?menu('dep'):''}</div>${radar(s)}${mine&&q.strips?strips(q):''}`}
+const count=(L)=>{const o={1:{c:0,k:0},2:{c:0,k:0},calls:0};L.forEach(q=>{if(q.who){o[q.who].c+=q.clicks;o[q.who].k+=q.keys}o.calls+=q.say.length});return o};
+const NAME=['Pilots and system','Controller 1','Controller 2'];
+const callRow=([w,t,f])=>`<div class="call"><b>${w}</b><span>${t}</span><small>${f}</small></div>`;
+let L=[];
+function draw(){
+  L=steps(opt);at=Math.min(at,L.length-1);
+  const s={win:null,open:false,cats:0,wx:1,jets:jets()},q=L[at];
+  L.slice(0,at).forEach(x=>x.set(s));if(!q.hit&&!q.late)q.set(s);
+  $('p1').innerHTML=one(s,q);$('p2').innerHTML=two(s,q);
+  [1,2].forEach(n=>$('s'+n).classList.toggle('off',q.who!==n&&q.who!==0));
+  const hit=q.hit&&document.querySelector(`[data-k="${q.hit}"]`);if(hit){hit.classList.add('hit');hit.tabIndex=0}
+  $('time').textContent=q.t==='0'?'Launch':`${q.t.replace('-','−')} min`;
+  $('what').innerHTML=`<small class="c${q.who}">${NAME[q.who]}</small><b>${q.does}</b>`;
+  $('radio').innerHTML=q.say.length?q.say.map(callRow).join(''):'<div class="none">Nothing is said</div>';
+  $('back').disabled=!at;$('next').disabled=at===L.length-1;
+  $('list').innerHTML=L.map((x,i)=>`<tr data-i="${i}" class="${i===at?'cur':''}"><td>${x.t==='0'?'Launch':x.t.replace('-','−')+' min'}</td><td class="c${x.who}">${NAME[x.who]}</td><td>${x.does}${x.clicks>1?` (${x.clicks} clicks)`:''}</td><td>${x.say.map(y=>`${y[0]}: ${y[1]}`).join('<br>')}</td></tr>`).join('');
+  const a=count(steps({...opt,mode:'now'})),b=count(steps({...opt,mode:'new'})),m=opt.mode==='now'?a:b,most=Math.max(...[a,b].flatMap(o=>[o[1].c+o[1].k,o[2].c+o[2].k]));
+  const text=o=>`${o.c} clicks${o.k?`, ${o.k} keystrokes`:''}`;
+  [1,2].forEach(n=>$('n'+n).textContent=text(m[n]));
+  $('bars').innerHTML=[1,2].map(n=>`<div style="--c:var(--${n===1?'one':'two'})"><b>${NAME[n]}</b>${[['Today',a],['Proposed',b]].map(([t,o])=>`<div class="bar"><span style="padding:0">${t}</span><em><div style="width:${(o[n].c+o[n].k)/most*55}%"></div><span>${text(o[n])}</span></em></div>`).join('')}</div>`).join('')+`<p>Radio calls: ${a.calls} today, ${b.calls} proposed.</p>`;
+}
+const go=n=>{at=Math.max(0,Math.min(L.length-1,n));draw()};
+$('next').onclick=()=>go(at+1);$('back').onclick=()=>go(at-1);
+document.addEventListener('click',e=>{if(e.target.closest('.hit'))go(at+1);const r=e.target.closest('tr[data-i]');if(r){go(+r.dataset.i);$('time').scrollIntoView({block:'center'})}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight')go(at+1);if(e.key==='ArrowLeft')go(at-1)});
+$('picks').addEventListener('change',e=>{opt[e.target.name]=e.target.value;at=0;draw()});
+draw();
+}
+</script></body></html>
