@@ -427,6 +427,12 @@
    "nextMapId",
    "sameMap"
   ],
+  "maps/ship-features.js": [
+   "shipFeatures"
+  ],
+  "maps/ship-layer.js": [
+   "registerShipLayers"
+  ],
   "maps/top-bar-cells.js": [
    "mountMapCells"
   ],

@@ -6,7 +6,7 @@ import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/e
 import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
-import { flightByTrack, flightHats, flightRecords } from './panels/flight/flight-store.js';
+import { flightByTrack, flightHats, flightRecords, shipAircraft } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { _resetContactStatesForTest, answeredAt, clickState, CONTACT_STATES, contactState, noteOwnership } from './contact-state.js';
@@ -194,10 +194,13 @@ export function offeredPositions() {
   return rels.flatMap(({ handoffIn, poIn }) => [handoffIn?.to, poIn?.request?.to]).filter(Boolean);
 }
 
+/** The side number of a ship's aircraft, to a session that is shown her. */
+const sideNumberOf = (flightId) => shipAircraft().find(a => a.flightId === flightId)?.side ?? '';
+
 /** Where the flight goes, for the Center map's label: its next fix and the Position whose airspace comes next are crc-sync's (`ahead`). */
 function goingTo(record) {
   if (!record) return {};
-  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', crossings: crossingTexts(record) };
+  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', side: sideNumberOf(record.id), crossings: crossingTexts(record) };
 }
 
 /** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */

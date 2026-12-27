@@ -24,6 +24,7 @@
 //     marshalDme  { aircraft id: NM }   how far out it is to hold
 //     late        { aircraft id: minutes } off its approach time
 //     rejoin      { aircraft id: NM } of one that goes round again in Case III, on the final bearing · gaps [{ aheadId, id, nm, atNm, isTight }] on the final bearing: ship/measured/on-way.js
+//     area        { radiusNm, within }        her own airspace round her, as far as the areas it is limited to reach; null: she has none
 //     diverts     [{ id, bearingDeg, nm }]   her divert fields from where she is, bearings magnetic
 //     proposed  { approachAt: { aircraft id: ms }, level: { aircraft id: FL } }   flight/ship/proposals.js
 // Unknown is null everywhere. Numbers are rounded to what a panel can show, so a ship that lies still sends the same again.
@@ -55,7 +56,7 @@ function weatherOf(observation) {
 
 /**
  * @param {object} d
- * @param {object} d.ships index.js @param {{ world() }} d.store @param {{ deckOf(ship) }} d.directory
+ * @param {object} d.ships index.js @param {{ world() }} d.store @param {{ deckOf(ship), shipAreaOf(ship) }} d.directory
  * @param {(trueDeg, lat, lon) => number|null} d.toMagnetic
  * @param {() => object|null} d.windNow the wind at a deck (ship/measured/deck-air.js)
  * @param {(ship) => { courseDeg, kt }|null} d.orderedNow @param {(ship) => object} d.windowsNow @param {(ship) => object} d.layoutNow steering/index.js
@@ -97,6 +98,11 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
 
   const divertsOf = (ship, her) => store.world().places[ship].facts.shipNumbers.values.divertFields.map(id => ({ id, at: fieldAt(id) })).filter(d => d.at)
     .map(({ id, at }) => ({ id, bearingDeg: compassDeg(toMagnetic(trueBearing(her.lat, her.lon, at.lat, at.lon), her.lat, her.lon), 0), nm: round(haversineM(her.lat, her.lon, at.lat, at.lon) / M_PER_NM) }));
+
+  function areaOf(ship) {
+    const area = directory.shipAreaOf(ship);
+    return area && { radiusNm: area.radiusNm, within: area.within };
+  }
 
   function overDeckOf(ship, pose, wind) {
     const over = pose && deckWind(pose, wind, directory.deckOf(ship).landingAreaDeg);
@@ -140,7 +146,7 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         wind: wind && { fromDeg: compassDeg(wind.fromDeg, 0), kt: round(wind.kt), gustKt: round(wind.gustKt) },
         overDeck: overDeckOf(ship, her, wind), ordered: orderedOf(ship, wind), intoWind: intoWindOf(ship, wind),
         windows: Object.fromEntries(Object.entries(windowsNow(ship)).map(([id, pose]) => [id, overDeckOf(ship, pose, wind)])), maxCrossKt: SHIP.maxCrossKt,
-        deckDeg: directory.deckOf(ship).landingAreaDeg, sunsetAt: sunsetFor(her),
+        deckDeg: directory.deckOf(ship).landingAreaDeg, area: areaOf(ship), sunsetAt: sunsetFor(her),
         weather: weatherOf(ships.observationOf(ship)),
         formation: { axisDeg: compassDeg(formation.axisDeg, 0), fairwayNm: SHIP.fairwayNm, fairwayHalfNm: SHIP.fairwayHalfNm }, escorts: escortsOf(ship, her, formation),
         jets,

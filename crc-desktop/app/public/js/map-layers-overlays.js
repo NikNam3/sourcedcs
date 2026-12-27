@@ -1,6 +1,7 @@
 'use strict';
 import { registerAirspaceLayers } from './airspace-layer.js';
 import { registerRadarLayers } from './maps/radar-layers.js';
+import { registerShipLayers } from './maps/ship-layer.js';
 import { registerPublishedPointLayers } from './published-points-layer.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
 
@@ -117,6 +118,7 @@ export function addOverlayLayers(map) {
   // ── Airspace outlines: below the tracks, above the drawings ──
   registerAirspaceLayers(map);
   registerRadarLayers(map);
+  registerShipLayers(map);
 
   // ── The routes the controller asked for (maps/route-times.js) ────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

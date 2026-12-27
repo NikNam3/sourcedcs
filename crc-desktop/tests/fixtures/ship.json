@@ -59,6 +59,12 @@
   },
   "maxCrossKt": 7,
   "deckDeg": 9,
+  "area": {
+   "radiusNm": 50,
+   "within": [
+    "FACSFAC"
+   ]
+  },
   "sunsetAt": 1591030200000,
   "weather": {
    "altimeterInHg": null,
@@ -231,7 +237,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3520",
+    "beacon": "1660",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -398,7 +404,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0211",
+    "beacon": "4232",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -565,7 +571,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "4147",
+    "beacon": "2061",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -732,7 +738,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2645",
+    "beacon": "0133",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -899,7 +905,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0516",
+    "beacon": "7415",
     "bindings": {},
     "planRef": null,
     "life": {
