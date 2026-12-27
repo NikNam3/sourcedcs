@@ -100,9 +100,9 @@ test('every shipped Center file has 1 to 5 sites', () => {
   const dir = path.join(import.meta.dirname, '../config');
   const centers = fs.readdirSync(dir).filter(n => n.startsWith('efsp-facility-')).map(n => JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')))
     .filter(c => Object.values(c.positionRoles).includes(ROLES.CTR));
-  assert.equal(centers.length, 9);
+  assert.equal(centers.length, 10, 'the Centers and the ship\'s FACSFAC');
   for (const c of centers) {
     assert.ok(c.radarSites.length >= 1 && c.radarSites.length <= 5, c.facility);
-    for (const p of c.positions) assert.ok(c.positionRadars[p].some(s => s.kind === 'enroute'), c.facility);
+    for (const p of c.positions.filter(q => c.positionRoles[q] === ROLES.CTR)) assert.ok(c.positionRadars[p].some(s => s.kind === 'enroute'), c.facility);
   }
 });

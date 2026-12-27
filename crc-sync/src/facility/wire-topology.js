@@ -9,7 +9,7 @@
 // `combinesWith` is there only where the file has it: such a Facility's Positions are combined as neighbours (schema-combines.js).
 // `sections` are the names of the Position's strip sections in the file's order (an empty one is still drawn); `mayCreate`
 // the file's `create` list (H281); `mayFile` its `file` list (DES-STEREO §5: the FILE button); `startsAirborne` where a strip made by hand starts: in the air at a Position that lists
-// transits or owns a runway, else on the ground (STATE-MODEL-PLAN-S3 Task 4).
+// transits, owns a runway or works no field (a ship's), else on the ground (STATE-MODEL-PLAN-S3 Task 4).
 // `maps` are the maps the Position works on, the first the one that opens (position-maps.js).
 // Of the old entry's keys the new format no longer has: `receives` (a Position's Strip types a HANDOFF may deliver: there is
 // no Strip and no Bay, ADR 0177; sent as [] so the client offers no Strip HANDOFF and warns nothing), `departureHandoff`,
@@ -24,8 +24,8 @@ const nameOf = (entry) => (typeof entry === 'string' ? entry : Object.keys(entry
 /** What the strip client needs to know of a Position (see the head). */
 function stripsAt(positionId, directory) {
   const sections = directory.sectionsOf(positionId).map(nameOf);
-  const ownsRunway = directory.fieldsOf(positionId).some(f => directory.runwayOwner(f) === positionId);
-  return { sections, mayCreate: directory.mayCreate(positionId), mayFile: directory.mayFile(positionId), startsAirborne: sections.includes('transit') || ownsRunway, maps: mapsAt(positionId, directory) };
+  const fields = directory.fieldsOf(positionId), isInTheAir = fields.length === 0 || fields.some(f => directory.runwayOwner(f) === positionId);
+  return { sections, mayCreate: directory.mayCreate(positionId), mayFile: directory.mayFile(positionId), startsAirborne: sections.includes('transit') || isInTheAir, maps: mapsAt(positionId, directory) };
 }
 
 /**

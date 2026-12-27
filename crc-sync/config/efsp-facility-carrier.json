@@ -25,7 +25,7 @@
     "CV_HANDLER": []
   },
   "create": ["FACSFAC", "CV_STRIKE", "CV_MARSHAL", "CV_DEP", "CV_PRIFLY"],
-  "file": ["FACSFAC"],
+  "file": ["FACSFAC", "CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
   "fields": {},
   "ships": {
     "CVN72": {

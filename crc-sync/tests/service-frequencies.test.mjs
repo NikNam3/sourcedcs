@@ -38,7 +38,7 @@ test('rows group by Facility in positionServices order', () => {
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/ATIS').positions, [], 'a service no Position names has no Positions');
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/SFA-2'), { facilityId: 'INCIRLIK', kind: 'SFA', key: 'LTAG/SFA-2', owner: 'LTAG', service: 'SFA-2', mhz: 233.1, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test', positions: [], rackId: 'freq-2', use: 'ROTATION', state: 'OK' });
   assert.deepEqual(sf.rowsFor('ANKARA').map(r => [r.key, r.positions]), [['LTAA/CTR', ['S15L']]]);
-  assert.deepEqual(sf.getAll().map(r => r.facilityId), [...Array(10).fill('INCIRLIK'), 'ANKARA', null, null], 'Facility file order, OTHER last');
+  assert.deepEqual(sf.getAll().map(r => r.facilityId), [...Array(10).fill('INCIRLIK'), 'ANKARA', 'CARRIER', null], 'Facility file order, OTHER last');
   assert.deepEqual(sf.recordOf('LTAA/CTR'), { mhz: 254.6, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test' });
   assert.equal(sf.recordOf('LTAA/NONE'), null);
 });
@@ -46,8 +46,7 @@ test('rows group by Facility in positionServices order', () => {
 test('an owner no Facility lists is OTHER, facilityId null', () => {
   const { sf } = build();
   sf.noteAnswer(frequencyAnswer(ALL));
-  // CVN-72 is nobody's since the carrier Facility went (H204).
-  assert.deepEqual(sf.rowsFor(null).map(r => [r.facilityId, r.key, r.kind, r.positions]), [[null, 'CVN-72/MRSHL', 'SERVICE', []], [null, 'LTAF/TWR', 'SERVICE', []]]);
+  assert.deepEqual(sf.rowsFor(null).map(r => [r.facilityId, r.key, r.kind, r.positions]), [[null, 'LTAF/TWR', 'SERVICE', []]]);
 });
 
 test('the overlay: a Position\'s frequencies are its services\' records, a key with no record left out', () => {
