@@ -44,7 +44,7 @@ function approachTime(line, byCase, canGive) {
 function approach(line, byCase, canGive) {
   const { approach: its } = line.a.facts.recovery.values;
   if (byCase === 1) return NOTHING;
-  if (line.isDown && isHandedOn(line)) return receiver(line, `\u25b8 ${its}`);
+  if (line.isDown && isHandedOn(line)) return receiver(line, `TO ${its}`);
   if (line.approach !== null && canGive) return sug('give', line, line.approach, GIVE);
   return line.approachAt === null ? NOTHING : cell('app', line, its ?? '');
 }

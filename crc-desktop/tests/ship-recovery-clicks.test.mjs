@@ -46,7 +46,7 @@ test('one press after the other: its call, its place, established, commencing, i
   jet('ESTABLISHED', { ...given, establishedAt: 1 }, { alt: 60, next: { on: 'jet', word: 'COMM' } });
   assert.deepEqual(dotted(), ['next COM']);
   jet('COMMENCED', { ...given, commencedAt: 1 }, { next: { on: 'flight', word: 'CV_APP_A' } });
-  assert.deepEqual(dotted(), ['next \u25b8 A']);
+  assert.deepEqual(dotted(), ['next TO A']);
   jet('COMMENCED', { ...given, commencedAt: 1 }, { next: { on: 'flight', word: 'CV_APP_A', isAsked: true } });
   assert.deepEqual(dotted(), [], 'offered: not to be pressed again');
 });
@@ -94,8 +94,11 @@ test('the menus: fuel, urgency, a formation and its end; to call in is no receiv
 
 const require = createRequire(import.meta.url);
 const SYNC = path.join(import.meta.dirname, '../../crc-sync/src/flight'), PANELS = path.join(import.meta.dirname, '../app/public/js/panels/ship');
-/** Words a ship takes that no panel sends, each with its reason. */
-const NOT_IN_A_PANEL = {};
+/** Words the search below cannot see, each with where it is pressed. */
+const NOT_IN_A_PANEL = {
+  '^X HELM$': 'helm-panel.js: the mode key puts X before ORDER',
+  '^X (SPARE|DOWN)$': 'deck-panel.js: the lit SPARE or DOWN key puts X before its word',
+};
 
 test('every word a ship and her aircraft take has its place in a panel', () => {
   const { PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require(path.join(SYNC, 'facts/index.js'));

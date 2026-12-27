@@ -1,6 +1,6 @@
 # A recovery with two controllers, and nothing typed at the ship
 
-Date: 2026-12-27. Status: draft, nothing built. For the human to check.
+Date: 2026-12-27. Status: built 2026-12-27 for crc-desktop 2.14.4 (the human: "yes", the receiver still takes each jet).
 Mockup: `2026-12-27-four-jet-recovery/index.html` (four human jets, two controllers, every press and every call; today beside proposed).
 It is the other half of the launch (`2026-12-27-ship-identity-and-launch-design.md`, "Launch").
 

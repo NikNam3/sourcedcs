@@ -42,3 +42,13 @@ are not map panels of ADR 0199: they stand still around a moving ship, with her 
   switch off is not what one expects, and securing all at once has no use, because the end of the window does it. One catapult is secured by its own key.
 - UP on STATUS BOARD sends `UP`; the tick is the state `UP_AND_READY`, never the press.
 - No new word and no new message.
+
+## Amendment 2026-12-27: the recovery is pressed, not typed
+
+Nobody at a Position of the ship has to type a command or open STRIPS (the human). Design: `docs/superpowers/specs/2026-12-27-recovery-clicks-design.md`.
+
+- The next step of a jet that comes back is proposed by crc-sync (`src/flight/suggest/ship-next-in.js`, the same shape as the launch's) and stands dotted in its cell of MARSHAL. Its place is the lowest free one
+  (`src/flight/ship/marshal-stack.js`), its approach A or B by turns.
+- An offered jet is still taken by its receiver, with one press (`panels/ship/hand-over.js`). The press that says it has called sends `CI` and its check-in.
+- crc-sync prepares the landing area for a recovery (`src/flight/ship/due.js`): the ship steady, nothing in it, no launch in the same window. PRIFLY can still do it.
+- `crc-desktop/tests/ship-recovery-clicks.test.mjs` fails when a word of the ship's grammar has no place in a panel.

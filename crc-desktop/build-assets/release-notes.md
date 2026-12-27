@@ -6,6 +6,10 @@
 - DEPARTURE has every jet from the catapult on, in Case I too. PRIFLY had it before.
 - A jet on the launch list without an event joins the next launch as soon as it is planned.
 - DUE is offered for every jet of the air wing.
+- **MARSHAL shows what comes next, dotted:** its place in the stack with the approach time in one press, then EST, COM and the approach. In Case I its angels, then who gets the jet.
+- **A jet another controller gives you stands dotted in MARSHAL and STATUS BOARD:** press it to take it. When it calls, press FUEL and type its fuel, or nothing.
+- The menu of a jet has UNABLE, FORM UP WITH, BREAK UP, minimum fuel, urgency and UNDO. No Position at the carrier needs a typed command.
+- PRIFLY no longer has to prepare the landing area before a recovery: it is prepared when the ship is steady and nothing stands in it.
 
 ### Changed in 2.14.3
 
