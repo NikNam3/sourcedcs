@@ -30,7 +30,7 @@ export function labelOf(c, { kind, look }) {
   const plain = { side: '', fuel: '', altitude: hundreds(c.altFt), notes: [], late: '', isLow: false, isBright: false, isMine: false };
   if (!c.a) return plain;
   const { notes = [], ...more } = NOTES[kind](c, look.picture), holder = c.a.holder && !c.a.isMine ? [nameOf(c.a.holder)] : [];
-  return { ...plain, side: c.a.side ?? '?', isLow: isLow(c.a), isMine: c.a.isMine, ...more, notes: [...notes, ...holder] };
+  return { ...plain, side: c.a.tag ?? '?', isLow: isLow(c.a), isMine: c.a.isMine, ...more, notes: [...notes, ...holder] };
 }
 
 export const tankerOf = (a, contacts) => (a?.tanking ? contacts.find(c => c.a && c.a.flightId === a.tanking.tanker) ?? null : null);

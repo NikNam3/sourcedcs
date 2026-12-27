@@ -41,12 +41,11 @@ test('createApp starts on the new facility files', (t) => {
   t.after(() => p.restore());
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const { directory } = app.flight;
-  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA']);
+  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'CARRIER']);
   assert.ok(app.flight.store.world().places['LTAG/05'], 'the runway ends are places');
   assert.equal(app.flight.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'AUTO');
-  for (const name of ['efsp-facility-carrier.json', 'efsp-facility-tactical.json']) {
-    assert.ok(!fs.existsSync(path.join(p.dir, 'config-empty', name)), `${name} is no longer shipped (H204)`);
-  }
+  assert.ok(app.flight.store.world().places['CVN72/CAT1'], 'the ship\'s catapults too');
+  assert.ok(!fs.existsSync(path.join(p.dir, 'config-empty', 'efsp-facility-tactical.json')), 'tactical is not shipped (H204)');
   // the kept stores persist in efsp-stores.json; nothing writes the old Board's file
   app.efsp.persist();
   assert.ok(fs.existsSync(path.join(p.dir, 'efsp-stores.json')));

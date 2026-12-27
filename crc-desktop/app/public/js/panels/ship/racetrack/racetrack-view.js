@@ -24,7 +24,7 @@ const toneOf = (a) => (isEmergency(a) ? 'em' : a.mark ? 'ask' : '');
 function label(a, look, x, y, { isLeft = false, under = null } = {}) {
   const { approach, fuelLb, wavedOff } = a.facts.recovery.values, anchor = isLeft ? 'end' : 'start', word = under ?? (wavedOff ? 'WAVE OFF' : null);
   return html`<g class="can" data-a="tell" data-v="${a.id}"><rect class="hit" x="${fixed(isLeft ? x - 74 : x - 4)}" y="${fixed(y - 18)}" width="${LABEL.wide}" height="${LABEL.high}"/>
-    ${words(x, y - 2, `${a.side ?? '?'}${approach && recoveryCase(look) === 3 ? ` ${approach}` : ''}`, `sd ${toneOf(a)}`, anchor)}${words(x, y + 16, word ?? fuel(fuelLb), word === null && isLow(a) ? 'low' : '', anchor)}</g>`;
+    ${words(x, y - 2, `${a.tag ?? '?'}${approach && recoveryCase(look) === 3 ? ` ${approach}` : ''}`, `sd ${toneOf(a)}`, anchor)}${words(x, y + 16, word ?? fuel(fuelLb), word === null && isLow(a) ? 'low' : '', anchor)}</g>`;
 }
 
 /** The jets of one line, the first one first; one too close behind is drawn a label's height back. A label goes to the other side when one is there. */
@@ -47,7 +47,7 @@ export function racetrackSlots(look) {
   const { brcDeg = null, finalDeg = null } = look.numbers ?? {}, isByEye = recoveryCase(look) < 3, bearing = isByEye ? brcDeg : finalDeg;
   const angels = (a) => { const alt = a.flight?.facts.vertical.values.alt ?? null; return alt === null ? '' : `A${Math.round(alt / 10)}`; };
   return { picture: html`${BASE}${[FINAL, VISUAL, AGAIN].map(on)}
-    ${stack.slice(0, STACK_MOST).map((a, i) => html`<g class="can" data-a="tell" data-v="${a.id}"><rect class="hit" x="12" y="${52 + i * 44}" width="60" height="40"/>${words(16, 68 + i * 44, a.side ?? '?', 'sd hold')}${words(16, 86 + i * 44, angels(a), 'gn')}</g>`)}
+    ${stack.slice(0, STACK_MOST).map((a, i) => html`<g class="can" data-a="tell" data-v="${a.id}"><rect class="hit" x="12" y="${52 + i * 44}" width="60" height="40"/>${words(16, 68 + i * 44, a.tag ?? '?', 'sd hold')}${words(16, 86 + i * 44, angels(a), 'gn')}</g>`)}
     ${stack.length > STACK_MOST ? words(16, 68 + STACK_MOST * 44, `+${stack.length - STACK_MOST}`, 'mi') : NOTHING}
     ${waiting.slice(0, WAITING_MOST).map((a, i) => html`${jet(512, 74 + i * 52, 0, toneOf(a))}${label(a, look, 527, 74 + i * 52, { under: a.mark ? 'WHO' : null })}`)}
     ${words(16, 26, hhmm(look.now), 'clk')}${bearing === null ? NOTHING : words(598, 26, `${isByEye ? 'BRC' : 'FB'} ${deg3(bearing)}`, 'sd', 'end')}${words(16, 772, 'TO GO', 'mi')}${words(16, 796, toGo, 'clk')}` };

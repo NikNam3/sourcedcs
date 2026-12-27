@@ -36,7 +36,9 @@ export function profileOf(a) {
   return [UP_WORDS[launch.state] ?? (a.facts.tanker.state === 'NONE' ? '' : `TANKER ${a.facts.tanker.state}`.replaceAll('_', ' ')), ''];
 }
 
-export const isFlying = (a) => !ON_DECK.includes(a.facts.launch.state) && (a.facts.launch.values.offAt !== null || a.facts.recovery.state !== 'NONE');
+/** In the air with somebody at her and not on its way out: it comes back, checked in or not. */
+export const isReturning = (a) => a.flight?.facts.surface.state === 'AIRBORNE' && a.facts.launch.state === 'NONE' && !isTanker(a);
+export const isFlying = (a) => !ON_DECK.includes(a.facts.launch.state) && (a.facts.launch.values.offAt !== null || a.facts.recovery.state !== 'NONE' || isReturning(a));
 
 function lineOf(a) {
   const { launch: { values: out }, recovery: { values: back } } = a.facts, [profile, tone] = profileOf(a);

@@ -9,7 +9,7 @@
 //     running     the open or closing one, or null
 //     catapults   [{ id, no, state }]
 //     aircraft    [{ …ship aircraft, flight, seen, remark, isMine, holder, tanking }]   `flight` its record, `seen` the picture's jet, each null without
-//                 one · `remark` what is noted on its strip · `holder` who has it, `isMine` when that is a Position of this session
+//                 one · `tag` its side number, or its callsign in short while nobody gave it one (PYTHON21: PY21), or null · `remark` what is noted on its strip · `holder` who has it, `isMine` when that is a Position of this session
 //                 `tanking`   { state, tanker }   the flight it is to refuel from
 
 import { flightHats, flightPlaces, flightRecord, relationsOf, shipAircraft, viewMarksAt } from '../flight/flight-store.js';
@@ -41,6 +41,13 @@ function ofFlight(flightId) {
   return { flight, holder, isMine: flightHats().includes(holder), remark: flight ? remarkOn(flightId) : '', tanking: flight ? tankingOf(flightId) : null };
 }
 
+const inShort = (callsign) => callsign.replace(/^([A-Z]{2})[A-Z]*(?=\d)/, '$1');
+
+function aircraftOf(a, seen) {
+  const its = ofFlight(a.flightId);
+  return { ...a, ...its, tag: a.side ?? (its.flight ? inShort(its.flight.callsign) : null), seen };
+}
+
 export function shipNow(id) {
   const places = flightPlaces();
   const place = places.find(p => p.id === id && p.placeKind === 'ship');
@@ -52,6 +59,6 @@ export function shipNow(id) {
     id, now: missionNow(), facts: place.facts, numbers: place.numbers, steering: place.steering ?? null, tankers: place.tankers ?? null, picture,
     windows, running: windows.find(isRunning) ?? null,
     catapults: places.filter(p => p.placeKind === 'catapult' && p.values.ship === id).sort(byId).map((p, i) => ({ id: p.id, no: i + 1, state: p.facts.catapult.state })),
-    aircraft: shipAircraft().filter(a => a.ship === id).map(a => ({ ...a, ...ofFlight(a.flightId), seen: seen.get(a.id) ?? null })),
+    aircraft: shipAircraft().filter(a => a.ship === id).map(a => aircraftOf(a, seen.get(a.id) ?? null)),
   };
 }

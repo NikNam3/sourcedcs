@@ -31,10 +31,10 @@ test('each thing that is wrong is named', () => {
   assert.match(validateFacility(noArea), /needs the ship's area/);
 });
 
-test('no shipped facility file steers a ship', () => {
+test('no shipped facility file orders a ship or flies a tanker by itself', () => {
   const dir = path.join(import.meta.dirname, '../config');
   for (const f of fs.readdirSync(dir).filter(n => n.startsWith('efsp-facility-'))) {
     const { ships = {} } = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-    assert.deepEqual(Object.values(ships).filter(s => s.steering), [], f);
+    for (const s of Object.values(ships)) assert.deepEqual([s.steering?.orders ?? false, s.tanker?.orders ?? false], [false, false], f);
   }
 });

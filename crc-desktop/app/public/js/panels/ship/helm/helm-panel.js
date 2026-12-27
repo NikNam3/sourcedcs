@@ -7,7 +7,7 @@ import { createShipPanel } from '../ship-panel.js';
 import { askValue } from '../ask-value.js';
 import { wantsConfirm } from '../ship-orders.js';
 import { HELM_FRAME, helmSlots } from './helm-view.js';
-import { isByHand, inForce, pressed, readCourse, readSpeed, wordsOf } from './helm-model.js';
+import { isByHand, kept, pressed, readCourse, readSpeed, wordsOf } from './helm-model.js';
 
 const REST_MS = 700;   // the keys have come to rest
 const SURE_MS = 4000;
@@ -29,8 +29,7 @@ async function takeByHand({ look, ui, order, redraw }) {
   const isConfirmed = ui.isAsking;
   clearTimeout(ui.sure);
   ui.isAsking = false;
-  const { courseDeg, kt } = inForce(look);
-  const ack = await order(wordsOf(courseDeg === null || kt === null ? {} : { courseDeg, kt }, { isConfirmed }));
+  const ack = await order(wordsOf(kept(look), { isConfirmed }));
   if (wantsConfirm(ack)) {
     ui.isAsking = true;
     ui.sure = setTimeout(() => { ui.isAsking = false; redraw(); }, SURE_MS);

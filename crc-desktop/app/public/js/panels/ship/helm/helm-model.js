@@ -19,6 +19,13 @@ export function inForce(look) {
   return { courseDeg: courseDeg === null ? null : compass(courseDeg), kt: kt === null ? null : Math.round(kt) };
 }
 
+/** What she keeps when she is taken by hand: what is in force, else (no plan, as without a wind) how she sails; {} when nobody knows. */
+export function kept(look) {
+  const { courseDeg, kt } = inForce(look), { at } = look.picture;
+  if (courseDeg !== null && kt !== null) return { courseDeg, kt };
+  return at ? { courseDeg: compass(at.headingDeg), kt: speed(at.kt) } : {};
+}
+
 export const ordersOf = (look, want) => ({ ...inForce(look), ...want, isTyped: want !== null });
 
 export const engineOf = (kt) => (kt === null ? null : (ENGINE.findLast(([, most]) => kt <= most) ?? ENGINE[0])[1]);

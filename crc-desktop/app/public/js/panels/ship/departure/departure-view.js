@@ -33,7 +33,7 @@ function profile({ a, level, proposed, isMine }) {
   return a.holder === null || a.facts.launch.values.offAt === null ? NOTHING : html`<small>${a.holder.replaceAll('_', ' ')}</small>`;
 }
 
-const leaving = (look) => (l) => html`<tr class="${l.isGone ? 'gone' : ''}"><td>${l.event}</td><th scope="row">${l.a.facts.launch.values.offAt === null ? l.a.side ?? DASH : cellKey('tell', l.a.id, l.a.side ?? DASH, { tip: l.a.flight?.callsign ?? '' })}</th><td>${shortType(l.a.type)}</td><td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>
+const leaving = (look) => (l) => html`<tr class="${l.isGone ? 'gone' : ''}"><td>${l.event}</td><th scope="row">${l.a.facts.launch.values.offAt === null ? l.a.tag ?? DASH : cellKey('tell', l.a.id, l.a.tag ?? DASH, { tip: l.a.flight?.callsign ?? '' })}</th><td>${shortType(l.a.type)}</td><td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>
   <td>${launchCase(look) === 1 || look.facts.shipNumbers.values.departureDeg === null ? '' : deg3(look.facts.shipNumbers.values.departureDeg)}</td><td>${l.report}</td><td>${profile(l)}</td></tr>`;
 
 const STATE = { SWEET: ['S', 'ok'], SOUR: ['SOUR', 'attn'] };
@@ -42,7 +42,7 @@ function tanker(t) {
   return html`<tr><th scope="row" title="${t.tip}">${t.side}</th><td>${word === 'S' ? cellKey('sour', t.a.id, word, { cls, tip: 'Press when its hose does not work' }) : html`<span class="${cls}">${word}</span>`}</td>
     <td>${t.fuelLb === null ? '' : `${fuel(t.fuelLb)}/${fuel(t.giveLb)}`}</td><td>${t.does}</td><td>${t.altFt === null ? '' : cellKey('altitude', t.a.id, (t.altFt / 1000).toFixed(1))}</td></tr>`;
 }
-const receiver = (r) => html`<tr><th scope="row">${r.a.side ?? DASH}</th><td><span class="${isLow(r.a) ? 'em' : ''}">${fuel(r.fuelLb)}</span>${r.fuelAt === null ? '' : `/${minuteOf(r.fuelAt)}`}</td>
+const receiver = (r) => html`<tr><th scope="row">${r.a.tag ?? DASH}</th><td><span class="${isLow(r.a) ? 'em' : ''}">${fuel(r.fuelLb)}</span>${r.fuelAt === null ? '' : `/${minuteOf(r.fuelAt)}`}</td>
   <td class="${r.isOnHose ? 'hose' : ''}">${cellKey('tanker', r.a.id, r.tanker ?? '', { cls: r.isHawked ? 'hawk' : '', tip: r.isOnHose ? 'On the hose' : r.isHawked ? 'The tanker comes to it' : '' })}</td></tr>`;
 
 export function departureSlots(look, may) {

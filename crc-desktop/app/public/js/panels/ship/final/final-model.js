@@ -42,7 +42,7 @@ export function createPast() {
 export function jetsOnFinal(look, past) {
   return look.aircraft.filter(isOnFinal).map((a) => {
     const at = placeOf(a.seen), isWatched = at.nm > BALL_NM && at.nm <= WATCHED_NM;
-    return { ...at, id: a.id, side: a.side ?? '?', type: a.type, approach: a.facts.recovery.values.approach, seen: a.seen, elDeg: Math.atan2(at.ft - wantedFt(at.nm), Math.max(0.01, at.nm) * FT_PER_NM) / RAD,
+    return { ...at, id: a.id, side: a.tag ?? '?', type: a.type, approach: a.facts.recovery.values.approach, seen: a.seen, elDeg: Math.atan2(at.ft - wantedFt(at.nm), Math.max(0.01, at.nm) * FT_PER_NM) / RAD,
       isHigh: isWatched && (at.ft > wantedFt(at.nm, TOLERANCE.high) || at.ft < wantedFt(at.nm, -TOLERANCE.low)), isWide: isWatched && Math.abs(at.deg) > TOLERANCE.az, trail: past.of(a.id) };
   }).sort((a, b) => a.nm - b.nm);
 }

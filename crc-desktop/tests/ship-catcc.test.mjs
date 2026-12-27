@@ -7,6 +7,7 @@ import { marshalSlots } from '../app/public/js/panels/ship/marshal/marshal-view.
 import { leavingLines, receiverLines, tankerLines, toGo } from '../app/public/js/panels/ship/departure/departure-model.js';
 import { departureSlots } from '../app/public/js/panels/ship/departure/departure-view.js';
 import { menuOf, DEPARTURE_MENU, MARSHAL_MENU, TANKER_MENU } from '../app/public/js/panels/ship/aircraft-menu.js';
+import { versionsNow } from '../app/public/js/panels/flight/strip-actions.js';
 import { readAngels, readFuel, readMinute, readRadial } from '../app/public/js/panels/ship/board-parts.js';
 
 const may = () => ({ hat: 'H', reason: '' });
@@ -51,6 +52,20 @@ test('the board: what it says by itself', () => {
   assert.equal(remark((a, f) => { flightOf(f, '405').facts.emergency.state = 'DISTRESS'; }), 'EMERGENCY');
 });
 
+test('the board: a flight somebody at her has in the air stands on it before it has checked in, to be checked in', () => {
+  load((f) => { case3(f); Object.assign(recovery(f, '406'), { state: 'NONE' }); });
+  const line = linesOf(look()).at(-1);
+  assert.deepEqual([line.a.side, line.isWaiting, line.isDown], ['406', false, false]);
+  load((f) => { Object.assign(recovery(f, '406'), { state: 'NONE' }); flightOf(f, '406').facts.surface.state = 'PARKED'; });
+  assert.ok(!linesOf(look()).some(l => l.a.side === '406'), 'not one that stands on deck');
+});
+
+test('a visitor nobody gave a side number is called by its callsign in short', () => {
+  load((f) => { case3(f); jetOf(f, '406').side = null; });
+  const { callsign } = look().aircraft.find(a => a.side === null).flight, short = callsign.slice(0, 2) + callsign.match(/\d+$/)[0];
+  assert.ok(Object.values(marshalSlots(look(), may)).some(m => text(m).includes(short)), `${callsign} as ${short}`);
+});
+
 test('departure: the list by event and order; what is off, what is to go', () => {
   load((f) => {
     Object.assign(jetOf(f, '410').facts.launch.values, { event: 2, order: 1 });
@@ -86,6 +101,13 @@ test('the menu: the server\'s words by their names, each once; whom to contact, 
   assert.deepEqual(menuOf(words, DEPARTURE_MENU).map(x => x.label), ['KILO', 'TO CV MARSHAL']);
   assert.deepEqual(menuOf(words, TANKER_MENU).map(x => x.word.text), ['TKR MAULER61']);
   assert.deepEqual(menuOf([], MARSHAL_MENU), []);
+});
+
+test('a word to a ship\'s aircraft goes out with the versions it was read at: the server refuses one without', () => {
+  let jet; load((f) => { jet = jetOf(f, '406'); });
+  const { facts } = versionsNow(jet.id);
+  assert.equal(facts.recovery, jet.facts.recovery.version);
+  assert.deepEqual(Object.keys(facts).sort(), Object.keys(jet.facts).sort());
 });
 
 test('what is typed', () => {

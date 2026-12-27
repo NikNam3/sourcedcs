@@ -5,13 +5,13 @@
 //     isDown    on its way down · isGone  another Position has it · proposedAt  what the system proposes, null when it has a time that fits
 
 import { recoveryCase } from '../prifly/prifly-model.js';
-import { isEmergency } from '../board/board-model.js';
+import { isEmergency, isReturning } from '../board/board-model.js';
 
 const RANK = { COMMENCED: 0, ESTABLISHED: 1, CHECKED_IN: 1, NONE: 2 };
 const MARKS = { UNIDENTIFIED: 'WHO', MAYBE_ABOARD: 'ABOARD?' };
 
 const levelOf = (a) => a.flight?.facts.vertical.values.alt ?? null;
-export const comesBack = (a) => a.facts.recovery.state !== 'NONE' || a.facts.recovery.values.friendly || a.mark === 'UNIDENTIFIED';
+export const comesBack = (a) => a.facts.recovery.state !== 'NONE' || a.facts.recovery.values.friendly || a.mark === 'UNIDENTIFIED' || isReturning(a);
 
 /** What the board says without anybody writing it: `[words, tone]`. */
 function remarkOf(a) {

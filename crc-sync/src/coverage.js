@@ -22,7 +22,7 @@
 // docs/adr/0042 — two controllers at one board now see the same picture,
 // which is what lets a Strip's correlated track mean the same thing to both.
 
-const { checkOnGround, haversineM, bearingDeg } = require('./geo');
+const { checkOnGround, isOnDeck, haversineM, bearingDeg } = require('./geo');
 
 // Beam half-width, for the client's debug overlay only. Detection does not use
 // it — see this module's header.
@@ -219,9 +219,10 @@ class CoverageEngine {
 
     const liveIds = new Set();
     const onGround = new Map(); // computed once per tick per track, not per radar
+    const ships = tracks.filter(t => t.category === 4);
     for (const t of tracks) {
       liveIds.add(String(t.id));
-      if (t.category === 1 || t.category === 2) onGround.set(String(t.id), checkOnGround(t, missionData));
+      if (t.category === 1 || t.category === 2) onGround.set(String(t.id), checkOnGround(t, missionData) || isOnDeck(t, ships));
     }
     this._evict(liveIds);
     // Before the sweep, not after: an entry the sweep is about to refresh must

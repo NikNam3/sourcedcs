@@ -34,7 +34,7 @@ const MAKE = {
     if (flyingCase === 1 || numbers.finalDeg === null) return NONE;
     const final = toTrue(numbers.finalDeg), deg = final + 180;
     return { toward: deg, rays: [[deg, 0.5, 22]], arcs: [[ARC_NM, deg - ARC_DEG, deg + ARC_DEG]], ticks: DOWN_NM.map(nm => [deg, nm, nm]), loops: flyingCase === 3 ? [bolterLoop(final)] : [],
-      gaps: picture.gaps.map(g => ({ deg, nm: g.atNm, text: g.nm.toFixed(1), isTight: g.isTight })), ghosts: Object.entries(picture.rejoin).map(([id, nm]) => ({ deg, nm, name: aircraft.find(a => a.id === id)?.side ?? '?' })) };
+      gaps: picture.gaps.map(g => ({ deg, nm: g.atNm, text: g.nm.toFixed(1), isTight: g.isTight })), ghosts: Object.entries(picture.rejoin).map(([id, nm]) => ({ deg, nm, name: aircraft.find(a => a.id === id)?.tag ?? '?' })) };
   },
   DEPARTURE({ numbers, facts }, flyingCase, toTrue) {
     const { departureDeg } = facts.shipNumbers.values, course = numbers.brcDeg;

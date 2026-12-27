@@ -26,7 +26,7 @@ function approachTime(line) {
 
 const row = (look) => (line) => {
   const { a } = line, { fuelLb, fuelAt, approach, establishedAt, commencedAt } = a.facts.recovery.values, byCase = recoveryCase(look), has = line.isWaiting;
-  const side = html`<th scope="row"><button type="button" data-a="tell" data-v="${a.id}" title="${a.flight?.callsign ?? ''}">${a.side ?? DASH}</button></th>`;
+  const side = html`<th scope="row"><button type="button" data-a="tell" data-v="${a.id}" title="${a.flight?.callsign ?? ''}">${a.tag ?? DASH}</button></th>`;
   return html`<tr class="${line.isGone ? 'gone' : ''}">${side}<td>${cell('fuel', line, fuel(fuelLb))}${fuelAt === null ? NOTHING : html`<i>/</i>${minuteOf(fuelAt)}`}</td>
     <td>${line.dme === null ? '' : deg3(look.numbers?.marshalDeg)}</td><td>${line.dme ?? ''}</td><td>${has ? cell('ang', line, angels(line.level)) : angels(line.level)}</td><td>${byCase === 1 ? NOTHING : has ? approachTime(line) : minuteOf(line.approachAt)}</td>
     <td>${byCase === 3 && line.approachAt !== null ? cell('app', line, approach ?? '') : NOTHING}</td><td>${minuteOf(establishedAt)}</td><td>${minuteOf(commencedAt)}</td>${side}

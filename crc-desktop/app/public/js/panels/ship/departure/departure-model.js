@@ -39,8 +39,8 @@ export function tankerLines(look) {
 }
 
 export function receiverLines(look) {
-  const flightOf = (id) => look.aircraft.find(a => a.flightId === id)?.side ?? '?', isDue = (a) => a.tanking !== null || a.facts.recovery.values.fuelLb !== null;
+  const flightOf = (id) => look.aircraft.find(a => a.flightId === id)?.tag ?? '?', isDue = (a) => a.tanking !== null || a.facts.recovery.values.fuelLb !== null;
   return look.aircraft.filter(a => isDue(a) && !isTanker(a) && !onDeck(a)).sort((a, b) => (a.facts.recovery.values.fuelLb ?? Infinity) - (b.facts.recovery.values.fuelLb ?? Infinity)).slice(0, MOST_RECEIVERS)
     .map(a => ({ a, fuelLb: a.facts.recovery.values.fuelLb, fuelAt: a.facts.recovery.values.fuelAt, tanker: a.tanking && flightOf(a.tanking.tanker), isOnHose: a.tanking?.state === 'RECEIVING', isHawked: a.tanking?.state === 'HAWKED' }));
 }
-export const remarksOf = (look) => look.aircraft.filter(a => a.remark).map(a => ({ a, text: `${a.side ?? a.flight.callsign} ${a.remark}` }));
+export const remarksOf = (look) => look.aircraft.filter(a => a.remark).map(a => ({ a, text: `${a.tag} ${a.remark}` }));

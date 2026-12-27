@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
-import { helmAlarms, inForce, ordersOf, pressed, readCourse, readSpeed, turnsAhead, wordsOf } from '../app/public/js/panels/ship/helm/helm-model.js';
+import { helmAlarms, inForce, kept, ordersOf, pressed, readCourse, readSpeed, turnsAhead, wordsOf } from '../app/public/js/panels/ship/helm/helm-model.js';
 import { helmSlots } from '../app/public/js/panels/ship/helm/helm-view.js';
 
 const byHand = (more = {}) => (f) => { Object.assign(placeOf(f).facts.shipOrder, { state: 'MANUAL' }); Object.assign(placeOf(f).facts.shipOrder.values, { courseDeg: 90, kt: 12, ...more }); };
@@ -33,6 +33,15 @@ test('by hand: courses add up over 360, speeds stop at their limits, and are sai
   assert.deepEqual(pressed({ look: l, want: { kt: 30 }, a: 'kt', v: '1' }), { kt: 30 });
   assert.deepEqual(ordersOf(l, want), { courseDeg: 5, kt: 11, isTyped: true });
   assert.deepEqual(pressed({ look: l, want: null, a: 'crs', v: '5' }), { courseDeg: 360 }, 'north is 360');
+});
+
+test('MANUAL keeps what is in force; with no plan, the course and speed she has', () => {
+  load();
+  assert.deepEqual(kept(look()), inForce(look()));
+  load((f) => { const p = f.picture; p.ordered = null; p.at = { ...p.at, headingDeg: 247.6, kt: 3.2 }; });
+  assert.deepEqual(kept(look()), { courseDeg: 248, kt: 5 }, 'and never slower than can be ordered');
+  load((f) => { f.picture.ordered = null; f.picture.at = null; });
+  assert.deepEqual(kept(look()), {}, 'nobody knows how she sails');
 });
 
 test('INTO WIND takes the best course and speed; without a wind there is none', () => {
