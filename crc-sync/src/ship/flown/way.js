@@ -1,7 +1,7 @@
 'use strict';
 
-// A way the tanker is given, and where it is on it. Pure.
-//   Way { kind: 'CIRCLE'|'RACETRACK'|'HAWK', points: [{ lat, lon, at, kt }], goal }   the first point is where it is; `at` mission ms, `kt` over the
+// A way an aircraft flown round the ship is given, and where it is on it. Pure.
+//   Way { kind, points: [{ lat, lon, at, kt }], goal }   the first point is where it is; `at` mission ms, `kt` over the
 //       ground to that point; `goal` the index of the place it has to be at in time, null in a pattern
 //   offWay(way, place, now) -> { offNm, lateSec, leftNm }   how far beside it, how much behind its time, and how far to the goal (to the end without
 //       one). It looks only at the part it can be on now, for the ways cross themselves

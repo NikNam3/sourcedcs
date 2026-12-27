@@ -129,6 +129,9 @@ export function factText(fact, record) { return TEXT[fact]?.(record.facts[fact])
 
 const ON_GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
 
+/** Only an IFR flight has a clearance field: a VFR one gets none, and one given to it makes it IFR (4-2-8), which is typed. */
+export const hasClearance = (record) => record.facts.rules.state === 'IFR';
+
 /** On the ground: which of the fields a strip has room for (the clearance, or the speed). */
 export const onGround = (record) => ON_GROUND.includes(record.facts.surface.state);
 

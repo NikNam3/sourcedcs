@@ -31,3 +31,24 @@ are not map panels of ADR 0199: they stand still around a moving ship, with her 
 - Proposed approach times: the lowest first, a minute apart, at 250 kt from the fix.
 - The escorts' unit names in the mission are `CVN-72 CG1`, `CVN-72 DDG1` and so on; the file names them.
 - No rudder and no side of a turn at the helm: nobody can order DCS those.
+
+## Amendment 2026-12-27: one press for each step of the launch
+
+- **The next step is the server's to say.** `proposed.next` of the ship's picture names, for each jet on its way out, the word that comes next and the record it is for
+  (`flight/suggest/ship-next.js`): KILO, ON TOP of one in cloud that has its level, then the one Position whose airspace is ahead, or `DUE` when nobody works there. Each is tried on the
+  engine first, so none is shown that would be refused. Where two Positions could take the jet, none is proposed. DEPARTURE draws it dotted and sends it with one press; once offered it
+  is no key any more, until they have the flight.
+- **LAUNCH of PRIFLY sends `LCH` to each catapult in `canLaunch`**, those the catapult's own rule lets launch now. It is lit when none is left and some launch. Lit it takes no press: pressing a lit key to
+  switch off is not what one expects, and securing all at once has no use, because the end of the window does it. One catapult is secured by its own key.
+- UP on STATUS BOARD sends `UP`; the tick is the state `UP_AND_READY`, never the press.
+- No new word and no new message.
+
+## Amendment 2026-12-27: the recovery is pressed, not typed
+
+Nobody at a Position of the ship has to type a command or open STRIPS (the human). Design: `docs/superpowers/specs/2026-12-27-recovery-clicks-design.md`.
+
+- The next step of a jet that comes back is proposed by crc-sync (`src/flight/suggest/ship-next-in.js`, the same shape as the launch's) and stands dotted in its cell of MARSHAL. Its place is the lowest free one
+  (`src/flight/ship/marshal-stack.js`), its approach A or B by turns.
+- An offered jet is still taken by its receiver, with one press (`panels/ship/hand-over.js`). The press that says it has called sends `CI` and its check-in.
+- crc-sync prepares the landing area for a recovery (`src/flight/ship/due.js`): the ship steady, nothing in it, no launch in the same window. PRIFLY can still do it.
+- `crc-desktop/tests/ship-recovery-clicks.test.mjs` fails when a word of the ship's grammar has no place in a panel.

@@ -154,12 +154,16 @@ function entryWords(world, flight, { airspaces }) {
     ...(airspaces.ir.length > 0 ? [open('ENT ', `ENT ${airspaces.ir[0]}`)] : [])];
 }
 
+/** Those that fly in the formation this flight leads. */
+const membersOf = (world, flight) => Object.values(world.relations).filter(r => r.kind === 'formation' && r.state === 'JOINED' && r.parties.some(p => p.role === 'lead' && p.flightId === flight.id))
+  .flatMap(r => r.parties.filter(p => p.role === 'member')).map(p => world.flights[p.flightId]?.callsign).filter(Boolean);
+
 /** The words that name another flight (open, and whole with the nearest callsigns) or an airspace; the end words of what stands. */
 function relationWords(world, flight, f) {
   const named = (word, fact, by) => [open(`${word} `, f.nearby[0] && `${word} ${f.nearby[0]}`, fact, by), ...closed(...f.nearby.map(cs => `${word} ${cs}`))];
   const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), ...named('VS', 'visualSep', 'control'),
     ...named('MARSA', 'marsa', 'control'), ...named('FLW', 'follow', 'pattern')];
-  return [...air, ...named('FORM', 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entryWords(world, flight, f)];
+  return [...air, ...named('FORM', 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW', ...membersOf(world, flight).map(cs => `X FORM ${cs}`)), ...entryWords(world, flight, f)];
 }
 
 /**

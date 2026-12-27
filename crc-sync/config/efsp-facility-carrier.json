@@ -105,6 +105,7 @@
           }
         ]
       },
+      "rescueHelicopter": { "orders": false, "type": "SH-60B", "side": "612", "callsign": "ANGEL51", "mhz": 307.5 },
       "deckPlan": {
         "orders": false,
         "plan": "NIMITZ",

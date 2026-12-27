@@ -23,11 +23,11 @@ function bolterLoop(finalDeg) {
 }
 
 const MAKE = {
-  MARSHAL({ numbers, picture, aircraft }, flyingCase, toTrue) {
+  MARSHAL({ numbers, picture }, flyingCase, toTrue) {
     if (flyingCase === 1) return { ...NONE, arcs: [[OVERHEAD_NM, 0, 360]] };
     const arcs = [[IDENTIFIED_NM, 0, 360]];
     if (numbers.marshalDeg === null) return { ...NONE, arcs };
-    const deg = toTrue(numbers.marshalDeg), holds = aircraft.map(a => picture.marshalDme[a.id]).filter(Boolean).sort((a, b) => a - b), at = holds.length ? [...new Set(holds)] : [LOWEST + BEHIND];
+    const deg = toTrue(numbers.marshalDeg), holds = Object.values(picture.marshalDme).sort((a, b) => a - b), at = holds.length ? [...new Set(holds)] : [LOWEST + BEHIND];
     return { ...NONE, toward: deg, arcs, rays: [[deg, LOWEST + BEHIND, Math.max(LOWEST + BEHIND + 10, at.at(-1) + 1)]], ticks: at.map(nm => [deg, nm, nm - BEHIND]) };
   },
   APPROACH({ numbers, picture, aircraft }, flyingCase, toTrue) {

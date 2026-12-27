@@ -27,7 +27,8 @@ const nextLaunch = (world, ship) => windowsOf(world, ship).filter(w => launches(
 
 /** The catapults a jet may be given now, by number. */
 function openCatapults(world, ship, lookups, deck) {
-  const needsClear = nextLaunch(world, ship)?.kind === 'BOTH' || !['CLOSED', null].includes(landingAreaOf(world, ship));
+  const next = nextLaunch(world, ship), isUsed = !['CLOSED', null].includes(landingAreaOf(world, ship));
+  const needsClear = next?.kind === 'BOTH' || (isUsed && (next === null || next.openedAt !== null)); // before a launch still to come the recovery is over and the landing area closed
   return lookups.catapultsOf(ship).filter(id => (!needsClear || lookups.isClearOfLandingArea(id) === true) && onCatapult(deck, catapultNo(id)).blocked.length === 0);
 }
 

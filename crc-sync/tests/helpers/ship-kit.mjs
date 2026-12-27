@@ -53,6 +53,13 @@ export function tankerFile(more = {}, file = carrierFile()) {
   return file;
 }
 
+/** Her file with `rescueHelicopter`, DCS not told; it needs a `deckPlan`. `more` replaces keys of it. */
+export const RESCUE = Object.freeze({ orders: false, type: 'SH-60B', side: '612', callsign: 'ANGEL51', mhz: 307.5 });
+export function rescueFile(more = {}, file = deckFile()) {
+  file.ships[SHIP].rescueHelicopter = structuredClone({ ...RESCUE, ...more });
+  return file;
+}
+
 /** Her file with `deckPlan`: DCS shows it; `more` replaces keys of it. */
 export const WING = Object.freeze(['210 F14', '403 FA18', '204 F14', '314 FA18', '308 FA18', '103 F14', '302 FA18', '321 FA18', '407 FA18', '316 FA18', '600 E2', '602 E2', '721 S3', '100 F14', '400 FA18', '410 FA18', '612 H60']
   .map(t => t.split(' ')).map(([side, type]) => ({ side, type })));

@@ -40,6 +40,7 @@ const { createCameBack } = require('./ships/came-back.js');
 const { createShipPicture } = require('./ships/picture.js');
 const { deckAir } = require('../ship/measured/deck-air.js');
 const { createTankers } = require('./ships/tanker/index.js');
+const { createRescue } = require('./ships/rescue/index.js');
 const { createDecks } = require('./ships/deck/index.js');
 const { createDeckUnits } = require('./ships/deck/units.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
@@ -164,10 +165,12 @@ function createFlightRuntime(d) {
     toMagnetic: d.toMagnetic ?? (() => null), orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
-  const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, clock, wallClock });
-  deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf, lostOf: decks.lostOf });
+  const rescue = createRescue({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
+    orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
+  const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, clock, wallClock, helicoptersOn: rescue.onDeck });
+  deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf, lostOf: decks.lostOf, helicoptersOn: rescue.onDeck });
   const cameBack = createCameBack({ store, clock });
-  store.onReset(() => { steering.reset(); tankers.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
+  store.onReset(() => { steering.reset(); tankers.reset(); rescue.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
   const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of,
     lookupsFor, fieldAt: (icao) => pointIndex()?.airports.get(icao) ?? null, clock });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
@@ -194,6 +197,7 @@ function createFlightRuntime(d) {
     { name: 'ships', periodMs: TICK_MS, tick: () => { ships.tick(); deckUnits.note(); } },
     { name: 'ship-steering', periodMs: TICK_MS, tick: () => steering.tick() },
     { name: 'ship-tankers', periodMs: TICK_MS, tick: () => tankers.tick() },
+    { name: 'ship-rescue', periodMs: TICK_MS, tick: () => rescue.tick() },
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
     { name: 'ship-decks', periodMs: TICK_MS, tick: () => decks.tick() },
     { name: 'ship-aircraft', periodMs: TICK_MS, tick: () => shipAircraft.tick() },

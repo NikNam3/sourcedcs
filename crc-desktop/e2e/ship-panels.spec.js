@@ -113,13 +113,13 @@ test('Marshal takes a jet that comes back: checked in, fuel, established; the to
   expect((await recovery(boss)).values.fuelLb).toBe(5500);
 });
 
-test('STRIKE alone covers the ship and gets every panel of her; FACSFAC and Incirlik approach get none', async ({ browser }) => {
+test('STRIKE alone covers the ship and gets every panel of her; FACSFAC gets AIR PLAN, Incirlik approach none', async ({ browser }) => {
   const strike = await sit(browser, ['CV_STRIKE'], 'sp-strike');
   const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac', [], 'FACSFAC');
   const approach = await sit(browser, ['AP'], 'sp-ap', [], 'INCIRLIK');
   const offered = (c) => c.page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds());
   await expect.poll(() => offered(strike), SLOW).toEqual([SHIP]);
-  expect(await offered(facsfac)).toEqual([]);
+  expect(await facsfac.page.evaluate(async () => (await import('/js/panels/ship/ship-panels.js')).shipPanelIds())).toEqual(['airplan']);
   expect(await offered(approach)).toEqual([]);
   const ids = await strike.page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
   for (const id of ids) {
@@ -194,4 +194,15 @@ test('the ship on the sign-on map: a click, a Position, and its own display open
   await page.locator('.sign-on-go').click();
   const spanNm = () => page.evaluate(() => { const v = crc.maps.lastUsedView() ?? crc.maps.readyViews()[0]; if (!v) return null; const b = v.map.getBounds(), c = v.map.getCenter(); return [Math.round((b.getNorth() - b.getSouth()) * 60), Math.abs(c.lat - 35) < 1 && Math.abs(c.lng - 34.5) < 1]; });
   await expect.poll(async () => { const s = await spanNm(); return !!s && s[0] >= 100 && s[0] < 260 && s[1]; }, SLOW).toBe(true);
+});
+
+test('FACSFAC sees the ship on its Center map, reads AIR PLAN and has no other panel of hers', async ({ browser }) => {
+  const [bridge, facsfac] = [await sit(browser, ['CV_BRIDGE'], 'sp-bridge', ['airplan']), await sit(browser, ['FACSFAC'], 'sp-facsfac', ['airplan'], 'FACSFAC')];
+  await bridge.key('now', 'LAUNCH').click();
+  await expect.poll(async () => (await factOf(facsfac.page, 'airPlan'))?.values.windows.map(w => w.kind), SLOW).toEqual(['LAUNCH']);
+  await expect(facsfac.key('now', 'RECOVERY')).toBeDisabled();
+  await facsfac.page.evaluate(() => crc.maps.openMap?.('CENTER'));
+  const drawn = () => facsfac.page.evaluate(() => crc.maps.readyViews().flatMap(v => v.map.getSource('radar-ships')?._data?.features ?? v.map.getSource('radar-ships')?._data?.geojson?.features ?? []).filter(f => f.properties.is === 'ship').map(f => f.properties.text));
+  await expect.poll(drawn, SLOW).toEqual([expect.stringContaining(SHIP)]);
+  expect(await facsfac.page.evaluate(() => crc.flights.shipAircraft().length)).toBe(0);
 });

@@ -9,7 +9,7 @@ import { wantsConfirm } from '../ship-orders.js';
 import { hhmm } from '../values.js';
 import { readTime } from '../airplan/airplan-model.js';
 import { PRIFLY_FRAME, priflySlots } from './prifly-view.js';
-import { deckOf, deckReadyAt, nextRecovery, readEven, readKnots } from './prifly-model.js';
+import { deckOf, deckReadyAt, launchable, nextRecovery, readEven, readKnots } from './prifly-model.js';
 
 const SURE_MS = 4000;
 const MINUTE_MS = 60_000;
@@ -42,6 +42,7 @@ function act(press) {
   if (a === 'launch') order(`LCASE ${v}`);
   if (a === 'recovery') order(`CASE ${v}`);
   if (a === 'cat') order(look.catapults.find(c => c.id === v).state === 'LAUNCHING' ? 'SEC' : 'LCH', v);
+  if (a === 'launchall') for (const c of launchable(look)) order('LCH', c.id);
   if (a === 'delta') askValue(button, { label: 'Delta, minutes', read: readEven, pick: (m) => order(`DELTA ${m}`), choices: DELTAS.map(m => ({ text: m, value: m, on: m === look.facts.delta.values.minutes })) });
   if (a === 'least') askValue(button, { label: 'Minimum wind, knots', read: readKnots, pick: (kt) => order(`MINWIND ${kt}`), choices: WINDS.map(kt => ({ text: kt, value: kt, on: kt === look.facts.landingArea.values.minWindKt })) });
   if (a === 'ready') {

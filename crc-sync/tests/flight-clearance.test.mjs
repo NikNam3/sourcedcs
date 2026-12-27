@@ -260,6 +260,7 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['local', 'C TARSU KEMER', 'BAD_ARGS'],
     ['local', 'C LTAC VIA', 'BAD_ARGS'],
     ['TBL 2-3-11 F (a four-letter fix the map knows is the fix)', 'C DANI', { kind: 'limit', args: { limit: 'DANI' } }, { lookups: fixtureLookups({ fixes: ['DANI'] }) }],
+    ['TBL 2-3-11 A (an airport that is a point of the map too is the airport)', 'C LTAG', { kind: 'limit', args: { limit: 'LTAG', destination: 'LTAG' } }, { lookups: fixtureLookups({ fixes: ['LTAG'] }) }],
     ['TBL 2-3-11', 'C VOID 1210 REL', 'BAD_ARGS'],
     ['TBL 2-3-11; ADR 0079', 'C REL VOID 2460', 'BAD_ARGS'],
     ['TBL 2-3-11 A', 'C LTAC', { kind: 'limit', args: { limit: 'LTAC', destination: 'LTAC' } }],

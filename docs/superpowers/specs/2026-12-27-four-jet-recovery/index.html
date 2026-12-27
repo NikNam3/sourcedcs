@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Four jet recovery</title>
+<meta name="claude:search" content="Interactive walkthrough of a carrier recovery: four human jets, two controllers. Every click and radio call, today's panels beside the proposed ones, Case I or III, with or without a bolter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111315);--ink:light-dark(#111,#f1f1ee);--soft:light-dark(#5b5f63,#a9adb1);--rule:light-dark(#d0d4d6,#34393c);--sea:light-dark(#cfe7ee,#13292f);--one:light-dark(#b4460a,#ff9c5c);--two:light-dark(#2743b8,#93a7ff);--air:light-dark(#00695c,#5fd0bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,2.5vw,34px) max(16px,4vw)}.in{max-width:1320px;margin:auto}.sea{background:var(--sea)}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}h2{font-size:26px;line-height:1.15;margin:0 0 12px;font-weight:600}p{margin:0 0 12px;max-width:68ch}
+.picks{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:14px}fieldset{max-width:100%;border:0;margin:0;padding:0;display:flex}
+.picks label{border:2px solid var(--ink);margin-right:-2px;min-height:44px;padding:0 13px;display:flex;align-items:center;cursor:pointer}.picks label:has(:checked){background:var(--ink);color:var(--bg)}label:has(:focus-visible),button:focus-visible{outline:3px solid #c4007a;outline-offset:2px}input{position:absolute;opacity:0}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:16px}.now b{display:block;font-size:21px;line-height:1.25;font-weight:600}.now small{color:var(--soft);font-size:15px}
+.time{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav{display:flex;gap:8px}.nav button{font:inherit;min-width:52px;min-height:44px;border:2px solid var(--ink);background:none;color:inherit;cursor:pointer;padding:0 14px}.nav button:last-child{background:var(--ink);color:var(--bg)}.nav button:disabled{opacity:.35;cursor:default}
+.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.seat{border-top:5px solid var(--c);padding-top:10px}.seat.off .scr{filter:brightness(.62)}
+.seat h2{color:var(--c);margin:0;font-size:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px}.seat h2 span{font-weight:500}.seat>small{color:var(--soft);display:block;margin-bottom:8px;font-size:15px}
+.scr{background:#1b2327;color:#f4f6f5;font:600 15px/20px Jost,"Century Gothic",sans-serif;margin-bottom:10px;position:relative}.scr h3{margin:0;padding:3px 8px;background:#3b474c;font:inherit}
+.scr .wide{overflow-x:auto}.scr table{width:100%;border-collapse:collapse;min-width:430px}.scr td,.scr th{border:1px solid #66716f;height:30px;padding:0 4px;text-align:center;font:inherit;white-space:nowrap}.scr thead th{background:#2b363b;color:#aeb6b8}
+.scr button{font:inherit;color:inherit;background:#46535a;border:1px solid #93a0a4;border-radius:0;min-height:30px;min-width:34px;padding:0 9px;cursor:default}.scr :is(td,th) button{background:none;border:0;width:100%;min-width:0;padding:0}.scr button.on{background:#d8dedf;color:#111}.scr button.sug{color:#a3adad;text-decoration:underline dotted;text-underline-offset:4px}
+.scr .hit{outline:3px solid #ffd21f!important;outline-offset:-2px;background:#ffd21f!important;color:#111!important;cursor:pointer!important;text-decoration:none}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px;align-items:center}.keys i{font-style:normal;color:#aeb6b8;margin-right:6px}.keys span{display:flex;gap:4px;align-items:center}
+.menu{position:absolute;z-index:2;left:26%;top:62px;background:#0c1012;border:1px solid #aeb6b8;display:grid;min-width:190px}.menu button{background:none;border:0;text-align:left}.typed{background:#0c1012;border-top:1px solid #66716f;padding:6px 8px;min-height:33px;font-family:ui-monospace,Menlo,monospace;font-weight:400}.gone{color:#919b9b}.warn{background:#f0c419;color:#111}
+.radio{border-top:3px solid var(--air);padding-top:10px;margin-top:8px}.radio h2{color:var(--air);font-size:22px;margin:0}.call{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:2px 16px;padding:7px 0;border-bottom:1px solid var(--rule)}.call b{font-weight:600}.call small{color:var(--soft);font-size:15px}.none{color:var(--soft);padding:7px 0}
+.line{width:100%;border-collapse:collapse}.line td,.line th{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);line-height:1.4}.line th{font-weight:500;color:var(--soft)}.line tr[data-i]{cursor:pointer}.line tr.cur td{background:var(--sea)}.line td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+.c1{color:var(--one);font-weight:600}.c2{color:var(--two);font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}.bar{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;align-items:center;margin:8px 0}.bar div{height:30px;background:var(--c);display:flex;align-items:center}.bar span{padding-left:8px;line-height:1.2}.bar em{font-style:normal;display:flex;align-items:center}.bar em div{flex:none}
+svg{display:block;width:100%;height:auto}svg text{font:600 13px Jost,sans-serif;fill:#8df58d}
+@media(max-width:860px){.seats,.bars{grid-template-columns:minmax(0,1fr)}.now{grid-template-columns:auto auto;justify-content:space-between}.now>div:nth-child(2){grid-column:1/-1;grid-row:2}.call{grid-template-columns:minmax(0,1fr) auto}.call span{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.line thead{display:none}.line tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}.line td{border:0;padding:1px 8px}}
+</style></head><body>
+<div class="band sea"><div class="in"><h1>Four jet recovery</h1>
+<p>Two controllers bring 405, 406, 411 and 412 back aboard, all flown by people. Press the yellow key to go on. Draft: the proposed side is not built, and jets, fuel and times are examples.</p>
+<div class="picks" id="picks"></div></div></div>
+<div class="band"><div class="in">
+<div class="now"><div class="time" id="time"></div><div id="what" aria-live="polite"></div><div class="nav"><button id="back" aria-label="Step back">Back</button><button id="next">Next</button></div></div>
+<div class="seats"><section class="seat" id="s1" style="--c:var(--one)"><h2>Controller 1 <span id="n1"></span></h2><small>Signs on as PRIFLY, also has BRIDGE and HANDLER</small><div id="p1"></div></section>
+<section class="seat" id="s2" style="--c:var(--two)"><h2>Controller 2 <span id="n2"></span></h2><small>Signs on as STRIKE, also has MARSHAL, APPROACH A and B, and DEPARTURE</small><div id="p2"></div></section></div>
+<section class="radio"><h2>Radio</h2><div id="radio"></div></section></div></div>
+<div class="band sea"><div class="in"><h2>Work for the whole recovery</h2><div class="bars" id="bars"></div></div></div>
+<div class="band"><div class="in"><h2>Every step</h2><table class="line"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Said</th></tr></thead><tbody id="list"></tbody></table></div></div>
+<div class="band sea"><div class="in"><h2>Where this comes from</h2>
+<p>Real: the friendly check and the check-in with fuel, "see you", "commencing", and "call the ball" (CNATRA P-816). The marshal stack, approach times and approach control (CV NATOPS 6.2 and 6.4). In Case III a jet stays on the approach frequency until it is aboard, so nobody hands it to the tower.</p>
+<p>Today's handoffs were run in crc-sync's own engine, not in DCS. The other steps of today were read from the panels' code. FACSFAC is a third controller here, and its work is not counted.</p></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),SIDES=['405','406','411','412'],CALL=['CHEVY11','CHEVY12','FORD21','FORD22'],FUEL=['5.5','5.2','5.8','5.0'];
+const TWR='Tower 307.500',STK='Strike',MAR='Marshal 377.200',APP=['Approach A 339.500','Approach B 339.600'];
+const opt={mode:'new',wx:'3',x:'none'};let at=0;
+const PICKS=[['mode',[['now','Today'],['new','Proposed']]],['wx',[['1','Case I'],['3','Case III']]],['x',[['none','All four trap'],['bolt','412 bolters once']]]];
+$('picks').innerHTML=PICKS.map(([k,os])=>`<fieldset aria-label="${k}">${os.map(([v,t])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}" ${opt[k]===v?'checked':''}>${t}</label>`).join('')}</fieldset>`).join('');
+const jets=()=>SIDES.map((side,i)=>({i,side,seen:false,who:'',sweet:false,fuel:'',ang:'',eat:'',app:'',est:'',com:'',ata:'',rmk:''}));
+const all=(s,f)=>s.jets.forEach(f),REST=[1,2,3];
+function steps({mode,wx,x}){
+  const NEW=mode==='new',III=wx==='3',L=[],add=(t,who,does,o={})=>L.push({t,who,does,clicks:0,keys:0,say:[],set(){},...o});
+  const lvl=i=>III?6+i:2+i,eat=i=>String(18+i),ab=i=>'AB'[i%2];
+  /* the same for each jet: `one(i)` its radio calls and what it sets; shown once, then the other three together (today), or each on its own (proposed) */
+  const each=(t,who,first,other,k,cost,one)=>{ if(NEW)SIDES.forEach((n,i)=>add(t,who,first(n),{hit:k+i,...cost,...one(i)}));
+    else{add(t,who,first('405'),{hit:k+0,...cost,...one(0)});const r=REST.map(one);add(t,who,other,{hit:k+1,...cost,clicks:3*(cost.clicks||0),keys:3*(cost.keys||0),say:r.flatMap(q=>q.say||[]),set:s=>r.forEach(q=>q.set&&q.set(s))})}};
+  const three='The same for 406, 411 and 412';
+  add('-40',1,'AIR PLAN: add the recovery',{hit:'add',clicks:1,set:s=>{s.win='1420'}});
+  if(III)add('-39',1,'PRIFLY: recovery Case III',{hit:'case3',clicks:1,set:s=>{s.wx=3}});
+  add('-30',0,'FACSFAC offers the four jets to STRIKE',{set:s=>all(s,j=>{j.seen=true;j.who='offer'})});
+  if(NEW)each('-30',2,n=>`MARSHAL: take ${n}`,'','take',{clicks:1},i=>({say:[['FACSFAC',`${SIDES[i]}, contact Strike.`,'FACSFAC']],set:s=>{s.jets[i].who='mine'}}));
+  else each('-30',2,()=>'STRIPS: press the strip of CHEVY11, then the space bar to accept it',three,'strip',{strips:true,clicks:1,keys:1},i=>({say:[['FACSFAC',`${CALL[i]}, contact Strike.`,'FACSFAC']],set:s=>{s.jets[i].who='mine'}}));
+  const hello=i=>[[SIDES[i],`Strike, ${SIDES[i]}, checking in, state ${FUEL[i]}.`,STK],['Strike',`${SIDES[i]}, sweet and sweet. Contact Marshal.`,STK]];
+  if(NEW)each('-26',2,n=>`MARSHAL: ${n} checks in. Type its fuel and Enter`,'','in',{clicks:1,keys:3},i=>({say:hello(i),set:s=>{Object.assign(s.jets[i],{sweet:true,fuel:FUEL[i]})}}));
+  else{
+    each('-26',2,()=>'STRIPS: press the strip and type CI: it is on this frequency',three,'strip',{strips:true,typed:'CI',clicks:1,keys:3},()=>({}));
+    each('-26',2,n=>`MARSHAL: press ${n}, then SWEET`,three,'side',{menu:'sweet',clicks:2},i=>({say:hello(i),set:s=>{s.jets[i].sweet=true}}));
+    each('-26',2,n=>`MARSHAL: press ${n}, then CHECKED IN`,three,'side',{menu:'ckin',clicks:2},()=>({}));
+    each('-26',2,n=>`MARSHAL: press the fuel of ${n}, type it and Enter`,three,'fuel',{clicks:1,keys:4},i=>({set:s=>{s.jets[i].fuel=FUEL[i]}}));
+    each('-25',2,n=>`MARSHAL: press ${n}, then TO MARSHAL`,three,'side',{menu:'mar',clicks:2},()=>({}));
+  }
+  const place=i=>III?[['Marshal',`${SIDES[i]}, Case III recovery, CV-1 approach, expected final bearing 017. Marshal on the 195, ${21+i} miles, angels ${lvl(i)}. Expected approach time ${eat(i)}, approach button ${ab(i)}.`,MAR],[SIDES[i],`${SIDES[i]}, angels ${lvl(i)}, time ${eat(i)}, button ${ab(i)}.`,MAR]]
+    :[['Marshal',`${SIDES[i]}, Case I. BRC 015, angels ${lvl(i)}. Report see me.`,MAR],[SIDES[i],`${SIDES[i]}, angels ${lvl(i)}.`,MAR]];
+  const put=i=>s=>{Object.assign(s.jets[i],{ang:lvl(i)},III?{eat:eat(i),app:ab(i)}:{})};
+  if(NEW)each('-22',2,n=>III?`MARSHAL: give ${n} its proposed angels, time and approach`:`MARSHAL: give ${n} its proposed angels`,'','give',{clicks:1},i=>({say:place(i),set:put(i)}));
+  else{
+    each('-22',2,n=>`MARSHAL: press the angels of ${n} and pick them`,three,'ang',{menu:'ang',clicks:2},i=>({say:place(i),set:s=>{s.jets[i].ang=lvl(i)}}));
+    if(III){each('-22',2,n=>`MARSHAL: give ${n} the proposed approach time`,three,'eat',{clicks:1},i=>({set:s=>{s.jets[i].eat=eat(i)}}));
+      each('-21',2,n=>`MARSHAL: press the approach of ${n} and pick A or B`,three,'app',{menu:'app',clicks:2},i=>({set:s=>{s.jets[i].app=ab(i)}}))}
+  }
+  add('-10',0,NEW?'The ship is on the wind. The landing area is prepared by itself':'The ship is on the wind',{set:s=>{s.steady=true;if(NEW)s.prep=true}});
+  if(!NEW)add('-9',1,'PRIFLY: red beacon, prepare the landing area',{hit:'red',clicks:1,set:s=>{s.prep=true}});
+  add('-6',1,'PRIFLY: green beacon, jets may land',{hit:'green',clicks:1,say:III?[]:[['Tower','99, Charlie.',TWR]],set:s=>{s.green=true}});
+  if(III){
+    const est=i=>[[SIDES[i],`Marshal, ${SIDES[i]}, established angels ${lvl(i)}, state ${(FUEL[i]-1).toFixed(1)}.`,MAR]];
+    each('-5',2,n=>NEW?`MARSHAL: ${n} is established`:`MARSHAL: press ${n}, then ESTABLISHED`,three,NEW?'est':'side',{menu:NEW?undefined:'estb',clicks:NEW?1:2},i=>({say:est(i),set:s=>{s.jets[i].est=String(12+i)}}));
+    const com=i=>[[SIDES[i],`${SIDES[i]}, commencing, state ${(FUEL[i]-1.6).toFixed(1)}.`,MAR]],sw=i=>[['Marshal',`${SIDES[i]}, switch approach button ${ab(i)}.`,MAR],[SIDES[i],`Approach, ${SIDES[i]}, checking in.`,APP[i%2]]];
+    each('+0',2,n=>NEW?`MARSHAL: ${n} commences`:`MARSHAL: press ${n}, then COMMENCING`,three,NEW?'com':'side',{menu:NEW?undefined:'comm',clicks:NEW?1:2},i=>({say:com(i),set:s=>{s.jets[i].com=eat(i)}}));
+    each('+3',2,n=>NEW?`MARSHAL: ${n} to its approach`:`MARSHAL: press ${n}, then TO APPROACH`,three,NEW?'toapp':'side',{menu:NEW?undefined:'toapp',clicks:NEW?1:2},i=>({say:sw(i),set:s=>{s.jets[i].who='app'}}));
+  }else{
+    const see=i=>[[SIDES[i],`${SIDES[i]}, see you at 10.`,MAR],['Marshal',`${SIDES[i]}, switch Tower.`,MAR]];
+    if(NEW)each('-5',2,n=>`MARSHAL: ${n} to the tower`,'','twr',{clicks:1},i=>({say:see(i),set:s=>{s.jets[i].who='twr'}}));
+    else{
+      each('-5',2,n=>`MARSHAL: press ${n}, then TO PRIFLY`,three,'side',{menu:'twr',clicks:2},i=>({say:see(i),set:s=>{s.jets[i].who='toTwr'}}));
+      each('-5',1,()=>'STRIPS: press the strip of CHEVY11, then the space bar to accept it',three,'strip',{strips:true,clicks:1,keys:1},()=>({}));
+      each('-4',1,()=>'STRIPS: press the strip and type CI',three,'strip',{strips:true,typed:'CI',clicks:1,keys:3},i=>({set:s=>{s.jets[i].who='twr'}}));
+    }
+    add('+0',0,'They leave the stack and break. The system sees each one in the pattern',{set:s=>all(s,j=>{j.com=eat(j.i)})});
+  }
+  const ball=i=>III?[['Approach',`${SIDES[i]}, three quarter mile, call the ball.`,APP[i%2]],[SIDES[i],`${SIDES[i]}, ball, ${(FUEL[i]-2.4).toFixed(1)}.`,APP[i%2]]]:[[SIDES[i],`${SIDES[i]}, ball, ${(FUEL[i]-2.4).toFixed(1)}.`,TWR]];
+  const trap=(i,m)=>add('+'+m,0,`${SIDES[i]} traps. Its landing time fills in and its line is closed by itself`,{say:ball(i),set:s=>{Object.assign(s.jets[i],{ata:'14'+(16+m),who:'gone',rmk:''})}});
+  SIDES.forEach((n,i)=>{ if(i===3&&x==='bolt'){add('+'+(7+i),0,`${n} bolters. The system sees it and counts the pass`,{say:[...ball(i),['LSO',`Bolter, bolter.`,III?APP[1]:TWR]],set:s=>{s.jets[3].rmk='AGAIN 1'}});
+      if(III)add('+11',0,`${n} turns downwind. It stays with the same approach`,{say:[['Approach',`${n}, turn left, heading 195, angels 1.2.`,APP[1]]]});trap(i,14)}
+    else trap(i,7+i)});
+  add(x==='bolt'?'+16':'+12',1,'PRIFLY: end the window',{hit:'close',clicks:1,set:s=>{s.green=false;s.closed=true}});
+  add(x==='bolt'?'+16':'+12',0,'Recovery complete');
+  return L;
+}
+const key=(k,t,cls='')=>`<button type="button" data-k="${k}" class="${cls}" tabindex="-1">${t}</button>`;
+const MAIN=['SWEET','CHECKED IN','ESTABLISHED','COMMENCING','BINGO','EMERGENCY'],WHERE={mar:'TO MARSHAL',toapp:'TO APPROACH A',twr:'TO PRIFLY'},PICK={sweet:'SWEET',ckin:'CHECKED IN',estb:'ESTABLISHED',comm:'COMMENCING'};
+const menu=n=>`<div class="menu">${(n==='ang'?['6','7','8','9']:n==='app'?['A','B']:[...MAIN,...(WHERE[n]?[WHERE[n]]:[])]).map(t=>t===(PICK[n]||WHERE[n])?`<b style="padding:5px 9px">${t}</b>`:key('z',t)).join('')}</div>`;
+const strips=q=>`<div class="scr"><h3>STRIPS</h3><div class="wide"><table><tbody>${CALL.map((c,i)=>`<tr><th>${key('strip'+i,c)}</th><td>F18</td><td>${q.typed?'':'▸ offered'}</td></tr>`).join('')}</tbody></table></div>${q.typed?`<div class="typed">${q.typed} ⏎</div>`:''}</div>`;
+function one(s,q){
+  return `<div class="scr"><h3>AIR PLAN</h3><div class="keys">${key('add','ADD RECOVERY')}${s.win?`<span><i>RECOVERY</i>${s.win}</span><span>${s.closed?'OVER':s.steady?'OPEN':'PLANNED'}</span>`:''}</div></div>
+  <div class="scr"><h3>PRIFLY</h3><div class="keys"><span><i>BEACON</i>${key('red','RED',s.green?'':'on')}${key('green','GREEN',s.green?'on':'')}</span><span><i>RECOVERY CASE</i>${key('case1','I',s.wx===1?'on':'')}${key('case2','II')}${key('case3','III',s.wx===3?'on':'')}</span><span><i>WINDOW</i>${key('close','CLOSE')}</span></div></div>
+  <div class="scr"><h3>STATUS BOARD</h3><div class="wide"><table><thead><tr><th>SIDE</th><th>CALLSIGN</th><th>FUEL</th><th>ATA</th><th>PROFILE</th></tr></thead><tbody>${s.jets.map(j=>j.seen?`<tr class="${j.who==='gone'?'gone':''}"><th>${j.side}</th><td>${CALL[j.i]}</td><td>${j.fuel}</td><td>${j.ata}</td><td>${j.who==='gone'?'':j.rmk||(j.com?'COMMENCED':j.ang?'ANGELS '+j.ang:'INBOUND')}</td></tr>`:`<tr>${'<td></td>'.repeat(5)}</tr>`).join('')}</tbody></table></div></div>${q.who===1&&q.strips?strips(q):''}`}
+function two(s,q){const N=opt.mode==='new',III=opt.wx==='3',mine=q.who===2,sug=(k,t)=>key(k,t,'sug');
+  const row=j=>{const p=N&&j.who==='mine',i=j.i,lv=III?6+i:2+i,gone=['gone','twr'].includes(j.who);
+    const side=N&&j.who==='offer'?key('take'+i,j.side,'sug'):key('side'+i,j.side);
+    const fuel=p&&!j.sweet?sug('in'+i,'FUEL'):key('fuel'+i,j.fuel||'–');
+    const ang=p&&j.sweet&&!j.ang?sug('give'+i,lv):key('ang'+i,j.ang||'');
+    const eat=j.eat||(j.fuel&&III?(N?`<button class="sug" tabindex="-1">${18+i}</button>`:sug('eat'+i,18+i)):'');
+    const app=j.app?(N&&j.com&&j.who==='mine'?sug('toapp'+i,'▸ '+j.app):key('app'+i,j.app)):(N&&j.fuel&&III?`<button class="sug" tabindex="-1">${'AB'[i%2]}</button>`:key('app'+i,''));
+    const est=j.est||(p&&j.eat?sug('est'+i,'EST'):''),com=j.com||(p&&j.est?sug('com'+i,'COM'):'');
+    const to=III?'':`<td>${p&&j.ang?sug('twr'+i,'TOWER'):j.who==='twr'?'TOWER':''}</td>`;
+    return `<tr class="${gone?'gone':''}"><th>${side}</th><td>${fuel}</td><td>${ang}</td>${III?`<td>${eat}</td><td>${app}</td><td>${est}</td><td>${com}</td>`:to}<td>${j.rmk||(j.who==='offer'?'FROM FACSFAC':'')}</td></tr>`};
+  const heads=['SIDE','ST','ANG',...(III?['EAT','APP','HD','COM']:['TO']),'RMK'];
+  return `<div class="scr"><h3>MARSHAL</h3><div class="wide"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${s.jets.map(j=>j.seen?row(j):`<tr>${'<td></td>'.repeat(heads.length)}</tr>`).join('')}</tbody></table></div>${mine&&q.menu?menu(q.menu):''}</div>${mine&&q.strips?strips(q):''}`}
+const count=L=>{const o={1:{c:0,k:0},2:{c:0,k:0},calls:0};L.forEach(q=>{if(q.who){o[q.who].c+=q.clicks;o[q.who].k+=q.keys}o.calls+=q.say.length});return o};
+const NAME=['Pilots and system','Controller 1','Controller 2'];
+const callRow=([w,t,f])=>`<div class="call"><b>${w}</b><span>${t}</span><small>${f}</small></div>`;
+let L=[];
+const time=t=>t==='+0'?'Ramp time':`${t.replace('-','−')} min`;
+function draw(){
+  L=steps(opt);at=Math.min(at,L.length-1);
+  const s={win:null,steady:false,prep:false,green:false,closed:false,wx:1,jets:jets()},q=L[at];
+  L.slice(0,at).forEach(x=>x.set(s));if(!q.hit)q.set(s);
+  $('p1').innerHTML=one(s,q);$('p2').innerHTML=two(s,q);
+  [1,2].forEach(n=>$('s'+n).classList.toggle('off',q.who!==n&&q.who!==0));
+  const seat=$('p'+(q.who||1)),hit=q.hit&&seat.querySelector(`[data-k="${q.hit}"]`);if(hit){hit.classList.add('hit');hit.tabIndex=0}
+  $('time').textContent=time(q.t);
+  $('what').innerHTML=`<small class="c${q.who}">${NAME[q.who]}</small><b>${q.does}</b>`;
+  $('radio').innerHTML=q.say.length?q.say.map(callRow).join(''):'<div class="none">Nothing is said</div>';
+  $('back').disabled=!at;$('next').disabled=at===L.length-1;
+  $('list').innerHTML=L.map((x,i)=>`<tr data-i="${i}" class="${i===at?'cur':''}"><td>${time(x.t)}</td><td class="c${x.who}">${NAME[x.who]}</td><td>${x.does}${x.clicks>1?` (${x.clicks} clicks)`:''}</td><td>${x.say.map(y=>`${y[0]}: ${y[1]}`).join('<br>')}</td></tr>`).join('');
+  const a=count(steps({...opt,mode:'now'})),b=count(steps({...opt,mode:'new'})),m=opt.mode==='now'?a:b,most=Math.max(...[a,b].flatMap(o=>[o[1].c+o[1].k,o[2].c+o[2].k]));
+  const text=o=>`${o.c} clicks${o.k?`, ${o.k} keystrokes`:''}`;
+  [1,2].forEach(n=>$('n'+n).textContent=text(m[n]));
+  $('bars').innerHTML=[1,2].map(n=>`<div style="--c:var(--${n===1?'one':'two'})"><b>${NAME[n]}</b>${[['Today',a],['Proposed',b]].map(([t,o])=>`<div class="bar"><span style="padding:0">${t}</span><em><div style="width:${(o[n].c+o[n].k)/most*55}%"></div><span>${text(o[n])}</span></em></div>`).join('')}</div>`).join('');
+  window.counts={a,b,missing:L.map((q,i)=>i)};
+}
+const go=n=>{at=Math.max(0,Math.min(L.length-1,n));draw()};window.goTo=go;window.steps_=()=>L;
+$('next').onclick=()=>go(at+1);$('back').onclick=()=>go(at-1);
+document.addEventListener('click',e=>{if(e.target.closest('.hit'))go(at+1);const r=e.target.closest('tr[data-i]');if(r){go(+r.dataset.i);$('time').scrollIntoView({block:'center'})}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight')go(at+1);if(e.key==='ArrowLeft')go(at-1)});
+$('picks').addEventListener('change',e=>{opt[e.target.name]=e.target.value;at=0;draw()});
+draw();
+}
+</script></body></html>

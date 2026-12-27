@@ -1088,7 +1088,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
   - A shipped Facility goes only with a release that removes its file from `config/`.
 
-## The carrier and FACSFAC (crc-sync ADR 0219 to 0227)
+## The carrier and FACSFAC (crc-sync ADR 0219 to 0230)
 
 The shipped Facility `CARRIER` holds the ship CVN72 and her Positions, the Facility `FACSFAC` the Center round her. Tactical is still off (H204). `efsp-carriers.json` is no longer read; a state copy of an
 old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing is ordered in DCS. Before controllers use it:
@@ -1106,6 +1106,10 @@ old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing 
 5. **The deck** (ADR 0227). `ships.CVN72.deckPlan.orders` set to `true` in the same copy shows the air wing's cold jets on deck and moves them. First take every static aircraft out of the mission that
    stands on her deck: crc-sync does not know of them, and a player's spot would be shown free with a jet on it. Vehicles and people may stay beside the island. The elevators move only with the mod BAC on
    the server. `airWing` holds the jets, three-digit side numbers, in the order they stand on deck. Back: set `false` and restart crc-sync; the jets shown last stay until the mission restarts.
+
+6. **The rescue helicopter** (ADR 0230). First take the mission's own out, both parts: the trigger "INITIATE RESCUE HELO" (mission start, MOOSE `RESCUEHELO`) and the late activated group "Rescue Helo". Then set
+   `ships.CVN72.rescueHelicopter.orders` to `true` in the same copy (a copy made before has no such block: take the shipped file's) and restart crc-sync. It needs `deckPlan`; no static object may stand on elevator 4. Not tried in DCS yet: watch the first
+   window, and the log for `WRONG_SPOT`, `NOT_SEEN` and `DID_NOT_LEAVE`. Back: set `false` and restart; one that is there then flies on without orders until the mission restarts.
 
 To see it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 

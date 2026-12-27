@@ -100,7 +100,7 @@ function checkAcross(loaded) {
     || unique(loaded, sectorLettersOf, (l) => `sector letter ${l}`)
     || unique(loaded, (c) => Object.keys(c.fields), (f) => `field ${f}`)
     || unique(loaded, (c) => [...Object.keys(c.fields), ...Object.keys(c.ships ?? {})], (id) => `field or ship ${id}`)
-    || tankerCallsigns(loaded)
+    || flownCallsigns(loaded)
     || unique(loaded, (c) => (c.radarSites ?? []).map(s => s.id), (id) => `radar site ${id}`)
     || frequencyOwners(loaded)
     || outsideNames(loaded)
@@ -109,13 +109,13 @@ function checkAcross(loaded) {
     || pickupTargets(loaded);
 }
 
-/** A flight is found by its callsign: of two tankers with one, the second would get none. */
-function tankerCallsigns(loaded) {
+/** A flight is found by its callsign: of two aircraft crc-sync flies with one, the second would get none. */
+function flownCallsigns(loaded) {
   const at = new Map();
   for (const { file, config } of loaded) {
-    for (const [ship, { tanker }] of Object.entries(config.ships ?? {})) {
-      for (const { callsign } of tanker?.aircraft ?? []) {
-        if (at.has(callsign)) return refuse([...new Set([at.get(callsign).file, file])], `the tanker callsign ${callsign} is at both ${at.get(callsign).ship} and ${ship}`);
+    for (const [ship, { tanker, rescueHelicopter }] of Object.entries(config.ships ?? {})) {
+      for (const { callsign } of [...(tanker?.aircraft ?? []), ...(rescueHelicopter ? [rescueHelicopter] : [])]) {
+        if (at.has(callsign)) return refuse([...new Set([at.get(callsign).file, file])], `the callsign ${callsign} is given twice: at ${at.get(callsign).ship} and ${ship}`);
         at.set(callsign, { ship, file });
       }
     }
