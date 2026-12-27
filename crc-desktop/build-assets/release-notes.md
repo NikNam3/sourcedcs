@@ -1,3 +1,15 @@
+### Changed in 2.13.0
+- **Simulated aircraft arrive at Incirlik, taxi and depart.** They fly the published approach, land with your clearance and taxi over the taxiways on the strip. None departs while a player is on the ground there
+- **They go around** without a landing clearance or with the runway occupied. Approach takes them back
+- **New on the ground:** `CR 05` cross runway 05, `HP` hold position, `X HP` continue taxiing
+- **Approaches:** `HI TAC 05` and `LO TAC 05` when the chart has a high and a low one, `LO LOC 05` for the localizer
+- **Speed until final:** `S180 @5` is 180 knots until a 5 mile final, then it ends by itself
+- **`SAY`**, or Say again in the strip's menu: a simulated pilot repeats its last call. `R ESTABLISHED`: report established
+- **A dot before the callsign** on the maps: the pilot is on your frequency
+- **Handoffs:** `HO S15L` offers the flight and the frequency stays until you type `S15L`. Offered too early, it says how far it still is. `CI` takes a call nobody sent you
+- **You hear the frequencies of the Positions you cover**, and the radio works with its panel closed
+- Fixed: the extended centreline sometimes stayed missing
+
 ### Changed in 2.12.2
 - **Konya lands on one runway and departs from the other:** 01L or 19R to land, 01R or 19L to depart. The ATIS says it that way
 - **Konya has its MVA** on the Approach map
