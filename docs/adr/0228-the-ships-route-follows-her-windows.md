@@ -1,4 +1,4 @@
-# 0221: The ship's route follows her windows
+# 0228: The ship's route follows her windows
 
 **Status.** Accepted (2026-12-26). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md` §5 and §5a, its state page
 `2026-12-26-carrier-state-machines/` (machines W, H, C, S), the path algorithm approved in the panel mockup; the pure half of backend step 4

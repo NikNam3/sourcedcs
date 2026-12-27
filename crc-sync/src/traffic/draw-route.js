@@ -77,6 +77,15 @@ function between(random, from, to, candidates) {
   return out;
 }
 
+const isReached = (end, p) => nmTo(end, p) >= MIN_LEG_NM && nmTo(end, p) <= MAX_OUTER_NM;
+
+/** The fix in the Center outside the entry point, on the way to `next`: null where none is needed, undefined where none fits. */
+const fixBefore = (random, entry, next, outer) =>
+  (entry.needsOuter ? pick(random, outer.filter(p => isReached(entry, p) && turnAt(p, entry, next) < TURN_DEG)) : null);
+
+/** Whether the way over the fixes has no turn of TURN_DEG or more. */
+const isStraight = (fixes) => fixes.every((p, i) => i === 0 || i === fixes.length - 1 || turnAt(fixes[i - 1], p, fixes[i + 1]) < TURN_DEG);
+
 /**
  * The fixes of one try.
  * @param {() => number} random @param {object} sorted sortPoints'
@@ -87,12 +96,11 @@ function drawWay(random, { entries, exits, outer, between: middle }) {
   const exit = pick(random, exits.filter(p => nmTo(entry, p) >= MIN_ACROSS_NM && agree(entry.entry, p.exit)));
   if (!exit) return null;
   const inner = [entry, ...between(random, entry, exit, middle), exit];
-  const reached = (end, p) => nmTo(end, p) >= MIN_LEG_NM && nmTo(end, p) <= MAX_OUTER_NM;
-  const before = entry.needsOuter ? pick(random, outer.filter(p => reached(entry, p) && turnAt(p, entry, inner[1]) < TURN_DEG)) : null;
-  const after = exit.needsOuter ? pick(random, outer.filter(p => reached(exit, p) && turnAt(inner.at(-2), exit, p) < TURN_DEG)) : null;
+  const before = fixBefore(random, entry, inner[1], outer);
+  const after = exit.needsOuter ? pick(random, outer.filter(p => isReached(exit, p) && turnAt(inner.at(-2), exit, p) < TURN_DEG)) : null;
   if (before === undefined || after === undefined || (before && before === after)) return null;
   const fixes = [before, ...inner, after].filter(Boolean);
-  if (fixes.some((p, i) => i > 0 && i < fixes.length - 1 && turnAt(fixes[i - 1], p, fixes[i + 1]) >= TURN_DEG)) return null;
+  if (!isStraight(fixes)) return null;
   return { fixes, level: entry.entry === 'ANY' ? exit.exit : entry.entry };
 }
 
@@ -178,4 +186,4 @@ function drawRoute({ random, points, ownersAt, through, aimed = null }) {
   return null;
 }
 
-module.exports = { sortPoints, drawWay, routeOver, drawRoute };
+module.exports = { CRUISE_FT, MIN_SECTOR_NM, PASSED_NM, sortPoints, fixBefore, between, isStraight, startOf, placeAt, drawWay, routeOver, drawRoute };

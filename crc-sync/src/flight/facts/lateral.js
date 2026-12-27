@@ -8,8 +8,9 @@
 //   heading      VECTORED only: 1-360 or 'RH' (runway heading), null after "cancel approach clearance"
 //   fix          DIRECT only: the off-route fix
 //   hold         HOLDING only: { fix, dir, legNm, legMin, turns, efc, noDelay, via } (lateral-args.js)
-//   approach     APPROACH_CLEARED, and kept through MISSED_APPROACH and CLIMB_OUT: { type, runwayEnd, straightIn,
-//                circling, sidestep, maintainUntilEstablished }
+//   approach     APPROACH_CLEARED, and kept through MISSED_APPROACH and CLIMB_OUT: { type, start, runwayEnd, straightIn,
+//                circling, sidestep, maintainUntilEstablished,
+//                joins }, `joins` what it was doing when cleared, the way it joins the approach (lateral-args.js joinsFrom)
 // Climb-out instructions (4-8-12) are given before the final descent for what follows a low approach or a touch-and-go:
 // they stand beside the approach, as the `instruction` of APPROACH_CLEARED, and the flight stays an arrival on it (a missed
 // approach, a go-around, the cancelled clearance). Past the threshold it is a departure and flies them: CLIMB_OUT.
@@ -22,7 +23,9 @@ const { refuse } = require('../refusal.js');
 const { subjectFact } = require('../read-subject.js');
 const { GROUND } = require('./surface-values.js');
 const { trimTo, routeRefusal } = require('./lateral-route.js');
-const { holdOf, approachOf, storedProblem } = require('./lateral-args.js');
+const { saysHow } = require('../approach-path.js');
+const { forItsField, whileLanding } = require('../pilot-word.js');
+const { CHART_APPROACHES, holdOf, approachOf, joinsFrom, storedProblem } = require('./lateral-args.js');
 const { keysProblem, sameValues } = require('./values-check.js');
 
 const STATES = ['ROUTE', 'DIRECT', 'VECTORED', 'HOLDING', 'APPROACH_CLEARED', 'MISSED_APPROACH', 'CLIMB_OUT'];
@@ -113,7 +116,7 @@ function approach(fact, args, ctx) {
   // An approach is cleared to an aircraft in flight (4-8-1): on the ground it is said to nobody yet.
   if (GROUND.includes(subjectFact(ctx, 'surface')?.state)) return refuse('BAD_TRANSITION', { detail: 'on the ground: an approach is cleared in flight (4-8-1)' });
   const value = approachOf(args, ctx.lookups);
-  return value.refusal ? value : next(fact, 'APPROACH_CLEARED', { approach: value, instruction: { kind: 'approach', ...args } });
+  return value.refusal ? value : next(fact, 'APPROACH_CLEARED', { approach: { ...value, joins: joinsFrom(fact) }, instruction: { kind: 'approach', ...args } });
 }
 
 /** A kind from APPROACH_CLEARED only: cancelApproach (-> VECTORED, approach gone), missed, climbOut (both keep the approach). */
@@ -142,6 +145,18 @@ function cancelSid(fact, args) {
   if (refusal) return refusal;
   if (fact.values.sid === null) return refuse('BAD_TRANSITION', { detail: 'no SID to cancel' });
   return { state: fact.state, values: { ...fact.values, sid: null } };
+}
+
+/** What an approach clearance lacks for a simulated pilot: its chart, or which start of it (4-8-1 a 1 b). */
+function pilotRefusal(kind, args, flight, lookups) {
+  if (kind !== 'approach') return null;
+  const procedure = lookups.procedure(args.type, args.runwayEnd);
+  const detail = `${args.type} ${args.runwayEnd.split('/')[1]}`;
+  if (!procedure) return refuse('NO_CHART', { detail });
+  if (lookups.aircraft(flight.id)?.refusedEnds?.includes(args.runwayEnd)) return refuse('UNABLE_RUNWAY', { detail: args.runwayEnd.split('/')[1], runwayEnd: args.runwayEnd });
+  const { lateral } = flight.facts;
+  const approach = { start: args.start ?? null, joins: joinsFrom(lateral) };
+  return saysHow({ approach, route: lateral.values.route }, procedure) ? null : refuse('SAY_HI_OR_LO', { detail });
 }
 
 /** The stored shape (DES §5.9): every key, and each state-bound value present in its state only. */
@@ -192,7 +207,14 @@ module.exports = defineFact({
   pilot: {
     route: 'FLIES', direct: 'FLIES', heading: 'FLIES', runwayHeading: 'FLIES', resume: 'FLIES', hold: 'FLIES',
     cancelSid: 'NOTHING', flyClimbOut: 'NOTHING',
-    approach: 'CANNOT', cancelApproach: 'CANNOT', missed: 'CANNOT', climbOut: 'CANNOT',
+    approach: forItsField('FLIES', (a) => CHART_APPROACHES.includes(a.type) && !a.circling && !a.sidestep),
+    cancelApproach: whileLanding('FLIES'), missed: whileLanding('FLIES'), climbOut: 'CANNOT',
   },
-  persist: { version: 1, check },
+  pilotRefusal,
+  persist: {
+    version: 2,
+    check,
+    // 1 -> 2 (ADR 0216): an approach says which procedure of its chart, HI or LO, and how it is joined
+    migrate: { 1: (s) => (s.values.approach ? { ...s, values: { ...s.values, approach: { ...s.values.approach, start: null, joins: null } } } : s) },
+  },
 });

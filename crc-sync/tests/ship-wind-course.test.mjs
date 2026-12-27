@@ -1,4 +1,4 @@
-// The wind over the deck and the course into it (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5; ADR 0221).
+// The wind over the deck and the course into it (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5; ADR 0228).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

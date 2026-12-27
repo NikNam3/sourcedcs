@@ -1,6 +1,6 @@
 # ADR 0225: The recovery tanker is flown by crc-sync
 
-Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design `docs/superpowers/specs/2026-12-26-recovery-tanker-design.md`; CV NATOPS 6.10; builds on ADR 0219 (ship aircraft), 0221 (the route), 0223 (what is measured) and 0224 (the queue, the steering)
+Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design `docs/superpowers/specs/2026-12-26-recovery-tanker-design.md`; CV NATOPS 6.10; builds on ADR 0219 (ship aircraft), 0228 (the route), 0223 (what is measured) and 0224 (the queue, the steering)
 
 ## Decision
 

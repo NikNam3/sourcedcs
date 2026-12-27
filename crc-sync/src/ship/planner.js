@@ -1,6 +1,6 @@
 'use strict';
 
-// The planner: BRIDGE sets the windows, the ship follows (design §5; state page machines W and H; ADR 0221). Pure. It is
+// The planner: BRIDGE sets the windows, the ship follows (design §5; state page machines W and H; ADR 0228). Pure. It is
 // asked again after every change of a window or the wind and whenever she is off her route, always from where she really is, and
 // it keeps nothing: what the next plan must know of this one goes through route-reads.js `carryOn`.
 //

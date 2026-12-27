@@ -146,3 +146,19 @@ test('Q12 a: two open requests the same entry would answer is CHOOSE with the re
   const got = refused(w0, entry(w0, 'AP', 'f1', 'clearance', 'released'), ctx, 'CHOOSE');
   assert.deepStrictEqual(got.candidates, ['r2', 'r10']);
 });
+
+test('HO LC, then LC before the accept: offered anew with the frequency, as it was offered (H205, H214); then no second time', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const contact = (w) => entry(w, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'CONTACT' });
+  const ho = step(w0, entry(w0, 'AP', 'f1', 'control', 'offer', { to: 'LC', trigger: { atFix: 'KEMER' }, released: false }), ctx);
+  const first = onlyOpen(ho.world);
+  const got = step(ho.world, contact(ho.world), ctx);
+  const open = onlyOpen(got.world);
+  assert.equal(got.world.requests[first.id].state, 'WITHDRAWN');
+  const { frequency, trigger, released } = open.transition.args;
+  assert.deepEqual([open.to, frequency, trigger, released], ['LC', { mode: 'CONTACT', at: null }, { atFix: 'KEMER' }, false]);
+  const accepted = step(got.world, answer('LC', open.id), ctx);
+  assert.equal(accepted.world.flights.f1.facts.frequency.values.position, 'LC');
+  refused(got.world, contact(got.world), ctx, 'BAD_TRANSITION');
+});

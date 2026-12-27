@@ -10,6 +10,7 @@
 // Times are wall time: DCS answers in it, whatever the mission clock does.
 
 const { spawnLua, routeLua, removeLua } = require('./dcs-lua.js');
+const { parkLua } = require('./dcs-parking-lua.js');
 
 const AGAIN_MS = 10_000;  // before an aircraft is asked to be removed once more
 const QUIET_MS = 5_000;   // unreported for so long after its removal it is gone
@@ -90,7 +91,13 @@ function createDcsAircraft({ prefix, orders, linkUp, wallClock }) {
       gones.delete(id);
     },
     spawn: (id, d, done) => ask(`spawn ${nameOf(id)}`, spawnLua({ ...d, name: nameOf(id), unitName: unitNameOf(id) }), done),
+    /** One in its parking place, engines off (dcs-parking-lua.js). */
+    park: (id, d, done) => ask(`park ${nameOf(id)}`, parkLua({ ...d, name: nameOf(id), unitName: unitNameOf(id) }), done),
     route: (id, points, done) => ask(`route ${nameOf(id)}`, routeLua({ name: nameOf(id), points }), done),
+    /** Any other order for it: `luaOf(its group's name)`, `what` in one word for the log. */
+    order: (id, what, luaOf, done) => ask(`${what} ${nameOf(id)}`, luaOf(nameOf(id)), done),
+    /** A question about a field, not about an aircraft. */
+    askField: (field, what, lua, done) => ask(`${what} ${field}`, lua, done),
     /** Once a second, before anybody asks for something. */
     tick() {
       const now = wallClock.now();

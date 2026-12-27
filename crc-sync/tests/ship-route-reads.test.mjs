@@ -1,4 +1,4 @@
-// Reads of a route: where she is to be, what an order may say, where the formation points (ADR 0221).
+// Reads of a route: where she is to be, what an order may say, where the formation points (ADR 0228).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

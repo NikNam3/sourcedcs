@@ -1,4 +1,4 @@
-// The ways from one pose to another, and the one that arrives in time (ADR 0221).
+// The ways from one pose to another, and the one that arrives in time (ADR 0228).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

@@ -12,7 +12,7 @@ GET  /healthz -> 200 {"models": [...]}
 Any `speaker` number is one of the model's speakers. `speed` 1 is as the model speaks, more is faster. `sound` is `plain`, or
 `hard`: thin, with the consonants forward and every syllable equally loud, like a cockpit radio.
 
-Every voice has a steady rhythm, a livelier melody than Piper's default and no pause above 0.07 s. These were chosen by ear and are
+Every voice has a steady rhythm, a livelier melody than Piper's default and no pause above 0.15 s. These were chosen by ear and are
 constants in `voices.py` and `sound.py`; what a pilot's voice is (model, speakers, speed, sound) is crc-sync's `config/voices.json`.
 
 | File | Job |

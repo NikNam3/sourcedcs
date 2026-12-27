@@ -113,6 +113,14 @@ test('StreamUnits asks for a non-zero poll_rate and a max_backoff (never 0x0800)
   assert.equal(b.subarray(0, 4).toString('hex'), '08011005', 'poll_rate 1, max_backoff 5 by default');
 });
 
+test('a mission without a single unit: the link is up as soon as DCS has taken the call', async (t) => {
+  quietConsole(t);
+  fake.reset((call) => call.sendMetadata(new grpc.Metadata()));
+  const c = startClient(t);
+  await until(() => c.linkState === 'connected');
+  assert.equal(fake.unitCalls.length, 1);
+});
+
 // ── 2. No re-sync loop ───────────────────────────────────────────────────────
 
 test('a held-open unit stream is asked for exactly once', async (t) => {

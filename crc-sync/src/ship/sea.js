@@ -1,6 +1,6 @@
 'use strict';
 
-// How far the coast is, out of DCS's own terrain heights (docs/adr/0133, 0221): the lookup `coastNm` (flight-runtime/lookups.js) and
+// How far the coast is, out of DCS's own terrain heights (docs/adr/0133, 0228): the lookup `coastNm` (flight-runtime/lookups.js) and
 // a ship's sea chart (sea-chart.js). Pure: it is handed the grid the TerrainStore has loaded.
 //
 // In DCS's heights the sea is 0. So a sample that is not 0 is land, below the sea or above it, and the coast is every sample of

@@ -1,4 +1,4 @@
-// The planner: windows in, a route out (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5; ADR 0221). The judge in
+// The planner: windows in, a route out (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5; ADR 0228). The judge in
 // ship-route-kit.mjs measures every route with the outline and the coast, not with the planner's chart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

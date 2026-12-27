@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node, CommonJS, `node --test`.
 
-**Spec:** `docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md` §5, 5a, 8a; `docs/superpowers/specs/2026-12-26-carrier-state-machines/machines.py`, machines H, S, F and RULES; ADR 0221. This step's ADR: 0224.
+**Spec:** `docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md` §5, 5a, 8a; `docs/superpowers/specs/2026-12-26-carrier-state-machines/machines.py`, machines H, S, F and RULES; ADR 0228. This step's ADR: 0224.
 
 ## Global Constraints
 

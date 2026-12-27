@@ -59,7 +59,7 @@ export function trafficKit({ flights = 6, seed = 1, made = () => {}, ...options 
   fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights, inside: options.sectors ? 'C_ACC' : INSIDE }));
   const traffic = createTrafficWiring({ env: k.env, flight: k.flight, trackStore: k.trackStore, airspaces: { state: () => 'OK' },
     publishedPoints: { all: () => k.published.points }, theaterContext: { variationAt: () => 0, convergenceAt: () => 0, entry: () => null },
-    grpcClient: {}, weather: () => null, pressureAltFt: (altM) => altM / 0.3048, missionClock: k.clock, wallClock: k.wallClock, signOnGraceMs: 15_000, random: seeded(seed), log: k.log });
+    grpcClient: {}, dcsOrders: null, weather: () => null, pressureAltFt: (altM) => altM / 0.3048, missionClock: k.clock, wallClock: k.wallClock, signOnGraceMs: 15_000, random: seeded(seed), log: k.log });
   const active = () => Object.values(k.flight.store.world().flights).filter(f => f.life.state === 'ACTIVE');
   const known = new Set(active().map(f => f.id));
 

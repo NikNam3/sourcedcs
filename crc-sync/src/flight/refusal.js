@@ -14,7 +14,7 @@ const CODES = [
   // the grammar (DES §5.7, §7)
   'UNKNOWN_TOKEN', 'AMBIGUOUS_TOKEN', 'UNKNOWN_POSITION', 'UNKNOWN_FIX',
   // routes and choices: never a first match (DES §2 anti-goals)
-  'CHOOSE', 'NO_ROUTE',
+  'CHOOSE', 'NO_ROUTE', 'TOO_FAR_AHEAD', 'OTHER_AIRSPACE_NEXT',
   // requests (DES §5.4)
   'REQUEST_CLOSED', 'NOT_ADDRESSEE', 'NOT_PROPOSER',
   // the runway (3-9-4, 3-10-5, 3-10-10, 3-3-2)
@@ -22,6 +22,8 @@ const CODES = [
   'RUNWAY_NOT_OPEN',
   // the runway in use (3-5-1; ADR 0189): one direction on a pavement at a time
   'OPPOSITE_END_IN_USE',
+  // handed or sent to ground control in the air (3-1-3)
+  'STILL_AIRBORNE',
   // the release (P/CG HOLD FOR RELEASE, 4-3-4 f; ruling M18)
   'NOT_RELEASED',
   // instructions (5-7-1 c 4, c 3, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)
@@ -51,6 +53,14 @@ const CODES = [
   'DECK_NOT_WORKED', 'NO_ROOM_ON_DECK', 'NO_ELEVATOR', 'LANDING_AREA_FOUL',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
+  // "say again" to a pilot who has said nothing on this frequency (P/CG SAY AGAIN; voices/repeats.js)
+  'NOTHING_SAID',
+  // what its approach clearance lacks: HI or LO (4-8-1 a 1 b), a chart crc-sync has (ADR 0216)
+  'SAY_HI_OR_LO', 'NO_CHART',
+  // its aircraft is not landed on that end now (traffic/landing-ends.js; ADR 0218); `runwayEnd` which
+  'UNABLE_RUNWAY',
+  // no line of the field leads over that taxi route for an aircraft moved on our word (surface.js; ADR 0221)
+  'UNABLE_TAXI',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

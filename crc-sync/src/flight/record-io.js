@@ -44,6 +44,34 @@ function writeRecord(record, registry = shape.REGISTRY) {
   return copy({ ...record, facts });
 }
 
+/**
+ * A fact as a kept undo item holds it: without the version of its shape. One the fact does not take as it is comes from an older crc-sync and
+ * goes through the migrate steps; one that fits at none of them stays as it was.
+ */
+function migrateKept(registry, name, fact) {
+  const mod = registry.flight[name] ?? registry.place[name];
+  if (!mod || !isPlain(fact) || !isPlain(fact.values) || checkNext(mod, fact) === null) return fact;
+  for (let from = mod.persist.version - 1; from >= 1; from -= 1) {
+    try {
+      let next = { state: fact.state, values: fact.values };
+      for (let v = from; v < mod.persist.version; v += 1) next = mod.persist.migrate[v](next);
+      if (!checkNext(mod, next)) return { ...fact, state: next.state, values: next.values };
+    } catch { /* not of that version */ }
+  }
+  return fact;
+}
+
+/** A kept undo item with the facts of an older crc-sync in today's shape: an undo writes them back. */
+function readItem(item, registry = shape.REGISTRY) {
+  const whole = (ref, value) => {
+    if (value === null || value === undefined) return value;
+    if (ref.type === 'fact') return migrateKept(registry, ref.fact, value);
+    if (ref.type !== 'record' || !isPlain(value.facts)) return value;
+    return { ...value, facts: Object.fromEntries(Object.entries(value.facts).map(([name, f]) => [name, migrateKept(registry, name, f)])) };
+  };
+  return { ...item, changes: item.changes.map(c => ({ ...c, from: whole(c.ref, c.from), to: whole(c.ref, c.to) })) };
+}
+
 /** One stored fact, migrated and checked: the Fact. */
 function readFact(name, mod, stored) {
   keysOf(name, stored, shape.STORED_FACT_KEYS);
@@ -156,4 +184,4 @@ function readRecord(json, registry = shape.REGISTRY) {
   }
 }
 
-module.exports = { writeRecord, readRecord };
+module.exports = { writeRecord, readRecord, readItem };

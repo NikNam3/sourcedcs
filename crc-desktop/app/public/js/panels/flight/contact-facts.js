@@ -9,7 +9,7 @@ import { factText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
 import { stripHat } from './strip-bays.js';
-import { rulesMarkOf, scopeMarkOf } from './strip-marks.js';
+import { isOnFrequencyOf, rulesMarkOf, scopeMarkOf } from './strip-marks.js';
 
 const feet = (hundreds) => (hundreds === null ? null : hundreds * 100);
 
@@ -28,10 +28,10 @@ export const hatOf = (record) => stripHat(record.id, flightHats(), selectedStrip
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {
-  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '' };
+  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '', onFrequency: false };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
   return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
-    flightMark: scopeMarkOf(record.facts), rulesMark: rulesMarkOf(record.facts), speedText: factText('speed', record) };
+    flightMark: scopeMarkOf(record.facts), rulesMark: rulesMarkOf(record.facts), speedText: factText('speed', record), onFrequency: isOnFrequencyOf(record, flightHats()) };
 }
 
 /** The flight's destination, or ''. */

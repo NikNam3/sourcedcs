@@ -70,6 +70,7 @@ export function fixtureLookups(over = {}) {
     staffed: (id) => isPos(id),
     holderHats: (id) => (isPos(id) ? [id] : []),           // each Position its own controller (staffing.js holderHats)
     routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
+    noRouteWhy: () => null,                                // no airspace here
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     isAirport: (name) => ['LTAG', 'LTAF', 'LCRA'].includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
@@ -92,6 +93,7 @@ export function fixtureLookups(over = {}) {
     deckPlanOf: () => null,
     deckUnits: () => ({ here: [], left: [] }),
     tankerCallsign: () => null,
+    procedure: () => null,                                 // no published approach
     aircraft: () => null,                                  // nobody is simulated (pilot-word.js)
     inAirspace: () => false,
     airspace: () => null,                                  // no airspaces (flight-airspace-entry.test.mjs brings its own)

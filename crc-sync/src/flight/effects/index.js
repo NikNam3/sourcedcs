@@ -25,7 +25,6 @@
 // airspace permission's (docs/wip/DES-AIRSPACE.md), 36 the VFR to IFR adoption's (H193; ADR 0191 §7), 37 the
 // climb-out's (4-8-12),
 // 39 and 40 a ship's deck, 41 to 48 the aircraft at her, 49 to 51 due regard, 52 to 54 the recovery tanker.
-// 38 is the arrivals' (branch arrivals-path).
 
 const ROWS = Object.freeze([
   ...require('./rows-path.js'),

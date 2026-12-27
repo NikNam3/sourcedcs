@@ -3,7 +3,7 @@
 **Status.** Accepted (2026-12-27). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md` §5, 7 and 9, its state page
 (machines C, S, F; events A1 to A5, A8, A10); backend step 3 (`docs/superpowers/plans/2026-12-27-carrier-backend-3-dcs-sensing.md`). Extends
 [0219](0219-a-ship-is-a-place-with-catapults-of-her-own.md), [0220](0220-an-aircraft-at-a-ship-has-its-own-record.md),
-[0221](0221-the-ships-route-follows-her-windows.md) and [0222](0222-facsfac-nicosias-sectors-and-a-ships-own-area.md), which waited for it.
+[0228](0228-the-ships-route-follows-her-windows.md) and [0222](0222-facsfac-nicosias-sectors-and-a-ships-own-area.md), which waited for it.
 
 ## Context
 

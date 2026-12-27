@@ -1,0 +1,111 @@
+// How far out the next landing aircraft must be before one goes onto the runway by itself (docs/adr/0221): more when it taxis back along it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const fs = require('node:fs');
+const { createDirectory } = require('../src/facility/directory.js');
+const { loadNetworks } = require('../src/ground/network.js');
+const { createMover } = require('../src/ground/mover.js');
+const { createTaxiing } = require('../src/traffic/taxiing.js');
+const { base } = require('../src/flight/facts/surface-values.js');
+
+const directory = createDirectory([{ config: JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8')) }]);
+const networks = loadNetworks({ directory });
+const spot = networks.of('LTAG').spots.find(s => s.id === 5);
+
+/** The miles asked for before it goes onto the runway, on its way over `via`. */
+function roomFor(via) {
+  const asked = [];
+  const wallClock = { now: () => 0 };
+  const log = { warn: assert.fail };
+  const hook = { isUp: () => true, mission: () => 1, drive() {}, forget() {}, of: () => null };
+  const runway = { onTheGround: () => [], isFree: (_end, _own, nm) => { asked.push(nm); return false; } };
+  const dcs = { order: (_id, _what, _lua, done) => { done(true, { id: 7 }); return true; } };
+  const taxiing = createTaxiing({ networks, parking: { isRight: () => true }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => 'NOBODY',
+    world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
+  const ac = { id: 'f1', dcsType: 'F-16C_50', lat: spot.lat, lon: spot.lon, hdg: 0, groundKt: 0, ground: { field: 'LTAG', spot: 5, isIn: false } };
+  const facts = { clearance: { state: 'CLEARED' }, surface: { state: 'TAXIING', values: base({ taxiRoute: via, holdShort: ['LTAG/05'] }) } };
+  for (let i = 0; i < 4; i += 1) taxiing.look(ac, facts);
+  return asked.at(-1);
+}
+
+test('to the end of the runway: 8 NM', () => assert.equal(roomFor(null), 8));
+
+test('back along the runway first: the time that takes is added', () => {
+  const nm = roomFor(['A', 'N', 'C']);
+  assert.ok(nm > 11 && nm < 15, String(nm));
+});
+
+/** Aircraft of ours at LTAG with nobody on: what each may do, and who is taken away. `at` where one stands, by its id. */
+function fieldKit(standing = []) {
+  const t = { now: 0, isPlayerNear: false, orders: new Map() };
+  const wallClock = { now: () => t.now };
+  const log = { warn() {} };
+  const hook = { isUp: () => true, mission: () => 1, drive: (id, order) => t.orders.set(id, order), forget() {}, of: () => null, missionLoaded() {} };
+  const all = new Map();
+  const runway = { isFree: () => true, isPlayerWithin: () => t.isPlayerNear,
+    onTheGround: (_f, except) => [...[...all.values()].map(a => ({ trackId: `sim:${a.id}`, lat: a.lat, lon: a.lon, groundSpeedKt: 0 })), ...standing].filter(x => x.trackId !== except) };
+  const dcs = { order: (id, _what, _lua, done) => { done(true, { id: Number(id.slice(1)) }); return true; } };
+  const taxiing = createTaxiing({ networks, parking: { isRight: () => true }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => t.who ?? 'NOBODY',
+    world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
+  const facts = { clearance: { state: 'CLEARED' }, surface: { state: 'TAXIING', values: base({ holdShort: ['LTAG/05'] }) } };
+  const put = (id, pos, ground) => all.set(id, { id, dcsType: 'F-16C_50', lat: pos.lat, lon: pos.lon, hdg: ground.hdg ?? null, groundKt: 0, ground: { field: 'LTAG', spot: 5, isIn: false, ...ground } });
+  const look = (id) => taxiing.look(all.get(id), all.get(id).ground.isIn ? { ...facts, surface: { state: 'TAXIING', values: base({ taxiRoute: null }) } } : facts);
+  return { t, taxiing, put, look, all };
+}
+
+test('nobody at the tower: one goes onto the runway at a time', () => {
+  const k = fieldKit();
+  const net = networks.of('LTAG');
+  const way = (from) => require('../src/ground/route.js').routeOver(net, { from: { ...from, hdg: null }, to: { runwayEnd: 'LTAG/05' } });
+  const { points, holds } = way(spot);
+  const { pointAt, toLatLon } = require('../src/ground/geometry.js');
+  const near = pointAt(points, holds.at(-1).atM - 12);
+  const at = toLatLon ? toLatLon(net.origin, near) : near;
+  k.put('f1', at, { hdg: null });
+  k.put('f2', spot, {});
+  k.look('f1');
+  k.look('f1');
+  assert.equal(k.t.orders.get(1).tower, 'GO', JSON.stringify(k.t.orders.get(1)));
+  k.look('f2');
+  k.look('f2');
+  assert.notEqual(k.t.orders.get(2).stopM, null, 'short of the runway while the other goes onto it');
+  k.taxiing.letGo('f1');
+  k.all.delete('f1');
+  k.look('f2');
+  assert.equal(k.t.orders.get(2).stopM, null);
+});
+
+test('two nose to nose with nobody at ground control: after a minute the one that taxis in is taken away, unless a player sees it', () => {
+  const k = fieldKit();
+  const net = networks.of('LTAG');
+  const { routeOver } = require('../src/ground/route.js');
+  const { pointAt, toLatLon, lengths } = require('../src/ground/geometry.js');
+  const out = routeOver(net, { from: { ...spot, hdg: null }, to: { runwayEnd: 'LTAG/05' } });
+  const middle = lengths(out.points).at(-1) / 2;
+  const [a, b] = [middle, middle + 55].map(m => toLatLon(net.origin, pointAt(out.points, m)));
+  k.put('f1', spot, {});
+  k.look('f1'); k.look('f1');
+  k.all.get('f1').lat = a.lat; k.all.get('f1').lon = a.lon;
+  k.put('f2', b, { isIn: true, spot: 5 });
+  const both = (s) => { let seen; for (let i = 0; i < s; i += 1) { k.t.now += 1000; seen = [k.look('f1'), k.look('f2')]; } return seen.map(x => x?.isStuck); };
+  assert.deepEqual(both(50), [false, false]);
+  k.t.isPlayerNear = true;
+  assert.deepEqual(both(30), [false, false]);
+  k.t.isPlayerNear = false;
+  assert.deepEqual(both(1), [false, true]);
+  k.t.who = 'HUMAN';
+  assert.deepEqual(both(90), [false, false], 'a controller sends one another way');
+});
+
+test('no way past an aircraft that stands in it', () => {
+  const mover = createMover({ networks, hook: { forget() {} }, wallClock: { now: () => 0 }, log: { warn() {} } });
+  const from = { ...spot, hdg: null };
+  const to = { runwayEnd: 'LTAG/05' };
+  const { points } = require('../src/ground/route.js').routeOver(networks.of('LTAG'), { from, to });
+  const { pointAt } = require('../src/ground/geometry.js');
+  assert.ok(mover.metersTo('LTAG', from, to, [{ x: points[0].x + 3000, y: points[0].y + 3000 }]) > 0);
+  assert.equal(mover.metersTo('LTAG', from, to, [pointAt(points, 100)]), null);
+});

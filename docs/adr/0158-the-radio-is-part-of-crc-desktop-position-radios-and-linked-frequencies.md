@@ -259,3 +259,14 @@ separate thing and is untouched.
 ## Open questions
 
 - A global PTT hotkey (§1) is wanted, but not in this ADR.
+
+## Amendment 2026-12-25: the radio does not need its panel open
+
+The radio starts with CRC (`dock.js` `initDock`), whether the RADIO panel is in the layout or not. It started with the panel's first opening
+before, so a layout without the panel had no radio and nothing said so.
+
+## Amendment 2026-12-26: the radios of the Positions a controller covers
+
+A controller also gets the radios of the unstaffed Positions covered from one they are Primary at (consolidation, ADR 0110; JO 7210.3 3-3-3), and loses
+them when somebody signs on there. crc-sync says who covers what (`coveredBy` of each Position in `efsp-positions` and the snapshot); the SRS name keeps
+to the Positions signed on at. Before, a flight sent to an unstaffed Ground called on a frequency nobody heard.

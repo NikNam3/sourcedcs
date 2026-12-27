@@ -4,7 +4,7 @@
 
 **Architecture:** The planner approved in the mockup (`docs/superpowers/specs/2026-12-24-ship-panel-mockup/planner.js`, `escorts.js`), rebuilt as small modules on the server's own data: the SOT's outlines for the area, DCS's terrain grid for the coast, step 1's windows as they are. Inside it works in NM and minutes on a plane; outside in degrees true, knots and mission time in ms. It holds no state: what must survive to the next plan (`run`, `kept`, `axisDeg`) goes in and comes out.
 
-**Spec:** design `2026-12-24-carrier-facsfac-design.md` §5 and §5a; state page `2026-12-26-carrier-state-machines/machines.py`, machines W, H, C, S, F and RULES. ADR 0221.
+**Spec:** design `2026-12-24-carrier-facsfac-design.md` §5 and §5a; state page `2026-12-26-carrier-state-machines/machines.py`, machines W, H, C, S, F and RULES. ADR 0228.
 
 **Not in this step:** reading or ordering anything in DCS, the fact `shipOrder`, measured states (machines C, S, F), steering by hand, the points sent to a ship.
 
@@ -70,4 +70,4 @@ New pieces compared with each other: `sea.js` answers for any place and is also 
 
 ## Tasks
 
-- [x] 1. Wind, plane, tuning. - [x] 2. Track and ways. - [x] 3. Coast and sea chart. - [x] 4. Leg, schedule, laps, planner. - [x] 5. Reads, stations, fairway, escorts. - [x] 6. ADR 0221; the private check against the live area.
+- [x] 1. Wind, plane, tuning. - [x] 2. Track and ways. - [x] 3. Coast and sea chart. - [x] 4. Leg, schedule, laps, planner. - [x] 5. Reads, stations, fairway, escorts. - [x] 6. ADR 0228; the private check against the live area.

@@ -17,6 +17,7 @@ function voice(k, { who = 'HUMAN' } = {}) {
   const log = { warn: (...a) => said.push(a) };
   const pilots = createPilots({ store: k.store, lookupsFor: () => ({ aircraft: () => null }), directory: k.directory, whoWorks: () => who, positionFrequencies: () => ({ CV_DEP: [{ mhz: 315.5 }] }),
     transitionAltFt: () => 10_000, airportName: () => null, pointOf: () => null, settings });
+  Object.assign(pilots, { inbound: { of: () => null, landedOn: () => null }, outbound: { of: () => null } }); // it lands at no field
   const saying = createSaying({ pilots, settings, wallClock: { now: () => k.t.wall }, random: () => 0, log });
   const calls = createTankerCalls({ store: k.store, pilots, saying, settings });
   const readbacks = createCalls({ pilots, saying, settings, reportedFix: () => null, log });

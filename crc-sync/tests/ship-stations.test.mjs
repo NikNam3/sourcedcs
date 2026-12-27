@@ -1,4 +1,4 @@
-// The escorts: their stations, the turns they make with the carrier, the paths they keep clear of (design §5, 5a; state page S; ADR 0221).
+// The escorts: their stations, the turns they make with the carrier, the paths they keep clear of (design §5, 5a; state page S; ADR 0228).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

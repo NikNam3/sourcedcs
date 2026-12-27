@@ -8,10 +8,11 @@
 //   RON                            resume own navigation (local)
 //   H <FIX> [N|NE|…] [<n>NM|<n>M] [L] (EFC <hhmm>|NDE)   hold (TBL 2-3-11 H; NDE "no delay expected", local, Q9);
 //                                  turns are right unless L (standard pattern); the transition refuses neither EFC nor NDE
-//   ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS [<rwy>] [SI|CIR|SS] [<alt>]   approach (TBL 2-3-12; TAC is its TA, local:
+//   ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS [<rwy>] [SI|CIR|SS] [<alt>]   approach (TBL 2-3-12; TAC is its TA, local:
 //                                  `TA 05` reads like `T A 05`, H287); SI straight-in,
 //                                  CIR circling, SS side-step, <alt> maintain until established (4-8-1 b 2); without the
 //                                  runway the one it is bound to, else it is asked for (runway-token.js withOwnEnd)
+//   HI|LO <approach> …             the same, which procedure of a chart that has a high and a low one (4-8-1 a 1 b)
 //   X ILS …                        cancel approach clearance (local), by the approach it is cleared for
 //   MA                             missed approach (TBL 2-3-12)      CO <text…>   climb-out instructions (local)
 // The runway of an approach is the hat's field (runway-token.js hatField): the field the flight sits on says nothing
@@ -23,7 +24,7 @@ const { noMoreThan, missingWord, altWord, grammarOf, single, cancelled } = requi
 const { subjectFact } = require('../read-subject.js');
 const { typedRoute } = require('./route-words.js');
 const { hatField, runwayEnd, withOwnEnd } = require('./runway-token.js');
-const { DIRECTIONS, APPROACH_TYPES } = require('../facts/lateral-args.js');
+const { DIRECTIONS, APPROACH_TYPES, CHART_APPROACHES, STARTS } = require('../facts/lateral-args.js');
 
 /** An optional altitude word at `i`, then nothing: `{ alt }`, `{}` or BAD_ARGS. */
 function optionalAlt(words, i) {
@@ -92,6 +93,15 @@ function approach(typed, ctx) {
   return { kind: 'approach', args };
 }
 
+/** HI TAC 23: `HI` before an approach flown from a chart. */
+function namedApproach(words, ctx) {
+  const missing = missingWord(words, 1, 'approach');
+  if (missing) return missing;
+  if (!CHART_APPROACHES.includes(words[1])) return refuse('BAD_ARGS', { detail: `unexpected ${words[1]}` });
+  const said = approach(words.slice(1), ctx);
+  return isRefusal(said) ? said : { ...said, args: { ...said.args, start: words[0] } };
+}
+
 /** X ILS: the approach it is cleared for, by its name. */
 function cancelApproach(words, ctx) {
   const said = cancelled(words[0]);
@@ -112,6 +122,7 @@ module.exports = grammarOf('lateral', {
   '^RON$': single('resume'),
   '^H$': hold,
   [`^(${APPROACH_TYPES.join('|')})$`]: approach,
+  [`^(${STARTS.join('|')})$`]: namedApproach,
   [`^X (${APPROACH_TYPES.join('|')})$`]: cancelApproach,
   '^MA$': single('missed'),
   '^CO$': (words) => missingWord(words, 1, 'climb-out instructions') ?? { kind: 'climbOut', args: { text: words.slice(1).join(' ') } },

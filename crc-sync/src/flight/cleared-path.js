@@ -16,11 +16,11 @@
 //   on its route     a fix is behind once the aircraft was within PASSED_NM of it
 //   on a heading     also once it is nearer to the fix after it than the fix itself is; the last fix once abeam
 //   holding          what comes before the hold's fix; the fix is ahead as long as it holds
-//   at a short limit (clearance-limit.js)  the limit and what comes after it are ahead until it is cleared on
+//   at a limit it holds at (clearance-limit.js)  the limit and what comes after it are ahead until it is cleared on
 //   direct or a hold off the route: the route goes on from there with the first fix that is not abeam or behind
 
 const { haversineM, bearingDeg } = require('../geo.js');
-const { shortLimitOf, limitHold } = require('./clearance-limit.js');
+const { holdLimitOf, limitHold } = require('./clearance-limit.js');
 
 const M_PER_NM = 1852;
 /** A fix this near counts as passed: about where a jet starts the turn onto its next leg. */
@@ -80,15 +80,16 @@ const namesLeft = (route, behind, pointOf) => route.slice(behind.length).filter(
  * @param {object|null} flown the Flown so far, null for none
  * @param {{ lat, lon }} at the aircraft
  * @param {(name: string) => { lat, lon }|null} pointOf
+ * @param {boolean} [isToLand] clearance-limit.js holdLimitOf's
  * @returns {object} a Flown
  */
-function flownOn(facts, flown, at, pointOf) {
+function flownOn(facts, flown, at, pointOf, isToLand = false) {
   const lateral = facts?.lateral;
   if (!lateral) return flown ?? NOTHING_FLOWN;
   const now = flownUnder(lateral, flown, pointOf);
   if (lateral.state === 'HOLDING') return now;
   const route = routeOf(lateral);
-  const limit = shortLimitOf(facts, pointOf);
+  const limit = holdLimitOf(facts, pointOf, isToLand);
   const most = limit === null ? route.length : Math.max(now.behind.length, route.indexOf(limit));
   const upToLimit = (behind) => (behind.length > most ? route.slice(0, most) : behind);
   const isOver = (fix) => nmBetween(at, fix) <= PASSED_NM;
@@ -152,12 +153,13 @@ function crossingsAhead(facts, flown, fixes, at, pointOf) {
  * @param {object|null} flown what the aircraft has flown over (the head)
  * @param {(name: string) => { lat, lon }|null} pointOf
  * @param {{ lat, lon }|null} [at] the aircraft: with it a crossing counts until it is over the fix, not only until it turns there
+ * @param {boolean} [isToLand] clearance-limit.js holdLimitOf's
  * @returns {{ headingMag: number|null, fixes: string[], hold: object|null, altFt: number|null,
  *   kt: number|null, mach: number|null, crossings: { fix, altFt, mode }[] }} a heading
  *   (VECTORED), else a hold (lateral-args.js holdOf's value) with its fix, else the fixes in order; none of them: nothing
  *   says where to go. `crossings` (crossings.js) are those at the fixes ahead, none on a heading. `altFt`, `kt` (indicated) and `mach` null: not assigned
  */
-function clearedPath(facts, flown, pointOf, at = null) {
+function clearedPath(facts, flown, pointOf, at = null, isToLand = false) {
   const lateral = facts?.lateral;
   const said = { headingMag: null, fixes: [], hold: null, altFt: assignedAltFt(facts),
     kt: facts?.speed?.values?.kt ?? null, mach: facts?.speed?.values?.mach ?? null, crossings: [] };
@@ -165,7 +167,7 @@ function clearedPath(facts, flown, pointOf, at = null) {
   const { heading, hold } = lateral.values;
   if (lateral.state === 'VECTORED') return { ...said, headingMag: Number.isInteger(heading) ? heading : null };
   const way = lateral.state === 'HOLDING' ? { fixes: [hold.fix], hold }
-    : endedAt(shortLimitOf(facts, pointOf), lateral, fixesAhead(lateral, flown, pointOf), pointOf);
+    : endedAt(holdLimitOf(facts, pointOf, isToLand), lateral, fixesAhead(lateral, flown, pointOf), pointOf);
   return { ...said, ...way, crossings: crossingsAhead(facts, flown, way.fixes, at, pointOf) };
 }
 

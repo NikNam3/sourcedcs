@@ -6,7 +6,7 @@ Branch `carrier-facsfac`, pushed, not in `main`. **All eight steps are built (20
 |---|---|---|
 | 1, 2 | the ship as a place, her aircraft as records of their own, linked to the flights | 0219, 0220 |
 | 3 | what DCS shows of her, once a second | 0223 |
-| 4 | her route and escorts: the maths, then steering in DCS | 0221, 0224 |
+| 4 | her route and escorts: the maths, then steering in DCS | 0228, 0224 |
 | 5 | FACSFAC's airspace and the ship's own area | 0222 |
 | 6 | the flight deck and the FLIGHT DECK panel | 0227 |
 | 7 | the recovery tanker | 0225 |
@@ -48,8 +48,7 @@ See it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 
 ## Next steps
 
-1. When `arrivals-path` (PR #183) is in `main`: merge `main` into this branch. Both have an ADR 0221: renumber one. Effect row 38 is kept free for it. Compare `crc-sync/src/traffic/dcs-aircraft.js`'s queue there with `src/dcs-orders.js` here: one queue.
-   The new names of `ankara-sector-ids` when that is in.
+1. `arrivals-path` (PR #183) is merged in (2026-12-27): the ship's route is ADR 0228 now, 0221 is the ground traffic's; one queue of orders to DCS (`src/dcs-orders.js`).
 2. In DCS, with the human's leave, nobody on the carrier, no AI jet that takes off: the steering on the real mission, the deck (cold jets, elevators), the tanker (test B: never flown by our code in DCS).
 3. The mission: she and each escort in a DCS group of her own with the unit names of the file, the static aircraft off her deck, the script "INITIATE RECOVERY TANKER" out.
 4. The SOT: FACSFAC's outline import, the frequencies, Nicosia's file at the same time.
@@ -138,7 +137,7 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 - For backend 4b: give `createShips` its `stationsOf(ship)` (Map of DCS unit to place); the escorts and the formation then have a state. The escorts of the squadron's mission are in the carrier's own DCS group: whether DCS lets each be steered alone must be tested, else the mission has to give each its own group.
 - For the panels: `ships.motionOf` (state, since, wind over the deck, `isWindAlarm`), `positionOf`, `escortsOf`, `formationOf`, `observationOf` are there and sent to nobody yet.
 
-**Backend 4a and 5 are built and merged (2026-12-26, night).** The ship's route as pure maths (`crc-sync/src/ship/`, ADR 0221): nothing calls it yet. FACSFAC and Nicosia's sectors in the outline tool, the ship's moving area, and plans from a ship (ADR 0222): no real facility file names a ship or FACSFAC yet, so nobody sees it.
+**Backend 4a and 5 are built and merged (2026-12-26, night).** The ship's route as pure maths (`crc-sync/src/ship/`, ADR 0228): nothing calls it yet. FACSFAC and Nicosia's sectors in the outline tool, the ship's moving area, and plans from a ship (ADR 0222): no real facility file names a ship or FACSFAC yet, so nobody sees it.
 
 - Backend 4b: a plan of an evening takes 0.1 s, at worst 0.3 s, and a new sea chart 0.4 s, on crc-sync's one event loop, where the radio relay runs too. Measure what the radio hears before it goes live; if it stutters, move the planning to a worker thread.
 - Backend 8: the list "What her facility file must say" in ADR 0222, and the hand steps in the plan of backend 5.
@@ -149,10 +148,10 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 
 `shipAircraft` is in the engine, saving, undo, the mission reset and what a ship's Positions are sent, and step 1's `holdsShip` reads it.
 That is Task 1 of the step 2 plan and the sending part of its Task 7. Next in that plan: Task 2 (`launch`), which also brings the first
-words and messages for it. The plans of the planner (0221) and the airspace (0222) are not written.
+words and messages for it. The plans of the planner (0228) and the airspace (0222) are not written.
 
 **Step 2 is finished (2026-12-27):** Tasks 5 to 8 of its plan: windows and waiting jets, due regard, the ship's numbers, what her controllers are sent
-(ADR 0220, last amendment). Before the merge: `arrivals-path` has an ADR 0221 too, one of the two needs another number.
+(ADR 0220, last amendment).
 
 **Backend 4b is built (2026-12-27): the ship is steered** (`crc-sync/src/flight-runtime/ships/steering/`, `src/ship/{ship-points,escort-way,hand-route}.js`, `src/dcs-orders.js`; ADR 0224). It did
 not need `arrivals-path`. Nothing steers a ship yet: no facility file says `steering`. Before it does, on the server and with the human's leave: a mission with each of the

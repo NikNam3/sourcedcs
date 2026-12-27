@@ -890,7 +890,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2577",
+    "beacon": "4051",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1019,7 +1019,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 1
      },
@@ -1057,7 +1059,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2725",
+    "beacon": "0256",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1186,7 +1188,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 0
      },
@@ -1224,7 +1228,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1313",
+    "beacon": "7661",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1353,7 +1357,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 0
      },
@@ -1391,7 +1397,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1373",
+    "beacon": "4031",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1520,7 +1526,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 0
      },
@@ -1558,7 +1566,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0526",
+    "beacon": "2653",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1687,7 +1695,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 0
      },
@@ -1725,7 +1735,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "5143",
+    "beacon": "1666",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1854,7 +1864,9 @@
        "restrictedLowApproach": false,
        "before": null,
        "afterLanding": false,
-       "departedFrom": null
+       "departedFrom": null,
+       "crossing": [],
+       "held": false
       },
       "version": 0
      },
@@ -3271,8 +3283,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -3286,6 +3299,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -3493,8 +3509,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -3507,6 +3524,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -3520,7 +3540,7 @@
      },
      "pattern": {
       "fact": "pattern",
-      "writable": false,
+      "writable": true,
       "shape": "choice",
       "choices": [
        "IN_PATTERN",
@@ -3534,7 +3554,6 @@
        "^CL$",
        "^R$"
       ],
-      "reason": "CV_PRIFLY owns the runway",
       "version": 0
      },
      "dueRegard": {
@@ -3718,8 +3737,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -3733,6 +3753,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -3946,8 +3969,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -3961,6 +3985,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -4174,8 +4201,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -4189,6 +4217,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -4401,8 +4432,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -4416,6 +4448,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -4629,8 +4664,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -4644,6 +4680,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -4857,8 +4896,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -4872,6 +4912,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -5087,8 +5130,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -5102,6 +5146,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -5315,8 +5362,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -5330,6 +5378,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -5543,8 +5594,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -5558,6 +5610,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -5771,8 +5826,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -5786,6 +5842,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -5993,8 +6052,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -6007,6 +6067,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -6217,8 +6280,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -6232,6 +6296,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -6445,8 +6512,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -6460,6 +6528,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -6673,8 +6744,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -6688,6 +6760,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -6903,8 +6978,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -6918,6 +6994,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -7131,8 +7210,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -7146,6 +7226,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -7359,8 +7442,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -7374,6 +7458,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -7587,8 +7674,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -7602,6 +7690,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -7809,8 +7900,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -7823,6 +7915,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -8033,8 +8128,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -8048,6 +8144,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -8261,8 +8360,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -8276,6 +8376,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -8489,8 +8592,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -8504,6 +8608,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -8719,8 +8826,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -8734,6 +8842,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -8947,8 +9058,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -8962,6 +9074,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -9175,8 +9290,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -9190,6 +9306,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -9403,8 +9522,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -9418,6 +9538,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -9625,8 +9748,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -9639,6 +9763,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -9849,8 +9976,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -9864,6 +9992,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -10077,8 +10208,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -10092,6 +10224,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -10305,8 +10440,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -10320,6 +10456,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -10535,8 +10674,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -10550,6 +10690,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -10763,8 +10906,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -10778,6 +10922,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -10991,8 +11138,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -11006,6 +11154,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -11219,8 +11370,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -11234,6 +11386,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -11441,8 +11596,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -11455,6 +11611,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -11665,8 +11824,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -11680,6 +11840,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -11893,8 +12056,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -11908,6 +12072,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -12121,8 +12288,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -12136,6 +12304,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -12351,8 +12522,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -12366,6 +12538,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -12579,8 +12754,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -12594,6 +12770,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -12807,8 +12986,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -12822,6 +13002,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -13035,8 +13218,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -13050,6 +13234,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -13257,8 +13444,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -13271,6 +13459,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -13481,8 +13672,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -13496,6 +13688,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -13709,8 +13904,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -13724,6 +13920,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",
@@ -13937,8 +14136,9 @@
        "^RH$",
        "^RON$",
        "^H$",
-       "^(ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^X (ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
        "^MA$",
        "^CO$"
       ],
@@ -13952,6 +14152,9 @@
       "tokens": [
        "^T$",
        "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
        "^W$",
        "^TO$",
        "^X TO$",

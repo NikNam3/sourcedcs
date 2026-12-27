@@ -1,6 +1,6 @@
 # ADR 0224: The ship is steered
 
-Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design §5, 5a, 8a; state page machines H, S, F; builds on ADR 0221 (the route) and 0223 (what is measured)
+Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design §5, 5a, 8a; state page machines H, S, F; builds on ADR 0228 (the route) and 0223 (what is measured)
 
 ## Decision
 

@@ -1,0 +1,80 @@
+// DCS's own airfield towers (woATC in Flight.dll), through the functions it offers by name. The one thing changed is the status a tower has
+// written down for an aircraft, with DCS's own function for it. No function is called on anything that is not a tower by its table.
+#include "tower.h"
+#include "memory.h"
+
+#define STATUS 0x20        // in what the tower keeps of an aircraft
+#define FIELD_BYTES 0x3000 // where in an airfield its tower is looked for
+#define MOST_FIELDS 400
+#define MOST_CLIENTS 500
+
+// the map a tower keeps its aircraft in: Visual C++'s std::map
+typedef struct Node { struct Node *left, *parent, *right; char color, isEnd, pad[6]; unsigned id; int gap; char data[8]; } Node;
+typedef struct { Node *head; size_t count; } Clients;
+
+static HMODULE flight;
+#define FUNCTION(name) ((void *)GetProcAddress(flight, name))
+
+static int isTower(char *p) {
+  static const char *tables[] = { "??_7woATC@@6BwSharedSurfaceAIHumanCommunicator@@@", "??_7woATC@@6B?$FakeUnknown@VIdentifiable@Common@@@Common@@@" };
+  void *table;
+  if (!readAt(p, &table, 8)) return 0;
+  for (int i = 0; i < 2; i++) { void *known = FUNCTION(tables[i]); if (known && known == table) return 1; }
+  return 0;
+}
+
+static char *towerOfField(char *field) {
+  char *p;
+  for (int o = 0; field && o < FIELD_BYTES; o += 8) {
+    if (!readAt(field + o, &p, 8)) return 0;
+    if (isPointer(p) && isTower(p)) return p;
+  }
+  return 0;
+}
+
+static Node *next(Node *n) {
+  if (!n->right->isEnd) { for (n = n->right; !n->left->isEnd; n = n->left); return n; }
+  Node *p;
+  while (!(p = n->parent)->isEnd && n == p->right) n = p;
+  return p;
+}
+
+// the aircraft's entry at the tower that knows it, and that tower
+static Node *entryOf(unsigned id, char **tower) {
+  flight = GetModuleHandleA("Flight.dll");
+  if (!flight) return 0;
+  unsigned (*count)(void) = FUNCTION("?getAirdromeCount@wAirdrome@@SAIXZ");
+  char *(*fieldAt)(unsigned) = FUNCTION("?getAirdrome@wAirdrome@@SAPEAV1@I@Z");
+  Clients *(*clientsOf)(void *) = FUNCTION("?getClients@woATC@@QEBAAEBV?$map@IUClientData@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIUClientData@@@std@@@ed@@@std@@XZ");
+  unsigned n = count && fieldAt && clientsOf ? count() : 0;
+  for (unsigned i = 0; i < n && n <= MOST_FIELDS; i++) {
+    Clients clients;
+    *tower = towerOfField(fieldAt(i));
+    if (!*tower || !readAt(clientsOf(*tower), &clients, sizeof clients) || !clients.count || clients.count > MOST_CLIENTS) continue;
+    for (Node *c = clients.head->left; c != clients.head; c = next(c)) if (c->id == id) return c;
+  }
+  return 0;
+}
+
+int towerStatus(unsigned id) {
+  char *tower;
+  Node *entry = entryOf(id, &tower);
+  int status;
+  return entry && readAt(entry->data + STATUS, &status, 4) ? status : -1;
+}
+
+int towerSetStatus(unsigned id, int status) {
+  char *tower;
+  if (!entryOf(id, &tower)) return 0;
+  void (*set)(void *, unsigned, int) = FUNCTION("?procSetClientStatus@woATC@@QEAAXIW4ClientStatus@@@Z");
+  if (!set) return 0;
+  set(tower, id, status);
+  return 1;
+}
+
+int towerMayLand(unsigned id) {
+  char *tower;
+  if (!entryOf(id, &tower)) return -1;
+  char (*may)(void *) = FUNCTION("?canStartLanding@woATC@@QEBA_NXZ");
+  return may ? may(tower) != 0 : -1;
+}

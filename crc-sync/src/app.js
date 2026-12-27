@@ -64,6 +64,7 @@ const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
 const { createCharts } = require('./charts/charts');
+const { createApproaches } = require('./approaches/approaches');
 const { createPublishedPoints } = require('./points/published-points');
 const { pointsFrame } = require('./points/points-frame');
 
@@ -112,10 +113,11 @@ function createApp(deps = {}) {
   app.use(express.json({ limit: '50kb' }));
   mountAuthRoutes(app, { env });
 
-  // The two cycles (late-binding.js): the hub is built from the stores, the flight runtime and the monitors, whose own frames
+  // The cycles (late-binding.js): the hub is built from the stores, the flight runtime and the monitors, whose own frames
   // leave through it; the radar picture's identity and the sign-ons read the flight runtime, built after them.
   const hubLink = lateBinding('wsHub');
   const flightLink = lateBinding('flight');
+  const voicesLink = lateBinding('voices');
   // Controllers whose connection closed but whose sign-on grace has not run out: the hub keeps them, the PositionStores read them.
   const pendingSignOffs = new Map();
 
@@ -124,7 +126,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints, charts] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower, publishedPoints, charts, approaches] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -168,17 +170,23 @@ function createApp(deps = {}) {
   const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext, wallClock });
   const { picture, surveillance } = radarPicture;
 
+  /** The ground's height, null where it is not known. */
+  const groundFt = (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; };
+
   // ── Airspace (docs/wip/DES-AIRSPACE.md): definitions and bookings from the SOT, one reader for everyone who asks ──
   const airspace = createAirspace({
     directory, theater: () => theaterContext.theatre || null, wallClock, log: require('./log').logger('airspace'),
     // a ship's own area (docs/adr/0222), asked only while a facility file names one
     shipPosition: (ship) => flightLink.get().lookupsFor.shipPosition(ship), staffed: (pos) => flightLink.get().staffing.staffed(pos),
-    groundFt: (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; },
+    groundFt,
   });
 
   // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
   const charts = createCharts(); // drawn by the clients alone (docs/adr/0202)
   const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
+
+  // The approach charts the simulated aircraft fly (docs/adr/0216).
+  const approaches = createApproaches({ directory, log: require('./log').logger('approaches') });
 
   // What an altimeter reads at a true altitude (altimetry.js): Mode C, and how high a simulated aircraft is at its level.
   const pressureAltFt = (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt());
@@ -190,6 +198,9 @@ function createApp(deps = {}) {
     toMagnetic: (deg, lat, lon) => theaterContext.trueToMagnetic(deg, lat, lon), pressureAltFt, terrainStore: radarPicture.terrainStore,
     weather: () => atis.weather.weather(), observationAt: (place) => atis.observationAt(place), // asked by a tick, long after both are built
     missionData: () => hubLink.get().getMissionData(),
+    procedureOf: approaches.procedureOf,
+    pilotVoices: { canRepeat: (id, hats) => voicesLink.get().canRepeat(id, hats), repeat: (id, hats) => voicesLink.get().repeat(id, hats),
+      unable: (id, hats, end) => voicesLink.get().unable(id, hats, end) },
     dcsOrders, clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
   flightLink.bind(flight);
@@ -221,7 +232,7 @@ function createApp(deps = {}) {
   // ── The monitors, and the one place efsp-alerts is composed ────────────────────────────────────────
   const monitors = buildMonitors({
     efsp, airspaces: airspace.areas, directory, flight: flight.adapters, flightStore: flight.store, ships: flight.ships, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
-    terrainStore: radarPicture.terrainStore,
+    terrainStore: radarPicture.terrainStore, procedureOf: approaches.procedureOf,
   });
 
   // ── The linked-frequency relay (docs/adr/0160): crc-sync's own SRS client(s), connected only while a network exists ──
@@ -237,12 +248,13 @@ function createApp(deps = {}) {
     observationOf: atis.observationOf });
 
   // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
-  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
-    grpcClient, dcsOrders, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
+  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, procedureOf: approaches.procedureOf, missionData: () => hubLink.get().getMissionData(), theaterContext, pressureAltFt, groundFt,
+    grpcClient, dcsOrders, sot, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
     random: deps.random, log: require('./log').logger('traffic') });
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
   const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, airfields, ownCoalition,
     missionClock, wallClock, random: deps.random, createConnection: deps.pilotConnection, log: require('./log').logger('voices') });
+  voicesLink.bind(voices);
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({

@@ -139,6 +139,7 @@ class PositionStore {
       positionId,
       frequencies: this.frequenciesOf(positionId),
       combinedWith: this.combinedWith(positionId),
+      coveredBy: s.primary ? null : this.consolidatedAt(positionId),
       primary: s.primary,
       observers: [...s.observers],
     }));

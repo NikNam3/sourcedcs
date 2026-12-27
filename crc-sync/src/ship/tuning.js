@@ -1,6 +1,6 @@
 'use strict';
 
-// The numbers of a ship's route, in one place (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5, 5a; ADR 0221). NM,
+// The numbers of a ship's route, in one place (docs/superpowers/specs/2026-12-24-carrier-facsfac-design.md §5, 5a; ADR 0228). NM,
 // knots, minutes, degrees. `measured` is the DCS test of 2026-12-25, `local` is ours, without a source. The gap between two
 // windows, the lock before a recovery and the usual least wind are the air plan's (flight/ship/limits.js), not repeated here.
 

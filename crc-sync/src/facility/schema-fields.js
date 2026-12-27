@@ -39,7 +39,7 @@
 
 const { haversineM } = require('../geo.js');
 const { isParallel } = require('../flight/suggest/into-wind.js');
-const { APPROACH_TYPES } = require('../flight/facts/lateral-args.js');
+const { CHART_APPROACHES } = require('../flight/facts/lateral-args.js');
 const { PAR_VALUE_FIELDS, FILE_KEY, fileValueProblem } = require('../flight/facts/place/par-values.js');
 
 const FIELD_ID = /^[A-Z0-9][A-Z0-9_-]{0,31}$/;
@@ -48,8 +48,6 @@ const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 
 const OBSERVATION_MIN = Object.freeze({ min: 15, max: 180 });
 const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
 const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'approaches', 'windUse', 'luaw', 'par']);
-// The surveillance and visual ones are not published for an end, and the PAR is its `par`.
-const INSTRUMENT_APPROACHES = Object.freeze(APPROACH_TYPES.filter(a => !['PA', 'SA', 'VA', 'CT'].includes(a)));
 const RUNWAY_KEYS = Object.freeze(['id', 'widthFt', 'ends']);
 const TAXIWAY_KEYS = Object.freeze(['id', 'widthFt', 'line']);
 const TAXIWAY_REACH_M = 5000;
@@ -156,8 +154,8 @@ function checkEnd(at, end, towered) {
     const problem = checkGlidepath(`${at}.glidepath`, end.glidepath);
     if (problem) return problem;
   }
-  if (own(end, 'approaches') && !(isUniqueNames(end.approaches) && end.approaches.every(a => INSTRUMENT_APPROACHES.includes(a)))) {
-    return `${at}.approaches: must be a list of ${INSTRUMENT_APPROACHES.join(', ')}`;
+  if (own(end, 'approaches') && !(isUniqueNames(end.approaches) && end.approaches.every(a => CHART_APPROACHES.includes(a)))) {
+    return `${at}.approaches: must be a list of ${CHART_APPROACHES.join(', ')}`;
   }
   if (own(end, 'windUse') && !WIND_USES.includes(end.windUse)) return `${at}.windUse: must be ${WIND_USES.join(' or ')}`;
   if (own(end, 'par')) {

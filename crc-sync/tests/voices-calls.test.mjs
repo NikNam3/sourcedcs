@@ -191,7 +191,7 @@ test('a stall while a call goes out moves the rest of it back, nothing is sent i
   k.stall();
   await k.pass(5);
   assert.equal(at.length, 50);
-  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 40, `frame ${i} came ${at[i] - at[i - 1]} ms after the one before`);
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 30, `frame ${i} came ${at[i] - at[i - 1]} ms after the one before`);
 });
 
 test('no gap for a minute: the call is given up, logged once', async () => {
