@@ -33,3 +33,5 @@ drawn where automatic air is left at its ends. The real Ankara ACC works 21 sect
 - An automatic sector never talks to a player's flight; whoever works players across Turkey alone takes ALL SECTORS.
 - Ten Positions have no VHF of their own in the AIP and got made-up ones, listed as `local` in `sot/tools/frequencies-ankara.json`.
 - The wire changed (protocol 13).
+- The dot of an aircraft on the Approach map holds one letter, so a sector's is `C` there; which sector it is stays in the label's handoff and point-out marks and on
+  the strip (human, 2026-12-27).

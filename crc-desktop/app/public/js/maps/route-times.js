@@ -1,7 +1,8 @@
 'use strict';
 
 // The rest of a contact's route with the time over each fix at its present ground speed: for the list of the opened label's next fix, and
-// on the map where the controller asked for it. The next fix is crc-sync's (`ahead`), the places are route-line.js's.
+// on the map where the controller asked for it. The way is crc-sync's (`ahead.way`): the fixes left of what it was cleared, a direct off its
+// route too, or down the approach to the runway. A crc-sync that sends none: the next fix is its, the places are route-line.js's.
 
 import { haversineM, kinematics, NM_M } from '../geo.js';
 import { missionNow } from '../mission-clock.js';
@@ -31,8 +32,9 @@ export function routeTimes(places, next, { lat, lon, speedMs }, now) {
 export function routeAheadOf(trackId) {
   const t = tracks.get(String(trackId)), record = flightByTrack(String(trackId));
   if (!t || !record) return [];
-  const places = routePlaces(routeText(record).split(' ').filter(Boolean), missionData, publishedPoints());
-  return routeTimes(places, record.ahead?.fix ?? null, { lat: t.lat, lon: t.lon, speedMs: kinematics(history.get(String(trackId)) ?? []).speedMs }, missionNow());
+  const way = record.ahead?.way;
+  const places = way ?? routePlaces(routeText(record).split(' ').filter(Boolean), missionData, publishedPoints());
+  return routeTimes(places, (way ? way[0]?.name : record.ahead?.fix) ?? null, { lat: t.lat, lon: t.lon, speedMs: kinematics(history.get(String(trackId)) ?? []).speedMs }, missionNow());
 }
 
 /** The way ahead as the map draws it: a line from the aircraft, and each fix with its time and the miles to it. Nothing without a fix ahead. */

@@ -21,6 +21,9 @@
    same way ahead the automatic handoffs use), the crossing, and dashes where a value is missing when it is open. **A click on a level, heading,
    speed or fix in it opens that field where it stands**, the same editor as the Strip's. There is no exit level: an agreed exit level is an LOA's,
    and the system holds no such fact.
+5. **The way on the map** (right button, added 2026-12-27): `ahead.way`, the same way ahead as places, so a direct off the route is drawn too, and an approach
+   clearance as the rest of its final to the runway. The client draws it and works out nothing. A client or a crc-sync without it goes on as before, so it is no
+   new protocol.
 
 ## Does this duplicate an existing system?
 

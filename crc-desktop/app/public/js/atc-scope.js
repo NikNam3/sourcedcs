@@ -3,7 +3,7 @@ import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
-import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
+import { scopeSymbolOf, targetLetterOf } from './panels/efsp/scope-symbol.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats, flightRecords, shipAircraft } from './panels/flight/flight-store.js';
@@ -144,7 +144,7 @@ export function atcView(t, rel, env) {
   const blinkBlock = flash || (state === 'SENT' && now - rel.transferredAt < ATC_SENDER_BLINK_MS);
   const l1Suffix = tag ? [{ text: tag }] : [];
   let recipient = '';
-  const posChar = rel.associated ? rel.ownerLetter || '*' : hasSsr ? '*' : '+';
+  const posChar = rel.associated ? rel.targetLetter || rel.ownerLetter || '*' : hasSsr ? '*' : '+';
 
   if (rel.associated) {
     if (rel.handoffOut) recipient = rel.handoffOut.recipientLetter;
@@ -185,7 +185,7 @@ function _flightOf(id, now, placeAt) {
   const record = flightByTrack(String(id));
   const hats = flightHats();
   const rel = atcRelation(record, aroundOf(record), new Set(hats), (p) => scopeSymbolOf(p, hats), placeAt);
-  return { record, rel: noteOwnership(rel, now) };
+  return { record, rel: { ...noteOwnership(rel, now), targetLetter: rel.owner && targetLetterOf(rel.owner, hats) } };
 }
 
 /** The Positions of this controller a handoff or point-out waits at. */

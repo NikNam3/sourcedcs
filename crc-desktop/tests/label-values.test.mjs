@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/client-env.mjs';
 import { turnToward } from '../app/public/js/maps/heading-turn.js';
-import { routeFeatures, routeTimes } from '../app/public/js/maps/route-times.js';
+import { routeAheadOf, routeFeatures, routeTimes } from '../app/public/js/maps/route-times.js';
+import { applyFlightSnapshot } from '../app/public/js/panels/flight/flight-store.js';
+import { tracks } from '../app/public/js/picture.js';
 
 const NOW = Date.UTC(2026, 0, 1, 17, 0);
 const PLACES = [{ name: 'LTAG', lat: 36, lon: 35 }, { name: 'KEMER', lat: 37, lon: 35 }, { name: 'ERGEP', lat: 38, lon: 35 }];
@@ -37,4 +39,13 @@ test('a drawn heading is magnetic, to 5 degrees, north is 360, and its line lies
   assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => 358).heading, 360);
   assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => 2).heading, 360);
   assert.equal(turnToward(from, { lat: 38, lon: 35 }, () => null), null, 'the variation is not known: no heading');
+});
+
+test('the way crc-sync sends is the one drawn: down the approach to the runway', () => {
+  const way = [{ name: 'TAMOR', lat: 37, lon: 35 }, { name: '05', lat: 37.1, lon: 35 }];
+  const record = { id: 'f1', callsign: 'RCH1', bindings: { track: 'sim:f1' }, life: { state: 'ACTIVE' }, facts: {}, ahead: { fix: null, position: null, way } };
+  applyFlightSnapshot({ flightSeq: 1, flightEpoch: 'e', hats: [], records: [record], relations: [], requests: [], shipAircraft: [], items: [], places: [], views: {}, sections: {}, options: {} });
+  tracks.set('sim:f1', { id: 'sim:f1', lat: 36.5, lon: 35 });
+  assert.deepEqual(routeAheadOf('sim:f1').map(p => p.name), ['TAMOR', '05']);
+  tracks.delete('sim:f1');
 });
