@@ -5,6 +5,7 @@
 #include "aircraft.h"
 #include "memory.h"
 #include <math.h>
+#include <string.h>
 
 #define DISPLAY 0x158     // where the numbers of a display object are
 #define AIRCRAFT 0x2118   // and of an aircraft
@@ -54,3 +55,34 @@ int deckSetPlace(unsigned id, double f, double r, double headingDeg) {
   }
   return 1;
 }
+
+// A ship's tower keeps the spot an aircraft began the mission on for it until DCS itself taxies it away, also when we have moved it: nobody else appears
+// there. DCS's own functions, by name, and only on an object that is what they want.
+#define PRE "@woATC@@"
+static struct { void *shipTable; char *(*towerOf)(void *ship); int (*spotOf)(void *tower, unsigned id, char); char (*free)(void *tower, unsigned id); } dcs;
+
+/** Transport.dll's own class, built on Flight.dll's woATC: known by its type name. */
+static int isShipTower(char *tower) {
+  char *dll = (char *)GetModuleHandleA("Transport.dll"), *table, *type, name[22];
+  unsigned h[4];
+  if (!tower || ((size_t)tower & 7) || !readAt(tower, &table, sizeof table) || !readAt(table - 8, &type, sizeof type) || type < dll || type > dll + 0x1000000 || !readAt(type, h, sizeof h)) return 0;
+  return h[0] == 1 && h[1] == 0 && h[3] < 0x1000000 && readAt(dll + h[3] + 16, name, sizeof name) && !memcmp(name, ".?AVwAirServiceATC@@", 21);
+}
+
+static char *shipTower(unsigned shipId) {
+  HMODULE transport = GetModuleHandleA("Transport.dll"), flight = GetModuleHandleA("Flight.dll");
+  void *table;
+  if (!transport || !flight) return 0;
+  dcs.shipTable = (void *)GetProcAddress(transport, "??_7woShip@@6BviObject@@@");
+  dcs.towerOf = (void *)GetProcAddress(transport, "?getATC@woShip@@UEBAPEAVwoATC@@XZ");
+  dcs.spotOf = (void *)GetProcAddress(flight, "?getTerminalByClient" PRE "QEAAHI_N@Z");
+  dcs.free = (void *)GetProcAddress(flight, "?freeUnusedTerminalAcquirement" PRE "AEAA_NI@Z");
+  if (!dcs.shipTable || !dcs.towerOf || !dcs.spotOf || !dcs.free) return 0;
+  char *ship = registeredObject(shipId);
+  if (!ship || !readAt(ship, &table, sizeof table) || table != dcs.shipTable) return 0;
+  char *tower = dcs.towerOf(ship);
+  return isShipTower(tower) ? tower : 0;
+}
+
+int deckSpotOf(unsigned shipId, unsigned id) { char *tower = shipTower(shipId); return tower ? dcs.spotOf(tower, id, 0) : -1; }
+int deckFreeSpot(unsigned shipId, unsigned id) { char *tower = shipTower(shipId); return tower && dcs.free(tower, id); }

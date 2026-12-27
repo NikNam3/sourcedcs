@@ -26,7 +26,7 @@ function assertTowed(legs, from, to, label) {
       assert.ok(turned(a, b) / m < 13, `${label}: turns ${turned(a, b) / m} degrees a metre`);
       const course = { h: Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI }, side = Math.min(turned(course, a), turned(course, { h: a.h + 180 }));
       assert.ok(side < 20, `${label}: goes sideways, ${side} degrees`);
-      assert.ok([4, -2].every(m => [-0.4, 0, 0.4].some(off => G.isOnDeck(plan, { f: nose(b, m).f, r: nose(b, m).r + off }))), `${label}: wheels on the deck`);
+      for (const [m, side] of [[5, 0], [-2, 1.6], [-2, -1.6]]) { const w = nose(b, m), x = nose({ ...b, h: b.h + 90, f: w.f, r: w.r }, side); assert.ok(G.isOnDeck(plan, x), `${label}: a wheel over the edge at ${x.f.toFixed(1)} ${x.r.toFixed(1)}`); }
     }
   }
 }
@@ -53,6 +53,7 @@ test('it goes round what stands on its way, and round what is shut; walled in it
   const shut = find(from, to, [], { isShut: (p) => G.gap(p, mid) < 12 });
   assertTowed(shut, from, to, 'round a hole');
   assert.ok(shut.flat().every(p => G.gap(p, mid) > 11.9));
+  assert.equal(find(from, to, [{ ...to, r: to.r + 3, type: 'FA18' }]), null, 'somebody stands there');
   assert.equal(find(from, to, [], { isShut: (p) => p.r < 22 && p.r > 8 }), null);
 });
 

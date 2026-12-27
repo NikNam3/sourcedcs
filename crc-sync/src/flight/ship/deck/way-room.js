@@ -8,7 +8,7 @@ const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 
 const CIRCLES_M = Object.freeze([-5, 0, 5]); // a jet is three circles on its length
-const WHEELS_M = Object.freeze([-2, 4]);     // these stay on the deck; its tail may hang over the edge
+const WHEELS_M = Object.freeze([[5.5, 0], [-2, 2.8], [-2, -2.8]]); // ahead and right: they stay on the deck, a metre and more from its edge; its tail may hang over it
 const SPARE_M = 0.4;
 const NEAR_END_M = 2;
 
@@ -28,6 +28,8 @@ function isOnDeck(plan, { f, r }) {
 }
 /** The island's outline as points. */
 const wallsOf = ({ island }) => island.flatMap(([f, r], i) => { const [x, y] = island[(i + 1) % island.length], n = Math.ceil(Math.hypot(x - f, y - r) / 2); return Array.from({ length: n }, (_, k) => ({ f: f + (x - f) * k / n, r: r + (y - r) * k / n })); });
+const beside = (p, [m, right]) => { const at = ahead(p, m); return { f: at.f - right * Math.sin(rad(p.h)), r: at.r + right * Math.cos(rad(p.h)) }; };
+const areWheelsOn = (plan, p) => WHEELS_M.every(w => isOnDeck(plan, beside(p, w)));
 const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 
 /** Whether a jet may be at p. Beside what it is parked next to, at either end, it may be as near on its way. */
@@ -39,7 +41,7 @@ function roomFor({ plan, from, to, type, others, isShut }) {
   });
   const walls = wallsOf(plan), byWall = Math.min(half + SPARE_M, ...ends.map(e => nearest(e, walls) - 0.2));
   return (p) => {
-    if (!WHEELS_M.every(m => isOnDeck(plan, ahead(p, m)))) return false;
+    if (!areWheelsOn(plan, p) && !near.some(e => G.gap(e, p) < NEAR_END_M && !areWheelsOn(plan, e))) return false;
     if (isShut(p) && !near.some(e => G.gap(e, p) < NEAR_END_M)) return false;
     if (walls.some(w => isWithin(w, p, 5 + byWall) && circlesOf(p).some(c => isWithin(w, c, byWall)))) return false;
     const close = all.filter(({ o, needed }) => isWithin(o, p, 2 * 5 + needed));

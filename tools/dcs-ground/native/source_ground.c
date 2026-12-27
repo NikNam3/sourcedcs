@@ -64,12 +64,15 @@ static int l_deckPlace(lua_State *s) { // metres ahead and right, degrees from t
   return 4;
 }
 static int l_setDeckPlace(lua_State *s) { return yesNo(s, deckSetPlace(idOf(s), lua.tonumber(s, 2), lua.tonumber(s, 3), lua.tonumber(s, 4))); }
+static int l_spotOf(lua_State *s) { return number(s, deckSpotOf(idOf(s), (unsigned)lua.tonumber(s, 2))); } // of a ship's id and an aircraft's
+static int l_freeSpot(lua_State *s) { return number(s, deckFreeSpot(idOf(s), (unsigned)lua.tonumber(s, 2))); }
 
 __declspec(dllexport) int luaopen_source_ground(lua_State *s) {
   static const struct { const char *name; Function f; } functions[] = {
     { "open", l_open }, { "pose", l_pose }, { "aim", l_aim }, { "setAim", l_setAim }, { "setPace", l_setPace }, { "route", l_route },
     { "setRoute", l_setRoute }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand },
-    { "deckPlace", l_deckPlace }, { "setDeckPlace", l_setDeckPlace } };
+    { "deckPlace", l_deckPlace }, { "setDeckPlace", l_setDeckPlace },
+    { "spotOf", l_spotOf }, { "freeSpot", l_freeSpot } };
   HMODULE dll = GetModuleHandleA("lua.dll");
   void **slots = (void **)&lua;
   for (size_t i = 0; i < sizeof luaNames / sizeof *luaNames; i++) if (!dll || !(slots[i] = (void *)GetProcAddress(dll, luaNames[i]))) return 0;

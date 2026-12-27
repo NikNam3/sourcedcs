@@ -21,6 +21,7 @@ const BACK_DEG = Object.freeze([0, 40, -40, 75, -75]);       // and before that 
 const LANE_M = Object.freeze([15, 35, 55, 75, 95]);          // or a long way up a narrow deck, turned round where it is wide
 const PUSHED = 1.6, LEG_M = 8, TIGHT_M = 3;                  // what counts as longer: pushed instead of pulled; a stop; the tightest curves
 const EVERY_MS = 2000, APART_M = 22, MEETINGS = 10;          // two tows under way are looked at so often, and never nearer; so many ways are tried for that
+const TAKEN_M = 9;
 const FAST_MS = 2, STOP_MS = 5000;    // metres a second; for every leg, to start and to stop
 
 const rad = (deg) => deg * Math.PI / 180;
@@ -120,6 +121,7 @@ function searchedWay(q) {
 
 function findWay(asked) {
   const q = { towed: [], ...asked };
+  if (q.others.some(o => G.gap(o, q.to) < TAKEN_M)) return null; // somebody stands there
   const legs = crewsWay(q) ?? (q.isQuick ? null : searchedWay(q)), cm = (v) => Math.round(v * 100) / 100;
   return legs && legs.map(leg => leg.map(p => ({ f: cm(p.f), r: cm(p.r), h: cm(mod(p.h)) })));
 }
