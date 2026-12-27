@@ -59,6 +59,8 @@
 .isis td button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .isis .can { cursor: pointer; }
 .isis .can:hover > * { background: #2c383d; }
+.isis .can > .wr { cursor: text; }
+.isis .can > .wr:hover { background: #46565d; outline: 1px solid #c9d2d5; outline-offset: -1px; }
 .isis :is(td, th):has(.em) { background: var(--or); }
 .isis :is(td, th) .em { color: #fff; }
 .isis :is(td, th):has(.ask) { background: var(--ye); }

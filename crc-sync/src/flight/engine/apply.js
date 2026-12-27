@@ -23,7 +23,7 @@
 // replaces steps 1-6 with its own and goes on from step 7; causes `{ subjectId, kind: 'create' }` and
 // `{ subjectId, kind: 'end', reason }` (questions.md Q12).
 // `shipAircraft` and `link` make and tie a ship aircraft in the same way (ship-aircraft/change.js; ADR 0220), an `end` that names
-// one is ship-aircraft/end.js's.
+// one is ship-aircraft/end.js's; `rename` gives its flight another callsign (ship-aircraft/rename.js).
 // recheck(world, subjectIds, ctx) is steps 7-9 alone, for a track or clock change with no entry (Q29).
 // The last argument `deps` replaces `effectsOf` (the tests' throwaway rows).
 
@@ -42,6 +42,7 @@ const { answerFor } = require('../requests.js');
 const { viaCreate } = require('./create.js');
 const { viaEnd } = require('./end.js');
 const shipAircraft = require('../ship-aircraft/change.js');
+const { rename } = require('../ship-aircraft/rename.js');
 const { endShipAircraft } = require('../ship-aircraft/end.js');
 
 /** STALE_FACT unless the entry was based on the version it changes (DES §5.1); creating a relation is based on none. */
@@ -109,6 +110,7 @@ function route(world, input, env) {
   }
   if (input.shipAircraft !== undefined) return shipAircraft.make(world, input, env);
   if (input.link !== undefined) return shipAircraft.relink(world, input, env);
+  if (input.rename !== undefined) return rename(world, input, env);
   return viaEntry(world, input, env);
 }
 

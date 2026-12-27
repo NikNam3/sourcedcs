@@ -19,7 +19,7 @@ const NOT_ITS_WORD = 'NOT_WRITER';
 function hatsFor(subjectId, text) {
   const head = headOf(normal(text).trim()), hats = flightHats();
   const may = hats.filter(hat => optionFor(optionsAt(subjectId, hat), head)?.writable);
-  return may.length > 0 ? may : hats.slice(0, 1);
+  return may.length > 0 ? may : hats; // the server says whose word it is
 }
 
 export function mayType(subjectId, word) {

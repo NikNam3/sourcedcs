@@ -134,3 +134,35 @@ test('offered: the flights at the ship that no ship aircraft flies as, first the
   assert.deepEqual(words.filter(w => w.startsWith('LINK')), ['LINK DAGGER11', 'LINK DAGGER12', 'LINK ']);
   assert.ok(words.includes('SIDE '));
 });
+
+test('CS: another callsign for its flight, and undone; not one that is in use, nor by those who do not work the ship', () => {
+  const k = shipKit();
+  const f = k.fly('DODGE11', {}), id = k.jet({ unit: 71, flightId: f });
+  k.fly('CHEVY12', {});
+  const out = ok(k.type(HANDLER, id, 'CS CHEVY11'));
+  assert.equal(k.world().flights[f].callsign, 'CHEVY11');
+  assert.deepEqual(out.item.cause, { subjectId: id, kind: 'rename' });
+  assert.equal(k.type(HANDLER, id, 'CS CHEVY12').refusal, 'CALLSIGN_IN_USE');
+  assert.equal(k.type(HANDLER, id, 'CS 11').refusal, 'BAD_ARGS');
+  assert.equal(k.type('CV_DEP', id, 'CS CHEVY13').refusal, 'NOT_WRITER');
+  const { undo } = require('../src/flight/engine/undo.js');
+  const back = undo(k.world(), out.item, HANDLER, { now: 0, lookups: k.lookups, nextId: () => 'h9999' });
+  assert.equal(back.world?.flights[f].callsign, 'DODGE11', JSON.stringify(back.refusal));
+});
+
+test('a filed plan with its callsign: on the launch list it flies as that; by CS too, and the flight made for it ends', () => {
+  const k = shipKit();
+  const file = (callsign, n) => ok(k.apply({ source: 'world', create: { callsign, rules: 'IFR', planRef: `dd1801:${n}`, holder: 'CV_DEP', plan: 'FILED' } })).item.cause.subjectId;
+  const plan = file('CHEVY11', 1), made = k.fly('DODGE11', { airborne: false }), id = k.jet({ unit: 71, flightId: made });
+  const out = ok(k.type(HANDLER, id, 'CS CHEVY11'));
+  assert.deepEqual([k.jetNow(id).flightId, k.world().flights[made].life.state], [plan, 'ENDED']);
+  assert.equal(out.item.cause.kind, 'rename');
+  assert.match(k.type(HANDLER, id, 'CS CHEVY15').detail, /amend the plan/);
+  const other = file('CHEVY12', 2), jet = k.jet({ unit: 72 });
+  k.lookups.unit = () => ({ callsign: 'CHEVY12' });
+  assert.equal(linkInputs(k.world(), k.lookups).filter(i => i.link.flightId === other).length, 0, 'not before it is on the list');
+  ok(k.type(HANDLER, jet, 'LIST'));
+  runLinks(k);
+  assert.equal(k.jetNow(jet).flightId, other);
+  assert.deepEqual(flightsToMake(k.world(), k.lookups), []);
+});

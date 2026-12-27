@@ -260,6 +260,7 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 | `405 LINK ROMAN11` | flies as that flight; one she waits for and does not see on radar becomes this jet |
 | `405 X LINK` | flies as no flight |
 | `405 SIDE 406` | its side number |
+| `405 CS CHEVY11` | its flight's callsign; a filed plan with that callsign becomes its flight |
 | `405 LIST` | on the launch list |
 | `405 X LIST` | off the launch list |
 | `405 EVT 4` | launches in event 4 |

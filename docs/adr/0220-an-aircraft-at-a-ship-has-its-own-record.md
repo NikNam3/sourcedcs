@@ -80,3 +80,10 @@ of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
   planned course (carrier backend 4b) will give it before. Magnetic.
 - **A ship's Position has no `sections`.** Its list is the aircraft at her, so with `[]` it may still make, send, take and cover (`facility/schema.js`);
   a Position that is not at a ship may not.
+
+## Amendment 2026-12-27: callsigns
+
+- The flight the system makes takes the callsign of the DCS slot. `CS CHEVY11` on the jet's row gives it another (`ship-aircraft/rename.js`), by those who may `LINK`. It is one history item and can be undone.
+- A filed plan's flight that a Position of the ship has, on the ground and without a jet, is taken by the jet on the launch list with its callsign (`ship-aircraft/filed.js`). With `CS` too; the flight the system had made then ends.
+- A filed plan's callsign is not changed at the ship: the plan is amended.
+- STATUS BOARD writes event, side number, callsign and fuel state by a press on the value.
