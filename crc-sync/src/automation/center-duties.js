@@ -48,6 +48,9 @@ function sameHold(hold, now) {
   return holdText({ fix: hold.fix, side: hold.dir, leg, turns: hold.turns }, Math.max(hold.efc ?? now, now));
 }
 
+/** Whether the hold has to be given again: its EFC is near, or it has none. */
+const isEfcNear = (hold, now) => hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS;
+
 /** The last answer to `pos`'s offers to `to` was UNABLE, and no hold was given again since (see the head). */
 function unableStands(items, pos, to) {
   for (const { changes } of [...items].reverse()) {
@@ -73,7 +76,7 @@ function keep({ pos, facts, requests, items, way, offers, clearedTo, now }) {
   const made = requests.filter(r => isOffer(r) && r.from === pos);
   const open = made.find(isOpen);
   if (clearedTo !== null && !open) return { enter: `C ${clearedTo}` };
-  const efcNear = holding && (hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS);
+  const efcNear = holding && isEfcNear(hold, now);
   if (holding && open) return efcNear ? { answer: 'withdraw', requestId: open.id } : null;
   const { next: ahead, back, lastFix, minutesToLastFix, side, rest } = way();
   const next = back ? null : ahead; // whoever it came from has it again only when it has left there
@@ -115,4 +118,4 @@ function centerDuty({ pos, flight, requests, items, lostS, way, offers, clearedT
   return state === 'HELD' ? keep({ pos, facts, requests, items, way, offers, clearedTo, now }) : null;
 }
 
-module.exports = { centerDuty };
+module.exports = { centerDuty, holdText, sameHold, isEfcNear };

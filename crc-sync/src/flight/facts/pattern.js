@@ -4,9 +4,11 @@
 //   values { leg, seq, reports: string[] }
 //   leg      IN_PATTERN only: one of LEGS (the rectangular pattern, AIM 4-3-3, and the overhead's INITIAL, BREAK,
 //            HIGHKEY, LOWKEY)
-//   seq      the landing sequence number (3-8-1), any state but NONE; cleared by a go-around (it re-sequences),
+//   seq      the landing sequence number (3-8-1), any state but NONE, which it makes INBOUND: an instrument arrival gets one too; cleared by a go-around (it re-sequences),
 //            closed traffic and a departure
-//   reports  requested reports, "RP INITIAL", "RX TARSU" (TBL 2-3-12 RP, RX), kept until the flight leaves
+//   reports  requested reports, "R INITIAL", "R TARSU" (TBL 2-3-12 RP, RX), in any state: whoever controls the flight asks for
+//            one, and an instrument arrival has no pattern. Kept until the flight leaves. "R ESTABLISHED" is on the final approach
+//            course (P/CG ESTABLISHED), the one report a simulated pilot makes (voices/arrival-calls.js)
 // Rulings: Ruling M8 (enter from NONE: an arrival is told "enter left downwind" before it is in any pattern, and no
 // entry makes INBOUND); enter also from GO_AROUND and DEPARTING (3-8-1 "GO AROUND (additional instructions as
 // necessary)", commonly a pattern entry, and a departure told to re-enter; final review 1 #9), questions.md Q15 (goAround from NONE: an IFR arrival with no pattern goes around too), Q13 (`field` is the
@@ -15,10 +17,12 @@
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
+const { whileLanding } = require('../pilot-word.js');
 const { keysProblem } = require('./values-check.js');
 
 const STATES = ['NONE', 'INBOUND', 'IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC', 'DEPARTING'];
 const LEGS = require('./pattern-legs.js');
+const { ESTABLISHED } = require('./pattern-reports.js');
 const NOT_NONE = STATES.filter(s => s !== 'NONE');
 const ro = { by: 'runwayOwner' };
 const roOrWorld = [ro, { by: 'world' }];
@@ -48,7 +52,7 @@ const to = (state) => (fact) => ({ state, values: { ...empty(), reports: fact.va
 
 function sequence(fact, { seq }) {
   if (!Number.isInteger(seq) || seq < 1) return bad('seq is a number from 1');
-  return { state: fact.state, values: { ...fact.values, seq } };
+  return { state: fact.state === 'NONE' ? 'INBOUND' : fact.state, values: { ...fact.values, seq } };
 }
 
 function report(fact, { report: what }) {
@@ -63,7 +67,6 @@ function check({ state, values: v }) {
   if (state === 'IN_PATTERN' ? !LEGS.includes(v.leg) : v.leg !== null) return `leg in ${state}`;
   if (v.seq !== null && (state === 'NONE' || !Number.isInteger(v.seq) || v.seq < 1)) return 'seq';
   if (!Array.isArray(v.reports) || !v.reports.every(r => typeof r === 'string' && r)) return 'reports';
-  if (state === 'NONE' && v.reports.length > 0) return 'reports in NONE';
   return null;
 }
 
@@ -75,15 +78,15 @@ module.exports = defineFact({
     inbound: kind([], ['NONE'], to('INBOUND')),
     enter: kind(['leg'], ['NONE', 'INBOUND', 'CLOSED_TRAFFIC', 'GO_AROUND', 'DEPARTING'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     leg: kind(['leg'], ['IN_PATTERN'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
-    sequence: kind(['seq'], NOT_NONE, sequence),
+    sequence: kind(['seq'], STATES, sequence),
     goAround: kind([], STATES.filter(s => s !== 'GO_AROUND'), to('GO_AROUND')),
     closed: kind([], ['IN_PATTERN', 'GO_AROUND', 'DEPARTING'], to('CLOSED_TRAFFIC')),
     depart: kind([], STATES.filter(s => s !== 'DEPARTING'), to('DEPARTING')),
-    report: kind(['report'], NOT_NONE, report),
+    report: kind(['report'], STATES, report),
     leave: kind([], NOT_NONE, () => ({ state: 'NONE', values: empty() })),
   },
   writers: {
-    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: roOrWorld, closed: ro, depart: roOrWorld, report: ro, leave: roOrWorld,
+    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: roOrWorld, closed: ro, depart: roOrWorld, report: [{ by: 'controlHolder' }, ro], leave: roOrWorld,
   },
   cites: {
     inbound: 'DES §5.2 pattern',
@@ -98,7 +101,8 @@ module.exports = defineFact({
   },
   pilot: {
     depart: 'NOTHING', leave: 'NOTHING',
-    inbound: 'CANNOT', enter: 'CANNOT', leg: 'CANNOT', sequence: 'CANNOT', goAround: 'CANNOT', closed: 'CANNOT', report: 'CANNOT',
+    inbound: 'CANNOT', enter: 'CANNOT', leg: 'CANNOT', sequence: whileLanding('SAYS'), goAround: whileLanding('FLIES'), closed: 'CANNOT',
+    report: (args, q) => (args.report === ESTABLISHED ? whileLanding('SAYS')(args, q) : 'CANNOT'),
   },
   persist: { version: 1, check },
 });

@@ -15,8 +15,8 @@ const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
 const LANDING = { FULL_STOP: 'LD', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
 
 const SURFACE = {
-  TAXIING: (v) => words('T', ...(v.taxiRoute ?? []), ...v.holdShort.map(endName)),
-  HOLDING_SHORT: (v) => words('HS', endName(v.runwayEnd)),
+  TAXIING: (v) => words(v.held && 'HP', 'T', ...(v.taxiRoute ?? []), ...(v.crossing ?? []).map(e => `CR ${endName(e)}`), ...v.holdShort.map(endName)),
+  HOLDING_SHORT: (v) => words(v.held && 'HP', 'HS', endName(v.runwayEnd)),
   LUAW: (v) => words('W', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
   CLEARED_FOR_TAKEOFF: (v) => words('TO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
   CLEARED_TO_LAND: (v) => words(LANDING[v.landingType], endName(v.runwayEnd), v.restrictedLowApproach && 'RSTR'),
@@ -68,7 +68,7 @@ function verticalText({ state, values: v }) {
 
 function speedText({ state, values: v }) {
   if (state !== 'ASSIGNED') return '';
-  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}`;
+  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}${v.untilFinalNm ? ` @${v.untilFinalNm}` : ''}`;
 }
 
 function headingText(v) {
@@ -82,7 +82,7 @@ function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
 
 function approachText(a) {
   const way = a.straightIn ? 'SI' : a.circling ? 'CIR' : a.sidestep ? 'SS' : '';
-  return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
+  return words(a.start, a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
 }
 
 const climbOutText = (v) => words('CO', v.instruction?.text);

@@ -17,6 +17,18 @@ async function sentOn({ humans }) {
   return { ...k, id };
 }
 
+test('the strip handed over first, then the new Position sends the pilot to itself: read back to the old one, then the call (2-1-17)', async () => {
+  const k = await sentOn({ humans: [WEST, MID] });
+  const { facts } = k.flight.store.world().flights[k.id];
+  Object.assign(facts.frequency, { state: 'ON_FREQUENCY', values: { position: WEST, outside: null, mode: 'CONTACT', at: null } });
+  facts.control.values.holder = MID; // as after HO on a route where control moves at the accept
+  assert.equal(k.type(MID, k.id, 'FC CTR_MID').ok, true);
+  await k.pass(20);
+  assert.deepEqual(k.texts(), ['Contact mid center, one three two point eight five, turkish six four three.',
+    'Mid center, turkish six four three, flight level three five zero.']);
+  assert.deepEqual(k.heard(), [120300, 132850]);
+});
+
 test('human to human: the frequency change is read back to the old Position, then the pilot calls the new one, once', async () => {
   const k = await sentOn({ humans: [WEST, MID] });
   assert.equal(k.type(WEST, k.id, 'HO CTR_MID').ok, true);
@@ -168,4 +180,20 @@ test('nobody there to hear it: no report, also none late', async () => {
   k.signOn(WEST);
   await k.pass(MINUTE);
   assert.deepEqual(k.reports(), []);
+});
+
+test('say again: the last call word for word, to whoever has the pilot, and nothing on the strip changes (P/CG SAY AGAIN)', async () => {
+  const k = await sentOn({ humans: [WEST] });
+  assert.equal(k.voices.repeat(k.id, [WEST]), false, 'nothing said yet');
+  assert.equal(k.type(WEST, k.id, '370').ok, true);
+  await k.pass(6);
+  const strip = JSON.stringify(k.flight.store.world().flights[k.id].facts);
+  assert.equal(k.voices.repeat(k.id, [MID]), false, 'another Position did not hear it');
+  assert.equal(k.voices.repeat(k.id, [WEST]), true);
+  await k.pass(6);
+  assert.equal(k.texts().length, 2);
+  assert.equal(k.texts()[1], k.texts()[0]);
+  assert.deepEqual(k.heard(), [120300, 120300]);
+  assert.equal(JSON.stringify(k.flight.store.world().flights[k.id].facts), strip);
+  assert.equal(k.voices.repeat(k.id, [WEST]), true, 'and once more');
 });

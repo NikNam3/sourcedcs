@@ -8,9 +8,10 @@ const TrackStore = require('../src/tracks.js');
 const { asTrack, altMFor } = require('../src/traffic/as-track.js');
 const { indicatedAltFt } = require('../src/altimetry.js');
 const { Transponders } = require('../src/surveillance/transponder.js');
+const { FLYING } = require('../src/traffic/phase.js');
 const { loadSensorSpecs } = require('../src/radars.js');
 
-const AC = Object.freeze({ id: 3, flightId: 'f7', cruiseKt: 450, lat: 38, lon: 30, levelFt: 35000, hdg: 90, kt: 450, course: 95, groundKt: 500 });
+const AC = Object.freeze({ id: 3, flightId: 'f7', cruiseKt: 450, lat: 38, lon: 30, levelFt: 35000, hdg: 90, kt: 450, course: 95, groundKt: 500, field: null, step: FLYING });
 const OTHER_DAY = { pressurePa: 99000, tempK: 303 };
 const pressureAltFt = (altM) => indicatedAltFt(altM, OTHER_DAY, 10000);
 const said = (over = {}) => ({ callsign: 'THY123', type: 'A320', code: '2345', convergenceAt: () => 2, altMFor: (ft) => altMFor(ft, pressureAltFt), ...over });
@@ -32,6 +33,8 @@ test('a track has grid directions, no player, and the strip\'s names', () => {
   assert.deepEqual([t.heading, t.course], [88, 93], 'the nose, and where the wind takes it');
   assert.ok(Math.abs(t.groundSpeed - 500 * 0.514444) < 0.01);
   assert.equal(t.flown, null);
+  const landsAt = (step) => { store.update(asTrack({ ...AC, field: 'QQQQ', step }, said())); return store.get('sim:3').landsAt; };
+  assert.deepEqual([t.landsAt, landsAt(FLYING), landsAt({ name: 'RELEASED' }), landsAt({ name: 'ROLLING_OUT' })], [null, 'QQQQ', 'QQQQ', null]);
   const flown = { version: 3, behind: ['AAAAA'], fix: false };
   store.update(asTrack({ ...AC, flown }, said()));
   assert.deepEqual(store.get('sim:3').flown, flown, 'what it has flown over is on its track');

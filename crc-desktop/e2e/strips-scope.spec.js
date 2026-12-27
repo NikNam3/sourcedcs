@@ -77,6 +77,15 @@ test('bind by a click, select from either side, accept a handoff on the target',
   await clickTarget(page);
   await expect.poll(async () => (await display(page)).mine).toBe(true);
   await expect(strip(page, 'VIPER11', 'AP')).toHaveAttribute('data-selected', 'true');
+
+  // approach's, but the dot of its frequency comes with the call-in only
+  await enter(ctr.page, 'S15L', id, 'AP');
+  await expect.poll(() => page.evaluate((i) => crc.flights.flightRecord(i).facts.frequency.values.position, id)).toBe('AP');
+  expect((await display(page)).text.join(' ')).not.toContain('•');
+  await enter(page, 'AP', id, 'CI');
+  await expect.poll(async () => (await display(page)).text.join(' ')).toContain('•VIPER11');
+  expect((await display(ctr.page)).text.join(' ')).not.toContain('•');
+  await page.screenshot({ path: test.info().outputPath('scope-on-frequency.png') });
   await endFlights(page);
   expect([...ap.errors(), ...ctr.errors()]).toEqual([]);
   await ap.context.close();

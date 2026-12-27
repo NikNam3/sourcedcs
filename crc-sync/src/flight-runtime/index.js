@@ -12,6 +12,7 @@
 //   commands    the one way to type on a strip (commands.js): the wire's, the automatic controller's, the traffic's
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
+//   networks    the fields' taxiways the simulated aircraft are moved on (ground/network.js, docs/adr/0221)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
 //   tickers     flight-recheck (the feed, then the wire's 1 Hz check), own-sectors (own-sectors.js) and flight-plans (the
 //               plan link)
@@ -40,11 +41,23 @@ const { createAheadView } = require('./ahead-view.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
+const { loadNetworks } = require('../ground/network.js');
+const { isWay } = require('../ground/route.js');
+const { localM } = require('./nav.js');
 const { createPointIndex } = require('../points/current-index.js');
 const { loadHintsConfig, CONFIG_NAME } = require('../surveillance/hints-config');
 const { readPath, dirs } = require('../state-paths');
 const fs = require('fs');
 const path = require('path');
+
+/** Whether there is a way over the taxiways of `route` from where the aircraft is to its runway or its parking place; true at a field without a network. */
+const canTaxiOver = (networks) => (aircraft, { route, holdShort }) => {
+  const net = aircraft?.taxisAt ? networks.of(aircraft.taxisAt) : null;
+  if (net === null) return true;
+  const end = holdShort?.at(-1) ?? null;
+  const to = (aircraft.taxisTo ?? null) !== null ? { spot: aircraft.taxisTo } : end !== null ? { runwayEnd: end } : null;
+  return isWay(net, { ...localM(net.origin, aircraft), hdg: null }, route, to);
+};
 
 const SHIP = 4; // a track's DCS group category (grpc-client.js)
 
@@ -88,6 +101,8 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
  * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
+ * @param {{ canRepeat, repeat, unable }} [d.pilotVoices] what the simulated pilots say when asked, and to what they turn down (voices/index.js)
+ * @param {{ of(field) }} [d.networks] ground/network.js's; default the shipped files'
  * @param {{ warn, error, info }} d.log
  */
 function createFlightRuntime(d) {
@@ -102,8 +117,9 @@ function createFlightRuntime(d) {
   const tracker = createTracker({ radar: d.radar ?? noRadars(() => wallClock.now()), trackView, settings: loadTrackerSettings(),
     whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
 
+  const networks = d.networks ?? loadNetworks({ directory });
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
-  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf,
+  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf, procedureOf: d.procedureOf, canTaxiOf: canTaxiOver(networks),
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
@@ -114,7 +130,7 @@ function createFlightRuntime(d) {
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
   const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
-  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
+  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices: d.pilotVoices });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
@@ -132,7 +148,7 @@ function createFlightRuntime(d) {
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
+  return { directory, tracker, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
 }
 
 module.exports = { createFlightRuntime };

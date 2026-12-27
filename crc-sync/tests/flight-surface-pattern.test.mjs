@@ -17,7 +17,7 @@ const patternGrammar = require('../src/flight/grammar/pattern.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 
 const S = (over = {}) => ({ runwayEnd: null, intersection: null, taxiRoute: null, holdShort: [], landingType: null,
-  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, departedFrom: null, ...over });
+  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, departedFrom: null, crossing: [], held: false, ...over });
 const E05 = 'LTAG/05';
 const E23 = 'LTAG/23';
 const WORLD = { source: 'world' };
@@ -39,11 +39,11 @@ test('surface and pattern are registered, start where the spec says, and name th
   assert.throws(() => surface.initial({ airborne: 'yes' }), /airborne/);
   assert.deepEqual(pattern.initial(), { state: 'NONE', values: { leg: null, seq: null, reports: [] } });
   assert.deepEqual({ ...surface.writers }, {
-    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world, { by: 'clearanceIssuer', untowered: true }],
+    taxi: mao, holdShort: [mao, ro, world], cross: [mao, ro], holdPosition: [mao, ro], continueTaxi: [mao, ro], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world, { by: 'clearanceIssuer', untowered: true }],
     land: [ro, { by: 'radarFinal' }], continue: ro, landed: [ro, world], park: [mao, world],
   });
   assert.deepEqual({ ...pattern.writers }, {
-    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: [ro, world], closed: ro, depart: [ro, world], report: ro,
+    inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: [ro, world], closed: ro, depart: [ro, world], report: [ctl, ro],
     leave: [ro, world],
   });
   assert.ok(!Object.values(surface.writers).flat().some(w => w.by === ctl.by));
@@ -104,6 +104,18 @@ test('surface transitions', (t) => factTable(t, surface, [
   ['3-9-10 (not from parked)', ['PARKED', S()], 'takeoff', { runwayEnd: E05 }, 'BAD_TRANSITION'],
   ['3-9-10; H212 (holding short at one field, cleared from another: no)', ['HOLDING_SHORT', S({ runwayEnd: 'LTAN/09' })], 'takeoff',
     { runwayEnd: E05 }, 'BAD_ARGS', { lookups: fixtureLookups({ fieldOf: (e) => ({ 'LTAG/05': 'LTAG', 'LTAN/09': 'LTAN' }[e] ?? null) }) }],
+  // crossing a runway, holding position
+  ['3-7-2 (short of it after all: the crossing is taken back, by either end)', ['TAXIING', S({ taxiRoute: ['C'], crossing: ['LTAG/23', 'LTAN/09'] })], 'holdShort', { runwayEnd: E05 },
+    ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['C'], crossing: ['LTAN/09'] })]],
+  ['3-7-2 c (short of it: on across)', ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['C'], holdShort: [E05] })], 'cross', { runwayEnd: E05 },
+    ['TAXIING', S({ taxiRoute: ['C'], crossing: [E05] })]],
+  ['3-7-2 c (before it gets there; after a landing it stays one that lands)', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], afterLanding: true })],
+    'cross', { runwayEnd: E05 }, ['TAXIING', S({ taxiRoute: ['C'], crossing: [E05], afterLanding: true })]],
+  ['3-7-2 c (not from a parking place)', ['PARKED', S()], 'cross', { runwayEnd: E05 }, 'BAD_TRANSITION'],
+  ['3-7-2 (hold position)', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05] })], 'holdPosition', {}, ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], held: true })]],
+  ['3-7-2 (it does already)', ['TAXIING', S({ taxiRoute: ['C'], held: true })], 'holdPosition', {}, 'BAD_TRANSITION'],
+  ['3-7-2 (continue taxiing)', ['TAXIING', S({ taxiRoute: ['C'], held: true })], 'continueTaxi', {}, ['TAXIING', S({ taxiRoute: ['C'] })]],
+  ['3-7-2 (it was not held)', ['TAXIING', S({ taxiRoute: ['C'] })], 'continueTaxi', {}, 'BAD_TRANSITION'],
   // cancelTakeoff
   ['3-9-11 (back to LUAW)', ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E05, intersection: 'B2', before: 'LUAW' })], 'cancelTakeoff', {},
     ['LUAW', S({ runwayEnd: E05, intersection: 'B2' })]],
@@ -203,7 +215,7 @@ test('pattern transitions', (t) => factTable(t, pattern, [
   ['AIM 4-3-3 (legs only in the pattern)', ['INBOUND', P()], 'leg', { leg: 'BASE' }, 'BAD_TRANSITION'],
   ['3-8-1', ['INBOUND', P()], 'sequence', { seq: 2 }, ['INBOUND', { seq: 2 }]],
   ['3-8-1 (re-sequenced in the pattern)', ['IN_PATTERN', P({ leg: 'DOWNWIND', seq: 2 })], 'sequence', { seq: 1 }, ['IN_PATTERN', { leg: 'DOWNWIND', seq: 1 }]],
-  ['3-8-1 (not outside the pattern)', ['NONE', P()], 'sequence', { seq: 1 }, 'BAD_TRANSITION'],
+  ['3-8-1 (an instrument arrival, in no pattern)', ['NONE', P({ reports: ['ESTABLISHED'] })], 'sequence', { seq: 1 }, ['INBOUND', P({ seq: 1, reports: ['ESTABLISHED'] })]],
   ['3-8-1 (number 0)', ['INBOUND', P()], 'sequence', { seq: 0 }, 'BAD_ARGS'],
   ['P/CG GO AROUND, 3-8-1', ['IN_PATTERN', P({ leg: 'FINAL', seq: 1, reports: ['R BASE'] })], 'goAround', {},
     ['GO_AROUND', P({ reports: ['R BASE'] })]],
@@ -221,7 +233,7 @@ test('pattern transitions', (t) => factTable(t, pattern, [
     ['IN_PATTERN', { reports: ['R INITIAL', 'R TARSU'] }]],
   ['TBL 2-3-12 RP (the same report again)', ['INBOUND', P({ reports: ['R INITIAL'] })], 'report', { report: 'R INITIAL' },
     ['INBOUND', { reports: ['R INITIAL'] }]],
-  ['TBL 2-3-12 RP (not outside the pattern)', ['NONE', P()], 'report', { report: 'R INITIAL' }, 'BAD_TRANSITION'],
+  ['TBL 2-3-12 RP (an instrument arrival has no pattern)', ['NONE', P()], 'report', { report: 'R ESTABLISHED' }, ['NONE', { reports: ['R ESTABLISHED'] }]],
   ['TBL 2-3-12 RP (a report is text)', ['INBOUND', P()], 'report', { report: '' }, 'BAD_ARGS'],
   ['DES §5.2 pattern', ['IN_PATTERN', P({ leg: 'DOWNWIND', seq: 3, reports: ['R BASE'] })], 'leave', {}, ['NONE', P()]],
   ['DES §5.2 pattern (nothing to leave)', ['NONE', P()], 'leave', {}, 'BAD_TRANSITION'],
@@ -290,6 +302,7 @@ test('pattern grammar', (t) => grammarTable(t, patternGrammar, [
   ['TBL 2-3-12 RP, RX', 'R TARSU', { kind: 'report', args: { report: 'R TARSU', field: 'LTAG' } }],
   ['TBL 2-3-12 RP, RX', 'R HIGH KEY', { kind: 'report', args: { report: 'R HIGH KEY', field: 'LTAG' } }],
   ['TBL 2-3-12 RP, RX', 'R', 'BAD_ARGS'],
+  ['TBL 2-3-12 RP (a report belongs to no field)', 'R ESTABLISHED', { kind: 'report', args: { report: 'R ESTABLISHED' } }, twoFields],
   ['P/CG GO AROUND, 3-8-1', 'GA', { refusal: 'CHOOSE', candidates: ['@LTAG', '@LTAN'] }, twoFields],
   ['P/CG GO AROUND, 3-8-1; H221 (M10)', 'GA', { kind: 'goAround', args: {} }, { hat: 'XYZ' }],
   ['3-8-1 (a sequence of ten and more)', '#12', { kind: 'sequence', args: { seq: 12, field: 'LTAG' } }],

@@ -18,7 +18,7 @@ function speakerOf(flightId, speakers) {
 
 /**
  * @param {object} d
- * @param {{ waiting(), over(id, { isSaid }) }} d.calls @param {{ voiceOf }} d.pilots @param {object} d.piper @param {object} d.radio
+ * @param {{ waiting(), over(id, { isSaid, call }) }} d.calls @param {{ voiceOf }} d.pilots @param {object} d.piper @param {object} d.radio
  * @param {{ gapS: number }} d.settings @param {{ now() }} d.wallClock
  */
 function createSpeaker({ calls, pilots, piper, radio, settings, wallClock }) {
@@ -26,10 +26,11 @@ function createSpeaker({ calls, pilots, piper, radio, settings, wallClock }) {
 
   const isReady = (call) => sounds.get(call.id)?.text === call.text;
 
-  async function makeSound({ id, text, flight }) {
+  async function makeSound(call) {
+    const { id, text, flight } = call;
     const { model, speakers, speed, sound } = pilots.voiceOf(flight);
     const frames = await piper.speak({ text, model, speaker: speakerOf(flight.id, speakers), speed, sound });
-    if (frames) sounds.set(id, { text, frames }); else calls.over(id, { isSaid: false });
+    if (frames) sounds.set(id, { text, frames }); else calls.over(id, { isSaid: false, call });
   }
 
   /** @param {object[]} waiting calls.js's, the one due first at the front */
@@ -47,7 +48,7 @@ function createSpeaker({ calls, pilots, piper, radio, settings, wallClock }) {
       const call = radio.isOnAir() ? undefined : firstToSay(waiting);
       if (!call) return;
       const { frames } = sounds.get(call.id);
-      calls.over(call.id, { isSaid: true });
+      calls.over(call.id, { isSaid: true, call });
       sounds.delete(call.id);
       radio.transmit(call.channel, frames);
     },

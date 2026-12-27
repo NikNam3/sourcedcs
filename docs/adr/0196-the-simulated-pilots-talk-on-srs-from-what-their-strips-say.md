@@ -50,7 +50,7 @@ pilot could say.
    voices, the delays, what callsign letters and Facilities are called. The speaker comes from the flight's id, so a flight
    sounds the same after a restart: one of the list, or of all the model has where there is none.
 10. **The sound was chosen by ear** (human, 2026-12-23). For everybody, constants in `piper/`: Piper's random sound lengths are off
-    (they made pilots hesitate inside an instruction), a pause inside a call is at most 0.07 s, and the melody varies more than
+    (they made pilots hesitate inside an instruction), a pause inside a call is at most 0.15 s (0.07 s until 2026-12-26: the human heard a pilot out of breath), and the melody varies more than
     Piper's default (0.9 instead of 0.333). The military talk at 1.1 (1.35 sounded good in the samples and slurred over the live SRS), with one of sixteen speakers, and `hard`:
     high-pass, a lift around 3 kHz, compressor and limiter, like a cockpit radio. The request names the sound; the container
     knows no military. It is done in numpy there, so the image needs no ffmpeg.
@@ -77,4 +77,13 @@ work a path out.
 - One frequency can wait for another's call to end, a few seconds. With many busy Centers that queue would show first.
 - crc-sync is on one more Docker network. The image is about 790 MB and needs about 300 MB of memory.
 - The civil voice's licence is CC BY-NC 4.0: no commercial use (`piper/README.md`).
-- Not in it: "say again", a pilot who answers what a controller says aloud, voices for real players, wrong readbacks.
+- "Say again" is in it since 2026-12-25: `SAY` on the strip has the pilot repeat its last call on that frequency, word for word
+  (`voices/repeats.js`). It is no instruction and changes no fact, so it never reaches the grammar or the store.
+- Not in it: a pilot who answers what a controller says aloud, voices for real players, wrong readbacks.
+
+## Amendment 2026-12-25: a call goes out ahead of its time
+
+A hold-up in crc-sync or on the way to the listener was heard as a gap inside a word: crc-desktop waits 80 ms for a frame. A call is whole before it
+begins, so `radio/play-frames.js` (the pilots and the ATIS) now sends each frame up to 120 ms early. The lead is won at the start, and won back
+after a hold-up, with a frame every 30 ms: still never several at once. The speech itself was measured (16 voices, three sentences): no pause
+above 0.2 s.

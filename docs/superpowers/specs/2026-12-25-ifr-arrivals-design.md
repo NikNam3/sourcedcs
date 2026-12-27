@@ -31,7 +31,7 @@ the runway; Incirlik, a runway or a type named in the code.
 | Question | Answer (trial) |
 |---|---|
 | How exactly it follows an arc | within 24 m of a 12 NM arc when the whole arc is sent once; no wobble when re-sent every 1 to 20 s |
-| Where DCS takes over | 5 to 7 NM out, at up to about 179 kt over the ground; also 0.5 NM beside, 30 degrees across, 800 ft high |
+| Where DCS takes over | 5 to 7 NM out, at up to 196 kt over the ground (201 and 205 kt were not landed); also 0.5 NM beside, 30 degrees across, 800 ft high |
 | Where it is too late | 3 NM or closer: it goes around |
 | Whose aircraft | the same side as the field: blue at blue, neutral at neutral, red at red (also human) |
 | Which runway | the one DCS uses |
@@ -39,8 +39,16 @@ the runway; Incirlik, a runway or a type named in the code.
 | How late | C-17: on the centreline from 1.5 NM; 240 m beside from 1 NM; 1,600 m from 0.2 NM, lowest 79 ft |
 | A blocked runway | DCS stops for a truck and does **not** notice a parked aircraft |
 
-One to three flights per case. **Unknown**: the real upper limits of speed and distance (the refused flights were at two fields that also
-refuse, or may refuse, a normal approach), the other runway end, and a go-around by a blue aircraft at Incirlik.
+| A blue aircraft sent around | the same as a neutral one, at 3 and 1.5 NM |
+| Several in a row | the next is taken once the one ahead is down, also while that one taxis, and after one that went around; behind one still on final DCS flies it on a wide circle first |
+| A landing it does not make | DCS says yes, then speeds up or leaves the course: another aircraft landing, the runway end it does not use, probably also a player's jet on the runway. It is taken back as a go-around ([ADR 0218](../../adr/0218-dcs-lands-an-arrival-and-its-pilot-goes-around.md)) |
+| The other types | KC-135, C-130 and E-3A landed, and were sent around at 1.5 NM, one flight of each at Akrotiri or Konya |
+| crc-sync's own arrival | flown at Konya with a made-up chart: released at 4.8 NM, down on the centreline, clear of the runway 80 s later; sent around at 2 NM and by itself at 1.3 NM with no landing clearance, both on the centreline |
+| Konya on our map | its field lies 22 NM north of Syria's `terrainExtent` in the SOT, so an aircraft there stays simulated and is never given to DCS until that record is wider |
+| A field without a parking place for the type | DCS removes the aircraft seconds after the landing |
+
+One to three flights per case. The runway end is DCS's choice and follows no rule we found: Hatay lands towards 22 with 8 kt of tailwind and refuses 04,
+Konya refused 11 kt of tailwind. So nothing is refused on the strip for it (§8): the pilot goes around, and says so.
 
 ## 4. One arrival, from start to end
 
@@ -49,8 +57,7 @@ refuse, or may refuse, a normal approach), the other runway end, and a go-around
 2. **It is worked down** by the Centers. Its DCS aircraft appears 5 NM inside the map, on the side of its destination.
 3. **It is cleared for the approach** (`TAC 23`, `ILS 23`; a Center types `TAC LTAG/23`). From here crc-sync flies the procedure: the arc,
    the turn, the final, the step-down altitudes, at the type's speeds. On a heading it keeps the heading until it meets the final course.
-4. **It is released** at the type's release distance, 5 NM, once it is on the final course, slow enough, and the strip's runway is the one
-   DCS uses. Not fit yet: crc-sync flies on and asks again each second. Still not fit at 4 NM: it goes around **(my call)**.
+4. **It is released** at the type's release distance, 5 NM, once it is on the final course and slow enough, and no other is on its landing there. Not fit yet: crc-sync flies on and asks again each second. Still not fit at 4 NM: it goes around **(my call)**.
 5. **DCS lands it.** The world's `landed` goes onto the strip as for a player.
 6. **It taxies in and shuts down** where DCS wants. It stays parked 10 minutes at least, and is removed only when no player is within
    3 NM **(my call)**. Three parked at a field: no new arrival is drawn for it **(my call)**.
@@ -70,7 +77,7 @@ new word on a strip works without extra code.
 - After touchdown a go-around is refused on the strip.
 
 **The pilot goes around by itself** at the type's decision distance, 1.5 NM for a C-17:
-- without a landing clearance, when it is on the frequency of a human who works the tower;
+- without a landing clearance, when a human works the tower, on whichever frequency it is (corrected in the build: a forgotten handoff is no landing clearance);
 - when an aircraft or vehicle is on the runway, whoever is on. DCS would not notice it.
 
 On the strip that is the world's `missed`, which takes the landing clearance away (effect row 24). It is not `goAround`: that one is
@@ -105,7 +112,7 @@ and one test flight.
 | Value | C-17 to start with |
 |---|---|
 | speed on the arc, on final | 180, 150 kt |
-| release distance, highest ground speed there | 5 NM, 175 kt |
+| release distance, highest ground speed there | 5 NM, 195 kt (C-130 185 kt); a tailwind or a high field takes 150 kt indicated to 180 |
 | last distance to release | 4 NM |
 | decision distance | 1.5 NM |
 | bank, climb, descent | today's: 35 degrees, by level, 1,800 ft/min |
@@ -114,14 +121,15 @@ Bank, climb and descent are one set for all in `fly.js` today. They move into th
 change.
 
 **Per field**, in the same file: arrivals per hour (ships 0), the types and callsigns that go there. Incirlik: C-17, KC-135, C-130 and
-E-3 **(human)**. The E-3 has not flown in any trial; its DCS paints and callsign are settled in step 0.
+E-3 **(human)**. The E-3A flies as `NATO`, paint `nato`, and is never drawn as an overflight (`arrivalTypes`).
 
 **The procedure** is a record in the SOT, domain `approaches`, key `LTAG/23/TAC`, sender `admin`: entry fixes, arc (navaid, distance,
 side), final course, altitudes along it, missed approach with its hold, source and cycle. The figures are published data and
 do not go into the public repo (ADR 0193 §6).
 - **Incirlik**: the human's USAF charts of TACAN and ILS 05 and 23. Read on 2026-12-25; every fix agrees with the coordinates of the
   squadron's in-flight guide to 0.1 NM. Each has a high start on an arc and a low start on the final course.
-- An arrival takes the high start **(my call)**: that is the arc. A controller can send it to the low one, by a direct or a heading.
+- C-17, KC-135 and E-3 head for the **low** start **(human, 2026-12-25)**: the high one is made for fighters. The type's record names it
+  (`approach.start` in `config/traffic.json`). A controller sends one round the arc with `HI TAC 23` (ADR 0216).
 - **Konya**: the guide's charts are from a personal Navigraph account, which ADR 0193 §6 does not allow on a shared server. Its arrivals
   need another source, the AIP.
 
@@ -130,7 +138,7 @@ release and leaves. Nothing captures an airfield.
 
 ## 8. What the pilot cannot do
 
-Refused on the strip with a reason (designed for the overflights, never built; it comes with the pilots' design): an approach to the runway end DCS does not use, a taxi route or hold-short,
+Refused on the strip with a reason: a taxi route or hold-short,
 `TG`, `SG`, `LA`, `OPT`, circling and side-step, `VA`, `PA` and the other radar approaches. The tower ends the strip with `PRK`.
 
 ## 8b. The radio

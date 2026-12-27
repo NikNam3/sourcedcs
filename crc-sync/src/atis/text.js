@@ -22,7 +22,7 @@ const COVERS = Object.freeze({ FEW: 'FEW', SCT: 'SCATTERED', BKN: 'BROKEN', OVC:
 const WEATHER = Object.freeze({ RAIN: 'RAIN', THUNDERSTORM: 'THUNDERSTORM', SNOW: 'SNOW', SNOWSTORM: 'HEAVY SNOW', FOG: 'FOG', MIST: 'MIST', DUST: 'DUST' });
 // lateral-args.js's APPROACH_TYPES, as said.
 const APPROACHES = Object.freeze({
-  ILS: 'I L S', PA: 'P A R', SA: 'A S R', VA: 'VISUAL', CT: 'CONTACT', TAC: 'TACAN', RNAV: 'R NAV', GPS: 'G P S',
+  ILS: 'I L S', LOC: 'LOCALIZER', PA: 'P A R', SA: 'A S R', VA: 'VISUAL', CT: 'CONTACT', TAC: 'TACAN', RNAV: 'R NAV', GPS: 'G P S',
   NDB: 'N D B', VR: 'V O R', BC: 'BACK COURSE', FMS: 'F M S VISUAL',
 });
 const FRACTIONS = Object.freeze({ 0.25: 'ONE QUARTER', 0.5: 'ONE HALF', 0.75: 'THREE QUARTERS' });

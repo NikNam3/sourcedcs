@@ -2,7 +2,7 @@
 
 // The radio set (docs/adr/0158 §2): the panel's radios as a pure function of four inputs, passed in, never read here:
 //  - `staffed`: the Positions this session is signed on at, `[{ facilityId, positionId, observer }]` in staffing order
-//    (S-RADIO-1 RQ14: Primary and Observer; an Observer's radios are receive-only and unlinked);
+//    (S-RADIO-1 RQ14: Primary and Observer; an Observer's radios are receive-only and unlinked), and those it covers (7210.3 3-3-3);
 //  - `rows`: the station frequency rows (panels/efsp/frequency-state.js, ADR 0131/0171), each naming the Positions that work it;
 //  - the two guards, always 243.000 UHF and 121.500 VHF, each its own radio, linked to nothing by default;
 //  - `manual`: the controller's manual radios `[{ id, label, mhz, modulation }]` (radio-prefs.js; AM or FM, RQ18);

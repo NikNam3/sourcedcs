@@ -101,7 +101,7 @@ test('what leads to the later instruction is no contradiction (5-9-1, 5-9-4, 4-8
 });
 
 test('what follows from an action is not said by it: the controller may say otherwise behind it', () => {
-  const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+  const ILS05 = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
   const final = held('LC', { lateral: ['APPROACH_CLEARED', { approach: ILS05 }] });
   const around = f1(ok(final, ['LC'], 'GA 030 L090 AP'));   // a missed approach unless told otherwise (P/CG GO AROUND)
   assert.deepStrictEqual([around.pattern.state, around.lateral.values.heading, around.vertical.values.alt], ['GO_AROUND', 90, 30]);

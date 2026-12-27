@@ -732,9 +732,11 @@
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
+   "getCoveredPositions",
    "getSignedOnPositions",
    "isObserverAt",
    "observerKeys",
+   "setCoveredAt",
    "setObserverKeys",
    "setSignedOnAt",
    "signedOnFacilityIds"
@@ -915,6 +917,7 @@
   ],
   "panels/flight/strip-marks.js": [
    "fieldTone",
+   "isOnFrequencyOf",
    "marksOf",
    "requestButton",
    "rulesMarkOf",
@@ -1610,6 +1613,7 @@
   ],
   "track-label.js": [
    "ATC_EMERGENCY_TAG",
+   "ON_FREQUENCY_MARK",
    "REMARKS_DEFAULT_COLOR",
    "REMARKS_LABEL_CHARS",
    "altitudeLong",

@@ -41,7 +41,7 @@ function createRunwayKind(deps) {
 
   return {
     find(tracks) {
-      const air = tracks.filter(t => t.category === 1 || t.category === 2 || t.category === 4); // aircraft and ground vehicles
+      const air = tracks.filter(t => t.category === 1 || t.category === 2 || t.category === 3); // aircraft and ground vehicles
       const excluded = new Set([...inhibited, ...formationMemberTracks().keys()]);
       const byId = new Map(air.map(t => [String(t.id), t]));
       const now = clock.now();

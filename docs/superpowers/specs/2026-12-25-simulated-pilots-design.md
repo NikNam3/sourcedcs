@@ -15,7 +15,7 @@ follows from that: pilots read back a crossing altitude they never fly, and get 
 1. Every change of a strip has its answer: what the aircraft does, what the pilot says. "Nothing" is an answer; none at all stops start-up.
 2. One system from instruction to voice **(human)**. Overflights, arrivals and whatever comes later use it; none has words of its own.
 
-**Non-goals**: understanding speech, wrong readbacks, "say again".
+**Non-goals**: understanding speech, wrong readbacks. ("Say again" was one too; the human asked for it in the first live arrival: `SAY`, ADR 0196.)
 
 ## 2. The list
 
@@ -185,7 +185,7 @@ Searched in `origin/main`, 2026-12-25.
 
 | Transition | Typed, or when | Aircraft | DCS order | Pilot says | Today |
 |---|---|---|---|---|---|
-| assign | S210, M82, S250+ | changes speed, on an approach until 5 NM | ROUTE | Maintain two one zero knots. | ok |
+| assign | S210, M82, S250+ | changes speed; on an approach 250 kt at most (14 CFR 91.117), and slower by itself in time for the final approach fix. A speed its type cannot fly (`config/traffic.json` `limits`): stays as it was | ROUTE | Maintain two one zero knots. / Unable three five zero knots, maximum speed three three zero knots. | ok |
 | resume | X S | own speed again | ROUTE | Resume normal speed. | ok |
 | clear | by itself | own speed again | ROUTE | - | ok |
 
@@ -226,6 +226,7 @@ Searched in `origin/main`, 2026-12-25.
 | goAround | GA | the published missed approach | BREAK, before the release ROUTE | Going around. | build |
 | goAround, with instructions | GA RH 040, GA 030 L090 | flies what was given with it | BREAK, before the release ROUTE | Going around, fly runway heading, climb and maintain four thousand. | build |
 | sequence | #2 | nothing | - | Number two. | build |
+| report | R ESTABLISHED | nothing | - | Report established. On the final approach course: Established. | ok |
 | report | R KEMER | nothing | - | Report KEMER. Over it: KEMER, and the altitude. | build |
 | inbound | inbound to the field | nothing | - | - | - |
 | enter | pattern entry | cannot, IFR only: refused | - | - | build |

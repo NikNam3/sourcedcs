@@ -10,6 +10,7 @@
 // Times are wall time: DCS answers in it, whatever the mission clock does.
 
 const { spawnLua, routeLua, removeLua } = require('./dcs-lua.js');
+const { parkLua } = require('./dcs-parking-lua.js');
 
 const MOST_OPEN = 3;
 const ANSWER_MS = 10_000;
@@ -43,17 +44,17 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
 
   const canAsk = () => linkUp() && open.size < MOST_OPEN && wallClock.now() >= pausedUntil;
 
-  /** Sends `lua`; `done(ok)` once. @returns {boolean} whether it was sent */
+  /** Sends `lua`; `done(ok, answer)` once. @returns {boolean} whether it was sent */
   function ask(what, lua, done) {
     if (!canAsk()) return false;
-    const call = { at: wallClock.now(), settle(ok, why) {
+    const call = { at: wallClock.now(), settle(ok, why, answer = null) {
       if (!open.delete(call)) return; // given up, or of a mission that is gone
       if (!ok) log.warn('DCS did not do it', { what, why });
-      done(ok);
+      done(ok, answer);
     } };
     open.add(call);
     Promise.resolve().then(() => evalLua(lua))
-      .then((answer) => call.settle(answer?.ok === true, answer?.why ?? 'no answer to read'), (e) => call.settle(false, e?.message));
+      .then((answer) => call.settle(answer?.ok === true, answer?.why ?? 'no answer to read', answer), (e) => call.settle(false, e?.message));
     return true;
   }
 
@@ -111,7 +112,13 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
       gones.delete(id);
     },
     spawn: (id, d, done) => ask(`spawn ${nameOf(id)}`, spawnLua({ ...d, name: nameOf(id), unitName: unitNameOf(id) }), done),
+    /** One in its parking place, engines off (dcs-parking-lua.js). */
+    park: (id, d, done) => ask(`park ${nameOf(id)}`, parkLua({ ...d, name: nameOf(id), unitName: unitNameOf(id) }), done),
     route: (id, points, done) => ask(`route ${nameOf(id)}`, routeLua({ name: nameOf(id), points }), done),
+    /** Any other order for it: `luaOf(its group's name)`, `what` in one word for the log. */
+    order: (id, what, luaOf, done) => ask(`${what} ${nameOf(id)}`, luaOf(nameOf(id)), done),
+    /** A question about a field, not about an aircraft. */
+    askField: (field, what, lua, done) => ask(`${what} ${field}`, lua, done),
     /** Once a second, before anybody asks for something. */
     tick() {
       const now = wallClock.now();

@@ -1,0 +1,11 @@
+#pragma once
+typedef struct { double x, y, z, headingRad; } Pose;               // DCS's axes: x north, y up, z east
+typedef struct { float x, y, z; } Place;
+
+int aircraftOpen(void);                                            // 0, or which part of DCS was not found
+int aircraftPose(unsigned id, Pose *pose);                         // 1 when there is one
+int aircraftAim(unsigned id, Place *aim);                          // the place its AI drives to
+int aircraftSetAim(unsigned id, double x, double z);               // 1 when it was set
+int aircraftSetPace(unsigned id, double x, double z);              // the speed its physics starts the next step from, m/s
+int aircraftRoute(unsigned id, double *xyz, int most);             // its AI's own taxi route, x, y, z a point; how many, 0 with none
+int aircraftSetRoute(unsigned id, const double *xyz, int count);   // another way for it, of just as many points; 1 when it was set

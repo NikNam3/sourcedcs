@@ -113,13 +113,13 @@ function clearanceWords(flight, f, options) {
 }
 
 function groundWords(f) {
-  return [open('T ', 'T A'), ...['HS', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('X TO'),
+  return [open('T ', 'T A'), ...['HS', 'CR', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('HP', 'X HP', 'X TO'),
     ...(f.tracked ? [] : closed('AB')), ...closed('PRK')];
 }
 
 function airWords(f) {
   return [...['LD', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
-    ...closed('GA', 'CL'), ...closed(...LEGS), open('#', '#2'), open('R ', 'R KEMER'),
+    ...closed('GA', 'CL'), ...closed(...LEGS), open('#', '#2'), open('R ', 'R KEMER'), ...closed('R ESTABLISHED'),
     ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA', 'BD'), open('CO ', 'CO X'),
     ...closed(...f.fixes.map(x => f.named(x, 'lateral'))),
     open('H ', f.fixes[0] && `H ${f.fixes[0]} NDE`, 'lateral'), ...closed('RON'),

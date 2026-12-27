@@ -87,6 +87,13 @@ test('the ATC full data block\'s callsign takes the Strip\'s HIGHLIGHT colour, n
   assert.equal(L.atcBlockLines(t, v, { speedKt: 280 })[0][0].color, null, 'no highlight: the block\'s own colour');
 });
 
+test('a dot begins the block while the pilot is on my frequency', () => {
+  const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
+  const first = (kind) => L.atcBlockLines(t, { kind, line0: [], l1Suffix: [] }, { speedKt: 280, onFrequency: true })[0].map(s => s.text).join('');
+  assert.equal(first('FDB'), '•VIPER11');
+  assert.match(first('PDB'), /^•\d{3} 28$/);
+});
+
 test('docs/adr/0165: the remarks line is the first 20 characters, whitespace folded, nothing when empty', () => {
   assert.equal(L.remarksLabelText('  NO   RADIO\nLOST COMMS PROC  '), 'NO RADIO LOST COMMS');
   assert.equal(L.remarksLabelText('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'ABCDEFGHIJKLMNOPQRST');

@@ -143,6 +143,12 @@ export function sentHere(record, hats) {
   return state === 'SENT' && hats.includes(values.position) ? values.position : null;
 }
 
+/** The pilot has called in at one of these hats, whoever holds control: ERAM's VCI, "checked in on frequency". */
+export function isOnFrequencyOf(record, hats) {
+  const { state, values } = record.facts.frequency;
+  return state === 'ON_FREQUENCY' && hats.includes(values.position);
+}
+
 const RUNWAY = { CLOSED: 'CLSD', SUSPENDED_WORKS: 'WORKS', SUSPENDED_INSPECTION: 'INSP' };
 // The runway in use (crc-sync facts/place/runway-use.js): ▶ marks an end in use, then how, when not both ways.
 const USE = { ARRIVALS: 'ARR', DEPARTURES: 'DEP', BOTH: '' };

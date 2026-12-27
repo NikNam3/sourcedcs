@@ -8,6 +8,9 @@
 //                on that one; null when the SOT has none for it
 //   unableAt     the fixes the flight cannot cross as told: not on its way, or not in time at the rates it flies (4-5-7; P/CG
 //                UNABLE). On a heading it cannot know yet, and takes the restriction
+//   limited      the speed or altitude it cannot fly as told, as its aircraft found (traffic/limits.js)
+//   inbound      what the pilot of an arrival says of itself (inbound.js)
+//   outbound     what the pilot of a departure wants next on the ground (outbound.js)
 //   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
 const { clearedPath } = require('../flight/cleared-path.js');
@@ -27,9 +30,9 @@ const M_PER_NM = 1852;
  * @param {() => number|null} d.transitionAltFt
  * @param {(icao: string) => string|null} d.airportName the name of an airport's code, null for any other word
  * @param {(name: string) => { lat, lon }|null} d.pointOf
- * @param {object} d.settings settings.js
+ * @param {object} d.inbound inbound.js @param {object} d.outbound outbound.js @param {object} d.settings settings.js
  */
-function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, pointOf, settings }) {
+function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, pointOf, inbound, outbound, settings }) {
   const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
   const isPilot = (f) => f?.life.state === 'ACTIVE' && trackOf(f.id)?.simulated === true;
   const voiceOf = (flight) => (flight.aircraft.military ? settings.military : settings.civil);
@@ -46,7 +49,8 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
 
   /** The fix the aircraft holds at or is about to, as told or at its clearance limit; null with none. */
   function heldFix({ id, facts }) {
-    return clearedPath(facts, trackOf(id)?.flown ?? null, pointOf).hold?.fix ?? null;
+    const track = trackOf(id);
+    return clearedPath(facts, track?.flown ?? null, pointOf, null, !!track?.landsAt).hold?.fix ?? null;
   }
 
   function nmTo({ id }, fix) {
@@ -58,9 +62,16 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     const track = trackOf(id);
     const given = facts.vertical.values.crossings;
     if (!track || altFt === null || !given.length || facts.lateral.state === 'VECTORED') return [];
-    const { fixes, crossings } = clearedPath(facts, track.flown, pointOf, track);
+    const { fixes, crossings } = clearedPath(facts, track.flown, pointOf, track, !!track.landsAt);
     const canMake = (c) => isReachable(altFt, c, nmAlong(track, fixes, c.fix, pointOf) ?? 0, track.groundSpeedKt, RATES);
     return given.map(c => c.fix).filter(fix => !crossings.some(c => c.fix === fix && canMake(c)));
+  }
+
+  /** The limits its pilot is unable to go beyond, of the speed and the altitude the strip has now; null where it can. */
+  function limitedNow({ id, facts }) {
+    const { speed, altitude } = trackOf(id)?.limited ?? {};
+    const refuses = (it, fact, kept) => (it && it.version === fact.version && it[kept] !== null ? it : null);
+    return { speed: refuses(speed, facts.speed, 'keepKt'), altitude: refuses(altitude, facts.vertical, 'keepFt') };
   }
 
   return {
@@ -79,11 +90,13 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     altFtOf,
     unableAt,
     heldFix,
+    inbound,
+    outbound,
     /** How far the aircraft is from the fix, null when that is not known. */
     nmTo,
-    /** @param {{ altFt: number|null, unable: string[] }} seen what the pilot last saw: altFtOf, unableAt */
-    wordsFor(flight, { altFt, unable }) {
-      return { transitionAltFt: transitionAltFt(), altFt, unable,
+    /** @param {{ altFt: number|null, unable: string[], inbound: object|null }} seen what the pilot last saw: altFtOf, unableAt, inbound.of */
+    wordsFor(flight, { altFt, unable, inbound: arriving, landed = null, outbound: leaving = null }) {
+      return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, landed, outbound: leaving, limited: limitedNow(flight), roleOf: directory.roleOf,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };

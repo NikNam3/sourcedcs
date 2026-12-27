@@ -13,7 +13,7 @@ import { fixtureLookups } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { createFlightWire } = require('../../src/flight-runtime/wire/index.js');
 
-export function wireKit({ over = {}, filed = {}, notes = {}, directory } = {}) {
+export function wireKit({ over = {}, filed = {}, notes = {}, directory, pilotVoices } = {}) {
   const kit = storeKit({ directory });
   const lookupsFor = () => fixtureLookups({ filedPlan: () => ({ departure: 'LTAG', destination: null }),
     staffed: (p) => kit.staffed.has(p), ...over });
@@ -38,7 +38,7 @@ export function wireKit({ over = {}, filed = {}, notes = {}, directory } = {}) {
   let n = 0;
   const outside = [];
   const wire = createFlightWire({ store, staffing, directory: kit.directory, planLink, codes: kit.codeAllocator, lookupsFor,
-    clock: { now: () => kit.t.now }, wallClock: { now: () => kit.t.wall }, feed });
+    clock: { now: () => kit.t.now }, wallClock: { now: () => kit.t.wall }, feed, ...(pilotVoices ? { pilotVoices } : {}) });
   wire.onFrames((f) => outside.push(f));
   const sessions = [];
 

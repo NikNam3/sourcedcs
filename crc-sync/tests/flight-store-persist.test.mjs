@@ -224,3 +224,30 @@ test('a PAR end carries parApproach: added at start, set by the PAR, read back; 
   assert.throws(() => kit.make({ directory: withPar(['23']) }),
     (e) => e instanceof FlightFileError && /place LTAG\/05 carries the fact parApproach/.test(e.reason));
 });
+
+test('kept items of an older crc-sync: an undo writes its facts back in today\'s shape, and the next start reads them', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const f = ok(store, create('CD', 'VIPER11', { beacon: '4123' })).cause.subjectId;
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 100 }));
+  ok(store, entry(store, 'CD', f, 'speed', 'assign', { kt: 250 }));
+  const json = JSON.parse(fs.readFileSync(kit.files.world, 'utf8'));
+  // as version 1 wrote them: without the keys that came later
+  const older = { speed: ['untilFinalNm'], surface: ['crossing', 'held'], lateral: [] };
+  let made = 0;
+  const strip = (facts) => { for (const [name, keys] of Object.entries(older)) for (const k of keys) if (facts?.[name] && k in facts[name].values) { delete facts[name].values[k]; made += 1; } };
+  for (const r of json.records) { strip(r.facts); for (const name of Object.keys(older)) if (r.facts[name]) r.facts[name].v = 1; }
+  // the last item changed the speed from 210 knots
+  const last = json.items.at(-1).changes.find(c => c.ref.fact === 'speed');
+  last.from = { ...structuredClone(last.to), values: { ...last.to.values, kt: 210 }, version: last.from.version };
+  strip({ speed: last.from });
+  strip({ speed: last.to });
+  for (const it of json.items) for (const c of it.changes) for (const side of ['from', 'to']) if (c.ref.type === 'record') strip(c[side]?.facts);
+  assert.ok(made > 0);
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  const again = kit.make();
+  const change = again.items().at(-1).changes.find(c => c.ref.fact === 'speed');
+  assert.equal(change.from.values.untilFinalNm, null);
+  assert.equal(again.undo('CD', ['CD'], f).ok, true);
+  assert.deepStrictEqual(kit.make().world(), again.world());
+});

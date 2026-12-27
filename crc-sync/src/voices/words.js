@@ -8,6 +8,7 @@
 //   an identification  2-4-20: the telephony name, the digits one by one (its note allows that for airlines too, whose number is
 //                      otherwise said in pairs), "HEAVY" or "SUPER"
 //   a fix, an airway   2-5-1, 2-5-2: a name that can be said as a word is one, anything else goes letter by letter
+//   a runway           2-4-17 k: "RUNWAY TWO THREE", "RUNWAY ONE EIGHT LEFT"
 //   an airport         4-2-1 b 1: by its name
 //   a Position         2-4-19: the Facility's name and what it is
 
@@ -27,6 +28,13 @@ const spokenName = (name) => name.toUpperCase().split(' ').map(w => (WORD_RE.tes
 
 /** An airport's name as DCS has it, "Beirut-Rafic Hariri" or "H4". */
 const spokenPlace = (name) => name.toUpperCase().split(/[\s-]+/).map(w => (/^[A-Z'.]{2,}$/.test(w) ? w : spelled(w))).join(' ');
+
+const SIDES = Object.freeze({ L: ' LEFT', R: ' RIGHT', C: ' CENTER' });
+/** @param {string} end `LTAG/05` */
+function spokenRunway(end) {
+  const [, number, side] = /(\d+)([LRC]?)$/.exec(end);
+  return `RUNWAY ${digits(number)}${SIDES[side] ?? ''}`;
+}
 
 /** A number as it stands: "ONE ZERO", "SEVEN POINT FIVE". */
 const spokenNumber = (n) => String(n).split('.').map(digits).join(' POINT ');
@@ -65,4 +73,4 @@ function spokenCallsign({ callsign, aircraft }, telephony) {
 const spokenPosition = ({ facilityId, role }, facilities) =>
   [(facilities[facilityId] ?? facilityId).toUpperCase(), FUNCTIONS[role]].filter(Boolean).join(' ');
 
-module.exports = { spokenName, spokenPlace, spokenNumber, spokenAltitude, spokenHeading, spokenTime, spokenSpeed, spokenFrequency, spokenCallsign, spokenPosition, asSentence };
+module.exports = { spelled, spokenRunway, spokenName, spokenPlace, spokenNumber, spokenAltitude, spokenHeading, spokenTime, spokenSpeed, spokenFrequency, spokenCallsign, spokenPosition, asSentence };

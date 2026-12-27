@@ -827,6 +827,21 @@ An approach's minimum vectoring altitudes are a picture in the AIP (`AD 2 <ICAO>
 3. **Import** `mva.json` as `charts.json` in steps 3 and 4 above.
 4. **Check** in CRC: an Approach map shows the sectors with their numbers in hundreds of feet. Compare them with the PDF.
 
+### The approaches (ADR 0216)
+
+What a simulated aircraft flies an instrument approach by. The figures are published data: the file stays out of the repo.
+
+1. **Type each chart** into one file `{ "source", "cycle", "approaches": { "LTAG/23/TAC": { ... } } }`; `sot/src/domains/approaches/validate.ts` says what a chart
+   holds, `sot/tests/helpers/invented-approach.ts` is an example. An ILS chart with `or LOC` in its title is one record, `ILS`.
+2. **Look at it**: `node crc-sync/tools/approach-map.js <file> <out.html>` draws every procedure as it would be flown, beside the runway. Compare with the chart.
+3. **Copy** the file into the sot container, as in "The published points", then compare and send:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-approaches.ts /tmp/approaches.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-approaches.ts /tmp/approaches.json --go
+   ```
+4. **Check** crc-sync's log: a chart that does not lead to its runway end, or that the facility file's `approaches` does not list, is named there and not used.
+5. **Remove the copies** from the server and the container.
+
 ## The traffic (crc-sync ADR 0194): switching the overflights on
 
 Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are
@@ -873,6 +888,43 @@ Inside the map (`terrainExtent` of the theater's SOT record) DCS can fly them, s
 
 **Simulated only again**: first set `flights` to 0 and leave `dcsGroups` until the last flight has left, then set `dcsGroups` to
 null. With the name gone, crc-sync no longer knows aircraft left in DCS: they stay until the mission restarts.
+
+### Arrivals: switching a field on (ADR 0218)
+
+Aircraft that come to land by themselves. As shipped none do.
+
+1. **The charts** of the field are in the SOT ("The approaches" above), and the points ("switching the overflights on", 1).
+2. **The setting.** `arrivals` in `state/traffic.json` replaces the shipped list whole, so write every field that is to have any:
+   `{ "arrivals": [{ "field": "LTAG", "perHour": 2, "most": 3, "types": ["C17", "K35R", "C130", "E3TF"] }] }`, then restart crc-sync.
+   `most` is how many are on their way at once. `dcsGroups` must be set too: only DCS can land an aircraft.
+3. **Check.** `docker compose logs crc-sync | grep "no arrivals"` names the field and why it gets none: no runway in use with a published approach, a start fix
+   nobody knows, no way from the points. It is logged once, until one came.
+
+**Off again**: `"perHour": 0` and restart. Those on their way still land.
+
+### Ground traffic and departures: switching a field on (ADR 0221)
+
+Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped nothing of it happens.
+
+1. **The DCS side.** Install `tools/dcs-ground` on the DCS machine (its README). `docker compose logs crc-sync | grep "on the ground"`: `aircraft are moved on the ground`, or why not.
+   `DCS has other parking places than the field's file`: a DCS update numbered them anew. Nobody is moved there until the file is made again (below).
+   **Once, before the deploy that brings this version:** the flights' state files get a new shape that an older crc-sync does not read. Keep a copy, or going back means losing the strips:
+   `docker run --rm -v "$(docker volume ls -q | grep crc-sync-state)":/s:ro -v "$PWD":/b alpine tar czf /b/crc-sync-state-before-ground.tgz -C /s .`
+2. **Arrivals** taxi over our taxiways from then on, at every field with a `config/ground/<field>.json` (shipped: LTAG), for every type with a `size` in `config/traffic.json`.
+3. **Departures.** In `state/traffic.json`: `{ "departures": [{ "field": "LTAG", "perHour": 2, "most": 2, "types": ["C17", "C130"], "to": ["ETAR", "LICZ"] }] }`, then restart crc-sync. The list replaces the shipped one whole. crc-sync
+   must reach the SOT: it files the plans there.
+4. **Check.** `grep "no departures"` says why a field gets none: a player on the ground, not one runway end in use for departures, no free parking place, nobody is moved. `DCS does not take off from that runway end`: DCS uses the other one until
+   the mission is loaded again; pilots refuse the end. `no way over the taxiways` names a place the file does not reach.
+
+**Off again**: `"perHour": 0` and restart; those on the ground still leave. Without the hook (`install.ps1 -Remove`) DCS taxis the arrivals again.
+
+**A field's taxiways**: `crc-sync/tools/taxiways/build.js` puts them together from two files (options in its head). `--osm`: on overpass-turbo.eu, `[out:json];way["aeroway"~"runway|taxiway|taxilane"](around:4000,<lat>,<lon>);out geom;`, exported as raw
+data. `--spots`: DCS's list of stands (`terrain.getStandList` in the hook environment: number, place, width, length, shelter), each with the `Term_Index` of the nearest place of `Airbase:getParking()`.
+`--shift`: how far DCS's runway thresholds lie from the real ones. Watch one aircraft on each taxiway: DCS's scenery is not always where the map has it.
+
+**A new field** needs, and nothing in the code: an entry with its runway ends in a facility file, each end's `approaches`; its charts in the SOT; the
+theater's `terrainExtent` around it; parking places in DCS for the types sent there, on a field of the side the aircraft are on or a neutral one; one
+runway, or parallel ones DCS does not mix up. A type needs an `approach` in `config/traffic.json`. Watch the first landings.
 
 ## The pilots' voices (crc-sync ADR 0196): before the first deploy
 

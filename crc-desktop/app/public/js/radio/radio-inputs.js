@@ -1,11 +1,11 @@
 'use strict';
 
 // The radio set's inputs from the EFSP state, read where they live (never copied): the Positions this session is
-// signed on at, Primary or Observer (S-RADIO-1 RQ14, signed-on-state.js), and the frequency table rows (frequency-state.js).
+// signed on at, Primary or Observer (S-RADIO-1 RQ14, signed-on-state.js), those they cover meanwhile, and the frequency table rows (frequency-state.js).
 // radio-set.js stays pure: the panel passes it what this returns. Both change under change-bus topic `positions`
 // (a sign-on ack, a coverage message that moves Primary/Observer, a frequency delta) or `snapshot`.
 
-import { getSignedOnPositions, isObserverAt, signedOnFacilityIds } from '../panels/efsp/signed-on-state.js';
+import { getCoveredPositions, getSignedOnPositions, isObserverAt, signedOnFacilityIds } from '../panels/efsp/signed-on-state.js';
 import { getFrequencyRows } from '../panels/efsp/frequency-state.js';
 import { facilityIds } from '../panels/efsp/facility-topology.js';
 
@@ -16,11 +16,12 @@ function knownFacilityIds(rows) {
   return ids;
 }
 
-/** `{ staffed: [{ facilityId, positionId, observer }], rows }`, in staffing order per Facility. */
+/** `{ staffed: [{ facilityId, positionId, observer, covered }], rows }`, in staffing order per Facility, the covered ones last. */
 export function readRadioInputs() {
   const rows = getFrequencyRows();
-  const staffed = knownFacilityIds(rows).flatMap(facilityId => getSignedOnPositions(facilityId).map(positionId => ({
-    facilityId, positionId, observer: isObserverAt(facilityId, positionId),
-  })));
+  const staffed = knownFacilityIds(rows).flatMap(facilityId => [
+    ...getSignedOnPositions(facilityId).map(positionId => ({ facilityId, positionId, observer: isObserverAt(facilityId, positionId), covered: false })),
+    ...getCoveredPositions(facilityId).map(positionId => ({ facilityId, positionId, observer: false, covered: true })),
+  ]);
   return { staffed, rows };
 }

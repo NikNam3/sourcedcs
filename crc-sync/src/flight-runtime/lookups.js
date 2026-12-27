@@ -20,6 +20,7 @@
 //                           routes by the next airspace not worked by the same controller (receivers.js, S2), their flow by `destinationField` (the
 //                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
 //                           nobody's (Class G, Task 16), so the areas reader answers no area there
+//   noRouteWhy(from, flightId, to)   whose airspace is next and how far, when that is why there is no route (receivers.js noRouteBecause)
 //   ownAreas(pos)           which areas the way of a flight at `pos` leads through without a handoff (receivers.js passedBy)
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
 //   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination, route }`, null without one
@@ -31,6 +32,9 @@
 //                           Without a return it is the coasting track (`coasting: true`, tracker/index.js), then null
 //   aircraft(id)            the simulated aircraft that flies it, wherever the radars see it (its pilot's and the automatic
 //                           controller's view, docs/adr/0194), else `track`
+//   canTaxi(id, args)       whether there is a way over the taxiways of `args.route` from where the simulated aircraft stands (ground/route.js,
+//                           late-bound, optional: canTaxiOf); true where nobody is moved on our word
+//   procedure(type, end)    the published approach (late-bound, optional: approaches/approaches.js procedureOf), or null
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
 //   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
@@ -41,7 +45,7 @@
 //                           JO 7110.65BB 5-2-3..5-2-6), read by the clearance and the create (CODE_NOT_ASSIGNED)
 
 const { daylight: sunDaylight } = require('../flight/sun.js');
-const { crossFacilityRoutes, passedBy } = require('../flight/receivers.js');
+const { crossFacilityRoutes, noRouteBecause, passedBy } = require('../flight/receivers.js');
 const { clearedFtFrom } = require('../flight/read-subject.js');
 const { isSharedCode, neverAssignedWhy } = require('../codes/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
@@ -78,6 +82,8 @@ function createLookups(deps) {
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
+  const procedureOf = deps.procedureOf ?? (() => null);
+  const canTaxiOf = deps.canTaxiOf ?? (() => true);
   const coastViewOf = deps.coastViewOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
@@ -102,12 +108,20 @@ function createLookups(deps) {
 
     function routes(from, flightId, destinationField = null) {
       const mine = withCover(from, D.transfersFrom, cover);
+      const q = airspaceQuestion(from, flightId);
+      return q ? [...mine, ...crossFacilityRoutes({ ...q, destinationField, fieldsOfFacility: D.fieldsOfFacility })] : mine;
+    }
+
+    /** What receivers.js wants to know for a flight `from` hands on by the airspace; null for one with no track. */
+    function airspaceQuestion(from, flightId) {
       const t = flightId === undefined || flightId === null ? null : track(flightId);
-      if (!t) return mine;
-      return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), hats: hatsAt(from),
-        track: t, clearedFt: clearedFtFrom(t.altFt, flight(flightId).facts.vertical), areas,
-        outboundOf: D.outboundOf, inboundOf: D.inboundOf, destinationField,
-        fieldsOfFacility: D.fieldsOfFacility })];
+      return t && { from, fromFacility: D.facilityOf(from), hats: hatsAt(from), track: t,
+        clearedFt: clearedFtFrom(t.altFt, flight(flightId).facts.vertical), areas, outboundOf: D.outboundOf, inboundOf: D.inboundOf };
+    }
+
+    function noRouteWhy(from, flightId, to) {
+      const q = airspaceQuestion(from, flightId);
+      return q ? noRouteBecause(q, to) : null;
     }
 
     function daylight(field, now) {
@@ -138,10 +152,12 @@ function createLookups(deps) {
       staffed: staffing.staffed,
       holderHats: staffing.holderHats,
       routes,
+      noRouteWhy,
       ownAreas,
       isFix: (name) => fixAt(pointIndex(), name) !== null,
       isAirport: (name) => typeof name === 'string' && (pointIndex()?.airports.has(name.trim().toUpperCase()) ?? false),
       fieldOf: D.fieldOf,
+      procedure: procedureOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,
       towered: D.towered,
@@ -159,6 +175,7 @@ function createLookups(deps) {
       daylight,
       track,
       aircraft,
+      canTaxi: (id, args) => canTaxiOf(aircraft(id), args),
       inAirspace,
       classAt,
       isSharedCode,

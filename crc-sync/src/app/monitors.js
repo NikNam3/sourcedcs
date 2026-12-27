@@ -35,8 +35,9 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {{get: () => object}} deps.hubLink
  * @param {{beacon?:Function, callsign?:Function}} [deps.trackSeams]
  * @param {{elevationAt:Function}|null} [deps.terrainStore] the ground under an MCI intruder (docs/adr/0118); null: sea level
+ * @param {(type, end) => object|null} [deps.procedureOf] approaches/approaches.js
  */
-function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
+function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null, procedureOf }) {
   const { transponders, identity } = surveillance;
   const alertingConfig = loadAlertingConfig();
 
@@ -58,7 +59,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
   });
   // STARS MSAW (alerts/low-altitude-kind.js): the general terrain monitor and the approach path monitor, LA in line 0.
   const lowAltitude = terrainStore ? createLowAltitudeKind({
-    terrainStore, directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id),
+    terrainStore, directory, procedureOf, flightOfTrack: (id) => flight.identity.flightOfTrack(id),
     modeCFt: trackSeams.beacon
       ? (track) => (trackSeams.beacon(track) != null ? track.alt / 0.3048 : null)
       : (track) => (transponders.transponderOf(track) && Number.isFinite(track.alt) ? indicatedAltFt(track.alt, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()) : null),

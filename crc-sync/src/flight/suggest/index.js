@@ -2,9 +2,10 @@
 
 // The words that are valid now for a strip (STATE-MODEL-PLAN-S3 Task 3; docs/wip/STATE-MODEL-S3-HANDOFF.md §7;
 // docs/wip/DES-STATE-MODEL.md §5.7; H197: the client holds no rule, so the server says what may be typed). Pure.
-//   suggestFor(world, subjectId, hat, sessionHats, ctx) -> [{ text, open, fact }]
+//   suggestFor(world, subjectId, hat, sessionHats, ctx) -> [{ text, open, fact, note? }]
 //        text   what the controller types; `open` true: it ends where the controller types on (`VIA `, `L`)
 //        fact   the fact (or relation kind) it writes
+//        note   of a handoff or a frequency change, what it does now: the same word offers the flight or only sends the pilot (H212)
 //   suggestLine(world, subjectId, hat, sessionHats, ctx, text) -> [{ before, words }]
 //        behind `text`, the finished words of a line (H290): how its last action goes on (`before` is the text in front
 //        of that action) and what may come next (`before` is the text of all its actions, '' for none)
@@ -34,12 +35,22 @@ function dryFold(world, subjectId, hat, sessionHats, text, ctx, anyHat) {
   return foldLine(world, { hat, sessionHats, subjectId, text, basedOn: null, anyHat }, { ...ctx, nextId: (prefix) => `${prefix}${++n}` });
 }
 
+/** What a handoff or a frequency change typed now does, or null for any other action. */
+function transferNote({ parsed, items, before }, subjectId) {
+  const mode = { CONTACT: 'contact', MONITOR: 'monitor' }[parsed.args?.mode];
+  if (parsed.kind !== 'offer' && !(parsed.kind === 'send' && mode)) return null;
+  const isOffer = items.some(i => i.changes.some(({ from, to }) => to?.fact === 'control' && to.state === 'OPEN' && from?.state !== 'OPEN'));
+  if (isOffer) return mode ? `handoff, then ${mode}` : 'handoff, no frequency change';
+  const isKept = mode && parsed.args.position !== undefined && recordOf(before, subjectId)?.facts?.control?.state === 'HELD';
+  return isKept ? `${mode} only, no handoff` : null;
+}
+
 /** See the head of this file. */
 function dryRun(world, subjectId, hat, sessionHats, text, ctx, { anyHat = false } = {}) {
   const { steps, refusal } = dryFold(world, subjectId, hat, sessionHats, text, ctx, anyHat);
   if (refusal) return refusal;
   const last = steps.at(-1);
-  return { fact: routedTo(last.parsed, last.before), changes: last.items.some(i => i.changes.some(changed)), last: last.words.join(' ') };
+  return { fact: routedTo(last.parsed, last.before), note: transferNote(last, subjectId), changes: last.items.some(i => i.changes.some(changed)), last: last.words.join(' ') };
 }
 
 /** Whether the free text of the action in front of `text` (`R …`, `CO …`) takes it in. */
@@ -55,7 +66,7 @@ function judge(candidate, run, options) {
   if (open && sample === undefined) return options[by]?.writable && !swallowed(`${text}?`, run) ? { text, open, fact } : null;
   const tried = sample ?? text;
   const got = run(tried);
-  return got.refusal || !got.changes || got.last !== tried ? null : { text, open, fact: got.fact };
+  return got.refusal || !got.changes || got.last !== tried ? null : { text, open, fact: got.fact, ...(got.note ? { note: got.note } : {}) };
 }
 
 /** The words for the subject as it is in `at`, each tried by `run`. */

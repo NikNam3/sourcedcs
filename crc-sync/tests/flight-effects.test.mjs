@@ -10,7 +10,7 @@ import { effectsTable, eff, effRel, relation } from './helpers/flight-effects-wo
 const require = createRequire(import.meta.url);
 const { ROWS } = require('../src/flight/effects/index.js');
 
-const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+const ILS05 = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
 const SPEED = ['ASSIGNED', { kt: 210, mach: null, mod: null }];
 const LANDED = (landingType, runwayEnd = 'LTAG/05') => ['LANDED', { runwayEnd, landingType }];
 const flightParty = (flightId, role = 'flight') => ({ role, flightId });
@@ -332,5 +332,5 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.equal(typeof r.derive, 'function', r.id);
   }
   for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '19', '20',
-    '21', '23', '24', '25', '26', '27', '33', '34', '35', '36', '37']) assert.ok(ids.includes(n), `row ${n}`);
+    '21', '23', '24', '25', '26', '27', '33', '34', '35', '36', '37', '38']) assert.ok(ids.includes(n), `row ${n}`);
 });
