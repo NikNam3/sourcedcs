@@ -12,7 +12,9 @@
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
-//   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle), and where jets stand there
+//   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
+//                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
+//                  the ship's drawings, not measured in DCS
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
 const SPOTS = {
@@ -20,7 +22,9 @@ const SPOTS = {
   13: [6, 32.5, -90], 14: [-118, 28, -65], 15: [-129.2, 26.2, -52], 16: [-141.2, 24.2, -35],
 };
 
-const HANGAR = Array.from({ length: 8 }, (_, i) => 40.5 - i * 21.5).flatMap(f => [[f, -5.5, 180], [f, 5.5, 180]]);
+const HANGAR = Array.from({ length: 17 }, (_, i) => [43.5 - i * 10.05, -6.5, 90]);
+const HANGAR_HULL = [[48, -13], [48, 13.5], [42.5, 13.5], [42.5, 38], [18.5, 38], [18.5, 13.5], [-4.5, 13.5], [-4.5, 38], [-29.5, 38], [-29.5, 13.5], [-85, 13.5], [-85, 38], [-110, 38], [-110, 13.5], [-119, 13.5], [-119, -13],
+  [-113, -13], [-113, -38], [-90, -38], [-90, -13]];
 
 module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
@@ -55,6 +59,6 @@ module.exports = {
       [[2, -2], [10, -2], [8, 2], [-13, 3], [-13, 1]]],
   },
   upM: 22,
-  hangar: { upM: 10.7, places: HANGAR },
+  hangar: { upM: 10.7, places: HANGAR, hull: HANGAR_HULL, island: [] },
   landing: [SPOTS[16], SPOTS[15], SPOTS[14], SPOTS[10], SPOTS[9], [-77.8, 26.5, -90], [-63.5, 18.2, -76], [-40.1, 16.8, -90]],
 };

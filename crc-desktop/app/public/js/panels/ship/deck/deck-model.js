@@ -10,6 +10,7 @@
 //   nameOf(look, name)   whom the server means · standsOn(look, a)   the catapult it stands on, or null · isInArea(look, j)   it stands in the landing area
 //   spotAt(look, at)    the spot's name it stands on, or ''
 //   snapped(look, at, from)   the nearest place when it is near, as the server will put it; the one it is taken from only when it was hardly moved
+//   liftsOf(look)       [{ no, state, sides }] the elevators that are not at the deck, and whom they carry or fetch
 //   stuckOf(look)       [{ side, by: [name] }] the tows for which there is no way
 
 import { LANDS, startOf } from '../airplan/airplan-model.js';
@@ -60,6 +61,8 @@ export function spotAt(look, at) {
   const { spots = {} } = look.deckPlan ?? {};
   return at ? Object.keys(spots).find(n => apart(placed(spots[n]), at) < ON_SPOT_M) ?? '' : '';
 }
+export const liftsOf = (look) => Object.entries(look.facts.deckJets.values.lifts).filter(([, l]) => l.state !== 'AT_DECK')
+  .map(([no, { state }]) => ({ no: Number(no), state, sides: Object.entries(jetsIn(look)).filter(([, j]) => j.lift === no).map(([side]) => side) }));
 export const stuckOf = (look) => Object.entries(look.picture.deck?.noWay ?? {}).map(([side, by]) => ({ side, by: by.map(name => nameOf(look, name)) }));
 export function snapped(look, at, from) {
   const isHere = apart(at, from) < HERE_M && Math.abs((at.h - from.h + 540) % 360 - 180) < 1;

@@ -4,6 +4,7 @@
 // empty deck (the paint) and USS Abraham Lincoln, U.S. Navy 060725-N-7981E-170 (the 72, the catapult tracks). Both were laid over DCS's catapults,
 // elevators and runway line. The landing area is drawn along its own middle line: `a` metres forward along it from DCS's touchdown point, `c` right of it.
 //   JBD      the blast deflectors in the order of the catapults: [ahead, right, length, width]
+//   LIFTS    the elevators in the order of their numbers: [ahead, right], …
 //   paint(X, Y, K)   the drawing that never changes, as markup; X, Y metres to pixels, K pixels a metre
 
 import { html } from '../html.js';
@@ -15,7 +16,7 @@ const HULL = [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70
   [-159, 21.4], [-161, -17], [-122.5, -19.6], [-117.2, -38.4], [13, -37.8], [22, -39.2], [35, -41.2], [64.5, -41.2], [94, -19.2], [102, -18.2], [150, -14.4]];
 const ISLAND = [[-64, 24.7], [-41.6, 23.6], [-35.5, 25.3], [-35, 38.5], [-44, 41.5], [-71, 42], [-76.6, 38], [-74, 31], [-66, 30]], TOPS = [[-70.5, 35.5, 4],
   [-40.5, 33.5, 4], [-47, 28.5, 2.2], [-55, 30, 1.6]]; // round platforms and domes: f, r, radius
-const LIFTS = [[[16.8, 38], [16.8, 20.7], [39, 20.7], [39.3, 29.5], [44.6, 38]], [[-31.2, 38], [-31, 20.7], [-9, 20.7], [-8.6, 29.5], [-3.4, 38]], [[-111.5, 32],
+export const LIFTS = [[[16.8, 38], [16.8, 20.7], [39, 20.7], [39.3, 29.5], [44.6, 38]], [[-31.2, 38], [-31, 20.7], [-9, 20.7], [-8.6, 29.5], [-3.4, 38]], [[-111.5, 32],
   [-109.6, 25], [-109.8, 20], [-88.2, 20], [-86.6, 30], [-84, 38]], [[-114.2, -38.4], [-114.4, -22.4], [-93.4, -22.2], [-88.2, -38.2]]];
 export const JBD = [[41.5, 14, 5.1, 11.8], [36.8, -9.2, 4.9, 11.6], [-56, -25.2, 4.8, 11.4], [-73.8, -36.7, 4.7, 7.6]]; // blast deflectors: f, r, length, width
 const TRACKS = [[[59.6, 18.3], [164, 9.1]], [[58.8, -4], [162.5, -7.3]], [[-37.4, -20.9], [66.3, -29.5]], [[-55, -33.4], [50, -32.8]]];

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
 import { deckPicture } from '../app/public/js/panels/ship/deck/deck-picture.js';
-import { hangarOf, jetsOn, launchLines, pickedOf, respotBy, snapped, spotAt, swapped, towsOf } from '../app/public/js/panels/ship/deck/deck-model.js';
+import { hangarOf, jetsOn, launchLines, liftsOf, pickedOf, respotBy, snapped, spotAt, swapped, towsOf } from '../app/public/js/panels/ship/deck/deck-model.js';
 import { tables } from '../app/public/js/panels/ship/deck/deck-tables.js';
 import { deckKeys } from '../app/public/js/panels/ship/deck/deck-keys.js';
 
@@ -22,6 +22,19 @@ test('who stands on deck: cold jets, the one under tow, the pilot; the hangar ap
   assert.equal(on.find(j => j.side === '403').state, 'TOWED');
   assert.deepEqual(hangarOf(look()).map(j => j.side), ['100', '410', '612']);
   assert.deepEqual(towsOf(look()), { count: 2, minutes: 3 });
+});
+
+test('a RESPOT key is lit only when a press would move nothing', () => {
+  const lit = (minutes) => { load((f) => { placeOf(f).facts.deckJets.values.setFor = 'LAUNCH'; f.picture.deck.minutes.LAUNCH = minutes; }); return keys(null).filter(k => k.a === 'set' && k.isOn).map(k => k.v); };
+  assert.deepEqual([lit(0), lit(9)], [['LAUNCH'], []]);
+});
+
+test('an elevator that is not at the deck is a hole, with the jet it carries', () => {
+  load();
+  assert.deepEqual([liftsOf(look()).length, /class="hole/.test(deckPicture(look()).text)], [0, false]);
+  load((f) => { const v = placeOf(f).facts.deckJets.values; v.lifts['2'] = { state: 'GOING_UP', since: 0 }; Object.assign(v.jets['410'], { state: 'RIDING', lift: '2', at: { f: -17, r: 31, h: -90 } }); });
+  assert.deepEqual(liftsOf(look()), [{ no: 2, state: 'GOING_UP', sides: ['410'] }]);
+  assert.match(deckPicture(look()).text, /class="hole mv"[^>]*>.*▲ 410</s);
 });
 
 test('the picture: every jet can be taken, the way of a tow, what is in the way of a recovery', () => {

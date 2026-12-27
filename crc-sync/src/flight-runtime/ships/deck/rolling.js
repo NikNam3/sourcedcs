@@ -4,7 +4,7 @@
 // so that players see them roll. The mission names them as the display objects are named, `CRCDECK-<ship>-<side>`. Where each is to be is worked out of the
 // fact `deckJets` once a second; nothing is kept here but what DCS has.
 //   - DCS shows players such a jet moving only once it was told to start; those that come late are put there by DCS as soon as a spot is free
-//   - one that is below, or that a player has taken, stands in the hangar, at a place of its own; a jet beyond those places is a display object
+//   - one that is below, or that a player has taken, stands in the hangar, at a place of its own, and rolls there too
 //   - none is put at its place before all that DCS has room for are there: DCS puts those that come late where nobody stands, which may be another's place. Then all
 //     move in one moment
 //   - one that DCS does not have any more was destroyed: `lostOf`, and no display object takes its place
@@ -61,10 +61,13 @@ function createRolling({ clock, wallClock }) {
       const way = W.wayOf(jet);
       return { key: wayKey(jet), legs: way.map(leg => leg.map(p => [p.f, p.r, p.h])), fastMs: W.FAST_MS, alongM: W.alongAfter(way, clock.now() - jet.since), isHeld: isBlocked(d, side, jet, way) };
     }
+    if (jet.state === 'HANGAR' && jet.since !== null) {
+      const way = W.wayOf(jet);
+      return { key: wayKey(jet), legs: way.map(leg => leg.map(p => [p.f, p.r, p.h])), fastMs: W.FAST_MS, alongM: W.alongAfter(way, clock.now() - jet.since), isHeld: false, up: plan.hangar.upM };
+    }
     if (jet.state === 'STANDING' || (jet.state === 'RIDING' && jet.isBelow)) return placed(jet.at, plan.upM);
     if (jet.state === 'RIDING' && lifts[jet.lift].state !== 'GOING_DOWN') return placed(jet.at, plan.hangar.upM); // it rides up on it
-    const [f, r, h] = plan.hangar.places[d.rolling.jets.get(side).no];
-    return placed({ f, r, h }, plan.hangar.upM);
+    return jet.at && placed(jet.at, plan.hangar.upM);
   }
 
   function isBlocked(d, side, jet, way) {
@@ -93,7 +96,8 @@ function createRolling({ clock, wallClock }) {
       if (!d.rolling.isPlaced) return;
       for (const [side, known] of there) {
         if (!jets[side] || !isAwake(known)) continue;
-        hook.moveOnDeck(known.id, { shipId: d.rolling.shipId, ...orderFor(deck, side) });
+        const order = orderFor(deck, side);
+        if (order) hook.moveOnDeck(known.id, { shipId: d.rolling.shipId, ...order });
         if (isMissing(known)) { d.lookedAt = -Infinity; known.missingAt = null; }
       }
     },
@@ -101,7 +105,7 @@ function createRolling({ clock, wallClock }) {
       if (!isUp(d)) return {};
       return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt }]) => {
         const seen = hook.onDeck(id);
-        return jets[side]?.state === 'TOWED' && seen?.key === wayKey(jets[side])
+        return ['TOWED', 'HANGAR'].includes(jets[side]?.state) && jets[side].since !== null && seen?.key === wayKey(jets[side])
           ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS }]] : [];
       }));
     },

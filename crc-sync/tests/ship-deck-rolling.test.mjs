@@ -108,11 +108,18 @@ test('a player takes one: it is out of sight; one below comes up with the elevat
   const out = SIDES.find(s => k.side(s).state === 'OUT');
   assert.equal(k.at(out).up, plan.hangar.upM);
   k.type(HANDLER, SHIP, 'LOWER 308');
-  await k.min(6);
+  await k.min(8);
   assert.equal(k.at('308').up, plan.hangar.upM);
+  assert.ok(gap(k.at('308'), k.side('308').at) < 0.1, 'at its place there');
   for (const side of k.standing()) k.type(HANDLER, SHIP, `AWAY ${side}`); // the elevators are free
   k.type(HANDLER, SHIP, 'RAISE 308');
-  await k.sec(26);
+  let last = k.at('308'), most = 0;
+  for (let i = 0; i < 200 && k.side('308').state !== 'RIDING'; i += 1) {
+    await k.sec(1);
+    most = Math.max(most, gap(last, k.at('308')));
+    last = k.at('308');
+  }
+  assert.ok(most > 1 && most < 2.2, `${most} m in a second: it rolls`);
   assert.equal(k.side('308').state, 'RIDING');
   assert.deepEqual([k.at('308').up, gap(k.at('308'), k.side('308').at) < 0.1], [plan.hangar.upM, true], 'on the elevator, below');
   await k.min(1);
