@@ -36,7 +36,7 @@ The name is not "sortie": tactical may want that word.
 
 ## Consequences
 
-Wire protocol 17. A `flight-world.json` without such records starts with none. An older crc-sync refuses a file that holds one.
+Wire protocol 18. A `flight-world.json` without such records starts with none. An older crc-sync refuses a file that holds one.
 
 ## Amendment, 2026-12-26: linking, launch and recovery
 
