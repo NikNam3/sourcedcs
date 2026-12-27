@@ -11,6 +11,7 @@ const { MINUTE_MS } = require('./limits.js');
 const { caseOf, windowsOf } = require('./reads.js');
 const { isOver, lands } = require('./windows.js');
 const { isTimeOff, waiting } = require('./waiting.js');
+const { angelsFor } = require('./marshal-stack.js');
 const { flightOfShipAircraft, shipAircraftOf } = require('../ship-aircraft/reads.js');
 
 const LEVELS = Object.freeze([220, 210, 200, 190]);
@@ -24,14 +25,15 @@ const altOf = (world, a) => flightOfShipAircraft(world, a.id)?.facts.vertical.va
 const wayIn = (alt) => (BEHIND_NM + (alt === null ? FIRST_FT / 1000 : alt / 10)) / APPROACH_KT * 60;
 
 function approachTimes(world, ship, now) {
+  const angels = angelsFor(world, ship), level = (a) => angels[a.id] ?? altOf(world, a); // one without a place is timed for the one it is proposed
   const deck = windowsOf(world, ship).find(w => lands(w) && !isOver(w));
-  const all = waiting(world, ship).filter(a => !a.facts.recovery.values.zone).sort((a, b) => (altOf(world, a) ?? Infinity) - (altOf(world, b) ?? Infinity) || a.id.localeCompare(b.id, 'en', { numeric: true }));
+  const all = waiting(world, ship).filter(a => !a.facts.recovery.values.zone).sort((a, b) => (level(a) ?? Infinity) - (level(b) ?? Infinity) || a.id.localeCompare(b.id, 'en', { numeric: true }));
   if (!deck || all.length === 0 || caseOf(world, ship) === 1) return {};
   const fits = (a) => a.facts.recovery.values.approachAt !== null && !isTimeOff(world, a);
   const { minutes } = world.places[ship].facts.delta.values;
   const ramp = Math.max(deck.openedAt ?? deck.startAt, now) + (minutes ?? 0) * MINUTE_MS;
   const taken = new Set(all.filter(fits).map(a => Math.floor(a.facts.recovery.values.approachAt / MINUTE_MS)));
-  let minute = Math.max(minuteAfter(ramp - wayIn(altOf(world, all[0])) * MINUTE_MS), minuteAfter(now + MINUTE_MS / 2));
+  let minute = Math.max(minuteAfter(ramp - wayIn(level(all[0])) * MINUTE_MS), minuteAfter(now + MINUTE_MS / 2));
   return Object.fromEntries(all.filter(a => !fits(a)).map((a) => {
     while (taken.has(minute)) minute += 1;
     return [a.id, minute++ * MINUTE_MS];

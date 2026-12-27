@@ -6,6 +6,7 @@
 //   CLOSED  nobody lands · FOUL  not ready, `why`: PREPARED, HAND (`until` when, his guess), LANDING · READY  jets may land
 // Kinds: PRIFLY `prepare`, `ready`, `foul { minutes }`, and `minWind { kt }` in any state (the wind down the landing area the
 // ship must make, asked of the bridge, 5.2.2); the world `landed`, `cleared` (only a landing's FOUL ends by itself), `close`.
+// The world prepares it too, once she is on her course for a recovery and nothing stands in it (ship/due.js); the green stays the Air Boss's.
 // READY needs her window running, the ship STEADY, every catapult the landing area crosses SECURED, and no jet parked in it or towed across.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -72,7 +73,7 @@ module.exports = defineFact({
   states: ['CLOSED', 'FOUL', 'READY'],
   initial: () => ({ state: 'CLOSED', values: { why: null, until: null, minWindKt: LIMITS.minWindKt.usual } }),
   transitions: { prepare, ready, foul, minWind, landed, cleared, close },
-  writers: { prepare: PRIFLY, ready: PRIFLY, foul: PRIFLY, minWind: PRIFLY, landed: WORLD, cleared: WORLD, close: WORLD },
+  writers: { prepare: [PRIFLY, WORLD], ready: PRIFLY, foul: PRIFLY, minWind: PRIFLY, landed: WORLD, cleared: WORLD, close: WORLD },
   cites: { prepare: 'CV NATOPS 6.5', ready: 'CV NATOPS 6.5', foul: 'CV NATOPS 6.5.3', minWind: 'CV NATOPS 5.2.2', landed: 'CV NATOPS 6.5.3',
     cleared: 'CV NATOPS 6.5.3', close: 'local' },
   mayStand: (next, ctx) => (next.state === 'READY' ? readyProblem(ctx) : null),
