@@ -56,7 +56,7 @@ export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', defaults: { ...SCOPE, vector: 60, ships: false, locks: true, sectors: false, training: true, navaids: false, points: false, drawings: true, contours: false, names: true, runway: true } },
   CENTER: { label: 'CENTER', rank: 3, radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, minimums: false, points: true, final: 0 } },
   APPROACH: { label: 'APPROACH', rank: 2, radar: true, perFacility: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, minimums: true, points: false, final: 25, runway: true } },
-  GROUND: { label: 'GROUND', rank: 1, opens: true, defaults: { ...EVERY, history: 3, centrelines: true, names: true, bright: 3 } }, // one airfield's
+  GROUND: { label: 'GROUND', rank: 1, opens: true, defaults: { ...EVERY, history: 3, ctr: true, centrelines: true, names: true, bright: 3 } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
 

@@ -314,6 +314,10 @@
    "groundHeading",
    "groundShows"
   ],
+  "maps/ground-zones.js": [
+   "zoneRings",
+   "zoneRound"
+  ],
   "maps/heading-turn.js": [
    "turnToward"
   ],
@@ -460,6 +464,7 @@
   ],
   "maps/zoom-limits.js": [
    "approachLimits",
+   "groundLimits",
    "updateZoomLimits"
   ],
   "maptiler-key.js": [

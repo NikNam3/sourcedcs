@@ -3,7 +3,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { approachRadars } from '../app/public/js/maps/approach-radars.js';
-import { approachLimits, updateZoomLimits } from '../app/public/js/maps/zoom-limits.js';
+import { approachLimits, groundLimits, updateZoomLimits } from '../app/public/js/maps/zoom-limits.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { _setCoverageRadars } from '../app/public/js/picture.js';
 
@@ -43,6 +43,21 @@ test('two approach radars of one Facility are both within it, and a panel of nea
   const two = [RADARS[0], radar('n2', 'approach', 80, ['NA'], 37, 36.4)];
   assert.ok(farthest(two, 900, 900).across > 160);
   assert.equal(approachLimits(two, { width: 1, height: 1 }).minZoom, 0);
+});
+
+test('a Ground map goes out to the whole of its control zone on any panel, and 6 NM without one', () => {
+  const at = { lat: 37, lon: 35.4 }, east = 5 / 60 / Math.cos(37 * Math.PI / 180);
+  const circle = Array.from({ length: 65 }, (_, i) => [at.lon + east * Math.sin(i / 32 * Math.PI) * 1.4, at.lat + 5 / 60 * Math.cos(i / 32 * Math.PI) * 1.4]); // 7 NM
+  const across = (zone, width, height) => {
+    const { minZoom, bounds } = groundLimits(at, zone, { width, height });
+    const nm = Math.min(width, height) * 40075016.7 * Math.cos(37 * Math.PI / 180) / (512 * 2 ** minZoom) / NM;
+    assert.ok((bounds[1][1] - bounds[0][1]) * 60 >= nm - 0.5, 'the bounds do not force it closer');
+    return nm;
+  };
+  for (const [w, h] of [[900, 900], [320, 1000], [1800, 400]]) {
+    near(across(circle, w, h), 14 * 1.06, 0.3);
+    near(across(null, w, h), 12, 0.3);
+  }
 });
 
 test('a panel without a size gets no limits until it has one', () => {

@@ -188,7 +188,7 @@ test('a Position at the ship opens its own panel in place of a map, which is off
 
 test('on the ground: what rolls and what flies low, where it points, and its label', () => {
   const at = (ft) => ({ onGround: false, altitude: { ft, source: 'MODE_C' } });
-  assert.deepEqual([groundShows({ onGround: true }, 200), groundShows(at(2000), 200), groundShows(at(9000), 200), groundShows({ onGround: false }, 200)], [true, true, false, true]);
+  assert.deepEqual([groundShows({ onGround: true }, 200), groundShows(at(2000), 200), groundShows(at(3000), 238), groundShows(at(9000), 200), groundShows({ onGround: false }, 200)], [true, true, true, false, true]);
   const p = (lat) => ({ lat, lon: 35 });
   assert.equal(groundHeading('a', [p(37)], p(37)), null, 'never moved');
   assert.equal(Math.round(groundHeading('a', [p(37), p(37.001)], p(37.001))), 0);
@@ -215,4 +215,17 @@ test('levels reach FL660; a map saved when FL600 was the top has no upper limit'
 test('a ship\'s aircraft is named by its side number, opened by both', () => {
   assert.equal(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }))[0], '401');
   assert.ok(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }, true))[0].startsWith('THY4KP 401'));
+});
+
+test('the control zones of a Ground map: those of the airspaces and those of the charts, and the one round an airfield', async () => {
+  const { zoneRings, zoneRound } = await import('../app/public/js/maps/ground-zones.js');
+  const { loadCharts } = await import('../app/public/js/maps/charts.js');
+  const square = (lon) => [[[lon, 37], [lon + 0.2, 37], [lon + 0.2, 37.2], [lon, 37.2], [lon, 37]]];
+  const zone = (type, lon) => ({ type: 'Feature', properties: { type, name: 'X', limits: 'SFC–3000' }, geometry: { type: 'Polygon', coordinates: square(lon) } });
+  const body = { theater: 'T', charts: [{ name: 'A', kind: 'AIRSPACE', geojson: { features: [zone('CTR', 35), zone('TMA', 35)] } }] };
+  assert.equal(zoneRound({ lat: 37.1, lon: 35.1 }), null);
+  await loadCharts('T', () => ({}), { fetchFn: async () => ({ ok: true, status: 200, json: async () => body, headers: { get: () => null } }) });
+  assert.equal(zoneRings().length, 1, 'no approach airspace');
+  assert.ok(zoneRound({ lat: 37.1, lon: 35.1 }));
+  assert.equal(zoneRound({ lat: 38, lon: 35.1 }), null);
 });

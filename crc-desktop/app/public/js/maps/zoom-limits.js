@@ -2,18 +2,8 @@
 import { groundOf } from '../panels/efsp/facility-topology.js';
 import { getActiveRadars } from '../picture.js';
 import { approachRadars } from './approach-radars.js';
+import { zoneRound } from './ground-zones.js';
 import { isFacilityType, isGroundType } from './map-types.js';
-
-const GROUND_MIN_ZOOM = 12;   // about 8 NM across: the airfield, its pattern, and the surface radar's 4 NM round it
-const GROUND_REACH_DEG = 0.1; // 6 NM
-
-/** A Ground map stays at its airfield. */
-function limitGround(map, at) {
-  map.setMinZoom(GROUND_MIN_ZOOM);
-  if (!at) return;
-  const lon = GROUND_REACH_DEG / Math.cos(at.lat * Math.PI / 180);
-  map.setMaxBounds([[at.lon - lon, at.lat - GROUND_REACH_DEG], [at.lon + lon, at.lat + GROUND_REACH_DEG]]);
-}
 
 const APPROACH_REACH_M = 60 * 1852; // the furthest out: 60 NM each way round the radars
 const M_PER_DEG = 111320, TILE_PX = 512;
@@ -40,7 +30,11 @@ function boxOf(radars, most) {
  * @returns {{ minZoom: number, bounds: [[number, number], [number, number]] }}
  */
 export function approachLimits(radars, { width, height }) {
-  const near = boxOf(radars, APPROACH_REACH_M), all = boxOf(radars, Infinity);
+  return limitsFor(boxOf(radars, APPROACH_REACH_M), boxOf(radars, Infinity), { width, height });
+}
+
+/** `near` is all in sight at the furthest out, on the shorter side; the map can be moved over `all`. */
+function limitsFor(near, all, { width, height }) {
   const minZoom = Math.max(0, Math.log2(Math.min(width / (near.east - near.west), height / (near.south - near.north)) / TILE_PX));
   const world = TILE_PX * 2 ** minZoom, x = (near.west + near.east) / 2, y = (near.north + near.south) / 2;
   const halfX = width / world / 2 * SLACK, halfY = height / world / 2 * SLACK;
@@ -50,12 +44,39 @@ export function approachLimits(radars, { width, height }) {
   ] };
 }
 
+const GROUND_REACH_M = 6 * 1852;  // of an airfield without a control zone, and the least: its pattern, and the surface radar's 4 NM round it
+const ROUND_ZONE = 1.06;          // a zone's line is not to lie on the edge of the panel
+
+/** How far out a Ground map goes: its airfield's control zone, whole. @param {{ lat, lon }} at @param {[number, number][]|null} zone ring of [lon, lat] */
+export function groundLimits(at, zone, px) {
+  const field = boxOf([{ ...at, rangeM: GROUND_REACH_M }], Infinity);
+  if (!zone) return limitsFor(field, field, px);
+  const xs = zone.map(p => xOf(p[0])), ys = zone.map(p => yOf(p[1]));
+  const wide = (low, high) => { const more = (high - low) * (ROUND_ZONE - 1) / 2; return [low - more, high + more]; };
+  const [west, east] = wide(Math.min(...xs), Math.max(...xs)), [north, south] = wide(Math.min(...ys), Math.max(...ys));
+  const near = { west: Math.min(west, field.west), east: Math.max(east, field.east), north: Math.min(north, field.north), south: Math.max(south, field.south) };
+  return limitsFor(near, near, px);
+}
+
+/** Sets them on the map; not while its panel has no size, behind another tab: when it is shown (map-setup.js). */
+function setLimits(map, limitsOf) {
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  if (!width || !height) return;
+  const { minZoom, bounds } = limitsOf({ width, height });
+  map.setMinZoom(minZoom);
+  map.setMaxBounds(bounds);
+}
+
 // ── Zoom + pan limits ─────────────────────────────────────────────────────
 // An Approach map: approachLimits. The others: computes the bounding rectangle of all active radar coverage areas (each
 // radar treated as a square), then enforces that rectangle as the map bounds
 // and sets minZoom so the full coverage area is always visible.
 export function updateZoomLimits({ map, type, field, facility }) {
-  if (isGroundType(type)) { limitGround(map, groundOf(field)?.at); return; }
+  if (isGroundType(type)) {
+    const at = groundOf(field)?.at;
+    if (at) setLimits(map, px => groundLimits(at, zoneRound(at), px));
+    return;
+  }
   const approach = isFacilityType(type);
   const radars = approach ? approachRadars(getActiveRadars(), facility) : getActiveRadars();
 
@@ -66,11 +87,7 @@ export function updateZoomLimits({ map, type, field, facility }) {
   }
 
   if (approach) {
-    const { clientWidth: width, clientHeight: height } = map.getContainer();
-    if (!width || !height) return; // behind another tab: when it is shown (map-setup.js)
-    const { minZoom, bounds } = approachLimits(radars, { width, height });
-    map.setMinZoom(minZoom);
-    map.setMaxBounds(bounds);
+    setLimits(map, px => approachLimits(radars, px));
     return;
   }
 

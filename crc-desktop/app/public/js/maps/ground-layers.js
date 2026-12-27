@@ -5,9 +5,10 @@
 // Everything else a map has is away, and stays away: a layer added later shows here only when SHOWN says so.
 
 import { AERODROME_SOURCE } from '../airport-surface.js';
-import { litColours } from './radar-colours.js';
+import { zoneRings } from './ground-zones.js';
+import { litColours, RADAR_COLOURS } from './radar-colours.js';
 
-const COLOURS = { outside: '#000000', grass: '#323232', shoulder: '#5a5a5a', pavement: '#000000', centreline: '#5c5c00', name: '#00b4b4' };
+const COLOURS = { outside: '#000000', grass: '#323232', shoulder: '#5a5a5a', pavement: '#000000', centreline: '#5c5c00', name: '#00b4b4', zone: RADAR_COLOURS.sector };
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
 const MIDDLE = [0, 0.15]; // MapLibre puts Roboto's capitals and figures that much too high, in text heights
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -35,8 +36,10 @@ export function registerGroundLayers(map, lat) {
   // The strip beside a runway is wider than what a basemap tile holds of its neighbours: drawn from the tiles it had gaps at their edges.
   map.addSource('ground-strips', { type: 'geojson', data: EMPTY, maxzoom: 15, buffer: 512 });
   map.addSource('ground-ends', { type: 'geojson', data: EMPTY });
+  map.addSource('ground-zones', { type: 'geojson', data: EMPTY });
   map.addSource('ground-names', { type: 'geojson', data: EMPTY }); // ground-names.js
 
+  add({ id: 'ground-zones', type: 'line', source: 'ground-zones', paint: { 'line-color': COLOURS.zone, 'line-width': 1, 'line-dasharray': [7, 5] } }); // as on a radar map
   line('ground-grass-taxiways', TAXIWAY, 190, COLOURS.grass);
   line('ground-grass-aprons', PAVED, 130, COLOURS.grass);
   fill('ground-grass-inside', COLOURS.grass);
@@ -56,7 +59,7 @@ export function registerGroundLayers(map, lat) {
 const NAMES = ['ground-surface-names', 'ground-end-names'];
 /** What the switch `bright` changes. The pavement is black at any brightness. */
 const LIT = [['ground-grass-taxiways', 'line-color', 'grass'], ['ground-grass-aprons', 'line-color', 'grass'], ['ground-grass-inside', 'fill-color', 'grass'], ['ground-grass-runways', 'line-color', 'grass'],
-  ['ground-shoulders', 'line-color', 'shoulder'], ['ground-centrelines', 'line-color', 'centreline'], ...NAMES.map(id => [id, 'text-color', 'name'])];
+  ['ground-shoulders', 'line-color', 'shoulder'], ['ground-centrelines', 'line-color', 'centreline'], ['ground-zones', 'line-color', 'zone'], ...NAMES.map(id => [id, 'text-color', 'name'])];
 
 const opposite = (name) => String(((parseInt(name, 10) + 17) % 36) + 1).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[name.at(-1)] ?? '');
 /** One line per runway, between its two ends. */
@@ -70,12 +73,14 @@ export function paintGroundMap({ map, show }, ends) {
   const see = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   for (const { id } of map.getStyle().layers) if (!SHOWN.test(id)) see(id, false); else if (OWN.test(id)) see(id, true);
   see('ground-centrelines', show.centrelines);
+  see('ground-zones', show.ctr);
   for (const id of NAMES) see(id, show.names);
   map.setPaintProperty('Background', 'background-color', COLOURS.outside);
   const colours = litColours(COLOURS, show.bright);
   for (const [id, property, name] of LIT) map.setPaintProperty(id, property, colours[name]);
   map.getSource('ground-strips').setData({ type: 'FeatureCollection', features: runwayLines(ends).map(coordinates => ({ type: 'Feature', properties: {},
     geometry: { type: 'LineString', coordinates } })) });
+  map.getSource('ground-zones').setData({ type: 'FeatureCollection', features: zoneRings().map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })) });
   map.getSource('ground-ends').setData({ type: 'FeatureCollection', features: ends.map(({ name, lat, lon }) => ({ type: 'Feature',
     geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name } })) });
 }
