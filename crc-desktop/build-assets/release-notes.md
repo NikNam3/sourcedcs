@@ -1,3 +1,8 @@
+### Changed in 2.14.2
+
+- **FLIGHT DECK shows a tow as soon as it is ordered:** a dashed line and outline while it waits, a solid line while the jet rolls. A tow HANDLER orders begins at once when its way is free.
+- A cold jet that was destroyed is off the deck, and no model that jumps takes its place.
+
 ### Changed in 2.14.1
 
 - The carrier is on the sign-on map: a click on her mark lists her Positions. A Position that is on no map is listed beside it.

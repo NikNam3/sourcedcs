@@ -47,7 +47,7 @@ export function pickedOf(look, key) {
   const id = key.slice(2), a = look.aircraft.find(x => x.id === id);
   if (key.startsWith('a:')) return a && (GOES_OFF.includes(a.facts.launch.state) || look.picture.deck?.units.some(u => u.id === id)) ? manned(look, a) : null;
   const j = jetsIn(look)[id];
-  return j && j.state !== 'OUT' ? cold(id, j) : null;
+  return j && !['OUT', 'LOST'].includes(j.state) ? cold(id, j) : null;
 }
 
 export const comingOf = (look) => look.running ?? look.windows[0] ?? null;

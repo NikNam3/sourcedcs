@@ -6,7 +6,7 @@
 //   minutesFor(deck, moves)         until they are all done, shared among the tractors · isTowOver(deck, side, now)
 //   liftFor(deck, side, use)   the place on an elevator it goes below from, or null: none is free now. Its own when it stands on one
 //   liftToRaise(deck, use)               { lift, place } with nothing on it, or null
-//   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Looking for a way takes some milliseconds: one jet is asked a second
+//   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Those HANDLER ordered go first and wait for no pause between two. Looking for a way takes some milliseconds: one jet is asked a second
 //   use { isLandingAreaReady, isLandingAreaClosed, launching: [catapult numbers] }
 //   isOnLift(deck, p) · isGoingDown(deck, p, side)   it is on an elevator another one goes below with · stopAt(deck, side, now)   where a tow that is stopped leaves the jet
 //   onLift(deck, no)                { sides, isPlayer, isAwaited }
@@ -18,7 +18,7 @@ const W = require('./way.js');
 const { typeOf } = require('./types.js');
 
 const TRACTORS = 4;
-const BETWEEN_MS = 12_000;
+const BETWEEN_MS = 12_000;    // between two of a respot
 const DOWN_MS = 20_000;       // measured in DCS, from the order until it stands
 const UP_MS = 27_000;
 const ON_LIFT_M = 12;
@@ -142,13 +142,14 @@ const otherPlaces = (deck, side) => deck.plan.order[deck.setFor].map(n => placeO
 
 function startDue(deck, use, now) {
   const towed = Object.values(deck.jets).filter(j => j.state === 'TOWED');
-  if (towed.length >= TRACTORS || towed.some(j => now - j.since < BETWEEN_MS)) return null;
-  const waiting = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
-  if (!waiting.length) return null;
+  if (towed.length >= TRACTORS) return null;
+  const all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
+  const ordered = all.filter(s => deck.jets[s].isByHand), isOrdered = ordered.length > 0 && Math.floor(now / 1000) % BESIDE_S !== 0, waiting = isOrdered ? ordered : all; // a second in five for the rest
+  if (!waiting.length || (!isOrdered && towed.some(j => now - j.since < BETWEEN_MS))) return null;
   const second = Math.floor(now / 1000), side = waiting[second % waiting.length], jet = deck.jets[side], to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
   if (!to) return null;
   if (G.gap(jet.at, to) < 1) return { side, to, way: [[jet.at, to]] };
-  if (towed.length && second % BESIDE_S >= waiting.length) return null;
+  if (!isOrdered && towed.length && second % BESIDE_S >= waiting.length) return null;
   const shut = [use, Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK')];
   const q = { plan: deck.plan, from: jet.at, type: jet.type, ...othersOf(deck, side, now), isShut: shutFor(deck, use) };
   const isStill = !towed.length && second % THOROUGH_S < waiting.length; // nobody it could wait for

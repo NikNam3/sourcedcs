@@ -11,7 +11,7 @@
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi
 //     catapults  { number: { blocked: [name], by: name|null } }
 //                a name is a side number; of a pilot who has none yet the id of his ship aircraft; JET: no record of it
-//     tows       { side: [[f, r], …] } the way of each tow · proposed  { aircraft id: catapult id } (deck-launch.js)
+//     tows       { side: [[f, r], …] } the way of each tow · waits  [side] of the tows that do not move: not begun, or held on their way · proposed  { aircraft id: catapult id } (deck-launch.js)
 
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
@@ -43,6 +43,7 @@ function deckView(world, ship, lookups, now) {
     area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => R.isInWay(all, all.jets[side])),
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
     tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, W.wayOf(j).flat().filter((_, i, all) => i % 4 === 0 || i === all.length - 1).map(p => [tenth(p.f), tenth(p.r)])])),
+    waits: Object.keys(all.jets).filter(side => all.jets[side].queue !== null || all.towed?.[side]?.isHeld),
     proposed: proposedCatapults(world, ship, lookups),
   };
 }

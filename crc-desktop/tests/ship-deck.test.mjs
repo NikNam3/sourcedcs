@@ -29,7 +29,10 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
   const picture = deckPicture(look(), { pick: 'c:103' });
   nothingOdd(picture);
   assert.equal([...picture.text.matchAll(/data-jet="[ac]:/g)].length, jetsOn(look()).length);
-  assert.equal([...picture.text.matchAll(/class="way"/g)].length, 1);
+  assert.deepEqual([...picture.text.matchAll(/class="tow (wt)?"/g)].map(m => m[1] ?? 'rolls').sort(), ['rolls', 'wt'], 'one is on its way, one waits');
+  load((f) => { f.picture.deck.waits = Object.keys(f.picture.deck.tows); });
+  assert.match(deckPicture(look()).text, /class="tow wt"><path class="way" d="M[^"]*L[^"]*L/, 'held on its way: the whole way, dashed');
+  load();
   assert.match(picture.text, /class="jt pk" data-jet="c:103"/);
   assert.doesNotMatch(picture.text, /jt fo/);
   load((f) => { f.picture.deck.area = ['103']; });

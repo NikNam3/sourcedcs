@@ -5,6 +5,7 @@
 //   the air wing      it is there as the file names it, at the start of a mission or after the file has changed
 //   players           one that appears has taken a jet of the wing: his own by its side number, else one from the hangar, a spare, one on deck. One that is gone
 //                     leaves it where he stood, or it is below again
+//   destroyed         a cold jet DCS has no more is off the deck for the rest of the mission
 //   tows, elevators   the next that may begin, and those that are over
 //   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a tow somebody stands in the way of is broken off; a spot for the next Hornet is kept free
 //                     What HANDLER said by hand stays: a jet he put somewhere (`isByHand`), and what he set the deck for (`insteadOf`) until another window comes
@@ -92,7 +93,8 @@ function deckInputs(world, ship, lookups, now) {
   if (!deck) return [];
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
   const begin = wingInputs(deck, handled);
-  const due = begin.length ? begin : [...playerInputs(world, ship, deck, left), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
+  const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
+  const due = begin.length ? begin : [...lost, ...playerInputs(world, ship, deck, left), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck) : [])];
   return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
 }

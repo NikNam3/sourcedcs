@@ -1,9 +1,10 @@
 'use strict';
 
 // What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
-//   Deck { plan, setFor, jets, lifts, units, towed }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
+//   Deck { plan, setFor, jets, lifts, units, towed, lost }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
-//   towed: { side: { alongM, isThere, isBlocked } }   the tows DCS shows, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
+//   towed: { side: { alongM, isThere, isHeld, isBlocked } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
+//   lost: [side]                      cold jets DCS had and has no more: destroyed
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
 //   standing(deck, except)            all that takes room now or soon, [{ f, r, h, side?, unit?, isWide }]
@@ -30,7 +31,7 @@ const at = ([f, r, h]) => ({ f, r, h });
 
 function deckOf(world, ship, lookups) {
   const handled = lookups.deckPlanOf(ship), fact = world.places[ship]?.facts.deckJets;
-  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {} } : null;
+  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
 }
 
 function standing({ jets, units }, except = null) {

@@ -1,7 +1,7 @@
 'use strict';
 
 // The picture of FLIGHT DECK, after the table in flight deck control (Navy photo DVIDS 1548129): the deck with its lines, flat models of the jets
-// with their side numbers, bow to the right. Yellow is in the way of what comes next.
+// with their side numbers, bow to the right. A tow's way is a line to the outline at its end, dashed while it waits. Yellow is in the way of what comes next.
 //   deckPicture(look, { pick, drag }) -> markup for the svg     pick a jet's key · drag { jet, at } where it is held now, or null
 //   metresAt(svg, event)   { f, r } under the pointer
 
@@ -46,8 +46,8 @@ function openPlaces(look, jets) {
 function jet(look, j, { pick, isFouling }) {
   const isOnCatapult = Boolean(j.a && standsOn(look, j.a));
   const cls = ['jt', j.isCold ? '' : 'hot', j.key && j.key === pick ? 'pk' : '', isFouling(j) ? 'fo' : '', j.mark === 'DOWN' ? 'dn' : ''].filter(Boolean).join(' ');
-  const way = look.picture.deck.tows[j.side];
-  return html`${j.isCold && way ? html`<path class="way" d="${line(way)}"/>${shape(j.type, j.to, { isGoal: true })}` : NOTHING}
+  const way = j.isCold && j.to ? look.picture.deck.tows[j.side] ?? [[j.at.f, j.at.r], [j.to.f, j.to.r]] : null, isWaiting = look.picture.deck.waits?.includes(j.side) ?? j.queue !== null;
+  return html`${way ? html`<g class="tow ${isWaiting ? 'wt' : ''}"><path class="way" d="${line(way)}"/>${shape(j.type, j.to, { isGoal: true })}</g>` : NOTHING}
     <g class="${cls}" data-jet="${j.key}">${shape(j.type, j.at, { isSpread: isOnCatapult })}${named(j.side, j.type, j.at)}</g>`;
 }
 

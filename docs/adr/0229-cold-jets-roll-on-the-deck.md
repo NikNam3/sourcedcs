@@ -1,6 +1,6 @@
 # ADR 0229: Cold jets roll on the deck
 
-Date: 2026-12-27 · Status: accepted (branch `deck-tow`) · builds on ADR 0221 (the hook in DCS) and 0227 (the flight deck); replaces decision 2 of 0227 for the jets named here
+Date: 2026-12-27 · Status: accepted (in production since 2026-12-27; 10 to 12 added the same day) · builds on ADR 0221 (the hook in DCS) and 0227 (the flight deck); replaces decision 2 of 0227 for the jets named here
 
 ## Context
 
@@ -20,6 +20,11 @@ told to start. Without fuel its engines and propellers stay still and its wings 
 7. **A ship's spots are given back.** DCS keeps the spot a jet began on for that jet, also when it is elsewhere, and players got "your flight is delayed". The hook has the ship's tower forget it, with DCS's own functions.
 8. **These jets are no tracks** and no pilots: `feed-handlers.js` leaves them out.
 9. **No tractor.** A smooth one needs a program on each player's computer; there is to be none (human, 2026-12-27).
+
+10. **At the start all move in one moment**, once every jet that DCS has room for is there and awake. DCS puts those that come late where nobody stands, which may be where another is to go: on 2026-12-27 seven pairs stood in each other and four
+   jets were destroyed.
+11. **A destroyed jet is `LOST`** until the next mission: DCS has it no more, so nothing takes its place on deck. Before, a display object did, and that one jumps.
+12. **What HANDLER orders begins at once** when its way is free; the 12 seconds between two tows are for a respot. The panel shows the way of a tow that waits (not begun, or held) dashed, of one that rolls as a line.
 
 ## Does this duplicate an existing system?
 

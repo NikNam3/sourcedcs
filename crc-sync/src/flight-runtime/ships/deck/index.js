@@ -9,7 +9,7 @@
 //     one that was called down, or may have been, is called up until DCS says yes: a hole would stay where players appear
 //   - an object DCS refuses is asked for again later and later, and keeps no other one waiting
 //   - a jet that is an aircraft of the mission is no display object: it rolls (rolling.js, docs/adr/0229). It is woken here, a few at a time
-//   tick()    the ticker `ship-decks` · reset()  another mission · useHook(hook)  src/ground/hook.js, once it is there · towedOf(ship)  rolling.js's
+//   tick()    the ticker `ship-decks` · reset()  another mission · useHook(hook)  src/ground/hook.js, once it is there · towedOf(ship), lostOf(ship)  rolling.js's
 //   takesUnit(unit)   a unit of DCS's stream is one of these jets: no track, and no pilot's
 // Nothing is remembered but what DCS has: a refused or unanswered order is due again because DCS still lacks it.
 
@@ -19,7 +19,7 @@ const { TYPES } = require('../../../flight/ship/deck/types.js');
 
 const SEC = 1000;
 const BETWEEN_MS = 5 * SEC;
-const LOOK_MS = 5 * 60 * SEC, SOON_MS = 20 * SEC; // sooner while jets of the mission are still to come
+const LOOK_MS = 5 * 60 * SEC, SOON_MS = 20 * SEC, UNSETTLED_MS = 5 * SEC; // sooner while jets of the mission are still to come, soonest while they do
 const RETRY_MS = 30 * SEC, LIFT_RETRY_MS = 5 * SEC, LONGEST_MS = 30 * 60 * SEC;
 const SAME_M = 0.7, SAME_DEG = 3;
 const PATIENT = { isPatient: true };
@@ -103,11 +103,13 @@ function createDecks({ directory, store, ships, trackStore, orders, clock, wallC
     });
   }
 
+  const lookAgainMs = (d) => (rolling.isSettled(d) ? (d.isMoreToCome ? SOON_MS : LOOK_MS) : UNSETTLED_MS);
+
   function tickOne(d) {
     const her = ships.unitNameOf(d.ship), now = wallClock.now(), { jets, lifts } = store.world().places[d.ship].facts.deckJets.values;
     if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ f: j.place.aheadM, r: j.place.rightM })));
     if (d.isOpen || her === null || !ships.isFresh(d.ship) || Object.keys(jets).length === 0 || !orders.canAsk(PATIENT)) return;
-    if (d.shown === null || rolling.isStale(d) || now - d.lookedAt >= (d.isMoreToCome ? SOON_MS : LOOK_MS)) { if (now >= d.nextAt) look(d, her); return; }
+    if (d.shown === null || rolling.isStale(d) || now - d.lookedAt >= lookAgainMs(d)) { if (now >= d.nextAt) look(d, her); return; }
     if (wake(d, her)) return;
     if (now >= d.liftAt && callLift(d, her, lifts)) return;
     if (now >= d.nextAt) work(d, her, wanted(d, jets));
@@ -122,6 +124,7 @@ function createDecks({ directory, store, ships, trackStore, orders, clock, wallC
     reset,
     useHook: rolling.use,
     takesUnit: ({ name }) => decks.some(d => name?.startsWith(d.prefix)),
+    lostOf: (ship) => { const d = decks.find(x => x.ship === ship); return d ? rolling.lostOf(d) : []; },
     towedOf(ship) { const d = decks.find(x => x.ship === ship); return d ? rolling.towedOf(d, store.world().places[ship]?.facts.deckJets.values.jets ?? {}) : {}; },
   };
 }

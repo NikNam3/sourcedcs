@@ -164,7 +164,7 @@ function createFlightRuntime(d) {
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, clock, wallClock });
-  deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf });
+  deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf, lostOf: decks.lostOf });
   const cameBack = createCameBack({ store, clock });
   store.onReset(() => { steering.reset(); tankers.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
   const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of,

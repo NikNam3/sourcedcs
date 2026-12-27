@@ -130,6 +130,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     isDeckUp: () => isUp() && knowsDecks,
     /** @param {object} order on-deck.js's: where a jet on a ship is to stand, or its way */
     moveOnDeck(id, order) { deck.put(id, order); },
+    dropOnDeck(id) { deck.drop(id); },
     onDeck: (id) => (isUp() ? deck.of(id) : null),
     missionLoaded() { inMission(null); lost('a mission was loaded'); helloAt = -Infinity; },
     /** Once a second. @returns {Promise<void>} when what it asked was answered */

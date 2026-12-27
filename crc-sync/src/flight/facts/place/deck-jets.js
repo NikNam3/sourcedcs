@@ -8,14 +8,14 @@
 //   Jet { type, state, mark, at, to, queue, isBelow, isLanded, since, lift, unit, isByHand, way }
 //     STANDING  on deck, `at`. With `queue` (a number, lowest first) it waits for its tow to `to`, or below. `isBelow`: it goes down with the elevator it stands on
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
-//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below · OUT  a player has it, DCS unit `unit`
+//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
 //     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it until the deck is
 //               set for something else
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
 // Kinds: HANDLER, and the world while he lets it (deckCrew AUTO): `respot { setFor }`, `tow { side, to: { f, r, h } }`, `stop { side }`, `turn { side, h }`,
 // `lower { side }`, `raise { side }`, `mark { side, mark }`, `open { side }` (away at once: a player waits for the spot). The world alone:
 // `begin { jets }`, `start { side, to, way }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
-// `leave { side, at, isLanded }`. When each is due: ship/deck-due.js.
+// `leave { side, at, isLanded }`, `lose { side }`. When each is due: ship/deck-due.js.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
@@ -106,6 +106,7 @@ const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
 const mark = worked(['side', 'mark'], ({ v, args, jet }) => {
   if (args.mark !== null && !MARKS.includes(args.mark)) return badArgs(`a mark is ${MARKS.join(', ')} or null`);
   if (jet.state === 'OUT') return wrong(`${args.side} is a player's`);
+  if (jet.state === 'LOST') return wrong(`${args.side} is LOST`);
   return jet.mark === args.mark ? wrong(`${args.side} has it`) : put(v, args.side, { mark: args.mark });
 });
 
@@ -159,6 +160,8 @@ const leave = worked(['side', 'at', 'isLanded'], ({ v, args: { side, at, isLande
   return put(v, side, isOutOfWay && R.isRoom(deck, at, side) ? { ...STILL, at: { ...at, h: compass(at.h) }, isLanded } : BELOW);
 });
 
+const lose = worked(['side'], ({ v, args: { side }, jet }) => (['LOST', 'OUT'].includes(jet.state) ? wrong(`${side} is ${jet.state}`) : put(v, side, { ...BELOW, state: 'LOST', mark: null })));
+
 const begin = worked(['jets'], ({ args: { jets }, deck }) => {
   const problem = checkDeckJets({ setFor: 'LAUNCH', insteadOf: null, jets, lifts: {} });
   if (problem) return badArgs(problem);
@@ -174,10 +177,10 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { setFor: 'LAUNCH', insteadOf: null, jets: {}, lifts: {} } }),
-  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, take, leave },
+  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, take, leave, lose },
   writers: { respot: BOTH, tow: BOTH, stop: BOTH, turn: BOTH, lower: BOTH, raise: BOTH, mark: BOTH, open: BOTH,
-    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, take: WORLD, leave: WORLD },
+    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
   cites: { respot: 'CV NATOPS 5.10, 7.1', tow: 'CV NATOPS 7.1', stop: 'local', turn: 'local', lower: 'local', raise: 'local', mark: 'CV NATOPS 5.1', open: 'local',
-    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', take: 'local', leave: 'local' },
+    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', take: 'local', leave: 'local', lose: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckJets(values); return problem ? `deckJets ${problem}` : null; } },
 });
