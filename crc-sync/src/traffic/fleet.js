@@ -118,6 +118,11 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
     for (const ac of [...aircraft.values()]) {
       const flight = flightOf(ac);
       if (!isKept(ac)) { drop(ac); continue; }
+      if (!dcs && isDcsOwn(ac.step)) { // DCS was switched off meanwhile: crc-sync flies nobody on from the ground or a landing
+        drop(ac);
+        if (flight) inputs.push(leftArea(flight));
+        continue;
+      }
       const now = moved(ac, flight, dtS);
       if (now.isOver) {
         drop(ac);

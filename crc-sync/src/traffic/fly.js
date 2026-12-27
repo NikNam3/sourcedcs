@@ -178,7 +178,7 @@ function step(ac, path, env, dtS) {
 /** The approach it is on, `{ leg, procedure }` with its type's speeds, or null. */
 function approachOf(ac, facts, env) {
   const speeds = env.speedsOf?.(ac) ?? null;
-  if (!speeds || !env.procedureOf) return null;
+  if (!speeds || !env.procedureOf || !facts) return null;
   const on = approachOn(ac.approach ?? null, facts.lateral, ac, turnRadiusNm(ac.groundKt ?? ac.kt, env.rates ?? RATES), env.procedureOf);
   return on && { ...on, speeds };
 }

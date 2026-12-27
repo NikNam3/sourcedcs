@@ -18,7 +18,7 @@ const FLIES_KT = 60;   // as low as an aircraft on the ground, but this fast: it
 const OVER_FT = 500;
 const BESIDE_M = 10;
 const AIRCRAFT = Object.freeze([1, 2]);
-const ON_THE_GROUND = Object.freeze([1, 2, 4]); // DCS group categories: aeroplane, helicopter, ground vehicle
+const ON_THE_GROUND = Object.freeze([1, 2, 3]); // DCS group categories: aeroplane, helicopter, ground vehicle
 
 /**
  * @param {{ directory: { fieldOf(end), fieldLayout(field), runwayEnds(end), endGeometry(end) }, trackStore: { get(id), getAll() }, missionData(): object|null,

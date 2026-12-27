@@ -14,7 +14,7 @@ holds it short, so ground control and the tower had nothing to say to it, and th
    from being faster than it may be to stop where it must, and tells DCS's own tower with DCS's own function that it is taxiing in, so that others may land meanwhile. Nothing is steered or patched, and no protected
    file is opened: exported functions by name, and data of the aircraft itself.
 2. **crc-sync decides, the hook obeys.** One order holds everything an aircraft is to do: its way, how far along it, and whether it may take off. crc-sync works it out
-   every second (`src/ground/`) and sends it when it changed. The hook knows no strip and no rule. Four questions in JSON over DCS-gRPC's `HookService.Eval`: `hello`, `drive`, `look`, `forget`; `hello` carries a version. The
+   every second (`src/ground/`) and sends it when it changed. The hook knows no strip and no rule. Four questions in JSON over DCS-gRPC's `HookService.Eval`: `hello`, `drive`, `look`, `forget`; `hello` carries a version and the mission's number: DCS gives its object ids anew in each mission, so an order for another mission is not taken. The
    deck of a carrier can use the same four.
 3. **Without the hook everything is as before.** It is asked for, never assumed: no answer for 5 s, and arrivals taxi as DCS likes, and no departure is made.
 4. **A field's taxiways are a file**, `config/ground/<field>.json`: lines with their letters and DCS's parking places, made with `crc-sync/tools/taxiways/`. A field without one has no ground traffic. No field is named in code.
@@ -25,6 +25,7 @@ holds it short, so ground control and the tower had nothing to say to it, and th
 6. **Where nobody works, the pilot goes by itself** (AIM 4-1-9): taxi with nobody at ground control, cross, enter and take off with nobody at the tower, once the runway is free and nobody is within 8 NM on final,
    more when it taxis back along the runway first (12 NM for 1,100 m: that takes two minutes).
 7. **They keep apart by themselves**, as pilots do: 30 m behind another on their way, and where two ways meet the nearer one goes first.
+   One of ours at a time goes onto a runway by itself. Two nose to nose with nobody at ground control: after a minute the one that taxis in is taken away, unless a player is within half a mile. No parking place is given whose way leads past an aircraft standing in it.
 8. **A departure is a filed flight.** The traffic files an ordinary DD1801 in the SOT, so it posts, is cleared and is handed on like a player's. A strip of ours without an aircraft gets one, cold, in a free parking
    place it fits into. Its engines start with its clearance. The two steps know nothing of each other, so a restart loses nothing.
 9. **No departure while a player is on the ground at the field** (human).

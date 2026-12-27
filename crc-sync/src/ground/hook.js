@@ -10,10 +10,11 @@
 
 const { text } = require('../traffic/dcs-lua.js');
 
-const VERSION = 3;
+const VERSION = 4;
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
 const ANSWER_MS = 8_000;
+const STRAY_LOOKS = 60; // after a start of crc-sync it takes a while to know them again; let go at once they would roll on by themselves
 
 const luaOf = (question) => `if not SOURCE_GROUND then return '{"ok":false,"why":"no SourceGround hook"}' end return SOURCE_GROUND.call(${text(JSON.stringify(question))})`;
 /** Without a way's points: the hook keeps the ways it was given. */
@@ -29,6 +30,8 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   let askedAt = null;       // of the question on its way
   let helloAt = -Infinity;
   let told = null;
+  let mission = null;       // the DCS side's number of it: object ids are given anew in each
+  const strays = new Map(); // id -> how many looks in a row the hook had one nobody wants moved
 
   function tell(why) {
     if (told !== why) (why === null ? log.info : log.warn)(why === null ? 'aircraft are moved on the ground' : 'no aircraft is moved on the ground', { reason: why });
@@ -39,6 +42,12 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     up = false;
     for (const known of [taken, seen]) known.clear();
     tell(why);
+  }
+
+  /** An order of the last mission is never sent in the next: its ids are others' there. */
+  function inMission(number) {
+    if (number !== mission) for (const known of [wanted, strays]) known.clear();
+    mission = number;
   }
 
   async function ask(question) {
@@ -57,20 +66,20 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     helloAt = wallClock.now();
     const answer = await ask({ do: 'hello' });
     if (answer?.ok && answer.version !== VERSION) lost(`the hook is version ${answer.version}, not ${VERSION}`);
-    else if (answer?.ok) { up = true; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
+    else if (answer?.ok) { inMission(answer.mission); up = true; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
   }
 
   /** What differs from what the hook has, sent; the ones it is to let go of too. */
   async function send() {
     const due = [...wanted].filter(([id, order]) => taken.get(id)?.text !== JSON.stringify(brief(order)));
-    const gone = [...taken.keys()].filter(id => !wanted.has(id));
+    const gone = [...new Set([...taken.keys(), ...[...strays].filter(([, looks]) => looks >= STRAY_LOOKS).map(([id]) => id)])].filter(id => !wanted.has(id));
     if (gone.length) {
       const { ok } = await ask({ do: 'forget', ids: gone });
-      if (ok) for (const id of gone) { taken.delete(id); seen.delete(id); }
+      if (ok) for (const id of gone) for (const known of [taken, seen, strays]) known.delete(id);
     }
     if (!due.length) return;
     const orders = due.map(([id, order]) => ({ id, ...(order.way && taken.get(id)?.wayKey === order.way.key ? brief(order) : order) }));
-    const { ok, why } = await ask({ do: 'drive', orders });
+    const { ok, why } = await ask({ do: 'drive', mission, orders });
     if (ok) for (const [id, order] of due) taken.set(id, { text: JSON.stringify(brief(order)), wayKey: order.way?.key ?? null });
     else log.warn('the ground hook did not take an order', { why });
   }
@@ -78,9 +87,13 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   async function look() {
     const answer = await ask({ do: 'look' });
     if (!answer?.ok) { lost(answer?.why ?? 'no answer'); return; }
+    if (answer.mission !== mission) { lost('DCS runs another mission'); return; }
     seen.clear();
     // Lua writes an empty list as an object
     for (const a of Array.isArray(answer.aircraft) ? answer.aircraft : []) seen.set(a.id, a);
+    const alone = [...seen.keys()].filter(id => !wanted.has(id) && !taken.has(id)).map(id => [id, (strays.get(id) ?? 0) + 1]);
+    strays.clear();
+    for (const [id, looks] of alone) strays.set(id, looks);
     seenAt = wallClock.now();
     for (const id of taken.keys()) if (!seen.has(id)) taken.delete(id);
   }
@@ -89,13 +102,15 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
 
   return {
     isUp,
+    /** The mission DCS's object ids are of: one learned in another is not to be used. */
+    mission: () => mission,
     /** @param {{ way?: { key: string, to: 'RUNWAY'|'SPOT', points: [number, number][] }|null, stopM?: number|null, tower?: 'TAXI'|'GO'|null }} order movement.lua's */
     drive(id, order) { wanted.set(id, order); },
     /** DCS's own again. */
     forget(id) { wanted.delete(id); },
-    /** @returns {{ key, alongM, offM, kt, isSet, why, status, mayLand }|null} what the hook last said of the aircraft */
+    /** @returns {{ key, alongM, offM, kt, isSet, why, status }|null} what the hook last said of the aircraft */
     of: (id) => (isUp() ? seen.get(id) ?? null : null),
-    missionLoaded() { wanted.clear(); lost('a mission was loaded'); helloAt = -Infinity; },
+    missionLoaded() { inMission(null); lost('a mission was loaded'); helloAt = -Infinity; },
     /** Once a second. @returns {Promise<void>} when what it asked was answered */
     async tick() {
       const now = wallClock.now();

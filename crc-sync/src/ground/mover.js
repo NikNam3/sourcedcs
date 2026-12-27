@@ -12,7 +12,7 @@
 const { localM } = require('../flight-runtime/nav.js');
 const { alongLine, lengths } = require('./geometry.js');
 const { routeOver } = require('./route.js');
-const { howFar } = require('./how-far.js');
+const { howFar, takes, BESIDE_M } = require('./how-far.js');
 
 const OTHER_END = 'OTHER_END';
 const AHEAD_M = 150; // of a way others are told of
@@ -22,7 +22,7 @@ const AHEAD_M = 150; // of a way others are told of
  * @param {{ of(field) }} d.networks network.js @param {object} d.hook hook.js @param {{ now() }} d.wallClock @param {{ warn }} d.log
  */
 function createMover({ networks, hook, wallClock, log }) {
-  const ways = new Map(); // id -> { text, key, route, alongM, objectId, why } `why` the DCS side did not take it, null: it did, or has not said
+  const ways = new Map(); // id -> { text, key, route, alongM, objectId, takes, behindId, why } `takes` runway ends, `behindId` whom it waits for; `why` the DCS side did not take it, null: it did, or has not said
   let made = 0;
 
   function wayFor(id, net, at, { end, via, spot }) {
@@ -31,7 +31,7 @@ function createMover({ networks, hook, wallClock, log }) {
     if (had?.text === text) return had;
     const route = end === null && spot === null ? null : routeOver(net, { from: at, to: end !== null ? { runwayEnd: end } : { spot }, via });
     if (!route && (end ?? spot) !== null) log.warn('no way over the taxiways', { id, from: `${at.lat.toFixed(5)} ${at.lon.toFixed(5)}`, to: end ?? spot, via });
-    const way = { text, route, alongM: 0, why: null, key: `${wallClock.now().toString(36)}-${made += 1}` };
+    const way = { text, route, alongM: 0, takes: [], behindId: null, why: null, key: `${wallClock.now().toString(36)}-${made += 1}` };
     ways.set(id, way);
     return way;
   }
@@ -68,6 +68,8 @@ function createMover({ networks, hook, wallClock, log }) {
       way.alongM = seen?.isSet ? seen.alongM : alongLine(way.route.points, at, way.alongM).atM;
       const near = others.map(o => ({ ...local(o), ahead: aheadOf(o.id), isFirst: !ways.has(o.id) || o.id < ac.id }));
       const told = howFar(way.route, { alongM: way.alongM, kt: ac.kt, noseM: ac.noseM }, word, near);
+      way.behindId = told.behindId ?? null;
+      way.takes = takes(way.route, { alongM: way.alongM, noseM: ac.noseM }, told.stopM);
       // one that landed and waits for its taxi clearance stands clear of the runway (AIM 4-3-20)
       const stopM = told.why === 'WORD' && !word.isHeld ? Math.max(told.stopM, word.end === null ? way.route.clearM : 0) : told.stopM;
       const wayOrder = { key: way.key, fastM: way.route.toRunway ? Math.round(way.route.holds.at(-1).atM) : null, to: way.route.toRunway ? 'RUNWAY' : 'SPOT', points: way.route.points.map(p => [p.lat, p.lon]) };
@@ -84,16 +86,24 @@ function createMover({ networks, hook, wallClock, log }) {
       const route = ways.get(id)?.route;
       return route?.toRunway ? route.lengthM - route.holds.at(-1).atM : 0;
     },
+    /** Whether another than `id` goes onto that runway now, or is on it. */
+    isTaken: (end, id) => [...ways].some(([other, way]) => other !== id && way.takes.includes(end)),
+    /** The one it waits for, when that one waits for it too: neither goes on by itself. */
+    facing(id) {
+      const other = ways.get(id)?.behindId ?? null;
+      return other !== null && ways.get(other)?.behindId === id ? other : null;
+    },
     /** DCS's own again. */
     letGo(id) {
       const way = ways.get(id);
       if (way) hook.forget(way.objectId);
       ways.delete(id);
     },
-    /** The metres of a way from there to a parking place, null when there is none. */
-    metersTo(field, from, spot) {
+    /** The metres of a way from there to a parking place or a runway end, null when there is none, or when one of `standing` (local metres) is in it. */
+    metersTo(field, from, to, standing = []) {
       const net = networks.of(field);
-      return routeOver(net, { from: { ...from, ...localM(net.origin, from) }, to: { spot } })?.lengthM ?? null;
+      const route = routeOver(net, { from: { ...from, ...localM(net.origin, from) }, to });
+      return route && !standing.some(p => alongLine(route.points, p).offM <= BESIDE_M) ? route.lengthM : null;
     },
     missionLoaded() { ways.clear(); hook.missionLoaded(); },
   };

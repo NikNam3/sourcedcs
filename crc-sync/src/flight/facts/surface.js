@@ -168,8 +168,8 @@ function pilotRefusal(kindName, args, flight, lookups) {
 const transitions = {
   taxi: taxiKind(),
   holdShort: kind({ required: ['runwayEnd'] }, ['TAXIING'], GROUND,
-    (fact, { runwayEnd }) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort,
-      afterLanding: inFromLanding(fact), crossing: fact.values.crossing }) })),
+    (fact, { runwayEnd }, ctx) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort,
+      afterLanding: inFromLanding(fact), crossing: fact.values.crossing.filter(e => e !== runwayEnd && !ctx.lookups.runwayEnds(runwayEnd).includes(e)), held: fact.values.held }) })),
   cross: kind({ required: ['runwayEnd'] }, ['TAXIING', 'HOLDING_SHORT'], null, cross),
   holdPosition: kind(FIELD_ONLY, ['TAXIING', 'HOLDING_SHORT'], null, holding(true)),
   continueTaxi: kind(FIELD_ONLY, ['TAXIING', 'HOLDING_SHORT'], null, holding(false)),

@@ -100,7 +100,7 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
       if (step.name === 'PARKED' && ac.step.name === 'TAXIING_IN') taxiing.letGo(ac.id);
       learn(ac, next, way, trackIdOf(ac));
       if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
-      return { ac: next, missed, isOver: order === 'REMOVE', shortOf: taxi?.shortOf ?? null };
+      return { ac: next, missed, isOver: order === 'REMOVE' || (taxi?.isStuck ?? false), shortOf: taxi?.shortOf ?? null };
     },
   };
 }

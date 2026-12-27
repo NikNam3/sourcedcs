@@ -83,7 +83,7 @@ export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold,
   return { ...k, dcs, link, traffic, arrive, run, trackOf, kept,
     stepOf: (id) => { traffic.stop(); return kept().find(a => a.id === id)?.step.name ?? null; },
     /** Something else, `m` down the runway from its beginning. */
-    put: (id, m, { kt = 0, besideM = 0, player = null, category = 4 } = {}) => others.set(id, { id, callsign: 'OTHER', type: 'TRUCK', coalition: 1, ...place(place(threshold, courseTrue, m), courseTrue + 90, besideM),
+    put: (id, m, { kt = 0, besideM = 0, player = null, category = 3 } = {}) => others.set(id, { id, callsign: 'OTHER', type: 'TRUCK', coalition: 1, ...place(place(threshold, courseTrue, m), courseTrue + 90, besideM),
       alt: 100 * FT, heading: courseTrue, course: courseTrue, groundSpeed: kt * 0.514444, player, category }),
     take: (id) => { others.delete(id); k.trackStore.remove(id); },
     asked: (what) => dcs.asked.filter(([w]) => w === what).length,

@@ -122,7 +122,7 @@ class GrpcClient extends EventEmitter {
     this._weatherTimer   = null;
     this._unitSvc        = null;
     this._hookSvc        = null;
-    this._evalErrorLoggedAt = 0;
+    this._evalErrorLoggedAt = {}; // by what failed: one does not hide the other
     this._statusTimer        = null; // debounce for 'reconnecting' broadcasts
     this._missionFetchActive = false; // prevents duplicate retry loops
     this._missionRetryTimer  = null;
@@ -459,8 +459,8 @@ class GrpcClient extends EventEmitter {
         }
         if (!failure) return resolve(parsed);
         const now = Date.now();
-        if (now - this._evalErrorLoggedAt > 60000) {
-          this._evalErrorLoggedAt = now;
+        if (now - (this._evalErrorLoggedAt[failed] ?? 0) > 60000) {
+          this._evalErrorLoggedAt[failed] = now;
           log.warn(failed, { error: failure.message });
         }
         reject(failure);

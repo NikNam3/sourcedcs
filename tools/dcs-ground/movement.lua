@@ -18,6 +18,8 @@ local CREEPS = 1.3        -- 1/s: the last metre is taken slower and slower
 local THERE_M = 0.1
 local GAINS = 0.8        -- m/s^2, faster than DCS drives
 local SEEN_S = 0.2
+local TELLS_S = 0.5      -- asking DCS's tower takes a search through its airfields: not each frame
+local FLIES_M = 15       -- its middle so far over the ground: it is not one that taxis, whoever it is
 local SAME_END_M = 300   -- from the end of DCS's own way: the same runway end
 local STARTED_M = 3      -- farther from the start of its route it is on it
 local LOOK_M = 80        -- along the way it is looked for so far ahead of where it was
@@ -80,7 +82,7 @@ function movement.order(m, order)
   if isNewWay then m.isSet, m.why, m.alongM = false, nil, 0 end
   if not order.way then m.isSet, m.why = false, nil end
   if order.way and not isNewWay then order.way = m.order.way end
-  m.order = order
+  m.order, m.toldAt = order, nil
 end
 
 local function setWay(m, body, at)
@@ -124,6 +126,7 @@ end
 --- The tower's own words before TAXIES are left alone: DCS lets it out of its parking place by itself, and one it has not let out never rolls.
 local function tell(m, body)
   local status = body.status()
+  m.status = status
   if status ~= TAXIES and status ~= CROSSES and status ~= GIVEN_WAY then return end
   local wanted
   if m.order.tower == "GO" then wanted = status == CROSSES and CROSSES or TAXIES
@@ -131,20 +134,21 @@ local function tell(m, body)
   if wanted and wanted ~= status then body.setStatus(wanted) end
 end
 
---- Once a frame; false when the aircraft is not there any more.
+--- Once a frame; false when the aircraft is not there any more, or flies.
 function movement.step(m, body, now)
-  local x, _, z, heading = body.pose()
+  local x, y, z, heading = body.pose()
   if not x then return false end
   local at = { x, z }
   if not m.at or now - m.now >= SEEN_S then -- not each frame moves it
     m.speed = m.at and way.dist(at, m.at) / (now - m.now) or 0
     m.at, m.now = at, now
+    if y - body.groundAt(x, z) > FLIES_M then return false end
   end
   if m.order.way and not m.isSet and not m.why then setWay(m, body, at) end
   if m.isSet then m.alongM, m.offM = way.along(m.order.way.points, at, m.alongM, LOOK_M) end
   hold(m, body, at, heading, m.steppedAt and now - m.steppedAt or 0)
   m.steppedAt = now
-  tell(m, body)
+  if not m.toldAt or now - m.toldAt >= TELLS_S then m.toldAt = now tell(m, body) end
   return true
 end
 

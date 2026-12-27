@@ -166,5 +166,24 @@ test("one that is gone is let go", function()
   assert(movement.step(m, body, 1) == false)
 end)
 
+test("an aircraft that flies is let go at once, whoever it is: its pace is never touched", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  local pose = body.pose
+  body.pose = function() local x, _, z, h = pose() return x, 50 + 40, z, h end
+  movement.order(m, { stopM = 0 })
+  assert(movement.step(m, body, 1) == false and body.pushed == nil)
+end)
+
+test("the tower is asked twice a second at most, and at once after a new order", function()
+  local body, m, asked = fakeBody(dcsWay()), movement.new(), 0
+  body.status = function() asked = asked + 1 return 9 end
+  movement.order(m, { stopM = 0, tower = "TAXI" })
+  for i = 1, 100 do movement.step(m, body, i / 50) end
+  assert(asked <= 5, asked)
+  movement.order(m, { stopM = 0, tower = "GO" })
+  movement.step(m, body, 2.01)
+  assert(asked <= 6 and m.toldAt == 2.01)
+end)
+
 print(ran .. " tests, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

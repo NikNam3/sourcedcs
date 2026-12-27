@@ -17,4 +17,5 @@ it likes, and there are no simulated departures.
 **Install or update**: stop DCS, copy this folder to the machine and run `powershell -ExecutionPolicy Bypass -File install.ps1`. Another profile than the server's: `-DcsProfile DCS.name`. DCS-gRPC needs `evalEnabled = true`, as for the rest of the
 traffic. **Remove**: `install.ps1 -Remove`.
 
-**After a DCS update** it looks for its way about DCS before it does anything. Where something moved it says so in `dcs.log` and to crc-sync, and moves nobody.
+**After a DCS update** it looks for its way about DCS before it does anything. Where something it knows by name or can check is not as it was it says so in `dcs.log` and to crc-sync, and moves nobody.
+It cannot see every change: after an update watch one aircraft taxi before players rely on it.

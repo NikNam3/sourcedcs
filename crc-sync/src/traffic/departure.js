@@ -12,7 +12,7 @@ const ROLLS_KT = 40;     // faster than that nobody stops it any more
 /** @param {{ taxiing: object, runway: { aglFtOf(trackId) }, dcs: { order(ac, facts, order), isRefused(id) } }} d taxiing.js, runway-watch.js, dcs-pilot.js */
 function createDeparture({ taxiing, runway, dcs }) {
   return {
-    /** @returns {{ ac: object, missed: false, isOver: false, shortOf: string|null }} `shortOf` a runway end its strip is to say it stands short of */
+    /** @returns {{ ac: object, missed: false, isOver: boolean, shortOf: string|null }} `shortOf` a runway end its strip is to say it stands short of */
     look(ac, facts, { isInDcs, dtS }) {
       const same = { ac, missed: false, isOver: false, shortOf: null };
       if (!facts || !isInDcs) return same;
@@ -30,7 +30,7 @@ function createDeparture({ taxiing, runway, dcs }) {
       const isUp = step.name === 'FLYING';
       if (isUp) taxiing.letGo(ac.id);
       if (order) dcs.order(ac, facts, order);
-      return { ...same, ac: { ...ac, step, ground: isUp ? null : ac.ground }, shortOf: taxi?.shortOf ?? null };
+      return { ...same, isOver: taxi?.isStuck ?? false, ac: { ...ac, step, ground: isUp ? null : ac.ground }, shortOf: taxi?.shortOf ?? null };
     },
   };
 }

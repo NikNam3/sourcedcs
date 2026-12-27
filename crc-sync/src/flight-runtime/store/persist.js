@@ -17,7 +17,7 @@
 // store is never built). A missing file is a fresh world (answered null).
 
 const fs = require('fs');
-const { readRecord, writeRecord } = require('../../flight/record-io.js');
+const { readRecord, writeRecord, readItem } = require('../../flight/record-io.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { compareIds } = require('../../flight/requests.js');
 const { emptyWorld } = require('../../flight/engine/world.js');
@@ -124,7 +124,7 @@ function readTop(json, directory) {
   }
   const ids = idsProblem(json.ids.next, world, json.items, json.outbox, json.undoFloors, json.planLinks);
   if (ids) return ids;
-  return { missionId: json.missionId, next: json.ids.next, world, items: json.items, views: json.views,
+  return { missionId: json.missionId, next: json.ids.next, world, items: json.items.map(it => readItem(it)), views: json.views,
     undoFloors: json.undoFloors, outbox: json.outbox, planLinks: json.planLinks };
 }
 

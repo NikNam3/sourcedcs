@@ -10,6 +10,8 @@
 #define FAR_M 3000.0     // no AI drives to a place farther away than this: then AIM is not what it was
 #define SLOTS 220
 
+#define FIND 2           // DCS's register of objects: the function that finds one by its id has no name, only its place in the table
+#define FUNCTIONS 11     // of that table from FIND on
 static void ***manager;
 static void **movingTable;
 static const float *(*lastPosition)(void *);
@@ -27,7 +29,12 @@ int aircraftOpen(void) {
   manager = (void ***)(void *)GetProcAddress(objects, "?instance@RegisterManager@@2PEAV1@EA");
   movingTable = (void **)(void *)GetProcAddress(world, "??_7MovingObject@@6BviObject@@@");
   lastPosition = (void *)GetProcAddress(world, "?GetLastPosition@MovingObject@@QEBAAEBV?$wPosition3@M@@XZ");
-  if (!manager || !*manager || !movingTable || !lastPosition) return 2;
+  void **registerTable = (void **)(void *)GetProcAddress(objects, "??_7RegisterManager@@6B@");
+  if (!manager || !*manager || !registerTable || !movingTable || !lastPosition) return 2;
+  // the table of the class DCS offers has one and the same entry for every function without a body: another number of them, and FIND may be another one
+  int functions = 0;
+  while (functions < 100 && registerTable[FIND + functions] == registerTable[FIND]) functions++;
+  if (functions != FUNCTIONS) return 4;
   castSlot = slotOf(world, "?cast_MovingObject@MovingObject@@UEAAPEAV1@XZ");
   paceSlot = slotOf(world, "?VectorVelocity@MovingObject@@UEAAAEBVVec3f@osg@@AEBV23@@Z");
   return castSlot < 0 || paceSlot < 0 ? 3 : 0;
@@ -38,7 +45,7 @@ int aircraftOpen(void) {
 static char *objectOf(unsigned id) {
   if (castSlot < 0) return 0;
   void **m = *manager;
-  void *entry = ((void *(*)(void *, unsigned))SLOT(m, 2))(m, id);
+  void *entry = ((void *(*)(void *, unsigned))SLOT(m, FIND))(m, id);
   return entry ? ((char *(*)(void *))SLOT(entry, castSlot))(entry) : 0;
 }
 

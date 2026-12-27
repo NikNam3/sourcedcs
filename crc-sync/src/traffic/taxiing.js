@@ -21,6 +21,9 @@ const BACK_MS = 9;        // back along the runway and round, 1,100 m in 110 s i
 const FINAL_NM_PER_S = 0.05; // what comes in meanwhile, at 180 kt
 const THERE_M = 4;
 const IN_PLACE_M = 15;
+const STANDS_KT = 1;
+const FACING_MS = 60_000;  // two that wait for each other so long do so for ever
+const SEEN_NM = 0.5;       // a player so near would see one disappear
 const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true, mayEnter: true, mayTakeOff: true });
 
 /**
@@ -34,9 +37,12 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
  */
 function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory, whoWorks, world, sizeOf, takeoffEnds, wallClock, log }) {
   const objectIds = new Map(); // id -> { id: number|null, askedAt }
-  const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot }
+  const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot, isIn }
+  const facing = new Map();    // id -> since when it and another wait for each other
+  let mission = null;          // of the object ids
 
   function objectIdOf(ac) {
+    if (hook.mission() !== mission) { objectIds.clear(); mission = hook.mission(); }
     const known = objectIds.get(ac.id) ?? { id: null, askedAt: -Infinity };
     if (known.id === null && wallClock.now() - known.askedAt >= ASK_AGAIN_MS) {
       const asked = { id: null, askedAt: wallClock.now() };
@@ -72,7 +78,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     const own = trackIdOf(ac);
     const groundHuman = isHuman(directory.movementAreaOwner(field));
     const towerHuman = isHuman(directory.runwayOwner(field));
-    const word = wordFor(facts, { isIn, groundHuman, towerHuman, isFree: (end) => runway.isFree(end, own, isIn ? ARRIVES_NM : roomNm(ac.id)), departureEnd: isIn ? null : departureEndOf(field) });
+    const word = wordFor(facts, { isIn, groundHuman, towerHuman, isFree: (end) => !mover.isTaken(end, ac.id) && runway.isFree(end, own, isIn ? ARRIVES_NM : roomNm(ac.id)), departureEnd: isIn ? null : departureEndOf(field) });
     const isAlone = !groundHuman && !towerHuman;
     return { ...word, spot: isIn ? ac.ground.spot : null, end: isAlone && word.end !== null ? openEnd(word.end) : word.end };
   }
@@ -83,26 +89,47 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     return shortOf.find(e => facts.surface.values.holdShort.includes(e)) ?? shortOf[0];
   }
 
+  /** Whether it is the one of two nose to nose that is taken away: nobody at the ground position sends one another way, and no player sees it. */
+  function isStuck(ac) {
+    const other = mover.facing(ac.id);
+    if (other === null || isHuman(directory.movementAreaOwner(ac.ground.field))) { facing.delete(ac.id); return false; }
+    if (!facing.has(ac.id)) facing.set(ac.id, wallClock.now());
+    const isOtherIn = kept.get(other)?.isIn ?? false;
+    const isTheOne = ac.ground.isIn === isOtherIn ? ac.id > other : ac.ground.isIn;
+    return isTheOne && wallClock.now() - facing.get(ac.id) >= FACING_MS && !runway.isPlayerWithin(SEEN_NM, ac);
+  }
+
+  /** Those that stand on the field and stay there, in its local metres. */
+  function standing(net, field, except) {
+    const isOnItsWay = (t) => kept.has(t.trackId.replace(/^sim:/, ''));
+    return runway.onTheGround(field, except).filter(t => (t.groundSpeedKt ?? 0) < STANDS_KT && !isOnItsWay(t)).map(t => localM(net.origin, t));
+  }
+
   return {
     isReady,
     departureEndOf,
     /** The runway ends it cannot take off from. */
     refusedEnds: () => takeoffEnds.refused(),
     isTowerHuman: (field) => isHuman(directory.runwayOwner(field)),
-    /** A parking place for the type nobody has or goes to, its id, or null; with `from` one there is a way to. */
+    /** A parking place for the type nobody has or goes to, its id, or null; with `from` (an aircraft) one it can get to, without one it can leave for the runway. */
     spotFor(field, dcsType, from = null) {
       const net = networks.of(field);
       const places = runway.onTheGround(field, null).map(t => localM(net.origin, t));
+      const stand = standing(net, field, from && trackIdOf(from));
+      const end = from ? null : departureEndOf(field);
+      const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand)
+        : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand));
       const own = [...kept.values()].filter(k => k.field === field).map(k => k.spot);
-      return freeSpot(net, sizeOf(dcsType), { places, kept: own, metersTo: from ? (spot) => mover.metersTo(field, from, spot.id) : undefined })?.id ?? null;
+      return freeSpot(net, sizeOf(dcsType), { places, kept: own, metersTo })?.id ?? null;
     },
     /**
      * One look at an aircraft on our taxiways, its order sent. `goes`: it takes off, and nothing holds it any more.
-     * @returns {{ isThere: boolean, takesOff: boolean, shortOf: string|null }|null} null: it cannot be moved now
+     * @returns {{ isThere: boolean, takesOff: boolean, shortOf: string|null, isStuck: boolean }|null} `isStuck` it is to be taken away; null: it
+     *   cannot be moved now
      */
     look(ac, facts, { goes = false } = {}) {
       const { field, spot } = ac.ground;
-      kept.set(ac.id, { field, spot });
+      kept.set(ac.id, { field, spot, isIn: ac.ground.isIn });
       if (!isReady(field)) return null;
       const objectId = objectIdOf(ac);
       if (objectId === null) return null;
@@ -114,13 +141,13 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
         takeoffEnds.refuses(word.end);
         log.warn('DCS does not take off from that runway end', { end: word.end });
       }
-      return { isThere: seen.leftM !== null && seen.leftM < THERE_M, takesOff: word.mayTakeOff && seen.why === null && seen.isFree, shortOf: toldShort(facts, seen) };
+      return { isThere: seen.leftM !== null && seen.leftM < THERE_M, takesOff: word.mayTakeOff && seen.why === null && seen.isFree, shortOf: toldShort(facts, seen), isStuck: isStuck(ac) };
     },
     /** It flies, or is gone. */
-    letGo(id) { mover.letGo(id); objectIds.delete(id); kept.delete(id); },
+    letGo(id) { mover.letGo(id); for (const known of [objectIds, kept, facing]) known.delete(id); },
     /** Those of the fleet that keep a parking place. */
     keepOnly(ids) { for (const id of [...kept.keys()]) if (!ids.has(id)) this.letGo(id); },
-    missionLoaded() { parking.clear(); objectIds.clear(); kept.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
+    missionLoaded() { parking.clear(); for (const known of [objectIds, kept, facing]) known.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
   };
 }
 

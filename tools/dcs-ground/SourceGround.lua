@@ -1,12 +1,13 @@
 -- A DCS hook (Saved Games\...\Scripts\Hooks): lets crc-sync move AI aircraft on the ground (docs/adr/0221). It is called through DCS-gRPC's
 -- HookService.Eval, one text of JSON in, one out:
---   { do = "hello" }                                 -> { ok, version }, `ok` false with `why` where native/ does not find its way about DCS
---   { do = "drive", orders = { { id, way, stopM, tower }, ... } }   movement.lua's, `id` DCS's object id (Unit.id_), places as { lat, lon }
---   { do = "look" }                                  -> { ok, time, aircraft = { { id, key, alongM, offM, kt, isSet, why, status, mayLand }, ... } }
+--   { do = "hello" }                                 -> { ok, version, mission }, `ok` false with `why` where native/ does not find its way about DCS
+--                                                       `mission` counts them: an order for another one than runs now is not taken, its ids are others'
+--   { do = "drive", mission, orders = { { id, way, stopM, tower }, ... } }   movement.lua's, `id` DCS's object id (Unit.id_), places as { lat, lon }
+--   { do = "look" }                                  -> { ok, time, mission, aircraft = { { id, key, alongM, offM, kt, isSet, why, status }, ... } }
 --                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
-local VERSION = 3
+local VERSION = 4
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
 
@@ -17,13 +18,17 @@ local movement = dofile(DIR .. "movement.lua")
 local terrain = require("terrain")
 local native, closed
 local moving = {} -- id -> movement
+local mission = os.time() -- another number for each mission, after a restart of DCS too
 
 local function open()
   if native or closed then return end
   local load, problem = package.loadlib(DIR .. "source_ground.dll", "luaopen_source_ground")
   local dll = load and load()
   local code = dll and dll.open()
-  if code == 0 then native = dll else closed = problem or ("open " .. tostring(code)) end
+  if code == 0 then native = dll else
+    closed = problem or ("open " .. tostring(code))
+    log.write("SOURCE_GROUND", log.ERROR, "DCS is not as expected, nobody is moved: " .. closed)
+  end
 end
 
 local function bodyOf(id)
@@ -52,17 +57,21 @@ local function drive(order)
 end
 
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, why = closed } end,
-  drive = function(q) for _, order in ipairs(q.orders) do drive(order) end return { ok = true } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, why = closed } end,
+  drive = function(q)
+    if q.mission ~= mission then return { ok = false, why = "another mission" } end
+    for _, order in ipairs(q.orders) do drive(order) end
+    return { ok = true }
+  end,
   forget = function(q) for _, id in ipairs(q.ids) do moving[id] = nil end return { ok = true } end,
   look = function()
     local all = {}
     for id, known in pairs(moving) do
       local m = known.m
       all[#all + 1] = { id = id, key = m.order.way and m.order.way.key, alongM = m.alongM, offM = m.offM, kt = m.speed / MS_PER_KT, isSet = m.isSet == true, why = m.why,
-        status = native.status(id), mayLand = native.mayLand(id) }
+        status = m.status }
     end
-    return { ok = true, time = DCS.getModelTime(), aircraft = all }
+    return { ok = true, time = DCS.getModelTime(), mission = mission, aircraft = all }
   end,
 }
 
@@ -88,4 +97,4 @@ local function step()
   end
 end
 
-DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving = {} end })
+DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, mission = {}, mission + 1 end })

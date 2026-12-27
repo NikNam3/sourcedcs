@@ -58,8 +58,8 @@ function behind(points, { alongM, noseM }, other) {
  * @param {{ isToTaxi: boolean, isHeld: boolean, mayCross: (ends: string[]) => boolean, mayEnter: boolean, mayTakeOff: boolean }} word
  * @param {{ x, y, noseM, isFirst: boolean, ahead: { x, y }[] }[]} others on the ground near it; `ahead` where it goes next, empty where that is
  *   not known; `isFirst`: of two equally near the other one goes
- * @returns {{ stopM: number|null, tower: 'TAXI'|'GO', why: 'WORD'|'RUNWAY'|'TRAFFIC'|'LINED_UP'|null, shortOf: string[]|null }} `stopM` null: as far as its
- *   way goes; `shortOf` the ends of the runway it stops short of
+ * @returns {{ stopM: number|null, tower: 'TAXI'|'GO', why: 'WORD'|'RUNWAY'|'TRAFFIC'|'LINED_UP'|null, shortOf: string[]|null, behindId?: string|null }} `stopM` null: as far as its
+ *   way goes; `shortOf` the ends of the runway it stops short of; `behindId` the other it waits for
  */
 function howFar(route, me, word, others) {
   const standsAt = me.alongM + stoppingM(me.kt);
@@ -68,13 +68,18 @@ function howFar(route, me, word, others) {
   const isOff = route.toRunway && word.mayTakeOff && hold === null;
   const wordM = hold ? shortOf(hold, me.noseM) : isOff ? Infinity : route.lengthM;
   // one that is already on the runway it takes off from does not wait for who is beside it
-  const trafficM = Math.min(Infinity, ...others.map(o => behind(route.points, me, o)));
+  const { atM: trafficM, id: behindId } = others.reduce((least, o) => { const atM = behind(route.points, me, o); return atM < least.atM ? { atM, id: o.id ?? null } : least; }, { atM: Infinity, id: null });
   const most = Math.min(wordM, trafficM);
   const isAtRunway = route.toRunway && me.alongM + me.noseM > route.holds.at(-1).atM - GOES_M;
   if (most === Infinity) return { stopM: null, tower: isAtRunway ? 'GO' : 'TAXI', why: null, shortOf: null };
   const isLinedUp = route.toRunway && hold === null && trafficM >= wordM;
   const why = trafficM < wordM ? 'TRAFFIC' : hold ? 'RUNWAY' : isLinedUp && !isOff ? 'LINED_UP' : null;
-  return { stopM: Math.max(most, 0), tower: isAtRunway && hold === null && word.mayEnter ? 'GO' : 'TAXI', why, shortOf: hold?.ends ?? null };
+  return { stopM: Math.max(most, 0), tower: isAtRunway && hold === null && word.mayEnter ? 'GO' : 'TAXI', why, shortOf: hold?.ends ?? null, behindId: why === 'TRAFFIC' ? behindId : null };
 }
 
-module.exports = { howFar, stoppingM };
+/** The ends of the runways it goes onto now or is on: nobody else is to go onto them by itself. `stopM` howFar's. */
+function takes(route, { alongM, noseM }, stopM) {
+  return route.holds.filter(h => alongM + noseM > h.atM - GOES_M && alongM - noseM <= (h.toM ?? Infinity) && (stopM === null || stopM + noseM > h.atM)).flatMap(h => h.ends);
+}
+
+module.exports = { howFar, takes, stoppingM, BESIDE_M };

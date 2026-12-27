@@ -908,6 +908,8 @@ Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped
 
 1. **The DCS side.** Install `tools/dcs-ground` on the DCS machine (its README). `docker compose logs crc-sync | grep "on the ground"`: `aircraft are moved on the ground`, or why not.
    `DCS has other parking places than the field's file`: a DCS update numbered them anew. Nobody is moved there until the file is made again (below).
+   **Once, before the deploy that brings this version:** the flights' state files get a new shape that an older crc-sync does not read. Keep a copy, or going back means losing the strips:
+   `docker run --rm -v "$(docker volume ls -q | grep crc-sync-state)":/s:ro -v "$PWD":/b alpine tar czf /b/crc-sync-state-before-ground.tgz -C /s .`
 2. **Arrivals** taxi over our taxiways from then on, at every field with a `config/ground/<field>.json` (shipped: LTAG), for every type with a `size` in `config/traffic.json`.
 3. **Departures.** In `state/traffic.json`: `{ "departures": [{ "field": "LTAG", "perHour": 2, "most": 2, "types": ["C17", "C130"], "to": ["ETAR", "LICZ"] }] }`, then restart crc-sync. The list replaces the shipped one whole. crc-sync
    must reach the SOT: it files the plans there.
