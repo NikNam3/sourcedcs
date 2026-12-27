@@ -17,7 +17,7 @@ See it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 
 ## Read in this order
 
-1. This file.
+1. This file, and `CARRIER-DECISIONS.md`: what was decided without the human.
 2. `2026-12-26-carrier-state-machines/index.html`: every state, what changes it, the rules between them, what CRC already has, the human's decisions.
    `everything.html` beside it is all of it in one diagram. Both are built from `machines.py` and `flightdeck.py`; where an older document disagrees, this page is right.
 3. `2026-12-24-ship-panel-mockup/index.html#ALL`: every panel on one simulation. One panel: `#HELM`, `#AIRPLAN`, `#FORMATION`, `#FACSFAC` and so on.
