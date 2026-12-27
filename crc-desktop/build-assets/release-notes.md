@@ -1,3 +1,13 @@
+### Changed in 2.14.0
+- **The carrier is open: Abraham Lincoln, with eight Positions:** STRIKE, MARSHAL, APPROACH A and B, DEPARTURE, PRIFLY, BRIDGE and HANDLER. An empty one goes to the nearest above it that is worked
+- **FACSFAC is open** as a Center of its own. When it is closed, `DUE` on the strip: the jet leaves with due regard
+- **BRIDGE plans, the ship sails.** Set the launch and recovery windows in AIR PLAN; she turns into the wind in time with her escorts. HELM steers by hand
+- **Marshal and approach:** stack, approach times and fuel in MARSHAL, both approaches in FINAL, and radars for them
+- **PRIFLY and HANDLER:** landing area, catapults and launch list, and the FLIGHT DECK with cold jets that are towed out of the way
+- **A recovery tanker** launches for a recovery, waits beside the ship and joins a jet that may miss the wires
+- **Nicosia is five sectors**
+- The ship's panels are in the panel menu once you work a Position aboard
+
 ### Changed in 2.13.0
 - **Simulated aircraft arrive at Incirlik, taxi and depart.** They fly the published approach, land with your clearance and taxi over the taxiways on the strip. None departs while a player is on the ground there
 - **They go around** without a landing clearance or with the runway occupied. Approach takes them back
