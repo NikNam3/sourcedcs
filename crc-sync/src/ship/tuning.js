@@ -14,6 +14,8 @@ const SHIP = Object.freeze({
   targetWindKt: 27,        // local; the optimum is in the Aircraft Recovery Bulletins, not public
   lessWindKt: Object.freeze([24, 22]), // local: taken when the target does not fit
   maxCrossKt: 7,           // LSO NATOPS 8.5: more needs the commanding officer
+  windEnterKt: 0.5,        // local: a ship holds no speed to the tenth: so far under the limits the wind still becomes right,
+  windLeaveKt: 1.5,        // and so far it stays right
   lightWindKt: 7,          // local: below it she makes the wind herself, straight ahead
   gustShare: 0.5,          // local: this share of a gust is taken off the target
   deckAirShare: 1.157,     // measured on two days: the wind at her deck (20 m) against the mission's ground wind
@@ -31,6 +33,9 @@ const SHIP = Object.freeze({
     deckSec: 2, leftSec: 1, beginSec: 3, // so long it must be so
     finalNm: 10,           // state page A10
     finalCourseDeg: 20, finalWedgeDeg: 5, finalHalfNm: 0.15,
+    approachKt: 220,       // over the ground: faster it is not on approach (350 kt for the break),
+    slopeDeg: 3.5, topDeg: 4.5, topM: 50, // her glidepath (LSO NATOPS), and how high over it is still an approach
+    climbM: 10,            // so far over the glidepath a climb is a wave off, under it a correction
     sinkMs: 1,             // going down faster than this begins a final,
     climbMs: 2, awaySec: 5, // climbing faster, or not lined up, so long ends it,
     passNm: 3,             // and is a pass when it came so near
@@ -38,6 +43,7 @@ const SHIP = Object.freeze({
     touchM: 2,             // over the height at rest (measured: 22 m on every spot)
     launchMin: 3,          // so long after a launch no low altitude alert
   }),
+  newSec: 10,              // local: a jet seen for a shorter time may have been on its approach before crc-sync started
   // a leg into the wind
   steadyMin: 5,            // local (state page C4)
   shareMin: 25,            // local: windows nearer together than this share a leg

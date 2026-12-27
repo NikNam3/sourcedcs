@@ -7,7 +7,7 @@
 //   at(trackId)             { ship, jet, place } or null · isAreaEmpty(ship)
 
 const { stepJet } = require('../../ship/measured/jet.js');
-const { jetInputs, areaInputs, wasDropped, isExpected } = require('../../ship/measured/inputs.js');
+const { aircraftOfUnit, jetInputs, areaInputs, wasDropped, isExpected } = require('../../ship/measured/inputs.js');
 const { SHIP } = require('../../ship/tuning.js');
 
 const NOTHING_TOLD = Object.freeze({ approach: false, off: false, aboard: false });
@@ -21,7 +21,7 @@ const stillTold = (told, was, jet) => ({
 });
 
 function createJets({ measuredOf, jetsOf }) {
-  let jets = new Map();          // unit -> { ship, unit, type, jet, place, told, isDropped }
+  let jets = new Map();          // unit -> { ship, unit, type, jet, place, told, since, isDropped, isKnown }
   const stoodAt = new Map();     // ship -> when somebody stood in her landing area last
 
   function look(entry, track) {
@@ -32,8 +32,10 @@ function createJets({ measuredOf, jetsOf }) {
     const other = jets.get(unit);
     const was = other?.ship === entry.ship ? other : null;
     const jet = stepJet(was?.jet ?? null, place, entry.at, entry.deck);
+    const isSame = was !== null && jet.phase !== 'AIR' && (jet.phase === was.jet.phase || (jet.phase === 'FINAL' && was.jet.phase === 'PATTERN')); // the same stay
     return { ship: entry.ship, unit, type: track.type || null, jet, place, told: was ? stillTold(was.told, was.jet, jet) : NOTHING_TOLD,
-      isDropped: jet.phase === 'DECK' && (was?.isDropped ?? false) };
+      since: was?.since ?? entry.at,
+      isDropped: isSame && was.isDropped, isKnown: isSame && was.isKnown };
   }
 
   function see(ships, tracks) {
@@ -55,8 +57,9 @@ function createJets({ measuredOf, jetsOf }) {
   function inputsOf(world, ship, at) {
     const hers = [...jets.values()].filter(j => j.ship === ship);
     for (const j of hers) {
-      if (j.jet.phase === 'DECK' && wasDropped(world, ship, j.unit)) j.isDropped = true;
-      if (APPROACH.includes(j.jet.phase) && isExpected(world, j.unit)) j.told = { ...j.told, approach: true }; // waved off from here on, it stays so
+      if (wasDropped(world, j)) j.isDropped = true;
+      j.isKnown = aircraftOfUnit(world, j.unit) !== null;
+      if (APPROACH.includes(j.jet.phase) && isExpected(world, j.unit, at - j.since <= SHIP.newSec * 1000)) j.told = { ...j.told, approach: true }; // waved off from here on, it stays so
     }
     return [...hers.flatMap(j => jetInputs(world, j).map(due => ({ ...due, unit: j.unit }))),
       ...areaInputs(world, ship, stoodAt.has(ship) && at - stoodAt.get(ship) >= SHIP.areaEmptySec * 1000)];

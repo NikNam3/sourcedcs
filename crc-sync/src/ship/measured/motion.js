@@ -9,7 +9,7 @@
 //     over         the wind over the landing area (wind-course.js deckWind), null when unknown
 //     isProven     she has been STEADY on this course, so the 5 min are not asked for again
 // Straight with the right wind she is STEADYING, also when she only speeds up on her course; before she was STEADY she falls back to
-// ON_THE_WAY when the wind leaves. An unknown wind makes nobody STEADY and ends nothing.
+// ON_THE_WAY when the wind leaves. It leaves a little later than it comes (tuning.js). An unknown wind makes nobody STEADY and ends nothing.
 
 const { angleDiff } = require('../../flight-runtime/nav.js');
 const { deckWind, isWindRight } = require('../wind-course.js');
@@ -42,7 +42,8 @@ function stepMotion(was, now) {
   const before = was ?? { state: null, since: now.at, courses: [], isProven: false };
   const courses = [...before.courses.filter(c => now.at - c.at <= SHIP.straightSec * SEC), { at: now.at, courseDeg: now.courseDeg }];
   const over = deckWind(now, now.wind, now.deckDeg);
-  const next = stateOf(was ?? before, was ? { ...now, wasSteady: before.isProven } : now, courses, isWindRight(over, now.minWindKt));
+  const slackKt = ['STEADYING', 'STEADY'].includes(before.state) && !(before.isProven && before.state === 'STEADYING') ? SHIP.windLeaveKt : SHIP.windEnterKt;
+  const next = stateOf(before, was ? { ...now, wasSteady: before.isProven } : now, courses, isWindRight(over, now.minWindKt, slackKt));
   return { ...next, since: next.state === before.state ? before.since : now.at, isWindAlarm: next.state === 'STEADYING' && next.isProven, over, courses };
 }
 

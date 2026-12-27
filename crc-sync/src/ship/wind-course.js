@@ -33,8 +33,8 @@ function deckWind(ship, wind, deckDeg, gustKt = 0) {
   return { kt: over, relDeg, alongKt: over * Math.cos(toLandingArea), crossKt: over * Math.sin(toLandingArea) };
 }
 
-/** Do jets have the wind they need (state page C4)? null when it is unknown. */
-const isWindRight = (over, minWindKt) => (over ? over.alongKt >= minWindKt - SLACK_KT && Math.abs(over.crossKt) <= SHIP.maxCrossKt + SLACK_KT : null);
+/** Do jets have the wind they need (state page C4), give or take `slackKt`? null when it is unknown. */
+const isWindRight = (over, minWindKt, slackKt = SLACK_KT) => (over ? over.alongKt >= minWindKt - slackKt && Math.abs(over.crossKt) <= SHIP.maxCrossKt + slackKt : null);
 
 /** The speed that gives `targetKt` down the landing area on a course `offDeg` right of the wind. */
 function speedFor(targetKt, wind, offDeg, deckDeg) {

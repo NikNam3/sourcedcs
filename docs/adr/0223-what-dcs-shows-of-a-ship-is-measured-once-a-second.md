@@ -22,12 +22,18 @@ landing area clear. crc-sync knew airfields only.
 4. **What DCS shows is told as the world inputs of 0219 and 0220**, each against the world as the one before left it. An approach, a launch and a
    landing are told once each, since a controller may have decided something in between (a wave off stays one).
 5. **Gone means gone from a live picture.** A unit away for 30 s while the others are there is lost; an empty picture is a lost link, and nothing
-   ends or closes.
+   ends or closes. A ship that is not in a picture 30 s old is lost too, so one sunk while crc-sync was down is noticed.
 6. **After a restart in a window she is STEADY at once.** The window could only have opened with her steady. Without a window the 5 minutes start again.
 7. **Unknown stays unknown.** No weather makes nobody STEADY and ends no STEADY; no grid convergence, no place.
 8. **The alerts ask her.** Two of her aircraft have CV NATOPS 4.3's minima, none in her pattern; the low altitude alert is off on her final, in
    her pattern, within 2 NM and for 3 minutes after a launch. A stranger beside them keeps the usual minima.
 9. **Helicopters are left out**, so that nothing takes the rescue helicopter for a jet. Whoever wants them adds them in `ships/find.js`.
+
+10. **A final has a height and a speed.** Only a jet near her glidepath or under it, below 220 kt, is on it: a jet high above, or coming down fast for the
+   break, is not. A climb is a wave off only above the glidepath.
+11. **The wind limits have a margin**: 0.5 kt to become right, 1.5 kt to stop being right, since a ship does not hold her speed to the tenth.
+12. **Dropped, diverted or handed away on the final stays so** for that approach. If the jet lands all the same, the landing area is foul and it is a
+   new aircraft on deck.
 
 ## Measured (2026-12-27, read only)
 
@@ -46,4 +52,6 @@ Aircraft at rest on deck stand at 22 m, on every spot seen. Wind at 20 m is 1.15
 - Backend 4b gives the escorts' stations (`stationsOf`); until then they have a place and no state. WAITING (S3) is an order's, so it is told there.
 - Clients are sent none of this yet: that comes with the panels and the wire protocol.
 - Two samples can be a second apart: up to 12 m along her course at 24 kt. Heights are not touched by it, so a touch is told by height.
+- Not covered: a flight not yet tied to its radar track gets a second record when it comes down; a player who crashes on approach and is back on deck
+  within 30 s counts as landed.
 - No facility file ships a ship yet, so nothing runs in production.

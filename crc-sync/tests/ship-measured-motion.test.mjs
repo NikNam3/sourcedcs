@@ -40,7 +40,7 @@ test('she turns into the wind: TURNING, STEADYING, and STEADY 5 min later (C1, C
 });
 
 test('straight again off the wind is her way (C2)', () => {
-  assert.deepEqual(sail([[30, INTO], [60, { courseDeg: (i) => 9 + i, kt: 17 }], [60, { courseDeg: 69, kt: 17 }]]).states, [null, 'STEADYING', 'TURNING', 'ON_THE_WAY']);
+  assert.deepEqual(sail([[30, INTO], [90, { courseDeg: (i) => 9 + i, kt: 17 }], [60, { courseDeg: 99, kt: 17 }]]).states, [null, 'STEADYING', 'TURNING', 'ON_THE_WAY']);
 });
 
 test('STEADY and the wind leaves the limits: alarm, and STEADY at once when it is right again (C5, C4)', () => {
@@ -80,4 +80,13 @@ test('the wind at her deck is stronger than the mission\'s ground wind, a gust t
   assert.ok(Math.abs(air.kt - 5.4) < 0.1, `${air.kt}`);
   assert.deepEqual([Math.round(air.fromDeg), Math.round(air.gustKt * 10) / 10], [56, 2.2]);
   assert.equal(deckAir(null), null);
+});
+
+test('review 4: aimed at exactly the least wind, a third of a knot slow now and then: STEADY, and it stays', () => {
+  const wind = { fromDeg: 0, kt: 0, gustKt: 0 };
+  const kt = 22 / Math.cos(9 * Math.PI / 180);
+  const legs = Array.from({ length: 20 }, () => [[59, { courseDeg: 0, kt, wind }], [1, { courseDeg: 0, kt: kt - 0.3, wind }]]).flat();
+  assert.deepEqual(sail(legs).states, [null, 'STEADYING', 'STEADY']);
+  assert.equal(sail([[320, { courseDeg: 0, kt, wind }], [5, { courseDeg: 0, kt: kt - 1.2, wind }]]).was.state, 'STEADY');
+  assert.equal(sail([[320, { courseDeg: 0, kt, wind }], [5, { courseDeg: 0, kt: kt - 2, wind }]]).was.isWindAlarm, true);
 });

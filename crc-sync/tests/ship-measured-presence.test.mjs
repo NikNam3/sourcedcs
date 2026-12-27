@@ -14,7 +14,7 @@ test('sunk: seen, then away for 30 s while the others are there', () => {
   t = pass(p, t, 29, [2]);
   assert.equal(p.isMissing(1), false);
   pass(p, t, 3, [2]);
-  assert.deepEqual([p.isMissing(1), p.isMissing(2), p.wasSeen(1), p.wasSeen(9)], [true, false, true, false]);
+  assert.deepEqual([p.isMissing(1), p.isMissing(2)], [true, false]);
 });
 
 test('the link drops: the units leave one after the other, and nobody is missing', () => {
@@ -33,7 +33,7 @@ test('a cleared picture starts again; what it never showed is missing once it ha
   const p = createPresence();
   let t = pass(p, 0, 40, [1, 2]);
   t = pass(p, t, 20, [2], 1);
-  assert.deepEqual([p.isMissing(1), p.wasSeen(1)], [false, false]);
+  assert.deepEqual([p.isMissing(1)], [false]);
   pass(p, t, 20, [2], 1);
-  assert.deepEqual([p.isMissing(1), p.wasSeen(1)], [true, false]);
+  assert.deepEqual([p.isMissing(1)], [true]);
 });

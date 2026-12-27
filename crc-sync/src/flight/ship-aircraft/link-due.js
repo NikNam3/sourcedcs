@@ -2,7 +2,8 @@
 
 // Ship aircraft and flights that belong together (ADR 0220), asked once a second (flight-runtime/ships/aircraft-feed.js). Pure;
 // nothing is guessed, and a tie somebody made is never changed.
-//   linkInputs(world) -> Input[]     the DCS unit is the key: a flight's track is the unit of a ship aircraft that has no flight; or
+//   linkInputs(world) -> Input[]     the DCS unit is the key: a flight's track is the unit of a ship aircraft that has no flight (not one on deck while
+//                                    others are up as that flight); or
 //                                    the one ship aircraft of a flight has no unit yet, and its track is one
 //   flightsToMake(world, lookups) -> [{ callsign, rules, holder, airborne, shipAircraft, aircraft }]   one for each ship aircraft on the
 //                                    launch list, launched or on its way back that has no flight, for engine/create.js. Its callsign is
@@ -12,11 +13,14 @@
 const { ROLES } = require('../../facility/roles.js');
 const { callsignOf, callsignHolder } = require('../engine/callsigns.js');
 const { caseOf } = require('../ship/reads.js');
-const { allOf, isOnDeck } = require('./reads.js');
+const { allOf, isOnDeck, isUp, shipAircraftOfFlight } = require('./reads.js');
 const { unitOfFlight } = require('./visitor.js');
 
 const isActive = (record) => record.life.state === 'ACTIVE';
 const link = (subjectId, changes) => ({ source: 'world', link: { subjectId, ...changes } });
+
+/** It stands on deck while others are up as this flight: it has landed, and the flight is theirs until they have. */
+const isOthers = (world, flight, its) => isUp(flight) && isOnDeck(world, its) && shipAircraftOfFlight(world, flight.id).length > 0;
 
 function linkInputs(world) {
   const aircraft = allOf(world).filter(isActive);
@@ -24,7 +28,7 @@ function linkInputs(world) {
     const unit = unitOfFlight(flight);
     if (unit === null) return [];
     const its = aircraft.find(a => a.unit === unit);
-    if (its) return its.flightId === null ? [link(its.id, { flightId: flight.id })] : [];
+    if (its) return its.flightId === null && !isOthers(world, flight, its) ? [link(its.id, { flightId: flight.id })] : [];
     const flown = aircraft.filter(a => a.flightId === flight.id);
     return flown.length === 1 && flown[0].unit === null ? [link(flown[0].id, { unit })] : [];
   });

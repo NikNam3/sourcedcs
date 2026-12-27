@@ -30,6 +30,8 @@ function createFinder({ directory, log }) {
       if (hers.length > 1) said.add(ship); else said.delete(ship);
       return hers.length === 1 ? hers[0] : null;
     },
+    /** No ship of her type is in the picture: not one, not two. */
+    isNowhere: (ship, tracks) => !tracks.some(t => t.category === SHIP && t.type === directory.dcsTypeOf(ship)),
     /** The other ships of her DCS group. */
     escortsOf: (her, tracks) => (her.group === null ? [] : tracks.filter(t => t.category === SHIP && t.group === her.group && t.id !== her.id)),
     /** The airplanes of her side: a helicopter is never a ship aircraft (the rescue helicopter). */

@@ -2,9 +2,8 @@
 
 // Whether a DCS unit is gone, or only the picture of it. The one memory of what the track store showed and when.
 //   note({ clears, ids, at })   once a second: the store's clear count (tracks.js), the DCS units in it, wall ms
-//   isMissing(id)               it has been away for missingSec, and so long the picture was live without a break. An empty picture is a
+//   isMissing(id)               it has been away for missingSec, and so long the picture was live without a break; also true of one that never was in it. An empty picture is a
 //                               lost link: the time starts again when units come back
-//   wasSeen(id)                 since the store was cleared last
 
 const { SHIP } = require('../tuning.js');
 
@@ -27,7 +26,7 @@ function createPresence() {
     return now - Math.max(liveSince, seenAt.get(id) ?? -Infinity) >= SHIP.missingSec * 1000;
   }
 
-  return { note, isMissing, wasSeen: (id) => seenAt.has(id) };
+  return { note, isMissing };
 }
 
 module.exports = { createPresence };

@@ -62,8 +62,8 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
     const her = finder.trackOf(ship, tracks);
     const at = her ? measuredOf(her) : null;
     if (!at || at.headingDeg === null || at.kt === null) {
-      const isLost = was !== undefined && her === null && presence.wasSeen(was.unit) && presence.isMissing(was.unit);
-      if (was) known.set(ship, { ...was, at: null, isLost });
+      const isLost = finder.isNowhere(ship, tracks) && presence.isMissing(was?.unit ?? null);
+      known.set(ship, { ...(was ?? { unit: null, motion: null, escorts: new Map() }), at: null, isLost });
       return null;
     }
     const place = { ...at, courseDeg: at.courseDeg ?? at.headingDeg };

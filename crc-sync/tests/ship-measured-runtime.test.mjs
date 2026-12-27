@@ -199,4 +199,59 @@ test('what the alerts ask: her jets have her minima, a stranger the usual ones',
   assert.equal(k.ships.isLowAtShip(JET), true, 'just launched');
 });
 
+test('review 2: dropped or diverted on the final it stays so; if it lands all the same, the deck is foul', () => {
+  for (const [hat, reason] of [['CV_PRIFLY', 'DROPPED'], ['CV_PRIFLY', 'DIVERTED']]) {
+    const k = steady();
+    recovery(k);
+    comeDown(k, 2, 1);
+    k.ok({ source: 'controller', hat, sessionHats: [hat], end: { subjectId: k.jetOf(JET).id, reason } });
+    comeDown(k, 1, 0.15);
+    assert.equal(k.jets().length, 0, reason);
+    stand(k, 5, deckJet(k.ship, -20, -14));
+    assert.deepEqual([k.jets().length, k.fact('landingArea').values.why], [1, 'LANDING']);
+    stand(k, 10, deckJet(k.ship, 100, 28));
+    assert.equal(k.fact('landingArea').state, 'READY');
+  }
+});
+
+test('review 3: two on one flight: the second one aboard ends it', () => {
+  const k = steady();
+  stand(k, 4);
+  const id = k.jetOf(JET).id;
+  k.type('CV_HANDLER', id, 'LIST SIDE 405');
+  k.run(4, () => { k.put(JET, spot(k)); k.put(72, deckJet(k.ship, 60, -4)); });
+  const { flightId } = k.jetOf(JET);
+  k.ok({ source: 'world', link: { subjectId: k.jetOf(72).id, flightId } });
+  k.store.bind(flightId, { track: String(JET) });
+  k.run(8, (i) => [JET, 72].forEach(u => k.put(u, { ...deckJet(k.ship, 230 + i * 80, 18), kt: 170, altM: 60 + i * 5, climbMs: 5 })));
+  const land = (u) => { k.run(58, (i) => k.put(u, finalJet(k.ship, 2 - i * NM_S))); k.run(6, () => k.put(u, deckJet(k.ship, -20, -14))); k.run(5, () => k.put(u, deckJet(k.ship, 100, 28))); };
+  land(JET);
+  assert.deepEqual([k.store.world().flights[flightId].life.state, k.jetOf(JET).flightId], ['ACTIVE', null]);
+  land(72);
+  assert.equal(k.store.world().flights[flightId].life.state, 'ENDED');
+});
+
+test('review 6: a restart with a waved off jet on the final counts it once', () => {
+  const k = steady();
+  comeDown(k, 2, 0.8);
+  k.as('CV_PRIFLY', k.jetOf(JET).id, 'recovery', 'waveOff');
+  k.start();
+  comeDown(k, 0.8, 0.2);
+  over(k, REST_M + 15);
+  assert.equal(k.jetOf(JET).facts.recovery.values.passes.waveOff, 1);
+});
+
+test('review 9: sunk while crc-sync was down: LOST once the picture has been there for 30 s', () => {
+  const k = steady();
+  recovery(k);
+  k.hasShip = false;
+  k.gone(SHIP_UNIT);
+  k.put(5, offset(k.ship, 9000, 0));
+  k.start();
+  k.run(29);
+  assert.equal(k.ships.motionOf(SHIP), null);
+  k.run(3);
+  assert.deepEqual([k.ships.motionOf(SHIP), k.fact('landingArea').state], [{ state: 'LOST' }, 'CLOSED']);
+});
+
 test('a deck of the test ship is the fixture\'s', () => assert.deepEqual(DECK, carrierFile().ships[SHIP].deck));

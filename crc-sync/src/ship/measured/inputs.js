@@ -4,15 +4,16 @@
 // against the world as the one before left it (flight-runtime/ships/tell.js), and DCS is always believed.
 //   jetInputs     one aircraft, in this order:
 //     made        it stands on deck, or comes in on her final or pattern, and she has no ship aircraft for it. It gets the side number it
-//                 had at her last (nothing in DCS says one). One a controller dropped is not made again while it stands there
+//                 had at her last (nothing in DCS says one). One a controller dropped or sent away is not made again on this approach, or while it stands there
 //     seen        an approach has begun, told once for each: a controller may have waved it off since
 //     off         it has left the deck
 //     passed      it went past the deck, or away from the final
-//     ABOARD      it stands on deck and she thought it was flying
+//     ABOARD      it stands on deck and she thought it was flying; one she did not expect only fouls the landing area
 //   goneInputs    an aircraft whose DCS unit is gone
 //   areaInputs    the landing area is clear after a landing
 
 const { allOf, shipAircraftOf, isOnDeck, shipAircraftOfFlight } = require('../../flight/ship-aircraft/reads.js');
+const { landingAreaOf } = require('../../flight/ship/reads.js');
 const { unitOfFlight } = require('../../flight/ship-aircraft/visitor.js');
 
 const isActive = (record) => record.life.state === 'ACTIVE';
@@ -33,11 +34,16 @@ function aircraftOfUnit(w, unit) {
 const age = (a) => Number(a.id.slice(2));
 const lastOf = (w, ship, unit) => allOf(w).filter(a => a.unit === unit && a.ship === ship && !isActive(a)).sort((a, b) => age(b) - age(a))[0] ?? null;
 
-/** Whether a controller took it off her list and it has stood there since. */
-const wasDropped = (w, ship, unit) => aircraftOfUnit(w, unit) === null && lastOf(w, ship, unit)?.life.reason === 'DROPPED';
+const SENT_AWAY = Object.freeze(['DROPPED', 'DIVERTED', 'LEFT']);
 
-/** Whether she knows already that it is on its way down. */
-const isExpected = (w, unit) => { const its = aircraftOfUnit(w, unit); return its !== null && isComing(its); };
+/** Whether somebody took it off her list: just now (`isKnown`: it was on it), or, for one that stands on deck, before crc-sync started. */
+function wasDropped(w, { ship, unit, isKnown, jet }) {
+  const reason = aircraftOfUnit(w, unit) === null ? lastOf(w, ship, unit)?.life.reason : null;
+  return isKnown ? SENT_AWAY.includes(reason) : jet.phase === 'DECK' && !jet.hasLanded && reason === 'DROPPED';
+}
+
+/** Whether she knows already that it is on its way down; `isNew`: seen only now, so a wave off may be of this very approach. */
+const isExpected = (w, unit, isNew) => { const its = aircraftOfUnit(w, unit); return its !== null && (isNew ? its.facts.recovery.state === 'COMMENCED' : isComing(its)); };
 
 function make(w, ship, unit, type) {
   const side = lastOf(w, ship, unit)?.side ?? null;
@@ -54,7 +60,7 @@ function make(w, ship, unit, type) {
 function jetInputs(w, { ship, unit, type, jet, isDropped, told }) {
   const isHere = jet.phase !== 'AIR';
   const its = aircraftOfUnit(w, unit);
-  if (!its) return isHere && !(isDropped && jet.phase === 'DECK') ? [{ input: make(w, ship, unit, type) }] : [];
+  if (!its) return isHere && !isDropped ? [{ input: make(w, ship, unit, type) }] : [];
   if (its.ship !== ship) return isHere ? [{ input: end(its.id, 'GONE') }] : [];
 
   const { launch, recovery } = its.facts;
@@ -66,6 +72,7 @@ function jetInputs(w, { ship, unit, type, jet, isDropped, told }) {
   if (jet.passed && recovery.state === 'COMMENCED') out.push({ input: world(its.id, 'recovery', 'passed', { touched: jet.passed.touched }) });
   const wasFlying = jet.hasLanded || recovery.state === 'COMMENCED' || launch.values.offAt !== null;
   if (jet.phase === 'DECK' && !told.aboard && wasFlying && !isOnDeck(w, its)) out.push({ input: end(its.id, 'ABOARD'), tells: 'aboard' });
+  else if (jet.phase === 'DECK' && !told.aboard && jet.hasLanded && landingAreaOf(w, ship) === 'READY') out.push({ input: world(ship, 'landingArea', 'landed'), tells: 'aboard' });
   return out;
 }
 

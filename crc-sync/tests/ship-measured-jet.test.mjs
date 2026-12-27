@@ -98,3 +98,21 @@ test('no velocity: where it stands is known, what it flies is not', () => {
   assert.deepEqual(fly(times(5, () => deckJet(ship, 0, 0, { courseDeg: null, kt: null }))).phases, ['DECK']);
   assert.deepEqual(fly(times(9, () => ({ ...finalJet(ship, 2), courseDeg: null, kt: null }))).phases, ['AIR']);
 });
+
+test('review 1: high over her final is no final; nor is coming down to 800 ft for the break', () => {
+  assert.deepEqual(fly(times(200, (i) => finalJet(ship, 8 - i * 0.08, { altM: 9000 - i * 5, climbMs: -5, kt: 290 }))).phases, ['AIR']);
+  const initial = times(90, (i) => ({ ...onFinal(ship, (5 - i * 0.08) * 1852), altM: Math.max(244, 366 - i * 5), courseDeg: 40, kt: 330, climbMs: i < 25 ? -5 : 0 }));
+  assert.deepEqual(fly(initial).phases, ['AIR']);
+});
+
+test('review 7: a short climb back to the glidepath is no wave off', () => {
+  const low = times(8, (i) => finalJet(ship, 2.3 - i * NM_S, { altM: REST_M + 200 + i * 2.5, climbMs: 2.5 }));
+  assert.deepEqual(fly([...down(4, 2.3), ...low, ...down(2.05, 0.15), ...overDeck(REST_M).slice(0, 2), ...stopped]).passes, []);
+});
+
+test('review 5: waved off in the turn, past her beside the deck: a pass', () => {
+  const turn = times(12, (i) => ({ ...offset(ship, -1100, -1500 + i * 60), altM: 120, courseDeg: 130 - i * 8, kt: 140, climbMs: -2 }));
+  const beside = times(30, (i) => ({ ...offset(ship, -1000 + i * 60, 150), altM: 110 + i * 3, courseDeg: 40, kt: 150, climbMs: 3 }));
+  const { passes, phases } = fly([...times(10, () => patternJet(ship)), ...turn, ...beside]);
+  assert.deepEqual([passes, phases.at(-1)], [[false], 'AIR']);
+});

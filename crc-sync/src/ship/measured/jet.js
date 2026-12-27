@@ -6,7 +6,7 @@
 //     phase        DECK      it stands or taxies on her deck; a catapult's stroke still counts
 //                  AIR       anywhere else
 //                  PATTERN   low on the downwind after the break, and through the turn to the final
-//                  FINAL     lined up behind her inside 10 NM and going down
+//                  FINAL     lined up behind her inside 10 NM, near her glidepath or under it, slow and going down
 //     hasLeftDeck  it took off from her and has not been on final or back since; `leftAt` when
 //     hasLanded    it came out of the air to where it stands; false for one that stood there when it was first seen
 //     passed       only in the second it is told: `{ touched }`, it went past the deck or away from the final. One that was on neither
@@ -27,20 +27,25 @@ const FRESH = Object.freeze({ next: null, since: null, awaySince: null, lowestM:
 const stands = (p) => p.isInHull && p.isAtDeck && (p.relKt ?? 0) < J.taxiKt;
 const hasFlownOff = (p) => !p.isInHull && (p.kt ?? 0) > J.flyingKt;
 
-/** Behind her, in line and pointing at the deck; how fast it goes down is asked for only to begin. */
-function isLinedUp(p) {
+/** How high over a slope of `deg` down to the deck. */
+const over = (p, deg, restM) => p.altM - restM - Math.max(0, p.behindNm) * M_PER_NM * Math.tan(deg * RAD);
+
+/** Behind her, in line, not too high and pointing at the deck; how fast it goes down is asked for only to begin. */
+function isLinedUp(p, restM) {
   if (p.offDeg === null || p.behindNm <= 0 || p.behindNm > J.finalNm || p.offDeg > J.finalCourseDeg) return false;
+  if (over(p, J.topDeg, restM) > J.topM || (p.kt ?? 0) > J.approachKt) return false;
   return Math.abs(p.acrossM) / M_PER_NM <= Math.max(J.finalHalfNm, p.behindNm * Math.tan(J.finalWedgeDeg * RAD));
 }
-const beginsFinal = (p) => isLinedUp(p) && p.climbMs < -J.sinkMs && (p.relKt ?? 0) > J.taxiKt;
+const beginsFinal = (p, restM) => isLinedUp(p, restM) && p.climbMs < -J.sinkMs && (p.relKt ?? 0) > J.taxiKt;
 const beginsPattern = (p) => p.offDeg !== null && p.offDeg >= J.downwindDeg && p.acrossM < 0 && p.rangeNm <= J.patternNm && p.altM <= J.patternM && !p.isInHull;
 const isInTurn = (p) => p.rangeNm <= J.patternNm + 1 && p.altM <= J.patternM;
+const isPastHer = (p, lengthM) => p.alongM > lengthM / 2 && p.rangeNm <= 1 && p.offDeg !== null && p.offDeg <= 2 * J.finalCourseDeg;
 
 /** Which phase begins here, or null, and how long it must be so. */
-function begins(phase, p) {
+function begins(phase, p, restM) {
   if (phase === 'DECK') return hasFlownOff(p) ? { phase: 'AIR', sec: J.leftSec } : null;
   if (stands(p)) return { phase: 'DECK', sec: J.deckSec };
-  if (phase !== 'FINAL' && beginsFinal(p)) return { phase: 'FINAL', sec: J.beginSec };
+  if (phase !== 'FINAL' && beginsFinal(p, restM)) return { phase: 'FINAL', sec: J.beginSec };
   if (phase === 'AIR' && beginsPattern(p)) return { phase: 'PATTERN', sec: J.beginSec };
   return null;
 }
@@ -51,6 +56,7 @@ const lowest = (was, p) => (p.isInHull && p.isInLandingArea ? Math.min(was.lowes
 /** An approach that ends other than on deck: `{ passed }`, or null while it goes on. */
 function approachOver({ phase, at, awaySince, lowestM, nearestNm }, p, { restM, landingArea }) {
   if (lowestM !== null && p.alongM > landingArea.lengthM / 2) return { passed: { touched: lowestM <= restM + J.touchM } };
+  if (phase === 'PATTERN' && isPastHer(p, landingArea.lengthM)) return { passed: { touched: false } };
   if (phase === 'PATTERN') return isInTurn(p) ? null : { passed: null };
   if (awaySince === null || at - awaySince < J.awaySec * SEC) return null;
   return { passed: nearestNm <= J.passNm ? { touched: false } : null };
@@ -76,12 +82,12 @@ function stepJet(was, p, at, deck) {
   if (['PATTERN', 'FINAL'].includes(now.phase) && !stands(p)) {
     now.lowestM = lowest(now, p);
     now.nearestNm = Math.min(now.nearestNm ?? Infinity, Math.abs(p.behindNm));
-    const isAway = now.phase === 'FINAL' && !p.isInHull && (!isLinedUp(p) || p.climbMs > J.climbMs);
+    const isAway = now.phase === 'FINAL' && !p.isInHull && (!isLinedUp(p, deck.shape.restM) || (p.climbMs > J.climbMs && over(p, J.slopeDeg, deck.shape.restM) > J.climbM));
     now.awaySince = isAway ? now.awaySince ?? at : null;
     const end = approachOver(now, p, deck.shape);
     if (end) return { ...now, ...FRESH, phase: 'AIR', passed: end.passed };
   }
-  const next = begins(now.phase, p);
+  const next = begins(now.phase, p, deck.shape.restM);
   if (!next) return { ...now, next: null, since: null };
   const since = now.next === next.phase ? now.since : at;
   return at - since < next.sec * SEC ? { ...now, next: next.phase, since } : { ...now, ...FRESH, ...entered(now, next.phase, at) };
