@@ -30,7 +30,7 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
 
 /**
  * @param {object} d
- * @param {{ isRight(field): boolean, staticsAt(field), clear() }} d.parking parking-check.js
+ * @param {{ isRight(field): boolean, staticsAt(field), takenAt(field), refuses(field, id), clear() }} d.parking parking-check.js
  * @param {{ of(field) }} d.networks ground/network.js @param {object} d.hook ground/hook.js @param {object} d.mover ground/mover.js
  * @param {object} d.dcs dcs-aircraft.js @param {object} d.runway runway-watch.js @param {object} d.directory @param {(pos) => string} d.whoWorks
  * @param {() => object} d.world the flight store's @param {(dcsType) => { lengthM, spanM }|null} d.sizeOf @param {{ now() }} d.wallClock
@@ -133,7 +133,15 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
       const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand, wide)
         : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand, wide));
       const own = [...kept.values()].filter(k => k.field === field).map(k => k.spot);
-      return freeSpot(net, sizeOf(dcsType), { places, things, kept: own, metersTo })?.id ?? null;
+      return freeSpot(net, sizeOf(dcsType), { places, things, kept: [...own, ...parking.takenAt(field)], metersTo })?.id ?? null;
+    },
+    /** Whether DCS put it into another place than the one it was made for: that one is not used again. */
+    isElsewhere(ac) {
+      if (isInItsPlace(ac)) return false;
+      const { field, spot } = ac.ground;
+      parking.refuses(field, spot);
+      log.warn('DCS put an aircraft into another parking place: it is taken away', { id: ac.id, type: ac.dcsType, field, spot, at: `${ac.lat.toFixed(5)} ${ac.lon.toFixed(5)}` });
+      return true;
     },
     /**
      * One look at an aircraft on our taxiways, its order sent. `goes`: it takes off, and nothing holds it any more.
