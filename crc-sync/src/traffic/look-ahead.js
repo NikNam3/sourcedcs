@@ -7,15 +7,15 @@
 
 const { follow } = require('./fly.js');
 
-const STEP_S = 5;
+const STEP_S = 2;
 const FIRST_S = 10;       // DCS is past anything nearer by the time it has the points
 const LOOK_S = 20 * 60;
-const MOST_POINTS = 90;
-const TURN_DEG = 8;       // between two points of a turn: DCS flies straight between them and banks for the corner, a fighter to 70 degrees at 25
+const MOST_POINTS = 160;
+const TURN_DEG = 3.5;     // between two points of a turn: DCS banks for each as for a corner. An F-16's half circle: 31 degrees at most at 4, 52 at 8, 57 at 45 (2026-12-27)
 const ARC_DEG = 8;        // between two points of an arc: a leg cuts it by 0.04 NM at 15 NM
 const CLIMB_S = 30;       // between two points of a climb
 const LEG_S = 5 * 60;
-const TURNING_DEG = 1;    // a step that turns more is part of a turn
+const TURNING_DEG = 0.8;  // a step that turns more is part of a turn
 
 const turnBetween = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
 

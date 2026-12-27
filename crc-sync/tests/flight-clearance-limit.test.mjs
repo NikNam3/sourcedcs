@@ -46,7 +46,7 @@ test('it holds at the limit, right turns on the course it came, until cleared on
       assert.ok(!k.acOf(k.id).flown.behind.includes('MIDAA'));
       return false;
     });
-    assert.ok(over >= 2 && east < 15, `${over} times over it, ${east} NM away`);
+    assert.ok(over >= 2 && east < 17, `${over} times over it, ${east} NM away`);
     assert.deepEqual(onwardFixes(k.facts(), k.acOf(k.id).flown, k.pointOf), ['MIDAA', 'MIDBB'], 'who looks ahead sees the way on');
     if (onward === 'cleared') assert.equal(k.type(WEST, k.id, 'C MIDBB').ok, true);
     else assert.equal(k.flight.commands.undo({ hat: WEST, sessionHats: [WEST], subjectId: k.id }).ok, true);

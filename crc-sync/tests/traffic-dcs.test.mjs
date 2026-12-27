@@ -219,13 +219,13 @@ test('the way DCS gets is the one crc-sync would fly: a point where a turn or a 
   const ac = { id: 'a', cruiseKt: 450, lat: 35, lon: 31.5, levelFt: 33000, hdg: 90, kt: 450, course: 90, groundKt: 450, flown: null };
   const facts = { lateral: { version: 1, state: 'ROUTE', values: { route: ['AAA', 'BBB'] } }, vertical: { values: { alt: 350 } } };
   const { points, untilS, over } = lookAhead(ac, facts, env);
-  assert.ok(points[0].s >= 10 && points.length >= 6 && points.length <= 90, String(points.length));
+  assert.ok(points[0].s >= 10 && points.length >= 6 && points.length <= 161, String(points.length));
   assert.equal(untilS, 20 * MINUTE);
   assert.deepEqual(over.map(o => o.flown.behind), [[], ['AAA'], ['AAA', 'BBB']]);
   points.forEach((p, i) => { if (i) assert.ok((p.levelFt - points[i - 1].levelFt) / (p.s - points[i - 1].s) * 60 <= 1000.1, 'no steeper than an airliner climbs'); });
   const hold = { lateral: { version: 1, state: 'HOLDING', values: { route: [], hold: { fix: 'AAA', dir: 'W', legNm: 10, legMin: null, turns: 'R' } } } };
   const laps = lookAhead(ac, hold, env);
-  assert.ok(laps.points.length <= 90 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
+  assert.ok(laps.points.length <= 161 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
 });
 
 test('a clearance limit alone sends DCS a new way: it holds there, and goes on when cleared on', async () => {
