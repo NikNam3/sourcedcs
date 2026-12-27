@@ -35,7 +35,7 @@ Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219):
 
 ## Next steps
 
-1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3, then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
+1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3 (built 2026-12-27), then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
 2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. The ship's frequencies: settled 2026-12-27 (design §11), FACSFAC and STRIKE have none yet. Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
 3. Before backend 4: `arrivals-path` in `main` (the queue for orders to DCS).
 
@@ -112,9 +112,13 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 
 **Backend 2, Tasks 2 to 4 are built (2026-12-26, night): linking, launch, recovery** (`crc-sync/src/flight/ship-aircraft/`, `facts/ship-aircraft/`, `effects/rows-ship-aircraft.js`, `world-feed/ship-aircraft.js`; ADR 0220's amendment). What a controller types on an aircraft of the ship is in `docs/strip-commands.md`, "Aircraft at the ship". Backend 3 has to send these world inputs, all tested here with hand-made ones: `launch off`, `recovery seen`, `recovery passed { touched }`, end `ABOARD`, end `GONE`, and make a ship aircraft (`{ source: 'world', shipAircraft: { ship, unit, side, type } }`) for each jet that stands on deck.
 
+**Backend 3 is built (2026-12-27): what DCS shows** (`crc-sync/src/ship/measured/`, `src/flight-runtime/ships/`; ADR 0223). It sends all the inputs named above, and binds `shipMotion`, `shipPosition` and `coastNm`. Seen working on the live carrier, read only: she, her nine escorts, the parked S-3B. Not seen live: a launch, a pass or a trap of a real player.
+
+- For backend 4b: give `createShips` its `stationsOf(ship)` (Map of DCS unit to place); the escorts and the formation then have a state. The escorts of the squadron's mission are in the carrier's own DCS group: whether DCS lets each be steered alone must be tested, else the mission has to give each its own group.
+- For the panels: `ships.motionOf` (state, since, wind over the deck, `isWindAlarm`), `positionOf`, `escortsOf`, `formationOf`, `observationOf` are there and sent to nobody yet.
+
 **Backend 4a and 5 are built and merged (2026-12-26, night).** The ship's route as pure maths (`crc-sync/src/ship/`, ADR 0221): nothing calls it yet. FACSFAC and Nicosia's sectors in the outline tool, the ship's moving area, and plans from a ship (ADR 0222): no real facility file names a ship or FACSFAC yet, so nobody sees it.
 
-- Backend 3 must pass `shipPositionOf` to `createLookups` in `flight-runtime/index.js`; then the ship's area works. `coastNm` is `createSea(terrainStore.grid).coastNm`, made again at every mission load.
 - Backend 4b: a plan of an evening takes 0.1 s, at worst 0.3 s, and a new sea chart 0.4 s, on crc-sync's one event loop, where the radio relay runs too. Measure what the radio hears before it goes live; if it stutters, move the planning to a worker thread.
 - Backend 8: the list "What her facility file must say" in ADR 0222, and the hand steps in the plan of backend 5.
 

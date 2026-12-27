@@ -1015,9 +1015,11 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - `positionClasses`, `positionLetters`, `positionRadars`; optional `radarSites` (the Center's long-range radars, `{ id, name, lat, lon, elevM }`), `airportSurfacePositions` (must equal the union of
     the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
     `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
-  - `ships` (optional, ADR 0219): per ship `positions` (the Positions working her) and `deck: { landingAreaDeg, catapults: { "1":
-    { clearOfLandingArea }, … } }`. A ship is named by one file only and never spelled like a field. None is shipped yet: until
-    crc-sync measures the ship in DCS no window of hers opens. Removing a ship is as removing a field, below.
+  - `ships` (optional, ADR 0219, 0223): per ship `dcsType` (her DCS unit type, `CVN_72`; the mission may hold only one of it, else none is
+    measured and the log says so), `positions` (the Positions working her) and `deck: { landingAreaDeg, shape, catapults: { "1":
+    { clearOfLandingArea }, … } }`. `shape` is metres ahead and right of her middle, as in the test ship
+    (`crc-sync/tests/fixtures/facility-s2/efsp-facility-carrier.json`). A ship is named by one file only and never spelled like a field.
+    None is shipped yet. Removing a ship is as removing a field, below.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
   in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
   (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one CD
