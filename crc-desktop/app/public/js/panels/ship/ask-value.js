@@ -1,0 +1,32 @@
+'use strict';
+
+// The field that opens under a key of a ship's panel: a value to type, and the usual ones to press. In the strips' popup.
+
+import { closePopup, openPopup } from '../flight/popup.js';
+import { element } from '../flight/element.js';
+
+/**
+ * @param {HTMLElement} anchor
+ * @param {{ label?: string, choices?: { text: string, value: any, off?: boolean, on?: boolean }[], read?: (typed: string) => any, pick: (value) => void }} o
+ *   `read` makes a field: what was typed as a value, null when it is none
+ */
+export function askValue(anchor, { label = '', choices = [], read = null, pick }) {
+  const take = (value) => { closePopup(); pick(value); };
+  const input = read && element('input', 'ship-ask');
+  if (input) {
+    input.setAttribute('aria-label', label);
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const value = read(input.value.trim().toUpperCase());
+      if (value === null) input.classList.add('bad'); else take(value);
+    });
+  }
+  const buttons = choices.map(({ text, value, off, on }) => {
+    const button = element('button', `ship-choice${on ? ' on' : ''}`, String(text));
+    button.disabled = Boolean(off);
+    button.addEventListener('click', () => take(value));
+    return button;
+  });
+  openPopup(anchor, [...(input ? [input] : []), ...buttons]);
+  (input ?? buttons.find(b => !b.disabled))?.focus();
+}

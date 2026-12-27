@@ -115,6 +115,8 @@ export function flightHats() { return [..._hats]; }
 
 export function flightRecords() { return [..._tables.records.values()].sort(byId); }
 export function flightRecord(id) { return _tables.records.get(id) ?? null; }
+/** The aircraft at this session's ships (crc-sync docs/adr/0220). */
+export function shipAircraft() { return [..._tables.shipAircraft.values()].sort(byId); }
 export function flightPlaces() { return [..._tables.places.values()]; }
 
 /** The flight bound to this track, or whose coasting label it is (crc-sync docs/adr/0213), or null. */

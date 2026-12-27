@@ -13,7 +13,7 @@ const { createShipPictureWire } = require('../src/flight-runtime/ships/picture-w
 const { deckAir } = require('../src/ship/measured/deck-air.js');
 
 const pictureOf = (k, more = {}) => createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic: (deg) => deg - 5, windNow: () => deckAir(k.weather),
-  orderedNow: k.steering.orderedNow, ...more }).pictureOf(SHIP);
+  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
 
 test('under way: where she is, the wind over her deck, what she is steered to', async () => {
   const k = steerKit().start();
@@ -24,6 +24,7 @@ test('under way: where she is, the wind over her deck, what she is steered to', 
   assert.ok(p.wind.kt > 0 && p.overDeck.kt > 0 && typeof p.overDeck.isRight === 'boolean');
   assert.deepEqual(Object.keys(p.ordered), ['courseDeg', 'kt', 'overDeck']);
   assert.ok(p.intoWind.kt >= 5);
+  assert.ok(p.sunsetAt > k.t.now && p.sunsetAt < k.t.now + 24 * 60 * MIN && p.sunsetAt % MIN === 0);
   k.bridge('shipOrder', 'take', { courseDeg: 90, kt: 12 });
   assert.deepEqual([pictureOf(k).ordered.courseDeg, pictureOf(k).ordered.kt], [90, 12]);
 });
@@ -36,7 +37,8 @@ test('unknown is null: no wind, no ship', async () => {
   const p = pictureOf(k);
   assert.deepEqual([p.wind, p.overDeck, p.ordered?.overDeck ?? null, p.intoWind], [null, null, null, null]);
   const lost = createShipPicture({ ships: { positionOf: () => null, motionOf: () => ({ state: 'LOST' }), observationOf: () => null, escortsOf: () => [], jetsOf: () => [] }, store: k.store, directory: k.directory,
-    toMagnetic: () => null, windNow: () => null, orderedNow: () => null }).pictureOf(SHIP);
+    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), clock: { now: () => 0 } }).pictureOf(SHIP);
+  assert.equal(lost.sunsetAt, null);
   assert.deepEqual([lost.at, lost.motion.state, lost.weather, lost.ordered, lost.jets], [null, 'LOST', null, null, []]);
 });
 
@@ -63,7 +65,9 @@ test('her planned way: turns and straights without a gap, each with its course a
   track.slice(1).forEach((t, i) => assert.equal(t.fromAt, track[i].toAt));
   const onLeg = track.find(t => t.turn === null && t.fromAt <= legs[0].startAt && t.toAt > legs[0].startAt);
   assert.equal(onLeg.courseDeg, Math.round(legs[0].courseDeg) % 360);
-  assert.equal(legs[0].brcDeg, null, 'no variation in this kit');
+  assert.deepEqual(Object.keys(pictureOf(k).windows), ['W1']);
+  assert.equal(pictureOf(k).windows.W1.isRight, true);
+  assert.equal(legs[0].brcDeg, 265, 'magnetic: 5 degrees less in this kit');
 });
 
 test('the frame: to those at her, one empty one when they leave, nothing to anybody else', () => {

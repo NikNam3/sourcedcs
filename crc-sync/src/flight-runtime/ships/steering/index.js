@@ -10,6 +10,7 @@
 //                       her orders: a bearing told to pilots is one she will really be on
 //   orderedRouteOf(ship)  the route DCS sails her on; null while it does not: nobody steers her, or not by crc-sync
 //   orderedNow(ship)    { courseDeg, kt } she is steered to now, by hand or at the end of her turn; null: nobody steers her, or no route
+//   windowsNow(ship)    window id -> { courseDeg, kt } of the leg she sails for it; {} without a plan
 //   viewOf(ship)        what her Positions are shown (`steering` of her place, wire/ship-view.js); null for a ship nobody steers
 // While she, her sea or the wind is unknown nothing is guessed: she keeps the route she has, and without one she gets no order.
 
@@ -141,6 +142,10 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       if (state === 'MANUAL') return { courseDeg, kt };
       const now = clock.now();
       return trackOf(keeper.routeOf(ship)).find(s => s.toAt > now) ?? null;
+    },
+    windowsNow(ship) {
+      const route = steering.has(ship) && orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
+      return Object.fromEntries((route?.legs ?? []).flatMap(leg => leg.windows.map(id => [id, { courseDeg: leg.courseDeg, kt: leg.kt }])));
     },
     viewOf(ship) {
       if (!steering.has(ship)) return null;

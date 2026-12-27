@@ -2,6 +2,9 @@
 import { NM_M } from '../geo.js';
 import { everyDocument } from '../windows.js';
 import { PANEL_TITLES, addMap, addPanelCopy, hasRoomForCopy, isDockPanelOpen, mapRows, showMap, toggleDockPanel } from '../dock-handle.js';
+import { onEfspChanged } from './efsp/efsp-change-bus.js';
+import { shipIds } from './ship/ship-reads.js';
+import { SHIP_PANELS } from './ship/ship-panels.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -146,6 +149,8 @@ export function renderCoverageList() {
 }
 
 
+/** The rows of today: a ship's panels are offered only to a session with a ship. */
+const panelRows = () => [...PANEL_ROWS, ...(shipIds().length ? Object.keys(SHIP_PANELS) : [])];
 const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par', 'altitude'];
 
 /** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */
@@ -197,12 +202,12 @@ export function renderPanelControls() {
   if (!box) return;
   const maps = mapRows();
   // Asked at every layout change: rows made anew under the pointer would lose a click.
-  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), hasRoomForCopy(id)]), maps]);
+  const now = JSON.stringify([panelRows().map(id => [id, isDockPanelOpen(id), hasRoomForCopy(id)]), maps]);
   if (now === drawn) return;
   drawn = now;
   const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps'; title.title = 'Ctrl+Tab: the next of the maps stacked in one place';
   box.replaceChildren(
-    ...PANEL_ROWS.map(panelRow),
+    ...panelRows().map(panelRow),
     ...(maps.length ? [title] : []),
     ...maps.map(mapRow),
     ...(window.crcLaunch ? [radioOnlyButton()] : []));
@@ -211,6 +216,8 @@ export function renderPanelControls() {
 // Now a normal dockview panel, reached via the topbar Panels-control button
 // (dock.js's wirePanelButtons/toggleOrFocusPanel) — no open/close
 // class toggling or outside-click handling needed here any more.
+onEfspChanged('flights', renderPanelControls);
+
 export function initRadarPanel() {
   everyDocument.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
 

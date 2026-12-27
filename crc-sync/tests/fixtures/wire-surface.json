@@ -300,6 +300,7 @@
       ],
       "ship": [
         "at",
+        "deckDeg",
         "escorts",
         "id",
         "intoWind",
@@ -308,8 +309,10 @@
         "motion",
         "ordered",
         "overDeck",
+        "sunsetAt",
         "weather",
-        "wind"
+        "wind",
+        "windows"
       ]
     },
     "publishedPoints": {

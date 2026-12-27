@@ -823,6 +823,7 @@
    "optionsAt",
    "relationsOf",
    "sectionAt",
+   "shipAircraft",
    "viewMarksAt"
   ],
   "panels/flight/flight-ws.js": [
@@ -1057,6 +1058,115 @@
   ],
   "panels/settings/theme-tab.js": [
    "buildThemeTab"
+  ],
+  "panels/ship/airplan/airplan-model.js": [
+   "CHART_MINUTES",
+   "LANDS",
+   "NAMES",
+   "chartOf",
+   "dragged",
+   "leastMinutes",
+   "legOf",
+   "nextEvent",
+   "planAlarms",
+   "planOf",
+   "readMinutes",
+   "readTime",
+   "shownWindow",
+   "startOf",
+   "troubleOf"
+  ],
+  "panels/ship/airplan/airplan-panel.js": [
+   "airPlanPanels"
+  ],
+  "panels/ship/airplan/airplan-view.js": [
+   "PLAN_FRAME",
+   "chart",
+   "planSlots"
+  ],
+  "panels/ship/ask-value.js": [
+   "askValue"
+  ],
+  "panels/ship/dial.js": [
+   "band",
+   "fixed",
+   "onDial",
+   "point",
+   "turnOf"
+  ],
+  "panels/ship/helm/gauges.js": [
+   "boxes",
+   "compass",
+   "speedScale",
+   "windRing"
+  ],
+  "panels/ship/helm/helm-model.js": [
+   "ENGINE",
+   "engineOf",
+   "helmAlarms",
+   "inForce",
+   "isByHand",
+   "ordersOf",
+   "pressed",
+   "readCourse",
+   "readSpeed",
+   "steadyAt",
+   "turnNow",
+   "turnsAhead",
+   "wordsOf"
+  ],
+  "panels/ship/helm/helm-panel.js": [
+   "helmPanels"
+  ],
+  "panels/ship/helm/helm-view.js": [
+   "HELM_FRAME",
+   "helmSlots"
+  ],
+  "panels/ship/html.js": [
+   "NOTHING",
+   "html",
+   "putMarkup"
+  ],
+  "panels/ship/parts.js": [
+   "alarms",
+   "keyButton",
+   "reading"
+  ],
+  "panels/ship/ship-messages.js": [],
+  "panels/ship/ship-orders.js": [
+   "mayType",
+   "refusalOf",
+   "sendOrder",
+   "wantsConfirm"
+  ],
+  "panels/ship/ship-panel.js": [
+   "createShipPanel"
+  ],
+  "panels/ship/ship-panels.js": [
+   "SHIP_PANELS"
+  ],
+  "panels/ship/ship-reads.js": [
+   "NO_PICTURE",
+   "endOf",
+   "isRunning",
+   "shipIds",
+   "shipNow",
+   "windowLabel"
+  ],
+  "panels/ship/ship-store.js": [
+   "applyShipPicture",
+   "clearShipPictures",
+   "shipPicture"
+  ],
+  "panels/ship/values.js": [
+   "DASH",
+   "across",
+   "along",
+   "clock",
+   "deg3",
+   "hhmm",
+   "thousands",
+   "wholeOf"
   ],
   "panels/sign-on/ask.js": [
    "drawAsks"

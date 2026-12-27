@@ -13,6 +13,7 @@ const JS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app', 
 // Reviewed expressions that are HTML by construction: each builds its markup from escapeHtml() parts or constants.
 const ALLOWED = {
   'sync-connection.js': [/^_connFieldRow\(/],               // label, id and value all go through escapeHtml
+  'html.js': [/^markup\.text$/],  // panels/ship/html.js: every value in it was escaped by its template, and it takes nothing else
   'update-required.js': [/^link$/, /^BTN2?$/],   // link is built with escapeHtml'd href and text; BTN* are style constants
 };
 

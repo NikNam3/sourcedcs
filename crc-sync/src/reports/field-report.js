@@ -5,7 +5,7 @@
 // of the forecast by the hour. Wind and runways are true. An hour the forecast does not cover is null. Pure.
 
 const { endsIntoWind } = require('../flight/suggest/into-wind.js');
-const { daylight, sunTimes } = require('../flight/sun.js');
+const { daylight, sunAfter } = require('../flight/sun.js');
 const { reportableHeightFt } = require('../sim/field-weather.js');
 const { category, miles, skyCode, tens, weatherCodes } = require('./codes.js');
 const { chanceAt, forecastAt, forecastWeather } = require('./forecast-at.js');
@@ -69,13 +69,6 @@ function hourOf(source, field, ends, calmWindEnd, at) {
   };
 }
 
-/** The first sunrise and sunset after `from`, or null in a polar day or night. */
-function sunAfter(field, from) {
-  const days = [0, 1].map(d => sunTimes(field.lat, field.lon, from + d * 24 * HOUR_MS));
-  const after = (key) => days.map(day => day[key]).find(ms => ms > from) ?? null;
-  return { riseZuluMs: after('riseMs'), setZuluMs: after('setMs') };
-}
-
 /**
  * @param {object} i
  * @param {string} i.icao
@@ -92,6 +85,7 @@ function sunAfter(field, from) {
 function fieldReport({ icao, airport, ends, calmWindEnd, inUse, official, atis, source, utcOffsetHours, now }) {
   const field = { elevM: airport.elev ?? 0, lat: airport.lat, lon: airport.lon };
   const from = Math.floor(now / HOUR_MS) * HOUR_MS;
+  const sun = sunAfter(field.lat, field.lon, from);
   const taf = tafOf(icao, source, field, now);
   return {
     name: airport.name,
@@ -102,7 +96,7 @@ function fieldReport({ icao, airport, ends, calmWindEnd, inUse, official, atis, 
     nextChange: taf && taf.nextChange,
     taf: taf && taf.text,
     atis,
-    sun: sunAfter(field, from),
+    sun: { riseZuluMs: sun.riseMs, setZuluMs: sun.setMs },
     hours: Array.from({ length: HOURS }, (_, i) => hourOf(source, field, ends, calmWindEnd, from + i * HOUR_MS)),
   };
 }
