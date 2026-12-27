@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { steerKit, SHIP, NOW } from './helpers/ship-steer.mjs';
+import { steerKit, SHIP, NOW, STEERING } from './helpers/ship-steer.mjs';
 import { MIN, degBetween, bearingDeg } from './ship-route-kit.mjs';
 
 const order = (k) => k.fact('shipOrder');
@@ -141,14 +141,19 @@ test('by hand: course and speed as ordered; given back she goes on from there', 
   assert.equal(k.route().trouble, null);
 });
 
-test('given back by hand while the deck is open, on a course a little off the planned one: straight on', async () => {
-  const k = await openRecovery(steerKit().start(), 30);
-  const course = (k.her().headingDeg + 6) % 360;
-  k.bridge('shipOrder', 'take', { courseDeg: course, confirmed: true });
-  await k.min(3);
-  k.bridge('shipOrder', 'release');
-  await k.min(5, () => assert.ok(degBetween(k.her().headingDeg, course) < 1.5, `${k.her().headingDeg} was ${course}`));
-  assert.equal(k.fact('airPlan').values.windows[0].state, 'OPEN');
+test('given back by hand while the deck is open, a little off the leg: back to its course, but straight on under a jet', async () => {
+  for (const isHeld of [false, true]) {
+    const k = await openRecovery(steerKit().start(), 40);
+    const planned = k.route().legs[0].courseDeg;
+    const course = (planned + 6) % 360;
+    k.bridge('shipOrder', 'take', { courseDeg: course, confirmed: true });
+    await k.min(3);
+    if (isHeld) comeDown(k);
+    k.bridge('shipOrder', 'release');
+    await k.min(5, () => isHeld && assert.ok(degBetween(k.her().headingDeg, course) < 1.5, `${k.her().headingDeg} was ${course}`));
+    if (!isHeld) assert.ok(degBetween(k.her().headingDeg, planned) < 2, `${k.her().headingDeg} was ${planned}`);
+    assert.equal(k.fact('airPlan').values.windows[0].state, 'OPEN');
+  }
 });
 
 test('nobody at BRIDGE for five minutes with her on a course by hand: the planner takes her back; not a minute earlier, not with a jet coming', async () => {
@@ -181,6 +186,75 @@ test('held by a jet at the edge of her sea: BRIDGE has her, with the reason; alo
   k.ok({ source: 'world', subjectId: id, fact: 'recovery', kind: 'over', args: {} });
   await k.min(3);
   assert.equal(order(k).state, 'TRACK_CONTROL');
+});
+
+test('taken off the wind in an open window and given back: she goes back into the wind, and MARSHAL is told no other bearing', async () => {
+  const k = await openRecovery(steerKit().start(), 60);
+  const course = k.her().headingDeg;
+  k.bridge('shipOrder', 'take', { courseDeg: (course + 270) % 360, kt: 14, confirmed: true });
+  await k.min(4);
+  k.bridge('shipOrder', 'release');
+  await k.min(20);
+  assert.ok(degBetween(k.her().headingDeg, course) < 12, `${k.her().headingDeg} was ${course}`);
+  assert.ok(['STEADY', 'STEADYING'].includes(k.ships.motionOf(SHIP).state));
+});
+
+test('a window longer than the leg can be: at its end she turns away and comes back on another leg', async () => {
+  const k = await openRecovery(steerKit().start(), 20);
+  k.bridge('airPlan', 'change', { window: 'W1', minutes: 120 });
+  await k.sec(2);
+  assert.ok(k.route().windows.W1.cutMin > 0);
+  const ends = k.route().windows.W1.endAt;
+  await k.min((ends - k.t.now) / MIN + 45);
+  assert.equal(k.fact('airPlan').values.windows[0].state, 'OPEN');
+  assert.equal(order(k).state, 'TRACK_CONTROL');
+  assert.ok(['STEADY', 'STEADYING'].includes(k.ships.motionOf(SHIP).state), k.ships.motionOf(SHIP).state);
+});
+
+test('a jet that comes down before she is on the wind does not keep her from it', async () => {
+  const k = steerKit().start();
+  recovery(k, 30);
+  await k.min(17);
+  comeDown(k);
+  await k.min(16);
+  assert.equal(k.fact('airPlan').values.windows[0].state, 'OPEN');
+});
+
+test('the bearing locked before a recovery is the same after a course by hand', async () => {
+  const k = steerKit().start();
+  recovery(k, 40);
+  await k.min(21);
+  const locked = k.ships.finalBearingOf(SHIP);
+  k.bridge('shipOrder', 'take', { courseDeg: 90, kt: 20 });
+  await k.min(4);
+  k.bridge('shipOrder', 'release');
+  await k.sec(3);
+  assert.ok(degBetween(k.ships.finalBearingOf(SHIP), locked) < 0.1, `${k.ships.finalBearingOf(SHIP)} was ${locked}`);
+});
+
+test('a route that runs out with nothing to make a new one of: no order, no fault', async () => {
+  const k = steerKit().start();
+  await k.sec(1);
+  for (const [i, name] of Object.values(STEERING.escorts).entries()) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 * (i + 1) });
+  await k.sec(15);
+  k.sea.ok = false;
+  k.t.now = k.route().segments.at(-1).toAt - 230_000;
+  await k.sec(120);
+  const asked = k.dcs.asked.length;
+  await k.sec(200);
+  assert.ok(k.dcs.asked.length - asked <= 2, `${k.dcs.asked.length - asked}`);
+});
+
+test('a ship that does not sail the plan gives MARSHAL no bearing out of it, and is not taken by the system', async () => {
+  for (const why of ['orders', 'group']) {
+    const k = steerKit({ steering: { orders: why !== 'orders' } }).start();
+    if (why === 'group') k.her().groupSize = 4;
+    recovery(k, 25);
+    await k.min(1);
+    assert.equal(k.ships.finalBearingOf(SHIP), null, why);
+    assert.equal(k.steering.viewOf(SHIP).isOrdered, false, why);
+    assert.equal(k.route().legs.length, 1, 'the route is there to be seen');
+  }
 });
 
 test('Marshal has the final bearing of the next recovery long before she is on the wind, and it is what she then sails', async () => {

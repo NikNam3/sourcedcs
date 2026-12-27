@@ -48,4 +48,4 @@ function deckEnd(route, now) {
 /** About how long an escort needs to a station `offNm` away; 0 in station. */
 const minutesOff = (offNm) => (offNm <= SHIP.inStationNm ? 0 : Math.ceil(offNm / SHIP.planClosingKt * 60));
 
-module.exports = { placeOf, stationAt, minutesOff };
+module.exports = { LOOK_MS, placeOf, stationAt, minutesOff };

@@ -9,7 +9,7 @@ const { SHIP } = require('./tuning.js');
 const { step } = require('./track.js');
 const { planeAt } = require('./plane.js');
 const { aimAt } = require('./route-reads.js');
-const { stationAt } = require('./stations.js');
+const { stationAt, LOOK_MS } = require('./stations.js');
 const { steerEscort } = require('./escort-steer.js');
 const { AHEAD_SEC, pointsOnRoute, tailTimes, through } = require('./ship-points.js');
 
@@ -24,7 +24,10 @@ function sailed(escort, order, sec) {
   return { ...planeAt(escort).toLatLon(step({ x: 0, y: 0, h: headingDeg }, 'S', kt * sec / 3600)), headingDeg, kt };
 }
 
-/** What each steers at `at`, for an order given at `now`; null for one the route says nothing to. */
+/** Does the route, asked at `now`, still say where a station is at `at` and how it moves? */
+const isKnown = (route, now, at) => aimAt(route, now, now) !== null && aimAt(route, now, at + LOOK_MS) !== null;
+
+/** What each steers at `at`, for an order given at `now`. */
 function steerAll(ships, { stations, route, now, at, deckDeg }) {
   const guide = { ...aimAt(route, now, at), isGuide: true };
   return Object.fromEntries(Object.entries(ships).map(([id, escort]) => [id, steerEscort({ escort, station: stations[id],
@@ -34,7 +37,7 @@ function steerAll(ships, { stations, route, now, at, deckDeg }) {
 /** What each does now: { offNm, minutes, isWaiting } by id; `{}` where the route says nothing. As escortWays, of which it is the first step. */
 function escortsNow({ escorts, stations, route, now, deckDeg }) {
   const known = Object.fromEntries(Object.entries(escorts).filter(([id]) => stations[id]));
-  return aimAt(route, now, now) ? steerAll(known, { stations, route, now, at: now, deckDeg }) : {};
+  return isKnown(route, now, now) ? steerAll(known, { stations, route, now, at: now, deckDeg }) : {};
 }
 
 /** Where she sails on to after the last near place: to her station, or beside the carrier while she waits for the deck to close. */
@@ -56,7 +59,7 @@ function tailOf(route, now, station, last, isWaiting) {
  */
 function escortWays({ escorts, stations, route, now, deckDeg }) {
   const known = Object.fromEntries(Object.entries(escorts).filter(([id]) => stations[id]));
-  if (!aimAt(route, now, now + AHEAD_SEC.at(-1) * 1000)) return {};
+  if (!isKnown(route, now, now + AHEAD_SEC.at(-1) * 1000)) return {};
   const first = steerAll(known, { stations, route, now, at: now, deckDeg });
   const isNear = (id) => first[id].offNm < SHIP.offStationNm;
   const places = Object.fromEntries(Object.keys(known).map(id => [id, []]));

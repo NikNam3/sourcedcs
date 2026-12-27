@@ -35,3 +35,11 @@ Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design §5, 5
 
 Tested against a DCS that is made up (`tests/helpers/fake-dcs-ships.js`, after the measurements of 2026-12-25), not in DCS. Planning takes about 0.05 s on the event loop,
 a new sea chart 0.3 s; what the radio relay hears of it is to be listened to before it goes live.
+
+## After the review (2026-12-27)
+
+- A running window alone no longer holds her on the course she happens to sail: she stays when that course gives the jets their wind, else she sails into the wind. So she comes back after HELM, and to a second leg when the first was too short for the window.
+- A jet on its way down holds her on a leg, not on her way to it. A jet that comes down early met a ship that never turned into the wind.
+- The leg locked before a recovery is remembered through a course by hand. Given back under a jet she sails straight on.
+- MARSHAL gets a planned bearing, and the system takes or gives back the helm, only while DCS takes her orders. The route is still shown.
+- Left: a ship without `orders` is planned again whenever she is off the route (18 times in an hour).

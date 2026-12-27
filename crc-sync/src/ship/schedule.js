@@ -21,12 +21,12 @@ function slotsOf(windows, now) {
   })).sort((a, b) => Number(b.isOn) - Number(a.isOn) || a.at - b.at || Number(a.lands) - Number(b.lands));
 }
 
-/** When each runs, none before `first`, before its time or in the gap after the one before it: `[{ slot, from, to }]`. */
+/** When each runs, none before `first`, before its time or in the gap after the one before it; one that is on has only what is left of it: `[{ slot, from, to }]`. */
 function openTimes(slots, first) {
   let free = first;
   return slots.map((slot) => {
     const from = Math.max(slot.at, free);
-    const to = from + slot.len;
+    const to = slot.isOn ? Math.max(slot.at + slot.len, from + SHIP.heldMin) : from + slot.len;
     free = to + LIMITS.gapMin;
     return { slot, from, to };
   });

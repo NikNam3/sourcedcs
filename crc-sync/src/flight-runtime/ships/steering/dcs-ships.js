@@ -24,6 +24,8 @@ function createDcsShips({ orders, wallClock, log }) {
   }
 
   return {
+    /** false once DCS has refused her; true until then. */
+    takes: (name) => !said.has(name),
     isDue: () => wallClock.now() - sentAt >= EVERY_MS && orders.canAsk({ isPatient: true }),
     /** @param {{ name, points }[]} ships */
     send(ships) {
