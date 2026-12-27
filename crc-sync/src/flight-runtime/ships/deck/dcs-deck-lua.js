@@ -2,7 +2,7 @@
 
 // The Lua for the cold jets on a ship's deck (docs/adr/0227; tried in DCS on 2026-12-26). Pure text; who sends it is index.js. A cold jet is a display
 // object tied to the ship: it sails with her, nobody can fly it, and DCS has it where it was put until it is taken away.
-//   workLua({ ship, prefix, gone, put })   takes away, then puts; `put` [{ name, shown, side, f, r, h }], metres ahead and right of her, degrees from her
+//   workLua({ ship, prefix, gone, put })   takes away, then puts; `put` [{ name, shown, category, side, f, r, h }], metres ahead and right of her, degrees from her
 //                                          bow. One of a name that is there already is replaced
 //   lookLua({ ship, prefix })              what stands there: `{ ok, jets = { [name] = { f, r, h } } }`
 //   liftLua({ ship, no, isDown })          an elevator, by the server's mod for the elevators (BAC_MENU). `{ ok = false, why = "NO_MOD" }` without it
@@ -15,14 +15,14 @@ local function no(why) return net.lua2json({ok=false,why=why}) end
 `;
 const HER = (ship) => `local u=Unit.getByName(${text(ship)}) if not u or not u:isExist() then return no("NO_SHIP") end local p=u:getPosition() local h=math.atan2(p.x.z,p.x.x)\n`;
 
-const jet = ({ name, shown, side, f, r, h }) => `{${text(name)},${text(shown)},${text(side)},${number(f, 1)},${number(r, 1)},${number(h, 0)}}`;
+const jet = ({ name, shown, category, side, f, r, h }) => `{${text(name)},${text(shown)},${text(side)},${number(f, 1)},${number(r, 1)},${number(h, 0)},${text(category)}}`;
 
 function workLua({ ship, gone, put }) {
   return `-- deck work ${ship}${COMMON}${HER(ship)}local function away(n) local o=StaticObject.getByName(n) if o and o:isExist() then o:destroy() end end
 for _,n in ipairs({${gone.map(text).join(',')}}) do away(n) end
 local why=nil
 for _,j in ipairs({${put.map(jet).join(',')}}) do away(j[1]) local a=math.rad(j[6])
- local done,e=pcall(coalition.addStaticObject,u:getCountry(),{name=j[1],type=j[2],category="Planes",livery_id="",onboard_num=j[3],x=p.p.x+p.x.x*j[4]+p.z.x*j[5],y=p.p.z+p.x.z*j[4]+p.z.z*j[5],heading=h+a,linkUnit=u:getID(),linkOffset=true,offsets={x=j[4],y=j[5],angle=a}})
+ local done,e=pcall(coalition.addStaticObject,u:getCountry(),{name=j[1],type=j[2],category=j[7],livery_id="",onboard_num=j[3],x=p.p.x+p.x.x*j[4]+p.z.x*j[5],y=p.p.z+p.x.z*j[4]+p.z.z*j[5],heading=h+a,linkUnit=u:getID(),linkOffset=true,offsets={x=j[4],y=j[5],angle=a}})
  if not done then why=tostring(e) end end
 if why then return no(why) end return net.lua2json({ok=true})`;
 }

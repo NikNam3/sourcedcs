@@ -7,7 +7,7 @@ import { html, NOTHING } from '../html.js';
 import { headFact, blankLines } from '../board-parts.js';
 import { DASH, clock, hhmm } from '../values.js';
 import { startOf } from '../airplan/airplan-model.js';
-import { comingOf, hangarOf, isSoon, lands, launchLines, launchOf, respotBy, spotAt, towsOf } from './deck-model.js';
+import { comingOf, hangarOf, isSoon, lands, launchLines, launchOf, nameOf, respotBy, spotAt, towsOf } from './deck-model.js';
 
 const MINUTE_MS = 60_000;
 const LINES = 7, MANY = 6;
@@ -32,7 +32,7 @@ export function head(look) {
 function launchRow(look, pick) {
   const isNear = isSoon(look, launchOf(look), 6);
   return ({ a, no, type, spot, catapult, isGiven, state, offAt, isOff, isAmiss }) => {
-    const key = `a:${a.id}`, tone = state === 'HOLD' || (isNear && ['PARKED', 'READY'].includes(state)) ? 'ask' : state === 'ON CAT' ? 'ok' : '';
+    const key = `a:${a.id}`, tone = ['HOLD', 'DOWN'].includes(state) || (isNear && ['PARKED', 'READY'].includes(state)) ? 'ask' : state === 'ON CAT' ? 'ok' : '';
     const cells = html`<td>${no}</td><th scope="row">${a.tag ?? DASH}</th><td>${type}</td><td>${spot}</td>${cell(catapult, isAmiss ? 'ask' : isGiven ? '' : 'm-sug', isGiven ? 'Given' : 'Proposed')}${cell(isOff ? hhmm(offAt) : state || DASH, tone)}`;
     return isOff ? html`<tr class="gone">${cells}</tr>` : html`<tr class="can ${key === pick ? 'live' : ''}" data-a="pick" data-v="${key}" tabindex="0">${cells}</tr>`;
   };
@@ -40,9 +40,9 @@ function launchRow(look, pick) {
 
 function deckRows(look) {
   const { catapults, area } = look.picture.deck, next = comingOf(look), isLaunching = isSoon(look, launchOf(look)), isLanding = lands(next) && isSoon(look, next);
-  const catapult = (no) => { const { blocked, by } = catapults[no]; return blocked.length ? row(`CAT ${no}`, 'BLOCKED', isLaunching ? 'ask' : '', blocked.join(', ')) : by ? row(`CAT ${no}`, by) : row(`CAT ${no}`, 'CLEAR', 'ok'); };
-  const isAboard = (side) => look.aircraft.some(a => a.side === side && a.facts.recovery.state === 'ABOARD'), isFoul = isLanding && area.some(side => !isAboard(side));
-  return [...Object.keys(catapults).map(catapult), row('LA', area.length ? area.slice(0, 3).join(' ') : 'CLEAR', area.length ? (isFoul ? (next.openedAt !== null ? 'attn' : 'ask') : '') : 'ok', 'Landing area')];
+  const catapult = (no) => { const { blocked, by } = catapults[no]; return blocked.length ? row(`CAT ${no}`, 'BLOCKED', isLaunching ? 'ask' : '', blocked.map(name => nameOf(look, name)).join(', ')) : by ? row(`CAT ${no}`, nameOf(look, by)) : row(`CAT ${no}`, 'CLEAR', 'ok'); };
+  const isAboard = (name) => look.aircraft.some(a => (a.side === name || a.id === name) && a.facts.recovery.state === 'ABOARD'), isFoul = isLanding && area.some(side => !isAboard(side));
+  return [...Object.keys(catapults).map(catapult), row('LA', area.length ? area.slice(0, 3).map(name => nameOf(look, name)).join(' ') : 'CLEAR', area.length ? (isFoul ? (next.openedAt !== null ? 'attn' : 'ask') : '') : 'ok', 'Landing area')];
 }
 
 function parkingRows(look) {

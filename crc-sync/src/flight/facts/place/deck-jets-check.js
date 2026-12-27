@@ -8,7 +8,7 @@ const { keysProblem } = require('../values-check.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
 const MARKS = Object.freeze(['SPARE', 'DOWN']);
-const JET_KEYS = Object.freeze(['type', 'state', 'mark', 'at', 'to', 'queue', 'isBelow', 'isLanded', 'since', 'lift', 'unit']);
+const JET_KEYS = Object.freeze(['type', 'state', 'mark', 'at', 'to', 'queue', 'isBelow', 'isLanded', 'since', 'lift', 'unit', 'isByHand']);
 const LIFT_STATES = Object.freeze(['AT_DECK', 'GOING_DOWN', 'AT_HANGAR', 'GOING_UP']);
 const SIDE = /^\d{3}$/;
 
@@ -24,7 +24,7 @@ function jetProblem(j) {
   const odd = keysProblem(j, JET_KEYS);
   if (odd) return odd;
   if (!Object.hasOwn(TYPES, j.type) || !Object.hasOwn(HAS, j.state) || !(j.mark === null || MARKS.includes(j.mark))) return 'type, state or mark';
-  if (typeof j.isBelow !== 'boolean' || typeof j.isLanded !== 'boolean') return 'isBelow or isLanded';
+  if (typeof j.isBelow !== 'boolean' || typeof j.isLanded !== 'boolean' || typeof j.isByHand !== 'boolean') return 'isBelow, isLanded or isByHand';
   const wrong = ['at', 'to', 'queue', 'since', 'lift', 'unit'].find(k => (j[k] === null ? HAS[j.state].includes(k) : ![...HAS[j.state], ...(MAY[j.state] ?? [])].includes(k)));
   if (wrong) return `${j.state} with ${wrong} ${JSON.stringify(j[wrong])}`;
   if (['at', 'to'].some(k => j[k] !== null && !isPlace(j[k]))) return 'at or to';
@@ -32,9 +32,9 @@ function jetProblem(j) {
 }
 
 function checkDeckJets(values) {
-  const odd = keysProblem(values, ['setFor', 'jets', 'lifts']);
+  const odd = keysProblem(values, ['setFor', 'insteadOf', 'jets', 'lifts']);
   if (odd) return odd;
-  if (!SETS.includes(values.setFor) || !isPlain(values.jets) || !isPlain(values.lifts)) return 'setFor, jets or lifts';
+  if (!SETS.includes(values.setFor) || !(values.insteadOf === null || SETS.includes(values.insteadOf)) || !isPlain(values.jets) || !isPlain(values.lifts)) return 'setFor, insteadOf, jets or lifts';
   for (const [side, j] of Object.entries(values.jets)) { const p = SIDE.test(side) ? jetProblem(j) : 'side number'; if (p) return `${side} ${p}`; }
   const lift = Object.entries(values.lifts).find(([, l]) => !isPlain(l) || !LIFT_STATES.includes(l.state) || !(l.since === null || Number.isFinite(l.since)));
   return lift ? `elevator ${lift[0]}` : null;

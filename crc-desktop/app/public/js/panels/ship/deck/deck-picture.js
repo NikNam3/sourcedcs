@@ -8,7 +8,7 @@
 import { html, NOTHING } from '../html.js';
 import { JBD, paint } from './deck-paint-nimitz.js';
 import { middleOf, shapeOf } from './deck-shapes.js';
-import { comingOf, isSoon, jetsOn, lands, launchOf, spotAt } from './deck-model.js';
+import { comingOf, isInArea, isSoon, jetsOn, lands, launchOf, spotAt, standsOn } from './deck-model.js';
 
 export const PICTURE_WIDE = 880, PICTURE_HIGH = 246;
 const K = 2.5, MID_F = 5, MID_R = -1, RAD = Math.PI / 180;
@@ -44,7 +44,7 @@ function openPlaces(look, jets) {
 }
 
 function jet(look, j, { pick, isFouling }) {
-  const { catapults } = look.picture.deck, isOnCatapult = !j.isCold && j.side !== '' && Object.values(catapults).some(c => c.by === j.side);
+  const isOnCatapult = Boolean(j.a && standsOn(look, j.a));
   const cls = ['jt', j.isCold ? '' : 'hot', j.key && j.key === pick ? 'pk' : '', isFouling(j) ? 'fo' : '', j.mark === 'DOWN' ? 'dn' : ''].filter(Boolean).join(' ');
   const way = look.picture.deck.tows[j.side];
   return html`${j.isCold && way ? html`<path class="way" d="${line(way)}"/>${shape(j.type, j.to, { isGoal: true })}` : NOTHING}
@@ -55,7 +55,7 @@ export function deckPicture(look, { pick = null, drag = null } = {}) {
   const { deck } = look.picture;
   if (!deck || !look.deckPlan) return STILL;
   const jets = jetsOn(look), next = comingOf(look), isLanding = isSoon(look, next) && lands(next), isLaunching = isSoon(look, launchOf(look));
-  const isFouling = (j) => isLanding && j.side !== '' && deck.area.includes(j.side) && !(j.a?.facts.recovery.state === 'ABOARD');
+  const isFouling = (j) => isLanding && isInArea(look, j) && !(j.a?.facts.recovery.state === 'ABOARD');
   const isShut = (no) => isLaunching && deck.catapults[no].blocked.length > 0;
   return html`${STILL}${JBD.map(([f, r, l, w], i) => html`<text class="cn ${isShut(i + 1) ? 'no' : ''}" x="${X(f + l / 2)}" y="${tenth(Y(r + w / 2) + 4.5)}" text-anchor="middle">${i + 1}</text>`)}
     ${drag ? html`<path class="zone8" d="${look.deckPlan.zones[look.facts.deckJets.values.setFor].map(z => `${line(z)}Z`).join('')}"/>` : NOTHING}

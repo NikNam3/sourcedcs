@@ -7,6 +7,7 @@
 //   comingOf(look)      the window that runs or comes next · launchOf(look)   the one the launch list is for
 //   launchLines(look)   its jets in their order, those that are off first: { a, no, spot, catapult, isGiven, state, isOff, isAmiss }
 //   towsOf(look)        { count, minutes } still to be towed · respotBy(look)   the latest moment to begin the respot for what comes, or null: it is set
+//   nameOf(look, name)   whom the server means · standsOn(look, a)   the catapult it stands on, or null · isInArea(look, j)   it stands in the landing area
 //   spotAt(look, at)    the spot's name it stands on, or ''
 //   snapped(look, at)   the nearest place when it is near, as the server will put it
 
@@ -21,6 +22,12 @@ const GOES_OFF = ['LISTED', 'UP_AND_READY'];
 
 const apart = (a, b) => Math.hypot(a.f - b.f, a.r - b.r);
 const placed = ([f, r, h]) => ({ f, r, h });
+/** A name of the server's: a side number, or the id of a pilot's aircraft that has none yet. */
+export function nameOf(look, name) {
+  const a = look.aircraft.find(x => x.id === name);
+  return a ? a.tag ?? shortType(a.type) : name;
+}
+const isNamed = (a, name) => name !== null && (name === a.id || name === a.side);
 const jetsIn = (look) => look.facts.deckJets.values.jets;
 const cold = (side, j) => ({ ...j, key: `c:${side}`, side, isCold: true });
 const manned = (look, a) => {
@@ -57,13 +64,14 @@ export function snapped(look, at) {
   return near && apart(near, at) < SNAP_M ? near : at;
 }
 
-const standsOn = (look, a) => { const { catapults = {} } = look.picture.deck ?? {}; return a.side === null ? null : Object.keys(catapults).find(no => catapults[no].by === a.side) ?? null; };
+export const standsOn = (look, a) => { const { catapults = {} } = look.picture.deck ?? {}; return Object.keys(catapults).find(no => isNamed(a, catapults[no].by)) ?? null; };
 const numberOf = (look, id) => look.catapults.find(c => c.id === id)?.no ?? null;
 export const catapultOf = (look, a) => a.facts.launch.values.catapult ?? look.picture.deck?.proposed[a.id] ?? null;
 
 function stateOf(look, a, isUp) {
-  const { state, values: { hold, told } } = a.facts.launch;
+  const { state, values: { hold, told, byHand } } = a.facts.launch;
   if (hold) return 'HOLD';
+  if (byHand === 'DOWN') return 'DOWN';
   if (!isUp) return '';
   if (standsOn(look, a)) return 'ON CAT';
   return told ? 'TAXI' : state === 'UP_AND_READY' ? 'READY' : 'PARKED';
@@ -99,3 +107,5 @@ export function respotBy(look) {
   if (wants === null || wants === look.facts.deckJets.values.setFor || w === null || w.openedAt !== null) return null;
   return { wants, minutes: minutes[wants], at: startOf(look, w) - (wants === 'LAUNCH' ? PILOTS_BEFORE_MS : 0) - minutes[wants] * MINUTE_MS };
 }
+
+export const isInArea = (look, j) => (look.picture.deck?.area ?? []).some(name => (j.isCold ? name === j.side : j.a && isNamed(j.a, name)));

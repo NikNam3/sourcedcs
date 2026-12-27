@@ -20,7 +20,7 @@ export function deckKeys(look, jet, may) {
   const pilot = jet && !jet.isCold ? jet.a : null, isBelow = jet?.state === 'HANGAR', isStill = jet?.isCold && jet.state === 'STANDING', isGoing = Boolean(jet?.isCold && (jet.state === 'TOWED' || jet.queue !== null));
   const canPlan = Boolean(pilot && may('CAT', pilot.id).hat), isWorked = Boolean(look.picture.deck?.isWorked), canWork = isWorked && Boolean(may('TOW').hat), plan = pilot?.facts.launch.values, isListed = ['LISTED', 'UP_AND_READY'].includes(pilot?.facts.launch.state), given = pilot && catapultOf(look, pilot);
   const [events, crew, { setFor }] = [eventsAhead(look), look.facts.deckCrew.state, look.facts.deckJets.values];
-  const mark = (v, tip) => wide({ a: 'mark', v, text: v, tip, on: jet?.mark === v, off: jet?.isCold ? !canWork : !(v === 'DOWN' && canPlan && isListed) });
+  const mark = (v, tip) => wide({ a: 'mark', v, text: v, tip, on: jet?.isCold ? jet.mark === v : v === 'DOWN' && plan?.byHand === 'DOWN', off: jet?.isCold ? !canWork : !(v === 'DOWN' && canPlan && isListed) });
   return html`<div class="line">${group('JET', html`<span class="win">${jet ? `${jet.side} ${jet.type}` : ''}</span>`)}
       ${group('EVENT', [0, 1].map(i => keyButton({ a: 'event', v: events[i] ?? '', text: events[i] ?? DASH, tip: 'The launch it belongs to', on: isListed && events[i] !== undefined && events[i] === plan.event, off: !canPlan || !events[i] })))}
       ${group('ORDER', [[-1, '\u25b2', 'Earlier'], [1, '\u25bc', 'Later']].map(([v, text, tip]) => keyButton({ a: 'swap', v, text, tip, off: !canPlan || !isListed })))}

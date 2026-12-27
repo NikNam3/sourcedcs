@@ -5,8 +5,9 @@
 //   NONE          not on the list, or under way (`offAt`: when it left the deck; a visitor never did)
 //   LISTED        on the list · UP_AND_READY  the pilot has said so
 //   LAUNCHED      off the deck · POPEYE  in cloud at the top of its climb · ON_TOP  above the clouds · KILO  ready for its mission
-// values { event, order, catapult, told, hold, offAt }: the plan stays with it after the launch, for the boards; `told` (TAXI) and
-// `hold` are marks, only on deck.
+// values { event, order, catapult, told, hold, offAt, byHand }: the plan stays with it after the launch, for the boards; `told` (TAXI) and
+// `hold` are marks, only on deck; `byHand` is what HANDLER said last, which the system leaves so: OFF (he took it off the list) or DOWN
+// (broken, until the pilot is up and ready or HANDLER gives it a catapult), else null.
 // Kinds: HANDLER `list`, `delist`, `plan { event?, order?, catapult? }` (lists it too), `down` (broken), `tell`, and the world the same while the deck works by itself (ship/deck-launch.js); PRIFLY `hold`,
 // `release`, `ready`; the world `off` (always believed); DEPARTURE `popeye`, `onTop`, `kilo`; effects `leave` (it is somebody
 // else's, or on its way back) and `nextLaunch { event }` (its window is over and it still stands there).
@@ -21,7 +22,7 @@ const { keysProblem, numberOrNull, textOrNull, firstProblem } = require('../valu
 
 const ON_DECK = Object.freeze(['LISTED', 'UP_AND_READY']);
 const IN_THE_AIR = Object.freeze(['LAUNCHED', 'POPEYE', 'ON_TOP', 'KILO']);
-const EMPTY = Object.freeze({ event: null, order: null, catapult: null, told: false, hold: false, offAt: null });
+const EMPTY = Object.freeze({ event: null, order: null, catapult: null, told: false, hold: false, offAt: null, byHand: null });
 const PLAN_KEYS = Object.freeze(['event', 'order', 'catapult']);
 
 const isNumber = (x) => Number.isInteger(x) && x >= 1 && x <= 99;
@@ -39,7 +40,7 @@ function listProblem(ctx) {
   return isOnDeck(ctx.world, ctx.world.shipAircraft[ctx.subjectId]) ? null : wrong('it is not on deck');
 }
 const list = kind(['NONE'], (v, args, ctx) => listProblem(ctx) ?? be('LISTED', EMPTY));
-const delist = kind(ON_DECK, () => be('NONE', EMPTY));
+const delist = kind(ON_DECK, () => be('NONE', { ...EMPTY, byHand: 'OFF' }));
 
 /** The window it goes in: its event's, else the one that is open. */
 function windowFor(world, ship, event) {
@@ -62,32 +63,33 @@ const plan = kind(['NONE', ...ON_DECK], (v, args, ctx, state) => {
   const now = state === 'NONE' ? EMPTY : v;
   const next = { ...now, ...args };
   const no = (state === 'NONE' ? listProblem(ctx) : null) ?? (args.event === undefined && args.catapult === undefined ? null : catapultProblem(next, ctx));
-  return no ?? be(state === 'NONE' ? 'LISTED' : state, { ...next, told: next.catapult === now.catapult && now.told });
+  return no ?? be(state === 'NONE' ? 'LISTED' : state, { ...next, told: next.catapult === now.catapult && now.told, byHand: args.catapult === undefined ? next.byHand : null });
 }, { optional: PLAN_KEYS });
 
 const hold = kind(ON_DECK, (v, args, ctx, state) => (v.hold ? wrong('it is on HOLD') : be(state, { ...v, hold: true })));
 const release = kind(ON_DECK, (v, args, ctx, state) => (v.hold ? be(state, { ...v, hold: false }) : wrong('it is not on HOLD')));
-const ready = kind(['LISTED'], (v) => be('UP_AND_READY', v));
-const down = kind(ON_DECK, (v) => be('LISTED', { ...v, catapult: null, told: false }));
+const ready = kind(['LISTED'], (v) => be('UP_AND_READY', { ...v, byHand: null }));
+const down = kind(ON_DECK, (v) => be('LISTED', { ...v, catapult: null, told: false, byHand: 'DOWN' }));
 const tell = kind(ON_DECK, (v, args, ctx, state) => {
   if (v.catapult === null) return wrong('it has no catapult');
   if (v.hold) return wrong('it is on HOLD');
   return v.told ? wrong('it is told') : be(state, { ...v, told: true });
 });
 
-const off = kind(['NONE', ...ON_DECK], (v, args, ctx) => be('LAUNCHED', { ...v, told: false, hold: false, offAt: ctx.now }));
+const off = kind(['NONE', ...ON_DECK], (v, args, ctx) => be('LAUNCHED', { ...v, told: false, hold: false, byHand: null, offAt: ctx.now }));
 const popeye = kind(['LAUNCHED'], (v) => be('POPEYE', v));
 const onTop = kind(['LAUNCHED', 'POPEYE'], (v) => be('ON_TOP', v));
 const kilo = kind(['LAUNCHED', 'ON_TOP'], (v) => be('KILO', v));
 const leave = kind([...ON_DECK, ...IN_THE_AIR], (v) => be('NONE', { ...EMPTY, offAt: v.offAt }));
 const nextLaunch = kind(ON_DECK, (v, { event }, ctx, state) => (event === null || isNumber(event)
-  ? be(state, { ...EMPTY, event, hold: v.hold }) : refuse('BAD_ARGS', { detail: 'event is a number or null' })), { required: ['event'] });
+  ? be(state, { ...EMPTY, event, hold: v.hold, byHand: v.byHand }) : refuse('BAD_ARGS', { detail: 'event is a number or null' })), { required: ['event'] });
 
 function check({ state, values: v }) {
   const problem = firstProblem(keysProblem(v, Object.keys(EMPTY)), numberOrNull('offAt', v.offAt), textOrNull('catapult', v.catapult));
   if (problem) return `launch ${problem}`;
   if (['event', 'order'].some(k => v[k] !== null && !isNumber(v[k]))) return 'launch event or order';
   if (['told', 'hold'].some(k => typeof v[k] !== 'boolean' || (v[k] && !ON_DECK.includes(state)))) return `launch told or hold in ${state}`;
+  if (v.byHand !== null && v.byHand !== { NONE: 'OFF', LISTED: 'DOWN' }[state]) return `launch byHand ${v.byHand} in ${state}`;
   if (v.told && v.catapult === null) return 'launch told without a catapult';
   if (IN_THE_AIR.includes(state) && v.offAt === null) return `launch ${state} without offAt`;
   if (ON_DECK.includes(state) && v.offAt !== null) return `launch ${state} with offAt`;

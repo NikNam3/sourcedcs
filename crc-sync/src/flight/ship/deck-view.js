@@ -10,13 +10,14 @@
 //     minutesLeft   until the tows ordered are done
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi
 //     catapults  { number: { blocked: [name], by: name|null } }
+//                a name is a side number; of a pilot who has none yet the id of his ship aircraft; JET: no record of it
 //     tows       { side: [[f, r], …] } the way of each tow · proposed  { aircraft id: catapult id } (deck-launch.js)
 
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
 const T = require('./deck/tows.js');
 const { typeOf } = require('./deck/types.js');
-const { setFor } = require('./deck-due.js');
+const { deckWants } = require('./deck-wants.js');
 const { proposedCatapults } = require('./deck-launch.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
@@ -30,12 +31,12 @@ function deckView(world, ship, lookups, now) {
   const deck = R.deckOf(world, ship, lookups), { plan } = handled, seen = lookups.deckUnits(ship).here;
   const all = deck ?? { plan, ...world.places[ship].facts.deckJets.values, units: seen };
   const byUnit = new Map(shipAircraftOf(world, ship).filter(a => a.unit !== null).map(a => [a.unit, a]));
-  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? '';
+  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? 'JET';
   const [free] = R.landingRoom(all), waiting = Object.entries(all.jets).filter(([, j]) => j.queue !== null || j.state === 'TOWED').map(([side, j]) => ({ side, to: j.to }));
   return {
     isWorked: deck !== null,
     units: seen.map(u => ({ id: byUnit.get(u.unit)?.id ?? null, side: byUnit.get(u.unit)?.side ?? null, type: typeOf(u.type), ...rounded(u) })),
-    next: { FA18: R.nextSpot(all, 'FA18'), F14: R.nextSpot(all, 'F14') }, landing: free ? rounded(free) : null, wants: setFor(world, ship),
+    next: { FA18: R.nextSpot(all, 'FA18'), F14: R.nextSpot(all, 'F14') }, landing: free ? rounded(free) : null, wants: deckWants(world, ship),
     minutes: Object.fromEntries(SETS.map(s => [s, deck ? Math.ceil(T.minutesFor(deck, T.respotMoves(deck, s))) : 0])),
     minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0,
     area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => R.isInWay(all, all.jets[side])),

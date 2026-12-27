@@ -19,12 +19,14 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isExactly = (o, keys) => isPlainObject(o) && Object.keys(o).sort().join() === [...keys].sort().join();
 
 /** @returns {string|null} the first problem of `deckPlan`, or null (also without one) */
-function checkDeckPlan(at, deckPlan) {
+function checkDeckPlan(at, deckPlan, catapults = []) {
   if (deckPlan === undefined) return null;
   if (!isExactly(deckPlan, KEYS)) return `${at}: carries exactly { ${KEYS.join(', ')} }`;
   const { orders, plan, airWing } = deckPlan;
   if (typeof orders !== 'boolean') return `${at}.orders: must be true or false`;
   if (!Object.hasOwn(PLANS, plan)) return `${at}.plan: must be one of ${Object.keys(PLANS).join(', ')}`;
+  const stray = catapults.find(no => !Object.hasOwn(PLANS[plan].catapults, no));
+  if (stray !== undefined) return `${at}.plan: ${plan} has no catapult ${stray}, the ship's "deck" names one`;
   if (!Array.isArray(airWing) || airWing.length > MOST) return `${at}.airWing: must be a list of at most ${MOST}`;
   const odd = airWing.findIndex(j => !isExactly(j, ['side', 'type']) || !SIDE.test(j.side) || !Object.hasOwn(TYPES, j.type));
   if (odd >= 0) return `${at}.airWing[${odd}]: must be { side: three digits, type: ${Object.keys(TYPES).join(' or ')} }`;

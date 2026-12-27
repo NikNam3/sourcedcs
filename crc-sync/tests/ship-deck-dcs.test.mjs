@@ -4,25 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { steerKit, SHIP } from './helpers/ship-steer.mjs';
-import { deckFile, steeredFile, WING } from './helpers/ship-kit.mjs';
-import { deckJet } from './helpers/ship-sea.mjs';
+import { deckKit, HORNET } from './helpers/deck-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createFakeDeck } = require('./helpers/fake-dcs-deck.js');
 const { deckView } = require('../src/flight/ship/deck-view.js');
 
-const MIN = 60_000, HANDLER = 'CV_HANDLER', HORNET = 'FA-18C_hornet';
+const MIN = 60_000, HANDLER = 'CV_HANDLER';
 
-function kit(more = {}) {
-  const deck = createFakeDeck();
-  const k = steerKit({ sky: deck, files: [deckFile(more, steeredFile({ orders: true }))] });
-  const at = (f, r) => deckJet({ ...k.her(), courseDeg: k.her().headingDeg }, f, r);
-  return Object.assign(k, { deck, jets: () => k.fact('deckJets').values.jets, side: (s) => k.jets()[s], view: () => deckView(k.store.world(), SHIP, k.lookupsFor(), k.t.now), pilots: new Map(),
-    records: () => Object.values(k.store.world().shipAircraft).filter(a => a.life.state === 'ACTIVE'), recordOf: (unit) => k.records().find(a => a.unit === unit),
-    onSecond: () => { for (const [unit, [f, r, more2]] of k.pilots) k.put(unit, at(f, r), { type: HORNET, ...more2 }); },
-    names: () => [...deck.objects.keys()].map(n => n.replace(`CRCDECK-${SHIP}-`, '')).sort(),
-    standing: () => Object.keys(k.jets()).filter(s => k.side(s).state === 'STANDING').sort() });
-}
+const kit = (more) => { const k = deckKit(more); return Object.assign(k, { jets: () => k.values().jets }); };
 
 test('at first everything is there at once, and nothing is ordered while nothing changes', async () => {
   const k = kit().start();
@@ -104,7 +93,7 @@ test('a pilot appears: a jet of the wing is his, he is on the list, gets a catap
   k.pilots.set(71, [58.8, -3.8]);
   await k.sec(5);
   assert.equal(k.recordOf(71).facts.launch.values.catapult, `${SHIP}/CAT2`, 'he took the other one');
-  assert.equal(k.view().catapults[2].by, k.recordOf(71).side ?? '');
+  assert.equal(k.view().catapults[2].by, k.recordOf(71).side ?? k.recordOf(71).id);
   k.pilots.delete(71);
   k.gone(71);
   await k.sec(40);

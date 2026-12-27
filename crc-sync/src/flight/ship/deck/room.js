@@ -6,10 +6,11 @@
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
 //   standing(deck, except)            all that takes room now or soon, [{ f, r, h, side?, unit?, isWide }]
+//   standingAt(deck, p, except)      those that are so near p this second
 //   isRoom(deck, p, except)           nothing is so near that two would touch · isFit(deck, jet) it may stay where it is
 //   isInWay(deck, jet)                it stands where the guide wants no display object. One that came aboard stands where DCS led it, as long as
 //                                     nobody has respotted the deck since; never in the landing area
-//   nextSpot(deck, type)              the spot DCS puts the next of that type on, or null · spotToOpen(deck, type) the side to take away for one
+//   nextSpot(deck, type)              the spot DCS puts the next of that type on, or null · spotToOpen(deck, type) the side to take away for one, none that HANDLER put there
 //   landingRoom(deck)                 the places left for jets that land
 //   inLandingArea(deck)               the sides and units in it, tows across it with them
 //   onCatapult(deck, no)              { blocked: what stands in its way, by: the unit at its start or null }
@@ -35,6 +36,10 @@ function standing({ jets, units }, except = null) {
   return [...cold, ...units.map(u => ({ ...u, isWide: TYPES[typeOf(u.type)]?.isWide ?? false }))];
 }
 
+/** Those that stand there now, wherever they are to go. */
+const standingAt = ({ jets, units }, p, except = null) => [...Object.entries(jets).filter(([side, j]) => side !== except && ['STANDING', 'RIDING'].includes(j.state)).map(([side, j]) => ({ ...j.at, side })), ...units]
+  .filter(q => G.gap(p, q) < APART_M);
+
 const isRoom = (deck, p, except = null) => G.isOnDeck(deck.plan, p) && standing(deck, except).every(q => G.gap(p, q) >= APART_M);
 const isFit = (deck, p) => G.isAllowed(deck.plan, deck.setFor, p);
 
@@ -52,7 +57,7 @@ const nextSpot = (deck, type) => spotsOf(deck).find(no => isUsable(deck, no, typ
 
 function spotToOpen(deck, type) {
   for (const no of spotsOf(deck)) {
-    const side = Object.keys(deck.jets).find(k => isIdle(deck.jets[k]) && G.spotAt(deck.plan, deck.jets[k].at) === no);
+    const side = Object.keys(deck.jets).find(k => isIdle(deck.jets[k]) && !deck.jets[k].isByHand && G.spotAt(deck.plan, deck.jets[k].at) === no);
     if (side && isUsable(deck, no, type, side)) return side;
   }
   return null;
@@ -73,4 +78,4 @@ function onCatapult({ plan, jets, units }, no) {
   return { blocked: [...cold, ...parked], by };
 }
 
-module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, isRoom, isFit, isInWay, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };
+module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, isRoom, isFit, isInWay, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };

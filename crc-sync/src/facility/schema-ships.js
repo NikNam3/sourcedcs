@@ -109,7 +109,7 @@ function checkShips(c) {
     if (typeof ship.dcsType !== 'string' || !ship.dcsType) return `${at}.dcsType: must be her DCS unit type`;
     const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
       ?? checkArea(`${at}.area`, ship.area, ship.positions) ?? checkSteering(`${at}.steering`, ship.steering, ship.area)
-      ?? checkTanker(`${at}.tanker`, ship.tanker) ?? checkDeckPlan(`${at}.deckPlan`, ship.deckPlan);
+      ?? checkTanker(`${at}.tanker`, ship.tanker) ?? checkDeckPlan(`${at}.deckPlan`, ship.deckPlan, Object.keys(ship.deck.catapults));
     if (problem) return problem;
   }
   return null;

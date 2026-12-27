@@ -890,7 +890,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2523",
+    "beacon": "2577",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1057,7 +1057,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "7126",
+    "beacon": "2725",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1224,7 +1224,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2272",
+    "beacon": "1313",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1391,7 +1391,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3673",
+    "beacon": "1373",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1558,7 +1558,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "4335",
+    "beacon": "0526",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1725,7 +1725,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1032",
+    "beacon": "5143",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2004,6 +2004,7 @@
       "state": "KNOWN",
       "values": {
        "setFor": "RECOVERY",
+       "insteadOf": null,
        "jets": {
         "100": {
          "mark": null,
@@ -2015,6 +2016,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "F14",
          "state": "HANGAR"
         },
@@ -2032,6 +2034,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "F14",
          "state": "STANDING"
         },
@@ -2049,6 +2052,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "F14",
          "state": "STANDING"
         },
@@ -2066,6 +2070,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "F14",
          "state": "STANDING"
         },
@@ -2083,6 +2088,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2100,6 +2106,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2117,6 +2124,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2134,6 +2142,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2151,6 +2160,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2164,6 +2174,7 @@
          "since": null,
          "lift": null,
          "unit": 400,
+         "isByHand": false,
          "type": "FA18",
          "state": "OUT"
         },
@@ -2185,6 +2196,7 @@
          "since": 1591015971000,
          "lift": null,
          "unit": null,
+         "isByHand": true,
          "type": "FA18",
          "state": "TOWED"
         },
@@ -2202,6 +2214,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "STANDING"
         },
@@ -2215,6 +2228,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "FA18",
          "state": "HANGAR"
         },
@@ -2232,6 +2246,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "E2",
          "state": "STANDING"
         },
@@ -2249,6 +2264,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "E2",
          "state": "STANDING"
         },
@@ -2262,6 +2278,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "H60",
          "state": "HANGAR"
         },
@@ -2279,6 +2296,7 @@
          "since": null,
          "lift": null,
          "unit": null,
+         "isByHand": false,
          "type": "S3",
          "state": "STANDING"
         }
@@ -2737,7 +2755,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": 1591014457000
+       "offAt": 1591014457000,
+       "byHand": null
       },
       "version": 2
      },
@@ -2797,7 +2816,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": null
+       "offAt": null,
+       "byHand": null
       },
       "version": 0
      },
@@ -2857,7 +2877,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": 1591015957000
+       "offAt": 1591015957000,
+       "byHand": null
       },
       "version": 2
      },
@@ -2917,7 +2938,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": null
+       "offAt": null,
+       "byHand": null
       },
       "version": 1
      },
@@ -2977,7 +2999,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": null
+       "offAt": null,
+       "byHand": null
       },
       "version": 1
      },
@@ -3037,7 +3060,8 @@
        "catapult": null,
        "told": false,
        "hold": false,
-       "offAt": null
+       "offAt": null,
+       "byHand": null
       },
       "version": 1
      },

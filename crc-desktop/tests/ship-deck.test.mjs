@@ -55,6 +55,18 @@ test('the launch list: spot, the catapult proposed or given, how far each is', (
   assert.match(deckPicture(look()).text, /FA18S/);
 });
 
+test('a pilot without a side number is named by his callsign, on a catapult and in the landing area; a jet that is DOWN says so', () => {
+  const nameless = (change) => load((f) => { const a = f.snapshot.shipAircraft.find(x => x.side === '400'); f.picture.deck.units[0].side = null; a.side = null; change(f, a); });
+  nameless((f, a) => { f.picture.deck.catapults[3].by = a.id; f.picture.deck.area = [a.id]; });
+  const a = look().aircraft.find(x => x.id === look().picture.deck.units[0].id), t = tables(look(), null);
+  assert.match(text(t.deck), new RegExp(`CAT 3 ${a.tag ?? 'FA18'} .*LA ${a.tag ?? 'FA18'}`));
+  assert.equal(launchLines(look()).find(l => l.a.id === a.id).state, 'ON CAT');
+  assert.match(deckPicture(look()).text, new RegExp(`jt hot fo" data-jet="a:${a.id}"`));
+  nameless((f, b) => { b.facts.launch.values.byHand = 'DOWN'; });
+  assert.match(tables(look(), null).launch.text, /class="ask">DOWN</);
+  assert.ok(keys(`a:${a.id}`).find(k => k.a === 'mark' && k.v === 'DOWN').isOn);
+});
+
 test('earlier and later: only the numbers that change are sent', () => {
   load();
   const sides = (list) => list.map(({ id, order }) => [look().aircraft.find(a => a.id === id).side, order]);

@@ -13,8 +13,8 @@ Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · CV NATOPS 5.1
 4. **The geometry is data**, `src/flight/ship/deck/plans/nimitz.js`; another ship is another file. The rules on it (room, ways, what a respot moves, spots, what blocks a catapult) are pure, `src/flight/ship/deck/`.
 5. **Everybody asks the same question for what is worked out** (`flight/ship/deck-view.js`): the spot of the next player, the room for the next landing, blocked catapults, the landing area, the time a respot takes. The panel
    shows it; it works nothing out about the deck.
-6. **HANDLER's Position has it, covered downwards by BRIDGE like the others.** AUTO sets the deck for the next window, lists the pilots on deck, gives each the nearest free catapult and says when to taxi. A word by hand always wins.
-   HAND stops all of that.
+6. **HANDLER's Position has it, covered downwards by BRIDGE like the others.** AUTO sets the deck for the next window, lists the pilots on deck, gives each the nearest free catapult and says when to taxi. What HANDLER says by hand stays (`isByHand`, `insteadOf`, a pilot's
+   `byHand`): a jet he put somewhere until the deck is set for something else, the deck as he set it until another window comes, a jet he called DOWN until its pilot is ready. HAND stops all of AUTO.
 7. **A pilot's jet takes the place of one of the wing**: DCS puts the player on the lowest spot that is empty, and one jet of that type leaves the hangar, or a spare the deck, for it. Lost in the air, it is in the hangar again.
 8. **READY is refused while a jet stands in the landing area** (`LANDING_AREA_FOUL`).
 9. **The elevators go by the server's mod** (BAC), called once for each ride. Without the mod the jet is gone, and there again.
@@ -32,3 +32,19 @@ The outline and the paint of the deck are in crc-desktop, the places and zones c
 - The launch layout keeps the landing area free of jets, as DCS's zones for taxiing players want it; a real ship parks there.
 - BOTH leaves room for few jets on deck, so most go below, and AUTO does not bring them up again by itself.
 - The port places on the bow were moved as the starboard ones were in the trial, and not tried in DCS. The word for "take it off at once" is `AWAY`; the key reads OPEN.
+
+## After the review
+
+A fresh review (2026-12-27) found these; each has a test (`tests/ship-deck-review.test.mjs`).
+
+- A pilot who quit in the landing area or on a catapult left a cold jet there, where no tow may go while it is in use; jets would have landed on it. Such a jet is below at once.
+- AUTO took back HANDLER's words within a second, and sent a broken jet to taxi.
+- An elevator stayed down in DCS when the link was lost during its ride. It is called up until DCS says yes.
+- Jets waited for ever: one below turned away from its elevator, one beside another that goes below, a tow whose place was taken. A tow waits three minutes, then takes another place.
+- Cold jets were put on players when the wing began or an elevator came up.
+- The deck turned back and forth during a launch. It is set for the recovery once.
+- A pilot without a side number stood on a catapult that read CLEAR. A catapult the plan does not know stopped the clock of every Facility: now the file is refused.
+- One object DCS refused kept all others waiting.
+
+Left as they are: with `orders` turned off again the jets stored before stay on the panel until the mission restarts; a side number typed for a pilot that a cold jet has too leaves both; a changed type of a side number in the file is not seen
+until the mission restarts; within 8 m of a place the wheel's turn is replaced by the place's heading.

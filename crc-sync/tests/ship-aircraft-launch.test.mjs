@@ -21,7 +21,7 @@ test('listed, planned, up, told: the words of the handler and the Air Boss', () 
   say(k, HANDLER, id, 'LIST', 'EVT 4', 'ORD 3 CAT 2');
   say(k, PRIFLY, id, 'UP');
   say(k, HANDLER, id, 'TAXI');
-  assert.deepEqual(launch(k, id), { ...launch(k, id), state: 'UP_AND_READY', values: { event: 4, order: 3, catapult: cat(2), told: true, hold: false, offAt: null } });
+  assert.deepEqual(launch(k, id), { ...launch(k, id), state: 'UP_AND_READY', values: { event: 4, order: 3, catapult: cat(2), told: true, hold: false, offAt: null, byHand: null } });
   say(k, HANDLER, id, 'CAT 1');
   assert.equal(launch(k, id).values.told, false, 'another catapult has to be said again');
   say(k, HANDLER, id, 'DOWN');
@@ -142,7 +142,7 @@ test('its window is over and it still stands there: in the next launch, the last
   ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
   ok(k.event(off, 'launch', 'off'));
   ok(k.event(SHIP, 'airPlan', 'done', { window: 'W1' }));
-  assert.deepEqual(launch(k, late).values, { event: 2, order: null, catapult: null, told: false, hold: false, offAt: null });
+  assert.deepEqual(launch(k, late).values, { event: 2, order: null, catapult: null, told: false, hold: false, offAt: null, byHand: null });
   assert.deepEqual([launch(k, other).values.event, launch(k, off).values.event], [3, 1]);
 });
 

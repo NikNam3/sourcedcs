@@ -7,7 +7,7 @@
 //     a pilot who appears         on the list, for the launch that runs or comes next
 //     his launch is on, or he has said he is up and ready    a catapult · then TAXI
 //     he stands on another catapult than his                 that one is his
-// Nobody who has flown is put on the list, nobody on HOLD is told, and the recovery tankers are flown by crc-sync.
+// What HANDLER said stays: one he took off the list, or whose jet is DOWN, is left alone (launch `byHand`). Nobody who has flown is put on the list, nobody on HOLD is told, and the recovery tankers are flown by crc-sync.
 
 const { deckOf, onCatapult } = require('./deck/room.js');
 const { gap } = require('./deck/geometry.js');
@@ -36,7 +36,7 @@ function proposedCatapults(world, ship, lookups) {
   if (!deck) return {};
   const listed = shipAircraftOf(world, ship).filter(isListed).sort(inOrder), open = openCatapults(world, ship, lookups, deck), jets = new Map(open.map(id => [id, 0])), out = {};
   for (const a of listed) if (jets.has(planOf(a).catapult)) jets.set(planOf(a).catapult, jets.get(planOf(a).catapult) + 1);
-  for (const a of listed.filter(x => planOf(x).catapult === null)) {
+  for (const a of listed.filter(x => planOf(x).catapult === null && planOf(x).byHand === null)) {
     const at = deck.units.find(u => u.unit === a.unit) ?? null, far = (id) => { const [f, r] = deck.plan.catapults[catapultNo(id)]; return at ? gap(at, { f, r }) : 0; };
     const [first] = [...open].sort((x, y) => jets.get(x) - jets.get(y) || far(x) - far(y));
     if (!first) break;
@@ -53,7 +53,7 @@ function launchDue(world, ship, lookups, now) {
   const pilots = shipAircraftOf(world, ship).filter(a => a.facts.tanker.state === 'NONE' && isOnDeck(world, a) && deck.units.some(u => u.unit === a.unit));
   const to = (a, kind, args = {}) => ({ source: 'world', subjectId: a.id, fact: 'launch', kind, args });
   const on = new Map(lookups.catapultsOf(ship).map(id => [onCatapult(deck, catapultNo(id)).by, id])), proposed = proposedCatapults(world, ship, lookups);
-  return pilots.sort(inOrder).flatMap((a) => {
+  return pilots.filter(a => planOf(a).byHand === null).sort(inOrder).flatMap((a) => {
     if (!isListed(a)) return [next?.event ? to(a, 'plan', { event: next.event }) : to(a, 'list')];
     const { catapult, event, hold, told } = planOf(a), standsOn = on.get(a.unit) ?? null, isHis = next !== null && (event ?? next.event) === next.event;
     if (standsOn !== null && standsOn !== catapult) return [to(a, 'plan', { catapult: standsOn })];
