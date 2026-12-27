@@ -31,7 +31,7 @@ const { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem } = req
 const A = require('./clearance-args.js');
 const { GROUND } = require('./surface-values.js');
 const { filedDeparture } = require('./surface-field.js');
-const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { subjectFact, subjectFlight, subjectTrack } = require('../read-subject.js');
 const { codeHeldBy, departureFieldOf } = require('../world-reads.js');
 
 const STATES = ['NONE', 'CLEARED', 'HOLD_FOR_RELEASE', 'RELEASED', 'VOID_PASSED'];
@@ -107,6 +107,13 @@ function codeProblem(code, ctx) {
   return holder === null || holder === ctx.subjectId ? null : refuse('CODE_IN_USE', { detail: `${code} is held by ${holder}` });
 }
 
+/** The code of a flight made without one (VFR, now cleared IFR): the one of its flight following, the one it was given here before, or a free one. */
+function codeFor(fact, ctx) {
+  const flight = subjectFlight(ctx);
+  if (flight === null || flight.beacon) return null;
+  return flight.facts.vfrService?.values.code ?? fact.values.code ?? ctx.lookups.freeCode?.() ?? null;
+}
+
 function clear(fact, args, ctx) {
   const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt',
     'voidAt', 'expectedDelay'] })
@@ -123,7 +130,7 @@ function clear(fact, args, ctx) {
   const rel = args.release === 'HFR' ? 'HFR' : (args.release === 'REL' || args.releaseAt !== undefined ? 'REL' : null);
   const state = rel === 'HFR' ? 'HOLD_FOR_RELEASE' : (rel === 'REL' ? 'RELEASED' : 'CLEARED');
   return { state, values: { ...EMPTY, destination: args.destination ?? fact.values.destination, asFiled, route: args.route ?? null,
-    limit: args.limit ?? null, depFreq: args.depFreq ?? null, code: args.code ?? null, expectAlt: args.expectAlt ?? null,
+    limit: args.limit ?? null, depFreq: args.depFreq ?? null, code: args.code ?? codeFor(fact, ctx), expectAlt: args.expectAlt ?? null,
     release: rel, releaseAt: args.releaseAt ?? null, voidAt: args.voidAt ?? null, expectedDelay: args.expectedDelay ?? null } };
 }
 

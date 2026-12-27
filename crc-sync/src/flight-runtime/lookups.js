@@ -55,6 +55,7 @@
 //   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
+//   freeCode()              a discrete code nobody holds, or null (code-allocator.js free): for a flight that needs one now
 //   neverAssignedWhy(code)  why a controller may not assign the code, or null (us-special-codes.js NEVER_ASSIGNED;
 //                           JO 7110.65BB 5-2-3..5-2-6), read by the clearance and the create (CODE_NOT_ASSIGNED)
 
@@ -98,6 +99,7 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const procedureOf = deps.procedureOf ?? (() => null);
+  const freeCode = deps.freeCode ?? (() => null);
   const canTaxiOf = deps.canTaxiOf ?? (() => true);
   const coastViewOf = deps.coastViewOf ?? (() => null);
   const shipMotionOf = deps.shipMotionOf ?? (() => null);
@@ -225,6 +227,7 @@ function createLookups(deps) {
       classAt,
       isSharedCode,
       neverAssignedWhy,
+      freeCode,
     };
   };
   // The cover outside a world (ADR 0191 §2, §5): the plan link posts an empty approach's pickup HELD by its Center

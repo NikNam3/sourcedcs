@@ -43,7 +43,7 @@ const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
-const { codeHeldBy } = require('../world-reads.js');
+const { codeOf, codeHeldBy } = require('../world-reads.js');
 const { REGISTRY } = require('../record-shape.js');
 const { allOf, takenBy, flightOfShipAircraft } = require('../ship-aircraft/reads.js');
 
@@ -96,7 +96,7 @@ function codeTaken(world, next, item, ctx) {
   for (const id of codeSubjects(item)) {
     const fl = next.flights[id];
     if (!fl || fl.life.state !== 'ACTIVE') continue;
-    const code = fl.facts.clearance?.values?.code ?? fl.beacon;
+    const code = codeOf(fl);
     const holder = code ? codeHeldBy(world, code, ctx.lookups) : null;
     if (holder !== null && holder !== id) return `${world.flights[holder]?.callsign ?? holder} holds ${code} now`;
   }

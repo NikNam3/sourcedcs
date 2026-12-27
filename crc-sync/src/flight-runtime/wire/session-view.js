@@ -24,6 +24,7 @@
 //             keeping only the changes the session is shown (item-scope.js)
 // Every list is in id order (requests.js compareIds), so two equal worlds give equal views.
 
+const { codeOf } = require('../../flight/world-reads.js');
 const { partiesOf } = require('../../flight/visibility.js');
 const { sectionOf } = require('../../flight/sections.js');
 const { optionsFor } = require('../../flight/options.js');
@@ -92,7 +93,7 @@ function sessionView(q) {
   const reporting = (id) => { const t = q.lookups.track(id); return t?.coasting ? null : t; };
   const recordOf = (f) => {
     const coast = q.coastOf ? q.coastOf(f.id) : null;
-    return { ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id), altMark: altitudeMark(f, reporting(f.id)),
+    return { ...f, beacon: codeOf(f), filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id), altMark: altitudeMark(f, reporting(f.id)),
       probe: probeOf(f), ahead: q.aheadOf ? q.aheadOf(world, f.id) : null, ...(coast ? { coast } : {}) };
   };
   const records = tableOf(flights.map(recordOf));
