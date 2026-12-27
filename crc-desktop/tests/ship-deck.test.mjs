@@ -21,7 +21,7 @@ test('who stands on deck: cold jets, the one under tow, the pilot; the hangar ap
   assert.ok(!pilot.isCold && spotAt(look(), pilot.at) === '5');
   assert.equal(on.find(j => j.side === '403').state, 'TOWED');
   assert.deepEqual(hangarOf(look()).map(j => j.side), ['100', '410', '612']);
-  assert.deepEqual(towsOf(look()), { count: 1, minutes: 1 });
+  assert.deepEqual(towsOf(look()), { count: 2, minutes: 3 });
 });
 
 test('the picture: every jet can be taken, the way of a tow, what is in the way of a recovery', () => {
@@ -91,7 +91,7 @@ test('the keys: each says what it can do to the jet that is picked', () => {
 
 test('the respot must begin in time: yellow five minutes before, red after', () => {
   const at = (minutes) => load((f) => { placeOf(f).steering = null; f.picture.deck.wants = 'LAUNCH'; f.picture.deck.tows = {}; for (const j of Object.values(jets(f))) if (j.state === 'TOWED') Object.assign(j, { state: 'STANDING', at: j.to });
-    placeOf(f).facts.airPlan.values.windows = windows(f).filter(w => w.kind === 'LAUNCH').map(w => ({ ...w, startAt: f.now + (28 + 5 + minutes) * MIN })); });
+    placeOf(f).facts.airPlan.values.windows = windows(f).filter(w => w.kind === 'LAUNCH').map(w => ({ ...w, startAt: f.now + (28 + f.picture.deck.minutes.LAUNCH + minutes) * MIN })); });
   at(20);
   assert.equal(respotBy(look()).at - look().now, 20 * MIN);
   assert.doesNotMatch(tables(look(), null).head.text, /class="(soon|late)"/);
