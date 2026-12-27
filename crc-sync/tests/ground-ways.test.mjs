@@ -136,6 +136,11 @@ test('one that landed stops clear of the runway', () => {
   assert.equal(to05().clearM, 0);
 });
 
+test('a parking place with no metre to spare is none: DCS moves a C-130 (41 m) from one of 40 m', () => {
+  const c130 = freeSpot(net, { lengthM: 30, spanM: 41 }, { places: [], kept: [] });
+  assert.ok(c130.widthM >= 41, `${c130.name} is ${c130.widthM} m wide`);
+});
+
 test('a parking place: the smallest that fits, nobody there, nobody on the way to it, a way to it', () => {
   assert.equal(freeSpot(net, null, { places: [], kept: [] }), null);
   const small = freeSpot(net, F16, { places: [], kept: [] });
