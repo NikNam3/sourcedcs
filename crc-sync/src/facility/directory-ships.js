@@ -3,6 +3,7 @@
 // The directory's questions about ships (schema-ships.js), spread into directory.js. Pure; the same rules: unknown -> null
 // or [], never a first match, answers are copies. A catapult is `<ship>/CAT<n>` (CVN72/CAT1), as a runway end is `LTAG/05`.
 //   deckPlanOf(ship) { orders, name, plan, airWing } (schema-ship-deck.js; null: nobody works her deck), read again and again and no copy
+//   codeOfSide(ship, side)   the squawk of that side number, or null · fixedCodes()   all of them, of every ship (docs/adr/0231)
 //   shipIds() · shipsOfFacility(facilityId) · shipsOf(pos) (the ships it works) · dcsTypeOf(ship) · deckOf(ship) · catapultsOf(ship) (in
 //   number order) · shipAreaOf(ship) (null: she has none) · steeringOf(ship) (schema-ship-steering.js; null: nobody steers her) · tankerOf(ship) (schema-ship-tanker.js; null: she has none) · tankersMax(ship) (how many she has) · rescueOf(ship) (schema-ship-rescue.js; null: she has none) · shipOf(placeId) (the ship's own id, or her catapult's) · isClearOfLandingArea(catapult) (null: no such one)
 
@@ -33,6 +34,8 @@ function shipQuestions(configs) {
     shipAreaOf: (id) => structuredClone(ships.get(id)?.ship.area ?? null),
     steeringOf: (id) => structuredClone(ships.get(id)?.ship.steering ?? null),
     deckPlanOf: (id) => deckPlans.get(id) ?? null,
+    codeOfSide: (id, side) => ships.get(id)?.ship.deckPlan?.airWing.find(j => j.side === side)?.code ?? null,
+    fixedCodes: () => [...ships.values()].flatMap(({ ship }) => ship.deckPlan?.airWing ?? []).flatMap(j => (j.code ? [j.code] : [])),
     tankerOf: (id) => structuredClone(ships.get(id)?.ship.tanker ?? null),
     tankerCallsign: (id, side) => ships.get(id)?.ship.tanker?.aircraft.find(a => a.side === side)?.callsign ?? null,
     rescueOf: (id) => structuredClone(ships.get(id)?.ship.rescueHelicopter ?? null),

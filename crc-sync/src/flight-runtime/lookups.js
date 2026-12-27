@@ -20,7 +20,8 @@
 //                           ships/deck/units.js); deckPlanOf(ship) the directory's
 //   shipTankers(ship)       what crc-sync does with her recovery tankers, for her panels; null: she has none (late-bound: ships/tanker/index.js viewOf)
 //   finalBearing(ship)      her final bearing, magnetic: planned, or while she is on the wind; else null (late-bound, optional: ships/index.js)
-//   unit(id)                what DCS calls one of its units, `{ callsign, type, group }`, or null: for the aircraft on her own deck
+//   codeOfSide(ship, side)  the squawk that side number always has, or null (docs/adr/0231)
+//   unit(id)                what DCS calls one of its units, `{ callsign, type, group, side, isUnread }` (`side`: ships/nose-numbers.js), or null: for the aircraft on her own deck
 //                           only (ship-aircraft/link-due.js), never for a radar contact
 //   minutesToDeck(ship, id)  how long until the flight on its approach passes her deck; null: not known (late-bound, optional: ships/tanker/)
 //   coastNm(lat, lon)       NM to the nearest coast, 0 over land; null where it is not known (late-bound, optional: ship/sea.js)
@@ -100,6 +101,7 @@ function createLookups(deps) {
   const procedureOf = deps.procedureOf ?? (() => null);
   const canTaxiOf = deps.canTaxiOf ?? (() => true);
   const coastViewOf = deps.coastViewOf ?? (() => null);
+  const noseOf = deps.noseOf ?? (() => ({ side: null, isUnread: false }));
   const shipMotionOf = deps.shipMotionOf ?? (() => null);
   const shipPositionOf = deps.shipPositionOf ?? (() => null);
   const finalBearingOf = deps.finalBearingOf ?? (() => null);
@@ -200,9 +202,10 @@ function createLookups(deps) {
       shipTankers: shipTankersOf,
       deckPlanOf: D.deckPlanOf,
       deckUnits: deckUnitsOf,
+      codeOfSide: D.codeOfSide,
       unit(id) {
         const t = trackStore.get(id);
-        return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null } : null;
+        return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null, ...noseOf(t.name ?? null) } : null;
       },
       coastNm: coastNmAt,
       towered: D.towered,

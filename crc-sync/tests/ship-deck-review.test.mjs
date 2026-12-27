@@ -39,7 +39,7 @@ test('a pilot who quits in the landing area or on a catapult leaves no jet there
     k.units = { here: [], left: [{ unit: 71, at, isLanded: true }] };
     k.pass();
     assert.equal(k.cold(side).state, 'HANGAR');
-    assert.deepEqual(inLandingArea(k.deck()), []);
+    assert.deepEqual(inLandingArea(k.deck()), [{ side: '316' }, { side: '721' }], 'only those packed at the stern');
     assert.deepEqual([1, 2, 3, 4].flatMap(n => onCatapult(k.deck(), n).blocked), []);
   }
 });

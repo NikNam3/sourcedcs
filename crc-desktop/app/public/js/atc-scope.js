@@ -4,6 +4,7 @@ import { kinematics, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
 import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
+import { positionsOfShip } from './panels/efsp/facility-topology.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats, flightRecords, shipAircraft } from './panels/flight/flight-store.js';
@@ -15,12 +16,13 @@ import { coverageDatalink, coverageRadars, history, tracks } from './picture.js'
 import { centerBlockLines } from './maps/center-label.js';
 import { groundBox } from './maps/ground-symbols.js';
 import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
+import { isAtcOn } from './maps/map-types.js';
 import { readyViews } from './maps/views.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
 // H41 variant B, H47, H48, H50, H71).
 //
-// crc-sync says per contact which scheme draws it (`scheme: 'TACTICAL'|'ATC'`,
+// On the tactical map crc-sync says per contact which scheme draws it; the other maps are ATC's (maps/map-types.js isAtcOn) (`scheme: 'TACTICAL'|'ATC'`,
 // its presentation.js). A TACTICAL contact is drawn exactly as before. An ATC
 // contact is drawn the way a STARS scope draws it, and what a STARS scope
 // shows depends on the controller's RELATION to the aircraft rather than on
@@ -194,13 +196,16 @@ export function offeredPositions() {
   return rels.flatMap(({ handoffIn, poIn }) => [handoffIn?.to, poIn?.request?.to]).filter(Boolean);
 }
 
-/** The side number of a ship's aircraft, to a session that is shown her. */
-const sideNumberOf = (flightId) => shipAircraft().find(a => a.flightId === flightId)?.side ?? '';
+/** The side number of a ship's aircraft while one of her Positions has the flight: to everybody else it is its callsign (docs/adr/0231). */
+function sideNumberOf({ id, facts }) {
+  const its = shipAircraft().find(a => a.flightId === id);
+  return its?.side && positionsOfShip(its.ship).includes(facts.control.values.holder) ? its.side : '';
+}
 
 /** Where the flight goes, for the Center map's label: its next fix and the Position whose airspace comes next are crc-sync's (`ahead`). */
 function goingTo(record) {
   if (!record) return {};
-  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', side: sideNumberOf(record.id), crossings: crossingTexts(record) };
+  return { destination: destinationOf(record), next: record.ahead?.fix ?? '', nextPosition: record.ahead?.position ?? '', side: sideNumberOf(record), crossings: crossingTexts(record) };
 }
 
 /** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */
@@ -286,8 +291,6 @@ export function _resetAtcScopeForTest() {
 // ATC contact is on the map, the map is redrawn on the same 500 ms beat as
 // the app's own pulse.
 export function atcTick() {
-  if (!readyViews().length) return;
-  for (const t of tracks.values()) {
-    if (t.scheme === 'ATC') { markEfspChanged('map'); return; }
-  }
+  const types = readyViews().map(v => v.type);
+  if (types.length && [...tracks.values()].some(t => types.some(type => isAtcOn(type, t)))) markEfspChanged('map');
 }

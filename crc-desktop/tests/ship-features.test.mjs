@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, look, placeOf } from './helpers/ship-kit.mjs';
+import { ATC_PALETTES, atcDisplay } from '../app/public/js/atc-scope.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { shipFeatures } from '../app/public/js/maps/ship-features.js';
 import { awayFrom, milesOf } from '../app/public/js/panels/ship/radar/sea-plane.js';
 import { RADAR_COLOURS } from '../app/public/js/maps/radar-colours.js';
@@ -33,4 +35,19 @@ test('the marshal radial, once they come back by instruments', () => {
   assert.deepEqual(is(drawn(new Map()), 'name'), []);
   load(f => { placeOf(f).facts.flyingCase.state = 'CASE_3'; });
   assert.deepEqual(is(drawn(new Map()), 'name').map(f => f.properties.text), ['MARSHAL 076']);
+});
+
+test('a Center map names her aircraft by its side number only while one of her Positions has the flight', () => {
+  const namedWhile = (holder) => {
+    const f = load((x) => {
+      const id = x.snapshot.shipAircraft.find(a => a.side === '405').flightId, record = x.snapshot.records.find(r => r.id === id);
+      record.facts.control.values.holder = holder;
+      record.bindings.track = '7';
+    });
+    setFacilityTopology([{ facilityId: 'CARRIER', displayOrder: 1, positions: [], decks: f.decks, ships: [{ ship: 'CVN72', at: null, positions: ['CV_MARSHAL', 'CV_STRIKE'] }] }]);
+    const contact = { id: '7', domain: 'AIR', onGround: false, scheme: 'TACTICAL', sources: ['SSR'], lat: 34, lon: 34, label: { callsign: 'DODGE11' }, altitude: { ft: 9000, source: 'MODE_C' } };
+    return JSON.stringify(atcDisplay('7', contact, 1, ATC_PALETTES.CENTER).lines);
+  };
+  assert.match(namedWhile('CV_MARSHAL'), /"405"/);
+  assert.match(namedWhile('S15L'), /"DODGE11"/);
 });

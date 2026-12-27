@@ -30,7 +30,7 @@ function up(l, canWrite) {
 
 function line(l, may) {
   const canWrite = (word) => l.canTell && Boolean(may(word, l.id).hat);
-  const side = html`<th scope="row"${l.canTell ? html` data-a="side" data-v="${l.id}" tabindex="0" class="wr" title="Side number"` : NOTHING}><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
+  const side = html`<th scope="row"${l.canTell ? html` data-a="side" data-v="${l.id}" tabindex="0" class="wr" title="${l.squawk === null ? 'Side number' : `Side number, squawk ${l.squawk}`}"` : NOTHING}><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
   return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : l.isGone ? html` class="gone"` : NOTHING}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td>${up(l, canWrite('UP'))}<td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
     ${cell(l, 'fuel', l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`, canWrite('FUEL'), 'Fuel state, thousands of pounds')}<td>${l.isOffered ? cellKey('take', l.id, 'TAKE IT', { cls: 'm-sug', tip: 'Another controller gives it to you' }) : html`<span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span>`}</td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
 }

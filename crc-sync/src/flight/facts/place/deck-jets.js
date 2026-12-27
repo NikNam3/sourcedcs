@@ -121,7 +121,9 @@ const start = worked(['side', 'to', 'way'], ({ v, args: { side, to, way }, ctx, 
   if (!isPlace(to) || !isWay(way)) return badArgs('a place on deck and the way there');
   if (jet.state !== 'STANDING' || jet.queue === null) return wrong(`${side} waits for no tow`);
   const isThere = G.gap(jet.at, to) < 1;
-  return put(v, side, isThere ? { at: to, to: null, queue: null } : { state: 'TOWED', to, way, queue: null, since: ctx.now, isLanded: false });
+  const other = Object.keys(v.jets).find(s => s !== side && v.jets[s].queue !== null && v.jets[s].to !== null && G.gap(v.jets[s].to, to) < 1); // they change places (ship/deck/tows.js)
+  const rest = other === undefined ? v : { ...v, ...put(v, other, { to: jet.to }) };
+  return put(rest, side, isThere ? { at: to, to: null, queue: null } : { state: 'TOWED', to, way, queue: null, since: ctx.now, isLanded: false });
 });
 
 const arrive = worked(['side', 'at'], ({ v, args: { side, at }, deck, jet }) => {
