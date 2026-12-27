@@ -12,7 +12,7 @@ const { isDesignatorShape } = require('../aircraft/aircraft-data');
 const NAME = 'traffic.json';
 const PREFIX_RE = /^[A-Z]{2,4}$/;
 const PAINTED_RE = /^[A-Z]{2,5}$/; // or a fighter's name, VIPER
-const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints', 'limits', 'approach', 'size']);
+const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints', 'limits', 'approach', 'size', 'lastChance']);
 const SIZE_KEYS = Object.freeze(['lengthM', 'spanM']);
 const LIMIT_KEYS = Object.freeze(['minKt', 'maxKt', 'maxMach']);
 const APPROACH_KEYS = Object.freeze(['start', 'arcKt', 'finalKt', 'releaseNm', 'releaseMaxKt', 'lastReleaseNm', 'decideNm']);
@@ -58,13 +58,13 @@ function isType(t) {
   return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
     && isWithin(t.cruiseKt, 200, 550) && isLevel(t.minFl) && isLevel(t.maxFl) && t.maxFl - t.minFl >= 20
     && isDcsName(t.dcsType) && isWithin(t.fuelKg, 1000, 300000) && isPaints(t.paints) && isLimits(t.limits)
-    && (t.approach === undefined || isApproach(t.approach)) && (t.size === undefined || isSize(t.size));
+    && (t.approach === undefined || isApproach(t.approach)) && (t.size === undefined || isSize(t.size)) && (t.lastChance === undefined || (t.lastChance === true && t.size !== undefined));
 }
 const isTypes = (list) => isFull(list) && list.every(isType);
 
 const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints, limits }, levels 200 to 450 and 20 or more apart, '
   + 'paints the DCS paint by callsign letters, limits { minKt 100-200, maxKt 220-600, maxMach 0.4-0.95 }, and for a type that flies approaches approach { start HI or LO, arcKt 120-250, finalKt from 100 to arcKt, '
-  + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1.2 to 10, each farther out than the one before }, and for one that is moved on the ground size { lengthM, spanM } 5 to 90';
+  + 'releaseMaxKt from finalKt to 250, decideNm, lastReleaseNm and releaseNm from 1.2 to 10, each farther out than the one before }, and for one that is moved on the ground size { lengthM, spanM } 5 to 90, and with one lastChance true for a fighter, which waits for the runway in the last chance';
 
 const CHECKS = Object.freeze({
   flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],
