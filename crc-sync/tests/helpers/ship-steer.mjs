@@ -37,7 +37,7 @@ export function steerKit({ steering = {}, wind = { fromDegTrue: 245, speedMps: 4
     const steered = createSteering({ env, directory, store, ships, terrainStore: k.terrainStore, weather: () => k.weather, lookupsFor, orders, clock, wallClock, log, toMagnetic: (deg) => deg - 5,
       staffing: { staffed: (pos) => k.staffed.has(pos) }, areas: { get: (id) => (k.sea.ok ? { airspaceId: id, geometry: AREA.outlines[0], excludes: [] } : null), version: () => `${k.sea.ok}` } });
     k.tankers = fly ? fly({ k, directory, store, ships, steering: steered, lookupsFor, orders, clock, wallClock, log }) : null;
-    k.decks = createDecks({ directory, store, ships, trackStore: k.trackStore, orders, wallClock });
+    k.decks = createDecks({ directory, store, ships, trackStore: k.trackStore, orders, clock, wallClock });
     return steered;
   };
   const k = watchKit({ files, steer, now: NOW, wall: NOW });

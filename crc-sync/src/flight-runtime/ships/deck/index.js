@@ -8,15 +8,18 @@
 //   - an elevator that goes down or up is called by the server's mod; without the mod the jet is only gone, and there again. `liftIs` is what DCS has:
 //     one that was called down, or may have been, is called up until DCS says yes: a hole would stay where players appear
 //   - an object DCS refuses is asked for again later and later, and keeps no other one waiting
-//   tick()    the ticker `ship-decks` · reset()  another mission
+//   - a jet that is an aircraft of the mission is no display object: it rolls (rolling.js, docs/adr/0229). It is woken here, a few at a time
+//   tick()    the ticker `ship-decks` · reset()  another mission · useHook(hook)  src/ground/hook.js, once it is there · towedOf(ship)  rolling.js's
+//   takesUnit(unit)   a unit of DCS's stream is one of these jets: no track, and no pilot's
 // Nothing is remembered but what DCS has: a refused or unanswered order is due again because DCS still lacks it.
 
 const lua = require('./dcs-deck-lua.js');
+const { createRolling } = require('./rolling.js');
 const { TYPES } = require('../../../flight/ship/deck/types.js');
 
 const SEC = 1000;
 const BETWEEN_MS = 5 * SEC;
-const LOOK_MS = 5 * 60 * SEC;
+const LOOK_MS = 5 * 60 * SEC, SOON_MS = 20 * SEC; // sooner while jets of the mission are still to come
 const RETRY_MS = 30 * SEC, LIFT_RETRY_MS = 5 * SEC, LONGEST_MS = 30 * 60 * SEC;
 const SAME_M = 0.7, SAME_DEG = 3;
 const PATIENT = { isPatient: true };
@@ -25,10 +28,11 @@ const prefixOf = (ship) => `CRCDECK-${ship}-`;
 const turnBetween = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 const isSame = (a, b) => Math.hypot(a.f - b.f, a.r - b.r) < SAME_M && turnBetween(a.h, b.h) < SAME_DEG;
 
-/** @param {{ directory, store: { world() }, ships: { isFresh, unitNameOf }, trackStore: { clears }, orders: { canAsk, ask }, wallClock: { now() } }} d */
-function createDecks({ directory, store, ships, trackStore, orders, wallClock }) {
-  const decks = directory.shipIds().filter(ship => directory.deckPlanOf(ship)?.orders).map(ship => ({ ship, prefix: prefixOf(ship) }));
-  const blank = () => ({ shown: null, lookedAt: -Infinity, nextAt: -Infinity, isOpen: false, liftIs: {}, liftAt: -Infinity, refused: new Map(), isOneByOne: false });
+/** @param {{ directory, store: { world() }, ships: { isFresh, unitNameOf }, trackStore: { clears }, orders: { canAsk, ask }, clock: { now() }, wallClock: { now() } }} d */
+function createDecks({ directory, store, ships, trackStore, orders, clock, wallClock }) {
+  const rolling = createRolling({ clock, wallClock });
+  const decks = directory.shipIds().filter(ship => directory.deckPlanOf(ship)?.orders).map(ship => ({ ship, prefix: prefixOf(ship), plan: directory.deckPlanOf(ship).plan, airWing: directory.deckPlanOf(ship).airWing }));
+  const blank = () => ({ shown: null, lookedAt: -Infinity, nextAt: -Infinity, isOpen: false, liftIs: {}, liftAt: -Infinity, refused: new Map(), isOneByOne: false, rolling: null, isMoreToCome: false });
   for (const d of decks) Object.assign(d, blank());
   let clears = trackStore.clears;
 
@@ -48,12 +52,14 @@ function createDecks({ directory, store, ships, trackStore, orders, wallClock })
     ask(d, 'look', lua.lookLua({ ship: her, prefix: d.prefix }), (ok, answer) => {
       if (!ok) { d.nextAt = wallClock.now() + RETRY_MS; return; }
       d.shown = new Map(Object.entries(answer?.jets ?? {}).map(([name, [f, r, h]]) => [name, { f, r, h }]));
+      rolling.sees(d, answer);
+      d.isMoreToCome = answer?.isMoreToCome === true;
       d.lookedAt = wallClock.now();
     });
   }
 
   /** What is to stand there, by name. */
-  const wanted = (d, jets) => new Map(Object.entries(jets).filter(([, j]) => j.state === 'STANDING').map(([side, j]) => [`${d.prefix}${side}`, { ...j.at, side, shown: TYPES[j.type].shown, category: TYPES[j.type].category }]));
+  const wanted = (d, jets) => new Map(Object.entries(jets).filter(([side, j]) => j.state === 'STANDING' && !rolling.isRolling(d, side)).map(([side, j]) => [`${d.prefix}${side}`, { ...j.at, side, shown: TYPES[j.type].shown, category: TYPES[j.type].category }]));
 
   function work(d, her, want) {
     const gone = [...d.shown.keys()].filter(name => !want.has(name));
@@ -79,6 +85,12 @@ function createDecks({ directory, store, ships, trackStore, orders, wallClock })
     d.refused.set(put[0].name, { times, until: wallClock.now() + Math.min(LONGEST_MS, RETRY_MS * 2 ** times) });
   }
 
+  /** They come as DCS has room, and are told to start. */
+  function wake(d, her) {
+    const sides = rolling.asleep(d);
+    return sides.length > 0 && ask(d, `start ${sides.join(' ')}`, lua.startLua({ ship: her, prefix: d.prefix, sides }), (ok) => { if (ok) rolling.woke(d, sides); else d.lookedAt = -Infinity; });
+  }
+
   /** An elevator that is not where it should be is called. After a restart (undefined) only those under way: that does nothing again. */
   function callLift(d, her, lifts) {
     const isToBeDown = (n) => ['GOING_DOWN', 'AT_HANGAR'].includes(lifts[n].state);
@@ -93,8 +105,10 @@ function createDecks({ directory, store, ships, trackStore, orders, wallClock })
 
   function tickOne(d) {
     const her = ships.unitNameOf(d.ship), now = wallClock.now(), { jets, lifts } = store.world().places[d.ship].facts.deckJets.values;
+    if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ f: j.place.aheadM, r: j.place.rightM })));
     if (d.isOpen || her === null || !ships.isFresh(d.ship) || Object.keys(jets).length === 0 || !orders.canAsk(PATIENT)) return;
-    if (d.shown === null || now - d.lookedAt >= LOOK_MS) { if (now >= d.nextAt) look(d, her); return; }
+    if (d.shown === null || rolling.isStale(d) || now - d.lookedAt >= (d.isMoreToCome ? SOON_MS : LOOK_MS)) { if (now >= d.nextAt) look(d, her); return; }
+    if (wake(d, her)) return;
     if (now >= d.liftAt && callLift(d, her, lifts)) return;
     if (now >= d.nextAt) work(d, her, wanted(d, jets));
   }
@@ -106,6 +120,9 @@ function createDecks({ directory, store, ships, trackStore, orders, wallClock })
       decks.forEach(tickOne);
     },
     reset,
+    useHook: rolling.use,
+    takesUnit: ({ name }) => decks.some(d => name?.startsWith(d.prefix)),
+    towedOf(ship) { const d = decks.find(x => x.ship === ship); return d ? rolling.towedOf(d, store.world().places[ship]?.facts.deckJets.values.jets ?? {}) : {}; },
   };
 }
 

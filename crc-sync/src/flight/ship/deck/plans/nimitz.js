@@ -12,12 +12,15 @@
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
+//   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle), and where jets stand there
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
 const SPOTS = {
   5: [-11, 34, -90], 6: [-23, 34, -90], 7: [-96, -34, 90], 8: [-108, -34, 90], 9: [-90, 34, -90], 10: [-102.5, 34, -90], 11: [35, 34, -90], 12: [23, 34, -90],
   13: [6, 32.5, -90], 14: [-118, 28, -65], 15: [-129.2, 26.2, -52], 16: [-141.2, 24.2, -35],
 };
+
+const HANGAR = Array.from({ length: 8 }, (_, i) => 40.5 - i * 21.5).flatMap(f => [[f, -5.5, 180], [f, 5.5, 180]]);
 
 module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
@@ -51,5 +54,7 @@ module.exports = {
         [-35, 18], [-17, 14], [16, 14], [26, 7], [31, -6]],
       [[2, -2], [10, -2], [8, 2], [-13, 3], [-13, 1]]],
   },
+  upM: 22,
+  hangar: { upM: 10.7, places: HANGAR },
   landing: [SPOTS[16], SPOTS[15], SPOTS[14], SPOTS[10], SPOTS[9], [-77.8, 26.5, -90], [-63.5, 18.2, -76], [-40.1, 16.8, -90]],
 };

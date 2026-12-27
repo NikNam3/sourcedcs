@@ -40,15 +40,16 @@ int deckPlace(unsigned id, DeckPlace *place) {
   return 1;
 }
 
-int deckSetPlace(unsigned id, double f, double r, double headingDeg) {
+int deckSetPlace(unsigned id, double f, double up, double r, double headingDeg) {
   Frame at;
   char *aircraft;
   Frame *frame = frameOf(id, &at, &aircraft);
-  if (!frame || !(fabs(f) < FAR_M) || !(fabs(r) < FAR_M) || !isfinite(headingDeg)) return 0;
+  if (!frame || !(fabs(f) < FAR_M) || !(fabs(r) < FAR_M) || !(fabs(up) < FAR_M) || !isfinite(headingDeg)) return 0;
   float c = (float)cos(headingDeg * M_PI / 180), s = (float)sin(headingDeg * M_PI / 180), aim[3];
   frame->forward[0] = c; frame->forward[2] = s;
   frame->right[0] = -s; frame->right[2] = c;
   frame->place[0] = (float)f; frame->place[2] = (float)r;
+  if (up > 0) frame->place[1] = (float)up; // near the flight deck or the hangar's floor: DCS keeps it on the one it is near
   if (aircraft && readAt(aircraft + AIM, aim, sizeof aim) && isNear(aim)) { // its AI wants to be where it is
     ((float *)(aircraft + AIM))[0] = (float)f + c;
     ((float *)(aircraft + AIM))[2] = (float)r + s;
@@ -59,7 +60,8 @@ int deckSetPlace(unsigned id, double f, double r, double headingDeg) {
 // A ship's tower keeps the spot an aircraft began the mission on for it until DCS itself taxies it away, also when we have moved it: nobody else appears
 // there. DCS's own functions, by name, and only on an object that is what they want.
 #define PRE "@woATC@@"
-static struct { void *shipTable; char *(*towerOf)(void *ship); int (*spotOf)(void *tower, unsigned id, char); char (*free)(void *tower, unsigned id); } dcs;
+static struct { void *shipTable; char *(*towerOf)(void *ship); int (*spotOf)(void *tower, unsigned id, char); char (*free)(void *tower, unsigned id); void (*setStatus)(void *tower, unsigned id, int); } dcs;
+#define AWAY 15 // the tower's status of one that has taken off: with another it takes a spot for it again by itself
 
 /** Transport.dll's own class, built on Flight.dll's woATC: known by its type name. */
 static int isShipTower(char *tower) {
@@ -77,12 +79,18 @@ static char *shipTower(unsigned shipId) {
   dcs.towerOf = (void *)GetProcAddress(transport, "?getATC@woShip@@UEBAPEAVwoATC@@XZ");
   dcs.spotOf = (void *)GetProcAddress(flight, "?getTerminalByClient" PRE "QEAAHI_N@Z");
   dcs.free = (void *)GetProcAddress(flight, "?freeUnusedTerminalAcquirement" PRE "AEAA_NI@Z");
-  if (!dcs.shipTable || !dcs.towerOf || !dcs.spotOf || !dcs.free) return 0;
+  dcs.setStatus = (void *)GetProcAddress(flight, "?procSetClientStatus" PRE "QEAAXIW4ClientStatus@@@Z");
+  if (!dcs.shipTable || !dcs.towerOf || !dcs.spotOf || !dcs.free || !dcs.setStatus) return 0;
   char *ship = registeredObject(shipId);
   if (!ship || !readAt(ship, &table, sizeof table) || table != dcs.shipTable) return 0;
   char *tower = dcs.towerOf(ship);
   return isShipTower(tower) ? tower : 0;
 }
 
-int deckSpotOf(unsigned shipId, unsigned id) { char *tower = shipTower(shipId); return tower ? dcs.spotOf(tower, id, 0) : -1; }
-int deckFreeSpot(unsigned shipId, unsigned id) { char *tower = shipTower(shipId); return tower && dcs.free(tower, id); }
+int deckLeaveSpot(unsigned shipId, unsigned id) {
+  char *tower = shipTower(shipId);
+  if (!tower) return 0;
+  if (dcs.spotOf(tower, id, 0) < 0) return 1;
+  dcs.setStatus(tower, id, AWAY);
+  return dcs.free(tower, id) != 0;
+}

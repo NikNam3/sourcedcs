@@ -1,7 +1,8 @@
 -- One object on a ship's deck, moved in the ship's own frame: metres ahead (f) and right (r) of her middle, h degrees from her bow, so she may
 -- sail and turn meanwhile (docs/adr/0229). It goes exactly over the places it is given and decides nothing: which way is free is crc-sync's.
 -- Pure: `body` is what native/deck.c offers for the object, or tests/fake-deck.lua.
---   order  { key, legs = { { { f, r, h }, ... }, ... }, fastMs, alongM, isHeld, tug = { gearM, barM } }
+--   order  { key, legs = { { { f, r, h }, ... }, ... }, fastMs, alongM, isHeld, up, tug = { gearM, barM } }
+--          one leg of one place: it is put there at once, `up` metres high (the flight deck's height or the hangar's), without a way
 --          it stands still between two legs: there it changes from being pulled to being pushed. A new `key` is a new way, begun `alongM` along it
 --          isHeld  it comes to a stand where it is, and goes on when that is over
 --          tug     the tractor before it: metres from its middle to the nose gear, and from there to the tractor's middle
@@ -87,7 +88,7 @@ function deck.step(m, body, tug, dt)
   pace(m, leg, turns, dt)
   m.legM = math.min(leg.length, m.legM + m.speed * dt)
   local f, r, h, turnsPerM = placeAt(leg, m.legM)
-  if not body.setPlace(f, r, h) then return false end
+  if not body.setPlace(f, r, h, m.order.up) then return false end
   if m.order.tug and tug then tug.setPlace(tugAt(m, f, r, h, turnsPerM, isPushed(leg), dt)) end
   if leg.length - m.legM < THERE_M then
     m.speed = 0

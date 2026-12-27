@@ -96,6 +96,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
   const ends = createLandingEnds(directory);
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
+  if (hook) flight.decks.useHook(hook); // it also rolls the cold jets on a ship (docs/adr/0229)
   const taxiing = hook && createTaxiing({ networks, hook, parking: createParkingCheck({ networks, dcs: dcsAircraft, runwayAt: geometry.runwayAt, wallClock, log }), mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
     world: () => store.world(), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, takeoffEnds: createLandingEnds(directory), wallClock, log });
   const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing });

@@ -6,13 +6,15 @@
 --   { do = "look" }                                  -> { ok, time, mission, aircraft = { { id, key, alongM, offM, kt, isSet, why, status }, ... } }
 --                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
---   { do = "deck", mission, orders = { { id, tugId, ...deck.lua's }, ... } }  a display object or a cold jet on a ship's deck is moved (docs/adr/0229)
+--   { do = "deck", mission, orders = { { id, shipId, tugId, ...deck.lua's }, ... } }  a display object or a cold jet on a ship's deck is moved (docs/adr/0229).
+--                                                   With `shipId` the ship keeps no spot for it any more: players may appear there
 --   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
---   `hello` says `deck` where this hook knows these two; `forget` leaves such an object where it stands
+--   `hello` says `deck` = 2 where this hook knows these two; `forget` leaves such an object where it stands
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
 local VERSION = 4
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
+local SPOT_S = 5
 
 -- DCS gives every hook file globals of its own; what other files or Eval are to see goes into _G.
 _G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
@@ -65,7 +67,7 @@ end
 local function deckBodyOf(id)
   return {
     place = function() return native.deckPlace(id) end,
-    setPlace = function(f, r, h) return native.setDeckPlace(id, f, r, h) end,
+    setPlace = function(f, r, h, up) return native.setDeckPlace(id, f, r, h, up) end,
   }
 end
 
@@ -73,11 +75,18 @@ local function moveOnDeck(order)
   local known = onDeck[order.id] or { m = deck.new(), body = deckBodyOf(order.id) }
   if not deck.order(known.m, order) then return end -- a way it was never told: crc-sync sees that and tells it whole
   known.tug = order.tugId and deckBodyOf(order.tugId)
+  known.shipId = order.shipId
   onDeck[order.id] = known
 end
 
+-- One that stands on its spot keeps it, and is asked for again later.
+local function leaveSpot(id, known)
+  local now = DCS.getModelTime()
+  if known.shipId and now - (known.askedAt or -SPOT_S) >= SPOT_S then known.askedAt = now native.leaveSpot(known.shipId, id) end
+end
+
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = true, why = closed } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, why = closed } end,
   drive = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do drive(order) end
@@ -92,6 +101,7 @@ local ANSWERS = {
   deckLook = function()
     local all = {}
     for id, known in pairs(onDeck) do
+      leaveSpot(id, known)
       local f, r, h = known.body.place()
       all[#all + 1] = { id = id, key = known.m.order.key, alongM = known.m.doneM + known.m.legM, isThere = known.m.isThere == true, f = f, r = r, h = h }
     end

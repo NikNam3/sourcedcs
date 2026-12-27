@@ -6,11 +6,14 @@
 //   - an order is the whole of what an aircraft is to do, and sent again until the hook has it: when it differs from the last one it took, and
 //     after the hook lost it (a mission load)
 //   - one question at a time: the next look waits for the answer to the last
+//   - the jets on a ship's deck are asked for and told beside them (on-deck.js), where the hook is new enough to know how (`isDeckUp`)
 // `id` is DCS's object id of the unit (Unit.id_), which the hook side knows nothing else by.
 
 const { text } = require('../traffic/dcs-lua.js');
+const { createOnDeck } = require('./on-deck.js');
 
 const VERSION = 4;
+const DECK_VERSION = 2; // one that also gives a jet's spot back and puts it in the hangar
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
 const ANSWER_MS = 8_000;
@@ -25,7 +28,9 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   const wanted = new Map(); // object id -> the order it is to have
   const taken = new Map();  // object id -> { text: the order it has, wayKey }
   const seen = new Map();   // object id -> what it said of it
+  const deck = createOnDeck();
   let up = false;
+  let knowsDecks = false;
   let seenAt = -Infinity;
   let askedAt = null;       // of the question on its way
   let helloAt = -Infinity;
@@ -41,12 +46,13 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   function lost(why) {
     up = false;
     for (const known of [taken, seen]) known.clear();
+    deck.lost();
     tell(why);
   }
 
   /** An order of the last mission is never sent in the next: its ids are others' there. */
   function inMission(number) {
-    if (number !== mission) for (const known of [wanted, strays]) known.clear();
+    if (number !== mission) { for (const known of [wanted, strays]) known.clear(); deck.clear(); }
     mission = number;
   }
 
@@ -66,7 +72,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     helloAt = wallClock.now();
     const answer = await ask({ do: 'hello' });
     if (answer?.ok && answer.version !== VERSION) lost(`the hook is version ${answer.version}, not ${VERSION}`);
-    else if (answer?.ok) { inMission(answer.mission); up = true; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
+    else if (answer?.ok) { inMission(answer.mission); up = true; knowsDecks = answer.deck === DECK_VERSION; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
   }
 
   /** What differs from what the hook has, sent; the ones it is to let go of too. */
@@ -98,6 +104,17 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     for (const id of taken.keys()) if (!seen.has(id)) taken.delete(id);
   }
 
+  async function workDecks() {
+    if (!deck.isAny()) return;
+    const due = deck.due();
+    if (due.length) {
+      const { ok, why } = await ask({ do: 'deck', mission, orders: due });
+      if (ok) deck.took(due); else log.warn('the ground hook did not take an order on a deck', { why });
+    }
+    const answer = await ask({ do: 'deckLook' });
+    if (answer?.ok && answer.mission === mission) deck.saw(Array.isArray(answer.objects) ? answer.objects : []);
+  }
+
   const isUp = () => up && linkUp() && wallClock.now() - seenAt < STALE_MS;
 
   return {
@@ -110,6 +127,10 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     forget(id) { wanted.delete(id); },
     /** @returns {{ key, alongM, offM, kt, isSet, why, status }|null} what the hook last said of the aircraft */
     of: (id) => (isUp() ? seen.get(id) ?? null : null),
+    isDeckUp: () => isUp() && knowsDecks,
+    /** @param {object} order on-deck.js's: where a jet on a ship is to stand, or its way */
+    moveOnDeck(id, order) { deck.put(id, order); },
+    onDeck: (id) => (isUp() ? deck.of(id) : null),
     missionLoaded() { inMission(null); lost('a mission was loaded'); helloAt = -Infinity; },
     /** Once a second. @returns {Promise<void>} when what it asked was answered */
     async tick() {
@@ -119,6 +140,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
       if (!up) { if (now - helloAt >= HELLO_MS) await hello(); return; }
       await send();
       if (up) await look();
+      if (up && knowsDecks) await workDecks();
     },
   };
 }

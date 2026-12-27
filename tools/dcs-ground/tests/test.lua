@@ -243,6 +243,13 @@ test("deck: it is taken up in the middle of a way; a way it was never told is no
   near(body.at[2], 6, 0.05) near(body.at[3], 90, 0.01)
 end)
 
+test("deck: one place alone: it is put there, high or low, and stays", function()
+  local body, m = fakeDeck(28, 6, 90), deck.new()
+  deck.order(m, { key = "a", fastMs = 1, up = 10.7, legs = { { { -40, 3, 270 } } } })
+  tow(m, body, nil, 1)
+  assert(m.isThere and body.at[1] == -40 and body.at[3] == 270 and body.up == 10.7 and body.moved == 1, body.moved)
+end)
+
 test("deck: the tractor stays before the nose and swings to the side it turns to", function()
   local body, tug, m, most = fakeDeck(0, 0, 0), fakeDeck(11, 0, 0), deck.new(), 0
   deck.order(m, deckOrder({ tug = { gearM = 5.5, barM = 5.5 } }))

@@ -6,7 +6,7 @@
 //   players           one that appears has taken a jet of the wing: his own by its side number, else one from the hangar, a spare, one on deck. One that is gone
 //                     leaves it where he stood, or it is below again
 //   tows, elevators   the next that may begin, and those that are over
-//   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a spot for the next Hornet is kept free
+//   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a tow somebody stands in the way of is broken off; a spot for the next Hornet is kept free
 //                     What HANDLER said by hand stays: a jet he put somewhere (`isByHand`), and what he set the deck for (`insteadOf`) until another window comes
 
 const R = require('./deck/room.js');
@@ -78,6 +78,8 @@ function liftInputs(deck, use, now) {
 }
 
 function autoInputs(world, ship, deck) {
+  const blocked = Object.keys(deck.jets).find(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isBlocked);
+  if (blocked) return [['stop', { side: blocked }]]; // and another way is found from there
   const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
   if (wanted !== deck.setFor || Object.values(deck.jets).some(j => !j.isByHand && R.isInWay(deck, j))) return [['respot', { setFor: wanted }]];
   const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;

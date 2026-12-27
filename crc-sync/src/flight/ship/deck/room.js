@@ -3,7 +3,7 @@
 // What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
 //   Deck { plan, setFor, jets, lifts, units, towed }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
-//   towed: { side: { alongM, isThere } }        the tows DCS shows; of one that is missing only the time says how far it is
+//   towed: { side: { alongM, isThere, isBlocked } }   the tows DCS shows, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
 //   standing(deck, except)            all that takes room now or soon, [{ f, r, h, side?, unit?, isWide }]
