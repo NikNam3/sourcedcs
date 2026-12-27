@@ -3,6 +3,7 @@
 - **FLIGHT DECK shows the elevators:** one that is not at the deck is a hole, with an arrow while it moves and the side number of the jet it carries.
 - **STATUS BOARD can be written:** press an event, a side number, a callsign or a fuel state and type the new one. A press elsewhere in the line opens the menu as before.
 - A jet flies as the filed plan that has its callsign.
+- FINAL: right of course is above the line now, left below it. It was the wrong way round.
 - In the hangar a jet rolls between its place and the elevator. The elevator waits for it.
 - A RESPOT key is lit only when the deck is set that way or the jets are on their way there. If it is dark, press it.
 - Jets HANDLER put on the taxi route by hand no longer give a yellow warning.
