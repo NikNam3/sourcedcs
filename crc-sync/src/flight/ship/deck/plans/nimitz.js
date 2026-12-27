@@ -10,7 +10,8 @@
 //                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
 //   places         where cold jets are parked, by name; a spot's name is its number. The starboard bow row is 2.6 m aft and 3 m in of the photo's, where a
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
-//   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
+//   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players. 7 and 8 are in none: the rescue helicopter stands
+//                  there before a window (HANDLER may still tow a jet there)
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
@@ -47,7 +48,7 @@ module.exports = {
   },
   order: {
     LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S1', 'S2', 'I1', 'I2', 'F1'],
-    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1', '7', '8'],
+    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1'],
     BOTH: ['13', '12', '11', 'F1'],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },

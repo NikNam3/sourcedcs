@@ -55,7 +55,10 @@ DCS puts a helicopter on one of eight spots of its own (its file `USS_Nimitz_Run
 none that DCS starts a helicopter from.
 
 DCS does not take a wish: for aircraft it used the lowest free spot, whatever was asked (12 of 12), and a display object on a spot shuts it (7 of 7). So spots 1 to 6 are shut for some seconds with display helicopters, only those with nothing on them, all in one go; then it is made;
-DCS itself takes them away again after 15 seconds, also when crc-sync has died. Nothing is put where a pilot or a tow is within 20 m. If it still stands elsewhere, it is taken away at once.
+DCS itself takes them away again after 20 seconds, also when crc-sync has died. Nothing is put within 18 m of a pilot or 50 m of a tow: then it is asked again every 20 seconds. If it still stands elsewhere, it is taken away after three seconds.
+
+**One change to the deck plan.** For a recovery the deck was filled from the end of a list that ended with spots 7 and 8, so the two Hawkeyes went there, and no helicopter would ever have gone up before a recovery alone. Both are off that list now;
+18 places are left for 17 jets. HANDLER can still tow a jet there: then the helicopter waits (`SPOT_TAKEN`).
 
 ## 4. On FLIGHT DECK, and side 612
 
@@ -71,7 +74,7 @@ All through `src/dcs-orders.js`, patient, one open order for each helicopter.
 |---|---|
 | shut | the display objects on spots 1 to 6, with DCS's own timer to remove them |
 | spawn | the group `CRCRES-<ship>-<side>`, parking hot, full of fuel. Is there one of that name, nothing is made |
-| route | 25 minutes of the pattern along her planned track; a new one when it is off its way, the plan has changed or it ends |
+| route | 25 minutes of the pattern along her planned track; a new one when it is 0.4 NM off its way, the plan has changed or it ends |
 | home | land on her |
 | fuel | read, once a minute |
 | remove | after landing, or on the wrong spot |
@@ -82,6 +85,7 @@ All through `src/dcs-orders.js`, patient, one open order for each helicopter.
 
 | Not known | If it is not so |
 |---|---|
+| How high over the deck DCS has an SH-60B that stands (a jet's height is known) | up to 6 m above a jet's it counts as standing |
 | Is a helicopter's spot also the lowest free one, and does a display helicopter shut it? | it stands on the wrong spot: away within seconds, `WRONG_SPOT` in the log, again later and later |
 | Does it appear on a ship that sails? (The script's did; cold jets on a made-up ship did not) | `NOT_SEEN`, the same |
 | Do the display objects disturb? One appearance of a group of them was fine for the jets | they come at most once for each start |

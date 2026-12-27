@@ -1,7 +1,7 @@
 // A steered carrier in a fake DCS: the measuring kit (ship-watch.mjs), the real steering over DCS's real coast, the real queue of
 // orders, and ships that sail what they are told (fake-dcs-ships.js).
 //   const k = steerKit({ steering, wind, at })   k.start() as watchKit's: a second call is a restart
-//   sky, fly          the tankers' fake and pilot (tanker-kit.mjs) · k.onSecond, set by a test, moves what else there is
+//   sky, fly          a fake of aircraft and their pilot, the tankers' (tanker-kit.mjs) or the helicopter's (rescue-kit.mjs, which sets k.rescue) · k.onSecond, set by a test, moves what else there is
 //   k.min(n, each?)   n minutes; `each(second)` before each one
 //   k.sea             { ok: false }: her sea is unknown · k.dcs the fake · k.up.link · k.staffed the Positions somebody works
 //   k.route()         the route she is on · k.her() where she is in the fake · k.off(name) NM of an escort from her station
@@ -37,7 +37,7 @@ export function steerKit({ steering = {}, wind = { fromDegTrue: 245, speedMps: 4
     const steered = createSteering({ env, directory, store, ships, terrainStore: k.terrainStore, weather: () => k.weather, lookupsFor, orders, clock, wallClock, log, toMagnetic: (deg) => deg - 5,
       staffing: { staffed: (pos) => k.staffed.has(pos) }, areas: { get: (id) => (k.sea.ok ? { airspaceId: id, geometry: AREA.outlines[0], excludes: [] } : null), version: () => `${k.sea.ok}` } });
     k.tankers = fly ? fly({ k, directory, store, ships, steering: steered, lookupsFor, orders, clock, wallClock, log }) : null;
-    k.decks = createDecks({ directory, store, ships, trackStore: k.trackStore, orders, clock, wallClock });
+    k.decks = createDecks({ directory, store, ships, trackStore: k.trackStore, orders, clock, wallClock, helicoptersOn: (ship) => k.rescue?.onDeck(ship) ?? [] });
     return steered;
   };
   const k = watchKit({ files, steer, now: NOW, wall: NOW });
