@@ -8,7 +8,7 @@
 //                                     deck all the time is no visitor's
 //   sameCallsign(world, lookups)      [{ jet, flightId }]: DCS calls the unidentified one what the unlocated one is called, and only one such each
 //   comingDown(world, ship)           those on their way down that hold the ship. `doubt` counts the unidentified ones that have landed since an unlocated one
-//                                     came down: so many of the unlocated ones are aboard already, which ones nobody knows
+//                                     called: so many of the unlocated ones are aboard already, which ones nobody knows
 //   isMaybeAboard(world, aircraft)    an unlocated one that may be one of those that have landed
 // Only the ship's record learns which jet it is. The flight gets no track by it: on radar it stays unidentified until its code or a
 // controller says so.

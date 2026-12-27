@@ -105,3 +105,25 @@ test('L3 in Case I: it ends when the last one comes down', () => {
   say(k, PRIFLY, b, 'COMM');
   assert.equal(k.fact(SHIP, 'delta').state, 'NONE');
 });
+
+test('L3: it ends too when the last one without a time leaves', () => {
+  const drop = (k, id) => ok(k.apply({ source: 'controller', hat: PRIFLY, sessionHats: [PRIFLY], end: { subjectId: id, reason: 'DROPPED' } }));
+  const dropAsMarshal = (k, id) => ok(k.apply({ source: 'controller', hat: MARSHAL, sessionHats: [MARSHAL], end: { subjectId: k.jetNow(id).flightId, reason: 'DROPPED' } }));
+  for (const goes of [(k, id) => say(k, PRIFLY, id, 'BINGO'), drop, dropAsMarshal]) {
+    const k = setUp();
+    const [a, b] = [waits(k, 'HAWK1', '1410'), waits(k, 'HAWK2', '1412')];
+    say(k, MARSHAL, SHIP, 'DELTA 6');
+    say(k, MARSHAL, a, 'EAT 1416');
+    goes(k, b);
+    assert.equal(k.fact(SHIP, 'delta').state, 'NONE');
+  }
+});
+
+test('one that has its time leaves: the Delta stands', () => {
+  const k = setUp();
+  const [a] = [waits(k, 'HAWK1', '1410'), waits(k, 'HAWK2', '1412')];
+  say(k, MARSHAL, SHIP, 'DELTA 6');
+  say(k, MARSHAL, a, 'EAT 1416');
+  say(k, PRIFLY, a, 'BINGO');
+  assert.equal(k.fact(SHIP, 'delta').state, 'DELTA');
+});

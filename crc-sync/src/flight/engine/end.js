@@ -80,7 +80,7 @@ function endDerived(world, subjectId, reason) {
     if (!step || typeof step.kind !== 'string') throw new Error(`${rel.kind}.onFlightEnded: ${JSON.stringify(step)}`);
     out.push(relationInput(firstFlight(rel), rel.kind, rel.id, step.kind, { ...(step.args ?? {}) }));
   }
-  out.push(...endOfFlight(world, subjectId));
+  out.push(...endOfFlight(world, subjectId, reason));
   out.push({ life: { subjectId, state: 'ENDED', reason } });
   return out;
 }

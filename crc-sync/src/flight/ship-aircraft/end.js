@@ -52,7 +52,7 @@ function endShipAircraft(world, aircraft, given, env) {
     ?? (reason === 'DIVERTED' && isOnDeck(world, aircraft) ? refuse('BAD_TRANSITION', { detail: 'it is on deck' }) : null);
   if (no) return no;
   const run = (draft, derived) => runDerived(draft, derived.map(d => ({ row: ROW, ...d })), env, 0);
-  if (reason !== 'ABOARD') return { draft: run(draftOf(world), [...leftOnDeck(world, [id]), ...over(world, aircraft, reason), ...settled(world, aircraft)]), subjectId: id, cause: { subjectId: id, kind: 'end', reason } };
+  if (reason !== 'ABOARD') return { draft: run(draftOf(world), [...leftOnDeck(world, [id]), ...over(world, aircraft, reason), ...(reason === 'DIVERTED' ? [] : settled(world, aircraft))]), subjectId: id, cause: { subjectId: id, kind: 'end', reason } };
 
   const flight = flightOfShipAircraft(world, id);
   let draft = run(draftOf(world), landedDerived(world, aircraft));

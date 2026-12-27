@@ -6,7 +6,9 @@
 //                                   window, wait for the next deck that lands
 //   isTimeOff(world, aircraft)      its approach time lies in no window that lands: MARSHAL has to give another
 //   needsTime(world, ship)          somebody waits without an approach time
+//   endsDelta(world, ending)        these ship aircraft end, and were the last without a time: her Delta is over, as Derived
 
+const { input } = require('../effects/kit.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 const { endOf, lands, isAhead } = require('./windows.js');
 const { windowsOf } = require('./reads.js');
@@ -27,4 +29,11 @@ function waitingFor(world, ship, w) {
 const isTimeOff = (world, a) => isWaiting(a) && timeOf(a) !== null && !decksOf(world, a.ship).some(d => isIn(timeOf(a), d));
 const needsTime = (world, ship) => waiting(world, ship).some(a => timeOf(a) === null);
 
-module.exports = { isWaiting, waitingFor, isTimeOff, needsTime, waiting };
+function endsDelta(world, ending) {
+  const without = (ship) => waiting(world, ship).filter(a => timeOf(a) === null);
+  const ships = [...new Set(ending.map(id => world.shipAircraft[id].ship))];
+  return ships.filter(ship => world.places[ship]?.facts.delta?.state === 'DELTA' && without(ship).length > 0 && without(ship).every(a => ending.includes(a.id)))
+    .map(ship => input(ship, 'delta', 'clear'));
+}
+
+module.exports = { isWaiting, waitingFor, isTimeOff, needsTime, endsDelta, waiting };

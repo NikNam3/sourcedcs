@@ -133,3 +133,5 @@ words and messages for it. The plans of the planner (0221) and the airspace (022
 **Step 2 is finished (2026-12-27):** Tasks 5 to 8 of its plan: windows and waiting jets, due regard, the ship's numbers, what her controllers are sent
 (ADR 0220, last amendment). Before the merge: `arrivals-path` has an ADR 0221 too, one of the two needs another number.
 Next: step 4b, once `arrivals-path` is in `main`. It gives the expected final bearing for `shipNumbers` before she is on the wind.
+Known and left (review of 2026-12-27): a stranger marked AGAIN that is on deck and then joined with LINK loses its place on the launch list; a
+`flight-world.json` saved by this branch before 2026-12-27 stops start-up ("recovery values misses doubt"): delete such a development file.

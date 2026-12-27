@@ -9,6 +9,7 @@
 //       the one its track is; with no track, the one given a time of its own leaves. A formation (FORM) needs X FORM first. With one time between them they come down as one flight
 //   46  a Delta: one still above 7,000 ft on its way down goes back to hold, and who waits needs a new approach time
 //   48  it is over with the last new time; by eye, where nobody has one, when the last one comes down
+//       (one that ends: ship/waiting.js endsDelta)
 //   47  a launch window that ran is over: who still stands on the list for it goes in the next one
 
 const { factChange, stateOf, input, row } = require('./kit.js');
@@ -72,7 +73,7 @@ module.exports = [
     ...waiting(world, c.subjectId).filter(a => recoveryOf(a).values.approachAt !== null).map(a => input(a.id, 'recovery', 'untime'))] : [])),
 
   row('48', 'CV NATOPS 6.4.9', (c, world) => {
-    if (!factChange(c, 'recovery', ['assign', 'commence', 'seen'])) return [];
+    if (!factChange(c, 'recovery', ['assign', 'commence', 'seen', 'join'])) return [];
     const { ship } = world.shipAircraft[c.subjectId];
     return world.places[ship].facts.delta.state === 'DELTA' && !needsTime(world, ship) ? [input(ship, 'delta', 'clear')] : [];
   }),

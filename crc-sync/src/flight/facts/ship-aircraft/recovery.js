@@ -10,7 +10,7 @@
 //   approach      'A' or 'B', the approach controller · hookUp  touch and goes · again  it lands and launches again
 //   zone          cleared into the ship's zone, without a place in the stack
 //   wavedOff      the Air Boss waved it off: the pass is counted already, DCS showing it changes nothing more
-//   doubt         jets nobody knew that have landed since it came down unseen: it may be one of them (ship-aircraft/unlocated.js)
+//   doubt         jets nobody knew that have landed since it called, unseen: it may be one of them; 0 again when it reports on its way (ship-aircraft/unlocated.js)
 //   passes        { bolter, waveOff, touchAndGo }
 // friendly, hookUp and again are marks and stand in any state. Kinds: STRIKE `friendly`, `checkIn { fuelLb? }`, `fuel { fuelLb }`;
 // MARSHAL `assign { approachAt, approach? }`, `established { fuelLb? }`, `commence { fuelLb? }`; PRIFLY `waveOff`, `spin`,
@@ -74,13 +74,13 @@ function assignTo(v, { approachAt, approach = v.approach }, ctx, state) {
   return be(holdsThere ? 'ESTABLISHED' : 'CHECKED_IN', { ...v, approachAt, approach, approachCase: caseNow(ctx), zone: false });
 }
 const assign = kind(['CHECKED_IN', 'ESTABLISHED'], assignTo, { required: ['approachAt'], optional: ['approach'] });
-const established = kind(['CHECKED_IN'], (v, args, ctx) => be('ESTABLISHED', { ...v, approachCase: v.approachCase ?? caseNow(ctx) }), FUEL);
+const established = kind(['CHECKED_IN'], (v, args, ctx) => be('ESTABLISHED', { ...v, doubt: 0, approachCase: v.approachCase ?? caseNow(ctx) }), FUEL);
 
 const commence = kind(['CHECKED_IN', 'ESTABLISHED'], (v, args, ctx) => {
   if (caseNow(ctx) !== 1 && v.approachAt === null) return refuse('NO_APPROACH_TIME');
   const w = runningWindow(ctx.world, shipOf(ctx));
   if (w && lands(w) && w.state === 'CLOSING') return refuse('RECOVERY_CLOSING', { detail: w.id });
-  return be('COMMENCED', { ...v, approachCase: v.approachCase ?? caseNow(ctx), zone: false });
+  return be('COMMENCED', { ...v, doubt: 0, approachCase: v.approachCase ?? caseNow(ctx), zone: false });
 }, FUEL);
 const seen = kind(STATES, (v, args, ctx, state) => (state === 'COMMENCED' && !v.wavedOff ? wrong('it is COMMENCED')
   : be('COMMENCED', { ...v, approachCase: v.approachCase ?? caseNow(ctx), zone: false, wavedOff: false })));
@@ -104,8 +104,9 @@ const clearZone = kind(['NONE', 'CHECKED_IN', 'ESTABLISHED'], (v, args, ctx) => 
   ?? (v.zone ? wrong('it is cleared into the zone') : be('ESTABLISHED', { ...v, ...NO_PLACE, approachCase: caseNow(ctx), zone: true })));
 const resume = kind(['COMMENCED'], back);
 
-const doubt = kind(['COMMENCED'], (v) => be('COMMENCED', { ...v, doubt: v.doubt + 1 }));
-const settle = kind(['COMMENCED'], (v) => be('COMMENCED', { ...v, doubt: Math.max(0, v.doubt - 1) }));
+const HAS_CALLED = Object.freeze(['CHECKED_IN', 'ESTABLISHED', 'COMMENCED']);
+const doubt = kind(HAS_CALLED, (v, args, ctx, state) => be(state, { ...v, doubt: v.doubt + 1 }));
+const settle = kind(HAS_CALLED, (v, args, ctx, state) => be(state, { ...v, doubt: Math.max(0, v.doubt - 1) }));
 
 /** What the jet did and was told while nobody knew it, added to what was said to this one. */
 const join = kind(STATES, (v, { state: its, values: o }, ctx, state) => {
@@ -130,7 +131,7 @@ function check({ state, values: v }) {
   if (!Object.values(v.passes).every(n => Number.isInteger(n) && n >= 0)) return 'recovery passes';
   if (state === 'NONE' && (v.approachAt !== null || v.approachCase !== null || v.zone)) return 'recovery NONE with a place';
   if (v.zone && state !== 'ESTABLISHED') return `recovery zone in ${state}`;
-  if (!Number.isInteger(v.doubt) || v.doubt < 0 || (v.doubt > 0 && state !== 'COMMENCED')) return `recovery doubt in ${state}`;
+  if (!Number.isInteger(v.doubt) || v.doubt < 0 || (v.doubt > 0 && state === 'NONE')) return `recovery doubt in ${state}`;
   return v.wavedOff && state !== 'COMMENCED' ? `recovery wavedOff in ${state}` : null;
 }
 

@@ -68,3 +68,13 @@ test('only who has him records it', () => {
   const { k, f } = setUp(30);
   assert.equal(k.type('CV_MARSHAL', f, 'DUE').refusal, 'NOT_WRITER');
 });
+
+test('not on the ground, and over with the landing', () => {
+  const { k, f } = setUp(30);
+  const g = k.fly('HAWK1', { airborne: false });
+  ok(k.asFlight(DEP, g, 'control', 'take'));
+  assert.equal(k.type(DEP, g, 'DUE').refusal, 'BAD_TRANSITION');
+  ok(k.type(DEP, f, 'DUE'));
+  ok(k.event(f, 'surface', 'landed', { landingType: 'FULL_STOP' }));
+  assert.equal(k.fact(f, 'dueRegard').state, 'WITH_ATC');
+});

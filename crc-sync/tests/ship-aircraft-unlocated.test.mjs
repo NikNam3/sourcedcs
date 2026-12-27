@@ -176,6 +176,54 @@ test('one of two is dropped after a stranger landed: she is held for the other',
   assert.deepEqual([holdsShip(k.world(), SHIP), mark(k, b.id)], [[b.id], null]);
 });
 
+/** Two on their way down unseen, and one stranger aboard: it may be either. */
+function oneOfTwo() {
+  const k = caseOne();
+  const [a, b] = [visitor(k, 'HAWK1'), visitor(k, 'HAWK2')];
+  [a, b].forEach(x => sendDown(k, x.id));
+  aboard(k, stranger(k, 71));
+  return { k, a, b };
+}
+
+test('its flight is dropped, not the ship aircraft: she is held for the other all the same', () => {
+  const { k, a, b } = oneOfTwo();
+  ok(k.apply({ source: 'controller', hat: MARSHAL, sessionHats: [MARSHAL], end: { subjectId: a.f, reason: 'DROPPED' } }));
+  assert.deepEqual([k.jetNow(a.id).life.state, holdsShip(k.world(), SHIP), mark(k, b.id)], ['ENDED', [b.id], null]);
+});
+
+test('one is found in the air, or diverts: the one aboard was the other', () => {
+  const { k, a, b } = oneOfTwo();
+  ok(k.type(PRIFLY, stranger(k, 73), 'LINK HAWK1'));
+  assert.deepEqual([holdsShip(k.world(), SHIP), mark(k, b.id)], [[a.id], 'MAYBE_ABOARD']);
+  aboard(k, a.id);
+  assert.deepEqual([holdsShip(k.world(), SHIP), mark(k, b.id)], [[], 'MAYBE_ABOARD']);
+  const c = oneOfTwo();
+  ok(c.k.type(PRIFLY, c.a.id, 'BINGO'));
+  assert.deepEqual([holdsShip(c.k.world(), SHIP), mark(c.k, c.b.id)], [[], 'MAYBE_ABOARD']);
+});
+
+test('one that only called and came in without a word is marked too, and LINK on deck finds it', () => {
+  for (const zone of [false, true]) {
+    const k = caseOne();
+    const { id } = visitor(k, 'HAWK1');
+    if (zone) ok(k.as(PRIFLY, id, 'recovery', 'clearZone'));
+    aboard(k, stranger(k, 71));
+    assert.deepEqual([mark(k, id), holdsShip(k.world(), SHIP)], ['MAYBE_ABOARD', []]);
+    const deck = k.jet({ unit: 71 });
+    assert.ok(suggestFor(k.world(), deck, PRIFLY, [PRIFLY], k.ctx()).some(w => w.text === 'LINK HAWK1'));
+    ok(k.type(PRIFLY, deck, 'LINK HAWK1'));
+    assert.deepEqual([k.jetNow(deck).life.reason, k.jetNow(id).unit, rec(k, id).state], ['IDENTIFIED', 71, 'COMMENCED'], 'it has landed: the measuring says ABOARD next');
+  }
+});
+
+test('it speaks again on its way: it is not aboard', () => {
+  const k = caseOne();
+  const { id } = visitor(k, 'HAWK1');
+  aboard(k, stranger(k, 71));
+  ok(k.as(PRIFLY, id, 'recovery', 'commence'));
+  assert.deepEqual([mark(k, id), holdsShip(k.world(), SHIP)], [null, [id]]);
+});
+
 // ---- with the measuring
 
 const down = (k, unit, from = 3) => k.run(Math.round((from - 0.15) / NM_S), (i) => k.put(unit, finalJet(k.ship, from - i * NM_S)));

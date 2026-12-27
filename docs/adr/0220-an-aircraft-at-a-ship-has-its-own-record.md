@@ -61,7 +61,8 @@ of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
 - **They are joined** (`join.js`) when DCS calls the jet what the visitor is called and only one such is there, when the flight's code appears on it, or by
   `LINK`. The visitor's record stays, with its approach time and fuel, and takes over what the jet did. With another callsign nothing is guessed.
 - **An unlocated one does not hold the ship for ever.** Each unidentified jet that lands counts as one of those she waits for (`recovery.doubt`), so with
-  two on their way and one aboard she is still held for one. Until somebody says which it was, those are marked `MAYBE_ABOARD`.
+  two on their way and one aboard she is still held for one. Until somebody says which it was, those are marked `MAYBE_ABOARD`, also one that
+  has only called. One found in the air or sent to its divert field was not the one that landed; one that reports on its way is not either.
 - **The radar learns nothing by it.** The flight gets no track: its label comes with the code or a controller's Bind, as at an airfield.
 - Not covered: a stranger that got a flight before the visitor was handed over keeps it; `LINK` joins the ship's records, and its flight is dropped by hand.
 
@@ -71,9 +72,9 @@ of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
   `CFM` (`ship/waiting.js`). A waiting jet keeps its approach time and is marked `TIME_OFF` when that lies in no landing window any more. A Delta takes the
   times away (effect 46) and ends when nobody waits without one (effect 48).
 - **Due regard is a fact of the flight**, `dueRegard` (7110.65 1-2-1), not of the ship aircraft: any State aircraft over the high seas may have it. `DUE`, by who
-  controls him: refused over land and within 12 NM of a coast; where the coast is not known it is taken and the answer says so. Nobody separates him then,
+  controls him: refused on the ground, over land and within 12 NM of a coast; where the coast is not known it is taken and the answer says so. Nobody separates him then,
   `separation.js` answers `DUE_REGARD`, the conflict alert leaves him out, and radar service ends (effect 49). `X DUE`, or a clearance with radar contact,
-  ends it (effect 50).
+  ends it (effect 50), and so does the landing (effect 51). Flying back to the coast does not.
 - **The ship's numbers are a fact of the ship**, `shipNumbers`: the marshal radial (`MRAD`), the departure radial (`DRAD`), the divert fields (`DIV`).
   Untouched, the marshal radial is opposite the final bearing; that is measured (ADR 0223), so there is none while she is not on the wind. The ship's
   planned course (carrier backend 4b) will give it before. Magnetic.
