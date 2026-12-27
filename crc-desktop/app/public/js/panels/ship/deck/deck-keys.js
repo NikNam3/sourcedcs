@@ -10,6 +10,8 @@ import { startOf } from '../airplan/airplan-model.js';
 import { catapultOf } from './deck-model.js';
 
 const SETS = [['LAUNCH', 'Bow clear, cold jets aft, the spots 5 to 8 free for players'], ['RECOVERY', 'Landing area, stern and island clear, cold jets on the bow'], ['BOTH', 'Catapults 1 and 2 and the landing area clear; most jets go below']];
+/** Every jet stands as this wants it, or is on its way there: one more press would move nothing. */
+const isSetFor = (look, v) => Boolean(look.picture.deck?.isWorked) && look.facts.deckJets.values.setFor === v && look.picture.deck.minutes[v] === 0;
 const group = (name, keys) => html`<div class="grp"><i>${name}</i><div>${keys}</div></div>`;
 const wide = (key) => keyButton({ ...key, cls: 'w' });
 
@@ -19,7 +21,7 @@ export const eventsAhead = (look) => [...new Set(look.windows.filter(w => ['LAUN
 export function deckKeys(look, jet, may) {
   const pilot = jet && !jet.isCold ? jet.a : null, isBelow = jet?.state === 'HANGAR', isStill = jet?.isCold && jet.state === 'STANDING', isGoing = Boolean(jet?.isCold && (jet.state === 'TOWED' || jet.queue !== null));
   const canPlan = Boolean(pilot && may('CAT', pilot.id).hat), isWorked = Boolean(look.picture.deck?.isWorked), canWork = isWorked && Boolean(may('TOW').hat), plan = pilot?.facts.launch.values, isListed = ['LISTED', 'UP_AND_READY'].includes(pilot?.facts.launch.state), given = pilot && catapultOf(look, pilot);
-  const [events, crew, { setFor }] = [eventsAhead(look), look.facts.deckCrew.state, look.facts.deckJets.values];
+  const [events, crew] = [eventsAhead(look), look.facts.deckCrew.state];
   const mark = (v, tip) => wide({ a: 'mark', v, text: v, tip, on: jet?.isCold ? jet.mark === v : v === 'DOWN' && plan?.byHand === 'DOWN', off: jet?.isCold ? !canWork : !(v === 'DOWN' && canPlan && isListed) });
   return html`<div class="line">${group('JET', html`<span class="win">${jet ? `${jet.side} ${jet.type}` : ''}</span>`)}
       ${group('EVENT', [0, 1].map(i => keyButton({ a: 'event', v: events[i] ?? '', text: events[i] ?? DASH, tip: 'The launch it belongs to', on: isListed && events[i] !== undefined && events[i] === plan.event, off: !canPlan || !events[i] })))}
@@ -27,7 +29,7 @@ export function deckKeys(look, jet, may) {
       ${group('CAT', look.catapults.map(c => keyButton({ a: 'cat', v: c.no, text: c.no, on: c.id === given, off: !canPlan })))}
       ${group('PILOT', wide({ a: 'taxi', text: 'TAXI', tip: 'Tells the pilot to taxi to this catapult', on: Boolean(plan?.told), off: !canPlan || !isListed || plan.told || !given || jet.at === null }))}
       ${group('STATUS', html`${mark('SPARE', 'Ready for a pilot whose jet breaks')}${mark('DOWN', 'Broken')}`)}</div>
-    <div class="line">${group('RESPOT', SETS.map(([v, tip]) => wide({ a: 'set', v, text: v, tip, on: isWorked && v === setFor, off: !canWork })))}
+    <div class="line">${group('RESPOT', SETS.map(([v, tip]) => wide({ a: 'set', v, text: v, tip, on: isSetFor(look, v), off: !canWork })))}
       ${group('TURN', [[-15, '\u21ba', 'Left, 15 degrees'], [15, '\u21bb', 'Right, 15 degrees']].map(([v, text, tip]) => keyButton({ a: 'turn', v, text, tip, off: !canWork || !isStill || isGoing })))}
       ${group('TOW', keyButton({ a: 'stop', text: 'STOP', tip: 'It stands where it is', off: !canWork || !(isGoing || jet?.isBelow) }))}
       ${group('HANGAR', html`${keyButton({ a: 'lower', text: 'LOWER', off: !canWork || !isStill || jet.isBelow })}${keyButton({ a: 'raise', text: 'RAISE', off: !canWork || !isBelow })}`)}

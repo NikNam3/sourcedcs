@@ -24,6 +24,11 @@ test('who stands on deck: cold jets, the one under tow, the pilot; the hangar ap
   assert.deepEqual(towsOf(look()), { count: 2, minutes: 3 });
 });
 
+test('a RESPOT key is lit only when a press would move nothing', () => {
+  const lit = (minutes) => { load((f) => { placeOf(f).facts.deckJets.values.setFor = 'LAUNCH'; f.picture.deck.minutes.LAUNCH = minutes; }); return keys(null).filter(k => k.a === 'set' && k.isOn).map(k => k.v); };
+  assert.deepEqual([lit(0), lit(9)], [['LAUNCH'], []]);
+});
+
 test('an elevator that is not at the deck is a hole, with the jet it carries', () => {
   load();
   assert.deepEqual([liftsOf(look()).length, /class="hole/.test(deckPicture(look()).text)], [0, false]);

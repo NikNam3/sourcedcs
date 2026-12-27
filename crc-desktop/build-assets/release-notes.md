@@ -2,6 +2,7 @@
 
 - **FLIGHT DECK shows the elevators:** one that is not at the deck is a hole, with an arrow while it moves and the side number of the jet it carries.
 - In the hangar a jet rolls between its place and the elevator. The elevator waits for it.
+- A RESPOT key is lit only when the deck is set that way or the jets are on their way there. If it is dark, press it.
 - Jets HANDLER put on the taxi route by hand no longer give a yellow warning.
 
 ### Changed in 2.14.2
