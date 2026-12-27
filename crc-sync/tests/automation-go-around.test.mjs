@@ -17,10 +17,11 @@ const HELD = { fix: 'QAHII', dir: 'N', turns: 'R', efc: 60 * 60_000 };
 test('a missed approach whose hold lies far from the start is cleared again from there, over the ground on the way', () => {
   assert.equal(typed('MISSED_APPROACH', {}), 'QAHII HI ILS QQQQ/05');
   assert.equal(typed('MISSED_APPROACH', { highestGroundFt: null }), 'QAHII HI ILS QQQQ/05');
-  assert.equal(typed('MISSED_APPROACH', { highestGroundFt: 4600 }), '070', 'first above the ground on the way');
-  assert.notEqual(typed('MISSED_APPROACH', { highestGroundFt: 4600, assignedFt: 7000 }), 'QAHII HI ILS QQQQ/05', 'not before it is up there');
-  assert.equal(typed('MISSED_APPROACH', { highestGroundFt: 4600, assignedFt: 7000, levelFt: 7000 }), 'QAHII HI ILS QQQQ/05');
+  assert.equal(typed('MISSED_APPROACH', { highestGroundFt: 4600 }), '070', 'an altitude above the ground on the way');
+  assert.equal(typed('MISSED_APPROACH', { highestGroundFt: 4600, assignedFt: 7000, levelFt: 3000 }), 'QAHII HI ILS QQQQ/05', 'it flies the published altitude until then');
+  assert.notEqual(typed('MISSED_APPROACH', { levelFt: 1500 }), 'QAHII HI ILS QQQQ/05', 'the published climb first');
   assert.notEqual(typed('MISSED_APPROACH', { before: 1 }), 'QAHII HI ILS QQQQ/05', 'in its turn');
+  assert.equal(typed('MISSED_APPROACH', { levelFt: 4895, missedFt: 5000 }), 'QAHII HI ILS QQQQ/05', 'its true height is not what it reads');
   assert.equal(typed('ROUTE', {}), null, 'any other comes nearer first');
 });
 

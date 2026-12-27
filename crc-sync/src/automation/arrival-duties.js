@@ -26,6 +26,7 @@ const STACK_FT = 1000;
 const LEVEL_NM = 20;
 const FT_PER_NM = 200;
 const STEP_FT = 4000;
+const NEARLY = 0.95; // a picture has the true height, 105 ft less at 5,000 on 2026-12-27: the air's temperature
 const OVER_GROUND_FT = 2000; // mountains (14 CFR 91.177 a 2 i)
 
 const up = (ft, by) => Math.ceil(ft / by) * by;
@@ -75,8 +76,8 @@ function bringIn({ flight, picture, now }) {
   const backFt = isFarBack && picture.highestGroundFt !== null ? Math.max(startFt, up(picture.highestGroundFt + OVER_GROUND_FT, 1000)) : startFt;
   if ((isMissed || holding) && assignedFt !== null && assignedFt < backFt) return { enter: typed(backFt) };
   const isNext = before === 0 && !isBusy;
-  const climbedFt = isFarBack ? backFt : Math.min(startFt, picture.missedFt); // the missed approach's climb is flown first
-  const isAtIt = isMissed ? levelFt >= climbedFt - 100 : assignedFt === startFt;
+  // The missed approach's climb is flown first, and no higher until it is cleared again: the rest on the way back
+  const isAtIt = isMissed ? levelFt >= Math.min(startFt, picture.missedFt) * NEARLY : assignedFt === startFt;
   if (isNext && isAtIt && (isMissed || nmToStart <= CLEAR_NM)) {
     return { enter: `${start.fix} ${start.name} ${approach.type} ${approach.runwayEnd}` };
   }
