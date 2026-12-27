@@ -173,6 +173,8 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
     },
     /** How many of the field's are still to fly. */
     outAt: (field) => [...aircraft.values()].filter(ac => isOut(ac.step) && ac.ground.field === field && ac.lostS === null).length,
+    /** The parking places its aircraft have or go to at the field, from the moment one is made for it: DCS shows it only seconds later. */
+    spotsAt: (field) => [...aircraft.values()].filter(ac => ac.ground?.field === field).map(ac => ac.ground.spot),
     has: (flightId) => [...aircraft.values()].some(ac => ac.flightId === flightId),
     /** @returns {number|null} the seconds since the flight's aircraft was lost in DCS; null: it is not, or is none of the fleet's */
     lostS: (flightId) => [...aircraft.values()].find(ac => ac.flightId === flightId)?.lostS ?? null,

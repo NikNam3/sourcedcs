@@ -60,4 +60,4 @@ function ownGoAround(alongNm, { decideNm }, { needsClearance, isCleared, onRunwa
   return onRunway.some(isInTheWay) ? 'RUNWAY_NOT_FREE' : null;
 }
 
-module.exports = { fitToLand, isLeaving, ownGoAround };
+module.exports = { aboveFt, fitToLand, isLeaving, ownGoAround };
