@@ -52,6 +52,7 @@ Aircraft at rest on deck stand at 22 m, on every spot seen. Wind at 20 m is 1.15
 - Backend 4b gives the escorts' stations (`stationsOf`); until then they have a place and no state. WAITING (S3) is an order's, so it is told there.
 - Clients are sent none of this yet: that comes with the panels and the wire protocol.
 - Two samples can be a second apart: up to 12 m along her course at 24 kt. Heights are not touched by it, so a touch is told by height.
-- Not covered: a flight not yet tied to its radar track gets a second record when it comes down; a player who crashes on approach and is back on deck
+- A flight not tied to its radar track: ADR 0220, amendment of 2026-12-27.
+- Not covered: a player who crashes on approach and is back on deck
   within 30 s counts as landed.
 - No facility file ships a ship yet, so nothing runs in production.

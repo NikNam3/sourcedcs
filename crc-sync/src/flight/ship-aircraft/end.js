@@ -6,7 +6,7 @@
 //              its flight with the last of them
 //   DIVERTED   APPROACH, MARSHAL or the Air Boss: it goes to its divert field, its flight goes on (CV NATOPS 6.11)
 //   DROPPED    a controller who works her aircraft (change.js) · GONE, MISSION_RESET  the world; the flight goes on
-// LEFT is visitor.js's. Cause `{ subjectId, kind: 'end', reason }`; one that goes again `{ subjectId, kind: 'link' }`, since its record
+// LEFT is visitor.js's, IDENTIFIED join.js's. A jet nobody knew that is ABOARD may be one she waits for (doubt.js). Cause `{ subjectId, kind: 'end', reason }`; one that goes again `{ subjectId, kind: 'link' }`, since its record
 // goes on.
 
 const { ROLES } = require('../../facility/roles.js');
@@ -17,6 +17,7 @@ const { runDerived } = require('../engine/derive.js');
 const { endDerived } = require('../engine/end.js');
 const { landingAreaOf } = require('../ship/reads.js');
 const { isOnDeck, isUp, flightOfShipAircraft, shipAircraftOfFlight } = require('./reads.js');
+const { doubted, settled } = require('./doubt.js');
 const { over, leftOnDeck } = require('./over.js');
 const { WORKS_THEM, hatRefusal } = require('./change.js');
 
@@ -38,6 +39,7 @@ function landedDerived(world, aircraft) {
   return [
     ...(again ? [input(id, 'recovery', 'over'), ...(facts.launch.state === 'NONE' ? [] : [input(id, 'launch', 'leave')]), input(id, 'launch', 'list')] : over(world, aircraft, 'ABOARD')),
     ...(isLastUp ? [{ input: { source: 'world', subjectId: flight.id, fact: 'surface', kind: 'landed', args: { landingType: 'FULL_STOP' } } }] : []),
+    ...doubted(world, aircraft),
     ...(landingAreaOf(world, ship) === 'READY' ? [input(ship, 'landingArea', 'landed')] : []),
   ];
 }
@@ -50,7 +52,7 @@ function endShipAircraft(world, aircraft, given, env) {
     ?? (reason === 'DIVERTED' && isOnDeck(world, aircraft) ? refuse('BAD_TRANSITION', { detail: 'it is on deck' }) : null);
   if (no) return no;
   const run = (draft, derived) => runDerived(draft, derived.map(d => ({ row: ROW, ...d })), env, 0);
-  if (reason !== 'ABOARD') return { draft: run(draftOf(world), [...leftOnDeck(world, [id]), ...over(world, aircraft, reason)]), subjectId: id, cause: { subjectId: id, kind: 'end', reason } };
+  if (reason !== 'ABOARD') return { draft: run(draftOf(world), [...leftOnDeck(world, [id]), ...over(world, aircraft, reason), ...settled(world, aircraft)]), subjectId: id, cause: { subjectId: id, kind: 'end', reason } };
 
   const flight = flightOfShipAircraft(world, id);
   let draft = run(draftOf(world), landedDerived(world, aircraft));

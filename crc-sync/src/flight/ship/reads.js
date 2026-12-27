@@ -11,11 +11,11 @@
 //   caseOf(world, ship, way)  1, 2 or 3: the recovery's Case, or with `launch` the launch's
 //   deckIsOpen(world, ship, lookups)           jets may land or launch
 //   holdsShip(world, ship)       the ship aircraft on their way down to her: she must sail straight on and her window stays until
-//                                they are down (their fact `recovery`)
+//                                they are down (their fact `recovery`; ship-aircraft/unlocated.js for those she does not see)
 
 const { LIMITS, MINUTE_MS } = require('./limits.js');
 const { isRunning, isAhead, lands } = require('./windows.js');
-const { shipAircraftOf } = require('../ship-aircraft/reads.js');
+const { comingDown } = require('../ship-aircraft/unlocated.js');
 
 const factOf = (world, placeId, name) => (Object.hasOwn(world.places, placeId ?? '') ? world.places[placeId].facts[name] ?? null : null);
 
@@ -32,6 +32,6 @@ function caseOf(world, ship, way = 'recovery') {
 }
 const deckIsOpen = (world, ship, lookups) => landingAreaOf(world, ship) === 'READY' || launchingCatapults(world, ship, lookups).length > 0;
 
-const holdsShip = (world, ship) => shipAircraftOf(world, ship).filter(a => a.facts.recovery.state === 'COMMENCED').map(a => a.id);
+const holdsShip = (world, ship) => comingDown(world, ship).map(a => a.id);
 
 module.exports = { windowsOf, openWindow, runningWindow, isRecoveryNear, landingAreaOf, launchingCatapults, caseOf, deckIsOpen, holdsShip };

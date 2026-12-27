@@ -20,7 +20,8 @@ function createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log }) {
   }
 
   function tick() {
-    for (const input of linkInputs(store.world())) sender.send(input);
+    const before = store.world();
+    for (const input of linkInputs(before, lookupsFor(before))) sender.send(input);
     const world = store.world();
     for (const create of flightsToMake(world, lookupsFor(world))) make(create);
     sender.endPass();

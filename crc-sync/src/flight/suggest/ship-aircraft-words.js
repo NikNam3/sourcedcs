@@ -3,14 +3,16 @@
 // What to try on a ship aircraft (candidates.js; the engine keeps what is allowed now): the flight it may be, its launch, its way back.
 
 const { closed, open, otherThan } = require('./ship-words.js');
+const { twinOf } = require('../ship-aircraft/unlocated.js');
 const { flightOfShipAircraft, shipAircraftOfFlight } = require('../ship-aircraft/reads.js');
 
-/** The flights her Positions have that no ship aircraft flies as, the one DCS calls it by first: a hint, never a tie. */
+/** The flights her Positions have that no ship aircraft flies as, or only this one unseen, the one DCS calls it by first: a hint, never a tie. */
 function callsignsFor(world, aircraft, lookups) {
   const named = (aircraft.unit === null ? null : lookups.unit(aircraft.unit))?.callsign?.toUpperCase();
   const isHers = ({ holder }) => holder !== null && lookups.shipsOf(holder).includes(aircraft.ship);
   return Object.values(world.flights)
-    .filter(f => f.life.state === 'ACTIVE' && (f.callsign === named || isHers(f.facts.control.values)) && shipAircraftOfFlight(world, f.id).length === 0)
+    .filter(f => f.life.state === 'ACTIVE' && (f.callsign === named || isHers(f.facts.control.values)) 
+      && (shipAircraftOfFlight(world, f.id).length === 0 || twinOf(world, aircraft, f.id) !== null))
     .map(f => f.callsign).sort((a, b) => Number(b === named) - Number(a === named) || a.localeCompare(b));
 }
 

@@ -212,7 +212,7 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 
 | Command | What it does |
 |---|---|
-| `405 LINK ROMAN11` | flies as that flight |
+| `405 LINK ROMAN11` | flies as that flight; one she waits for and does not see on radar becomes this jet |
 | `405 X LINK` | flies as no flight |
 | `405 SIDE 406` | its side number |
 | `405 LIST` | on the launch list |

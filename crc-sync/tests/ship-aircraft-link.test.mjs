@@ -13,7 +13,7 @@ const { suggestFor } = require('../src/flight/suggest/index.js');
 const HANDLER = 'CV_HANDLER';
 const ok = (out) => { assert.ok(out.item, JSON.stringify(out)); return out; };
 const only = (k, flightId) => { const all = shipAircraftOfFlight(k.world(), flightId); assert.equal(all.length, 1); return all[0]; };
-const runLinks = (k) => linkInputs(k.world()).map(i => ok(k.apply(i)));
+const runLinks = (k) => linkInputs(k.world(), k.lookups).map(i => ok(k.apply(i)));
 
 test('the same DCS unit on both: linked, whatever the callsign; and it stays so', () => {
   const k = shipKit();
@@ -24,7 +24,7 @@ test('the same DCS unit on both: linked, whatever the callsign; and it stays so'
   assert.equal(k.jetNow(id).flightId, f);
   k.bind(f, null);
   k.bind(other, '71');
-  assert.deepEqual(linkInputs(k.world()), []);
+  assert.deepEqual(linkInputs(k.world(), k.lookups), []);
   assert.equal(k.jetNow(id).flightId, f);
 });
 
@@ -37,7 +37,7 @@ test('a flight whose one ship aircraft has no unit gives it the track\'s', () =>
   const g = k.fly('DAGGER21', { track: '72' });
   k.jet({ side: '406', flightId: g });
   k.jet({ side: '407', flightId: g });
-  assert.deepEqual(linkInputs(k.world()), [], 'which of the two is on the track, nobody knows');
+  assert.deepEqual(linkInputs(k.world(), k.lookups), [], 'which of the two is on the track, nobody knows');
 });
 
 test('by hand: LINK, X LINK, SIDE, for those who work the ship', () => {

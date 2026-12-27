@@ -32,7 +32,7 @@ function aircraftOfUnit(w, unit) {
 
 /** The number in an id, `sa12`: the newest record is the highest. */
 const age = (a) => Number(a.id.slice(2));
-const lastOf = (w, ship, unit) => allOf(w).filter(a => a.unit === unit && a.ship === ship && !isActive(a)).sort((a, b) => age(b) - age(a))[0] ?? null;
+const lastOf = (w, ship, unit) => allOf(w).filter(a => a.unit === unit && a.ship === ship && !isActive(a) && a.life.reason !== 'IDENTIFIED').sort((a, b) => age(b) - age(a))[0] ?? null;
 
 const SENT_AWAY = Object.freeze(['DROPPED', 'DIVERTED', 'LEFT']);
 
@@ -71,7 +71,7 @@ function jetInputs(w, { ship, unit, type, jet, isDropped, told }) {
   if (jet.isAloft && (isListed || hasLeft)) out.push({ input: world(its.id, 'launch', 'off'), tells: 'off' });
   if (jet.passed && recovery.state === 'COMMENCED') out.push({ input: world(its.id, 'recovery', 'passed', { touched: jet.passed.touched }) });
   const wasFlying = jet.hasLanded || recovery.state === 'COMMENCED' || launch.values.offAt !== null;
-  if (jet.phase === 'DECK' && !told.aboard && wasFlying && !isOnDeck(w, its)) out.push({ input: end(its.id, 'ABOARD'), tells: 'aboard' });
+  if (jet.phase === 'DECK' && wasFlying && !isOnDeck(w, its)) out.push({ input: end(its.id, 'ABOARD'), tells: 'aboard' });
   else if (jet.phase === 'DECK' && !told.aboard && jet.hasLanded && landingAreaOf(w, ship) === 'READY') out.push({ input: world(ship, 'landingArea', 'landed'), tells: 'aboard' });
   return out;
 }

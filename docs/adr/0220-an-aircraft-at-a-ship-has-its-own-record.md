@@ -49,3 +49,18 @@ Wire protocol 17. A `flight-world.json` without such records starts with none. A
 - A grammar word belongs to a kind of record (`flight`, `place`, `shipAircraft`), so `HOLD` or `UP` on a ship aircraft takes nothing from a flight's words.
 - Built 2026-12-26 with effects 41 to 47 and the ticker `ship-aircraft`. Until DCS sensing is built (carrier backend 3) nothing sends `off`, `seen`, `passed` or `ABOARD`.
 - A ship aircraft on deck keeps no flight that has gone without it (`ship-aircraft/over.js`), and an undo never ties one to a flight that is over.
+
+## Amendment, 2026-12-27: a visitor she cannot see
+
+(human, 2026-12-27.) A flight finds its track by its beacon code. A player without SRS, with the transponder off or on a wrong code has none, so a visitor sent
+down has a ship aircraft without a DCS unit while the jet itself comes in as one nobody knows. That made two records, a second flight, and one
+of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
+
+- **Unlocated**: in the air, its flight without a track. **Unidentified**: on its way back without a flight while she waits for an unlocated one.
+  An unidentified one gets no flight of its own.
+- **They are joined** (`join.js`) when DCS calls the jet what the visitor is called and only one such is there, when the flight's code appears on it, or by
+  `LINK`. The visitor's record stays, with its approach time and fuel, and takes over what the jet did. With another callsign nothing is guessed.
+- **An unlocated one does not hold the ship for ever.** Each unidentified jet that lands counts as one of those she waits for (`recovery.doubt`), so with
+  two on their way and one aboard she is still held for one. Until somebody says which it was, those are marked `MAYBE_ABOARD`.
+- **The radar learns nothing by it.** The flight gets no track: its label comes with the code or a controller's Bind, as at an airfield.
+- Not covered: a stranger that got a flight before the visitor was handed over keeps it; `LINK` joins the ship's records, and its flight is dropped by hand.

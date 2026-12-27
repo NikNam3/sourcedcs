@@ -4,17 +4,19 @@
 // is the flight's `vertical`, its leg and its going around the flight's `pattern`; that it is aboard or diverted is why the ship
 // aircraft ends (ship-aircraft/end.js).
 //   NONE  not coming back · CHECKED_IN  it has called · ESTABLISHED  it holds · COMMENCED  on its way down: it holds the ship
-// values { friendly, approachAt, approachCase, approach, fuelLb, hookUp, again, zone, wavedOff, passes }
+// values { friendly, approachAt, approachCase, approach, fuelLb, hookUp, again, zone, wavedOff, doubt, passes }
 //   approachAt    its approach time; approachCase the Case its holding place was given for: when the ship's is another one, the place
 //                 stands, marked, until MARSHAL gives a new one, and then it is not established there yet (6.3)
 //   approach      'A' or 'B', the approach controller · hookUp  touch and goes · again  it lands and launches again
 //   zone          cleared into the ship's zone, without a place in the stack
 //   wavedOff      the Air Boss waved it off: the pass is counted already, DCS showing it changes nothing more
+//   doubt         jets nobody knew that have landed since it came down unseen: it may be one of them (ship-aircraft/unlocated.js)
 //   passes        { bolter, waveOff, touchAndGo }
 // friendly, hookUp and again are marks and stand in any state. Kinds: STRIKE `friendly`, `checkIn { fuelLb? }`, `fuel { fuelLb }`;
 // MARSHAL `assign { approachAt, approach? }`, `established { fuelLb? }`, `commence { fuelLb? }`; PRIFLY `waveOff`, `spin`,
 // `clearZone`, `hook { up }`, `again { on }`; `resume` back to the stack or the tanker; the world `seen` (in her pattern or on final,
-// always believed) and `passed { touched }`; effects `delta` (6.4.9) and `over`.
+// always believed) and `passed { touched }`; effects `delta` (6.4.9), `over`, `doubt`, `settle` (one landing fewer) and
+// `join { state, values }`, the recovery of the jet that it turned out to be (ship-aircraft/join.js).
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
@@ -26,7 +28,7 @@ const { assignedLevel } = require('../../read-subject.js');
 const { keysProblem, numberOrNull, oneOfOrNull, firstProblem } = require('../values-check.js');
 
 const STATES = Object.freeze(['NONE', 'CHECKED_IN', 'ESTABLISHED', 'COMMENCED']);
-const NO_PLACE = Object.freeze({ approachAt: null, approachCase: null, approach: null, zone: false, wavedOff: false });
+const NO_PLACE = Object.freeze({ approachAt: null, approachCase: null, approach: null, zone: false, wavedOff: false, doubt: 0 });
 const EMPTY = Object.freeze({ ...NO_PLACE, friendly: false, fuelLb: null, hookUp: false, again: false,
   passes: Object.freeze({ bolter: 0, waveOff: 0, touchAndGo: 0 }) });
 const MARKS = Object.freeze(['friendly', 'hookUp', 'again', 'zone', 'wavedOff']);
@@ -95,10 +97,21 @@ const passed = kind(['COMMENCED'], (v, { touched }, ctx) => {
 }, { required: ['touched'] });
 const waveOff = kind(['COMMENCED'], (v) => (v.wavedOff ? wrong('it is waved off') : be('COMMENCED', { ...count(v, 'waveOff'), wavedOff: true })));
 
-const spin = kind(['COMMENCED'], (v, args, ctx) => byEye(ctx) ?? be('ESTABLISHED', { ...v, wavedOff: false }));
+const spin = kind(['COMMENCED'], (v, args, ctx) => byEye(ctx) ?? be('ESTABLISHED', { ...v, wavedOff: false, doubt: 0 }));
 const clearZone = kind(['NONE', 'CHECKED_IN', 'ESTABLISHED'], (v, args, ctx) => byEye(ctx) ?? deckProblem(ctx)
   ?? (v.zone ? wrong('it is cleared into the zone') : be('ESTABLISHED', { ...v, ...NO_PLACE, approachCase: caseNow(ctx), zone: true })));
 const resume = kind(['COMMENCED'], back);
+
+const doubt = kind(['COMMENCED'], (v) => be('COMMENCED', { ...v, doubt: v.doubt + 1 }));
+const settle = kind(['COMMENCED'], (v) => be('COMMENCED', { ...v, doubt: Math.max(0, v.doubt - 1) }));
+
+/** What the jet did and was told while nobody knew it, added to what was said to this one. */
+const join = kind(STATES, (v, { state: its, values: o }, ctx, state) => {
+  const isDown = state === 'COMMENCED' || its === 'COMMENCED';
+  const both = { ...v, doubt: 0, fuelLb: v.fuelLb ?? o.fuelLb, friendly: v.friendly || o.friendly, hookUp: v.hookUp || o.hookUp, again: v.again || o.again,
+    passes: Object.fromEntries(Object.keys(EMPTY.passes).map(k => [k, v.passes[k] + o.passes[k]])) };
+  return isDown ? be('COMMENCED', { ...both, approachCase: v.approachCase ?? caseNow(ctx), zone: false, wavedOff: v.wavedOff || o.wavedOff }) : be(state, both);
+}, { required: ['state', 'values'] });
 
 /** A mark `key` set as `args[arg]` says. */
 const mark = (key, arg) => kind(STATES, (v, args, ctx, state) => {
@@ -115,6 +128,7 @@ function check({ state, values: v }) {
   if (!Object.values(v.passes).every(n => Number.isInteger(n) && n >= 0)) return 'recovery passes';
   if (state === 'NONE' && (v.approachAt !== null || v.approachCase !== null || v.zone)) return 'recovery NONE with a place';
   if (v.zone && state !== 'ESTABLISHED') return `recovery zone in ${state}`;
+  if (!Number.isInteger(v.doubt) || v.doubt < 0 || (v.doubt > 0 && state !== 'COMMENCED')) return `recovery doubt in ${state}`;
   return v.wavedOff && state !== 'COMMENCED' ? `recovery wavedOff in ${state}` : null;
 }
 
@@ -127,12 +141,13 @@ module.exports = defineFact({
   states: STATES,
   initial: () => be('NONE', EMPTY),
   transitions: { friendly, checkIn, fuel, assign, established, commence, seen, passed, waveOff, spin, clearZone, resume, delta: kind(['COMMENCED'], back),
-    hook: mark('hookUp', 'up'), again: mark('again', 'on'), over: kind(STATES, () => be('NONE', EMPTY)) },
+    hook: mark('hookUp', 'up'), again: mark('again', 'on'), over: kind(STATES, () => be('NONE', EMPTY)), doubt, settle, join },
   writers: { friendly: by(STRIKE), checkIn: by(STRIKE, MARSHAL, PRIFLY), fuel: by(STRIKE, MARSHAL, APPROACH, PRIFLY), assign: by(MARSHAL),
     established: by(MARSHAL, PRIFLY), commence: by(MARSHAL, APPROACH, PRIFLY), waveOff: by(PRIFLY), spin: by(PRIFLY), clearZone: by(PRIFLY),
-    resume: by(MARSHAL, APPROACH, PRIFLY), hook: by(PRIFLY), again: by(PRIFLY), seen: WORLD, passed: WORLD, delta: WORLD, over: WORLD },
+    resume: by(MARSHAL, APPROACH, PRIFLY), hook: by(PRIFLY), again: by(PRIFLY), seen: WORLD, passed: WORLD, delta: WORLD, over: WORLD, doubt: WORLD, settle: WORLD, join: WORLD },
   cites: { friendly: 'CNATRA P-816', checkIn: 'CNATRA P-816', fuel: 'CNATRA P-816', assign: 'CV NATOPS 6.4.1, 6.3', established: 'CNATRA P-816',
     commence: 'CNATRA P-816; CV NATOPS 6.2', seen: 'local', passed: 'CV NATOPS 6.2.4.5, 6.4.8', waveOff: 'CV NATOPS 4.1.3, 6.2.4',
-    spin: 'CV NATOPS 6.2', clearZone: 'CV NATOPS 4.1.3', resume: 'local', delta: 'CV NATOPS 6.4.9', hook: 'local', again: 'CV NATOPS 6.7', over: 'local' },
+    spin: 'CV NATOPS 6.2', clearZone: 'CV NATOPS 4.1.3', resume: 'local', delta: 'CV NATOPS 6.4.9', hook: 'local', again: 'CV NATOPS 6.7', over: 'local', doubt: 'local',
+    settle: 'local', join: 'local' },
   persist: { version: 1, check },
 });
