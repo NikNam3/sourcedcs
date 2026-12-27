@@ -1472,11 +1472,13 @@
    "createShipPanel"
   ],
   "panels/ship/ship-panels.js": [
-   "SHIP_PANELS"
+   "SHIP_PANELS",
+   "shipPanelIds"
   ],
   "panels/ship/ship-reads.js": [
    "NO_PICTURE",
    "endOf",
+   "isAtShip",
    "isRunning",
    "shipIds",
    "shipNow",

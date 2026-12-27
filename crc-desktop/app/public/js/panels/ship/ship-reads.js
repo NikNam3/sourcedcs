@@ -1,7 +1,7 @@
 'use strict';
 
 // Everything a ship's panel draws from, in one object; a panel reads nothing else. No rule here: what is not known stays null.
-//   shipIds()           the ships of this session, in id order
+//   shipIds()           the ships of this session, in id order · isAtShip()  it works on one
 //   shipNow(id) -> { id, now, facts, numbers, steering, tankers, picture, deckPlan, windows, running, catapults, aircraft, visitors } or null
 //     now         mission time · facts, numbers, steering, tankers  of her place (crc-sync wire/ship-view.js)
 //     picture     ship-store.js's; NO_PICTURE before the first frame
@@ -16,7 +16,7 @@
 //                 `tanking`   { state, tanker }   the flight it is to refuel from
 
 import { flightHats, flightPlaces, flightRecord, relationsOf, shipAircraft, viewMarksAt } from '../flight/flight-store.js';
-import { deckOfShip, facilityOfPosition } from '../efsp/facility-topology.js';
+import { deckOfShip, facilityOfPosition, positionsOfShip } from '../efsp/facility-topology.js';
 import { offersTo, tagOf } from './hand-over.js';
 import { missionNow } from '../../mission-clock.js';
 import { shipPicture } from './ship-store.js';
@@ -28,6 +28,8 @@ export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, ov
   weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, late: {}, rejoin: {}, gaps: [], area: null, diverts: [], proposed: { approachAt: {}, angels: {}, approach: {}, level: {}, next: {} }, canLaunch: [], deck: null });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);
+/** Whether a Position of this session works on one of them; else they are seen from outside (crc-sync flight-runtime/wire/ship-view.js). */
+export const isAtShip = () => shipIds().some(ship => positionsOfShip(ship).some(p => flightHats().includes(p)));
 export const windowLabel = (w) => (w.event === null ? w.id : `${w.kind[0]}${w.event}`);
 export const isRunning = (w) => w.openedAt !== null && !OVER.includes(w.state);
 export const endOf = (w) => (w.openedAt ?? w.startAt) + w.minutes * 60_000;

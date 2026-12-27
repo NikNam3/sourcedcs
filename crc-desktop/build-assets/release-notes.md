@@ -9,6 +9,7 @@
 - **MARSHAL shows what comes next, dotted:** its place in the stack with the approach time in one press, then EST, COM and the approach. In Case I its angels, then who gets the jet.
 - **A jet another controller gives you stands dotted in MARSHAL and STATUS BOARD:** press it to take it. When it calls, press FUEL and type its fuel, or nothing.
 - The menu of a jet has UNABLE, FORM UP WITH, BREAK UP, minimum fuel, urgency and UNDO. No Position at the carrier needs a typed command.
+- **FACSFAC sees the carrier on its map:** Case, course and speed, her planned way, her 50 NM area, the control zone and the marshal radial with its stack. It can read AIR PLAN.
 - PRIFLY no longer has to prepare the landing area before a recovery: it is prepared when the ship is steady and nothing stands in it.
 
 ### Changed in 2.14.3

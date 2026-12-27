@@ -88,7 +88,7 @@ function flightWireOnEmptyWorld() {
   const { createFlightWire } = require(path.join(FLIGHT_WIRE, 'index.js'));
   const world = { flights: {}, relations: {}, requests: {}, places: {} };
   const store = { seq: 1, epoch: 'e', missionId: 'm', world: () => world, views: () => ({}), items: () => [], onChange() {}, onReset() {} };
-  const directory = { facilityOf: () => null, fieldsOfFacility: () => [], sectionsOf: () => [] };
+  const directory = { facilityOf: () => null, fieldsOfFacility: () => [], sectionsOf: () => [], shipIds: () => [] };
   const planLink = { filedOf: () => null, planNoteOf: () => null, adopt: (x) => x.create };
   const wire = createFlightWire({
     store, directory, planLink, staffing: { hatsOf: () => [] }, codes: { allocate() {}, release() {} },
