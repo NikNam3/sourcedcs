@@ -93,6 +93,7 @@ test('the runway in use refused by DCS: it goes to the other end', async () => {
   await until(k, id, 2 * HOUR, () => stateOf(k, id, 'lateral') === 'APPROACH_CLEARED', 'cleared');
   k.dcs.isFieldTaken = true;
   await until(k, id, HOUR, () => stateOf(k, id, 'lateral') === 'MISSED_APPROACH', 'refused');
+  assert.ok(k.logs.some(l => /goes around/.test(JSON.stringify(l)) && /DCS_LEFT_THE_APPROACH/.test(JSON.stringify(l))), JSON.stringify(k.logs.slice(-6)));
   k.dcs.isFieldTaken = false;
   await until(k, id, HOUR, () => isEnded(k, id), 'ended');
   assert.equal(stateOf(k, id, 'surface'), 'LANDED');

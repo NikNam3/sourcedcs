@@ -98,7 +98,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
   const taxiing = hook && createTaxiing({ networks, hook, parking: createParkingCheck({ networks, dcs: dcsAircraft, runwayAt: geometry.runwayAt, wallClock, log }), mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
     world: () => store.world(), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, takeoffEnds: createLandingEnds(directory), wallClock, log });
-  const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing });
+  const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing, log });
   const departure = taxiing && createDeparture({ taxiing, runway, dcs });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, departure, taxiing, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas, directory, groundFt, points: publishedPoints.all,
