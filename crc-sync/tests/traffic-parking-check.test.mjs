@@ -49,3 +49,16 @@ test('another mission: asked anew, and an answer of the last one does not count'
   k.asked[1](true, { places: RIGHT });
   assert.equal(k.check.isRight('QQQQ'), true);
 });
+
+test('what the mission has standing there comes with the answer, and goes with the mission', () => {
+  const k = kit();
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+  k.check.isRight('QQQQ');
+  k.asked[0](true, { places: RIGHT, statics: [[34, 32, 41, true], [34.001, 32, 1, false]] });
+  assert.deepEqual(k.check.staticsAt('QQQQ').map(s => [s.spanM, s.isAircraft]), [[41, true], [1, false]]);
+  k.check.clear();
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+  k.check.isRight('QQQQ');
+  k.asked[1](true, { places: RIGHT, statics: {} }); // an empty Lua table
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+});

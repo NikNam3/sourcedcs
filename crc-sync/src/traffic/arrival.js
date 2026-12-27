@@ -16,7 +16,7 @@ const TAXIES_KT = 40;        // slower than that it is off the runway for good
 const CLIMBING_FT_MIN = 500;
 const FOLLOWS_AFTER_S = 12; // the way was sent again twice by then
 
-const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAround: false, isLeaving: false });
+const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAround: false, why: null, isLeaving: false });
 
 /**
  * @param {object} d
@@ -24,9 +24,10 @@ const NOTHING_CLEARED = Object.freeze({ clearedEnd: null, fit: 'NOT_YET', goesAr
  * @param {object} d.runway runway-watch.js
  * @param {object} d.ends landing-ends.js
  * @param {{ order(ac, facts, order), isRefused(id), canAsk() }} d.dcs dcs-pilot.js
+ * @param {{ info }} d.log
  * @param {object|null} [d.taxiing] taxiing.js, null: DCS taxis them all
  */
-function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
+function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
   /** The approach the strip clears it for, `{ end, procedure }`, or null. */
   function clearedFor(facts) {
     const { state, values: { approach } } = facts.lateral;
@@ -45,7 +46,7 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
     const why = ac.step.name !== 'RELEASED' ? null : ownGoAround(alongNm, numbers, {
       needsClearance: geometry.isTowerHuman(end), isCleared: state === 'CLEARED_TO_LAND' && values.runwayEnd === end,
       onRunway: runway.onRunway(end, trackIdOf(ac)) });
-    return { clearedEnd: end, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null,
+    return { clearedEnd: end, alongNm, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null, why,
       isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
   }
 
@@ -68,6 +69,13 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
     if (was.name !== 'RELEASED') return;
     if (is.name === 'ROLLING_OUT') ends.lands(was.end);
     else if (is.name === 'BREAKING_OFF' && way.isLeaving && !way.goesAround && way.clearedEnd === was.end && !runway.isBusy(was.end, trackId)) ends.refuses(was.end);
+  }
+
+  /** Says why it goes around, with what it was doing: nothing else keeps that. */
+  function logGoAround(ac, { why, fit, isLeaving: leaves, clearedEnd, alongNm }) {
+    const reason = why ?? (fit === 'TOO_LATE' ? 'NOT_GIVEN_TO_DCS_IN_TIME' : leaves ? 'DCS_LEFT_THE_APPROACH' : 'DCS_REFUSED');
+    log.info('a traffic flight goes around', { id: ac.id, type: ac.dcsType, runwayEnd: clearedEnd, reason, step: ac.step.name, alongNm: alongNm.toFixed(1),
+      groundKt: Math.round(ac.groundKt), levelFt: Math.round(ac.levelFt) });
   }
 
   return {
@@ -99,6 +107,7 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null }) {
       const next = { ...(taken ?? ac), step, stillS };
       if (step.name === 'PARKED' && ac.step.name === 'TAXIING_IN') taxiing.letGo(ac.id);
       learn(ac, next, way, trackIdOf(ac));
+      if (missed) logGoAround(ac, way);
       if (order !== null && order !== 'REMOVE') dcs.order(next, facts, order);
       return { ac: next, missed, isOver: order === 'REMOVE' || (taxi?.isStuck ?? false), shortOf: taxi?.shortOf ?? null };
     },

@@ -3,8 +3,11 @@
 // The orders for an aircraft in its parking place (docs/adr/0221), beside dcs-lua.js's. Pure text. Flown at Incirlik on 2026-12-26:
 //   parkLua      a new aircraft, engines off, in the parking place of that Term_Index: `uncontrolled`, so it stands there until it is started
 //   startLua     starts the engines, and it taxis when DCS's tower lets it
-//   parkingLua   `{ ok, places: [[Term_Index, lat, lon], ...] }` of the field at `runwayAt`
+//   parkingLua   `{ ok, places: [[Term_Index, lat, lon], ...], statics: [[lat, lon, spanM, isAircraft], ...] }` of the field at `runwayAt`: its places, and the
+//                mission's static objects there, which are in no list of units
 //   objectIdLua  `{ ok, id }`: the number the hook environment knows it by, which is not the unit id DCS-gRPC reports
+
+const STATICS_M = 5000;
 
 const { COMMON, FIELD, number, place, point, text } = require('./dcs-lua.js');
 
@@ -34,7 +37,9 @@ g:getController():setCommand({id="Start",params={}}) return net.lua2json({ok=tru
 function parkingLua({ runwayAt }) {
   return `-- traffic places here${COMMON}${FIELD}local base=fieldAt(${place(runwayAt)}) if not base then return net.lua2json({ok=false,why="no field there"}) end
 local out={} for _,p in ipairs(base:getParking()) do local lat,lon=coord.LOtoLL(p.vTerminalPos) out[#out+1]={p.Term_Index,lat,lon} end
-return net.lua2json({ok=true,places=out})`;
+local statics,c={},base:getPoint() for side=0,2 do for _,s in ipairs(coalition.getStaticObjects(side)) do pcall(function() local q=s:getPoint() if (q.x-c.x)^2+(q.z-c.z)^2<${STATICS_M}^2 then
+ local d=s:getDesc() local lat,lon=coord.LOtoLL(q) local b,a=d.box,d.attributes statics[#statics+1]={lat,lon,b and math.max(b.max.x-b.min.x,b.max.z-b.min.z) or 0,a~=nil and a.Air==true} end end) end end
+return net.lua2json({ok=true,places=out,statics=statics})`;
 }
 
 function objectIdLua({ name }) {

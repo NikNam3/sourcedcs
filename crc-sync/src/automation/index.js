@@ -38,7 +38,7 @@ const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
  * @param {(name) => { lat, lon }|null} d.pointOf
  * @param {{ areaAt(point) }} d.areas lookupsFor.areas
  * @param {(flightId) => number|null} d.lostS the seconds since the flight's aircraft was lost, null when it is not (traffic/fleet.js)
- * @param {object} d.directory the facility directory @param {(lat, lon) => number|null} [d.groundFt]
+ * @param {object} d.directory the facility directory @param {(lat, lon) => number|null} [d.groundFt] @param {() => object[]} [d.points] the published points
  * @param {(aircraftType: string) => string|null} [d.startOf] the approach start the type heads for
  * @param {(flightId) => { altitude: string|null }|null} [d.filedOf] its filed plan (plans/plan-link.js)
  * @param {{ now(): number }} d.clock the mission clock
@@ -46,10 +46,10 @@ const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
  * @param {object} [d.duties] role -> its duty function
  * @returns {{ tick(): void }}
  */
-function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, directory, groundFt = () => null, startOf = () => null, filedOf = () => null, lostS, clock, log, duties = DUTIES }) {
+function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, directory, groundFt = () => null, points = () => [], startOf = () => null, filedOf = () => null, lostS, clock, log, duties = DUTIES }) {
   for (const role of AUTOMATIC_ROLES) if (typeof duties[role] !== 'function') throw new Error(`src/automation: role ${role} is automatic and has no duties`);
   const warnings = createInputWarnings();
-  const arrivals = createArrivalPicture({ directory, whoWorks, pointOf, groundFt });
+  const arrivals = createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points });
 
   /** The requests by the flight they are about, oldest first. */
   function requestsBySubject(world) {

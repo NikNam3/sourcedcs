@@ -16,6 +16,7 @@ const { howFar, takes, BESIDE_M } = require('./how-far.js');
 
 const OTHER_END = 'OTHER_END';
 const AHEAD_M = 150; // of a way others are told of
+const CLEAR_M = 2;   // between its wing and what stands beside its way
 
 /**
  * @param {object} d
@@ -99,11 +100,13 @@ function createMover({ networks, hook, wallClock, log }) {
       if (way) hook.forget(way.objectId);
       ways.delete(id);
     },
-    /** The metres of a way from there to a parking place or a runway end, null when there is none, or when one of `standing` (local metres) is in it. */
-    metersTo(field, from, to, standing = []) {
+    /** The metres of a way from there to a parking place or a runway end, null when there is none, or when one of `standing` (local metres) is in it, or its
+     *  wings, `spanM`, would touch one of `beside`. */
+    metersTo(field, from, to, standing = [], { spanM = 0, beside = [] } = {}) {
       const net = networks.of(field);
       const route = routeOver(net, { from: { ...from, ...localM(net.origin, from) }, to });
-      return route && !standing.some(p => alongLine(route.points, p).offM <= BESIDE_M) ? route.lengthM : null;
+      const isIn = (p, m) => alongLine(route.points, p).offM <= m;
+      return route && !standing.some(p => isIn(p, BESIDE_M)) && !beside.some(p => isIn(p, (spanM + p.spanM) / 2 + CLEAR_M)) ? route.lengthM : null;
     },
     missionLoaded() { ways.clear(); hook.missionLoaded(); },
   };

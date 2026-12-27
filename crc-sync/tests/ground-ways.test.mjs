@@ -172,3 +172,19 @@ test('a broken file says what is wrong', () => {
   assert.match(problemOf({ field: 'XXXX' }, 'LTAG'), /not the file/);
   assert.match(problemOf({ field: 'LTAG', source: 'x', nodes: [[1, 2]], ways: [{ name: 'A', at: [0, 5] }], spots: [] }, 'LTAG'), /ways\[0\]/);
 });
+
+test('a parking place: none in a shelter or a hangar, though nothing else is free', () => {
+  const only = (over) => ({ spots: [{ id: 1, name: '1', x: 0, y: 0, widthM: 15, lengthM: 21, isShelter: false, ...over }] });
+  assert.equal(freeSpot(only({}), F16, { places: [], kept: [] }).id, 1);
+  assert.equal(freeSpot(only({ isShelter: true }), F16, { places: [], kept: [] }), null);
+  assert.ok(net.spots.find(s => s.id === 39).isShelter, 'an F-16 ran into the wall of that one');
+});
+
+test('a parking place: a static aircraft takes it, a small thing only where the wings would touch it', () => {
+  const at = (x, spanM) => [{ x, y: 0, spanM }];
+  const one = { spots: [{ id: 1, name: '1', x: 0, y: 0, widthM: 61, lengthM: 61, isShelter: false }] };
+  assert.equal(freeSpot(one, C17, { places: at(41, 52), kept: [] }), null, 'wing to wing');
+  assert.equal(freeSpot(one, C17, { places: at(56, 52), kept: [] }).id, 1);
+  assert.equal(freeSpot(one, C17, { places: [], things: at(20, 3), kept: [] }), null);
+  assert.equal(freeSpot(one, F16, { places: [], things: at(9, 1), kept: [] }).id, 1);
+});
