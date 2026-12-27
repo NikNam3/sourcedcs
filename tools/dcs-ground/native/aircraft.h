@@ -7,5 +7,7 @@ int aircraftPose(unsigned id, Pose *pose);                         // 1 when the
 int aircraftAim(unsigned id, Place *aim);                          // the place its AI drives to
 int aircraftSetAim(unsigned id, double x, double z);               // 1 when it was set
 int aircraftSetPace(unsigned id, double x, double z);              // the speed its physics starts the next step from, m/s
+int aircraftWanted(unsigned id, float *speed); // how fast its AI wants to be, m/s
+int aircraftSetWanted(unsigned id, double speed);
 int aircraftRoute(unsigned id, double *xyz, int most);             // its AI's own taxi route, x, y, z a point; how many, 0 with none
 int aircraftSetRoute(unsigned id, const double *xyz, int count);   // another way for it, of just as many points; 1 when it was set

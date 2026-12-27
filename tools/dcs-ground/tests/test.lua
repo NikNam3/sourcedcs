@@ -160,6 +160,21 @@ test("a hold line is stronger than the push, and a standing one is not pushed", 
   near(m.alongM, 560, 1)
 end)
 
+test("while it stands its AI does not want to roll, and once it goes or is let go it wants what it did", function()
+  local body, m = fakeBody(dcsWay()), movement.new()
+  movement.order(m, { way = { key = "a", to = "RUNWAY", points = OURS }, stopM = 300 })
+  local now = run(m, body, 120)
+  near(m.alongM, 300, 1, "stands")
+  assert(body.wanted_ == 0, body.wanted_)
+  movement.order(m, { way = { key = "a" }, stopM = 420 })
+  run(m, body, 5, now)
+  assert(body.wanted_ == 8 and m.alongM > 301, m.alongM)
+  now = run(m, body, 120, now + 5)
+  assert(body.wanted_ == 0)
+  movement.letGo(m, body)
+  assert(body.wanted_ == 8)
+end)
+
 test("one that is gone is let go", function()
   local body, m = fakeBody(dcsWay()), movement.new()
   body.isGone = true
