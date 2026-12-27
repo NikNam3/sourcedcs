@@ -42,10 +42,14 @@ int aircraftOpen(void) {
 
 #define SLOT(object, n) ((*(void ***)(object))[n])
 
-static char *objectOf(unsigned id) {
-  if (castSlot < 0) return 0;
+char *registeredObject(unsigned id) {
+  if (castSlot < 0) return 0; // aircraftOpen() did not find its way
   void **m = *manager;
-  void *entry = ((void *(*)(void *, unsigned))SLOT(m, FIND))(m, id);
+  return ((char *(*)(void *, unsigned))SLOT(m, FIND))(m, id);
+}
+
+static char *objectOf(unsigned id) {
+  void *entry = registeredObject(id);
   return entry ? ((char *(*)(void *))SLOT(entry, castSlot))(entry) : 0;
 }
 

@@ -6,6 +6,9 @@
 --   { do = "look" }                                  -> { ok, time, mission, aircraft = { { id, key, alongM, offM, kt, isSet, why, status }, ... } }
 --                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
+--   { do = "deck", mission, orders = { { id, tugId, ...deck.lua's }, ... } }  a display object on a ship's deck is moved (docs/adr/0229)
+--   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
+--   `hello` says `deck` where this hook knows these two; `forget` leaves such an object where it stands
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
 local VERSION = 4
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
@@ -15,9 +18,12 @@ local MS_PER_KT = 0.514444
 _G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
 _G.SOURCE_GROUND_PACE = dofile(DIR .. "pace.lua")
 local movement = dofile(DIR .. "movement.lua")
+local deck = dofile(DIR .. "deck.lua")
 local terrain = require("terrain")
 local native, closed
 local moving = {} -- id -> movement
+local onDeck = {} -- id -> { m = deck.lua's, body, tug }
+local steppedAt
 local mission = os.time() -- another number for each mission, after a restart of DCS too
 
 local function open()
@@ -56,14 +62,41 @@ local function drive(order)
   movement.order(known.m, { way = order.way, stopM = order.stopM, tower = order.tower })
 end
 
+local function deckBodyOf(id)
+  return {
+    place = function() return native.deckPlace(id) end,
+    setPlace = function(f, r, h) return native.setDeckPlace(id, f, r, h) end,
+  }
+end
+
+local function moveOnDeck(order)
+  local known = onDeck[order.id] or { m = deck.new(), body = deckBodyOf(order.id) }
+  if not deck.order(known.m, order) then return end -- a way it was never told: crc-sync sees that and tells it whole
+  known.tug = order.tugId and deckBodyOf(order.tugId)
+  onDeck[order.id] = known
+end
+
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, why = closed } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = true, why = closed } end,
   drive = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do drive(order) end
     return { ok = true }
   end,
-  forget = function(q) for _, id in ipairs(q.ids) do moving[id] = nil end return { ok = true } end,
+  forget = function(q) for _, id in ipairs(q.ids) do moving[id], onDeck[id] = nil, nil end return { ok = true } end,
+  deck = function(q)
+    if q.mission ~= mission then return { ok = false, why = "another mission" } end
+    for _, order in ipairs(q.orders) do moveOnDeck(order) end
+    return { ok = true }
+  end,
+  deckLook = function()
+    local all = {}
+    for id, known in pairs(onDeck) do
+      local f, r, h = known.body.place()
+      all[#all + 1] = { id = id, key = known.m.order.key, alongM = known.m.doneM + known.m.legM, isThere = known.m.isThere == true, f = f, r = r, h = h }
+    end
+    return { ok = true, mission = mission, objects = all }
+  end,
   look = function()
     local all = {}
     for id, known in pairs(moving) do
@@ -87,14 +120,21 @@ _G.SOURCE_GROUND = {
   end,
 }
 
-local function step()
-  if not native or next(moving) == nil then return end
-  local now = DCS.getModelTime()
-  for id, known in pairs(moving) do
-    local done, isThere = pcall(movement.step, known.m, known.body, now)
+local function each(all, fn)
+  for id, known in pairs(all) do
+    local done, isThere = pcall(fn, known)
     if not done then log.write("SOURCE_GROUND", log.ERROR, tostring(isThere)) end
-    if not done or not isThere then moving[id] = nil end
+    if not done or not isThere then all[id] = nil end
   end
 end
 
-DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, mission = {}, mission + 1 end })
+local function step()
+  if not native then return end
+  local now = DCS.getModelTime()
+  local dt = steppedAt and now - steppedAt or 0
+  steppedAt = now
+  each(moving, function(known) return movement.step(known.m, known.body, now) end)
+  if dt > 0 then each(onDeck, function(known) return deck.step(known.m, known.body, known.tug, dt) end) end
+end
+
+DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, onDeck, steppedAt, mission = {}, {}, nil, mission + 1 end })

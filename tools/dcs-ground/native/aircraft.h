@@ -9,3 +9,4 @@ int aircraftSetAim(unsigned id, double x, double z);               // 1 when it 
 int aircraftSetPace(unsigned id, double x, double z);              // the speed its physics starts the next step from, m/s
 int aircraftRoute(unsigned id, double *xyz, int most);             // its AI's own taxi route, x, y, z a point; how many, 0 with none
 int aircraftSetRoute(unsigned id, const double *xyz, int count);   // another way for it, of just as many points; 1 when it was set
+char *registeredObject(unsigned id);                               // any object of DCS, not only an aircraft; 0 when there is none

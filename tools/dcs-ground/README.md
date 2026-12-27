@@ -5,11 +5,12 @@ it likes, and there are no simulated departures.
 
 | File | What it does |
 | --- | --- |
-| `SourceGround.lua` | The DCS hook: takes crc-sync's four questions (`hello`, `drive`, `look`, `forget`; described in its head) |
+| `SourceGround.lua` | The DCS hook: takes crc-sync's questions (described in its head) |
 | `movement.lua` | One aircraft: its way, where it stops, what DCS's tower is told. Pure |
+| `deck.lua` | One display object on a ship's deck and its tractor, moved in the ship's own frame (`docs/adr/0229`). Pure |
 | `pace.lua` | How fast it may taxi at each place of its way. Pure |
 | `way.lua` | Turns a way into the curve DCS drives along. Pure |
-| `native/` | `source_ground.dll`: reads and writes the aircraft's own taxi route. Decides nothing |
+| `native/` | `source_ground.dll`: reads and writes the aircraft's own taxi route, and where an object on a deck stands. Decides nothing |
 | `install.ps1` | Copies it all into a DCS profile |
 
 **Build** (the DLL is not in git): `cd native; nix develop path:. -c sh build.sh`. **Test**: `nix develop path:native -c lua tests/test.lua`.
