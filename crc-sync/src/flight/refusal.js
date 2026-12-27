@@ -27,6 +27,8 @@ const CODES = [
   // instructions (5-7-1 c 4, c 3, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)
   'SPEED_INSIDE_5NM', 'FREQ_CHANGE_RESTRICTED', 'OTP_NOT_IFR', 'OTP_CLASS_A', 'SVFR_OUTSIDE_SURFACE_AREA', 'HOLD_NEEDS_EFC',
   'RELEASE_NOT_STATED', 'SPEED_IN_HOLDING', 'IN_A_HOLD',
+  // due regard (1-2-1): over land or the territorial sea
+  'NEAR_COAST',
   // undo and the effect depth guard (DES §5.3, §7)
   'NOT_UNDOABLE', 'UNDO_SUPERSEDED', 'EFFECT_LOOP',
   // making a flight (DES §5.1, S1 `create`; local: one ACTIVE record per callsign)
@@ -36,7 +38,7 @@ const CODES = [
   // beacon codes (ADR 0175 §7: a code another flight holds, questions.md Q35; one a controller never assigns, 5-2-3..5-2-6)
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
   // a ship's air plan and deck (CV NATOPS 5.2, 6.5, 4.2; ship/windows.js)
-  'WINDOW_NO_ROOM', 'WINDOW_OVER', 'NO_WINDOW_OPEN', 'SHIP_NOT_STEADY', 'LANDING_AREA_IN_USE', 'CATAPULTS_IN_USE', 'CASES_DO_NOT_MATCH',
+  'WINDOW_NO_ROOM', 'WINDOW_OVER', 'JETS_WAITING', 'NO_WINDOW_OPEN', 'SHIP_NOT_STEADY', 'LANDING_AREA_IN_USE', 'CATAPULTS_IN_USE', 'CASES_DO_NOT_MATCH',
   // one record for each aircraft at a ship (ship-aircraft/change.js; ADR 0220)
   'SHIP_AIRCRAFT_EXISTS',
   // its launch and its way back (CV NATOPS 6.2, 6.4, 6.5; facts/ship-aircraft/)

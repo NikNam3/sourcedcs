@@ -5,6 +5,7 @@
 //   tick()                    looks, then tells; the ticker `ships`, before the world feed's
 //   motionOf(ship)            `{ state, … }` (measured/motion.js; LOST too), null while nobody can say: the lookup `shipMotion`
 //   positionOf(ship)          `{ lat, lon, headingDeg, courseDeg, kt }`, true: the lookup `shipPosition`
+//   finalBearingOf(ship)      the course down her landing area, magnetic, while she is on the wind: the lookup `finalBearing`
 //   coastNmAt(lat, lon)       the lookup `coastNm` (coast.js)
 //   escortsOf(ship)           [{ unit, name, type, relativeDeg, nm, state }], the ships of her DCS group
 //   formationOf(ship)         FORMED, CHANGING or null
@@ -32,10 +33,11 @@ const LOST = Object.freeze({ state: 'LOST' });
  * @param {object} d.directory  @param {object} d.store the flight store  @param {{ clears, getAll() }} d.trackStore
  * @param {{ grid }|null} d.terrainStore  @param {() => object|null} d.weather sim.weather's value
  * @param {(place: { lat, lon, elevM }) => object|null} d.observationAt  @param {(lat, lon) => number|null} d.convergenceAt
+ * @param {(trueDeg, lat, lon) => number|null} [d.toMagnetic]
  * @param {(ship: string) => Map<number, { lat, lon }>|null} [d.stationsOf] where each escort belongs, by DCS unit; nobody gives any yet
  * @param {{ now() }} d.wallClock  @param {{ warn }} d.log
  */
-function createShips({ directory, store, trackStore, terrainStore, weather, observationAt, convergenceAt, stationsOf = () => null, wallClock, log }) {
+function createShips({ directory, store, trackStore, terrainStore, weather, observationAt, convergenceAt, toMagnetic = () => null, stationsOf = () => null, wallClock, log }) {
   const presence = createPresence();
   const finder = createFinder({ directory, log });
   const measuredOf = (track) => measured(track, convergenceAt);
@@ -120,6 +122,11 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
       const k = known.get(ship);
       if (k?.isLost) return LOST;
       return k?.at && k.motion.state !== null ? { state: k.motion.state, since: k.motion.since, isWindAlarm: k.motion.isWindAlarm, over: k.motion.over } : null;
+    },
+    finalBearingOf(ship) {
+      const k = known.get(ship);
+      if (!k?.at || !['STEADYING', 'STEADY'].includes(k.motion.state)) return null;
+      return toMagnetic(k.at.headingDeg - directory.deckOf(ship).landingAreaDeg, k.at.lat, k.at.lon);
     },
     formationOf: (ship) => formationOf(escortsOf(ship).map(e => e.state)),
     observationOf(ship) {

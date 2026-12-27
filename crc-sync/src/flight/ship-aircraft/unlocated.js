@@ -9,7 +9,7 @@
 //   sameCallsign(world, lookups)      [{ jet, flightId }]: DCS calls the unidentified one what the unlocated one is called, and only one such each
 //   comingDown(world, ship)           those on their way down that hold the ship. `doubt` counts the unidentified ones that have landed since an unlocated one
 //                                     came down: so many of the unlocated ones are aboard already, which ones nobody knows
-//   markOf(world, aircraft)           'UNIDENTIFIED' | 'MAYBE_ABOARD' | null, for her controllers (wire/ship-view.js)
+//   isMaybeAboard(world, aircraft)    an unlocated one that may be one of those that have landed
 // Only the ship's record learns which jet it is. The flight gets no track by it: on radar it stays unidentified until its code or a
 // controller says so.
 
@@ -53,9 +53,6 @@ function comingDown(world, ship) {
   return coming.filter(a => !aboard.has(a.id));
 }
 
-function markOf(world, a) {
-  if (isUnidentified(world, a)) return 'UNIDENTIFIED';
-  return doubtOf(a) > 0 && isUnlocated(world, a) ? 'MAYBE_ABOARD' : null;
-}
+const isMaybeAboard = (world, a) => doubtOf(a) > 0 && isUnlocated(world, a);
 
-module.exports = { unlocatedAt, isUnlocated, isUnidentified, twinOf, sameCallsign, comingDown, markOf };
+module.exports = { unlocatedAt, isUnlocated, isUnidentified, twinOf, sameCallsign, comingDown, isMaybeAboard };

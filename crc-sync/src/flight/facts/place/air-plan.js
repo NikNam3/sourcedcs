@@ -10,7 +10,8 @@
 //   DONE        over · CANCELLED  taken out, or dropped by the world
 // LATE is no state: the start has passed and it is not OPEN. Where a window goes is ship/windows.js's.
 // Kinds: BRIDGE `add { kind, startAt?, minutes?, event? }` (no start: as soon as possible), `change { window, startAt?,
-// minutes? }`, `cancel { window }`; BRIDGE or PRIFLY `close { window }` (early); the world, by the clock and the ship's
+// minutes? }`, `cancel { window, confirmed? }`; BRIDGE or PRIFLY `close { window, confirmed? }` (early): with jets waiting for it
+// refused with their number, JETS_WAITING, until it is sent again `confirmed`; the world, by the clock and the ship's
 // motion (ship/due.js), `lock`, `open`, `finish`, `done`, `drop`, each `{ window }`.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -19,6 +20,7 @@ const { ROLES } = require('../../../facility/roles.js');
 const { LIMITS, MINUTE_MS } = require('../../ship/limits.js');
 const { KINDS, WINDOW_STATES, place, endOf, lands, isAhead, isRunning, isOver } = require('../../ship/windows.js');
 const { holdsShip } = require('../../ship/reads.js');
+const { waitingFor } = require('../../ship/waiting.js');
 
 const ID = /^W[1-9][0-9]*$/;
 const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 'state'];
@@ -80,17 +82,24 @@ function change(fact, args, ctx) {
 }
 
 /** A kind that takes one window from one of `from` on. */
-const step = (from, next) => (fact, args, ctx) => {
-  const bad = checkArgs(args, { required: ['window'] });
+const step = (from, next, optional = []) => (fact, args, ctx) => {
+  const bad = checkArgs(args, { required: ['window'], optional });
   if (bad) return bad;
   const w = named(fact, args);
   if (isRefusal(w)) return w;
-  return from(w) ? next(fact, w, ctx) : refuse('BAD_TRANSITION', { detail: `${w.id} is ${w.state}` });
+  return from(w) ? next(fact, w, ctx, args) : refuse('BAD_TRANSITION', { detail: `${w.id} is ${w.state}` });
 };
 const to = (state) => (fact, w) => swapped(fact, { ...w, state });
 const isOpen = (w) => w.state === 'OPEN';
 
-const cancel = step(isAhead, to('CANCELLED'));
+/** A step a controller takes on a window jets may be waiting for: it says so once more. */
+const asked = (from, next) => step(from, (fact, w, ctx, { confirmed }) => {
+  if (![undefined, true].includes(confirmed)) return badArgs('confirmed is true');
+  const waiting = confirmed ? 0 : waitingFor(ctx.world, ctx.subjectId, w).length;
+  return waiting > 0 ? refuse('JETS_WAITING', { waiting, detail: `${waiting} waiting` }) : next(fact, w, ctx);
+}, ['confirmed']);
+
+const cancel = asked(isAhead, to('CANCELLED'));
 const drop = step(() => true, to('CANCELLED'));
 const lock = step((w) => w.state === 'PLANNED' && lands(w), to('LOCKED'));
 const open = step(isAhead, (fact, w, ctx) => (fact.values.windows.some(isRunning)
@@ -98,7 +107,7 @@ const open = step(isAhead, (fact, w, ctx) => (fact.values.windows.some(isRunning
   : placed(fact, { ...w, state: 'OPEN', openedAt: ctx.now }, ctx.now, { pushesLocked: true })));
 const finish = step(isOpen, to('CLOSING'));
 const done = step(isRunning, to('DONE'));
-const close = step(isOpen, (fact, w, ctx) => to(holdsShip(ctx.world, ctx.subjectId).length ? 'CLOSING' : 'DONE')(fact, w));
+const close = asked(isOpen, (fact, w, ctx) => to(holdsShip(ctx.world, ctx.subjectId).length ? 'CLOSING' : 'DONE')(fact, w));
 
 function windowProblem(w, next) {
   if (w === null || typeof w !== 'object' || Object.keys(w).sort().join() !== WINDOW_KEYS.join()) return `a window carries exactly { ${WINDOW_KEYS.join(', ')} }`;

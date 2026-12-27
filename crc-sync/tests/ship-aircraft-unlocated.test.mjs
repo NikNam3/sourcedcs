@@ -10,7 +10,7 @@ import { deckJet, finalJet } from './helpers/ship-sea.mjs';
 const require = createRequire(import.meta.url);
 const { linkInputs, flightsToMake } = require('../src/flight/ship-aircraft/link-due.js');
 const { shipAircraftOfFlight } = require('../src/flight/ship-aircraft/reads.js');
-const { markOf } = require('../src/flight/ship-aircraft/unlocated.js');
+const { markOf } = require('../src/flight/ship-aircraft/mark.js');
 const { holdsShip } = require('../src/flight/ship/reads.js');
 const { shipAircraftShown } = require('../src/flight-runtime/wire/ship-view.js');
 const { suggestFor } = require('../src/flight/suggest/index.js');

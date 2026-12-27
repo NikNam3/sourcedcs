@@ -68,8 +68,8 @@ test('each Position is offered its own words on the ship', () => {
   kit.as('CV_BRIDGE', SHIP, 'airPlan', 'add', { kind: 'RECOVERY', startAt: T(14, 10) });
   assert.deepEqual(offered(kit, SHIP, 'CV_BRIDGE'), ['CHG W1 ', 'X WIN W1', 'WIN LAUNCH', 'WIN LAUNCH ', 'WIN RECOVERY', 'WIN RECOVERY ', 'WIN BOTH', 'WIN BOTH ']);
   assert.deepEqual(offered(kit, SHIP, 'CV_PRIFLY'), ['PREP', 'MINWIND ', 'CASE 2', 'CASE 3', 'LCASE 2', 'DELTA ']);
-  assert.deepEqual(offered(kit, SHIP, 'CV_MARSHAL'), ['DELTA ']);
-  assert.deepEqual(offered(kit, SHIP, 'CV_DEP'), []);
+  assert.deepEqual(offered(kit, SHIP, 'CV_MARSHAL'), ['MRAD ', 'DELTA ']);
+  assert.deepEqual(offered(kit, SHIP, 'CV_DEP'), ['DRAD ']);
 });
 
 test('who may write is said with each field', () => {
@@ -77,6 +77,6 @@ test('who may write is said with each field', () => {
   const may = (id, hat) => Object.entries(optionsFor(kit.world(), id, hat, [hat], kit.ctx())).filter(([, d]) => d?.writable).map(([n]) => n).sort();
   assert.deepEqual(may(SHIP, 'CV_BRIDGE'), ['airPlan']);
   assert.deepEqual(may(SHIP, 'CV_PRIFLY'), ['airPlan', 'delta', 'flyingCase', 'landingArea']);
-  assert.deepEqual(may(SHIP, 'CV_DEP'), []);
+  assert.deepEqual(may(SHIP, 'CV_DEP'), ['shipNumbers']);
   assert.deepEqual(may(cat(1), 'CV_PRIFLY'), ['catapult']);
 });

@@ -98,7 +98,7 @@ function sessionView(q) {
   const records = tableOf(flights.map(recordOf));
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
-  const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipPlaces(world, hats, directory)];
+  const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipPlaces(world, hats, directory, q.lookups)];
   const places = tableOf([...new Map(shown.map(p => [p.id, p])).values()]);
   const shipAircraft = tableOf(shipAircraftShown(world, hats, directory));
   const subjects = new Set([...records.keys(), ...places.keys(), ...shipAircraft.keys()]);

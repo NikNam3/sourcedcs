@@ -88,6 +88,7 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  *   strip follows its aircraft
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
+ * @param {(trueDeg, lat, lon) => number|null} [d.toMagnetic] a bearing there, magnetic (theater-context.js); none: unknown
  * @param {(altM) => number|null} d.pressureAltFt what the altimeter reads at a true altitude (altimetry.js; Mode C)
  * @param {{ grid }|null} [d.terrainStore] src/terrain.js: the coast near a ship; none: no distance to it is known
  * @param {() => object|null} [d.weather] sim.weather's value, for the wind over a ship's deck; none: unknown
@@ -113,13 +114,14 @@ function createFlightRuntime(d) {
   let ships = null;    // bound below: it reads and tells the store
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf,
-    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
+    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null,
+    finalBearingOf: (ship) => ships?.finalBearingOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   ships = createShips({ directory, store, trackStore, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null),
-    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, wallClock, log });
+    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, toMagnetic: d.toMagnetic ?? (() => null), wallClock, log });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });

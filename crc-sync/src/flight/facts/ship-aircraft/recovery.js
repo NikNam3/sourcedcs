@@ -15,7 +15,7 @@
 // friendly, hookUp and again are marks and stand in any state. Kinds: STRIKE `friendly`, `checkIn { fuelLb? }`, `fuel { fuelLb }`;
 // MARSHAL `assign { approachAt, approach? }`, `established { fuelLb? }`, `commence { fuelLb? }`; PRIFLY `waveOff`, `spin`,
 // `clearZone`, `hook { up }`, `again { on }`; `resume` back to the stack or the tanker; the world `seen` (in her pattern or on final,
-// always believed) and `passed { touched }`; effects `delta` (6.4.9), `over`, `doubt`, `settle` (one landing fewer) and
+// always believed) and `passed { touched }`; effects `delta` and `untime`, a Delta takes its time (6.4.9), `over`, `doubt`, `settle` (one landing fewer) and
 // `join { state, values }`, the recovery of the jet that it turned out to be (ship-aircraft/join.js).
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -85,6 +85,8 @@ const commence = kind(['CHECKED_IN', 'ESTABLISHED'], (v, args, ctx) => {
 const seen = kind(STATES, (v, args, ctx, state) => (state === 'COMMENCED' && !v.wavedOff ? wrong('it is COMMENCED')
   : be('COMMENCED', { ...v, approachCase: v.approachCase ?? caseNow(ctx), zone: false, wavedOff: false })));
 
+const untime = kind(['CHECKED_IN', 'ESTABLISHED'], (v, args, ctx, state) => be(state, { ...v, approachAt: null }));
+
 const count = (v, what) => ({ ...v, passes: { ...v.passes, [what]: v.passes[what] + 1 } });
 const back = (v) => be('CHECKED_IN', { ...v, ...NO_PLACE });
 
@@ -141,13 +143,13 @@ module.exports = defineFact({
   states: STATES,
   initial: () => be('NONE', EMPTY),
   transitions: { friendly, checkIn, fuel, assign, established, commence, seen, passed, waveOff, spin, clearZone, resume, delta: kind(['COMMENCED'], back),
-    hook: mark('hookUp', 'up'), again: mark('again', 'on'), over: kind(STATES, () => be('NONE', EMPTY)), doubt, settle, join },
+    hook: mark('hookUp', 'up'), again: mark('again', 'on'), over: kind(STATES, () => be('NONE', EMPTY)), doubt, settle, join, untime },
   writers: { friendly: by(STRIKE), checkIn: by(STRIKE, MARSHAL, PRIFLY), fuel: by(STRIKE, MARSHAL, APPROACH, PRIFLY), assign: by(MARSHAL),
     established: by(MARSHAL, PRIFLY), commence: by(MARSHAL, APPROACH, PRIFLY), waveOff: by(PRIFLY), spin: by(PRIFLY), clearZone: by(PRIFLY),
-    resume: by(MARSHAL, APPROACH, PRIFLY), hook: by(PRIFLY), again: by(PRIFLY), seen: WORLD, passed: WORLD, delta: WORLD, over: WORLD, doubt: WORLD, settle: WORLD, join: WORLD },
+    resume: by(MARSHAL, APPROACH, PRIFLY), hook: by(PRIFLY), again: by(PRIFLY), seen: WORLD, passed: WORLD, delta: WORLD, over: WORLD, doubt: WORLD, settle: WORLD, join: WORLD, untime: WORLD },
   cites: { friendly: 'CNATRA P-816', checkIn: 'CNATRA P-816', fuel: 'CNATRA P-816', assign: 'CV NATOPS 6.4.1, 6.3', established: 'CNATRA P-816',
     commence: 'CNATRA P-816; CV NATOPS 6.2', seen: 'local', passed: 'CV NATOPS 6.2.4.5, 6.4.8', waveOff: 'CV NATOPS 4.1.3, 6.2.4',
     spin: 'CV NATOPS 6.2', clearZone: 'CV NATOPS 4.1.3', resume: 'local', delta: 'CV NATOPS 6.4.9', hook: 'local', again: 'CV NATOPS 6.7', over: 'local', doubt: 'local',
-    settle: 'local', join: 'local' },
+    settle: 'local', join: 'local', untime: 'CV NATOPS 6.4.9' },
   persist: { version: 1, check },
 });

@@ -23,6 +23,7 @@ const FLIGHT_FACTS = registry('flight', [
   require('./lateral.js'),
   require('./surface.js'),
   require('./pattern.js'),
+  require('./due-regard.js'),
 ]);
 
 const PLACE_FACTS = registry('place', [
@@ -36,6 +37,7 @@ const PLACE_FACTS = registry('place', [
   require('./place/catapult.js'),
   require('./place/flying-case.js'),
   require('./place/delta.js'),
+  require('./place/ship-numbers.js'),
 ]);
 
 const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [

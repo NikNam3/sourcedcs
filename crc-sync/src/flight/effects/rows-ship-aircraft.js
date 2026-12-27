@@ -7,7 +7,8 @@
 //   44  the flight's traffic pattern follows an approach by eye (6.2, 6.3), a pass, and its end
 //   45  two on one flight get different approach times: each gets its own flight (flightsToMake makes it), the flight stays with
 //       the one its track is; with no track, the one given a time of its own leaves. A formation (FORM) needs X FORM first. With one time between them they come down as one flight
-//   46  a Delta: one still above 7,000 ft on its way down goes back to hold
+//   46  a Delta: one still above 7,000 ft on its way down goes back to hold, and who waits needs a new approach time
+//   48  it is over with the last new time; by eye, where nobody has one, when the last one comes down
 //   47  a launch window that ran is over: who still stands on the list for it goes in the next one
 
 const { factChange, stateOf, input, row } = require('./kit.js');
@@ -16,6 +17,7 @@ const { endedBy } = require('./rows-ship.js');
 const { launches, isAhead } = require('../ship/windows.js');
 const { windowsOf, caseOf } = require('../ship/reads.js');
 const { allOf, shipAircraftOf, flightOfShipAircraft } = require('../ship-aircraft/reads.js');
+const { waiting, needsTime } = require('../ship/waiting.js');
 const { leaveIfLast } = require('../ship-aircraft/over.js');
 const { arrives, leaves, unitOfFlight } = require('../ship-aircraft/visitor.js');
 
@@ -65,8 +67,15 @@ module.exports = [
   row('45', 'CV NATOPS 6.4.5; 2-1-13', (c, world) => (factChange(c, 'recovery', ['assign']) ? ownFlight(c, world) : [])),
 
   row('46', 'CV NATOPS 6.4.9', (c, world, ctx) => (factChange(c, 'delta', ['give'])
-    ? shipAircraftOf(world, c.subjectId).filter(isComing)
-      .filter(a => ctx.lookups.track(flightOfShipAircraft(world, a.id)?.id)?.altFt > DELTA_ABOVE_FT).map(a => input(a.id, 'recovery', 'delta')) : [])),
+    ? [...shipAircraftOf(world, c.subjectId).filter(isComing)
+      .filter(a => ctx.lookups.track(flightOfShipAircraft(world, a.id)?.id)?.altFt > DELTA_ABOVE_FT).map(a => input(a.id, 'recovery', 'delta')),
+    ...waiting(world, c.subjectId).filter(a => recoveryOf(a).values.approachAt !== null).map(a => input(a.id, 'recovery', 'untime'))] : [])),
+
+  row('48', 'CV NATOPS 6.4.9', (c, world) => {
+    if (!factChange(c, 'recovery', ['assign', 'commence', 'seen'])) return [];
+    const { ship } = world.shipAircraft[c.subjectId];
+    return world.places[ship].facts.delta.state === 'DELTA' && !needsTime(world, ship) ? [input(ship, 'delta', 'clear')] : [];
+  }),
 
   row('47', 'local', (c, world) => {
     const w = factChange(c, 'airPlan') ? endedBy(c) : null;

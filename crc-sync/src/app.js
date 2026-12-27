@@ -182,7 +182,7 @@ function createApp(deps = {}) {
   const flight = createFlightRuntime({
     env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, radar: radarPicture.returns, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
-    pressureAltFt, terrainStore: radarPicture.terrainStore,
+    toMagnetic: (deg, lat, lon) => theaterContext.trueToMagnetic(deg, lat, lon), pressureAltFt, terrainStore: radarPicture.terrainStore,
     weather: () => atis.weather.weather(), observationAt: (place) => atis.observationAt(place), // asked by a tick, long after both are built
     missionData: () => hubLink.get().getMissionData(),
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),

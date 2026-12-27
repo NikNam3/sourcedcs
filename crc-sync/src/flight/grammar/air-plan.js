@@ -3,8 +3,8 @@
 // The typed words of a ship's air plan, on the ship (facts/place/air-plan.js; short, local words):
 //   WIN LAUNCH|RECOVERY|BOTH [hhmm] [<min>M] [E<n>]   a new window; without a time as soon as possible, `E` its event
 //   CHG W<n> [hhmm] [<min>M]                          another start, another length
-//   CLOSE W<n>                                        closes the open one early
-//   X WIN W<n>                                        takes one out
+//   CLOSE W<n> [CFM]                                  closes the open one early
+//   X WIN W<n> [CFM]                                  takes one out; CFM although jets wait for it
 // `hhmm` is mission time (time.js). The words behind the window's kind or number stand in any order, each once. WINDOW_WORDS is
 // the one list of the words that name a window, for the suggestions.
 
@@ -51,11 +51,15 @@ function change(words, ctx) {
   return isRefusal(args) ? args : { kind: 'change', args: { window: words[1], ...args } };
 }
 
-const ofWindow = (kind) => (words) => missingWord(words, 1, 'window') ?? noMoreThan(words, 2) ?? { kind, args: { window: words[1] } };
+const CONFIRM = 'CFM';
+const ofWindow = (kind) => (words) => {
+  const wrong = missingWord(words, 1, 'window') ?? noMoreThan(words, 3) ?? (words.length === 3 && words[2] !== CONFIRM ? extraWord(words[2]) : null);
+  return wrong ?? { kind, args: { window: words[1], ...(words.length === 3 ? { confirmed: true } : {}) } };
+};
 
 module.exports = { ...grammarOf('airPlan', {
   '^WIN$': add,
   '^CHG$': change,
   '^CLOSE$': ofWindow('close'),
   '^X WIN$': ofWindow('cancel'),
-}), WINDOW_WORDS };
+}), WINDOW_WORDS, CONFIRM };

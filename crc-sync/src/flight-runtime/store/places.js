@@ -9,7 +9,7 @@
 //   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', facts releaseSwitch (DES §6.2),
 //               runwayUse (the runway in use, V26-PLAN-4A), and parApproach where the end has a PAR (the directory's
 //               parOf, ADR 0190)
-//   ship        id as the file's (CVN72), placeKind 'ship', facts airPlan, landingArea, flyingCase, delta
+//   ship        id as the file's (CVN72), placeKind 'ship', facts airPlan, landingArea, flyingCase, delta, shipNumbers
 //   catapult    id `<ship>/CAT<n>` (CVN72/CAT1), placeKind 'catapult', values.ship, fact catapult
 // each fact at its initial (atis OFF_AIR, runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE, parApproach DEFAULTS),
 // version 0. At a mission reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1) is kept as the old
@@ -24,7 +24,7 @@ const { newPlace } = require('../../flight/record.js');
 const { REGISTRY } = require('../../flight/record-shape.js');
 const { initialOf } = require('../../flight/fact-kit.js');
 
-const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta']);
+const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers']);
 const CATAPULT_FACTS = Object.freeze(['catapult']);
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);

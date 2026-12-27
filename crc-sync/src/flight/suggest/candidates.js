@@ -39,9 +39,9 @@ const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample 
 const WORDS_OF_SHIP = { ship: shipWords, catapult: catapultWords };
 
 /** A place's words: a ship's and a catapult's their own (ship-words.js), else its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
-function placeWords(place) {
+function placeWords(place, world) {
   const ofShip = WORDS_OF_SHIP[place.placeKind];
-  if (ofShip) return ofShip(place);
+  if (ofShip) return ofShip(place, world);
   const par = Object.hasOwn(place.facts, 'parApproach')
     ? [...Object.values(PAR_WORDS).map(w => open(`${w} `, null, 'parApproach')), ...closed(...Object.values(PAR_CLEAR_WORDS))] : [];
   return [...closed(...(PLACE_WORDS[place.placeKind] ?? [])), ...par];
@@ -141,7 +141,7 @@ const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'
 const VFR_SERVICE = ['FF', 'ROS'];
 function serviceWords(flight) {
   const vfr = flight.facts.rules.state !== 'IFR';
-  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS');
+  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS', ...(flight.aircraft.military && !GROUND.includes(flight.facts.surface.state) ? ['DUE'] : []), 'X DUE');
 }
 
 /**
@@ -171,7 +171,7 @@ function relationWords(world, flight, f) {
  * @returns {object[]} Candidate[] in the order they are offered
  */
 function candidatesFor(world, subject, hat, options, ctx) {
-  if (subject.kind === 'place') return placeWords(subject);
+  if (subject.kind === 'place') return placeWords(subject, world);
   if (subject.kind === 'shipAircraft') return shipAircraftWords(world, subject, ctx);
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),

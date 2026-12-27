@@ -34,6 +34,7 @@ const SHAPES = Object.freeze({
   lateral: text,
   surface: text,                                                                // T <route> <runway>…, runway words
   pattern: choice('IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC'),                 // <leg>, GA, CL
+  dueRegard: choice('WITH_ATC', 'DUE_REGARD'),                                  // X DUE, DUE
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),
@@ -46,6 +47,7 @@ const SHAPES = Object.freeze({
   catapult: choice('SECURED', 'LAUNCHING'),                                     // SEC, LCH
   flyingCase: text,                                                             // CASE <n>, LCASE <n>
   delta: text,                                                                  // DELTA <min>
+  shipNumbers: text,                                                            // MRAD, DRAD <deg>, DIV <field>, X …
   // a ship aircraft's (ADR 0220)
   launch: text,                                                                 // LIST, EVT, ORD, CAT, HOLD, UP, DOWN, TAXI, …
   recovery: text,                                                               // CKIN, EAT, ESTB, COMM, WO, …

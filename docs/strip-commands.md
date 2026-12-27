@@ -195,6 +195,7 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 WIN BOTH` | a window for both at once: catapults 1 and 2 launch while others land |
 | `CVN72 CHG W2 1430 25M` | window 2 at 1430, 25 minutes long; one of the two is enough |
 | `CVN72 CLOSE W1` | closes the open window early |
+| `CVN72 CLOSE W1 CFM` | the same although jets are waiting for it |
 | `CVN72 X WIN W2` | takes window 2 out |
 | `CVN72 PREP` | prepares the landing area; secures the catapults it crosses |
 | `CVN72 RDY` | landing area ready |
@@ -202,6 +203,12 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 MINWIND 25` | at least 25 knots down the landing area |
 | `CVN72 CASE 3` | Case III recovery |
 | `CVN72 LCASE 1` | Case I launch |
+| `CVN72 MRAD 170` | marshal radial 170 |
+| `CVN72 X MRAD` | marshal radial follows the ship again |
+| `CVN72 DRAD 020` | departure radial 020 |
+| `CVN72 X DRAD` | no departure radial |
+| `CVN72 DIV LTAG` | Incirlik is a divert field |
+| `CVN72 X DIV LTAG` | no more |
 | `CVN72 DELTA 6` | everybody waiting waits 6 minutes longer |
 | `CAT3 LCH` | catapult 3 launches |
 | `CAT3 SEC` | catapult 3 secured |
@@ -275,6 +282,8 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 | `X SVFR` | special VFR ended |
 | `FF` | flight following |
 | `X FF` | flight following terminated |
+| `DUE` | proceeds with due regard: nobody separates it any more; not within 12 NM of a coast |
+| `X DUE` | with ATC again |
 | `ROS` | remain outside and stand by |
 | `X ROS` | may enter after all |
 

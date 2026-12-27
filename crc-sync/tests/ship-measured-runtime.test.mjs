@@ -35,6 +35,16 @@ test('she is measured: where, what she does, and the window opens by itself', ()
   assert.deepEqual(k.ships.observationOf(SHIP), { at: { lat: 34, lon: 34, elevM: REST_M } });
 });
 
+test('her final bearing: along the landing area, magnetic, only while she is on the wind', () => {
+  const k = watchKit().start();
+  assert.equal(k.ships.finalBearingOf(SHIP), null);
+  k.run(20);
+  assert.equal(Math.round(k.ships.finalBearingOf(SHIP)), 9 - DECK.landingAreaDeg - 5);
+  k.ship = { ...k.ship, courseDeg: 120, headingDeg: 120 };
+  k.run(60);
+  assert.equal(k.ships.finalBearingOf(SHIP), null);
+});
+
 test('a jet on deck, on the list, launched, home again: bolter, trap, clear', () => {
   const k = steady();
   recovery(k);

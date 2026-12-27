@@ -39,7 +39,7 @@ export function watchKit({ files = [carrierFile()], stations } = {}) {
     const members = { ...shipMembers(directory, () => null), shipMotion: (id) => ships.motionOf(id), unit: (id) => ({ callsign: `Dagger${id}`, type: null, group: null }) };
     const lookupsFor = () => fixtureLookups(members);
     k.store = s.make({ lookupsFor });
-    ships = createShips({ directory, store: k.store, trackStore, terrainStore: grid, weather: () => k.weather, observationAt: (at) => ({ at }), convergenceAt: () => 0,
+    ships = createShips({ directory, store: k.store, trackStore, terrainStore: grid, weather: () => k.weather, observationAt: (at) => ({ at }), convergenceAt: () => 0, toMagnetic: (deg) => deg - 5,
       wallClock: { now: () => s.t.wall }, log: { warn: (m, d) => s.logs.push(['warn', m, d]) }, stationsOf: stations });
     k.ships = ships;
     k.world = shipFeed(k.store, members, s.t, { warn: (m, d) => s.logs.push(['warn', m, d]) });
