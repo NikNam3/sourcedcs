@@ -10,16 +10,16 @@ import { JBD, paint } from './deck-paint-nimitz.js';
 import { middleOf, shapeOf } from './deck-shapes.js';
 import { comingOf, isSoon, jetsOn, lands, launchOf, spotAt } from './deck-model.js';
 
-export const WIDE = 880, HIGH = 246;
+export const PICTURE_WIDE = 880, PICTURE_HIGH = 246;
 const K = 2.5, MID_F = 5, MID_R = -1, RAD = Math.PI / 180;
 const tenth = (v) => Number(v.toFixed(1));
-const X = (f) => tenth(WIDE / 2 + (f - MID_F) * K), Y = (r) => tenth(HIGH / 2 + (r - MID_R) * K);
+const X = (f) => tenth(PICTURE_WIDE / 2 + (f - MID_F) * K), Y = (r) => tenth(PICTURE_HIGH / 2 + (r - MID_R) * K);
 const STILL = paint(X, Y, K);
 
 const line = (p) => p.map(([f, r], i) => `${i ? 'L' : 'M'}${X(f)} ${Y(r)}`).join('');
 export function metresAt(svg, { clientX, clientY }) {
   const b = svg.getBoundingClientRect();
-  return { f: ((clientX - b.left) / b.width * WIDE - WIDE / 2) / K + MID_F, r: ((clientY - b.top) / b.height * HIGH - HIGH / 2) / K + MID_R };
+  return { f: ((clientX - b.left) / b.width * PICTURE_WIDE - PICTURE_WIDE / 2) / K + MID_F, r: ((clientY - b.top) / b.height * PICTURE_HIGH - PICTURE_HIGH / 2) / K + MID_R };
 }
 
 function shape(type, at, { isGoal = false, isSpread = false } = {}) {
@@ -31,15 +31,15 @@ function named(side, type, { f, r, h }) {
   return html`<text x="${X(f - m * Math.cos(h * RAD))}" y="${tenth(Y(r - m * Math.sin(h * RAD)) + 3.2)}" text-anchor="middle">${side}</text>`;
 }
 
-/** A place kept free: where a player appears, or where the next one that has landed parks. */
+/** A place keptFree free: where a player appears, or where the next one that has landed parks. */
 function openPlace(no, { f, r, h }, isNext) {
   const at = (m, w = 0) => [f + m * Math.cos(h * RAD) - w * Math.sin(h * RAD), r + m * Math.sin(h * RAD) + w * Math.cos(h * RAD)], [x, y] = at(-1.5);
   return html`<g class="open ${isNext ? 'nx' : ''}"><path d="${line([at(no ? 2.6 : -4), at(8)])}${line([at(8, -2), at(8, 2)])}"/>${no ? html`<text x="${X(x)}" y="${tenth(Y(y) + 4)}" text-anchor="middle">${no}</text>` : NOTHING}</g>`;
 }
 function openPlaces(look, jets) {
-  const { deckPlan, picture: { deck } } = look, next = deck.next.FA18 === null ? null : String(deck.next.FA18), kept = deckPlan.keep[look.facts.deckJets.values.setFor].map(String);
+  const { deckPlan, picture: { deck } } = look, next = deck.next.FA18 === null ? null : String(deck.next.FA18), keptFree = deckPlan.keep[look.facts.deckJets.values.setFor].map(String);
   const isFree = (no) => !jets.some(j => spotAt(look, j.at) === no), landing = lands(comingOf(look)) ? deck.landing : null, itsSpot = spotAt(look, landing);
-  const spots = [...new Set([...kept.filter(isFree), ...(next ? [next] : []), ...(itsSpot ? [itsSpot] : [])])];
+  const spots = [...new Set([...keptFree.filter(isFree), ...(next ? [next] : []), ...(itsSpot ? [itsSpot] : [])])];
   return html`${spots.map((no) => { const [f, r, h] = deckPlan.spots[no]; return openPlace(no, { f, r, h }, no === next); })}${landing && !itsSpot ? openPlace('', landing, false) : NOTHING}`;
 }
 

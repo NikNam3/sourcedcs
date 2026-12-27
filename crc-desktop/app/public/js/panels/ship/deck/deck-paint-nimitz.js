@@ -24,7 +24,7 @@ const BLOCKS = run(11, -97.7, 22.95), GOLD = run(9, -118, 27.5), WIRES = [[[-109
 
   /** Foul lines beside the landing area, and the lines of the same paint along the catapults: red and white in turn, 6 ft each. To starboard they swing out round the arresting gear, as in both photos; DCS's ship has them in red and white (Supercarrier guide p. 18), in the photos only the white shows. */
 const FOUL = [[[-107, 15.5], [-68.3, 15.5], [-64.6, 19.2], [-22, 19.2], [32, 15.9], [142, 15.9]], [[-75, -19.5], [46, -19.5]], [[-72, -25], [0, -25.6]]],
-  DASH = [[[43.5, 9.8], [168, 5.7]], [[47.7, 6.2], [156, -4]], [[50, 33], [77, 31]]];
+  DASHED = [[[43.5, 9.8], [168, 5.7]], [[47.7, 6.2], [156, -4]], [[50, 33], [77, 31]]];
 const BOXES = [[71.5, 5, 3.6, 2.3], [82, 4.9, 6.2, 3.3], [-50.5, 12.2, 6.3, 3.5], [-4.3, 13, 6.3, 3.3]], ZONE = [[87.5, -15.6], [105.6, 2.8], [117, 2.8], [124, -5],
   [123.6, -16.4]];
 /** Helicopter spots: the line across, the line ahead with a gap for the number. */
@@ -37,17 +37,17 @@ const NUMBER = [[[169, -5], [169, -0.4], [167, -0.4], [157, -2.6], [157, -4.4], 
 
 export function paint(X, Y, K) {
   const line = (p) => p.map(([f, r], i) => `${i ? 'L' : 'M'}${X(f)} ${Y(r)}`).join(''), lines = (list) => list.map(line).join('');
-  const area = (l) => line(l.map(([a, c]) => on(a, c))), bar = (a1, a2, c1, c2) => `${area([[a1, c1], [a2, c1], [a2, c2], [a1, c2]])}Z`;
+  const area = (l) => line(l.map(([a, c]) => on(a, c))), stripe = (a1, a2, c1, c2) => `${area([[a1, c1], [a2, c1], [a2, c2], [a1, c2]])}Z`;
   const boxes = (list) => list.map(([f, r, l, w]) => `${line([[f, r], [f + l, r], [f + l, r + w], [f, r + w]])}Z`).join('');
   const path = (cls, d) => html`<path class="${cls}" d="${d}"/>`, dot = (cls, [f, r, n]) => html`<circle class="${cls}" cx="${X(f)}" cy="${Y(r)}" r="${n * K}"/>`;
   const pairs = (p) => p.reduce((o, q, i) => o + (i % 2 ? line([p[i - 1], q]) : ''), '');
   const tracks = TRACKS.map(([p, q]) => `${[-0.8, 0.8].map(z => line([[p[0], p[1] + z], [q[0], q[1] + z]])).join('')}M${X(p[0])} ${Y(p[1])}h${4 * K}`).join('');
   const ramp = `${line([[-160.4, -5.2], [-157.9, -5.2], [-156, 19.4], [-158.6, 19.6]])}Z`, sides = [-113.5, 150];
-  const white = [ramp, bar(...sides, -9.5, -8.4), bar(...sides, 8.9, 10), ...BLOCKS.flatMap(a => [bar(a - 1.6, a + 1.6, -12.4, -8.5), bar(a - 1.6, a + 1.6, 9, 12.7)]), bar(...sides, -0.45, 0.45)].join('');
-  const foul = FOUL.map(area).join('') + lines(DASH);
+  const white = [ramp, stripe(...sides, -9.5, -8.4), stripe(...sides, 8.9, 10), ...BLOCKS.flatMap(a => [stripe(a - 1.6, a + 1.6, -12.4, -8.5), stripe(a - 1.6, a + 1.6, 9, 12.7)]), stripe(...sides, -0.45, 0.45)].join('');
+  const foul = FOUL.map(area).join('') + lines(DASHED);
   return html`<clipPath id="nimitz-hull"><path d="${line(HULL)}Z"/></clipPath>${path('hull', `${line(HULL)}Z`)}<g clip-path="url(#nimitz-hull)">${path('liftr', lines(LIFTS))}${path('lift', lines(LIFTS))}${path('zone', line(ZONE))}
     ${path('hel', HELO.map(([, a, b]) => (a ? line(a) : '') + pairs(b)).join(''))}${HELO.map(([n, , , [f, r]]) => html`<text class="hn" transform="translate(${X(f)} ${Y(r)}) rotate(90)" text-anchor="middle" dominant-baseline="central">${n}</text>`)}
-    ${path('wire', lines(WIRES))}${path('wht', white)}${path('thin', [-12.2, 12.5].map(c => area([[sides[0], c], [sides[1], c]])).join(''))}${path('gold', GOLD.map(a => bar(Math.max(a, sides[0]), a + 13.75, -0.45, 0.45)).join(''))}
+    ${path('wire', lines(WIRES))}${path('wht', white)}${path('thin', [-12.2, 12.5].map(c => area([[sides[0], c], [sides[1], c]])).join(''))}${path('gold', GOLD.map(a => stripe(Math.max(a, sides[0]), a + 13.75, -0.45, 0.45)).join(''))}
     ${path('red', foul)}${path('dash', foul)}${path('trk', tracks)}${path('jbd', boxes(JBD))}${path('box', boxes(BOXES))}${path('num', NUMBER.map(p => `${line(p)}Z`).join(''))}${path('edge', lines([[[64.5, -41.2], [94, -19.2]], [[170, -12.6], [172, 13]]]))}</g>
     ${WIRES.flat().map(p => dot('shv', [...p, 0.55]))}${path('isl', `${line(ISLAND)}Z`)}${TOPS.map(t => dot('isl', t))}`;
 }

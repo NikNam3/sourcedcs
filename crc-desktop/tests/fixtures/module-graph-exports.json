@@ -1164,8 +1164,8 @@
    "deckPanels"
   ],
   "panels/ship/deck/deck-picture.js": [
-   "HIGH",
-   "WIDE",
+   "PICTURE_HIGH",
+   "PICTURE_WIDE",
    "deckPicture",
    "metresAt"
   ],
