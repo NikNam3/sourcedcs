@@ -58,4 +58,10 @@ function checkOnGround(track, missionData) {
   return false;
 }
 
-module.exports = { EARTH_RADIUS_M, haversineM, bearingDeg, projectPos, checkOnGround };
+const DECK_RADIUS_M = 180; // a carrier's bow is 168 m from her middle
+const DECK_TOP_M = 35;     // her deck lies 20 m up; a jet stands on it 2 m higher
+
+/** An aircraft as low as one that stands on a ship's deck, over that ship. @param {Array} ships the tracks that are ships */
+const isOnDeck = (track, ships) => ships.some(s => track.alt - s.alt < DECK_TOP_M && haversineM(track.lat, track.lon, s.lat, s.lon) < DECK_RADIUS_M);
+
+module.exports = { EARTH_RADIUS_M, haversineM, bearingDeg, projectPos, checkOnGround, isOnDeck };

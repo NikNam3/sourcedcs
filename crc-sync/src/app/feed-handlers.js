@@ -1,7 +1,7 @@
 'use strict';
 
 // What createApp's start() attaches to the DCS-gRPC and SRS clients' events, in this order, and stop() detaches again: unit
-// telemetry into the TrackStore (but for the traffic's own aircraft, which app/traffic-wiring.js takes), the mission load
+// telemetry into the TrackStore (but for the traffic's own aircraft, which app/traffic-wiring.js takes, and the ships' cold jets), the mission load
 // (clearing the picture, then handing the load to the mission picture), status and weather. The game clock, the mission session and the theater are not here: app/sim-wiring.js follows the SOT,
 // and what belonged to the old theater is re-derived when the mission picture is ready (app/sim-wiring.js).
 
@@ -11,9 +11,12 @@ const { wireCollabSession } = require('../collab-wiring');
  * @param {object} d
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @param {{takesUnit: Function, unitGone: Function, missionLoaded: Function}} d.traffic app/traffic-wiring.js
+ * @param {{missionLoaded: Function}} d.dcsOrders src/dcs-orders.js
+ * @param {{takesUnit: Function}} d.decks flight-runtime/ships/deck/index.js
+ * @param {{refuel: Function}} d.tankers flight-runtime/ships/tanker/index.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic, dcsOrders, decks, tankers }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -22,7 +25,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
 
   function attach() {
     on(grpcClient, 'unit', (unitData) => {
-      if (!traffic.takesUnit(unitData)) trackStore.update(unitData);
+      if (!traffic.takesUnit(unitData) && !decks.takesUnit(unitData)) trackStore.update(unitData);
     });
     on(grpcClient, 'gone', (id) => {
       if (traffic.unitGone(id)) return;
@@ -33,6 +36,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     on(grpcClient, 'mission-load', (missionData) => {
       trackStore.clear();
       surveillance.clear();
+      dcsOrders.missionLoaded();
       traffic.missionLoaded();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission
       // session keeps the same unit ids (docs/adr/0094); a roll clears it (collab-wiring.js).
@@ -50,6 +54,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
       missionPicture.noteLoad(missionData);
     });
 
+    on(grpcClient, 'refuel', (event) => tankers.refuel(event));
     on(grpcClient, 'status', (state) => wsHub.setGrpcStatus(state));
     on(grpcClient, 'weather', (data) => wsHub.setWeather(data));
     unsubscribe.push(...wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore })); // docs/adr/0094

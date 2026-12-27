@@ -20,16 +20,17 @@ const COVERAGE_TICK_MS = 250;
  *   flight-plans, src/flight-runtime/index.js), `atisTicker` (the runway in use from the wind, the automatic ATIS and the
  *   airport-state message, app/atis-wiring.js), `reportsTicker` (app/reports-wiring.js), `missionState` (`{ lastMissionData }`, kept by
  *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock),
- *   `par` (app/par-wiring.js: `{ sampler, sampleMs }`, docs/adr/0190), `trafficTickers` (app/traffic-wiring.js, docs/adr/0194)
+ *   `par` (app/par-wiring.js: `{ sampler, sampleMs }`, docs/adr/0190), `dcsOrders` (dcs-orders.js), `trafficTickers` (app/traffic-wiring.js, docs/adr/0194)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, flightTickers, atisTicker, reportsTicker, clockPolled = () => false, par, trafficTickers }) {
+function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, flightTickers, atisTicker, reportsTicker, clockPolled = () => false, par, dcsOrders, trafficTickers }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
   if (!atisTicker) throw new Error('buildTickers needs the ATIS ticker (app/atis-wiring.js)');
   if (!reportsTicker) throw new Error('buildTickers needs the weather reports\' ticker (app/reports-wiring.js)');
   if (!par) throw new Error('buildTickers needs the PAR (app/par-wiring.js)');
   if (!Array.isArray(trafficTickers)) throw new Error('buildTickers needs the traffic\'s tickers (app/traffic-wiring.js)');
+  if (!dcsOrders) throw new Error('buildTickers needs the queue of orders to DCS (dcs-orders.js)');
   const { alerts, broadcastEfspAlerts, inhibitsChanged } = monitors;
   const { sensorSpecs, coverageEngine, sweptRadars, currentRadars, datalink } = picture;
 
@@ -70,6 +71,8 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
       surveillance.forget(activeIds);
       if (n > 0 || evicted > 0) log.info('expired stale tracks and evicted overlay entries', { tracks: n, overlayEntries: evicted });
     } },
+    // Orders DCS never answered are given up, before the ships and the traffic send new ones (docs/adr/0224).
+    { name: 'dcs-orders', periodMs: 1000, tick: () => dcsOrders.tick() },
     // The flight world's 1 Hz recheck (track bindings, track and clock events, the H189 revert) with the wire's 1 Hz check,
     // and the plan link (posting, purging, the SOT status outbox): src/flight-runtime/index.js.
     ...flightTickers,
@@ -81,6 +84,8 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
     // The PAR picture (docs/adr/0190): measured, then each PAR session its frame (src/par/; H115: under a second).
     { name: 'par', periodMs: par.sampleMs, tick: () => { par.sampler.tick(); wsHub.sendPar(); } },
+    // A ship as she is, to the sessions at her (docs/adr/0226).
+    { name: 'ship-picture', periodMs: 1000, tick: () => wsHub.sendShipPicture() },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
     { name: 'conflict-alert', periodMs: 1000, tick: () => { const alerted = alerts.tick(wallClock.now()); if (inhibitsChanged() || alerted) broadcastEfspAlerts(); } },

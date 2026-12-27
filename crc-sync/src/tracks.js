@@ -65,8 +65,10 @@ class TrackStore {
       numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
       // Only a simulated aircraft has these: that it is one, the code its transponder sends (null before it has one), what
       // it has flown over (flight/cleared-path.js), what its pilot is unable to do (traffic/limits.js) the field it is to land on
-      // (null: none, or landed) and the runway ends it is not landed on (traffic/landing-ends.js).
-      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null, limited: unitData.limited ?? null, landsAt: unitData.landsAt ?? null, refusedEnds: unitData.refusedEnds ?? [] } : {}),
+      // (null: none, or landed) the runway ends it is not landed on (traffic/landing-ends.js)
+      // the field it taxis at on our word, where to, and the parking places it could have (traffic/taxiing.js), and where on
+      // its approach it is (flight/approach-path.js Leg).
+      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null, limited: unitData.limited ?? null, landsAt: unitData.landsAt ?? null, refusedEnds: unitData.refusedEnds ?? [], taxisAt: unitData.taxisAt ?? null, taxisTo: unitData.taxisTo ?? null, openStands: unitData.openStands ?? [], approachLeg: unitData.approachLeg ?? null } : {}),
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());
@@ -82,6 +84,12 @@ class TrackStore {
     this._tracks.clear();
     this._lastSeen.clear();
     this._clears += 1;
+  }
+
+  /** How long ago DCS last reported a unit, ms; null for one that is not here. */
+  ageMs(id) {
+    const at = this._lastSeen.get(id);
+    return at === undefined ? null : Date.now() - at;
   }
 
   getAll() { return [...this._tracks.values()]; }

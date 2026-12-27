@@ -3,10 +3,12 @@
 // What can be picked on the sign-on map and what is picked (crc-sync docs/superpowers/specs/2026-12-23-ankara-sectors-design.md §8).
 // Everything follows from the data: no Facility and no Position is named here, and whether sectors may be held together is
 // the server's answer (`efsp-position-draft`), never worked out. Pure: no DOM, no state.
-//   Place  { kind: 'AIRSPACE'|'AIRPORT'|'LIST', facilityId, id, name, at, positions, outlines, layers }
+//   Place  { kind: 'AIRSPACE'|'AIRPORT'|'SHIP'|'LIST', facilityId, id, name, at, positions, outlines, layers }
 //     AIRSPACE  the Positions whose areas share an outline, from the ground up
 //     AIRPORT   a field with the Positions that work it, `at` where the mission has it, else null
-//     LIST      a Facility's Positions with neither (no mission, no SOT): only FIND shows them
+//     SHIP      a ship with the Positions that work her, `at` in the middle of the sea she sails in
+//     LIST      a Facility's Positions with none of these (no mission, no SOT)
+//   A place without an outline and without `at` is on no map: `offMap`, which the column lists.
 //   A sector is named by its Position ids (`LTAA15`, its layer `LTAA15L`), never by its number alone: this map shows every Center, and a
 //   number is one sector's only inside its own (crc-sync facility/sector-names.js). FIND takes the number too.
 //   a pick is `{ <facilityId>: [positionId, ...] }`
@@ -51,7 +53,7 @@ function airspacePlace(facilityId, group, areasOf) {
 export function placesOf({ topology, areas, airports }) {
   const owned = areas.filter(a => a.kind === 'JURISDICTION' && a.geometry);
   const areasOf = (p) => owned.filter(a => a.owners.includes(p));
-  return topology.flatMap(({ facilityId, positions, airports: fields = [] }) => {
+  return topology.flatMap(({ facilityId, positions, airports: fields = [], ships = [] }) => {
     const left = new Set(positions.map(p => p.positionId ?? p));
     const take = (ids) => ids.filter(p => left.delete(p));
     const out = [];
@@ -62,11 +64,17 @@ export function placesOf({ topology, areas, airports }) {
       out.push({ kind: 'AIRPORT', facilityId, id: field, name: found?.name ?? facilityId, at: found ? { lat: found.lat, lon: found.lon } : null,
         positions: mine, layers: [], outlines: mine.flatMap(areasOf).map(a => a.geometry) });
     }
+    for (const { ship, at, positions: working } of ships) {
+      const mine = take(working);
+      if (mine.length) out.push({ kind: 'SHIP', facilityId, id: ship, name: facilityId, at, positions: mine, layers: [], outlines: [] });
+    }
     for (const group of sharingOutlines([...left].filter(p => areasOf(p).length), areasOf)) out.push(airspacePlace(facilityId, take(group), areasOf));
     if (left.size) out.push({ kind: 'LIST', facilityId, id: facilityId, name: facilityId, at: null, positions: [...left], layers: [], outlines: [] });
     return out;
   });
 }
+
+export const offMap = (places) => places.filter(p => !p.at && !(p.kind === 'AIRSPACE' && p.outlines.length));
 
 /** An airspace's Positions from the ground up: `{ positionId, letter, limits }`. */
 export const layersOf = (place) => place.layers;

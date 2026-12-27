@@ -3,8 +3,8 @@
 // Which items flight-world.json keeps, and which of them count toward a subject's undo (questions.md Q34;
 // STATE-MODEL-PLAN-S2 Task 9, S7; mid-review R2 M5). The audit is flight-history.jsonl (history-log.js), which keeps
 // every item. Each subject has its own window:
-//   - a place, or an ACTIVE flight: its last KEEP_PER_SUBJECT items;
-//   - an ENDED flight: the item that ended it (the newest item whose life change ENDS it), kept explicitly, so the end
+//   - a place, or an ACTIVE flight or ship aircraft: its last KEEP_PER_SUBJECT items;
+//   - an ENDED one: the item that ended it (the newest item whose life change ENDS it), kept explicitly, so the end
 //     stays undoable (S7; Q42: "undo covers a slip" of PRK after landing) even when a later item touches the flight.
 //     Ruling (lane B): Q34 says "the items of ACTIVE subjects"; read literally, a dropped flight could never be undone.
 // An item is kept whole when any subject's window holds it, but it counts toward a subject's undo only while that
@@ -15,6 +15,7 @@
 // An item's subjects are its cause's `subjectId`, every change's `subjectId`, and the subject (or flight parties) of
 // every request or relation it changed.
 
+const { recordOf } = require('../../flight/engine/world.js');
 const { numberOf } = require('./ids.js');
 
 const KEEP_PER_SUBJECT = 50;
@@ -38,7 +39,7 @@ function subjectsOf(item) {
   return out;
 }
 
-/** Whether `item` ends flight `id` (its life goes to ENDED). */
+/** Whether `item` ends record `id` (its life goes to ENDED). */
 const ends = (item, id) => item.changes.some(c => c.ref.type === 'life' && c.ref.subjectId === id && c.to?.state === 'ENDED');
 
 /** Per subject the indexes (into `items`, oldest first) of the items touching it, newest first. */
@@ -59,14 +60,14 @@ function touchingOf(items) {
  * @returns {number[]} indexes into `items`
  */
 function windowOf(items, world, id, touching) {
-  if (Object.hasOwn(world.places, id)) return touching.slice(0, KEEP_PER_SUBJECT);
-  if (!Object.hasOwn(world.flights, id)) return [];
-  if (world.flights[id].life.state === 'ACTIVE') return touching.slice(0, KEEP_PER_SUBJECT);
+  const record = recordOf(world, id);
+  if (!record) return [];
+  if (record.life?.state !== 'ENDED') return touching.slice(0, KEEP_PER_SUBJECT);
   const end = touching.find(i => ends(items[i], id));
   return end === undefined ? [] : [end];
 }
 
-const held = (world, id) => Object.hasOwn(world.places, id) || Object.hasOwn(world.flights, id);
+const held = (world, id) => recordOf(world, id) !== null;
 
 /**
  * @param {object[]} items oldest first
@@ -101,8 +102,7 @@ function retain(items, world, floors) {
  */
 function undoCounts(items, world, floors, subjectId) {
   if (!held(world, subjectId)) return () => false;   // a record that left the world (retire.js): NOT_UNDOABLE
-  const fl = Object.hasOwn(world.flights, subjectId) ? world.flights[subjectId] : null;
-  if (fl && fl.life.state !== 'ACTIVE') {
+  if (recordOf(world, subjectId).life?.state === 'ENDED') {
     const touching = touchingOf(items).get(subjectId) ?? [];
     const ids = new Set(windowOf(items, world, subjectId, touching).map(i => items[i].id));
     return (item) => ids.has(item.id);

@@ -8,6 +8,11 @@
 // `type` is a map type of crc-desktop's maps/map-types.js. A GROUND map is one airfield's: one entry for each field the Position works,
 // with its runway ends (`{ name, lat, lon }`) and their middle as `at` ({ lat, lon }, or null when the file has no runway).
 
+//   panelsAt(positionId, directory) -> [dock panel id]
+//
+// The panels that open with the Position, ids of crc-desktop's dock-handle.js. A Position that has some works on them, so none of its maps
+// opens by itself; they are offered as ever.
+
 const { ROLES } = require('./roles');
 
 const GROUND = 'GROUND', APPROACH = 'APPROACH', CENTER = 'CENTER', TACTICAL = 'TACTICAL';
@@ -30,6 +35,19 @@ const MAPS_OF = Object.freeze({
   [ROLES.CV_PRIFLY]: [APPROACH],
   [ROLES.CV_APP]: [APPROACH],
   [ROLES.CV_DEP]: [APPROACH],
+  [ROLES.CV_BRIDGE]: [APPROACH],
+  [ROLES.CV_HANDLER]: [APPROACH],
+  [ROLES.CV_STRIKE]: [APPROACH],
+});
+
+/** What each works with at the ship: STRIKE on the map, the others on her own displays. */
+const PANELS_OF = Object.freeze({
+  [ROLES.CV_MARSHAL]: ['marshalmap'],
+  [ROLES.CV_APP]: ['approachmap'],
+  [ROLES.CV_DEP]: ['departuremap'],
+  [ROLES.CV_BRIDGE]: ['bridgeradar'],
+  [ROLES.CV_PRIFLY]: ['prifly'],
+  [ROLES.CV_HANDLER]: ['flightdeck'],
 });
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -49,4 +67,7 @@ function mapsAt(positionId, directory) {
     : [{ type }]));
 }
 
-module.exports = { mapsAt, MAPS_OF };
+/** @param {string} positionId @param {object} directory @returns {string[]} */
+const panelsAt = (positionId, directory) => [...(PANELS_OF[directory.roleOf(positionId)] ?? [])];
+
+module.exports = { mapsAt, panelsAt, MAPS_OF };

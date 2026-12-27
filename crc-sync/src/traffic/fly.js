@@ -28,7 +28,7 @@ const { wantedAltFt, neededFtMin, nmAlong } = require('../flight/crossings.js');
 
 const M_PER_NM = 1852;
 const RAD = Math.PI / 180;
-const BANK_DEG = 35;       // what DCS's own pilots bank to (the trial of 2026-12-22)
+const BANK_DEG = 25;       // on instruments 30 at most (AIM 5-3-5); DCS banks a few degrees more than the way asks for (look-ahead.js)
 const FASTEST_TURN = 3;    // degrees a second, the standard rate
 const G = 9.80665;
 // How fast an airliner climbs through a level, ft/min; above the last one 700
@@ -51,6 +51,7 @@ const TURN_BEGUN_DEG = 25; // off the outbound course: more than the wind makes 
 const HOLD_NEAR_NM = 15;   // farther out it flies straight to the fix
 const HIGH_HOLD_FT = 14000;
 const HOLD_KT = 240;       // indicated; 265 at most above 14,000 ft (AIM 5-3-8)
+const SLOWS_KT_PER_S = 0.4; // a C-17 on the glidepath, measured in DCS; level it loses 0.7 and more
 const LOW_MOST_KT = 250;   // indicated, below 10,000 ft (14 CFR 91.117 a)
 const LOW_FT = 10_000;
 const SLOWING_FT = 3500;   // it comes down that much while it slows to it
@@ -177,21 +178,21 @@ function step(ac, path, env, dtS) {
 /** The approach it is on, `{ leg, procedure }` with its type's speeds, or null. */
 function approachOf(ac, facts, env) {
   const speeds = env.speedsOf?.(ac) ?? null;
-  if (!speeds || !env.procedureOf) return null;
+  if (!speeds || !env.procedureOf || !facts) return null;
   const on = approachOn(ac.approach ?? null, facts.lateral, ac, turnRadiusNm(ac.groundKt ?? ac.kt, env.rates ?? RATES), env.procedureOf);
   return on && { ...on, speeds };
 }
 
-/** How far it flies while it slows down to `indicated`. */
-function slowingNm(ac, indicated, rates) {
-  const s = Math.max(0, ac.kt - trueOfIndicated(indicated, ac.levelFt)) / rates.ktPerS;
+/** How far it flies while it slows down to `indicated`, as slowly as DCS's heavy ones do on the way down. */
+function slowingNm(ac, indicated) {
+  const s = Math.max(0, ac.kt - trueOfIndicated(indicated, ac.levelFt)) / SLOWS_KT_PER_S;
   return s / 3600 * (ac.groundKt ?? ac.kt);
 }
 
 /** True airspeed on the approach: the type's, or the strip's until it must slow down for the final approach; far out and in the hold as on any way. */
 function approachKt(ac, way, path, { arcKt, finalKt }, env, rates) {
   if (way.kt === null || way.hold) return pathKt(ac, { ...path, hold: way.hold ?? null, fixes: [] }, env, rates);
-  const isInTime = way.fafNm === null || way.fafNm - SLOW_EARLY_NM > slowingNm(ac, arcKt, rates);
+  const isInTime = way.fafNm === null || way.fafNm - SLOW_EARLY_NM > slowingNm(ac, arcKt);
   const isAssigned = way.kt === arcKt && path.kt !== null && isInTime;
   return trueOfIndicated(isAssigned ? Math.min(LOW_MOST_KT, Math.max(finalKt, path.kt)) : way.kt, ac.levelFt);
 }
@@ -200,7 +201,7 @@ function approachKt(ac, way, path, { arcKt, finalKt }, env, rates) {
 function approachStep(ac, on, facts, path, env, dtS) {
   const rates = env.rates ?? RATES;
   const way = approachWay(on, facts.lateral, ac, { assignedFt: path.altFt, magVar: env.magVarAt(ac.lat, ac.lon) ?? 0, speeds: on.speeds,
-    slowNm: slowingNm(ac, on.speeds.arcKt, rates) + 1 });
+    slowNm: slowingNm(ac, on.speeds.arcKt) + 1, finalSlowNm: slowingNm(ac, on.speeds.finalKt) });
   const lead = way.hold ? holdCourse(ac, way.hold, way.hold, rates) : way.to ? directTo(ac, way.to, rates) : way;
   const kt = approachKt(ac, way, path, on.speeds, env, rates);
   return steer(ac, { hdg: lead.hdg, course: lead.course, side: lead.side, altFt: way.altFt,

@@ -170,18 +170,33 @@ const UNIQUENESS = {
   pattern: { [`^(${LEGS.join('|')})$`]: [...LEGS], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^R$': ['R'] },
   radarId: { '^RC$': ['RC'], '^X RC$': ['X RC'] },
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
-    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
+    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'], '^TKR$': ['TKR'], '^HAWK$': ['HAWK'], '^X TKR$': ['X TKR'] },
+  tanker: { '^SOUR$': ['SOUR'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
+  airPlan: { '^WIN$': ['WIN'], '^CHG$': ['CHG'], '^CLOSE$': ['CLOSE'], '^X WIN$': ['X WIN'] },
+  deckJets: { '^TOW$': ['TOW'], '^TOWSTOP$': ['TOWSTOP'], '^TURN$': ['TURN'], '^LOWER$': ['LOWER'], '^RAISE$': ['RAISE'], '^AWAY$': ['AWAY'], '^SPARE$': ['SPARE'], '^DOWN$': ['DOWN'], '^X (SPARE|DOWN)$': ['X SPARE', 'X DOWN'], '^RESPOT$': ['RESPOT'] },
+  deckCrew: { '^DECK$': ['DECK'] },
+  landingArea: { '^PREP$': ['PREP'], '^RDY$': ['RDY'], '^FOUL$': ['FOUL'], '^MINWIND$': ['MINWIND'] },
+  catapult: { '^LCH$': ['LCH'], '^SEC$': ['SEC'] },
+  flyingCase: { '^CASE$': ['CASE'], '^LCASE$': ['LCASE'] },
+  delta: { '^DELTA$': ['DELTA'] },
+  shipNumbers: { '^MRAD$': ['MRAD'], '^X MRAD$': ['X MRAD'], '^DRAD$': ['DRAD'], '^X DRAD$': ['X DRAD'], '^DIV$': ['DIV'], '^X DIV$': ['X DIV'] },
+  shipOrder: { '^HELM$': ['HELM'], '^X HELM$': ['X HELM'], '^FORM$': ['FORM'], '^STN$': ['STN'], '^GUARD$': ['GUARD'], '^X GUARD$': ['X GUARD'] },
+  ownFormations: { '^SAVE$': ['SAVE'], '^X SAVE$': ['X SAVE'] },
+  dueRegard: { '^DUE$': ['DUE'], '^X DUE$': ['X DUE'] },
+  launch: { '^LIST$': ['LIST'], '^X LIST$': ['X LIST'], '^EVT$': ['EVT'], '^ORD$': ['ORD'], '^CAT$': ['CAT'], '^HOLD$': ['HOLD'], '^X HOLD$': ['X HOLD'], '^UP$': ['UP'], '^DOWN$': ['DOWN'], '^TAXI$': ['TAXI'], '^POPEYE$': ['POPEYE'], '^ONTOP$': ['ONTOP'], '^KILO$': ['KILO'] },
+  recovery: { '^SWEET$': ['SWEET'], '^CKIN$': ['CKIN'], '^FUEL$': ['FUEL'], '^EAT$': ['EAT'], '^ESTB$': ['ESTB'], '^COMM$': ['COMM'], '^X COMM$': ['X COMM'], '^WO$': ['WO'], '^SPIN$': ['SPIN'], '^ZONE$': ['ZONE'], '^HOOKUP$': ['HOOKUP'], '^HOOKDN$': ['HOOKDN'], '^AGAIN$': ['AGAIN'], '^X AGAIN$': ['X AGAIN'] },
+  shipAircraft: { '^LINK$': ['LINK'], '^X LINK$': ['X LINK'], '^SIDE$': ['SIDE'], '^CS$': ['CS'], '^BINGO$': ['BINGO'] },
   parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
     '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
   runwayUse: { '^USE$': ['USE'], '^ARR$': ['ARR'], '^DEP$': ['DEP'], '^X USE$': ['X USE'] },
   rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^X S$': ['X S'] },
-  surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
+  surface: { '^T$': ['T'], '^HS$': ['HS'], '^CR$': ['CR'], '^HP$': ['HP'], '^X HP$': ['X HP'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{1,2}[AB]?$': ['60', '5', '60A'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
-    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^BD$': ['BD'] },
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^X ALT$': ['X ALT'], '^BD$': ['BD'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 
@@ -189,7 +204,7 @@ test('X goes before a word that can be typed: what it cancels', () => {
   const all = GRAMMARS.flatMap(g => g.tokens.map(t => new RegExp(t)));
   const cancels = Object.values(UNIQUENESS).flatMap(rows => Object.values(rows).flat()).filter(w => w.startsWith('X ')).map(w => w.slice(2));
   assert.ok(cancels.length > 20);
-  for (const w of cancels.filter(x => x !== 'S')) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // S is the speed, typed with its number
+  for (const w of cancels.filter(x => !['S', 'ALT'].includes(x))) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // typed with their numbers alone: a speed, an altitude
 });
 
 test('uniqueness table: every token pattern of every module has examples, and each routes to exactly its own module', () => {
@@ -204,7 +219,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
       if (words.length === 0) failures.push(`${g.name} ${src}: no example word`);
       for (const w of words) {
         if (!new RegExp(src).test(w)) failures.push(`${g.name} ${src}: example ${w} does not match its own pattern`);
-        const claims = claimsOf(w, g.place);
+        const claims = claimsOf(w, g.on);
         if (claims.length !== 1 || claims[0] !== g.name) failures.push(`${w} (${g.name} ${src}) is claimed by [${claims.join(', ')}]`);
       }
     }
@@ -214,8 +229,9 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'parApproach', 'pattern', 'radarId',
-    'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
+  assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'deckCrew', 'deckJets', 'delta', 'dueRegard', 'emergency',
+    'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'ownFormations', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
+    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'shipOrder', 'speed', 'surface', 'tanker', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {

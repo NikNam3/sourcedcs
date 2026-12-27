@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
-import { firstCells, ruleCells, ON_RUNWAY } from './helpers/strip-commands.mjs';
+import { firstCells, ruleCells, placeOf } from './helpers/strip-commands.mjs';
 import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
@@ -85,15 +85,16 @@ const SAME_WAY = Object.freeze(['C', 'C LTAG']);
 /** Taken in none of the states above, each with why: a request, a relation, an area or a route they have not, a hold without its EFC. */
 const NOT_REACHED = Object.freeze({
   'HO LTAA15L': 'NO_ROUTE', 'HO LTAA15L @KEMER': 'NO_ROUTE', 'HO LTAA15L NR': 'NO_ROUTE', PU: 'BAD_TRANSITION', UN: 'REQUEST_CLOSED', SB: 'REQUEST_CLOSED',
-  AB: 'BAD_TRANSITION', LND: 'BAD_TRANSITION', PRK: 'BAD_TRANSITION', IFR: 'BAD_TRANSITION', 'X FF': 'BAD_TRANSITION', 'X ROS': 'BAD_TRANSITION',
+  AB: 'BAD_TRANSITION', LND: 'BAD_TRANSITION', PRK: 'BAD_TRANSITION', IFR: 'BAD_TRANSITION', 'X FF': 'BAD_TRANSITION', 'X ROS': 'BAD_TRANSITION', 'X DUE': 'BAD_TRANSITION',
   'X VS': 'UNKNOWN_SUBJECT', 'X FLW': 'UNKNOWN_SUBJECT', 'X MARSA': 'UNKNOWN_SUBJECT', 'X FORM COLT21': 'UNKNOWN_SUBJECT',
+  'TKR MAULER61': 'UNKNOWN_SUBJECT', 'HAWK MAULER61': 'UNKNOWN_SUBJECT', 'X TKR': 'UNKNOWN_SUBJECT',
   'ENT MOAE': 'AIRSPACE_COLD', 'ENT MOAE 210': 'AIRSPACE_COLD', 'ENT B': 'UNKNOWN_AIRSPACE', 'X ENT MOAE': 'BAD_TRANSITION', 'H KEMER': 'HOLD_NEEDS_EFC',
 });
 
 /** Never typed: a clearance that cancels a speed clears it by an effect (5-7-1 e), the world ends one at its mile of the final. */
 const NOT_TYPED = Object.freeze(['speed clear', 'speed reached']);
 
-const COMMANDS = [...new Set([...firstCells, ...ruleCells])].filter(c => !ON_RUNWAY.test(c));
+const COMMANDS = [...new Set([...firstCells, ...ruleCells])].filter(c => placeOf(c) === null);
 
 for (const [kindOfFlight, landsAt] of [['an overflight', null], ['one made for the field', 'LTAG']]) {
   f1LandsAt = landsAt;

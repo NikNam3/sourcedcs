@@ -17,8 +17,8 @@ async function setup() {
   const { airportPanels } = await g.import('panels/airport/index.js');
   let seq = 0;
   const hold = (...fields) => {
-    flights.applyFlightSnapshot({ flightSeq: ++seq, flightEpoch: 'e', hats: [], records: [], relations: [], requests: [], items: [], views: {}, sections: {}, options: {},
-      places: fields.map(id => ({ id, placeKind: 'field', facts: {} })), ways: [] });
+    flights.applyFlightSnapshot({ flightSeq: ++seq, flightEpoch: 'e', hats: [], records: [], relations: [], requests: [], shipAircraft: [], ways: [], items: [], views: {}, sections: {}, options: {},
+      places: fields.map(id => ({ id, placeKind: 'field', facts: {} })) });
     markEfspChanged('flights');
   };
   const open = async (id) => {

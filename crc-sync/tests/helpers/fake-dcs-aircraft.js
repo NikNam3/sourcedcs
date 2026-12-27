@@ -5,9 +5,11 @@
  * No Lua runs: the first line names what is asked for and the points are read from the text.
  * Told to land it goes to the runway, touches down, rolls out along it, turns off and stands. Landing it does not listen: a new way
  * counts only once it was sent elsewhere (`break`), and then not at the first word.
+ * One in a parking place (`park`) stands there until `start`; on the ground it is moved by fake-ground-hook.js once that has an order for it.
  * Used by the unit tests and by crc-desktop's e2e/helpers/fake-dcs.js. */
 
 const { bearingDeg, haversineM, projectPos } = require('../../src/geo.js');
+const { createFakeGroundHook } = require('./fake-ground-hook.js');
 const { STILL, headingFor, overGround } = require('../../src/wind.js');
 
 const M_PER_FT = 0.3048;
@@ -23,16 +25,18 @@ const pointsOf = (lua) => [...lua.matchAll(/\{lat=([\d.-]+),lon=([\d.-]+),alt=([
 const placeOf = (lua) => { const [, lat, lon] = /fieldAt\(\{lat=([\d.-]+),lon=([\d.-]+)\}\)/.exec(lua); return { lat: Number(lat), lon: Number(lon), alt: GROUND_M, speed: 70 }; };
 
 /** @param {{ landAt?: { lat, lon }|((runway) => { lat, lon }), firstId?: number, wind?: { eastKt, northKt } }} [d] @returns {{ evalLua, step, kill, aircraft, asked }} `asked` every order, `[what, names]` */
-function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}) {
+function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotAt = () => null, places = [] } = {}) {
   const aircraft = new Map(); // group name -> what flies
+  const hook = createFakeGroundHook(aircraft);
   const asked = [];
   let nextId = firstId;
 
   /** What the Lua answers, null for Lua that is not the traffic's. */
   function evalLua(lua) {
-    const [, what, names] = /^-- traffic (spawn|route|remove|land|break) (.*)/.exec(lua) ?? [];
+    const [, what, names] = /^-- traffic (spawn|route|remove|land|break|park|start|id|places) (.*)/.exec(lua) ?? [];
     if (!what) return null;
     asked.push([what, names]);
+    if (what === 'places') return { ok: true, places: fake.places };
     const way = pointsOf(lua);
     if (what === 'remove') for (const name of names.split(' ')) aircraft.delete(name);
     if (what === 'route') {
@@ -49,6 +53,14 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
       } else if (what === 'land') Object.assign(a, { landing: { course: a.course, leg: 'DOWN' }, deaf: Infinity, way: [{ ...placeOf(lua), ...(typeof landAt === 'function' ? landAt(placeOf(lua)) : landAt) }] });
       else if (a.landing) Object.assign(a, { deaf: 1 });
     }
+    if (what === 'park' && !aircraft.has(names)) {
+      const asked = Number(/Term_Index==(\d+)/.exec(lua)[1]);
+      const at = spotAt(fake.putsInto[asked] ?? asked);
+      if (!at) return { ok: false, why: 'no such parking place' };
+      aircraft.set(names, { id: nextId++, name: `${names}-1`, group: names, type: /type="([^"]+)",skill/.exec(lua)[1], ...at, alt: GROUND_M, speed: 0, way, heading: 0, isParked: true, isStarted: false });
+    }
+    if (what === 'start') { if (!aircraft.has(names)) return { ok: false, why: 'not there' }; aircraft.get(names).isStarted = true; }
+    if (what === 'id') return aircraft.has(names) ? { ok: true, id: hook.objectIdOf(aircraft.get(names)) } : { ok: false, why: 'not there' };
     if (what === 'spawn' && !aircraft.has(names)) {
       const [start, ...rest] = way;
       const nose = norm(Number(/h=".*?",([\d.-]+)/.exec(lua)[1]) * 180 / Math.PI);
@@ -69,6 +81,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
   }
 
   function flown(a, dtS) {
+    if (hook.isMoved(a)) return hook.moved({ isStarted: true, ...a }, dtS);
+    if (a.isParked) return { ...a, groundSpeed: undefined, course: undefined };
     if (a.landing && !['DOWN', 'AWAY'].includes(a.landing.leg)) return rolled(a, dtS);
     if (a.landing?.leg === 'DOWN' && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < Math.max(150, a.speed * dtS)) return { ...a, alt: a.way[0].alt, landing: { ...a.landing, leg: 'ROLL' } };
     while (a.way.length > 1 && haversineM(a.lat, a.lon, a.way[0].lat, a.way[0].lon) < Math.max(1500, a.speed * dtS)) a.way.shift();
@@ -90,7 +104,11 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL } = {}
   const fake = {
     /** DCS says yes to a landing and flies a wide circle instead. */
     isFieldTaken: false,
-    evalLua, aircraft, asked,
+    /** Places it does not give: asked for one, it puts the aircraft into the other. */
+    putsInto: {},
+    /** Its parking places, [Term_Index, lat, lon] and false for one that is taken. */
+    places,
+    evalLua, aircraft, asked, hook,
     /** `dtS` pass. @returns {object[]} what flies then: { id, name, group, type, lat, lon, alt (m), course, heading,
      *   groundSpeed (m/s) } */
     step(dtS) {

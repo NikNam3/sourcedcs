@@ -14,6 +14,7 @@
 //   filedOf(flightId) the record view's `filed` block (Task 12): `{ route, altitude, departure, destination, eobtReal,
 //                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
 //                     or null
+//   filedBy(flightId) the `sub` of who filed the flight's plan, or null (the traffic knows its own by it, src/traffic/departures-spawner.js)
 //   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
 //   adoptablePlanOf(flightId, hat, world?)  the planRef a flight with no plan adopts on hat's IFR clearance or `IFR`
 //                     (adopt.js adoptableFor; Lookups.adoptablePlan, effect rows 11, 36; ADR 0191 §7), else null
@@ -110,7 +111,7 @@ function createPlanLink(deps) {
 
   function onItem(item) {
     for (const change of item.changes) {
-      if (change.ref.type === 'record') onRecord(change, item);
+      if (change.ref.type === 'record' && (change.from ?? change.to).kind === 'flight') onRecord(change, item);
       else if (change.ref.type === 'life') onRerouted(change);
       else if (change.ref.type === 'fact' && change.ref.fact === 'plan') onPlanFact(change);
     }
@@ -171,7 +172,7 @@ function createPlanLink(deps) {
       const decision = postDecision(plan, { links, routing, world: store.world(), wallNow });
       if (decision === null) continue;
       if (decision.kind === 'passed') warnOnce(`passed ${decision.planId}`, 'filed plan past its time: not posted', { planId: decision.planId });
-      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship: not posted (FACSFAC, deferred)', { planId: decision.planId });
+      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship no facility file works: not posted', { planId: decision.planId });
       else postIt(decision);
     }
   }
@@ -226,6 +227,8 @@ function createPlanLink(deps) {
       eobtMission: real === null ? null : toMissionMs(real, wallClock.now(), clock.now()) };
   }
 
+  const filedBy = (flightId) => planOf(flightId)?.submittedBy?.sub ?? null;
+
   function planNoteOf(flightId) {
     const l = linkOf(flightOf(flightId));
     return l ? noteOf(l.link) : null;
@@ -238,7 +241,7 @@ function createPlanLink(deps) {
   const hasOpenPlan = (callsign) => cache.byCallsign(callsign).length > 0;
 
   outbox.kick();   // entries a restart kept (Review Focus 4)
-  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, planNoteOf, hasOpenPlan };
+  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, filedBy, planNoteOf, hasOpenPlan };
 }
 
 module.exports = { createPlanLink };

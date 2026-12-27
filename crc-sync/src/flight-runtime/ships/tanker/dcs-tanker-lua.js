@@ -1,0 +1,37 @@
+'use strict';
+
+// The Lua the recovery tanker is flown with in DCS (docs/adr/0225; tried in DCS on 2026-12-26, design §6): the common one (flown/dcs-flown-lua.js) with the tanker's
+// task and beacon. Pure text; who sends it is flown/orders.js.
+//   spawnLua   engines off, on her side: a tanker for players and a jet that lands on her are both on it. Without a free spot nothing is made
+//   startLua   engines on; it taxies to a catapult by itself
+//   routeLua   a new way, the tanker's task on its first point. It throws a jet off the hose
+//   speedLua   only faster or slower; 15 kt more or less keep a jet on the hose
+//   homeLua    back to the ship: DCS flies its own marshal first, up to 38 NM out
+//   fuelLua    what they have, kilograms
+
+const { number, text } = require('../../../traffic/dcs-lua.js');
+const flown = require('../flown/dcs-flown-lua.js');
+
+const what = 'tanker';
+const tasks = '{{enabled=true,auto=true,id="Tanker",number=1,params={}}}';
+const HOW = Object.freeze({ category: 'AIRPLANE', task: 'Refueling', isHot: false, check: 'if #deck:getParking(true)==0 then return no("NO_SPOT") end\n', legs: [[0, 11000], [-2.2, 15000]], altM: 760, ms: 125 });
+
+/** The frequency of a TACAN channel, Hz: what the ground station answers on. */
+function tacanHz({ channel, band }) {
+  const isLow = channel < 64;
+  const base = band === 'X' ? (isLow ? 962 : 1151) : (isLow ? 1088 : 1025);
+  return (base + channel - (isLow ? 1 : 64)) * 1e6;
+}
+const beacon = (tacan) => (tacan === null ? '' : `c:setCommand({id="ActivateBeacon",params={type=4,system=${tacan.band === 'X' ? 4 : 5},AA=true,bearing=true,callsign=${text(tacan.ident)},channel=${number(tacan.channel, 0)},modeChannel=${text(tacan.band)},frequency=${number(tacanHz(tacan), 0)},unitId=g:getUnit(1):getID()}})\n`);
+
+/** @param {{ name, ship, type, side, callsign, mhz }} d `ship` her DCS unit name */
+const spawnLua = (d) => flown.spawnLua({ ...d, what, tasks, how: HOW });
+const startLua = (name) => flown.startLua({ what, name });
+/** @param {{ name, tacan, points: { lat, lon, altM, ms }[] }} d */
+const routeLua = ({ name, tacan, points }) => flown.routeLua({ what, name, points, tasks, more: beacon(tacan) });
+const speedLua = ({ name, ms }) => `-- ${what} speed ${name}${flown.COMMON}local g=find(${text(name)}) if not g then return no("NOT_THERE") end
+g:getController():setSpeed(${number(ms, 1)},true) return net.lua2json({ok=true})`;
+const homeLua = ({ name, ship }) => flown.homeLua({ what, name, ship, ms: 125, landMs: 70 });
+const fuelLua = (names) => flown.fuelLua({ what, names });
+
+module.exports = { tacanHz, spawnLua, startLua, routeLua, speedLua, homeLua, fuelLua };

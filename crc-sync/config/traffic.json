@@ -1,12 +1,31 @@
 {
-  "_comment": "The IFR overflights (docs/adr/0194, 0197). `flights`: about how many are inside the Facility `inside` at once, 0 for none. `dcsGroups`: null, and crc-sync alone flies them; a name, and inside the DCS map they are aircraft in DCS, their groups named `<dcsGroups>-<id>`: another name for every crc-sync on the same DCS server. `airlines` and `militaryCallsigns` are what a callsign starts with. A type: `type` is the ICAO designator, `dcsType` its name in DCS, `fuelKg` what it starts with, `cruiseKt` true airspeed, its levels flight levels, `paints` who flies it, each with the name of the paint's folder in DCS (DCS shows its default where it has none of that name), `limits` the slowest and fastest assigned speed its pilot takes, indicated, and the highest Mach number: about 20 knots and Mach 0.02 inside the type's own limits where those are known (docs/adr/0214); beyond them the pilot is unable (traffic/limits.js), `approach` how it flies one (docs/adr/0216): `start` the one of a chart's HI and LO it heads for, its indicated speeds on the arc and on final; DCS lands it from `releaseNm` to `lastReleaseNm` before the threshold, when it is not faster over the ground than `releaseMaxKt`; at `decideNm` its pilot goes around without a landing clearance or a free runway. A type without it flies none. `arrivalTypes` are military types that only come to land: none is drawn as an overflight. `arrivals`: for each `field` about how many aircraft come to land in an hour, 0 for none, how many are on their way at most at once, and their types; the field needs a published approach (the SOT's approaches.published) and a runway in use. A copy in state/ overrides it key by key.",
+  "_comment": "The IFR overflights (docs/adr/0194, 0197). `flights`: about how many are inside the Facility `inside` at once, 0 for none. `dcsGroups`: null, and crc-sync alone flies them; a name, and inside the DCS map they are aircraft in DCS, their groups named `<dcsGroups>-<id>`: another name for every crc-sync on the same DCS server. `destinations`: the airports one is bound for, [lat, lon], one that lies ahead of its last fix. `airlines` and `militaryCallsigns` are what a callsign starts with. A type: `type` is the ICAO designator, `dcsType` its name in DCS, `fuelKg` what it starts with, `cruiseKt` true airspeed, its levels flight levels, `paints` who flies it, each with the name of the paint's folder in DCS (DCS shows its default where it has none of that name), `limits` the slowest and fastest assigned speed its pilot takes, indicated, and the highest Mach number: about 20 knots and Mach 0.02 inside the type's own limits where those are known (docs/adr/0214); beyond them the pilot is unable (traffic/limits.js), `approach` how it flies one (docs/adr/0216): `start` the one of a chart's HI and LO it heads for, its indicated speeds on the arc and on final; DCS lands it from `releaseNm` to `lastReleaseNm` before the threshold, when it is not faster over the ground than `releaseMaxKt`; at `decideNm` its pilot goes around without a landing clearance or a free runway. A type without it flies none. `size` is its length and span in metres: with it the type is moved on the ground on our word at a field that has a network of taxiways (docs/adr/0221) while the DCS side is installed, to a parking place it fits into. `arrivalTypes` are military types that only come to land: none is drawn as an overflight. `arrivals`: for each `field` about how many aircraft come to land in an hour, 0 for none, how many are on their way at most at once, and their types; the field needs a published approach (the SOT's approaches.published) and a runway in use. `departures`: for each `field` about how many aircraft leave in an hour, 0 for none, how many are on the ground at most at once, their types and the ICAO codes they fly to; none while a player is on the ground there. A copy in state/ overrides it key by key.",
   "flights": 0,
   "inside": "ANKARA",
   "dcsGroups": null,
   "militaryShare": 0.2,
   "arrivals": [
-    { "field": "LTAG", "perHour": 0, "most": 3, "types": ["C17", "K35R", "C130", "E3TF"] }
+    { "field": "LTAG", "perHour": 0, "most": 3, "types": ["C17", "K35R", "C130", "E3TF", "F16"] }
   ],
+  "departures": [
+    { "field": "LTAG", "perHour": 0, "most": 2, "types": ["C17", "K35R", "C130", "E3TF", "F16"], "to": ["ETAR", "LICZ", "LERT", "OTBH"] }
+  ],
+  "destinations": {
+    "civil": {
+      "OIIE": [35.416, 51.152], "OMDB": [25.253, 55.364], "OMAA": [24.433, 54.651], "OTHH": [25.273, 51.608], "OBBI": [26.271, 50.634],
+      "OERK": [24.958, 46.699], "OEJN": [21.680, 39.157], "OJAI": [31.723, 35.993], "HECA": [30.122, 31.406], "ORBI": [33.263, 44.235],
+      "UBBB": [40.467, 50.047], "UGTB": [41.669, 44.955], "UDYZ": [40.147, 44.396], "UAAA": [43.352, 77.041], "VIDP": [28.567, 77.103],
+      "OPKC": [24.907, 67.161], "LTFM": [41.275, 28.752], "LTBJ": [38.292, 27.157], "LGAV": [37.936, 23.947], "LROP": [44.571, 26.085],
+      "LBSF": [42.695, 23.406], "LUKK": [46.928, 28.931], "EDDF": [50.033, 8.570], "EGLL": [51.470, -0.454], "LFPG": [49.010, 2.548],
+      "EHAM": [52.309, 4.764], "LIRF": [41.800, 12.239], "LOWW": [48.110, 16.570], "EPWA": [52.166, 20.967], "LEMD": [40.472, -3.561],
+      "UUEE": [55.973, 37.415], "UWWW": [53.505, 50.164], "DNMM": [6.577, 3.321], "HLLM": [32.894, 13.276]
+    },
+    "military": {
+      "ETAR": [49.437, 7.600], "LICZ": [37.402, 14.922], "LERT": [36.645, -6.349], "LGSA": [35.532, 24.150], "LRCK": [44.362, 28.488],
+      "OTBH": [25.117, 51.315], "OMAM": [24.248, 54.547], "OJMS": [31.827, 36.789], "HECW": [30.117, 30.915], "ORER": [36.238, 43.963],
+      "UGTB": [41.669, 44.955], "UBBB": [40.467, 50.047]
+    }
+  },
   "airlines": ["THY", "PGT", "SXS", "MEA", "RJA", "ELY", "UAE", "QTR", "ETD", "DLH", "BAW", "AFR", "KLM", "WZZ"],
   "civilTypes": [
     { "type": "A320", "dcsType": "A_320", "fuelKg": 19158, "cruiseKt": 450, "minFl": 310, "maxFl": 390, "limits": { "minKt": 160, "maxKt": 330, "maxMach": 0.80 },
@@ -22,21 +41,21 @@
   ],
   "militaryTypes": [
     { "type": "C17", "dcsType": "C-17A", "fuelKg": 80000, "cruiseKt": 450, "minFl": 290, "maxFl": 370, "limits": { "minKt": 150, "maxKt": 330, "maxMach": 0.80 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 53, "spanM": 52 },
       "paints": { "RCH": "usaf standard", "RRR": "usaf standard" } },
     { "type": "K35R", "dcsType": "KC-135", "fuelKg": 60000, "cruiseKt": 455, "minFl": 290, "maxFl": 390, "limits": { "minKt": 150, "maxKt": 330, "maxMach": 0.83 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 42, "spanM": 40 },
       "paints": { "RCH": "Standard USAF" } },
     { "type": "C130", "dcsType": "C-130", "fuelKg": 18000, "cruiseKt": 320, "minFl": 240, "maxFl": 280, "limits": { "minKt": 125, "maxKt": 280, "maxMach": 0.60 },
-      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 5, "releaseMaxKt": 185, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 170, "finalKt": 125, "releaseNm": 7, "releaseMaxKt": 185, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 30, "spanM": 41 },
       "paints": { "RCH": "US Air Force", "RRR": "Royal Air Force", "CTM": "French Air Force" } }
   ],
   "arrivalTypes": [
     { "type": "E3TF", "dcsType": "E-3A", "fuelKg": 60000, "cruiseKt": 440, "minFl": 290, "maxFl": 350, "limits": { "minKt": 150, "maxKt": 320, "maxMach": 0.78 },
-      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 5, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "LO", "arcKt": 180, "finalKt": 150, "releaseNm": 7, "releaseMaxKt": 195, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 47, "spanM": 45 },
       "paints": { "NATO": "nato" } },
     { "type": "F16", "dcsType": "F-16C_50", "fuelKg": 3200, "cruiseKt": 480, "minFl": 250, "maxFl": 350, "limits": { "minKt": 180, "maxKt": 500, "maxMach": 0.95 },
-      "approach": { "start": "HI", "arcKt": 250, "finalKt": 160, "releaseNm": 5, "releaseMaxKt": 210, "lastReleaseNm": 4, "decideNm": 1.5 },
+      "approach": { "start": "HI", "arcKt": 250, "finalKt": 160, "releaseNm": 7, "releaseMaxKt": 210, "lastReleaseNm": 4, "decideNm": 1.5 }, "size": { "lengthM": 15, "spanM": 10 }, "lastChance": true,
       "paints": { "VIPER": "default" } }
   ],
   "militaryCallsigns": ["RCH", "RRR", "CTM"]

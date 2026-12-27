@@ -8,13 +8,14 @@ import { atcTargetClick } from '../atc-scope.js';
 import { bindContact, selectContact } from '../panels/flight/contact-click.js';
 import { showTrackPanel } from '../panels/track-panel.js';
 import { coverageAtc, tracks } from '../picture.js';
+import { isAtcOn } from './map-types.js';
 import { standpointOf } from './top-down.js';
 import { lookOf, visibleViews } from './views.js';
 
 /** @param {{ isValue?: boolean }} [how] on a value of the label: its popup answers, not the contact @returns {boolean} false when it was bound */
 export function pressContact(view, id, { isValue = false } = {}) {
   if (bindContact(id)) return false;
-  if (!isValue && tracks.get(id)?.scheme === 'ATC') atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
+  if (!isValue && isAtcOn(view.type, tracks.get(id))) atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
   selectContact(id);
   if (!coverageAtc) showTrackPanel(id);
   return true;

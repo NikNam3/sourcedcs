@@ -4,6 +4,7 @@
 // one line per module it builds, `require('./<file>.js'),`, to its list and nothing else, so parallel lanes merge by
 // keeping both sides. Order does not matter; a name registered twice stops the load.
 //   FLIGHT_FACTS: every flight carries all of them (DES §5.1, §5.2).
+//   SHIP_AIRCRAFT_FACTS: every ship aircraft carries all of them (ADR 0220), in ./ship-aircraft/.
 //   PLACE_FACTS:  a place carries the ones it is made with (DES §5.10), in ./place/.
 
 const { registry } = require('../fact-kit.js');
@@ -22,6 +23,7 @@ const FLIGHT_FACTS = registry('flight', [
   require('./lateral.js'),
   require('./surface.js'),
   require('./pattern.js'),
+  require('./due-regard.js'),
 ]);
 
 const PLACE_FACTS = registry('place', [
@@ -30,6 +32,22 @@ const PLACE_FACTS = registry('place', [
   require('./place/runway-use.js'),
   require('./place/atis.js'),
   require('./place/par-approach.js'),
+  require('./place/air-plan.js'),
+  require('./place/landing-area.js'),
+  require('./place/catapult.js'),
+  require('./place/flying-case.js'),
+  require('./place/delta.js'),
+  require('./place/ship-numbers.js'),
+  require('./place/ship-order.js'),
+  require('./place/own-formations.js'),
+  require('./place/deck-jets.js'),
+  require('./place/deck-crew.js'),
 ]);
 
-module.exports = { FLIGHT_FACTS, PLACE_FACTS };
+const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [
+  require('./ship-aircraft/launch.js'),
+  require('./ship-aircraft/recovery.js'),
+  require('./ship-aircraft/tanker.js'),
+]);
+
+module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS };

@@ -7,10 +7,10 @@
 //                    itemId?, note? }   to the sender alone (`note`: what an entry that went through did not do,
 //                    entry-notes.js). The refusal is copied key by key, never spread: a refusal's
 //                    `heldBy` (CALLSIGN_IN_USE, CODE_IN_USE: the other flight) is not the ack's subject (mid review)
-//   flight-snapshot  { version, type, flightSeq, flightEpoch, missionId, hats, records, relations, requests, places, ways,
+//   flight-snapshot  { version, type, flightSeq, flightEpoch, missionId, hats, records, relations, requests, places, shipAircraft, ways,
 //                    views, sections, options, items }   what one session's hats see (session-view.js)
 //   flight-delta     { version, type, flightSeq, flightEpoch, records: { updated, removed }, relations, requests,
-//                    places, ways (each { updated, removed }), views, sections, options, items }   one per store change per
+//                    places, shipAircraft, ways (each { updated, removed }), views, sections, options, items }   one per store change per
 //                    session (view-diff.js)
 //   flight-suggestions { version, type, clientMutationId, hat, subjectId, flightSeq,
 //                      parts: [{ before, words: [{ text, open, fact }] }] }

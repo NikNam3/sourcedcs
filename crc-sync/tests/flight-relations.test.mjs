@@ -224,7 +224,7 @@ test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
   const seq = [{ by: 'runwayOwner' }, ctl];
   assert.deepEqual(follow.writers, { issue: seq, end: seq });
-  assert.deepEqual(Object.keys(RELATIONS).sort(), ['airspaceEntry', 'follow', 'formation', 'marsa', 'pointOut', 'visualSep']);
+  assert.deepEqual(Object.keys(RELATIONS).sort(), ['airspaceEntry', 'follow', 'formation', 'marsa', 'pointOut', 'tanking', 'visualSep']);
   for (const mod of Object.values(RELATIONS)) {
     for (const kind of [mod.creates, ...Object.keys(mod.transitions)]) assert.ok(mod.cites[kind].trim(), `${mod.kind} ${kind}`);
   }

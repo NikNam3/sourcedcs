@@ -196,6 +196,13 @@ test('an approach radar ignores an aircraft on the ground', () => {
   assert.deepEqual([...sweepOnce(new CoverageEngine(), [AIRFIELD], [onRamp], missionData, 2000)], ['7']);
 });
 
+test('an aircraft on a carrier\'s deck is on the ground: no approach radar shows it; one that flies over her it does', () => {
+  const ship = { id: 50, type: 'CVN_72', category: 4, lat: 37.2, lon: 35.2, alt: 0, heading: 90 };
+  const over = (id, alt, lat = 37.2005) => aircraft(id, lat, 35.2, alt);
+  const seen = sweepOnce(new CoverageEngine(), [APPROACH], [ship, over(1, 22), over(2, 180), over(3, 22, 37.21)]);
+  assert.deepEqual([...seen].sort(), ['2', '3'], 'on deck; over it; low beside her');
+});
+
 test('a radar sitting on the ramp illuminates nothing', () => {
   const grounded = { ...APPROACH, id: 'crc:9', onGround: true };
   assert.equal(sweepOnce(new CoverageEngine(), [grounded], [aircraft(1, 37.2, 35.2)]).size, 0);

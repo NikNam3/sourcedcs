@@ -45,7 +45,7 @@ function clearedLine(t, info, opened) {
 /**
  * @param {object} t the contact @param {object} v atc-scope.js's view of it
  * @param {object} info what the STARS block takes, and `speedText` ('S250'), `next` (a fix), `nextPosition` (who has the airspace it
- *   flies into), `crossings` ('120@KEMER'), `destination`, `fpm`
+ *   flies into), `crossings` ('120@KEMER'), `destination`, `fpm`, `side` (the side number of a ship's aircraft, said instead of its callsign)
  * @param {boolean} [opened] the pointer is on it: everything there is to read, whoever has the flight
  * @returns {Array<Array<{ text: string, color: string|null, blink: boolean, field?: string }>>}
  */
@@ -55,7 +55,7 @@ export function centerBlockLines(t, v, info, opened = false) {
   const warnings = v.line0.length ? [spaced(v.line0.map(i => seg(i.text, i.color, i.blink)))] : [];
   const now = v.coast ? 'CST' : atcAltitude(t) || '---';
   const ident = trackIsIdent(t) ? [seg('ID', null, true)] : [];
-  const name = valued('callsign', trackName(t), info.highlight || null);
+  const name = valued('callsign', !info.side ? trackName(t) : opened ? `${trackName(t)} ${info.side}` : info.side, info.highlight || null);
   const rules = info.rulesMark ? [seg(info.rulesMark)] : [];
   const here = info.onFrequency ? [seg(ON_FREQUENCY_MARK)] : [];
   if (v.kind === 'PDB' && !opened) return [...warnings, [...here, ...spaced([name, ...rules])], spaced([seg(now + trend(info.fpm)), ...ident])];

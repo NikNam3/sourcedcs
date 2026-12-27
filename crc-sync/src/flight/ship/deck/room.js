@@ -1,0 +1,84 @@
+'use strict';
+
+// What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
+//   Deck { plan, setFor, jets, lifts, units, towed, lost }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
+//   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
+//   towed: { side: { alongM, isThere, isHeld, isBlocked } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
+//   lost: [side]                      cold jets DCS had and has no more: destroyed
+//   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
+//   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
+//   standing(deck, except)            all that takes room now or soon, [{ f, r, h, side?, unit?, isWide }]
+//   standingAt(deck, p, except)      those that are so near p this second
+//   isRoom(deck, p, except)           nothing is so near that two would touch · isFit(deck, jet) it may stay where it is
+//   isInWay(deck, jet)                it stands where the guide wants no display object. One that came aboard stands where DCS led it, as long as
+//                                     nobody has respotted the deck since; never in the landing area
+//   nextSpot(deck, type)              the spot DCS puts the next of that type on, or null · spotToOpen(deck, type) the side to take away for one, none that HANDLER put there
+//   landingRoom(deck)                 the places left for jets that land
+//   inLandingArea(deck)               the sides and units in it, tows across it with them
+//   onCatapult(deck, no)              { blocked: what stands in its way, by: the unit at its start or null }
+
+const G = require('./geometry.js');
+const W = require('./way.js');
+const { TYPES, typeOf } = require('./types.js');
+
+const APART_M = 9.5;        // two jets side by side, wings folded
+const SPOT_M = 9;           // DCS takes no spot with something so near
+const AT_CATAPULT_M = 12;
+
+const isCold = (jet) => ['STANDING', 'TOWED', 'RIDING'].includes(jet.state);
+const goalOf = (jet) => (isCold(jet) ? jet.to ?? jet.at : null);
+const at = ([f, r, h]) => ({ f, r, h });
+
+function deckOf(world, ship, lookups) {
+  const handled = lookups.deckPlanOf(ship), fact = world.places[ship]?.facts.deckJets;
+  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
+}
+
+function standing({ jets, units }, except = null) {
+  const cold = Object.entries(jets).filter(([side, j]) => side !== except && goalOf(j)).map(([side, j]) => ({ ...goalOf(j), side, isWide: TYPES[j.type].isWide }));
+  return [...cold, ...units.map(u => ({ ...u, isWide: TYPES[typeOf(u.type)]?.isWide ?? false }))];
+}
+
+/** Those that stand there now, wherever they are to go. */
+const standingAt = ({ jets, units }, p, except = null) => [...Object.entries(jets).filter(([side, j]) => side !== except && ['STANDING', 'RIDING'].includes(j.state)).map(([side, j]) => ({ ...j.at, side })), ...units]
+  .filter(q => G.gap(p, q) < APART_M);
+
+const isRoom = (deck, p, except = null) => G.isOnDeck(deck.plan, p) && standing(deck, except).every(q => G.gap(p, q) >= APART_M);
+const isFit = (deck, p) => G.isAllowed(deck.plan, deck.setFor, p);
+
+const isIdle = (jet) => jet.state === 'STANDING' && jet.queue === null && !jet.isBelow;
+const isInWay = (deck, jet) => isIdle(jet) && !isFit(deck, jet.at) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
+
+/** Whether a spot can take that type, without `except`. */
+function isUsable(deck, no, type, except = null) {
+  const { plan } = deck, all = standing(deck, except), near = (n) => all.filter(q => G.gap(q, at(plan.spots[n])) < SPOT_M), { isWide } = TYPES[type];
+  if (near(no).length || (isWide && !plan.wide.includes(no))) return false;
+  return (plan.beside[no] ?? []).every(n => (isWide ? near(n).length === 0 : near(n).every(q => !q.isWide)));
+}
+const spotsOf = (deck) => Object.keys(deck.plan.spots).map(Number).sort((a, b) => a - b);
+const nextSpot = (deck, type) => spotsOf(deck).find(no => isUsable(deck, no, type)) ?? null;
+
+function spotToOpen(deck, type) {
+  for (const no of spotsOf(deck)) {
+    const side = Object.keys(deck.jets).find(k => isIdle(deck.jets[k]) && !deck.jets[k].isByHand && G.spotAt(deck.plan, deck.jets[k].at) === no);
+    if (side && isUsable(deck, no, type, side)) return side;
+  }
+  return null;
+}
+
+const landingRoom = (deck) => deck.plan.landing.map(at).filter(p => standing(deck).every(q => G.gap(p, q) >= SPOT_M));
+
+const isAcross = (plan, jet) => jet.state === 'TOWED' && W.wayOf(jet).flat().some(p => G.isInLandingArea(plan, p));
+function inLandingArea({ plan, jets, units }) {
+  const cold = Object.keys(jets).filter(side => (jets[side].state === 'STANDING' && G.isInLandingArea(plan, jets[side].at)) || isAcross(plan, jets[side]));
+  return [...cold.map(side => ({ side })), ...units.filter(u => G.isInLandingArea(plan, u)).map(({ unit }) => ({ unit }))];
+}
+
+function onCatapult({ plan, jets, units }, no) {
+  const start = at(plan.catapults[no]), by = units.find(u => G.gap(u, start) < AT_CATAPULT_M)?.unit ?? null;
+  const cold = Object.keys(jets).filter(side => goalOf(jets[side]) && G.isOnCatapult(plan, goalOf(jets[side]), no)).map(side => ({ side }));
+  const parked = units.filter(u => u.unit !== by && G.isOnCatapult(plan, u, no) && !Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M)).map(({ unit }) => ({ unit }));
+  return { blocked: [...cold, ...parked], by };
+}
+
+module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, isRoom, isFit, isInWay, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };

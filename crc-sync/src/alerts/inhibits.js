@@ -8,6 +8,7 @@
 //     lead's flight. They are tracked as part of it (5-5-8, the periphery) and alert against everyone outside it from
 //     their own positions. Split, a member's track is no flight's until it is bound again.
 //   - the flights of a RECORDED MARSA (2-1-11, 9-2-13) are never compared with each other; terminated, they are.
+//   - a flight that proceeds with due regard (1-2-1) keeps its own distance from everybody.
 // One flight's own tracks are one aircraft too (`inhibitedPair(a, a)`).
 // Per-target inhibits (ASDE-X's tower command, STARS's LA inhibit) are their kinds' own (runway-safety.js,
 // low-altitude.js).
@@ -35,9 +36,11 @@ function createInhibits(store) {
     return out;
   }
 
-  /** Whether two flights are never compared: one flight, or both in one RECORDED MARSA. */
+  const isDueRegard = (id) => store.world().flights?.[id]?.facts?.dueRegard?.state === 'DUE_REGARD';
+
+  /** Whether two flights are never compared: one flight, both in one RECORDED MARSA, or one of them with due regard. */
   function inhibitedPair(a, b) {
-    if (a === b) return true;
+    if (a === b || isDueRegard(a) || isDueRegard(b)) return true;
     return relations().some(r => r.kind === 'marsa' && r.state === 'RECORDED'
       && r.parties.some(p => p.flightId === a) && r.parties.some(p => p.flightId === b));
   }

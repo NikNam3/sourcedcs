@@ -80,4 +80,11 @@ function daylight(latDeg, lonDeg, ms) {
   return 'NIGHT';
 }
 
-module.exports = { sunTimes, daylight };
+/** The first sunrise and the first sunset after `ms`, or null in a polar day or night. */
+function sunAfter(latDeg, lonDeg, ms) {
+  const days = [0, 1].map(d => sunTimes(latDeg, lonDeg, ms + d * DAY_MS));
+  const after = (key) => days.map(day => day[key]).find(t => t > ms) ?? null;
+  return { riseMs: after('riseMs'), setMs: after('setMs') };
+}
+
+module.exports = { sunTimes, sunAfter, daylight };

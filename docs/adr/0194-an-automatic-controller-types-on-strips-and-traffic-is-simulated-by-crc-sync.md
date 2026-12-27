@@ -50,3 +50,9 @@ transports that cross the Centers, talk to whoever works there and need a contro
 - The numbers are a mean: with `flights` 6 there are mostly 5 to 7 in the Center, 4 to 8 with humans about.
 - Asking whose airspace a place is in is slow over the real outlines, so the drawing makes one try a second, not all at once.
 - Not in it: DCS aircraft inside the map (since built, [0197](0197-inside-the-map-dcs-flies-the-overflights.md)), voices (since built, [0196](0196-the-simulated-pilots-talk-on-srs-from-what-their-strips-say.md)), arrivals and departures, real schedules, any role but the Center.
+
+## A destination (2026-12-28)
+
+An overflight has a destination on its strip: one of `destinations` in `config/traffic.json` that lies within 40 degrees of its last leg and 100 NM or more beyond it
+(`traffic/draw-destination.js`). It is typed before the limit, as an arrival's field is, so the limit stays the last fix and the flight still leaves over it. A field of a
+Facility is never one.

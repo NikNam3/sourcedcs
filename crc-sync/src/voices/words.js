@@ -5,7 +5,7 @@
 //   heading, time      2-4-17 f, d: three digits, four digits
 //   speed, Mach        2-4-17 h, i: "TWO FIVE ZERO KNOTS", "MACH POINT SIX FOUR"
 //   a frequency        2-4-17 g: "ONE TWO ZERO POINT THREE", nothing behind the second decimal
-//   an identification  2-4-20: the telephony name, the digits one by one (its note allows that for airlines too, whose number is
+//   an identification  2-4-20: the telephony name, or the word it is (a military callsign, "MAULER"), the digits one by one (its note allows that for airlines too, whose number is
 //                      otherwise said in pairs), "HEAVY" or "SUPER"
 //   a fix, an airway   2-5-1, 2-5-2: a name that can be said as a word is one, anything else goes letter by letter
 //   a runway           2-4-17 k: "RUNWAY TWO THREE", "RUNWAY ONE EIGHT LEFT"
@@ -65,12 +65,13 @@ function spokenFrequency(mhz) {
 /** @param {{ callsign: string, aircraft: { wake: string|null } }} flight  @param {Record<string, string>} telephony prefix -> name */
 function spokenCallsign({ callsign, aircraft }, telephony) {
   const [, prefix, rest] = /^([A-Z]*)(.*)$/.exec(callsign.toUpperCase());
-  const name = telephony[prefix]?.toUpperCase() ?? spelled(prefix);
+  const name = telephony[prefix]?.toUpperCase() ?? spokenName(prefix);
   return `${name} ${spelled(rest)}`.trim() + (WEIGHTS[aircraft.wake] ?? '');
 }
 
 /** @param {{ facilityId: string, role: string|null }} at  @param {Record<string, string>} facilities id -> name, where it is not the id */
-const spokenPosition = ({ facilityId, role }, facilities) =>
-  [(facilities[facilityId] ?? facilityId).toUpperCase(), FUNCTIONS[role]].filter(Boolean).join(' ');
+/** `isDeparting`: an approach control is the departure control of a flight that leaves (P/CG DEPARTURE CONTROL). */
+const spokenPosition = ({ facilityId, role, isDeparting = false }, facilities) =>
+  [(facilities[facilityId] ?? facilityId).toUpperCase(), isDeparting && role === ROLES.AP ? 'DEPARTURE' : FUNCTIONS[role]].filter(Boolean).join(' ');
 
 module.exports = { spelled, spokenRunway, spokenName, spokenPlace, spokenNumber, spokenAltitude, spokenHeading, spokenTime, spokenSpeed, spokenFrequency, spokenCallsign, spokenPosition, asSentence };

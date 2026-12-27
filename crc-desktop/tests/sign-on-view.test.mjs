@@ -34,6 +34,12 @@ test('an approach\'s airspace shows while its airport is looked at or worked, ne
   assert.equal(boundsOf([]), null);
 });
 
+test('a ship has a mark of her own', () => {
+  const ship = { ...airport, kind: 'SHIP', id: 'CV1', outlines: [] };
+  const icon = (c) => featuresOf([ship, airport], (p) => placeState(p, c), () => false).marks.features.map(f => f.properties.icon);
+  assert.deepEqual([icon(picked()), icon(picked({ draft: { TWR: ['AP'] } }))], [['ship', 'airport'], ['ship-mine', 'airport-mine']]);
+});
+
 test('a number stands inside its outline and away from the airport', () => {
   const ring = box(36, 34).points;
   const p = labelPoint(ring, [airport.at]);

@@ -6,7 +6,7 @@
 //               sample a pass: the turn window and every lookup of the pass read it; a track that left is forgotten),
 //               then the bindings (bindings.js; a flight whose track is gone or has had no return for too long gets
 //               `radarId lost`), then each ACTIVE flight's contact and track events (track-events.js)
-//   tick()      onTracks(), then the clock (clock-events.js): the void times, `store.recheck()` over every ACTIVE flight
+//   tick()      onTracks(), then the clock (clock-events.js): the void times, the ships' windows and decks (flight/ship/now-due.js), `store.recheck()` over every ACTIVE flight
 //               (triggers and voids, Q29), `store.staffingChanged()` (the H189 revert once the H190 grace is over,
 //               Q33), the permissions to enter an airspace that are over or due (airspace/grants.js), then the NO_PARTY ends
 //   bindByHand(flightId, trackId), handBound(flightId)  bindings.js, for flight-bind (Task 12, Q37)
@@ -18,6 +18,7 @@ const { trackInputs, lostInputs, regainedInputs } = require('./track-events.js')
 const { voidInputs, createNoParty } = require('./clock-events.js');
 const { createWorldSend } = require('./world-send.js');
 const { overEntries, dueGrants } = require('../../airspace/grants.js');
+const { dueAtShips } = require('../../flight/ship/now-due.js');
 const { ROLES } = require('../../facility/roles.js');
 
 const TICK_MS = 1000;
@@ -96,8 +97,21 @@ function createWorldFeed(deps) {
     for (const input of dueGrants(store.world(), airspaces)) clockSend.send(input);
   }
 
+  /** The ships' windows and decks: each input asked for against the world as the one before left it, each tried once a pass. */
+  function shipEvents() {
+    const tried = new Set();
+    for (;;) {
+      const world = store.world();
+      const next = dueAtShips(world, lookupsFor(world), clock.now()).find(input => !tried.has(JSON.stringify(input)));
+      if (!next) return;
+      tried.add(JSON.stringify(next));
+      clockSend.send(next);
+    }
+  }
+
   function clockEvents() {
     for (const input of voidInputs(store.world(), clock.now())) clockSend.send(input);
+    shipEvents();
     store.recheck();
     store.staffingChanged();
     airspaceEvents();

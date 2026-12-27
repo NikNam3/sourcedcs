@@ -7,9 +7,11 @@
 // fly, also in a turn or on a heading. Past its last fix a flight flies straight on, and so does the way here.
 // A Center has a flight up to 60 NM before its own airspace: whoever it came from is not ahead of it then. So the way counts
 // from where it comes into the Center's own airspace (`isOwn`, lookups.js ownAreas); only one that never does (OWN_NM) counts from the flight.
-// `back`: that airspace is the one the flight is still in, before it has come into the Center's own: a route that cuts a corner of the Center's.
+// `back`: the way comes through that airspace also before it comes into the Center's own: a route that cuts a corner of the Center's.
 // An arrival's way ends at its field (`endAt`): nobody behind it is asked.
-// Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only where it changes.
+// Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only for where that one begins. An airspace
+// flown through for less than LOOK_NM is nobody's next: its own Center, asked the same way, would not find it on the way either and gave the
+// flight straight back (S15L and S15U, to and fro for a minute, 2026-12-27).
 
 const { legsOver, pointsAlong } = require('../flight/along.js');
 const { heightAhead } = require('../flight/height-ahead.js');
@@ -27,14 +29,18 @@ const NONE = Object.freeze({ next: null, boundaryNm: null, lastFix: null, minute
 /** The side of its fix a flight coming in on `course` holds on (TBL 2-3-11 H: the holding direction from the fix). */
 const sideFor = (course) => DIRECTIONS[Math.round((((course + 180) % 360) / 360) * DIRECTIONS.length) % DIRECTIONS.length];
 
-/** The way's points around where it first comes into somebody else's airspace (see the head), every STEP_NM; none within
- *  PROJECT_NM: []. */
-function pointsToNext(legs, heightAt, isOwn, areas) {
-  const areasAt = (p) => areas.areaAt({ lat: p.lat, lon: p.lon, altFt: heightAt(p.nm) }) ?? [];
-  const first = (points, holds) => { for (const p of points) if (holds(areasAt(p))) return p.nm; return null; };
-  const ownNm = first(pointsAlong(legs, LOOK_NM, OWN_NM), (met) => met.some(isOwn)) ?? 0;
-  const nextNm = first(pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm), (met) => met.some(a => !isOwn(a)));
-  return nextNm === null ? [] : [...pointsAlong(legs, STEP_NM, nextNm, Math.max(ownNm, nextNm - LOOK_NM))];
+/** Whose airspace the way first comes into that is not its own, and where: `{ owners, nm, back }` (nextOwners's; `back` see the head), none within PROJECT_NM: null. */
+function nextOn(legs, heightAt, isOwn, areas) {
+  const at = (p) => ({ ...p, altFt: heightAt(p.nm) });
+  const isIn = (holds) => (p) => (areas.areaAt(at(p)) ?? []).some(holds);
+  const first = (points, holds) => { for (const p of points) if (isIn(holds)(p)) return p; return null; };
+  const ownNm = first(pointsAlong(legs, LOOK_NM, OWN_NM), isOwn)?.nm ?? 0;
+  const met = first(pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm), (a) => !isOwn(a));
+  if (!met) return null;
+  const owners = nextOwners([at(met)], isOwn, areas);
+  const theirs = (a) => !isOwn(a) && a.ownerPositionIds.some(p => owners.some(o => o.to === p));
+  const back = first(pointsAlong(legs, LOOK_NM, ownNm - LOOK_NM), theirs) !== null;
+  return { owners, back, nm: (first(pointsAlong(legs, STEP_NM, met.nm, Math.max(ownNm, met.nm - LOOK_NM)), theirs) ?? met).nm };
 }
 
 /** The legs over `fixes`, up to `endAt` with one, and how high the flight is along them. */
@@ -53,18 +59,12 @@ function legsAndHeights({ track, fixes, pointOf, clearedFt = null, endAt = null 
  */
 function wayAhead({ track, fixes, pointOf, areas, isOwn, clearedFt = null, endAt = null }) {
   const { legs, heightAt } = legsAndHeights({ track, fixes, pointOf, clearedFt, endAt });
-  let last = null;
-  const points = pointsToNext(legs, heightAt, isOwn, areas);
-  function* watched() { for (const p of points) { last = p; yield { ...p, altFt: heightAt(p.nm) }; } }
-  const owners = nextOwners(watched(), isOwn, areas);
-  if (owners.length !== 1) return { ...NONE };
+  const found = nextOn(legs, heightAt, isOwn, areas);
+  if (found?.owners.length !== 1) return { ...NONE };
+  const { owners: [{ to: next }], nm, back } = found;
   const toFixes = legs.filter(l => l.to?.name);
-  const leg = toFixes.filter(l => l.toNm < last.nm).at(-1) ?? toFixes[0] ?? null;
-  const here = areas.areaAt({ lat: track.lat, lon: track.lon, altFt: track.altFt }) ?? [];
-  const comesIn = pointsAlong(legs, LOOK_NM, last.nm);
-  const back = !here.some(isOwn) && here.some(a => a.ownerPositionIds.includes(owners[0].to))
-    && [...comesIn].some(p => (areas.areaAt({ lat: p.lat, lon: p.lon, altFt: heightAt(p.nm) }) ?? []).some(isOwn));
-  const way = { ...NONE, next: owners[0].to, boundaryNm: last.nm, back };
+  const leg = toFixes.filter(l => l.toNm < nm).at(-1) ?? toFixes[0] ?? null;
+  const way = { ...NONE, next, boundaryNm: nm, back };
   if (!leg) return way;
   return { ...way, lastFix: leg.to.name, side: sideFor(leg.courseDeg),
     minutesToLastFix: track.groundSpeedKt > 0 ? leg.toNm / track.groundSpeedKt * 60 : null };

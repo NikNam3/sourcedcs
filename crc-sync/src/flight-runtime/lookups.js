@@ -10,6 +10,21 @@
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner luawRules   the directory (facility files)
+//   shipIds shipOf shipsOf steeringOf catapultsOf tankersMax tankerCallsign isClearOfLandingArea   the directory (directory-ships.js)
+//   shipMotion(ship)        what the ship does in DCS, `{ state }`: ON_THE_WAY, TURNING, STEADYING, STEADY or LOST; null while
+//                           nobody measures it (late-bound, optional: carrier backend 3)
+//   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
+//                           optional: carrier backend 3)
+//   shipSteering(ship)      how she is steered, for her panels; null: nobody steers her (late-bound: ships/steering/index.js viewOf)
+//   deckUnits(ship)         the aircraft DCS shows standing on her deck, `{ here: [{ unit, type, f, r, h }], left: [{ unit, at, isLanded }] }` (late-bound:
+//                           ships/deck/units.js); deckPlanOf(ship) the directory's
+//   shipTankers(ship)       what crc-sync does with her recovery tankers, for her panels; null: she has none (late-bound: ships/tanker/index.js viewOf)
+//   finalBearing(ship)      her final bearing, magnetic: planned, or while she is on the wind; else null (late-bound, optional: ships/index.js)
+//   codeOfSide(ship, side)  the squawk that side number always has, or null (docs/adr/0231)
+//   unit(id)                what DCS calls one of its units, `{ callsign, type, group, side, isUnread }` (`side`: ships/nose-numbers.js), or null: for the aircraft on her own deck
+//                           only (ship-aircraft/link-due.js), never for a radar contact
+//   minutesToDeck(ship, id)  how long until the flight on its approach passes her deck; null: not known (late-bound, optional: ships/tanker/)
+//   coastNm(lat, lon)       NM to the nearest coast, 0 over land; null where it is not known (late-bound, optional: ship/sea.js)
 //   staffed(pos) holderHats(pos)  staffing.js
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
 //                           H284)
@@ -32,6 +47,8 @@
 //                           Without a return it is the coasting track (`coasting: true`, tracker/index.js), then null
 //   aircraft(id)            the simulated aircraft that flies it, wherever the radars see it (its pilot's and the automatic
 //                           controller's view, docs/adr/0194), else `track`
+//   canTaxi(id, args)       whether there is a way over the taxiways of `args.route` from where the simulated aircraft stands (ground/route.js,
+//                           late-bound, optional: canTaxiOf); true where nobody is moved on our word
 //   procedure(type, end)    the published approach (late-bound, optional: approaches/approaches.js procedureOf), or null
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
@@ -39,6 +56,7 @@
 //   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
+//   freeCode()              a discrete code nobody holds, or null (code-allocator.js free): for a flight that needs one now
 //   neverAssignedWhy(code)  why a controller may not assign the code, or null (us-special-codes.js NEVER_ASSIGNED;
 //                           JO 7110.65BB 5-2-3..5-2-6), read by the clearance and the create (CODE_NOT_ASSIGNED)
 
@@ -53,6 +71,7 @@ const { fixAt } = require('./track-geometry.js');
 const { trackIdOf } = require('../traffic/as-track.js');
 
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
+const NO_UNITS = Object.freeze({ here: Object.freeze([]), left: Object.freeze([]) });
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
 /**
@@ -81,7 +100,18 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const procedureOf = deps.procedureOf ?? (() => null);
+  const freeCode = deps.freeCode ?? (() => null);
+  const canTaxiOf = deps.canTaxiOf ?? (() => true);
   const coastViewOf = deps.coastViewOf ?? (() => null);
+  const noseOf = deps.noseOf ?? (() => ({ side: null, isUnread: false }));
+  const shipMotionOf = deps.shipMotionOf ?? (() => null);
+  const shipPositionOf = deps.shipPositionOf ?? (() => null);
+  const finalBearingOf = deps.finalBearingOf ?? (() => null);
+  const shipSteeringOf = deps.shipSteeringOf ?? (() => null);
+  const shipTankersOf = deps.shipTankersOf ?? (() => null);
+  const deckUnitsOf = deps.deckUnitsOf ?? (() => NO_UNITS);
+  const minutesToDeckOf = deps.minutesToDeckOf ?? (() => null);
+  const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
@@ -157,6 +187,29 @@ function createLookups(deps) {
       procedure: procedureOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,
+      ownersOf: (airspaceId) => airspaces.get(airspaceId)?.ownerPositionIds ?? [],
+      shipIds: D.shipIds,
+      shipOf: D.shipOf,
+      shipsOf: D.shipsOf,
+      steeringOf: D.steeringOf,
+      catapultsOf: D.catapultsOf,
+      tankersMax: D.tankersMax,
+      tankerCallsign: D.tankerCallsign,
+      isClearOfLandingArea: D.isClearOfLandingArea,
+      shipMotion: shipMotionOf,
+      shipPosition: shipPositionOf,
+      shipSteering: shipSteeringOf,
+      finalBearing: finalBearingOf,
+      minutesToDeck: minutesToDeckOf,
+      shipTankers: shipTankersOf,
+      deckPlanOf: D.deckPlanOf,
+      deckUnits: deckUnitsOf,
+      codeOfSide: D.codeOfSide,
+      unit(id) {
+        const t = trackStore.get(id);
+        return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null, ...noseOf(t.name ?? null) } : null;
+      },
+      coastNm: coastNmAt,
       towered: D.towered,
       runwayOwner: D.runwayOwner,
       movementAreaOwner: D.movementAreaOwner,
@@ -172,16 +225,19 @@ function createLookups(deps) {
       daylight,
       track,
       aircraft,
+      canTaxi: (id, args) => canTaxiOf(aircraft(id), args),
       inAirspace,
       classAt,
       isSharedCode,
       neverAssignedWhy,
+      freeCode,
     };
   };
   // The cover outside a world (ADR 0191 §2, §5): the plan link posts an empty approach's pickup HELD by its Center
   lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
   // The areas reader the routes between Facilities use: whose airspace a point is in (src/automation/, src/traffic/)
   lookupsFor.areas = areas;
+  lookupsFor.shipPosition = shipPositionOf; // outside a world too: a ship's own area (src/airspace/ship-areas.js)
   return lookupsFor;
 }
 

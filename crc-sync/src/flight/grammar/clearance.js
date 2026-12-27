@@ -6,7 +6,7 @@
 //   C VIA <route…> [REL …|HFR <n>M]                cleared via a route (local); DCT and the route's own aerodromes are
 //                                                  left out (route-words.js)
 //   C <ICAO> / C <FIX>                             clearance limit: an airport (also the destination) or a fix (TBL
-//                                                  2-3-11 A, F); a name the map knows as a fix is the fix. On a flight
+//                                                  2-3-11 A, F); a name the map knows as a fix and not as an airport is the fix. On a flight
 //                                                  with no clearance yet it is the clearance itself, as filed to that limit
 //   C <LIMIT> [VIA <route…>] [REL …|HFR <n>M]      cleared to a limit, via a route or as filed (4-2-1 a, b: "cleared
 //                                                  to (limit) via (route)"), in one entry
@@ -91,7 +91,8 @@ function cleared(words, ctx) {
 }
 
 function limit(word, ctx) {
-  if (ctx.lookups.isFix(word)) return { kind: 'limit', args: { limit: word } };
+  // LTAG is a point of the real map too: as a fix it left every arrival without a destination (2026-12-27).
+  if (ctx.lookups.isFix(word) && ctx.lookups.isAirport?.(word) !== true) return { kind: 'limit', args: { limit: word } };
   return isIcao(word) ? { kind: 'limit', args: { limit: word, destination: word } } : refuse('UNKNOWN_FIX', { detail: word });
 }
 

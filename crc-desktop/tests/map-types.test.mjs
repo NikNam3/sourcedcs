@@ -13,6 +13,9 @@ import { fieldAt } from '../app/public/js/maps/label-fields.js';
 import { groundBlockLines, groundHeading, groundShows } from '../app/public/js/maps/ground-traffic.js';
 import { runwayLines } from '../app/public/js/maps/ground-layers.js';
 import { mapsAfter, offeredMaps, rowMaps } from '../app/public/js/maps/position-maps.js';
+import { highestMaps } from '../app/public/js/maps/top-down.js';
+import { panelsAfter } from '../app/public/js/panels/position-panels.js';
+import { PANEL_TITLES } from '../app/public/js/dock-handle.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { airspaceFrames, booked, LOW } from './helpers/airspace-frames.mjs';
@@ -170,9 +173,22 @@ test('a Position just taken opens its first map, a map nobody here works on goes
   assert.deepEqual(after(['LC'], [], [ground]), [[], []]);
 });
 
+test('a Position at the ship opens its own panel in place of a map, which is offered all the same and may be closed', () => {
+  const topology = shippedTopology();
+  setFacilityTopology(topology);
+  assert.deepEqual(mapsAfter([], ['CV_MARSHAL', 'CV_BRIDGE'], []).open, []);
+  assert.deepEqual(types(mapsAfter([], ['CV_STRIKE'], []).open), ['APPROACH CARRIER']);
+  assert.deepEqual([types(offeredMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL', 'CV_STRIKE']))], [['APPROACH CARRIER'], [], ['APPROACH CARRIER']]);
+  assert.deepEqual(panelsAfter([], ['CV_MARSHAL', 'CV_APP_A', 'CV_APP_B']), { open: ['marshalmap', 'approachmap'], close: [] });
+  assert.deepEqual(panelsAfter(['CV_MARSHAL', 'CV_APP_A'], ['CV_APP_A', 'LC']), { open: [], close: ['marshalmap'] });
+  assert.deepEqual(panelsAfter(['CV_MARSHAL'], []), { open: [], close: [] }, 'a lost link closes nothing');
+  const named = topology.flatMap(f => f.positions).flatMap(p => p.panels);
+  assert.deepEqual(named.filter(id => !PANEL_TITLES[id]), [], 'each is a panel');
+});
+
 test('on the ground: what rolls and what flies low, where it points, and its label', () => {
   const at = (ft) => ({ onGround: false, altitude: { ft, source: 'MODE_C' } });
-  assert.deepEqual([groundShows({ onGround: true }, 200), groundShows(at(2000), 200), groundShows(at(9000), 200), groundShows({ onGround: false }, 200)], [true, true, false, true]);
+  assert.deepEqual([groundShows({ onGround: true }, 200), groundShows(at(2000), 200), groundShows(at(3000), 238), groundShows(at(9000), 200), groundShows({ onGround: false }, 200)], [true, true, true, false, true]);
   const p = (lat) => ({ lat, lon: 35 });
   assert.equal(groundHeading('a', [p(37)], p(37)), null, 'never moved');
   assert.equal(Math.round(groundHeading('a', [p(37), p(37.001)], p(37.001))), 0);
@@ -194,4 +210,22 @@ test('levels reach FL660; a map saved when FL600 was the top has no upper limit'
   assert.equal(typedLevel('661'), null);
   assert.equal(cleanShow('CENTER', { high: 600 }).high, 660);
   assert.equal(cleanShow('CENTER', { high: 590 }).high, 590);
+});
+
+test('a ship\'s aircraft is named by its side number, opened by both', () => {
+  assert.equal(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }))[0], '401');
+  assert.ok(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }, true))[0].startsWith('THY4KP 401'));
+});
+
+test('the control zones of a Ground map: those of the airspaces and those of the charts, and the one round an airfield', async () => {
+  const { zoneRings, zoneRound } = await import('../app/public/js/maps/ground-zones.js');
+  const { loadCharts } = await import('../app/public/js/maps/charts.js');
+  const square = (lon) => [[[lon, 37], [lon + 0.2, 37], [lon + 0.2, 37.2], [lon, 37.2], [lon, 37]]];
+  const zone = (type, lon) => ({ type: 'Feature', properties: { type, name: 'X', limits: 'SFC–3000' }, geometry: { type: 'Polygon', coordinates: square(lon) } });
+  const body = { theater: 'T', charts: [{ name: 'A', kind: 'AIRSPACE', geojson: { features: [zone('CTR', 35), zone('TMA', 35)] } }] };
+  assert.equal(zoneRound({ lat: 37.1, lon: 35.1 }), null);
+  await loadCharts('T', () => ({}), { fetchFn: async () => ({ ok: true, status: 200, json: async () => body, headers: { get: () => null } }) });
+  assert.equal(zoneRings().length, 1, 'no approach airspace');
+  assert.ok(zoneRound({ lat: 37.1, lon: 35.1 }));
+  assert.equal(zoneRound({ lat: 38, lon: 35.1 }), null);
 });

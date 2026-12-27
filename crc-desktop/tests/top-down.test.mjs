@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { contactState, noteOwnership } from '../app/public/js/contact-state.js';
 import { highestMaps, placeOf, standpointOf, takenOver } from '../app/public/js/maps/top-down.js';
 import { withTaken } from '../app/public/js/maps/approach-look.js';
-import { MAP_TYPES } from '../app/public/js/maps/map-types.js';
+import { isDrawnOn } from '../app/public/js/maps/ship-maps.js';
+import { isAtcOn, MAP_TYPES } from '../app/public/js/maps/map-types.js';
 import { mapLabel } from '../app/public/js/maps/saved-maps.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
@@ -16,6 +17,7 @@ setFacilityTopology([
   facility('SOUTH', 2, { SG: [ground('BBBB')], SA: [{ type: 'APPROACH' }] }),
   facility('MID', 3, { M1: [{ type: 'CENTER' }], M2: [{ type: 'CENTER' }] }),
   facility('WING', 4, { TC: [{ type: 'TACTICAL' }] }),
+  { ...facility('SHIP', 5, { ST: [{ type: 'APPROACH' }] }), ships: [{ ship: 'CVN1', at: null, positions: ['ST'] }] },
 ]);
 const G = { type: 'GROUND', field: 'AAAA' }, A = { type: 'APPROACH', facility: 'NORTH' }, S = { type: 'APPROACH', facility: 'SOUTH' }, C = { type: 'CENTER' };
 /** What each visible map is to the Position. */
@@ -69,4 +71,19 @@ test('mine on another map is short, and one offered to the Position of this map 
   assert.equal(contactState(rel({ place: 'ASIDE' }), true, 0), 'ASIDE');
   assert.equal(contactState(rel({ place: 'TAKEN' }), true, 0), 'MINE');
   assert.equal(contactState(rel({ place: 'ASIDE', handoffIn: {} }), true, 0), 'OFFERED');
+});
+
+test('no Center stands in for a ship, and she is drawn on her own map and on the Center map of whose airspace she is in', () => {
+  const own = { type: 'APPROACH', facility: 'SHIP' }, look = { id: 'CVN1', picture: { area: { within: ['SEA'] } } }, areas = [{ id: 'SEA', owners: ['M2'] }, { id: 'LAND', owners: ['M1'] }];
+  assert.equal(on('ST', C), 'ASIDE');
+  assert.deepEqual(takenOver(C, [C], ['ST', 'M1']), []);
+  assert.deepEqual(highestMaps(['ST', 'M1']).map(mapLabel), ['APPROACH SHIP', 'CENTER']);
+  assert.deepEqual([own, A, C].map(m => isDrawnOn(m, look, areas, ['ST', 'M1'])), [true, false, false]);
+  assert.equal(isDrawnOn(C, look, areas, ['ST', 'M2']), true);
+});
+
+test('only the tactical map lets the server say how a contact is drawn', () => {
+  const seen = { scheme: 'TACTICAL' };
+  assert.deepEqual(['TACTICAL', 'CENTER', 'APPROACH', 'GROUND'].map(type => isAtcOn(type, seen)), [false, true, true, true]);
+  assert.equal(isAtcOn('TACTICAL', { scheme: 'ATC' }), true);
 });

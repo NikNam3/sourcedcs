@@ -11,6 +11,7 @@ const { lookAhead } = require('../src/traffic/look-ahead.js');
 const { procedureFrom, onLine, nmBetween } = require('../src/flight/approach-procedure.js');
 const { isEstablishedOn } = require('../src/flight/approach-path.js');
 const { haversineM, projectPos } = require('../src/geo.js');
+const { approachAhead } = require('../src/flight/approach-ahead.js');
 
 const END = 'QQQQ/23';
 const SPEEDS = { arcKt: 180, finalKt: 150 };
@@ -53,7 +54,7 @@ function checkFlown(way, p, start, what) {
     const arc = way.filter(at => at.approach?.leg === 'ARC');
     const off12 = arc.map(at => Math.abs(nmBetween(p.navaid, at) - start.arcNm));
     const on = off12.findIndex((nm, i) => nm <= 0.1 && off12[i + 10] <= 0.1);
-    assert.ok(on >= 0 && on <= 150, `${what}: on the arc after ${on} s`);
+    assert.ok(on >= 0 && on <= 170, `${what}: on the arc after ${on} s`);
     assert.ok(Math.max(...off12.slice(on)) <= 0.2, `${what}: ${Math.max(...off12.slice(on)).toFixed(2)} NM off the arc`);
   }
   const settled = way.findIndex(at => at.approach?.leg === 'FINAL' && Math.abs(off(at).rightNm) <= 0.05 && Math.abs(at.course - p.courseTrue) < 3);
@@ -158,6 +159,17 @@ test('cleared again on the arc it goes on, to the other type too; told the other
   assert.equal(again({ start: 'LO' }), 'START');
 });
 
+test('cleared for the same approach again while it goes around over the final course, it starts at the start fix again', () => {
+  const field = Object.values(FIELDS)[0];
+  const env = envOf(field, WINDS['from the west']);
+  const p = procedure(field, 'ILS');
+  const s = p.starts[1];
+  const at4 = fly(outOf(s, p.courseTrue + 180 - 360 * (p.courseTrue > 180), 10, 5000), cleared({ type: 'ILS', start: 'LO' }, { altFt: 50 }), env, { done: at => at.approach?.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 4 }).at(-1);
+  const around = follow(at4, cleared({ type: 'ILS', start: 'LO' }, { state: 'MISSED_APPROACH', version: 6 }), env, 1);
+  assert.equal(around.approach.leg, 'AROUND');
+  assert.equal(follow(around, cleared({ type: 'ILS', start: 'LO' }, { version: 7 }), env, 1).approach.leg, 'START');
+});
+
 test('a missed approach goes on to the missed approach point, climbing, then to its fix, and holds there', () => {
   for (const [name, field] of Object.entries(FIELDS)) {
     const env = envOf(field, WINDS['from the west']);
@@ -165,7 +177,7 @@ test('a missed approach goes on to the missed approach point, climbing, then to 
     const s = p.starts[1];
     const at4 = fly(outOf(s, p.courseTrue + 180 - 360 * (p.courseTrue > 180), 10, 5000), cleared({ type: 'ILS', start: 'LO' }, { altFt: 50 }), env, { done: at => at.approach?.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 4 }).at(-1);
     const way = fly(at4, cleared({ type: 'ILS', start: 'LO' }, { state: 'MISSED_APPROACH', version: 6 }), env, { most: 1800 });
-    assert.deepEqual(legs(way), ['FINAL', 'MISSED', 'HOLD'], name);
+    assert.deepEqual(legs(way), ['AROUND', 'MISSED', 'HOLD'], name);
     assert.ok(way.every((at, i) => i === 0 || at.levelFt >= way[i - 1].levelFt) && way.at(-1).levelFt === 5000);
     const straight = way.filter(at => at.approach.leg !== 'HOLD').map(at => Math.abs(onLine(at, p.threshold, p.courseTrue).rightNm));
     assert.ok(Math.max(...straight) < 0.15, `${name}: ${Math.max(...straight)}`);
@@ -175,7 +187,7 @@ test('a missed approach goes on to the missed approach point, climbing, then to 
     // the wind behind it in the turn takes it a little across the course
     const { outboundTrue, turns } = p.missed.hold;
     const beside = held.map(at => onLine(at, p.missed, outboundTrue + 180).rightNm * (turns === 'R' ? 1 : -1));
-    assert.ok(Math.min(...beside) > -1.2, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
+    assert.ok(Math.min(...beside) > -1.6, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
     assert.ok(held.slice(300).some(at => nmBetween(at, p.missed) < 0.6), 'over the fix again');
   }
 });
@@ -206,7 +218,7 @@ test('told to fly fast it slows down in time by itself, and turns onto the final
     const final = way.filter(at => at.approach?.leg === 'FINAL').map(at => ({ at, ...onLine(at, p.threshold, p.courseTrue) }));
     const side = Math.sign(final[0].rightNm);
     const beyond = Math.max(...final.map(f => -side * f.rightNm));
-    assert.ok(beyond <= 0.1, `${name}: ${beyond.toFixed(2)} NM through the final course`);
+    assert.ok(beyond <= 0.2, `${name}: ${beyond.toFixed(2)} NM through the final course`);
     const atFaf = final.find(f => f.alongNm <= p.fafNm);
     assert.ok(atFaf.at.kt <= 170, `${name}: ${atFaf.at.kt.toFixed(0)} kt at the final approach fix`);
   }
@@ -225,4 +237,37 @@ test('established (P/CG): within half scale of the final course, along it, and o
   }
   assert.deepEqual([says('ILS', 10, 1.1), says('ILS', 10, -1.4), says('LOC', 5, 1.4)], [true, false, false]);
   assert.deepEqual([says('TAC', 10, 4.8), says('TAC', 10, -5.2)], [true, false]);
+});
+
+for (const [name, field] of Object.entries(FIELDS)) for (const remembers of [true, false]) {
+  test(`${name}: the way shown is the one it flies, ${remembers ? 'with' : 'without'} what the aircraft remembers`, () => {
+    const p = procedure(field, 'ILS');
+    const [hi] = p.starts;
+    const facts = cleared({ type: 'ILS', start: 'HI' });
+    const shown = (at) => approachAhead(facts.lateral, { ...at, approachLeg: remembers ? at.approach ?? null : null }, p, field.geometry.threshold);
+    const names = (at) => shown(at).map(x => x.name).filter(Boolean);
+    const from = outOf(hi, 0, 15);
+    const whole = shown(from);
+    assert.deepEqual(names(from), ['QQHII', 'QQLOO', 'QQFAF', 'QQSTP', '23']);
+    const arc = whole.filter(x => x.name === null);
+    assert.ok(arc.length >= 8 && arc.every(x => Math.abs(nmBetween(p.navaid, x) - 12) < 0.05));
+    const flown = fly(from, facts, envOf(field), { done: toThreshold(p) });
+    for (const place of whole.filter(x => x.name !== 'QQLOO')) assert.ok(Math.min(...flown.map(at => nmBetween(at, place))) < 1, `${place.name ?? 'the arc'} is flown over`);
+    const midArc = flown.find(at => at.approach.leg === 'ARC' && nmBetween(at, hi) > 5);
+    assert.deepEqual(names(midArc), ['QQLOO', 'QQFAF', 'QQSTP', '23']);
+    assert.ok(shown(midArc).length < whole.length - 3, 'the arc behind it is gone');
+    const late = flown.find(at => at.approach.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 5);
+    assert.deepEqual(names(late), ['QQSTP', '23']);
+  });
+}
+
+test('going around: on to the runway and the missed approach\'s fix, then that fix alone', () => {
+  const field = FIELDS['right arc'];
+  const p = procedure(field, 'ILS');
+  const { lateral } = cleared({ type: 'ILS', start: 'HI' }, { state: 'MISSED_APPROACH' });
+  const on = (nm) => { const [lat, lon] = projectPos(p.threshold.lat, p.threshold.lon, p.courseTrue + 180, nm * 1852); return { lat, lon }; };
+  const names = (at, procedureNow = p) => approachAhead(lateral, at, procedureNow, field.geometry.threshold).map(x => x.name);
+  assert.deepEqual(names(on(2)), ['23', 'QQMIS']);
+  assert.deepEqual(names(on(-1)), ['QQMIS']);
+  assert.deepEqual(names(on(2), null), [], 'no published one: nobody knows');
 });

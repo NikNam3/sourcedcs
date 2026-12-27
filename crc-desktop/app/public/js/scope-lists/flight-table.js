@@ -12,10 +12,10 @@ import { hatOf } from '../panels/flight/contact-facts.js';
 import { selectedStrip, selectStrip } from '../panels/flight/selection.js';
 import { grantRequest } from '../panels/flight/strip-actions.js';
 import { rectIn } from '../windows.js';
-import { COLUMNS, EMPTY } from './flight-columns.js';
+import { FLIGHT_COLUMNS, EMPTY } from './flight-columns.js';
 import { dragList, keep, kept, placeList } from './list-place.js';
 import { openColumns, openLengths } from './table-menus.js';
-import { columnTurned, gridOf, ordered, sortedBy, tableState } from './table-state.js';
+import { columnTurned, gridOf, inOrder, sortedBy, tableState } from './table-state.js';
 
 const GAP_PX = 6;
 const LEFT_PX = 150; // beside the STARS lists
@@ -39,7 +39,7 @@ function barButton(text, title, onClick) {
 export function mountFlightTable(view, key, spec, read) {
   const box = element('div', 'scope-list flight-list');
   box.dataset.list = key;
-  const bar = element('div', 'flight-list-bar'), head = element('div', 'flight-list-head'), body = element('div', 'flight-list-rows');
+  const bar = element('div', 'flight-list-bar'), headings = element('div', 'flight-list-head'), body = element('div', 'flight-list-rows');
   let shown = []; // the rows as drawn
   let isOver = false;
   let columnsDrawn = '';
@@ -50,7 +50,7 @@ export function mountFlightTable(view, key, spec, read) {
   const fold = barButton('▲', 'Fold', () => change({ isFolded: !state().isFolded }));
   const columns = barButton('F', 'Columns', () => openColumns(columns, spec, () => state().shown, (k) => change(columnTurned(spec, state(), k))));
   bar.append(length, columns, element('span', 'flight-list-title', spec.title), fold, barButton('✕', 'Close', () => stepShared(view.type, key, 1)));
-  box.append(bar, head, body);
+  box.append(bar, headings, body);
 
   /** Under the flight list before it, while nobody has moved it. */
   function place() {
@@ -71,12 +71,12 @@ export function mountFlightTable(view, key, spec, read) {
     const cell = e.target.closest('button');
     const row = cell && shown.find(r => r.id === cell.parentNode.dataset.id);
     if (!row) return;
-    const { field } = COLUMNS[cell.dataset.key];
+    const { field } = FLIGHT_COLUMNS[cell.dataset.key];
     if (!field) { pressCallsign(row); return; }
     selectRow(row); // the words offered are the selected strip's
     editFlightValue(row.record, field(row), rectIn(cell, cell.getBoundingClientRect()), () => {});
   });
-  head.addEventListener('click', (e) => { const by = e.target.closest('button')?.dataset.key; if (by) { isOver = false; change(sortedBy(state(), by)); isOver = true; } });
+  headings.addEventListener('click', (e) => { const by = e.target.closest('button')?.dataset.key; if (by) { isOver = false; change(sortedBy(state(), by)); isOver = true; } });
 
   // ── The pointer: its order holds, and the contact of the line shows its label ──
   let pointed = null;
@@ -87,9 +87,9 @@ export function mountFlightTable(view, key, spec, read) {
 
   // ── Drawing ──
   function drawHead({ shown: keys, sort, isDown }) {
-    head.style.gridTemplateColumns = gridOf(keys);
-    head.replaceChildren(...keys.map(k => {
-      const button = element('button', k === sort ? 'is-sorted' : '', COLUMNS[k].head, `${COLUMNS[k].title}${k === sort ? (isDown ? ', down' : ', up') : ''}`);
+    headings.style.gridTemplateColumns = gridOf(keys);
+    headings.replaceChildren(...keys.map(k => {
+      const button = element('button', k === sort ? 'is-sorted' : '', FLIGHT_COLUMNS[k].head, `${FLIGHT_COLUMNS[k].title}${k === sort ? (isDown ? ', down' : ', up') : ''}`);
       button.type = 'button';
       button.dataset.key = k;
       return button;
@@ -100,7 +100,7 @@ export function mountFlightTable(view, key, spec, read) {
     const line = element('div', 'flight-list-row');
     line.style.gridTemplateColumns = gridOf(keys);
     line.append(...keys.map(k => {
-      const cell = element(k === 'cs' || COLUMNS[k].field ? 'button' : 'span', `flight-list-${k}`);
+      const cell = element(k === 'cs' || FLIGHT_COLUMNS[k].field ? 'button' : 'span', `flight-list-${k}`);
       if (cell.type) cell.type = 'button';
       cell.dataset.key = k;
       return cell;
@@ -116,7 +116,7 @@ export function mountFlightTable(view, key, spec, read) {
     line.classList.toggle('is-selected', row.id === selected);
     line.classList.toggle('is-pointed', row.trackId !== null && view.label.id === row.trackId);
     keys.forEach((k, i) => {
-      const cell = line.children[i], { field, text } = COLUMNS[k];
+      const cell = line.children[i], { field, text } = FLIGHT_COLUMNS[k];
       const name = field ? field(row) : null;
       const isOpen = name !== null && mayEditFlight(row.record, name);
       say(cell, text(row) || (isOpen ? EMPTY : ''));
@@ -129,9 +129,9 @@ export function mountFlightTable(view, key, spec, read) {
     if (box.hidden) { point(null); return; }
     const now = state();
     const { rows, fields } = read();
-    shown = ordered(rows.filter(r => spec.has(r, fields)), now, isOver ? shown.map(r => r.id) : null);
+    shown = inOrder(rows.filter(r => spec.has(r, fields)), now, isOver ? shown.map(r => r.id) : null);
     say(length, String(now.length)); say(fold, now.isFolded ? '▼' : '▲');
-    head.hidden = body.hidden = now.isFolded || shown.length === 0;
+    headings.hidden = body.hidden = now.isFolded || shown.length === 0;
     const as = JSON.stringify([now.shown, now.sort, now.isDown]);
     if (as !== columnsDrawn) { columnsDrawn = as; drawHead(now); body.replaceChildren(); }
     while (body.children.length > shown.length) body.lastChild.remove();

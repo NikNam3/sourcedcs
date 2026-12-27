@@ -11,7 +11,7 @@
 // The table names every registered fact; a fact without a row, a choice that is not one of the fact's states, or a
 // shape other than `none` for a fact with no tokens stops the load (a programming error, as defineFact's checks).
 
-const { FLIGHT_FACTS, PLACE_FACTS } = require('./facts/index.js');
+const { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require('./facts/index.js');
 const { tokensFor } = require('./grammar/index.js');
 
 const text = Object.freeze({ shape: 'text' });
@@ -34,17 +34,33 @@ const SHAPES = Object.freeze({
   lateral: text,
   surface: text,                                                                // T <route> <runway>…, runway words
   pattern: choice('IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC'),                 // <leg>, GA, CL
+  dueRegard: choice('WITH_ATC', 'DUE_REGARD'),                                  // X DUE, DUE
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),
   runwayUse: text,                                                              // USE|ARR [approach], DEP, X USE
   atis: none,                                                                   // the world's (src/atis/loop.js)
   parApproach: text,                                                            // TDZE|TCH|DH|GPA <n>, X <word> (ADR 0190)
+  // a ship's (carrier backend 1)
+  airPlan: text,                                                                // WIN, CHG, CLOSE, X WIN
+  landingArea: text,                                                            // PREP, RDY, FOUL <min>, MINWIND <kt>
+  catapult: choice('SECURED', 'LAUNCHING'),                                     // SEC, LCH
+  flyingCase: text,                                                             // CASE <n>, LCASE <n>
+  delta: text,                                                                  // DELTA <min>
+  shipNumbers: text,                                                            // MRAD, DRAD <deg>, DIV <field>, X …
+  shipOrder: text,                                                              // HELM <course>/<kt>, FORM, STN, GUARD, X …
+  ownFormations: text,                                                          // SAVE <name>, X SAVE <name>
+  deckJets: text,                                                               // TOW, LOWER, RESPOT, … <side>
+  deckCrew: text,                                                               // DECK AUTO|HAND
+  // a ship aircraft's (ADR 0220)
+  launch: text,                                                                 // LIST, EVT, ORD, CAT, HOLD, UP, DOWN, TAXI, …
+  recovery: text,                                                               // CKIN, EAT, ESTB, COMM, WO, …
+  tanker: choice('SOUR'),                                                       // SOUR
 });
 
 /** The load-time check (see the head of this file). */
 function checkShapes() {
-  for (const [name, mod] of [...Object.entries(FLIGHT_FACTS), ...Object.entries(PLACE_FACTS)]) {
+  for (const [name, mod] of [...Object.entries(FLIGHT_FACTS), ...Object.entries(PLACE_FACTS), ...Object.entries(SHIP_AIRCRAFT_FACTS)]) {
     if (!Object.hasOwn(SHAPES, name)) throw new Error(`options-shape: fact ${name} has no shape`);
     const s = SHAPES[name];
     if (s.shape === 'choice') {
@@ -53,7 +69,7 @@ function checkShapes() {
     }
     if (s.shape !== 'none' && tokensFor(name).length === 0) throw new Error(`options-shape: ${name} has no tokens: its shape is none`);
   }
-  if (Object.hasOwn(FLIGHT_FACTS, 'requests') || Object.hasOwn(PLACE_FACTS, 'requests')) {
+  if (Object.hasOwn(FLIGHT_FACTS, 'requests') || Object.hasOwn(PLACE_FACTS, 'requests') || Object.hasOwn(SHIP_AIRCRAFT_FACTS, 'requests')) {
     throw new Error('options-shape: a fact named requests would collide with the Options requests key');
   }
 }

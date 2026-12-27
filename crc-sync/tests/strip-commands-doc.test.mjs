@@ -4,24 +4,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
-import { doc, firstCells, ruleCells, ON_RUNWAY, spoken } from './helpers/strip-commands.mjs';
+import { doc, firstCells, ruleCells, placeOf, spoken } from './helpers/strip-commands.mjs';
 import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseEntry, GRAMMARS } = require('../src/flight/grammar/index.js');
 const { ROLES } = require('../src/facility/roles.js');
+const { NIMITZ } = require('../src/flight/ship/deck/plans/index.js');
 const { headed } = require('../src/flight/grammar/words.js');
 const { foldLine } = require('../src/flight/line/fold.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
-  const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT)\b/;
-  const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, LTAA15L: ROLES.CTR } }) });
+  const lookedUp = /^(405 )?(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT|LINK|TKR|HAWK)\b/;
+  const ctx = fixtureCtx({ now: Date.UTC(2020, 5, 1, 13, 50), subjectId: 'F1', hat: 'LC', lookups: { ...fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, LTAA15L: ROLES.CTR } }), deckPlanOf: () => ({ plan: NIMITZ }) } });
   const world = emptyWorld();
-  world.places['LTAG/05'] = { kind: 'place', id: 'LTAG/05', placeKind: 'runwayEnd', facts: {} };
-  const onRunway = { ...ctx, world, subjectId: 'LTAG/05' };
-  const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), ON_RUNWAY.test(c) ? onRunway : ctx).refusal]);
+  for (const [id, placeKind] of [['LTAG/05', 'runwayEnd'], ['CVN72', 'ship'], ['CVN72/CAT3', 'catapult']]) world.places[id] = { kind: 'place', id, placeKind, facts: {} };
+  world.shipAircraft = { sa1: { kind: 'shipAircraft', id: 'sa1', ship: 'CVN72', side: '405', facts: {} } };
+  const on = (cell) => (placeOf(cell) ? { ...ctx, world, subjectId: placeOf(cell) } : ctx);
+  const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), on(c)).refusal]);
   assert.deepStrictEqual(answers.filter(([e, refusal]) => refusal !== undefined
     && !(lookedUp.test(e) && ['UNKNOWN_SUBJECT', 'UNKNOWN_AIRSPACE', 'BAD_TRANSITION', 'REQUEST_CLOSED'].includes(refusal))), []);
 });

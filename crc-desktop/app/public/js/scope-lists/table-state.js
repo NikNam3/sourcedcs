@@ -2,7 +2,7 @@
 
 // What a flight list keeps of itself beside its place: the columns shown, the order, how many rows, folded or not. Pure.
 
-import { COLUMNS, sortValue } from './flight-columns.js';
+import { FLIGHT_COLUMNS, sortValue } from './flight-columns.js';
 
 /** How many rows a list may have at most; 0: all. */
 export const LENGTHS = [0, 3, 5, 10, 20];
@@ -29,7 +29,7 @@ const compared = (a, b) => (typeof a === 'string' && typeof b === 'string' ? a.l
  * @param {object[]} rows @param {object} state tableState's
  * @param {string[]|null} held the ids as they stand while the pointer is over the list: they keep their places, a new one goes to the end
  */
-export function ordered(rows, { sort, isDown, length }, held = null) {
+export function inOrder(rows, { sort, isDown, length }, held = null) {
   const value = new Map(rows.map(r => [r, sortValue(sort, r)]));
   const by = (a, b) => {
     const [x, y] = [value.get(a), value.get(b)];
@@ -42,4 +42,4 @@ export function ordered(rows, { sort, isDown, length }, held = null) {
 }
 
 /** The widths of the shown columns, for a CSS grid. */
-export const gridOf = (shown) => shown.map(k => `${COLUMNS[k].width}ch`).join(' ');
+export const gridOf = (shown) => shown.map(k => `${FLIGHT_COLUMNS[k].width}ch`).join(' ');

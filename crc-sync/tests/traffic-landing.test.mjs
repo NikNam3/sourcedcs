@@ -101,6 +101,6 @@ test('breaking off: the points again every 5 s until it follows, a minute at mos
 });
 
 test('whose the aircraft is in each step', () => {
-  assert.deepEqual(STEPS.filter(name => isDcsOwn({ name })), ['RELEASED', 'ROLLING_OUT', 'PARKED']);
-  assert.deepEqual(STEPS.filter(name => isDown({ name })), ['ROLLING_OUT', 'PARKED']);
+  assert.deepEqual(STEPS.filter(name => isDcsOwn({ name })), ['COLD', 'TAXIING_OUT', 'TAKING_OFF', 'RELEASED', 'ROLLING_OUT', 'TAXIING_IN', 'PARKED']);
+  assert.deepEqual(STEPS.filter(name => isDown({ name })), ['ROLLING_OUT', 'TAXIING_IN', 'PARKED']);
 });

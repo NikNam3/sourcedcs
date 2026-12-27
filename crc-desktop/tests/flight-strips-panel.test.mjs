@@ -45,6 +45,15 @@ test('a fact this hat may write is a button, one it may not is text with the rea
   assert.equal(other.field(f2, 'GC', 'clearance'), undefined, 'nothing to say and nothing to write: not drawn');
 });
 
+test('a VFR strip has no clearance field, until a clearance makes the flight IFR', async () => {
+  const p = await panel(['CD']);
+  const f = p.create(p.me, 'CD', 'VIPER11', { rules: 'VFR' });
+  assert.equal(p.field(f, 'CD', 'clearance'), undefined);
+  assert.equal(p.field(f, 'CD', 'vertical').tagName, 'button');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', f, 'IFR'));
+  assert.equal(p.field(f, 'CD', 'clearance').textContent, 'CLNC');
+});
+
 test('a dimmed strip has no field to click', async () => {
   const { stripElement } = await freshGraph().import('panels/flight/strip-view.js');
   const model = { key: 'f1@LC', id: 'f1', hat: 'LC', dimmed: true, mine: false, colour: null, holder: 'AP', callsign: 'X', typeLine: '', rules: '',

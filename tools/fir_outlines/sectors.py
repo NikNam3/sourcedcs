@@ -120,8 +120,9 @@ def _overlap(a: tuple, b: tuple) -> bool:
     return max(a[0] or 0, b[0] or 0) < min(a[1] or top, b[1] or top)
 
 
-def neighbours(shapes: dict, bands: dict) -> dict[str, list[str]]:
-    """Per Position those it may be combined with: MIN_SHARED_NM of border and a common height, or the layer above or below."""
+def neighbours(shapes: dict, bands: dict, name=position_of) -> dict[str, list[str]]:
+    """Per Position those it may be combined with: MIN_SHARED_NM of border and a common height, or the layer above or below.
+    `name(number, tag)` is the Position."""
     touch = {(a, b) for a in shapes for b in shapes if a != b
              and shapes[a].boundary.intersection(shapes[b].boundary.buffer(1.0)).length >= MIN_SHARED_NM * geo.NM}
 
@@ -131,7 +132,7 @@ def neighbours(shapes: dict, bands: dict) -> dict[str, list[str]]:
         return tag_a != tag_b and (bands[a][tag_a][1] == bands[b][tag_b][0] or bands[a][tag_a][0] == bands[b][tag_b][1])
 
     every = [(n, tag) for n in sorted(bands) for tag in bands[n]]
-    return {position_of(*x): [position_of(*y) for y in every if together(*x, *y)] for x in every}
+    return {name(*x): [name(*y) for y in every if together(*x, *y)] for x in every}
 
 
 def as_firs(sectors: dict, classes: tuple) -> list[Fir]:

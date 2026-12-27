@@ -10,6 +10,9 @@
 //   world       { source: 'world', create: { callsign, rules, planRef, holder, plan: 'FILED', airborne?, aircraft?,
 //               beacon? } }: a plan posting (ADR 0175). `airborne` absent is false: a plan posts to its departure field
 //               before it departs (Ruling (lane B): a posted plan is on the ground, ADR 0175 §1; not a default field).
+//   world       { source: 'world', create: { callsign, rules, holder, airborne, shipAircraft, aircraft?, beacon? } }: a ship aircraft
+//               that has no flight and needs one (ship-aircraft/link-due.js; ADR 0220). It is tied to it in the same item.
+// A record a Position at a ship makes for a flight in the air is a visitor's: its ship aircraft is made with it (visitor.js).
 // A beacon is four octal digits, and one another ACTIVE flight binds is CODE_IN_USE (ADR 0175 §7, Q35); a controller's
 // beacon the aircraft selects itself is CODE_NOT_ASSIGNED (5-2-3..5-2-6), a posted plan's never is.
 // The callsign is trimmed and upper-cased; another live flight with it, case-blind, is CALLSIGN_IN_USE (local: one
@@ -24,7 +27,9 @@ const { checkArgs } = require('../fact-kit.js');
 const { refuse, isRefusal } = require('../refusal.js');
 const { hatProblem } = require('../authority.js');
 const { draftOf, put, freshId } = require('./world.js');
-const { stepDerived } = require('./derive.js');
+const { stepDerived, runDerived } = require('./derive.js');
+const { subjectOf } = require('./step.js');
+const { arrives } = require('../ship-aircraft/visitor.js');
 const { callsignOf, callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
 
@@ -32,11 +37,14 @@ const RULES = Object.freeze(['IFR', 'VFR', 'SVFR']);
 const ARGS = Object.freeze({
   controller: { required: ['callsign', 'rules', 'airborne'], optional: ['aircraft', 'beacon', 'planRef'] },
   world: { required: ['callsign', 'rules', 'planRef', 'holder', 'plan'], optional: ['airborne', 'aircraft', 'beacon'] },
+  ship: { required: ['callsign', 'rules', 'holder', 'airborne', 'shipAircraft'], optional: ['aircraft', 'beacon'] },
 });
 const AIRCRAFT_TEXT = Object.freeze(['type', 'wake', 'equipment']);
 // A four-digit octal beacon code (7110.65 5-2-1; AIM 4-1-20).
 const BEACON_RE = /^[0-7]{4}$/;
 const FILE_ROW = 'create: the plan files (H193)';
+
+const SHIP_ROW = 'create: its ship aircraft (ADR 0220)';
 
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const bad = (detail) => refuse('BAD_ARGS', { detail });
@@ -54,7 +62,8 @@ function aircraftProblem(a) {
 
 /** BAD_ARGS (or UNKNOWN_POSITION for a posting target) unless `spec` is a create of `source`, else null. */
 function specProblem(spec, source, lookups) {
-  const keys = checkArgs(spec, ARGS[source]);
+  const form = source === 'world' && spec?.shipAircraft !== undefined ? 'ship' : source;
+  const keys = checkArgs(spec, ARGS[form]);
   if (keys) return keys;
   if (!callsignOf(spec.callsign)) return bad('callsign is text');
   if (!RULES.includes(spec.rules)) return bad(`rules ${spec.rules} is not one of ${RULES.join(' ')}`);
@@ -64,7 +73,7 @@ function specProblem(spec, source, lookups) {
   }
   if (spec.planRef !== undefined && !(typeof spec.planRef === 'string' && spec.planRef)) return bad('planRef is text');
   if (source === 'world') {
-    if (spec.plan !== 'FILED') return bad('a posted plan starts FILED');
+    if (form === 'world' && spec.plan !== 'FILED') return bad('a posted plan starts FILED');
     if (!lookups.isPosition(spec.holder)) return refuse('UNKNOWN_POSITION', { detail: String(spec.holder) });
   }
   return aircraftProblem(spec.aircraft);
@@ -81,6 +90,15 @@ function codeProblem(beacon, world, ctx, source) {
   if (why !== null) return refuse('CODE_NOT_ASSIGNED', { detail: why });
   const holder = codeHeldBy(world, beacon, ctx.lookups);
   return holder === null ? null : refuse('CODE_IN_USE', { detail: `${beacon} is held by ${holder}` });
+}
+
+/** Why the ship aircraft it is for cannot have it, or null. */
+function forShipProblem(spec, world) {
+  if (spec.shipAircraft === undefined) return null;
+  const aircraft = subjectOf(world, spec.shipAircraft);
+  if (isRefusal(aircraft)) return aircraft;
+  if (aircraft.kind !== 'shipAircraft') return refuse('UNKNOWN_SUBJECT', { detail: `${aircraft.id} is not a ship aircraft` });
+  return aircraft.flightId === null ? null : bad(`${aircraft.id} has a flight`);
 }
 
 /** Who may make it: a world posting anyone; a controller a hat it holds on the `create` list. */
@@ -101,7 +119,7 @@ function grantProblem(input, ctx) {
  */
 function viaCreate(world, input, env) {
   const spec = input.create;
-  const no = grantProblem(input, env.ctx) ?? specProblem(spec, input.source, env.ctx.lookups);
+  const no = grantProblem(input, env.ctx) ?? specProblem(spec, input.source, env.ctx.lookups) ?? forShipProblem(spec, world);
   if (no) return no;
   const callsign = callsignOf(spec.callsign);
   const holderOfCallsign = callsignHolder(world, callsign);
@@ -118,6 +136,9 @@ function viaCreate(world, input, env) {
     draft = stepDerived(draft, { row: FILE_ROW, input: file }, env, 1);
     if (isRefusal(draft)) return draft;
   }
+  const ship = spec.shipAircraft !== undefined ? [{ link: { subjectId: spec.shipAircraft, flightId: id } }] : arrives(draft.world, id, env.ctx);
+  draft = runDerived(draft, ship.map(d => ({ row: SHIP_ROW, ...d })), env, 0);
+  if (isRefusal(draft)) return draft;
   return { draft, subjectId: id, cause: { subjectId: id, kind: 'create' } };
 }
 

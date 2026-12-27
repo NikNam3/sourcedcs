@@ -113,6 +113,14 @@ test('StreamUnits asks for a non-zero poll_rate and a max_backoff (never 0x0800)
   assert.equal(b.subarray(0, 4).toString('hex'), '08011005', 'poll_rate 1, max_backoff 5 by default');
 });
 
+test('a mission without a single unit: the link is up as soon as DCS has taken the call', async (t) => {
+  quietConsole(t);
+  fake.reset((call) => call.sendMetadata(new grpc.Metadata()));
+  const c = startClient(t);
+  await until(() => c.linkState === 'connected');
+  assert.equal(fake.unitCalls.length, 1);
+});
+
 // ── 2. No re-sync loop ───────────────────────────────────────────────────────
 
 test('a held-open unit stream is asked for exactly once', async (t) => {
@@ -262,4 +270,21 @@ test('the reconnect delay never drops below the base, so the rate has a floor', 
   for (let n = 0; n < 6; n++) {
     for (let i = 0; i < 200; i++) assert.ok(c._backoffDelay(n) >= 100, `retry ${n} went below the floor`);
   }
+});
+
+test('who takes fuel, and who stops: the receiver\'s unit, and nothing for a static or an unknown one', async (t) => {
+  quietConsole(t);
+  const by = (unit) => ({ initiator: { unit: { ...unitMsg(unit).unit } } });
+  fake.reset(dcsStreamUnits([1]), (call) => {
+    call.write({ time: 1, refueling: by(7) });
+    call.write({ time: 2, refueling: { initiator: { unknown: { name: 'x' } } } });
+    call.write({ time: 3, refueling_stop: by(7) });
+  });
+  const c = new GrpcClient();
+  t.after(() => c.close());
+  const events = [];
+  c.on('refuel', (e) => events.push(e));
+  c.connect();
+  await until(() => events.length >= 2);
+  assert.deepEqual(events, [{ unit: 7, isOn: true }, { unit: 7, isOn: false }]);
 });

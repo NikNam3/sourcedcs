@@ -134,7 +134,14 @@ test('Ground sees the aircraft on the field, turned the way they roll, and none 
     expect(centre, 'it opens on the airfield').toEqual([37, 35.43]);
     await page.screenshot({ path: test.info().outputPath('ground.png') });
     const far = await page.evaluate(() => { const { map } = crc.maps.readyViews()[0]; map.jumpTo({ center: [30, 40], zoom: 3 }); const c = map.getCenter(); return [map.getZoom(), Math.abs(c.lat - 37), Math.abs(c.lng - 35.43)]; });
-    expect(far[0], 'it cannot be zoomed out far').toBeGreaterThanOrEqual(12);
+    expect(far[0], 'it cannot be zoomed out far').toBeGreaterThan(10);
+    // The tower's control zone (docs/adr/0201 §6): drawn, and all of it in sight at the furthest out.
+    const zone = await page.evaluate(() => {
+      const { map } = crc.maps.readyViews()[0], bounds = map.getBounds();
+      const rings = map.getSource('ground-zones')._data.features.map(f => f.geometry.coordinates).filter(r => r.some(([lon, lat]) => Math.abs(lat - 37) < 0.2 && Math.abs(lon - 35.43) < 0.2));
+      return { rings: rings.length, visible: map.getLayoutProperty('ground-zones', 'visibility'), whole: rings.flat().every(p => bounds.contains(p)) };
+    });
+    expect(zone).toEqual({ rings: 1, visible: 'visible', whole: true });
     expect(Math.max(far[1], far[2]), 'nor moved away from the airfield').toBeLessThan(0.15);
     await page.screenshot({ path: test.info().outputPath('ground-far.png') });
     expect(consoleErrors.filter(e => /TypeError|ReferenceError|is not a|undefined|layers?\./.test(e))).toEqual([]);

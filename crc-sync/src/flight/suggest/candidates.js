@@ -17,6 +17,8 @@ const { typedName } = require('../grammar/index.js');
 const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
+const { shipWords, catapultWords } = require('./ship-words.js');
+const { shipAircraftWords, tankerWords } = require('./ship-aircraft-words.js');
 const { WORDS: PAR_WORDS, CLEAR_WORDS: PAR_CLEAR_WORDS } = require('../grammar/par-approach.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
@@ -34,8 +36,12 @@ const DAY_MIN = 24 * 60;
 const closed = (...texts) => texts.map(text => ({ text }));
 const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample ? { sample } : { fact, by }) });
 
-/** A place's words: its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
-function placeWords(place) {
+const WORDS_OF_SHIP = { ship: shipWords, catapult: catapultWords };
+
+/** A place's words: a ship's and a catapult's their own (ship-words.js), else its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
+function placeWords(place, world, lookups) {
+  const ofShip = WORDS_OF_SHIP[place.placeKind];
+  if (ofShip) return ofShip(place, world, lookups);
   const par = Object.hasOwn(place.facts, 'parApproach')
     ? [...Object.values(PAR_WORDS).map(w => open(`${w} `, null, 'parApproach')), ...closed(...Object.values(PAR_CLEAR_WORDS))] : [];
   return [...closed(...(PLACE_WORDS[place.placeKind] ?? [])), ...par];
@@ -113,7 +119,7 @@ function clearanceWords(flight, f, options) {
 }
 
 function groundWords(f) {
-  return [open('T ', 'T A'), ...['HS', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('X TO'),
+  return [open('T ', 'T A'), ...['HS', 'CR', 'W', 'TO'].flatMap(w => f.ends.map(endWord(w))), ...closed('HP', 'X HP', 'X TO'),
     ...(f.tracked ? [] : closed('AB')), ...closed('PRK')];
 }
 
@@ -135,7 +141,7 @@ const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'
 const VFR_SERVICE = ['FF', 'ROS'];
 function serviceWords(flight) {
   const vfr = flight.facts.rules.state !== 'IFR';
-  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS');
+  return closed(...(vfr ? [...VFR_SERVICE, 'X ALT'] : []), 'X FF', 'X ROS', ...(flight.aircraft.military && !GROUND.includes(flight.facts.surface.state) ? ['DUE'] : []), 'X DUE');
 }
 
 /**
@@ -148,27 +154,32 @@ function entryWords(world, flight, { airspaces }) {
     ...(airspaces.ir.length > 0 ? [open('ENT ', `ENT ${airspaces.ir[0]}`)] : [])];
 }
 
+/** Those that fly in the formation this flight leads. */
+const membersOf = (world, flight) => Object.values(world.relations).filter(r => r.kind === 'formation' && r.state === 'JOINED' && r.parties.some(p => p.role === 'lead' && p.flightId === flight.id))
+  .flatMap(r => r.parties.filter(p => p.role === 'member')).map(p => world.flights[p.flightId]?.callsign).filter(Boolean);
+
 /** The words that name another flight (open, and whole with the nearest callsigns) or an airspace; the end words of what stands. */
 function relationWords(world, flight, f) {
   const named = (word, fact, by) => [open(`${word} `, f.nearby[0] && `${word} ${f.nearby[0]}`, fact, by), ...closed(...f.nearby.map(cs => `${word} ${cs}`))];
   const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), ...named('VS', 'visualSep', 'control'),
     ...named('MARSA', 'marsa', 'control'), ...named('FLW', 'follow', 'pattern')];
-  return [...air, ...named('FORM', 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entryWords(world, flight, f)];
+  return [...air, ...named('FORM', 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW', ...membersOf(world, flight).map(cs => `X FORM ${cs}`)), ...entryWords(world, flight, f)];
 }
 
 /**
  * @param {object} world
- * @param {object} subject a flight or a place record
+ * @param {object} subject a flight, a place or a ship aircraft
  * @param {string} hat
  * @param {object} options options.js optionsFor of the same subject and hat
  * @param {object} ctx { now, lookups }
  * @returns {object[]} Candidate[] in the order they are offered
  */
 function candidatesFor(world, subject, hat, options, ctx) {
-  if (subject.kind === 'place') return placeWords(subject);
+  if (subject.kind === 'place') return placeWords(subject, world, ctx.lookups);
+  if (subject.kind === 'shipAircraft') return shipAircraftWords(world, subject, ctx);
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
-    ...serviceWords(subject), ...relationWords(world, subject, f)];
+    ...serviceWords(subject), ...relationWords(world, subject, f), ...tankerWords(world, hat, ctx.lookups)];
 }
 
 module.exports = { candidatesFor };

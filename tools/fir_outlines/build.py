@@ -4,10 +4,11 @@ decisions H308), for the human's review: a records file and a map. Sends nothing
     nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; python3.withPackages (p: [ p.shapely p.pyproj ])' \\
       -c python3 tools/fir_outlines/build.py --openaip <cache>.json [<cache>.json ...] \\
          --borders ne_10m_admin_0_countries.geojson --sectors <ENR 2.1 as text> \\
-         --aerodromes <folder with LTAN.txt> --out <dir>
+         --aerodromes <folder with LTAN.txt> [--nicosia <VATGlasses' lc.json>] --out <dir>
 
 Writes <dir>/fir-outlines-Syria.json and .html, and of Ankara's sectors (AIP Türkiye ENR 2.1, `pdftotext -layout`; sectors.py)
 <dir>/efsp-facility-ankara.json (crc-sync/config/) and <dir>/frequencies-ankara.json (sot/tools/); overwrites nothing.
+With --nicosia the Nicosia FIR is its five sectors and FACSFAC (nicosia.py), and their two facility files are written too.
 """
 
 import argparse
@@ -19,8 +20,9 @@ import shapely
 from shapely.geometry import shape
 
 import geo
+import nicosia
 from cut import NOBODY, as_coverage, first_cut, give_away_slivers, region_of
-from facility_file import as_text, facility_of, frequency_records
+from facility_file import as_text, facility_of, facsfac_of, frequency_records, nicosia_of
 from frequencies import allot
 from own_areas import OWN_FIELDS, read_own_areas
 from records import records_of, simplify
@@ -78,7 +80,7 @@ def cut_sectors(pieces: dict, sectors: dict) -> list[str]:
 def write_sector_files(facility_path: str, frequencies_path: str, sectors: dict, simplified: dict) -> None:
     combines = neighbours({n: simplified[f"S{n}"] for n, _ in sectors}, bands_of(sectors))
     mhz = allot(sectors, {SECTOR_PICKUP: SECTOR_PICKUP_MHZ}, SECTOR_TAKEN_MHZ)
-    sites = [dict(zip(("id", "name", "lat", "lon", "elevM"), site)) for site in SECTOR_RADAR_SITES]
+    sites = [_site(values) for values in SECTOR_RADAR_SITES]
     positions = [position_of(*key) for key in sorted(sectors)]
     with open(facility_path, "x") as f:
         f.write(as_text(facility_of(positions, combines, mhz, SECTOR_PICKUP, sites)))
@@ -87,16 +89,30 @@ def write_sector_files(facility_path: str, frequencies_path: str, sectors: dict,
         f.write(as_text({"source": "AIP Türkiye ENR 2.1 (6 AUG 2026)", "local": local, "records": frequency_records(mhz, SECTOR_PICKUP)}))
 
 
+def _site(values: tuple) -> dict:
+    return dict(zip(("id", "name", "lat", "lon", "elevM"), values))
+
+
+def write_nicosia_files(nicosia_path: str, facsfac_path: str, simplified: dict) -> None:
+    sites = {facility: _site(values) for facility, values in nicosia.RADAR_SITES.items()}
+    with open(nicosia_path, "x") as f:
+        f.write(as_text(nicosia_of(nicosia.NICOSIA, nicosia.combines(simplified), sites["NICOSIA"])))
+    with open(facsfac_path, "x") as f:
+        f.write(as_text(facsfac_of(nicosia.FACSFAC, sites["FACSFAC"])))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--openaip", nargs="+", required=True)
     ap.add_argument("--borders", required=True)
     ap.add_argument("--sectors", required=True)
     ap.add_argument("--aerodromes", required=True, help="the AD 2 texts, <ICAO>.txt, of own_areas.py's fields")
+    ap.add_argument("--nicosia", help="VATGlasses' lc.json: cut Nicosia into its sectors and FACSFAC")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     files = [os.path.join(args.out, name) for name in (f"fir-outlines-{THEATER}.json", f"fir-outlines-{THEATER}.html",
-                                                       "efsp-facility-ankara.json", "frequencies-ankara.json")]
+                                                       "efsp-facility-ankara.json", "frequencies-ankara.json",
+                                                       *(("efsp-facility-nicosia.json", "efsp-facility-facsfac.json") if args.nicosia else ()))]
     if any(os.path.exists(f) for f in files):
         sys.exit(f"exists already, not overwritten: {[f for f in files if os.path.exists(f)]}")
 
@@ -114,20 +130,27 @@ def main() -> int:
             aerodromes[field.icao] = f.read()
     own = read_own_areas(enr, aerodromes, THEATER)
     notes += cut_sectors(pieces, sectors)
+    if args.nicosia:
+        notes += nicosia.cut(pieces, nicosia.read_lines(args.nicosia))
     notes += give_away_slivers(pieces)
     coverage = as_coverage(pieces)
     simplified, tolerance, shift = simplify(coverage)
     firs = [*as_firs(sectors, SECTOR_ACC.classes), *(f for f in FIRS if not f.sectors)]
-    records = records_of(firs, {c: g for c, g in simplified.items() if c != NOBODY}, openaip, THEATER, own)
+    shapes = {c: g for c, g in simplified.items() if c != NOBODY}
+    if args.nicosia:
+        more, joined = nicosia.areas(simplified)
+        firs, shapes = [*firs, *more], {**shapes, **joined}
+    records = records_of(firs, shapes, openaip, THEATER, own)
     records += [{"record": a.record, "fir": a.code, "facility": a.facility, "openaipId": None, "km2": round(geo.km2(a.shape)), "faults": []}
                 for a in own]
     nobody = [{"km2": round(geo.km2(p)), "centre": list(geo.to_lonlat(p.representative_point()).coords)[0]}
               for p in geo.parts(simplified.get(NOBODY, shapely.Polygon()))]
     result = {
         "theater": THEATER,
-        "sources": {"openaip": args.openaip, "borders": args.borders, "sectors": args.sectors},
+        "sources": {"openaip": args.openaip, "borders": args.borders, "sectors": args.sectors,
+                    **({"nicosia": args.nicosia} if args.nicosia else {})},
         "attribution": "Airspace data © openAIP (https://www.openaip.net), CC BY-NC 4.0; borders Natural Earth "
-                       "(public domain)",
+                       "(public domain)" + ("; Nicosia's sector lines VATGlasses, CC BY-NC-SA 4.0, changed" if args.nicosia else ""),
         "simplifyToleranceM": {c: round(t) for c, t in tolerance.items()},
         "largestShiftM": {c: round(s) for c, s in shift.items()},
         "notes": notes,
@@ -138,6 +161,8 @@ def main() -> int:
         json.dump(result, f, indent=1, ensure_ascii=False)
     write_map(files[1], result, simplified, countries)
     write_sector_files(files[2], files[3], sectors, simplified)
+    if args.nicosia:
+        write_nicosia_files(files[4], files[5], simplified)
     for line in notes:
         print(line)
     print(f"tolerance per FIR (m): {result['simplifyToleranceM']}")

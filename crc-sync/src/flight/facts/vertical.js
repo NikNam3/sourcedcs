@@ -129,6 +129,16 @@ function expectOver(fact, args) {
   return { state: fact.state, values: { ...fact.values, ...NOTHING_EXPECTED } };
 }
 
+/** RESUME APPROPRIATE VFR ALTITUDES (7-7-5): a VFR flight picks its own again. An IFR flight always has one. */
+function resumeVfr(fact, args, ctx) {
+  const bad = checkArgs(args, {});
+  if (bad) return bad;
+  const rules = subjectFact(ctx, 'rules')?.state;
+  if (rules !== 'VFR') return refuse('BAD_TRANSITION', { detail: `a VFR flight's altitude is its own, this one is ${rules ?? 'unknown'}` });
+  const next = { state: 'ASSIGNED', values: { alt: null, lo: null, hi: null, crossings: [], ...NOTHING_EXPECTED } };
+  return next.state === fact.state && sameValues(next.values, fact.values) ? refuse('BAD_TRANSITION', { detail: 'no altitude assigned' }) : next;
+}
+
 /** BEGIN DESCENT on a PAR approach (5-12-3; see the head). */
 function beginDescent(fact, args, ctx) {
   const bad = checkArgs(args, {});
@@ -175,9 +185,10 @@ module.exports = defineFact({
     restrict,
     expect,
     expectOver,
+    resumeVfr,
     beginDescent,
   },
-  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl, expectOver: ctl, beginDescent: ctl },
+  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl, expectOver: ctl, resumeVfr: ctl, beginDescent: ctl },
   cites: {
     maintain: '4-3-2 e (a bare maintain cancels SID/STAR restrictions; 4-5-7 note)',
     block: 'P/CG BLOCK ALTITUDE',
@@ -190,13 +201,14 @@ module.exports = defineFact({
     restrict: '4-5-7',
     expect: '4-3-2 e 3',
     expectOver: 'local',
+    resumeVfr: '7-7-5 (RESUME APPROPRIATE VFR ALTITUDES)',
     beginDescent: '5-12-3',
   },
   pilot: {
     maintain: 'FLIES', block: 'FLIES', cruise: 'FLIES', pd: 'FLIES', restrict: 'FLIES',
     expect: 'SAYS',
     expectOver: 'NOTHING',
-    climbVia: 'CANNOT', descendVia: 'CANNOT', otp: 'CANNOT', vfrClimb: 'CANNOT', beginDescent: 'CANNOT',
+    climbVia: 'CANNOT', descendVia: 'CANNOT', otp: 'CANNOT', vfrClimb: 'CANNOT', resumeVfr: 'CANNOT', beginDescent: 'CANNOT',
   },
   persist: { version: 1, check },
 });

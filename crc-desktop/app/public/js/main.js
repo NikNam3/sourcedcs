@@ -29,6 +29,7 @@ import './panels/efsp/efsp-ws.js';
 import './panels/efsp/frequency-panel.js';
 import './panels/flight/flight-messages.js';
 import './panels/par/par-messages.js';
+import './panels/ship/ship-messages.js';
 import './panels/airspace/airspace-messages.js';
 import './panels/airspace/airspace-ws.js';
 import './app.js';

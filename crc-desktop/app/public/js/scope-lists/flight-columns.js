@@ -16,7 +16,7 @@ const levelNow = (r) => { const level = r.track && !r.track.coast ? atcAltitude(
 const entryTime = ({ enters }) => (enters?.isInside ? '' : time(enters));
 const exitTime = (r) => (r.exits ? time(r.exits) : r.isMine ? NO_TIME : '');
 
-export const COLUMNS = {
+export const FLIGHT_COLUMNS = {
   cs: { head: 'C/S', width: 8, title: 'Callsign', text: (r) => r.flight.callsign },
   sts: { head: 'STS', width: 4, title: 'Where it is', text: (r) => statusText(r.flight), sort: (r) => statusRank(r.flight) },
   atyp: { head: 'ATYP', width: 4, title: 'Aircraft type', text: (r) => r.flight.aircraft.type ?? '' },
@@ -46,7 +46,7 @@ export const EMPTY = '--';
 
 /** What the row sorts by in a column: null for nothing to sort by. */
 export function sortValue(key, row) {
-  const { sort, text } = COLUMNS[key];
+  const { sort, text } = FLIGHT_COLUMNS[key];
   const value = sort ? sort(row) : text(row).trim();
   return value === '' ? null : value;
 }

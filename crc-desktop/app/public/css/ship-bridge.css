@@ -1,0 +1,170 @@
+/* The bridge's displays: HELM, AIR PLAN, FORMATION. After the helm screens of Nimitz and Bush (NTSB MAR-19/01 fig. 5 and 6): caption yellow, value green,
+   key grey, chosen key blue. */
+
+.bridge {
+  --cap: #d6c52e; --val: #35e04a; --key: #9b9ba6; --sel: #2b46e8; --rule: #4a4a55; --warn: #ffd400; --red: #ff3b30; --on: #2fd445; --dim: #8d8d99; --band: #e4e2ee;
+  background: #05060b; color: var(--val); font: 700 13px/16px Arial, 'Liberation Sans', Helvetica, sans-serif; font-variant-numeric: tabular-nums;
+}
+.bridge * { box-sizing: border-box; }
+.bridge svg { display: block; }
+.bridge h3 { margin: 0; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--cap); white-space: nowrap; }
+.bridge i { font-size: 11px; line-height: 14px; color: var(--cap); white-space: nowrap; }
+.bridge b { color: var(--val); font-weight: 700; }
+.bridge .warn { color: #000; background: var(--warn); padding: 0 3px; }
+.bridge label { font-size: 11px; line-height: 14px; color: var(--cap); margin: 0 0 3px; }
+.bridge section { padding: 8px 12px 10px; }
+
+.bridge button { font: inherit; font-size: 12px; height: 24px; min-width: 46px; padding: 0 9px; background: var(--key); color: #000; border: 1px solid; border-color: #d4d4dc #55555f #55555f #d4d4dc; border-radius: 0; white-space: nowrap; }
+.bridge button:hover:not(:disabled) { background: #b9b9c4; }
+.bridge button:active:not(:disabled) { border-color: #55555f #d4d4dc #d4d4dc #55555f; }
+.bridge button.on, .bridge button.on:hover:not(:disabled) { background: var(--sel); color: #fff; border-color: #8495ff #14237a #14237a #8495ff; }
+.bridge button:disabled { background: #2b2b33; color: #6f6f7a; border-color: #3c3c46; opacity: 1; }
+.bridge button.on:disabled { background: #1a2a80; color: #aab4e8; border-color: #2b3c9c; }
+.bridge button.ask, .bridge button.ask:hover:not(:disabled) { background: var(--warn); color: #000; }
+.bridge button.new { background: #fff; }
+.bridge .keys { display: flex; gap: 2px; }
+.bridge .keys.two button { flex: 1; }
+.bridge .crs button { min-width: 0; flex: 1; padding: 0; height: 30px; }
+.bridge .crs .num { flex: 1.5; font-size: 15px; }
+
+.bridge table { margin: 0; width: 100%; border-collapse: collapse; }
+.bridge :is(th, td) { border: 0; padding: 0 6px 0 0; height: 21px; font: inherit; text-align: left; color: var(--val); white-space: nowrap; }
+.bridge th { font-size: 11px; color: var(--cap); }
+.bridge .rd { display: flex; flex-direction: column; gap: 3px; }
+.bridge .rd b { font-size: 15px; line-height: 22px; }
+
+.bridge svg text { font: 700 12px Arial, 'Liberation Sans', sans-serif; }
+.bridge svg .dg { fill: #000; }
+.bridge svg .dg.sm { font-size: 10px; }
+.bridge svg .cap { fill: var(--cap); font-size: 11px; }
+.bridge svg .val { fill: var(--val); font-size: 20px; }
+.bridge svg .ord { fill: #5b74ff; }
+.bridge .tick { stroke: #000; stroke-width: 1.2; }
+
+.bridge .alarm { padding: 7px 12px 9px; height: 62px; }
+.bridge .alarm div { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.bridge .alarm :is(.yel, .red), .bridge .alarm :is(.yel, .red):hover:not(:disabled) { display: inline-block; height: 20px; padding: 0 6px; line-height: 20px; border: 0; background: var(--warn); color: #000; white-space: nowrap; }
+.bridge .alarm .red, .bridge .alarm .red:hover:not(:disabled) { background: var(--red); color: #fff; }
+
+/* HELM */
+.hrow { display: grid; grid-template-columns: 270px 1fr 236px; border-bottom: 1px solid var(--rule); }
+.hrow section + section { border-left: 1px solid var(--rule); }
+.hset { display: flex; flex-direction: column; margin-top: 8px; }
+.hset .keys { margin-bottom: 26px; }
+.hset .keys:last-child { margin-bottom: 0; }
+.hset .keys button { height: 30px; }
+.hset .keys:last-child button { flex: 1; }
+.helm .hrow { flex: 380 0 auto; }
+.helm .hrow + .hrow { flex-grow: 240; }
+.hrow section:has(> .ship-fit) { display: flex; }
+.hcomp .band { fill: var(--band); }
+.hcomp .lub { stroke: var(--red); stroke-width: 2; }
+.hcomp .box { fill: #000; stroke: var(--rule); }
+.thr { display: flex; gap: 14px; margin-top: 8px; }
+.hspeed { width: 72px; flex: none; }
+.hspeed .well { fill: #000; stroke: var(--dim); }
+.hspeed .bar { fill: var(--on); }
+.hspeed .sc { stroke: var(--dim); }
+.heng { flex: 1; display: flex; flex-direction: column; gap: 2px; margin: 8px 0 6px; }
+.heng button { flex: 1; height: auto; }
+.hkt { display: flex; flex-direction: column; margin-top: 8px; }
+.hcmp { margin-top: 6px; }
+.hcmp td { font-size: 15px; height: 22px; }
+.hcmp td.warn { color: var(--warn); background: none; padding: 0; }
+.hwod { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 8px; }
+.hring { width: 176px; flex: none; }
+.hring .ringb { fill: none; stroke: var(--band); }
+.hring .ok { fill: var(--on); }
+.hring .hull { fill: none; stroke: var(--dim); stroke-width: 1.2; }
+.hring .angle { stroke: var(--dim); stroke-dasharray: 3 3; }
+.hring .needle { stroke: var(--warn); stroke-width: 2.5; }
+.hring .head { fill: var(--warn); }
+.helm [data-s="turns"] { margin-top: 6px; }
+.helm [data-s="turns"] :is(td, th) { height: 27px; }
+.helm [data-s="turns"] thead th { height: 16px; }
+
+/* AIR PLAN */
+.airplan :is(.ahead, .awin) { display: flex; align-items: center; gap: 12px; padding: 9px 12px; }
+.airplan :is(.ahead, .awin) > span { flex: 1; }
+.ahead > i { margin-right: -6px; }
+.ahead .open { background: var(--on); color: #000; padding: 0 6px; }
+.airplan .awin { gap: 20px; height: 58px; padding-top: 4px; border-bottom: 1px solid var(--rule); }
+.awin h3 { min-width: 94px; }
+.awin b { white-space: nowrap; }
+.awin .rd .keys button { min-width: 0; width: 28px; padding: 0; }
+.airplan .ship-fit { margin: 0 12px; }
+.aplot { touch-action: none; user-select: none; }
+.aplot .hr { fill: var(--cap); }
+.aplot .tk { stroke: #26262f; }
+.aplot .cr { fill: var(--val); }
+.aplot .go { stroke: var(--band); stroke-width: 1.5; }
+.aplot .tu { fill: var(--band); }
+.aplot .nw { stroke: var(--red); stroke-width: 2; pointer-events: none; }
+.aplot .wn { cursor: grab; }
+.aplot .bx { fill: var(--key); stroke: #d4d4dc; }
+.aplot .wn text { fill: #000; }
+.aplot .wn:hover .bx { fill: #b9b9c4; }
+.aplot .bad .bx { fill: var(--warn); }
+.aplot .op .bx { fill: var(--on); }
+.aplot .op { cursor: default; }
+.aplot .pk .bx { fill: var(--sel); stroke: #8495ff; }
+.aplot .pk text { fill: #fff; }
+.aplot .op.pk .bx { fill: var(--on); stroke: #fff; stroke-width: 2; }
+.aplot .op.pk text { fill: #000; }
+.aplot .bad.pk .bx { stroke: var(--warn); stroke-width: 3; }
+.aplot .ed { fill: transparent; cursor: ew-resize; }
+.aplot .gone { opacity: .35; }
+.aplot .gh { pointer-events: none; }
+.aplot .gh rect { fill: none; stroke: #fff; }
+.aplot .gh text { fill: #fff; }
+.aplot .ss { stroke: #d6862c; }
+.bridge .aplot .sst { fill: #d6862c; font-size: 10px; }
+
+/* FORMATION */
+.fcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 292px; border-bottom: 1px solid var(--rule); }
+.fside { border-left: 1px solid var(--rule); display: flex; flex-direction: column; }
+.fside section + section { border-top: 1px solid var(--rule); }
+.fside [data-s="form"] .keys { margin-top: 6px; }
+.fside .own { display: grid; grid-template-columns: 1fr 56px 66px; gap: 2px; }
+.fside .own button { min-width: 0; padding: 0 6px; }
+.flist { flex: 1; }
+.flist :is(th, td) { height: 27px; padding-left: 4px; font-size: 13px; }
+.flist thead th { height: 16px; font-size: 11px; }
+.flist tbody th { color: var(--val); }
+.flist tbody tr { cursor: pointer; }
+.flist tbody tr:hover > * { color: #fff; }
+.flist .mv td { color: #fff; }
+.flist .pk > * { background: var(--sel); color: #fff; }
+.flist u { display: inline-block; min-width: 36px; padding: 0 4px; text-align: center; line-height: 18px; text-decoration: none; background: var(--on); color: #000; font-size: 12px; }
+.flist u.yel { background: var(--warn); }
+.flist u.red { background: var(--red); color: #fff; }
+.flist em { margin-left: 6px; font-size: 11px; color: var(--cap); }
+.flist .pk em { color: #fff; }
+.fone { height: 142px; }
+.fone .rds { display: grid; grid-template-columns: 58px 52px 1fr; gap: 6px; margin-top: 6px; }
+.fone .rds .keys button { min-width: 0; padding: 0 9px; }
+.fone p { margin: 6px 0; height: 20px; }
+.fone .none { color: #6f6f7a; }
+.fone .red { background: var(--red); color: #fff; padding: 1px 6px; }
+.fone button.go { background: var(--on); }
+.fboard { background: #000; touch-action: none; user-select: none; }
+.fboard :is(path, circle, rect) { fill: none; shape-rendering: crispEdges; }
+.fboard .rg { stroke: #0f6a22; }
+.fboard .five { stroke: #1c8a30; }
+.fboard .rim { stroke: #2bbf46; }
+.fboard .rd { stroke: #0f5a1e; stroke-dasharray: 1 5; }
+.fboard .main { stroke: #0f6a22; stroke-dasharray: none; }
+.bridge .fboard .bg { fill: #2ba842; font-size: 11px; font-weight: 400; }
+.fboard :is(.ln, .axis) { stroke: #b87324; }
+.fboard .cv { stroke: #fff; stroke-width: 2; }
+.fboard :is(.st, .way) { stroke: var(--cap); }
+.fboard .sp { stroke: var(--val); stroke-width: 2; }
+.bridge .fboard .nm { fill: var(--val); font-size: 12px; }
+.fboard .hit { fill: transparent; cursor: grab; }
+.fboard .lb { fill: var(--sel); }
+.fboard .pk .sp { stroke: #fff; }
+.bridge .fboard .pk .nm { fill: #fff; }
+.fboard .inway .sp { stroke: var(--warn); }
+.bridge .fboard .inway:not(.pk) .nm { fill: var(--warn); }
+.fboard .new path { stroke: #fff; }
+.fboard .no path { stroke: var(--red); }

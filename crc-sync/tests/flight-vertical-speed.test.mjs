@@ -201,6 +201,7 @@ test('vertical grammar', (t) => grammarTable(t, verticalGrammar, [
   ['4-3-2 e 3 (the one typed stays)', 'E 350 @TARSU', { kind: 'expect', args: { alt: 350, at: { atFix: 'TARSU' } } }, PARKED],
   ['local', 'X E', { kind: 'expectOver', args: {} }],
   ['local', 'X E 350', 'BAD_ARGS'],
+  ['7-7-5', 'X ALT', { kind: 'resumeVfr', args: {} }],
 ]));
 
 test('speed grammar', (t) => grammarTable(t, speedGrammar, [

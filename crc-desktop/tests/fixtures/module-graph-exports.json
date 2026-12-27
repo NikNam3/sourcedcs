@@ -319,6 +319,10 @@
    "groundHeading",
    "groundShows"
   ],
+  "maps/ground-zones.js": [
+   "zoneRings",
+   "zoneRound"
+  ],
   "maps/heading-turn.js": [
    "turnToward"
   ],
@@ -359,6 +363,7 @@
    "cleanShow",
    "cleanType",
    "hasSwitch",
+   "isAtcOn",
    "isFacilityType",
    "isGroundType",
    "isRadarType",
@@ -380,6 +385,7 @@
    "mapsAfter",
    "offeredMaps",
    "once",
+   "opensMap",
    "rowMaps",
    "withFacility",
    "workedAt"
@@ -409,7 +415,8 @@
   "maps/radar-map.js": [
    "airspaceToFit",
    "drawRadarMap",
-   "fitOwnAirspace"
+   "fitOwnAirspace",
+   "shipAirspaceToFit"
   ],
   "maps/radar-minimums.js": [
    "minimumFeatures"
@@ -431,6 +438,15 @@
    "migrateMapPanels",
    "nextMapId",
    "sameMap"
+  ],
+  "maps/ship-features.js": [
+   "shipFeatures"
+  ],
+  "maps/ship-layer.js": [
+   "registerShipLayers"
+  ],
+  "maps/ship-maps.js": [
+   "isDrawnOn"
   ],
   "maps/top-bar-cells.js": [
    "mountMapCells"
@@ -457,6 +473,7 @@
   ],
   "maps/zoom-limits.js": [
    "approachLimits",
+   "groundLimits",
    "updateZoomLimits"
   ],
   "maptiler-key.js": [
@@ -664,6 +681,7 @@
   ],
   "panels/efsp/facility-topology.js": [
    "combinesNeighbours",
+   "deckOfShip",
    "facilityIds",
    "facilityOfPosition",
    "facilityTopology",
@@ -672,12 +690,15 @@
    "mapsOf",
    "mayCreate",
    "mayFile",
+   "panelsOf",
    "positionsOf",
+   "positionsOfShip",
    "positionsWithRole",
    "roleOf",
    "sectionsOf",
    "setFacilityTopology",
-   "startsAirborne"
+   "startsAirborne",
+   "worksShips"
   ],
   "panels/efsp/frequency-add-line.js": [
    "SFA_TARGET",
@@ -733,7 +754,8 @@
    "getCurrentEfspRefusal"
   ],
   "panels/efsp/scope-symbol.js": [
-   "scopeSymbolOf"
+   "scopeSymbolOf",
+   "targetLetterOf"
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
@@ -801,6 +823,7 @@
    "crossingTexts",
    "endName",
    "factText",
+   "hasClearance",
    "instructionText",
    "onGround",
    "previousText",
@@ -840,6 +863,7 @@
    "optionsAt",
    "relationsOf",
    "sectionAt",
+   "shipAircraft",
    "viewMarksAt"
   ],
   "panels/flight/flight-ws.js": [
@@ -1040,6 +1064,10 @@
    "openParPicks",
    "parPicture"
   ],
+  "panels/position-panels.js": [
+   "followPositionPanels",
+   "panelsAfter"
+  ],
   "panels/radar-panel.js": [
    "initRadarPanel",
    "isRadarListExpanded",
@@ -1077,6 +1105,431 @@
   "panels/settings/theme-tab.js": [
    "buildThemeTab"
   ],
+  "panels/ship/aircraft-menu.js": [
+   "DEPARTURE_MENU",
+   "MARSHAL_MENU",
+   "TANKER_MENU",
+   "TOWER_MENU",
+   "askRemark",
+   "menuOf",
+   "openAircraftMenu"
+  ],
+  "panels/ship/aircraft-words.js": [
+   "wordsNow"
+  ],
+  "panels/ship/airplan/airplan-model.js": [
+   "CHART_MINUTES",
+   "LANDS",
+   "LAUNCHES",
+   "NAMES",
+   "chartOf",
+   "dragged",
+   "leastMinutes",
+   "legOf",
+   "nextEvent",
+   "planAlarms",
+   "planOf",
+   "readMinutes",
+   "readTime",
+   "shownWindow",
+   "startOf",
+   "troubleOf"
+  ],
+  "panels/ship/airplan/airplan-panel.js": [
+   "airPlanPanels"
+  ],
+  "panels/ship/airplan/airplan-view.js": [
+   "PLAN_FRAME",
+   "chart",
+   "planSlots"
+  ],
+  "panels/ship/ask-value.js": [
+   "askValue",
+   "placeOfKey"
+  ],
+  "panels/ship/board-parts.js": [
+   "angels",
+   "blankLines",
+   "cellKey",
+   "factKey",
+   "headFact",
+   "minuteOf",
+   "readAngels",
+   "readFuel",
+   "readFuelOrNone",
+   "readMinute",
+   "readRadial",
+   "receiverName"
+  ],
+  "panels/ship/board/board-model.js": [
+   "eventsOf",
+   "isEmergency",
+   "isFlying",
+   "isLow",
+   "isReturning",
+   "isTanker",
+   "profileOf"
+  ],
+  "panels/ship/board/board-panel.js": [
+   "boardPanels"
+  ],
+  "panels/ship/board/board-view.js": [
+   "BOARD_FRAME",
+   "boardSlots"
+  ],
+  "panels/ship/deck/deck-drag.js": [
+   "createDeckDrag"
+  ],
+  "panels/ship/deck/deck-keys.js": [
+   "deckKeys",
+   "eventsAhead"
+  ],
+  "panels/ship/deck/deck-model.js": [
+   "catapultOf",
+   "comingOf",
+   "hangarOf",
+   "isInArea",
+   "isSoon",
+   "jetsOn",
+   "lands",
+   "launchLines",
+   "launchOf",
+   "liftsOf",
+   "nameOf",
+   "pickedOf",
+   "respotBy",
+   "snapped",
+   "spotAt",
+   "standsOn",
+   "stuckOf",
+   "swapped",
+   "towsOf"
+  ],
+  "panels/ship/deck/deck-paint-nimitz.js": [
+   "JBD",
+   "LIFTS",
+   "paint"
+  ],
+  "panels/ship/deck/deck-panel.js": [
+   "deckPanels"
+  ],
+  "panels/ship/deck/deck-picture.js": [
+   "PICTURE_HIGH",
+   "PICTURE_WIDE",
+   "deckPicture",
+   "metresAt"
+  ],
+  "panels/ship/deck/deck-shapes.js": [
+   "middleOf",
+   "shapeOf"
+  ],
+  "panels/ship/deck/deck-tables.js": [
+   "head",
+   "tables"
+  ],
+  "panels/ship/departure/departure-model.js": [
+   "launchOf",
+   "leavingLines",
+   "onDeck",
+   "receiverLines",
+   "remarksOf",
+   "tankerLines",
+   "toGo"
+  ],
+  "panels/ship/departure/departure-panel.js": [
+   "departurePanels"
+  ],
+  "panels/ship/departure/departure-view.js": [
+   "DEPARTURE_FRAME",
+   "departureSlots"
+  ],
+  "panels/ship/dial.js": [
+   "band",
+   "fixed",
+   "onDial",
+   "point",
+   "turnOf"
+  ],
+  "panels/ship/final/final-model.js": [
+   "BALL_NM",
+   "FAR_NM",
+   "LEVEL_FT",
+   "SLOPE_DEG",
+   "TIP_NM",
+   "TOLERANCE",
+   "createPast",
+   "followed",
+   "headingsOf",
+   "isOf",
+   "jetsOnFinal",
+   "lampOf",
+   "wantedFt"
+  ],
+  "panels/ship/final/final-panel.js": [
+   "finalPanels"
+  ],
+  "panels/ship/final/final-plot.js": [
+   "plot",
+   "words"
+  ],
+  "panels/ship/final/final-side.js": [
+   "side"
+  ],
+  "panels/ship/formation/board.js": [
+   "SIZE",
+   "boardOf",
+   "placeAt"
+  ],
+  "panels/ship/formation/formation-model.js": [
+   "apartNm",
+   "axisOf",
+   "draftAt",
+   "formationAlarms",
+   "formationsOf",
+   "guardOf",
+   "problemOf",
+   "problemsOf",
+   "readBearing",
+   "readName",
+   "readRange",
+   "rowsOf",
+   "wordsOf"
+  ],
+  "panels/ship/formation/formation-panel.js": [
+   "formationPanels"
+  ],
+  "panels/ship/formation/formation-view.js": [
+   "FORMATION_FRAME",
+   "formationSlots"
+  ],
+  "panels/ship/hand-over.js": [
+   "calledFor",
+   "checkIn",
+   "isUnderWay",
+   "offersTo",
+   "refuseOffer",
+   "tagOf",
+   "take",
+   "undoOf"
+  ],
+  "panels/ship/helm/gauges.js": [
+   "boxes",
+   "compass",
+   "speedScale",
+   "windRing"
+  ],
+  "panels/ship/helm/helm-model.js": [
+   "ENGINE",
+   "engineOf",
+   "helmAlarms",
+   "inForce",
+   "isByHand",
+   "kept",
+   "ordersOf",
+   "pressed",
+   "readCourse",
+   "readSpeed",
+   "steadyAt",
+   "turnNow",
+   "turnsAhead",
+   "wordsOf"
+  ],
+  "panels/ship/helm/helm-panel.js": [
+   "helmPanels"
+  ],
+  "panels/ship/helm/helm-view.js": [
+   "HELM_FRAME",
+   "helmSlots"
+  ],
+  "panels/ship/html.js": [
+   "NOTHING",
+   "html",
+   "putMarkup"
+  ],
+  "panels/ship/marshal/marshal-model.js": [
+   "comesBack",
+   "levelsFor",
+   "linesOf"
+  ],
+  "panels/ship/marshal/marshal-panel.js": [
+   "marshalPanels"
+  ],
+  "panels/ship/marshal/marshal-view.js": [
+   "MARSHAL_FRAME",
+   "marshalSlots"
+  ],
+  "panels/ship/parts.js": [
+   "alarms",
+   "keyButton",
+   "reading"
+  ],
+  "panels/ship/prifly/prifly-model.js": [
+   "CASES",
+   "READY_NAME",
+   "TYPES",
+   "comingDown",
+   "deckOf",
+   "deckReadyAt",
+   "isTurnNear",
+   "launchCase",
+   "launchable",
+   "nextDown",
+   "nextRecovery",
+   "readEven",
+   "readKnots",
+   "recoveryCase",
+   "turnAt"
+  ],
+  "panels/ship/prifly/prifly-panel.js": [
+   "priflyPanels"
+  ],
+  "panels/ship/prifly/prifly-view.js": [
+   "PRIFLY_FRAME",
+   "priflySlots"
+  ],
+  "panels/ship/prifly/wind-envelope.js": [
+   "windDisplay"
+  ],
+  "panels/ship/racetrack/racetrack-model.js": [
+   "sortedOut",
+   "stretchOf"
+  ],
+  "panels/ship/racetrack/racetrack-panel.js": [
+   "racetrackPanels"
+  ],
+  "panels/ship/racetrack/racetrack-view.js": [
+   "RACETRACK_FRAME",
+   "racetrackSlots"
+  ],
+  "panels/ship/racetrack/track-lines.js": [
+   "AGAIN",
+   "FAR_NM",
+   "FINAL",
+   "HULL",
+   "LINES",
+   "MILES",
+   "VISUAL"
+  ],
+  "panels/ship/radar/air-frame.js": [
+   "INSET",
+   "SIZE",
+   "bearingScale",
+   "edgeAt",
+   "frameLines",
+   "takenBy"
+  ],
+  "panels/ship/radar/air-lines.js": [
+   "airLines"
+  ],
+  "panels/ship/radar/air-marks.js": [
+   "marksOf"
+  ],
+  "panels/ship/radar/air-panel.js": [
+   "approachMapPanels",
+   "departureMapPanels",
+   "marshalMapPanels"
+  ],
+  "panels/ship/radar/air-tracks.js": [
+   "KINDS",
+   "labelOf",
+   "tankerOf",
+   "tens"
+  ],
+  "panels/ship/radar/area-lines.js": [
+   "areaLines"
+  ],
+  "panels/ship/radar/bridge-lines.js": [
+   "BRIDGE_INSET",
+   "BRIDGE_SIZE",
+   "SCALES",
+   "bridgeLines",
+   "isDangerous",
+   "readOf"
+  ],
+  "panels/ship/radar/bridge-panel.js": [
+   "bridgeRadarPanels"
+  ],
+  "panels/ship/radar/contacts.js": [
+   "airContacts",
+   "surfaceContacts"
+  ],
+  "panels/ship/radar/controls.js": [
+   "attachGestures",
+   "bar",
+   "box",
+   "nextOf",
+   "pair",
+   "words"
+  ],
+  "panels/ship/radar/echoes.js": [
+   "createEchoes",
+   "floorOf",
+   "isSeen",
+   "reachable"
+  ],
+  "panels/ship/radar/label-room.js": [
+   "findRoom"
+  ],
+  "panels/ship/radar/radar-screen.js": [
+   "createRadarScreen"
+  ],
+  "panels/ship/radar/route-line.js": [
+   "routeAhead"
+  ],
+  "panels/ship/radar/sea-plane.js": [
+   "awayFrom",
+   "bearingOf",
+   "milesOf",
+   "placeAt",
+   "wayOf"
+  ],
+  "panels/ship/radar/sweep-picture.js": [
+   "createSweepPicture"
+  ],
+  "panels/ship/radar/wake.js": [
+   "createWake"
+  ],
+  "panels/ship/ship-messages.js": [],
+  "panels/ship/ship-orders.js": [
+   "mayType",
+   "refusalOf",
+   "sendOrder",
+   "wantsConfirm"
+  ],
+  "panels/ship/ship-panel.js": [
+   "createShipPanel"
+  ],
+  "panels/ship/ship-panels.js": [
+   "SHIP_PANELS",
+   "shipPanelIds"
+  ],
+  "panels/ship/ship-reads.js": [
+   "NO_PICTURE",
+   "endOf",
+   "isAtShip",
+   "isRunning",
+   "shipIds",
+   "shipNow",
+   "windowLabel"
+  ],
+  "panels/ship/ship-store.js": [
+   "applyShipPicture",
+   "clearShipPictures",
+   "shipPicture",
+   "shipPictures"
+  ],
+  "panels/ship/values.js": [
+   "DASH",
+   "across",
+   "along",
+   "clock",
+   "deg3",
+   "fuel",
+   "hhmm",
+   "shortType",
+   "thousands",
+   "wholeOf"
+  ],
   "panels/sign-on/ask.js": [
    "drawAsks"
   ],
@@ -1110,6 +1563,7 @@
    "changesOf",
    "find",
    "layersOf",
+   "offMap",
    "placesOf",
    "startDraft",
    "toggle"
@@ -1563,8 +2017,8 @@
    "mountCoastList"
   ],
   "scope-lists/flight-columns.js": [
-   "COLUMNS",
    "EMPTY",
+   "FLIGHT_COLUMNS",
    "sortValue"
   ],
   "scope-lists/flight-lists.js": [
@@ -1602,7 +2056,7 @@
    "LENGTHS",
    "columnTurned",
    "gridOf",
-   "ordered",
+   "inOrder",
    "sortedBy",
    "tableState"
   ],

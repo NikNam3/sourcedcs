@@ -68,4 +68,12 @@ module.exports = [
     if (['B', 'C'].includes(ctx.lookups.classAt(c.subjectId))) return [];
     return terminate(world, c.subjectId, { vfr: false });
   }),
+
+  // AIM 5-1-15: with its IFR clearance goes the altitude it was assigned; at the overhead's initial point it stays, the pattern's.
+  row('58', 'AIM 5-1-15; 7-7-5', (c, world) => {
+    if (!factChange(c, 'rules', ['vfr']) || c.args.reason !== 'cancel') return [];
+    const v = factOf(world, c.subjectId, 'vertical')?.values;
+    const isAssigned = v && [v.alt, v.lo, v.expectAlt].some(x => x !== null) || v?.crossings.length > 0;
+    return isAssigned ? [input(c.subjectId, 'vertical', 'resumeVfr')] : [];
+  }),
 ];

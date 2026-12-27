@@ -5,15 +5,15 @@
 import { choiceButton } from '../panels/flight/popup-parts.js';
 import { element } from '../panels/flight/element.js';
 import { closePopup, openPopup } from '../panels/flight/popup.js';
-import { COLUMNS } from './flight-columns.js';
+import { FLIGHT_COLUMNS } from './flight-columns.js';
 import { LENGTHS } from './table-state.js';
 
 /** @param {() => string[]} shown the columns shown now @param {(key: string) => void} turn */
 export function openColumns(anchor, { columns }, shown, turn) {
   const box = element('div', 'strips-values');
   const draw = () => box.replaceChildren(...columns.slice(1).map(key => {
-    const button = choiceButton(COLUMNS[key].head, shown().includes(key) ? '✓' : ' ', () => { turn(key); draw(); });
-    button.title = COLUMNS[key].title;
+    const button = choiceButton(FLIGHT_COLUMNS[key].head, shown().includes(key) ? '✓' : ' ', () => { turn(key); draw(); });
+    button.title = FLIGHT_COLUMNS[key].title;
     return button;
   }));
   draw();

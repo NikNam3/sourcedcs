@@ -7,8 +7,8 @@
 //   ↑ / ↓  below it and climbing / above it and descending, faster than MARK_TREND_FPM
 //   + / -  above / below it otherwise (climbed through, descended below, or level off it)
 //   XXXX   no Mode C
-//   VFR/   a VFR flight (its altitude is the pilot's)
-// No character without an assigned altitude or a track. ERAM's `T` (interim altitude) has no counterpart: the vertical
+//   VFR/   a VFR flight nobody assigned an altitude (it is the pilot's)
+// No character without a track, nor for an IFR flight without an assigned altitude. ERAM's `T` (interim altitude) has no counterpart: the vertical
 // fact has no interim altitude. [SOURCE-DEFINED]: the tolerance is the scope's arrow's (200 ft); the trend threshold
 // is ours.
 
@@ -31,9 +31,8 @@ function bandOf(vertical) {
  */
 function altitudeMark(flight, track) {
   if (!track) return null;
-  if (flight.facts.rules?.state === 'VFR') return 'VFR/';
   const band = bandOf(flight.facts.vertical);
-  if (!band) return null;
+  if (!band) return flight.facts.rules?.state === 'VFR' ? 'VFR/' : null;
   const mc = track.modeCFt;
   if (!Number.isFinite(mc)) return 'XXXX';
   const [lo, hi] = band;

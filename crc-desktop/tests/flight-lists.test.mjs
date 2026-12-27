@@ -4,9 +4,9 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { COLUMNS } from '../app/public/js/scope-lists/flight-columns.js';
+import { FLIGHT_COLUMNS } from '../app/public/js/scope-lists/flight-columns.js';
 import { FLIGHT_LISTS } from '../app/public/js/scope-lists/flight-lists.js';
-import { columnTurned, ordered, sortedBy, tableState } from '../app/public/js/scope-lists/table-state.js';
+import { columnTurned, inOrder, sortedBy, tableState } from '../app/public/js/scope-lists/table-state.js';
 
 const T = Date.UTC(2026, 11, 26, 14, 0);
 const FACTS = {
@@ -16,12 +16,12 @@ const FACTS = {
 const row = (id, over = {}, facts = {}) => ({ id, flight: { callsign: id, aircraft: { type: 'C17', wake: 'H' }, beacon: '4521', facts: { ...FACTS, ...facts }, filed: { departure: 'BBBB', altitude: 'F350' } },
   record: null, trackId: null, track: null, fpm: null, enters: null, exits: null, lands: null, departs: null, isMine: false, isHere: false, offered: null, isReleaseAsked: false, sector: 'C1', ...over });
 const inn = (id, min, over = {}) => row(id, { isHere: true, enters: { positions: ['P'], isInside: false, at: min === null ? null : T + min * 60_000, fix: 'FIXAA' }, ...over });
-const says = (key, r) => COLUMNS[key].text(r);
+const says = (key, r) => FLIGHT_COLUMNS[key].text(r);
 const listOf = (key, rows, fields = []) => rows.filter(r => FLIGHT_LISTS[key].has(r, fields)).map(r => r.id);
 
 test('every list names columns there are, and is sorted by one it shows', () => {
   for (const [key, { columns, off, sort }] of Object.entries(FLIGHT_LISTS)) {
-    assert.ok(columns.every(k => COLUMNS[k]) && off.every(k => columns.includes(k)), key);
+    assert.ok(columns.every(k => FLIGHT_COLUMNS[k]) && off.every(k => columns.includes(k)), key);
     assert.ok(tableState({ columns, off, sort }, {}).shown.includes(sort), key);
     assert.equal(columns[0], 'cs');
   }
@@ -65,7 +65,7 @@ test('a departure: how far it is and its release', () => {
 
 test('in order of time: inside first, no time last, also the other way round', () => {
   const rows = [inn('NONE', null), inn('LATE', 9), inn('SOON', 2), inn('INSIDE', null, { enters: { positions: ['P'], isInside: true, at: null, fix: null } })];
-  const by = (changes, held) => ordered(rows, tableState(FLIGHT_LISTS.sectorIn, changes), held).map(r => r.id);
+  const by = (changes, held) => inOrder(rows, tableState(FLIGHT_LISTS.sectorIn, changes), held).map(r => r.id);
   assert.deepEqual(by({}), ['INSIDE', 'SOON', 'LATE', 'NONE']);
   assert.deepEqual(by({ isDown: true }), ['LATE', 'SOON', 'INSIDE', 'NONE']);
   assert.deepEqual(by({ length: 3 }).length, 3);
@@ -75,7 +75,7 @@ test('in order of time: inside first, no time last, also the other way round', (
 test('departures: the furthest first', () => {
   const at = (id, state) => row(id, {}, { surface: { state, values: { runwayEnd: null, holdShort: [] } } });
   const rows = [at('TAXI', 'TAXIING'), at('AIR', 'AIRBORNE'), at('HS', 'HOLDING_SHORT')];
-  assert.deepEqual(ordered(rows, tableState(FLIGHT_LISTS.departures, {})).map(r => r.id), ['AIR', 'HS', 'TAXI']);
+  assert.deepEqual(inOrder(rows, tableState(FLIGHT_LISTS.departures, {})).map(r => r.id), ['AIR', 'HS', 'TAXI']);
 });
 
 test('what a click on the title bar keeps; what is kept and no good is as delivered', () => {

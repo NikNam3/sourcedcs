@@ -36,9 +36,17 @@ export function createSorties({ world, random, everyMin, flyMin }) {
     s.flown += 1;
   };
 
+  /** Its strip: the one it began with, or the one it got when its formation broke up (flight/effects/split-record.js). */
+  function stripOf(a) {
+    const { flights } = world.app.flight.store.world();
+    const isActive = (f) => f?.life.state === 'ACTIVE';
+    if (!isActive(flights[a.flightId])) a.flightId = Object.values(flights).find(f => isActive(f) && f.callsign === a.callsign && f.planRef === null)?.id ?? a.flightId;
+    return flights[a.flightId];
+  }
+
   /** The pilot dials what the strip says, 5 to 20 seconds after it says so. */
   function dial(a) {
-    const strip = world.app.flight.store.world().flights[a.flightId];
+    const strip = stripOf(a);
     const code = strip?.facts.clearance?.values?.code ?? strip?.beacon ?? null;
     if (code !== null && code !== a.nextCode) { a.nextCode = code; a.codeAt = Date.now() + random.between(5, 20) * 1000; }
     if (a.nextCode !== null && a.code !== a.nextCode && Date.now() >= a.codeAt) a.code = a.nextCode;

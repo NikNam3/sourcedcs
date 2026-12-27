@@ -4,6 +4,7 @@
 // Not a machine and not registered: the one place that says the regime and the responsible Position, read from the
 // flight's rules and control (and the route control moved by) and the relations in their active state whose other
 // flight parties are ACTIVE. The first rule that holds answers:
+//   0. dueRegard DUE_REGARD -> DUE_REGARD, nobody (1-2-1: he keeps his own distance)
 //   1. rules VFR -> VFR, nobody (see and avoid); SVFR -> ATC by the control holder (7-5-3 a: nonradar or visual)
 //   2. a RECORDED marsa with this flight -> MARSA, the control holder for everyone else (2-1-11)
 //   3. an APPLIED visualSep with this flight -> VISUAL (7-2-1): its Position party; else tower-applied -> the holder of
@@ -13,7 +14,7 @@
 //      route without `separation: 'receiver'` -> ATC by the route's sender: the approach keeps radar separation of
 //      radar arrivals (5-9-5, H209)
 //   6. otherwise ATC by the control holder (nobody when nobody holds it; P/CG TRANSFER OF CONTROL)
-// USING_AGENCY (7610.14 8-1-10 c) and DUE_REGARD come with the tactical machine (DES §10b); no rule answers them yet.
+// USING_AGENCY (7610.14 8-1-10 c) comes with the tactical machine (DES §10b); no rule answers it yet.
 
 const { ROLES } = require('../../facility/roles.js');
 const { compareIds } = require('../requests.js');
@@ -70,6 +71,7 @@ function computeSeparation(flight, world, lookups) {
   const rules = flight.facts.rules.state;
   const control = flight.facts.control;
   const holder = holderOf(flight);
+  if (flight.facts.dueRegard.state === 'DUE_REGARD') return answer('DUE_REGARD');
   if (rules === 'VFR') return answer('VFR');
   if (rules === 'SVFR') return answer('ATC', holder);
   if (activeRelations(world, 'marsa', 'RECORDED', flight.id).length) return answer('MARSA', holder);

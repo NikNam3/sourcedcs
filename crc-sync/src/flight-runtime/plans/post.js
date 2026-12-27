@@ -5,9 +5,9 @@
 //   postDecision(plan, q)  whether a plan posts now: a SOT plan with an id, status `submitted` (crc-sync's own status
 //                     event re-reads the plans: an `active` plan is never posted again), `flightRules` I or Y (Z departs
 //                     VFR and never posts, H193, Q38; V never), not linked yet (store.planLinks: a plan posted, adopted or
-//                     consumed in this session never posts again, but after a re-route's drop, ADR 0175 §9), not a
-//                     ship's (answered `ship`, which the caller logs once: FACSFAC's, deferred, ADR 0191 §8), routed
-//                     (routing.js: an own field or a pickup, ADR 0191 §1-2; not yet while the field's owner is unknown),
+//                     consumed in this session never posts again, but after a re-route's drop, ADR 0175 §9), routed
+//                     (routing.js: an own field, a pickup, ADR 0191 §1-2, or a ship, ADR 0222; not yet while the field's owner
+//                     is unknown; from a ship no facility file has: answered `ship`, which the caller logs once),
 //                     its real P-time datable
 //                     (plan-time.js) and the wall clock inside the window: `leadMin` before it until `purgeMin` after it
 //                     (ADR 0175 §2), and its callsign held by no live flight (§3: one flight per callsign; a CD-made one
@@ -47,9 +47,8 @@ function postDecision(plan, q) {
   const leaving = q.leaving ?? null;
   const link = q.links.get(planId);
   if (link && !link.rerouted && !(leaving !== null && link.flightId === leaving)) return null;
-  if (q.routing.fromShip(plan)) return { kind: 'ship', planId };
   const route = q.routing.routePlan(plan);
-  if (!route) return null;
+  if (!route) return q.routing.fromShip(plan) ? { kind: 'ship', planId } : null;
   const window = windowOf(plan, route);
   if (window === null || q.wallNow < window.from) return null;
   if (q.wallNow >= window.until) return { kind: 'passed', planId };

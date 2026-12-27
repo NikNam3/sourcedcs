@@ -3,7 +3,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
-import { changesOf, find, layersOf, placesOf, startDraft, toggle } from '../app/public/js/panels/sign-on/model.js';
+import { changesOf, find, layersOf, offMap, placesOf, startDraft, toggle } from '../app/public/js/panels/sign-on/model.js';
 import { namesOf } from '../app/public/js/panels/sign-on/view.js';
 
 const topology = shippedTopology();
@@ -31,6 +31,14 @@ test('the places: the layers of one outline are one, an airport has its Position
   assert.equal(place('LTAF'), undefined, 'an airport nobody works is none');
   const all = topology.flatMap(f => f.positions.map(p => p.positionId));
   assert.deepEqual(places.flatMap(p => p.positions).sort(), [...all].sort(), 'every Position once');
+});
+
+test('a ship is a place in the middle of her sea with everybody who works her; what is on no map is listed', () => {
+  const ship = place('CVN72');
+  assert.deepEqual([ship.kind, ship.facilityId, ship.at, ship.positions.length], ['SHIP', 'CARRIER', { lat: 35.04, lon: 34.82 }, 8]);
+  assert.equal(offMap(places).some(p => p === ship || p.id === 'LTAG' || p.id === 'S15'), false);
+  const bare = placesOf({ topology, areas: [], airports: [] });
+  assert.deepEqual(new Set(offMap(bare).flatMap(p => p.positions).concat(ship.positions)), new Set(topology.flatMap(f => f.positions.map(p => p.positionId))), 'nobody is unreachable');
 });
 
 test('the layers of a place, from the ground up, each with its letter and its limits', () => {

@@ -22,7 +22,7 @@
 // Requests: every open request on the subject with `to === hat`, oldest first (requests.js oldestFor's order).
 // Pure and deterministic: facts in registry order, requests by id, nothing read but the arguments.
 
-const { FLIGHT_FACTS, PLACE_FACTS } = require('./facts/index.js');
+const { REGISTRY } = require('./record-shape.js');
 const { may } = require('./authority.js');
 const { tokensFor } = require('./grammar/index.js');
 const { isOpen, compareIds } = require('./requests.js');
@@ -82,7 +82,7 @@ function judge(name, kinds, subject, q) {
 function describe(name, mod, subject, q) {
   const kinds = controllerKinds(mod);
   const shape = kinds.length === 0 ? { shape: 'none' } : shapeOf(name);
-  const ended = subject.kind === 'flight' && subject.life.state !== 'ACTIVE';
+  const ended = subject.life !== undefined && subject.life.state !== 'ACTIVE';
   const tokens = tokensFor(name, subject.kind === 'flight' ? { lookups: q.ctx.lookups, hat: q.hat } : undefined);
   let verdict;
   if (ended) verdict = { writable: false, reason: reasonText(refuse('SUBJECT_ENDED', { detail: subject.id })) };
@@ -116,7 +116,7 @@ function requestCues(world, subjectId, hat) {
 function optionsFor(world, subjectId, hat, sessionHats, ctx) {
   const subject = recordOf(world, subjectId);
   if (!subject) return null;
-  const registry = subject.kind === 'place' ? PLACE_FACTS : FLIGHT_FACTS;
+  const registry = REGISTRY[subject.kind];
   const q = { world, hat, sessionHats, ctx };
   const out = {};
   for (const name of Object.keys(registry)) {

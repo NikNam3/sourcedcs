@@ -219,13 +219,25 @@ test('the way DCS gets is the one crc-sync would fly: a point where a turn or a 
   const ac = { id: 'a', cruiseKt: 450, lat: 35, lon: 31.5, levelFt: 33000, hdg: 90, kt: 450, course: 90, groundKt: 450, flown: null };
   const facts = { lateral: { version: 1, state: 'ROUTE', values: { route: ['AAA', 'BBB'] } }, vertical: { values: { alt: 350 } } };
   const { points, untilS, over } = lookAhead(ac, facts, env);
-  assert.ok(points[0].s >= 10 && points.length >= 6 && points.length <= 60, String(points.length));
+  assert.ok(points[0].s >= 10 && points.length >= 6 && points.length <= 161, String(points.length));
   assert.equal(untilS, 20 * MINUTE);
   assert.deepEqual(over.map(o => o.flown.behind), [[], ['AAA'], ['AAA', 'BBB']]);
   points.forEach((p, i) => { if (i) assert.ok((p.levelFt - points[i - 1].levelFt) / (p.s - points[i - 1].s) * 60 <= 1000.1, 'no steeper than an airliner climbs'); });
   const hold = { lateral: { version: 1, state: 'HOLDING', values: { route: [], hold: { fix: 'AAA', dir: 'W', legNm: 10, legMin: null, turns: 'R' } } } };
   const laps = lookAhead(ac, hold, env);
-  assert.ok(laps.points.length <= 60 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
+  assert.ok(laps.points.length <= 161 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
+});
+
+test('the points of a turn stand evenly, about 8 seconds apart, also where a descent begins in it', () => {
+  const env = { pointOf: () => ({ lat: 35, lon: 33 }), magVarAt: () => 0 };
+  const ac = { id: 'a', cruiseKt: 250, lat: 35, lon: 32, levelFt: 8000, hdg: 270, kt: 250, course: 270, groundKt: 250, flown: null };
+  for (const [alt, kt] of [[80, 250], [30, 250], [120, 250], [80, 450]]) {
+    const { points } = lookAhead({ ...ac, kt, groundKt: kt, cruiseKt: kt }, { lateral: { version: 1, state: 'ROUTE', values: { route: ['AAA'] } }, vertical: { version: 1, values: { alt } } }, env);
+    const inTurn = points.filter(p => p.s > 12 && p.s < 60);
+    const gaps = inTurn.slice(1).map((p, i) => p.s - inTurn[i].s);
+    assert.ok(gaps.length >= 4 && Math.max(...gaps) - Math.min(...gaps) < 1, `${alt}: ${gaps}`);
+    assert.ok(gaps[0] > 6 && gaps[0] < 10, `${gaps[0]} s, at any speed`);
+  }
 });
 
 test('a clearance limit alone sends DCS a new way: it holds there, and goes on when cleared on', async () => {

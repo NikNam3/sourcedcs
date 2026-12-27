@@ -10,7 +10,8 @@
 //   silent no report for SILENT_S (the link): crc-sync flies on for the time it missed; the next report counts again
 //   lost   shot down, crashed: DCS says it is no more, and in LOST_S neither the link broke nor a mission was loaded. The strip
 //          stays for its controller, without a target (the automatic Center ends its own, automation/center-duties.js)
-//   own    one that lands or has landed (phase.js isDcsOwn) is DCS's alone: no way is sent, no report means no target, and crc-sync
+//   cold   one that is to take off is put into its parking place, PARK_TRIES times; after that it is lost
+//   own    one that taxis, takes off, lands or has landed (phase.js isDcsOwn) is DCS's alone: no way is sent, no report means no target, and crc-sync
 //          does not take it over. Unreported for GONE_S with the link up it is not there any more: another mission, or taken away
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
@@ -22,11 +23,13 @@ const { approachOf, onApproach } = require('./fly.js');
 const { limitedOn } = require('./limits.js');
 const { lookAhead } = require('./look-ahead.js');
 const { isDcsOwn } = require('./phase.js');
+const { startLua } = require('./dcs-parking-lua.js');
 const { landLua, breakLua } = require('./dcs-landing-lua.js');
 
 const IN_NM = 5;
 const STAY_S = 10 * 60;
 const SPAWN_S = 20;
+const PARK_TRIES = 3;
 const SILENT_S = 12;
 const LOST_S = 30;
 const GONE_S = 60;
@@ -34,6 +37,7 @@ const LOOK_AGAIN_S = 60;
 const LATEST_TRY_S = 15 * 60;
 const RENEW_S = 4 * 60;      // before the points run out
 const ROUTE_AGAIN_S = 10;
+const PATTERN_FT = 5000;     // where the way after a takeoff begins
 const LATE_S = 15;           // how far DCS may be behind the points
 
 const norm = (deg) => ((deg % 360) + 360) % 360;
@@ -130,6 +134,18 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     orders.set(ac.id, orderOf(ac, way, facts));
   }
 
+  /** Puts one in its parking place. @returns {boolean} whether DCS does not take it */
+  function park(ac, facts) {
+    const t = triesOf(ac.id);
+    if (t.at !== null && now() - t.at < SPAWN_S * 1000) return false;
+    if (t.count >= PARK_TRIES) return true;
+    if (dcs.isLeaving(ac.id) || !dcs.isReady()) return false;
+    const { points } = lookAhead({ ...ac, kt: ac.cruiseKt, levelFt: PATTERN_FT }, facts, geometry);
+    const sent = dcs.park(ac.id, { type: ac.dcsType, paint: ac.paint, fuelKg: ac.fuelKg, spot: ac.ground.spot, runwayAt: runwayAt(ac.ground.field), points: points.map(forDcs) }, () => {});
+    if (sent) tries.set(ac.id, { ...t, at: now(), count: t.count + 1 });
+    return false;
+  }
+
   function forget(id) {
     for (const known of kept) known.delete(id);
   }
@@ -151,6 +167,10 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
     if (what === 'ROUTE') {
       orders.delete(ac.id);
       direct(ac, facts);
+      return;
+    }
+    if (what === 'START') {
+      if (!dcs.order(ac.id, 'start', (name) => startLua({ name }), (ok) => { if (!ok) refused.add(ac.id); })) refused.add(ac.id);
       return;
     }
     const failed = what === 'BREAK' ? owed : refused;
@@ -178,6 +198,7 @@ function createDcsPilot({ dcs, linkUp, geometry, wallClock, log }) {
         if (!isDcsOwn(ac.step)) return answer('CRC', { missedS: goneS });
       }
       const report = dcs.reportOf(ac.id);
+      if (ac.step.name === 'COLD' && !report) return answer('NOBODY', { isGone: facts !== null && park(ac, facts) });
       if (isDcsOwn(ac.step)) return answer('DCS', ownOf(ac, report, facts));
       if (!report) {
         offer(ac, facts);

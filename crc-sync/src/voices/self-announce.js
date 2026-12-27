@@ -1,6 +1,6 @@
 'use strict';
 
-// An arrival tells whoever listens on the tower's frequency what it does while nobody works the tower (AIM 4-1-9): 10 miles out, on final,
+// An arrival, and a departure on its runway, tells whoever listens on the tower's frequency what it does while nobody works the tower (AIM 4-1-9): 10 miles out, on final,
 // going around, clear of the runway. Each once an approach, and only as it happens: what a restart, or a tower that has just left, missed is not
 // said late. Whom it is talking to on its own frequency changes nothing: it has two radios. Dropped when it finds no gap, or when somebody
 // comes on at the tower.
@@ -20,6 +20,8 @@ function createSelfAnnounce({ pilots, saying, directory, settings }) {
 
   /** What has just happened to it, `{ kind, said }`, or null; and what to remember of it. */
   function event(flight, was) {
+    const lined = pilots.outbound.of(flight)?.isOnRunway ?? null;
+    if (lined) return { now: { nm: null, end: lined, isRolling: false, isOut: true }, kind: was?.isOut ? null : 'DEPARTS', nm: null };
     const landed = pilots.inbound.landedOn(flight);
     if (landed) return { now: { nm: null, end: landed.end, isRolling: !landed.isOff }, kind: was?.isRolling && landed.isOff ? 'CLEAR' : null, nm: null };
     const inbound = pilots.inbound.of(flight);

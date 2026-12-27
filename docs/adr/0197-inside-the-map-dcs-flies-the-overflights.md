@@ -29,7 +29,7 @@ reach far beyond it.
    they run out. A hold is points too, not DCS's `Orbit`: the entry, the turning side and the leg are then the strip's.
 5. **`fly.js` flies more like an airliner**, because DCS's aircraft do and a swap must not show:
    - the mission's wind: a heading is held by the nose and drifts, to a fix the nose is turned into the wind;
-   - 35 degrees of bank (what DCS flies) and at most 3 degrees a second; a climb by level, 2,500 ft/min low and 700 above FL360;
+   - 25 degrees of bank (on instruments 30 at most, AIM 5-3-5; it was 35 until 2026-12-27), a point every 8 seconds or so of a turn, all alike, and no other within 8 seconds of it. Measured with an F-16 in turns of 8 to 170 degrees at 185 to 490 kt: 17 to 41 degrees of bank at most; with points closer, farther apart, or one leg shorter than the last, it snaps to 57 for some seconds; and at most 3 degrees a second; a climb by level, 2,500 ft/min low and 700 above FL360;
      1,800 ft/min down;
    - a speed on the strip is indicated, or a Mach number, and flown only as far as the aircraft can; a hold at 240 kt indicated;
    - a fix too close beside it is not circled: it flies on until the turn leads there.

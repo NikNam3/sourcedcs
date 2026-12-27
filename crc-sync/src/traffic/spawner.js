@@ -14,6 +14,7 @@
 //   - with no mission, no airspace or no points there is no traffic; that is logged once until a flight was made again
 
 const { sortPoints, drawWay, routeOver } = require('./draw-route.js');
+const { drawDestination } = require('./draw-destination.js');
 const { drawFlight } = require('./draw-flight.js');
 const { aheadOf, heldFor, aimOf, mostDuring } = require('./room.js');
 
@@ -74,7 +75,7 @@ function createSpawner({ settings, store, lookupsFor, directory, makeFlight, new
     if (!route) return false;
     const first = newFlight.firstOf(route.sectors);
     if (first === null || !newFlight.isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt, aimed)) return false;
-    return makeFlight(first, flight, { fixes: route.fixes, start: route.start, hdg: route.startHdg }) !== null;
+    return makeFlight(first, flight, { fixes: route.fixes, start: route.start, hdg: route.startHdg, destination: drawDestination(random, flight.military ? settings.destinations.military : settings.destinations.civil, way.fixes) }) !== null;
   }
 
   /** The points sorted for a new look, or null, logged once. */

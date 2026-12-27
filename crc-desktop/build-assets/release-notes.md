@@ -1,3 +1,91 @@
+### Changed in 2.15.0
+
+- **Four flight lists on the maps:** Sector Inbound and Sector Exit on the Center map, Arrivals and Departures on the Approach map. Sort by a column, choose the columns, drag them where you want.
+- **Ankara's sectors have new names:** `S15L` is `LTAA15L`. The map still says `15L`.
+- **Arrivals show where they land:** the destination is on the strip and the label, and they are under INBOUND at Approach, not OUTBOUND.
+- **A flight no longer hands itself over between two different jobs you hold,** such as Center and Approach. All your radars count together.
+- **The Ground map shows the control zone** and zooms out far enough for it.
+- Cleared for an approach, a flight shows the published way, also as a line when you right-click it.
+- **`T B A PRK 71` taxis an aircraft to a parking place.**
+- **`FF` gives a VFR flight a squawk** and shows it on the strip. `X FF` takes it back.
+- **`X ALT`: resume appropriate VFR altitudes.** An altitude you assign shows on a VFR strip until then.
+- VFR strips have no clearance field any more.
+- **Simulated pilots say "unable"** to a taxi route, a parking place or an instruction they cannot do.
+- `C` on a simulated departure is read back with its destination and squawk, and the pilot asks for an altitude when you gave none.
+- Overflights have a destination.
+
+### Changed in 2.14.5
+
+- **A Center and STRIKE held at once keep apart:** the Center map draws every aircraft as a Center map does, also those only the ship's radar sees, and with your From and To levels. It takes nothing over from STRIKE. Before, half of it looked like STRIKE's.
+- The carrier is drawn on the ship's own map and on FACSFAC's, on no other. On a Center map a jet has its callsign; the side number stands there only while a Position at the ship has it.
+- STRIKE's map draws aircraft in the ATC style like every other Approach map.
+- **Each side number has its own squawk, always the same:** 403 squawks 5403. Point at the side number in STATUS BOARD to read it. The list is in the mission briefing.
+- **A pilot's side number is read from the jet:** nobody types it.
+- A recovery gets the event number of the launch it brings back, also with ASAP.
+- 15 jets stand on deck for a launch, two of them packed at the stern.
+
+### Changed in 2.14.4
+
+- **STATUS BOARD has a column UP:** press it when the pilot says he is up and ready.
+- **PRIFLY has one key LAUNCH** for every catapult that may launch now. It is lit while all of them do. The single keys are still there, also to secure one.
+- **DEPARTURE shows what comes next, dotted:** KILO, then FACSFAC, or DUE when FACSFAC is closed. Press it when it is said.
+- DEPARTURE has every jet from the catapult on, in Case I too. PRIFLY had it before.
+- A jet on the launch list without an event joins the next launch as soon as it is planned.
+- DUE is offered for every jet of the air wing.
+- **MARSHAL shows what comes next, dotted:** its place in the stack with the approach time in one press, then EST, COM and the approach. In Case I its angels, then who gets the jet.
+- **A jet another controller gives you stands dotted in MARSHAL and STATUS BOARD:** press it to take it. When it calls, press FUEL and type its fuel, or nothing.
+- The menu of a jet has UNABLE, FORM UP WITH, BREAK UP, minimum fuel, urgency and UNDO. No Position at the carrier needs a typed command.
+- **FACSFAC sees the carrier on its map:** Case, course and speed, her planned way, her 50 NM area, the control zone and the marshal radial with its stack. It can read AIR PLAN.
+- PRIFLY no longer has to prepare the landing area before a recovery: it is prepared when the ship is steady and nothing stands in it.
+
+### Changed in 2.14.3
+
+- **FLIGHT DECK shows the elevators:** one that is not at the deck is a hole, with an arrow while it moves and the side number of the jet it carries.
+- **STATUS BOARD can be written:** press an event, a side number, a callsign or a fuel state and type the new one. A press elsewhere in the line opens the menu as before.
+- A jet flies as the filed plan that has its callsign.
+- FINAL: right of course is above the line now, left below it. It was the wrong way round.
+- A towed jet keeps clear of a player's open wings, and stands still while a player taxis near its way.
+- FLIGHT DECK lists the elevators: free, moving, or who is in the way.
+- FLIGHT DECK shows a towed jet where it is on its way, not where it began.
+- In the hangar a jet rolls between its place and the elevator. The elevator waits for it.
+- A RESPOT key is lit only when the deck is set that way or the jets are on their way there. If it is dark, press it.
+- Jets HANDLER put on the taxi route by hand no longer give a yellow warning.
+
+### Changed in 2.14.2
+
+- **FLIGHT DECK shows a tow as soon as it is ordered:** a dashed line and outline while it waits, a solid line while the jet rolls. A tow HANDLER orders begins at once when its way is free.
+- A cold jet that was destroyed is off the deck, and no model that jumps takes its place.
+- A jet let go at the deck's edge is put where all its wheels are on the deck, and no longer gets stuck there. A tow of a few metres works too.
+- **FLIGHT DECK says `NO WAY`** when a jet is boxed in, and which jets are in its way.
+
+### Changed in 2.14.1
+
+- The carrier is on the sign-on map: a click on her mark lists her Positions. A Position that is on no map is listed beside it.
+- Each Position at the ship opens its own display: MARSHAL, APPROACH, DEPARTURE and BRIDGE their radar, PRIFLY and HANDLER their panel. The APPROACH map stays under PANELS and opens on the ship.
+- The ship's panels fill their space at every size and no longer scroll, also with Windows display scaling.
+
+### Changed in 2.14.0
+- **The carrier is open: Abraham Lincoln, with eight Positions:** STRIKE, MARSHAL, APPROACH A and B, DEPARTURE, PRIFLY, BRIDGE and HANDLER. An empty one goes to the nearest above it that is worked
+- **FACSFAC is open** as a Center of its own. When it is closed, `DUE` on the strip: the jet leaves with due regard
+- **BRIDGE plans, the ship sails.** Set the launch and recovery windows in AIR PLAN; she turns into the wind in time with her escorts. HELM steers by hand
+- **Marshal and approach:** stack, approach times and fuel in MARSHAL, both approaches in FINAL, and radars for them
+- **PRIFLY and HANDLER:** landing area, catapults and launch list, and the FLIGHT DECK with cold jets that are towed out of the way
+- **A recovery tanker** launches for a recovery, waits beside the ship and joins a jet that may miss the wires
+- **Nicosia is five sectors**
+- The ship's panels are in the panel menu once you work a Position aboard
+
+### Changed in 2.13.0
+- **Simulated aircraft arrive at Incirlik, taxi and depart.** They fly the published approach, land with your clearance and taxi over the taxiways on the strip. None departs while a player is on the ground there
+- **They go around** without a landing clearance or with the runway occupied. Approach takes them back
+- **New on the ground:** `CR 05` cross runway 05, `HP` hold position, `X HP` continue taxiing
+- **Approaches:** `HI TAC 05` and `LO TAC 05` when the chart has a high and a low one, `LO LOC 05` for the localizer
+- **Speed until final:** `S180 @5` is 180 knots until a 5 mile final, then it ends by itself
+- **`SAY`**, or Say again in the strip's menu: a simulated pilot repeats its last call. `R ESTABLISHED`: report established
+- **A dot before the callsign** on the maps: the pilot is on your frequency
+- **Handoffs:** `HO S15L` offers the flight and the frequency stays until you type `S15L`. Offered too early, it says how far it still is. `CI` takes a call nobody sent you
+- **You hear the frequencies of the Positions you cover**, and the radio works with its panel closed
+- Fixed: the extended centreline sometimes stayed missing
+
 ### Changed in 2.12.2
 - **Konya lands on one runway and departs from the other:** 01L or 19R to land, 01R or 19L to depart. The ATIS says it that way
 - **Konya has its MVA** on the Approach map

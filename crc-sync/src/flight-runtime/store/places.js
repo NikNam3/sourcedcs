@@ -9,18 +9,24 @@
 //   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', facts releaseSwitch (DES §6.2),
 //               runwayUse (the runway in use, V26-PLAN-4A), and parApproach where the end has a PAR (the directory's
 //               parOf, ADR 0190)
+//   ship        id as the file's (CVN72), placeKind 'ship', facts airPlan, landingArea, flyingCase, delta, shipNumbers,
+//               shipOrder, ownFormations, deckJets, deckCrew
+//   catapult    id `<ship>/CAT<n>` (CVN72/CAT1), placeKind 'catapult', values.ship, fact catapult
 // each fact at its initial (atis OFF_AIR, runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE, parApproach DEFAULTS),
-// version 0. At a mission reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1) is kept as the old
+// version 0. At a mission reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1; ownFormations) is kept as the old
 // world had it.
 // At start (merge): a place on disk the directory no longer names stops start-up ("place <id> is not in any facility
 // file"); one whose kind or values differ from the directory's, or that carries a fact the directory's place does not,
 // stops it too; a directory place missing on disk is made initial, and a fact of the directory's place missing on disk
-// is added at its initial (a place fact added by a later build needs no migration). Ships and airspace places come in
+// is added at its initial (a place fact added by a later build needs no migration). Airspace places come in
 // stage 4 (with them the rule that a PROHIBITED area starts HOT, 14 CFR 73.83; P2 keeps it out of stage 2).
 
 const { newPlace } = require('../../flight/record.js');
 const { REGISTRY } = require('../../flight/record-shape.js');
 const { initialOf } = require('../../flight/fact-kit.js');
+
+const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers', 'shipOrder', 'ownFormations', 'deckJets', 'deckCrew']);
+const CATAPULT_FACTS = Object.freeze(['catapult']);
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -38,6 +44,10 @@ function placeSpecs(directory) {
     }
     for (const [id, pavement] of runways) specs.push({ id, placeKind: 'runway', values: { ends: pavement }, facts: ['runwayStatus'] });
     for (const end of ends) specs.push({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse', ...(directory.parOf(end) ? ['parApproach'] : [])] });
+  }
+  for (const ship of directory.shipIds()) {
+    specs.push({ id: ship, placeKind: 'ship', facts: SHIP_FACTS });
+    for (const id of directory.catapultsOf(ship)) specs.push({ id, placeKind: 'catapult', values: { ship }, facts: CATAPULT_FACTS });
   }
   return specs;
 }

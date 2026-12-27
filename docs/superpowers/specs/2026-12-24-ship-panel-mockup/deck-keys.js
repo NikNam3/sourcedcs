@@ -1,0 +1,14 @@
+'use strict';
+// The push buttons of FLIGHT DECK, in PRIFLY's grey box. Each stands always at the same place; what does not fit the picked jet is off.
+const DeckKeys = (() => {
+  const $ = (id) => document.getElementById(id), P = DeckPlan, J = DeckJets, L = DeckLaunch; let last = '';
+  const key = (a, v, t, { on = false, off = false, tip = '', w = true } = {}) => `<button data-a="${a}" data-v="${v}" title="${tip}" class="${on ? 'on' : ''} ${w ? 'w' : ''}" ${off ? 'disabled' : ''}>${t}</button>`, grp = (t, keys) => `<div class="grp"><i>${t}</i><div>${keys}</div></div>`;
+  /** @param {object|null} j the picked jet: on deck, of a pilot who has none yet (`none`), or in the hangar (`below`) */
+  function draw(j) {
+    const x = j?.fl?.state === 'DECK' ? j.fl : null, plan = x && !j.up ? x : null, cold = j && !j.fl && !j.below ? j : null, ev = DeckBoard.ahead('launch').slice(0, 2).map(w => w.id), cat = x ? j.up ?? L.catOf(x) : 0, mark = cold ?? (j?.below ? j : null);
+    const h = `<div class="line">${grp('JET', `<span class="win">${j ? `${j.side} ${j.type}` : ''}</span>`)}${grp('EVENT', [0, 1].map(i => key('event', ev[i], ev[i] ?? '\u2013', { on: Boolean(x && ev[i] === x.event), off: !plan || !ev[i], w: false, tip: 'The launch it belongs to' })).join(''))}${grp('ORDER', key('swap', -1, '\u25b2', { off: !plan, w: false, tip: 'Earlier' }) + key('swap', 1, '\u25bc', { off: !plan, w: false, tip: 'Later' }))}${grp('CAT', [1, 2, 3, 4].map(k => key('cat', k, k, { on: k === cat, off: !plan, w: false })).join(''))}${grp('PILOT', key('taxi', 1, 'TAXI', { on: Boolean(x?.told), off: !plan || Boolean(j.none) || x.told, tip: 'Tells the pilot to taxi to this catapult, on the tower frequency' }))}${grp('STATUS', key('mark', 'SPARE', 'SPARE', { on: mark?.mark === 'SPARE', off: !mark, tip: 'Ready for a pilot whose jet breaks' }) + key('mark', 'DOWN', 'DOWN', { on: mark?.mark === 'DOWN', off: !mark && (!x || Boolean(j.none)), tip: 'Broken. A pilot takes the spare' }))}</div>`
+      + `<div class="line">${grp('RESPOT', key('set', 'LAUNCH', 'LAUNCH', { on: J.d.set === 'LAUNCH', tip: 'Bow clear, cold jets aft, spots 5 to 8 free for players' }) + key('set', 'RECOVERY', 'RECOVERY', { on: J.d.set === 'RECOVERY', tip: 'Landing area, stern and island clear, cold jets on the bow' }))}${grp('TURN', key('turn', -15, '\u21ba', { off: !cold || Boolean(cold.way), w: false, tip: 'Left, 15 degrees' }) + key('turn', 15, '\u21bb', { off: !cold || Boolean(cold.way), w: false, tip: 'Right, 15 degrees' }))}${grp('TOW', key('stop', 1, 'STOP', { off: !cold?.way }))}${grp('HANGAR', key('below', 1, 'LOWER', { off: !cold || Boolean(cold.way?.down) }) + key('up', 1, 'RAISE', { off: !j?.below }))}${grp('SPOT', key('open', 1, 'OPEN', { off: !cold || Boolean(cold.way) || !P.spotOf(cold), tip: 'Takes the jet away at once: a player can appear here' }))}</div>`;
+    if (h !== last) $('dkbar').innerHTML = last = h;
+  }
+  return { draw };
+})();

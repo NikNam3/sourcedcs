@@ -919,6 +919,27 @@ Aircraft that come to land by themselves. As shipped none do.
 
 **Off again**: `"perHour": 0` and restart. Those on their way still land.
 
+### Ground traffic and departures: switching a field on (ADR 0221)
+
+Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped nothing of it happens.
+
+1. **The DCS side.** Install `tools/dcs-ground` on the DCS machine (its README). `docker compose logs crc-sync | grep "on the ground"`: `aircraft are moved on the ground`, or why not.
+   `DCS has other parking places than the field's file`: a DCS update numbered them anew. Nobody is moved there until the file is made again (below).
+   **Once, before the deploy that brings this version:** the flights' state files get a new shape that an older crc-sync does not read. Keep a copy, or going back means losing the strips:
+   `docker run --rm -v "$(docker volume ls -q | grep crc-sync-state)":/s:ro -v "$PWD":/b alpine tar czf /b/crc-sync-state-before-ground.tgz -C /s .`
+2. **Arrivals** taxi over our taxiways from then on, at every field with a `config/ground/<field>.json` (shipped: LTAG), for every type with a `size` in `config/traffic.json`.
+3. **Departures.** In `state/traffic.json`: `{ "departures": [{ "field": "LTAG", "perHour": 2, "most": 2, "types": ["C17", "C130"], "to": ["ETAR", "LICZ"] }] }`, then restart crc-sync. The list replaces the shipped one whole. crc-sync
+   must reach the SOT: it files the plans there.
+4. **Check.** `grep "no departures"` says why a field gets none: a player on the ground, not one runway end in use for departures, no free parking place, nobody is moved. `DCS does not take off from that runway end`: DCS uses the other one until
+   the mission is loaded again; pilots refuse the end. `no way over the taxiways` names a place the file does not reach.
+
+**Off again**: `"perHour": 0` and restart; those on the ground still leave. Without the hook (`install.ps1 -Remove`) DCS taxis the arrivals again.
+
+**A field's taxiways**: `crc-sync/tools/taxiways/build.js` puts them together from two files (options in its head). `--osm`: on overpass-turbo.eu, `[out:json];way["aeroway"~"runway|taxiway|taxilane"](around:4000,<lat>,<lon>);out geom;`, exported as raw
+data. `--spots`: DCS's list of stands (`terrain.getStandList` in the hook environment: number, place, width, length, shelter), each with the `Term_Index` of the nearest place of `Airbase:getParking()`. That list names no shelter at Incirlik: mark each place with a `HANGAR…` scenery object
+within 12 m (`world.searchObjects`) `"shelter": true` in the finished file.
+`--shift`: how far DCS's runway thresholds lie from the real ones. Watch one aircraft on each taxiway: DCS's scenery is not always where the map has it.
+
 **A new field** needs, and nothing in the code: an entry with its runway ends in a facility file, each end's `approaches`; its charts in the SOT; the
 theater's `terrainExtent` around it; parking places in DCS for the types sent there, on a field of the side the aircraft are on or a neutral one; one
 runway, or parallel ones DCS does not mix up. A type needs an `approach` in `config/traffic.json`. Watch the first landings.
@@ -1064,6 +1085,11 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - `positionClasses`, `positionLetters`, `positionRadars`; optional `radarSites` (the Center's long-range radars, `{ id, name, lat, lon, elevM }`), `airportSurfacePositions` (must equal the union of
     the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
     `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
+  - `ships` (optional, ADR 0219, 0223): per ship `dcsType` (her DCS unit type, `CVN_72`; the mission may hold only one of it, else none is
+    measured and the log says so), `positions` (the Positions working her) and `deck: { landingAreaDeg, shape, catapults: { "1":
+    { clearOfLandingArea }, … } }`. `shape` is metres ahead and right of her middle, as in the test ship
+    (`crc-sync/tests/fixtures/facility-s2/efsp-facility-carrier.json`). A ship is named by one file only and never spelled like a field.
+    `CARRIER` ships one, CVN72: "The carrier and FACSFAC" below. Removing a ship is as removing a field, below.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
   in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
   (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one CD
@@ -1079,11 +1105,30 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
   - A shipped Facility goes only with a release that removes its file from `config/`.
 
-## Carriers and tactical Facilities (off, H204)
+## The carrier and FACSFAC (crc-sync ADR 0219 to 0230)
 
-Carrier and tactical are off since the state-model switch-over (ADR 0177, H204): their facility files, the carrier
-store and tick, the hull circle and the ATO import are gone, and come back as their own machines on the flight record
-(carrier first). `efsp-carriers.json` is no longer read. Until then there is nothing to add.
+The shipped Facility `CARRIER` holds the ship CVN72 and her Positions, the Facility `FACSFAC` the Center round her. Tactical is still off (H204). `efsp-carriers.json` is no longer read; a state copy of an
+old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing is ordered in DCS. Before controllers use it:
+
+1. **Airspace.** FACSFAC has air only when the SOT has its three areas (`FACSFAC-E`, `FACSFAC-LOW-C`, `FACSFAC-C`), and the ship has hers only inside them. They come from the build with
+   `--nicosia` (`tools/fir_outlines/`), whose output stays outside git (ADR 0222 point 5), through `sot/tools/import-outlines.ts`: first without `--go`, read what it says, then with it. Nicosia's new
+   sectors come in the same import and need their facility file `efsp-facility-nicosia.json` in the state directory at the same time.
+2. **Frequencies** in the SOT: `FACSFAC/CTR`, `FACSFAC/CTR-VHF` and `CVN-72/STRK`, `/MRSHL`, `/APP1`, `/APP2`, `/DEP`, `/PFLY`. Send the missing ones with `tools/send.ts`.
+3. **The mission.** One carrier of type `CVN_72`. To be steered, she and each escort need a DCS group of their own, and the escorts the unit names of the file (`CVN-72 CG1`, `CG2`, `DDG1` to `DDG5`,
+   `SSN1`, `SSN2`). A ship with others in her group is shown but not steered. A script of the mission that starts a recovery tanker or moves the ship has to go. So have people and carts
+   on a place of the deck plan (`flight/ship/deck/plans/nimitz.js`), if the deck is worked.
+4. **Steering and the tanker.** Copy the shipped file to the state directory and set `ships.CVN72.steering.orders` and `ships.CVN72.tanker.orders` to `true`, then restart crc-sync. Two crc-syncs with
+   `orders` on one DCS would order the same ships and tankers: never. Back: delete the copy, restart; the ships keep the route they have.
+
+5. **The deck** (ADR 0227). `ships.CVN72.deckPlan.orders` set to `true` in the same copy shows the air wing's cold jets on deck and moves them. First take every static aircraft out of the mission that
+   stands on her deck: crc-sync does not know of them, and a player's spot would be shown free with a jet on it. Vehicles and people may stay beside the island. The elevators move only with the mod BAC on
+   the server. `airWing` holds the jets, three-digit side numbers, in the order they stand on deck. Back: set `false` and restart crc-sync; the jets shown last stay until the mission restarts.
+
+6. **The rescue helicopter** (ADR 0230). First take the mission's own out, both parts: the trigger "INITIATE RESCUE HELO" (mission start, MOOSE `RESCUEHELO`) and the late activated group "Rescue Helo". Then set
+   `ships.CVN72.rescueHelicopter.orders` to `true` in the same copy (a copy made before has no such block: take the shipped file's) and restart crc-sync. It needs `deckPlan`; no static object may stand on elevator 4. Not tried in DCS yet: watch the first
+   window, and the log for `WRONG_SPOT`, `NOT_SEEN` and `DID_NOT_LEAVE`. Back: set `false` and restart; one that is there then flies on without orders until the mission restarts.
+
+To see it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 
 ## Departure releases (crc-sync ADR 0174, on the state model)
 

@@ -5,6 +5,7 @@
 //              planRef, life: { state: 'ACTIVE'|'ENDED', reason?, lead? }, facts: { [name]: Fact } }
 //   Place  = { kind: 'place', id, placeKind: 'field'|'runway'|'runwayEnd'|'ship'|'airspace', binding, position,
 //              values (a runway: `ends`), facts: { [name]: Fact } }
+//   ShipAircraft = ship-aircraft/record.js: one aircraft at one ship, beside the flight it flies as
 //   Fact   = { state, values, version }, version 0 when made.
 // A flight carries every registered flight fact; a place carries the place facts it was made with. A flight's id is
 // its own: every link to the world (radar track, DCS unit, SRS voice unit, DCS group) is an optional binding (§5.9).
@@ -15,6 +16,7 @@
 const { initialOf } = require('./fact-kit.js');
 const { REGISTRY, PLACE_KINDS, placeValuesProblem, placeFactProblem } = require('./record-shape.js');
 const { writeRecord, readRecord } = require('./record-io.js');
+const { valuesProblem } = require('./ship-aircraft/record.js');
 
 const fresh = (next) => ({ state: next.state, values: next.values, version: 0 });
 
@@ -80,4 +82,20 @@ function newPlace(spec, registry = REGISTRY) {
     facts: initialFacts(`newPlace ${id}`, registry.place, facts, init) };
 }
 
-module.exports = { newFlight, newPlace, writeRecord, readRecord };
+/**
+ * A new ship aircraft, every registered fact of its kind at its initial, version 0.
+ * @param {{ id: string, ship: string, side?: string|null, type?: string|null, unit?: number|null, flightId?: string|null,
+ *           init?: Record<string, object> }} spec
+ * @returns {object} ShipAircraft
+ */
+function newShipAircraft(spec, registry = REGISTRY) {
+  const { id, ship, side = null, type = null, unit = null, flightId = null, init = {} } = spec;
+  needId('newShipAircraft', id);
+  const problem = valuesProblem({ ship, side, type, unit, flightId });
+  if (problem) throw new Error(`newShipAircraft ${id}: ${problem}`);
+  const mods = registry.shipAircraft;
+  return { kind: 'shipAircraft', id, ship, side, type, unit, flightId, life: { state: 'ACTIVE' },
+    facts: initialFacts(`newShipAircraft ${id}`, mods, Object.keys(mods), init) };
+}
+
+module.exports = { newFlight, newPlace, newShipAircraft, writeRecord, readRecord };

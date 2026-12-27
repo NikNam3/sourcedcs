@@ -1,4 +1,5 @@
 'use strict';
+import { followPositionPanels } from './panels/position-panels.js';
 import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings/index.js';
 import { initAltitudePanel } from './panels/altitude-panel.js';
@@ -9,6 +10,7 @@ import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { parPanels } from './panels/par/par-panel.js';
+import { SHIP_PANELS } from './panels/ship/ship-panels.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { createDockCopies } from './dock-copies.js';
 import { createDockMaps } from './maps/dock-maps.js';
@@ -59,6 +61,7 @@ const PANEL_COMPONENTS = {
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
   altitude:    () => mountExistingPanel('altitude-panel', initAltitudePanel),
   par:         parPanels.create,
+  ...Object.fromEntries(Object.entries(SHIP_PANELS).map(([id, panels]) => [id, panels.create])),
 };
 
 export function initDock() {
@@ -96,6 +99,7 @@ export function initDock() {
   // once more here, now that the whole restore has settled, fixes that.
   renderPanelControls();
   wirePanelButtons();
+  followPositionPanels({ isOpen: isDockPanelOpen, toggle: toggleDockPanel });
   initSignOn(root);
 
   let saveTimer = null;
@@ -169,6 +173,7 @@ function sizeSides() {
 // (it lands wherever the active group happens to be, sometimes merging
 // into completely the wrong group — both reproduced firsthand while
 // building this). `excludeId` leaves out the panel currently being placed.
+const SHIP_PANEL_WIDTH = 720;
 const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par', 'altitude'];
 
 function leftGroupAnchor(excludeId) {
@@ -179,6 +184,12 @@ function leftGroupAnchor(excludeId) {
 function leftPanelOptions(id) {
   const anchor = leftGroupAnchor(id);
   return withRememberedPlacement(id, { id, component: id, title: PANEL_TITLES[id], position: anchor ? { referencePanel: anchor } : besideMap('left') }, !anchor);
+}
+
+/** A ship's panel: a tab beside the ship's others, else beside the map, else where the map would be. They are displays of their own, wider than the left cluster. */
+function shipPanelOptions(id) {
+  const anchor = Object.keys(SHIP_PANELS).find(other => other !== id && inMainWindow(dock.api.getPanel(other)));
+  return { id, component: id, title: PANEL_TITLES[id], ...(anchor ? { position: { referencePanel: anchor } } : { position: _maps.placeOfFirst() ?? besideMap('right'), initialWidth: SHIP_PANEL_WIDTH }) };
 }
 
 // Which "side" each closable panel belongs to — see the big comment above
@@ -252,6 +263,7 @@ const DOCKABLE_PANELS = {
     position: besideMap('right'),
   }, true),
   ...Object.fromEntries(['airport', 'airspace', 'frequencies', 'par', 'altitude'].map(id => [id, () => leftPanelOptions(id)])),
+  ...Object.fromEntries(Object.keys(SHIP_PANELS).map(id => [id, () => shipPanelOptions(id)])),
   // The radio (docs/adr/0158). No referencePanel/referenceGroup at all — dockview interprets a bare
   // `direction` as relative to the whole grid (confirmed against its
   // source: it hits the "orthogonalize" branch rather than splitting a
@@ -269,7 +281,7 @@ const DOCKABLE_PANELS = {
 };
 
 /** The panels that may be open several times, each with a view of its own. Another one is an entry here. */
-const COPIES = Object.fromEntries(['airport', 'par'].map(id => [id, createDockCopies(() => dock, id, { max: 8, first: DOCKABLE_PANELS[id] })]));
+const COPIES = Object.fromEntries(['airport', 'par', ...Object.keys(SHIP_PANELS)].map(id => [id, createDockCopies(() => dock, id, { max: 8, first: DOCKABLE_PANELS[id] })]));
 
 function isDockPanelOpen(id) {
   if (!dock) return false;
@@ -293,6 +305,7 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;
       const typedIn = preserveFocus ? everyDocument.activeElement : null;
       dock.addPanel(optionsFn());
+      if (Object.hasOwn(SHIP_PANELS, id) && _maps.placeOfFirst()) sizeSides(); // no map: it takes the room a map would
       if (previousActive && dock.api.getPanel(previousActive.id)) previousActive.api.setActive();
       focusAcross(typedIn); // setActive() renders the panel anew, which takes the keyboard out of its field
     }

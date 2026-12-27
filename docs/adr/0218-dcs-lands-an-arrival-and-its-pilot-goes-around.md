@@ -22,6 +22,8 @@ lands an aircraft it ignores a new way. So it has to be said when an aircraft is
 5. **Its pilot goes around unasked** between 1.5 and 1 NM without a landing clearance where a human works the tower (3-10-5), or with something on
    the runway, told by the tower's own safety logic (`alerts/runway-occupancy.js`). What moves counts only near 1 NM: it may be gone in time.
    On the strip it is the world's `missed`.
+   The automatic Center brings it in again from its missed approach hold however far that lies from the start (Incirlik 05: about 30 NM), and has one that holds too low for its start climb there
+   (or, with others above it, begin at the lowest start): until 2026-12-27 such an aircraft held for good, with everybody behind it.
 6. **A landing DCS does not make is a go-around too.** DCS says yes and then flies a wide circle: it uses the other runway end, another aircraft is
    landing, or a player is in the way. It speeds up or leaves the course, and is taken back. The next arrival is given to DCS once the one ahead is down.
 7. **While DCS has it, nobody else does.** No way is sent, crc-sync does not take it over when the link fails, and it has no target until DCS reports it.
@@ -99,13 +101,15 @@ Compared with what was there: the ways, types, callsigns and checks of a new air
 airspace are `center-duties.js`; the approach asked for by a pilot's first call and the one an arrival is made for come from one function. There is no second
 spawner of aircraft, no second list of duties for handoffs and no second phraseology.
 
-## What DCS did on the ground (trials 2026-12-26, for the departures to come)
+## What DCS did on the ground (trials 2026-12-26)
+
+With scripts alone. What is built is [0221](0221-aircraft-are-moved-on-the-ground-on-our-word.md).
 
 | Seen, with six types | So |
 |---|---|
-| No AI aircraft is landed while another has its engines running for a departure, even at its parking place; it circles for about 2.5 minutes and tries again. One with its engines off does not matter | a departure stays cold until there is a gap between arrivals |
+| No AI aircraft is landed while another has its engines running for a departure, even at its parking place; it circles for about 2.5 minutes and tries again. One with its engines off does not matter | with 0221's hook DCS's tower is told that it taxis in, and arrivals land |
 | A departure waits at its place while an arrival taxis past | one direction at a time |
-| A static soldier up to 110 m ahead stops a taxiing aircraft, and it goes on within 2 s of its removal; orders to its controller do nothing | taxi clearances and hold short can be flown; DCS chose the taxi route each time, forcing another one is not tried |
+| A static soldier up to 110 m ahead stops a taxiing aircraft, and it goes on within 2 s of its removal; orders to its controller do nothing | taxi clearances and hold short can be flown; DCS chose the taxi route each time, another one needs 0221's hook |
 | A new way 3 s after takeoff is taken | departures fly their strips as every other flight |
 | Take-off is from the active end only: placed at the other one it circles low and crashes | as for landings |
 | An F-16, and a pair of them, land straight in like the heavies | its type's numbers are enough |
@@ -122,3 +126,8 @@ holding pattern. Now (7110.65 4-5-1, 5-5-4; `arrival-picture.js`, `arrival-dutie
 
 `tests/traffic-arrivals.test.mjs` flies two times twelve busy hours and lets no two come nearer than 5 NM with less than 1,000 ft between them, within 40 NM of the field.
 Farther out nothing keeps two arrivals apart but the spawner's gap.
+
+## Unable, for every instruction (2026-12-28)
+
+What the strip refuses because the pilot cannot do it is said on the frequency too (P/CG UNABLE), to the Position that typed it: a runway end, a taxi route no line leads
+over ("unable taxi via november, alfa"), a parking place it cannot have, or plainly "unable" (`voices/unable-calls.js`). A line the strip did not understand is not said.

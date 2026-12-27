@@ -14,7 +14,7 @@
 //   answer  { requestId, answer, args? }    a request's answer (DES §5.4; requests.js ANSWERS)
 //   undo    { subjectId }                   store.undo (S7)
 //   create  { callsign, rules, airborne, aircraft?, codeOwner? }   the plan link's adopt gives it its planRef (H193); an
-//           IFR flight gets a beacon code from the allocator (ADR 0175 §7: no new code for VFR; questions.md Q35), given
+//           IFR flight gets a beacon code from the allocator (ADR 0175 §7: none for VFR, which gets it with FF; questions.md Q35), given
 //           back when the create is refused. Answers `flightId` too. `codeOwner` names the draw in the allocator until the
 //           store's reconcile names the flight
 //   end     { subjectId }                   reason DROPPED (DES §5.1 "dropped by hand"; engine/end.js decides who may)
@@ -63,7 +63,7 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
     if (text.trim().toUpperCase() === SAY) return pilotVoices.repeat(subjectId, sessionHats) ? { ok: true } : refused(refuse('NOTHING_SAID'));
     const out = store.enter({ hat, sessionHats, subjectId, text, basedOn, anyHat: true });
     if (out.ok) { const note = noteOf(store.world(), out.item); return { ...outcomeOf(out), ...(note ? { note } : {}) }; }
-    if (out.refusal.refusal === 'UNABLE_RUNWAY') pilotVoices.unable(subjectId, sessionHats, out.refusal.runwayEnd);
+    pilotVoices.unable(subjectId, sessionHats, out.refusal);
     if (out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
     const { before, rest, ...choose } = out.refusal;
     const whole = (t) => (before ? `${before} ${t}` : t);

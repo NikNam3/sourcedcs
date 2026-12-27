@@ -121,7 +121,8 @@ class GrpcClient extends EventEmitter {
     this._eventTimer     = null;
     this._weatherTimer   = null;
     this._unitSvc        = null;
-    this._evalErrorLoggedAt = 0;
+    this._hookSvc        = null;
+    this._evalErrorLoggedAt = {}; // by what failed: one does not hide the other
     this._statusTimer        = null; // debounce for 'reconnecting' broadcasts
     this._missionFetchActive = false; // prevents duplicate retry loops
     this._missionRetryTimer  = null;
@@ -144,7 +145,8 @@ class GrpcClient extends EventEmitter {
       const timerPkg   = loadSvc('dcs/timer/v0/timer.proto');
       const srsPkg     = loadSvc('dcs/srs/v0/srs.proto');
       const unitPkg    = loadSvc('dcs/unit/v0/unit.proto');
-      this._protos = { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg };
+      const hookPkg    = loadSvc('dcs/hook/v0/hook.proto');
+      this._protos = { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg, hookPkg };
     } catch (e) {
       log.error('proto load failed', { error: e.message });
       this._setState('disconnected');
@@ -160,12 +162,12 @@ class GrpcClient extends EventEmitter {
     this._fetchMissionWithRetry();
   }
 
-  // One channel for all eight service clients, with a private subchannel
+  // One channel for all nine service clients, with a private subchannel
   // pool, watched until it is READY. Called at start and again for every
   // abandoned attempt.
   _buildClients() {
     const dcsHost = dcsHostOf(this._env);
-    const { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg } = this._protos;
+    const { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg, hookPkg } = this._protos;
     const creds   = grpc.credentials.createInsecure();
     const channel = new grpc.Channel(dcsHost, creds, CHANNEL_OPTS);
     const opts    = { channelOverride: channel, ...tokenOptions(this._env) };
@@ -178,6 +180,7 @@ class GrpcClient extends EventEmitter {
     this._timerSvc   = new timerPkg.dcs.timer.v0.TimerService(dcsHost, creds, opts);
     this._srsSvc     = new srsPkg.dcs.srs.v0.SrsService(dcsHost, creds, opts);
     this._unitSvc    = new unitPkg.dcs.unit.v0.UnitService(dcsHost, creds, opts);
+    this._hookSvc    = new hookPkg.dcs.hook.v0.HookService(dcsHost, creds, opts);
     this._watchChannel(channel, channel.getConnectivityState(true));
   }
 
@@ -260,7 +263,7 @@ class GrpcClient extends EventEmitter {
     const channel = this._channel;
     this._channel = null;
     this._missionSvc = this._coalSvc = this._worldSvc = this._customSvc =
-      this._atmSvc = this._timerSvc = this._srsSvc = this._unitSvc = null;
+      this._atmSvc = this._timerSvc = this._srsSvc = this._unitSvc = this._hookSvc = null;
     if (channel) { try { channel.close(); } catch (_) {} }
   }
 
@@ -330,6 +333,11 @@ class GrpcClient extends EventEmitter {
     const stream = this._missionSvc.StreamUnits(streamOptions(this._env));
     this._unitStream = stream;
     const startedAt = Date.now();
+
+    // DCS has taken the call: the link is up, in a mission without a single unit too
+    stream.on('metadata', () => {
+      if (stream === this._unitStream) this._setState('connected');
+    });
 
     stream.on('data', (res) => {
       if (stream !== this._unitStream) return; // stale — ignore
@@ -435,10 +443,15 @@ class GrpcClient extends EventEmitter {
    * error, logging at most once a minute so a poll against a server without
    * the custom service cannot flood the log.
    */
-  evalLua(lua) {
+  evalLua(lua) { return this._eval(this._customSvc, 'Eval failed', lua); }
+
+  /** The same in the hook environment (docs/adr/0221), where the DCS side of the ground traffic is. */
+  evalHook(lua) { return this._eval(this._hookSvc, 'Eval in the hook environment failed', lua); }
+
+  _eval(service, failed, lua) {
     return new Promise((resolve, reject) => {
-      if (!this._customSvc) return reject(new Error('not connected'));
-      this._customSvc.Eval({ lua }, (err, res) => {
+      if (!service) return reject(new Error('not connected'));
+      service.Eval({ lua }, (err, res) => {
         let parsed;
         let failure = err;
         if (!failure) {
@@ -446,9 +459,9 @@ class GrpcClient extends EventEmitter {
         }
         if (!failure) return resolve(parsed);
         const now = Date.now();
-        if (now - this._evalErrorLoggedAt > 60000) {
-          this._evalErrorLoggedAt = now;
-          log.warn('Eval failed', { error: failure.message });
+        if (now - (this._evalErrorLoggedAt[failed] ?? 0) > 60000) {
+          this._evalErrorLoggedAt[failed] = now;
+          log.warn(failed, { error: failure.message });
         }
         reject(failure);
       });
@@ -523,6 +536,10 @@ class GrpcClient extends EventEmitter {
         log.info('mission_start event');
         this._fetchMissionWithRetry();
       }
+      // Who takes fuel, or stops: DCS names the receiver only (flight-runtime/ships/tanker/hose.js).
+      const refuel = event.refueling || event.refueling_stop;
+      const unit = Number(refuel && refuel.initiator && refuel.initiator.unit && refuel.initiator.unit.id);
+      if (unit > 0) this.emit('refuel', { unit, isOn: Boolean(event.refueling) });
     });
 
     stream.on('error', (err) => {

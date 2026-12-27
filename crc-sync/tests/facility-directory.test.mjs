@@ -186,8 +186,9 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   assert.deepEqual(topology.map(f => f.airports).filter(a => a.length), [[{ field: 'LTAG', positions: ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR'] }],
     [{ field: 'LTAN', positions: ['KY_OPS', 'KY_GC', 'KY_LC', 'KY_AP'] }]]);
   const centers = [...directory.positionsOf('ANKARA'), 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
-  assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers, 'KY_GC', 'KY_LC', 'KY_AP']);
-  assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers, 'KY_LC', 'KY_AP']);
+  const ship = ['FACSFAC', 'CV_STRIKE', 'CV_MARSHAL', 'CV_DEP', 'CV_PRIFLY'];
+  assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers, 'KY_GC', 'KY_LC', 'KY_AP', ...ship]);
+  assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers, 'KY_LC', 'KY_AP', 'FACSFAC', ...directory.positionsOf('CARRIER')], 'whoever works no field talks to those in the air');
   assert.deepEqual(Object.keys(at).filter(p => !at[p].mayFile), [], 'every Position may file a plan (AIM 5-1-6)');
 });
 
@@ -202,6 +203,15 @@ test('the maps of a Position come with the topology, the one that opens first (d
   for (const p of directory.positionsOf('ANKARA')) assert.deepEqual(maps[p], [{ type: 'CENTER' }]);
   for (const [p, list] of Object.entries(maps)) assert.ok(list.length > 0, `${p} works on some map`);
   assert.deepEqual(ROLE_NAMES.filter(r => !MAPS_OF[r]), [], 'every role has maps');
+});
+
+test('the panels that open with a Position at the ship, and the ship for the sign-on map', () => {
+  const { directory } = loadFacilities({ env: {} });
+  const topology = wireTopology(directory), panels = Object.fromEntries(topology.flatMap(f => f.positions).filter(p => p.panels.length).map(p => [p.positionId, p.panels[0]]));
+  assert.deepEqual(panels, { CV_MARSHAL: 'marshalmap', CV_APP_A: 'approachmap', CV_APP_B: 'approachmap', CV_DEP: 'departuremap', CV_BRIDGE: 'bridgeradar', CV_PRIFLY: 'prifly', CV_HANDLER: 'flightdeck' });
+  const carrier = topology.find(f => f.facilityId === 'CARRIER');
+  assert.deepEqual(carrier.ships.map(s => [s.ship, s.at, s.positions]), [['CVN72', { lat: 35.04, lon: 34.82 }, carrier.positions.map(p => p.positionId)]]);
+  assert.deepEqual(topology.filter(f => f !== carrier).flatMap(f => f.ships), []);
 });
 
 test("approachesOf: the end's published ones, and the PAR last (docs/adr/0192)", () => {

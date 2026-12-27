@@ -1,11 +1,11 @@
 'use strict';
 
-// The world the engine works on (STATE-MODEL-PLAN-S1 shared shapes; ruling R1, Task 14): every flight and place record,
+// The world the engine works on (STATE-MODEL-PLAN-S1 shared shapes; ruling R1, Task 14): every flight, place and ship aircraft record,
 // relation and request, keyed by id. Immutable: a change makes a new world, sharing what it did not touch.
 //
-// A ref names one thing an item changes (the shared Change shape): `{ type: 'fact', subjectId, fact }` (a flight's or a
-// place's fact), `{ type: 'life', subjectId }`, `{ type: 'relation', id }`, `{ type: 'request', id }` and
-// `{ type: 'record', subjectId }` (a whole flight record, made by the item). readRef answers the thing or null;
+// A ref names one thing an item changes (the shared Change shape): `{ type: 'fact', subjectId, fact }` (any
+// record's fact), `{ type: 'life', subjectId }`, `{ type: 'link', subjectId }` (what a ship aircraft is tied to, its record.js), `{ type: 'squawk', subjectId }` (a flight's beacon before a clearance gives it another), `{ type: 'callsign', subjectId }` (a flight's, `{ callsign }`), `{ type: 'relation', id }`, `{ type: 'request', id }` and
+// `{ type: 'record', subjectId }` (a whole flight or ship aircraft, made by the item). readRef answers the thing or null;
 // writeRef puts a value there, and null removes a relation, request or record (undo of a creation).
 //
 // A draft is `{ world, changes }`, the item being built: put() writes through a ref and keeps one change per ref, its
@@ -13,17 +13,24 @@
 // record the same item made folds into that record's change, so undo removes the record with everything on it.
 
 const { sameValues } = require('../facts/values-check.js');
+const { linkOf } = require('../ship-aircraft/record.js');
 
-/** @returns {{ flights: {}, places: {}, relations: {}, requests: {} }} a new, empty world */
+/** The tables of records; the first two hold those that live and end. */
+const TABLES = Object.freeze(['flights', 'shipAircraft', 'places']);
+
+/** @returns {{ flights: {}, shipAircraft: {}, places: {}, relations: {}, requests: {} }} a new, empty world */
 function emptyWorld() {
-  return { flights: {}, places: {}, relations: {}, requests: {} };
+  return { flights: {}, shipAircraft: {}, places: {}, relations: {}, requests: {} };
 }
 
-const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
+const own = (table, id) => (typeof id === 'string' && table !== undefined && Object.hasOwn(table, id) ? table[id] : null);
+/** The table that holds record `id`, or null. */
+const tableOf = (world, id) => TABLES.find(t => own(world[t], id)) ?? null;
 
-/** @returns {object|null} the flight or place `id` (a flight first) */
+/** @returns {object|null} the flight, ship aircraft or place `id` */
 function recordOf(world, id) {
-  return own(world.flights, id) ?? own(world.places, id);
+  const table = tableOf(world, id);
+  return table && world[table][id];
 }
 
 /** @returns {object|null} whatever `ref` names in `world` */
@@ -33,12 +40,22 @@ function readRef(world, ref) {
       const record = recordOf(world, ref.subjectId);
       return record && Object.hasOwn(record.facts, ref.fact) ? record.facts[ref.fact] : null;
     }
-    case 'life': return own(world.flights, ref.subjectId)?.life ?? null;
+    case 'life': return recordOf(world, ref.subjectId)?.life ?? null;
+    case 'link': { const aircraft = own(world.shipAircraft, ref.subjectId); return aircraft && linkOf(aircraft); }
+    case 'callsign': { const flight = own(world.flights, ref.subjectId); return flight && { callsign: flight.callsign }; }
+    case 'squawk': { const flight = own(world.flights, ref.subjectId); return flight && { beacon: flight.beacon }; }
     case 'relation': return own(world.relations, ref.id);
     case 'request': return own(world.requests, ref.id);
-    case 'record': return own(world.flights, ref.subjectId);
+    case 'record': return recordOf(world, ref.subjectId);
     default: throw new Error(`readRef: unknown ref type ${ref.type}`);
   }
+}
+
+/** A copy of `world` with the keys of `patch` set in record `id`. */
+function withRecord(world, id, patch) {
+  const table = tableOf(world, id);
+  if (!table) throw new Error(`writeRef: no record ${id}`);
+  return { ...world, [table]: withEntry(world[table], id, { ...world[table][id], ...patch }) };
 }
 
 /** A copy of `table` with `id` set to `value`, or removed when `value` is null. */
@@ -56,25 +73,25 @@ function withEntry(table, id, value) {
 function writeRef(world, ref, value) {
   switch (ref.type) {
     case 'fact': {
-      const table = own(world.flights, ref.subjectId) ? 'flights' : own(world.places, ref.subjectId) ? 'places' : null;
-      if (!table) throw new Error(`writeRef: no record ${ref.subjectId}`);
-      const record = world[table][ref.subjectId];
-      return { ...world, [table]: withEntry(world[table], ref.subjectId, { ...record, facts: { ...record.facts, [ref.fact]: value } }) };
+      const facts = recordOf(world, ref.subjectId)?.facts;
+      return withRecord(world, ref.subjectId, { facts: { ...facts, [ref.fact]: value } });
     }
-    case 'life': {
-      const flight = own(world.flights, ref.subjectId);
-      if (!flight) throw new Error(`writeRef: no flight ${ref.subjectId}`);
-      return { ...world, flights: withEntry(world.flights, ref.subjectId, { ...flight, life: value }) };
-    }
+    case 'life': return withRecord(world, ref.subjectId, { life: value });
+    case 'link':
+    case 'callsign':
+    case 'squawk': return withRecord(world, ref.subjectId, value);
     case 'relation': return { ...world, relations: withEntry(world.relations, ref.id, value) };
     case 'request': return { ...world, requests: withEntry(world.requests, ref.id, value) };
-    case 'record': return { ...world, flights: withEntry(world.flights, ref.subjectId, value) };
+    case 'record': {
+      const table = value?.kind === 'shipAircraft' ? 'shipAircraft' : tableOf(world, ref.subjectId) ?? 'flights';
+      return { ...world, [table]: withEntry(world[table] ?? {}, ref.subjectId, value) };
+    }
     default: throw new Error(`writeRef: unknown ref type ${ref.type}`);
   }
 }
 
 /**
- * A new id from ctx.nextId for `table` (the world's flights, relations or requests).
+ * A new id from ctx.nextId for `table` (the world's flights, ship aircraft, relations or requests).
  * @throws when the id names something the table holds (overwriting it would lose it: ctx.nextId must be unique)
  */
 function freshId(ctx, prefix, table) {
@@ -97,11 +114,11 @@ const draftOf = (world) => ({ world, changes: [] });
  */
 function put(draft, ref, value) {
   const world = writeRef(draft.world, ref, value);
-  const made = ref.type === 'fact' || ref.type === 'life' ? keyOf({ type: 'record', subjectId: ref.subjectId }) : null;
+  const made = ['fact', 'life', 'link', 'callsign', 'squawk'].includes(ref.type) ? keyOf({ type: 'record', subjectId: ref.subjectId }) : null;
   const madeAt = made ? draft.changes.findIndex(c => c.key === made) : -1;
   const changes = [...draft.changes];
   if (madeAt >= 0) {
-    changes[madeAt] = { ...changes[madeAt], to: world.flights[ref.subjectId] };
+    changes[madeAt] = { ...changes[madeAt], to: recordOf(world, ref.subjectId) };
     return { world, changes };
   }
   const key = keyOf(ref);

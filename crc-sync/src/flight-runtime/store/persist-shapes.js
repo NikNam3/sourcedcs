@@ -25,12 +25,13 @@ const { RELATIONS } = require('../../flight/relations/index.js');
 const { partiesProblem } = require('../../flight/relation-kit.js');
 const { KEYS: REQUEST_KEYS, STATES: REQUEST_STATES, openRequest } = require('../../flight/requests.js');
 const { storedMarksProblem } = require('./views.js');
+const { recordOf } = require('../../flight/engine/world.js');
 
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isText = (x) => typeof x === 'string' && x.length > 0;
 const isVersion = (x) => Number.isInteger(x) && x >= 0;
 const plainOrNull = (x) => x === null || isPlain(x);
-const ID = Object.freeze({ flight: /^f[1-9][0-9]*$/, relation: /^rel[1-9][0-9]*$/, request: /^r[1-9][0-9]*$/,
+const ID = Object.freeze({ flight: /^f[1-9][0-9]*$/, shipAircraft: /^sa[1-9][0-9]*$/, relation: /^rel[1-9][0-9]*$/, request: /^r[1-9][0-9]*$/,
   item: /^h[1-9][0-9]*$/, outbox: /^o[1-9][0-9]*$/ });
 
 /** JSON with every object's keys sorted, for comparing shapes regardless of key order. */
@@ -83,17 +84,23 @@ function requestProblem(stored, world) {
   let opened;
   try { opened = openRequest(spec); } catch (e) { return e.message; }
   if (canon({ ...opened, state }) !== canon(stored)) return 'not in the shape openRequest makes';
-  if (!Object.hasOwn(world.flights, stored.subjectId) && !Object.hasOwn(world.places, stored.subjectId)) {
+  if (!recordOf(world, stored.subjectId)) {
     return `subject ${stored.subjectId} is not a record the file holds`;
   }
   if (stored.relation && !Object.hasOwn(world.relations, stored.relation.id)) return `relation ${stored.relation.id} is not in the file`;
   return null;
 }
 
+/** Why a ship aircraft does not fit the world just read (its ship, its flight), or null. */
+function shipAircraftProblem({ ship, flightId }, world, shipIds) {
+  if (!shipIds.includes(ship)) return `ship ${ship} is not in any facility file`;
+  return flightId === null || Object.hasOwn(world.flights, flightId) ? null : `flight ${flightId} is not in the file`;
+}
+
 const ITEM_KEYS = Object.freeze(['id', 'at', 'source', 'hat', 'cause', 'changes']);
 const ITEM_SOURCES = Object.freeze(['controller', 'world', 'pilot']);
 const REF_KEYS = Object.freeze({ fact: ['type', 'subjectId', 'fact'], life: ['type', 'subjectId'], relation: ['type', 'id'],
-  request: ['type', 'id'], record: ['type', 'subjectId'] });
+  request: ['type', 'id'], record: ['type', 'subjectId'], link: ['type', 'subjectId'], callsign: ['type', 'subjectId'] });
 
 function changeProblem(c, i) {
   const keys = keysProblem(c, ['ref', 'from', 'to']);
@@ -113,7 +120,7 @@ function lineProblem({ subjectId, line }, itemId) {
   if (!isText(subjectId)) return 'subjectId is a non-empty string';
   if (!Array.isArray(line) || line.length < 2) return 'line is two actions or more';
   for (const [i, c] of line.entries()) {
-    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined)) {
+    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined && !['link', 'end', 'rename'].includes(c.kind))) {
       return `line[${i}]: an action names its subject and its fact or relation`;
     }
     const p = causeProblem(c, itemId);
@@ -125,7 +132,7 @@ function lineProblem({ subjectId, line }, itemId) {
 /**
  * Why `cause` is none of the engine's six shapes (apply.js, create.js, end.js, undo.js, line/index.js), or null:
  *   input    `{ subjectId, fact | relation, kind }`, an answer's with `answer` and `request` too
- *   create   `{ subjectId, kind: 'create' }`
+ *   create   `{ subjectId, kind: 'create' }`, a ship aircraft's `kind: 'link'` and `'rename'` too
  *   end      `{ subjectId, kind: 'end', reason }`
  *   line     `{ subjectId, line: [input cause, …] }`, two actions or more
  *   undo     `{ undo }`: an item older than this one
@@ -144,7 +151,7 @@ function causeProblem(cause, itemId) {
   if (!isText(cause.subjectId) || !isText(cause.kind)) return 'subjectId and kind are non-empty strings';
   const on = ['fact', 'relation'].filter(k => Object.hasOwn(cause, k));
   if (on.length === 0) {
-    if (cause.kind === 'create') return keysProblem(cause, ['subjectId', 'kind']);
+    if (['create', 'link', 'rename'].includes(cause.kind)) return keysProblem(cause, ['subjectId', 'kind']);
     if (cause.kind === 'end') return keysProblem(cause, ['subjectId', 'kind', 'reason']) ?? (isText(cause.reason) ? null : 'reason is a non-empty string');
     return `an input's cause names its fact or relation (kind ${cause.kind})`;
   }
@@ -193,7 +200,7 @@ function viewsProblem(views, facilityIds, world) {
 function undoFloorsProblem(floors, world) {
   if (!isPlain(floors)) return 'undoFloors is not an object';
   for (const [id, n] of Object.entries(floors)) {
-    if (!Object.hasOwn(world.flights, id) && !Object.hasOwn(world.places, id)) return `undoFloors names ${id}, which the file does not hold`;
+    if (!recordOf(world, id)) return `undoFloors names ${id}, which the file does not hold`;
     if (!Number.isInteger(n) || n < 1) return `undoFloors.${id} must be an integer >= 1`;
   }
   return null;
@@ -223,5 +230,5 @@ function planLinkProblem(link) {
   return null;
 }
 
-module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, undoFloorsProblem,
+module.exports = { ID, keysProblem, relationProblem, requestProblem, shipAircraftProblem, itemProblem, viewsProblem, undoFloorsProblem,
   outboxEntryProblem, planLinkProblem, LINK_KEYS, OUTBOX_STATUSES };
