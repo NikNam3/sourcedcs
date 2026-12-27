@@ -105,7 +105,7 @@ test('a window ends whatever the next one is called; no event has three digits',
   say(k, HANDLER, without, 'CAT 1');
   ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
   ok(k.event(SHIP, 'airPlan', 'done', { window: 'W1' }));
-  assert.deepEqual([launch(k, with5).values.event, launch(k, without).values.catapult], [null, cat(1)]);
+  assert.deepEqual([launch(k, with5).values.event, launch(k, without).values.catapult], [null, null], 'the second joined event 5 when it was listed, and did not go');
 });
 
 test('its place in the order may change while its catapult is not clear', () => {

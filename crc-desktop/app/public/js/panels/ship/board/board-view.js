@@ -3,6 +3,7 @@
 // The STATUS BOARD as markup, after the ISIS status screens (Navy photo 020801-N-7871M-001, DVIDS 1548126).
 
 import { html, NOTHING } from '../html.js';
+import { cellKey } from '../board-parts.js';
 import { DASH, fuel, hhmm, shortType } from '../values.js';
 import { launchCase, recoveryCase } from '../prifly/prifly-model.js';
 import { eventsOf } from './board-model.js';
@@ -30,8 +31,8 @@ function up(l, canWrite) {
 function line(l, may) {
   const canWrite = (word) => l.canTell && Boolean(may(word, l.id).hat);
   const side = html`<th scope="row"${l.canTell ? html` data-a="side" data-v="${l.id}" tabindex="0" class="wr" title="Side number"` : NOTHING}><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
-  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : html` class="gone"`}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td>${up(l, canWrite('UP'))}<td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
-    ${cell(l, 'fuel', l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`, canWrite('FUEL'), 'Fuel state, thousands of pounds')}<td><span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span></td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
+  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : l.isGone ? html` class="gone"` : NOTHING}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td>${up(l, canWrite('UP'))}<td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
+    ${cell(l, 'fuel', l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`, canWrite('FUEL'), 'Fuel state, thousands of pounds')}<td>${l.isOffered ? cellKey('take', l.id, 'TAKE IT', { cls: 'm-sug', tip: 'Another controller gives it to you' }) : html`<span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span>`}</td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
 }
 
 const nobody = () => ({ hat: null });

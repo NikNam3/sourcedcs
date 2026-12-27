@@ -678,6 +678,7 @@
    "mayFile",
    "panelsOf",
    "positionsOf",
+   "positionsOfShip",
    "positionsWithRole",
    "roleOf",
    "sectionsOf",
@@ -1085,6 +1086,9 @@
    "menuOf",
    "openAircraftMenu"
   ],
+  "panels/ship/aircraft-words.js": [
+   "wordsNow"
+  ],
   "panels/ship/airplan/airplan-model.js": [
    "CHART_MINUTES",
    "LANDS",
@@ -1124,8 +1128,10 @@
    "minuteOf",
    "readAngels",
    "readFuel",
+   "readFuelOrNone",
    "readMinute",
-   "readRadial"
+   "readRadial",
+   "receiverName"
   ],
   "panels/ship/board/board-model.js": [
    "eventsOf",
@@ -1268,6 +1274,16 @@
    "FORMATION_FRAME",
    "formationSlots"
   ],
+  "panels/ship/hand-over.js": [
+   "calledFor",
+   "checkIn",
+   "isUnderWay",
+   "offersTo",
+   "refuseOffer",
+   "tagOf",
+   "take",
+   "undoOf"
+  ],
   "panels/ship/helm/gauges.js": [
    "boxes",
    "compass",
@@ -1328,6 +1344,7 @@
    "deckReadyAt",
    "isTurnNear",
    "launchCase",
+   "launchable",
    "nextDown",
    "nextRecovery",
    "readEven",

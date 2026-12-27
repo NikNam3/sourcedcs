@@ -12,7 +12,7 @@ const LEVELS = [190, 200, 210, 220];
 const TANKER_ANGELS = [2.5, 5, 10, 15];
 const readLevel = (t) => (/^\d{3}$/.test(t) ? t : null);
 
-function act({ look, a, v, button, order }) {
+function act({ look, a, v, button, order, sayAck }) {
   if (a === 'radial') {
     const { departureDeg } = look.facts.shipNumbers.values;
     askValue(button, { label: 'Departure reference radial', read: readRadial, pick: (t) => order(t === null ? 'X DRAD' : `DRAD ${t}`), choices: departureDeg === null ? [] : [{ text: 'NONE', value: null }] });
@@ -20,7 +20,7 @@ function act({ look, a, v, button, order }) {
   const jet = look.aircraft.find(x => x.id === v);
   if (!jet) return;
   const fly = (altitude) => order(altitude, jet.flight.id, jet.isMine ? jet.holder : undefined);
-  if (a === 'tell') openAircraftMenu(button, jet, DEPARTURE_MENU, order);
+  if (a === 'tell') openAircraftMenu(button, jet, DEPARTURE_MENU, order, sayAck);
   if (a === 'remark') askRemark(button, jet);
   if (a === 'tanker') openAircraftMenu(button, jet, TANKER_MENU, order);
   if (a === 'sour') askValue(button, { choices: [{ text: 'SOUR', value: 'SOUR' }], pick: (w) => order(w, v) });

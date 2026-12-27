@@ -5,7 +5,7 @@
 
 import { html, NOTHING } from '../html.js';
 import { DASH, deg3, fuel, hhmm, shortType } from '../values.js';
-import { blankLines, cellKey, headFact, factKey, minuteOf } from '../board-parts.js';
+import { blankLines, cellKey, headFact, factKey, minuteOf, receiverName } from '../board-parts.js';
 import { launchCase } from '../prifly/prifly-model.js';
 import { isLow } from '../board/board-model.js';
 import { startOf } from '../airplan/airplan-model.js';
@@ -29,8 +29,7 @@ function head(look, may) {
 }
 
 /** What the pilot reports next, or who gets it next: dotted until it is said. */
-const nameOf = (word) => word.replace(/^FC /, '').replaceAll('_', ' ');
-const nextKey = ({ a, next }, tip) => (next.isAsked ? html`<small title="Offered: they do not have it yet">${nameOf(next.word)}</small>` : cellKey('next', a.id, nameOf(next.word), { cls: 'm-sug nx', tip }));
+const nextKey = ({ a, next }, tip) => (next.isAsked ? html`<small title="Offered: they do not have it yet">${receiverName(next.word)}</small>` : cellKey('next', a.id, receiverName(next.word), { cls: 'm-sug nx', tip }));
 const stat = (l) => html`${l.report}${l.next?.on === l.a.id ? nextKey(l, 'Press when the pilot says so') : NOTHING}`;
 
 function profile(l) {

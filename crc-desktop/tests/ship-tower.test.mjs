@@ -81,7 +81,7 @@ test('the board: an aircraft keeps its line, one that is back stays with its tim
   load();
   const events = eventsOf(look());
   assert.deepEqual(events.map(e => e.event), [2, null]);
-  assert.deepEqual(events[1].lines.map(l => l.side), ['401', '405', '406', '407', '410', '727']);
+  assert.deepEqual(events[1].lines.map(l => l.side), ['401', '405', '406', '727']);
   const home = events[1].lines[0];
   assert.ok(home.aboardAt !== null && !home.canTell && events[1].lines[1].canTell);
   assert.equal(events[1].toGo, 3);

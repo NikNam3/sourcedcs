@@ -34,10 +34,11 @@ function windowInputs(w, { ship, motion, now, isHeld, running }) {
   return w.state === 'OPEN' ? to('finish') : [];
 }
 
-/** Only for the window that runs or comes next: preparing secures the catapults the landing area crosses, and a launch before the recovery needs them. */
+/** Only for the window that runs or comes next: preparing secures the catapults the landing area crosses, and a launch
+ *  before the recovery needs them. In a window for both the Air Boss says when they are given up. */
 function isToPrepare(w, ship, motion, lookups, now) {
   const next = runningWindow(w, ship) ?? windowsOf(w, ship).filter(isAhead).sort((a, b) => a.startAt - b.startAt)[0];
-  if (motion !== 'STEADY' || !isRecoveryNear(w, ship, now) || !next || !lands(next)) return false;
+  if (motion !== 'STEADY' || !isRecoveryNear(w, ship, now) || next?.kind !== 'RECOVERY') return false;
   const deck = deckOf(w, ship, lookups);
   return launchingCatapults(w, ship, lookups).every(id => lookups.isClearOfLandingArea(id)) && (deck === null || inLandingArea(deck).length === 0);
 }
