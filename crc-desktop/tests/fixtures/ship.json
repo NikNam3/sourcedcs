@@ -239,6 +239,7 @@
     "RECOVERY": 0,
     "BOTH": 4
    },
+   "minutesLeft": 1,
    "area": [],
    "inWay": [],
    "catapults": {
@@ -889,7 +890,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "7732",
+    "beacon": "2523",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1056,7 +1057,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1122",
+    "beacon": "7126",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1223,7 +1224,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2010",
+    "beacon": "2272",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1390,7 +1391,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2155",
+    "beacon": "3673",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1557,7 +1558,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1620",
+    "beacon": "4335",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1724,7 +1725,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3466",
+    "beacon": "1032",
     "bindings": {},
     "planRef": null,
     "life": {

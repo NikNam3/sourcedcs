@@ -30,6 +30,7 @@ const isBlueNavPointLua = (lua) => /env\.mission\.coalition\.blue\.nav_points/.t
 // The Lua crc-sync's traffic sends (crc-sync/src/traffic/dcs-lua.js) is flown by its own tests' fake, with `aircraft: true`.
 const TRAFFIC_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-aircraft.js');
 const SHIPS_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-ships.js');
+const DECK_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-deck.js');
 const STEP_S = 1;
 const MS_PER_KT = 0.514444;
 const DECK_LEVEL_M = 0;
@@ -48,7 +49,7 @@ const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_t
  */
 async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null, weather = null, aircraft = false, ships = false } = {}) {
   const traffic = aircraft ? require(TRAFFIC_FAKE).createFakeAircraft() : null;
-  const sea = ships ? require(SHIPS_FAKE).createFakeShips() : null;
+  const sea = ships ? require(SHIPS_FAKE).createFakeShips() : null, deck = ships ? require(DECK_FAKE).createFakeDeck() : null;
   const shipTypes = new Map(); // unit name -> { id, type }
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
@@ -90,7 +91,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     // Double-encoded, as DCS-gRPC answers net.lua2json.
     Eval: (call, cb) => {
       const answer = isFingerprintLua(call.request.lua) ? { ...FIELDS, ...(weather ? { weather } : {}) }
-        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : traffic?.evalLua(call.request.lua) ?? sea?.evalLua(call.request.lua) ?? null;
+        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : traffic?.evalLua(call.request.lua) ?? sea?.evalLua(call.request.lua) ?? deck?.evalLua(call.request.lua) ?? null;
       if (answer) cb(null, { json: JSON.stringify(JSON.stringify(answer)) });
       else cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT load, its nav points and the traffic\'s Lua' });
     },
@@ -139,6 +140,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     /** crc-sync's traffic in this DCS (fake-dcs-aircraft.js), null without `aircraft`. */
     traffic,
     /** The ships, null without `ships`: add(name, type, { lat, lon, headingDeg, kt }), of(name) where one is now. */
+    deck, // the cold jets on her deck (crc-sync tests/helpers/fake-dcs-deck.js)
     ships: sea && {
       add(name, type, at) { sea.add(name, at); shipTypes.set(name, { id: FIRST_SHIP_ID + shipTypes.size, type }); showShips(); },
       sail: (name, way) => { sea.ships.get(name).way = way; },

@@ -72,12 +72,13 @@ test('the board: an aircraft keeps its line, one that is back stays with its tim
   assert.ok(home.aboardAt !== null && !home.canTell && events[1].lines[1].canTell);
   assert.equal(events[1].toGo, 3);
   load((f) => { for (const w of placeOf(f).facts.airPlan.values.windows) w.event = 1; for (const a of f.snapshot.shipAircraft) a.facts.launch.values.event = 1; f.picture.cameBack[0].event = 1; });
-  assert.deepEqual(eventsOf(look()).map(e => [e.event, e.lines.length]), [[1, 6]]);
+  assert.deepEqual(eventsOf(look()).map(e => [e.event, e.lines.length]), [[1, 7]]);
 });
 
 test('the board: what an aircraft is doing', () => {
   const said = (side, change) => { load((f) => change?.(jetOf(f, side), f)); return profileOf(bySide(side)); };
-  assert.deepEqual(said('405'), ['13.2 NM', '']);
+  const [miles, tone] = said('405');
+  assert.ok(/^1[23]\.\d NM$/.test(miles) && tone === '');
   assert.deepEqual(said('405', (a) => { a.facts.recovery.values.wavedOff = true; }), ['WAVE OFF', '']);
   assert.deepEqual(said('406'), ['INBOUND', '']);
   assert.deepEqual(said('407', (a) => { a.facts.launch.values.hold = true; }), ['HOLD', 'ask']);

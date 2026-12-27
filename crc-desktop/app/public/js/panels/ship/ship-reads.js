@@ -2,9 +2,10 @@
 
 // Everything a ship's panel draws from, in one object; a panel reads nothing else. No rule here: what is not known stays null.
 //   shipIds()           the ships of this session, in id order
-//   shipNow(id) -> { id, now, facts, numbers, steering, tankers, picture, windows, running, catapults, aircraft } or null
+//   shipNow(id) -> { id, now, facts, numbers, steering, tankers, picture, deckPlan, windows, running, catapults, aircraft } or null
 //     now         mission time · facts, numbers, steering, tankers  of her place (crc-sync wire/ship-view.js)
 //     picture     ship-store.js's; NO_PICTURE before the first frame
+//     deckPlan    the places on her flight deck (facility-topology.js deckOfShip), or null
 //     windows     the ones of the air plan that are not over, by their start; `label` L1, R1, B1 by event, else its id
 //     running     the open or closing one, or null
 //     catapults   [{ id, no, state }]
@@ -13,7 +14,7 @@
 //                 `tanking`   { state, tanker }   the flight it is to refuel from
 
 import { flightHats, flightPlaces, flightRecord, relationsOf, shipAircraft, viewMarksAt } from '../flight/flight-store.js';
-import { facilityOfPosition } from '../efsp/facility-topology.js';
+import { deckOfShip, facilityOfPosition } from '../efsp/facility-topology.js';
 import { missionNow } from '../../mission-clock.js';
 import { shipPicture } from './ship-store.js';
 
@@ -21,7 +22,7 @@ const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true });
 const OVER = ['DONE', 'CANCELLED'];
 
 export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null, formation: null,
-  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, late: {}, rejoin: {}, gaps: [], area: null, diverts: [], proposed: { approachAt: {}, level: {} } });
+  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, late: {}, rejoin: {}, gaps: [], area: null, diverts: [], proposed: { approachAt: {}, level: {} }, deck: null });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);
 export const windowLabel = (w) => (w.event === null ? w.id : `${w.kind[0]}${w.event}`);
@@ -56,7 +57,7 @@ export function shipNow(id) {
   const seen = new Map(picture.jets.map(j => [j.id, j]));
   const windows = place.facts.airPlan.values.windows.filter(w => !OVER.includes(w.state)).map(w => ({ ...w, label: windowLabel(w) })).sort((a, b) => a.startAt - b.startAt);
   return {
-    id, now: missionNow(), facts: place.facts, numbers: place.numbers, steering: place.steering ?? null, tankers: place.tankers ?? null, picture,
+    id, now: missionNow(), facts: place.facts, numbers: place.numbers, steering: place.steering ?? null, tankers: place.tankers ?? null, picture, deckPlan: deckOfShip(id),
     windows, running: windows.find(isRunning) ?? null,
     catapults: places.filter(p => p.placeKind === 'catapult' && p.values.ship === id).sort(byId).map((p, i) => ({ id: p.id, no: i + 1, state: p.facts.catapult.state })),
     aircraft: shipAircraft().filter(a => a.ship === id).map(a => aircraftOf(a, seen.get(a.id) ?? null)),

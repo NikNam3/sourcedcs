@@ -1,0 +1,64 @@
+'use strict';
+
+// The picture of FLIGHT DECK, after the table in flight deck control (Navy photo DVIDS 1548129): the deck with its lines, flat models of the jets
+// with their side numbers, bow to the right. Yellow is in the way of what comes next.
+//   deckPicture(look, { pick, drag }) -> markup for the svg     pick a jet's key · drag { jet, at } where it is held now, or null
+//   metresAt(svg, event)   { f, r } under the pointer
+
+import { html, NOTHING } from '../html.js';
+import { JBD, paint } from './deck-paint-nimitz.js';
+import { middleOf, shapeOf } from './deck-shapes.js';
+import { comingOf, isSoon, jetsOn, lands, launchOf, spotAt } from './deck-model.js';
+
+export const WIDE = 880, HIGH = 246;
+const K = 2.5, MID_F = 5, MID_R = -1, RAD = Math.PI / 180;
+const tenth = (v) => Number(v.toFixed(1));
+const X = (f) => tenth(WIDE / 2 + (f - MID_F) * K), Y = (r) => tenth(HIGH / 2 + (r - MID_R) * K);
+const STILL = paint(X, Y, K);
+
+const line = (p) => p.map(([f, r], i) => `${i ? 'L' : 'M'}${X(f)} ${Y(r)}`).join('');
+export function metresAt(svg, { clientX, clientY }) {
+  const b = svg.getBoundingClientRect();
+  return { f: ((clientX - b.left) / b.width * WIDE - WIDE / 2) / K + MID_F, r: ((clientY - b.top) / b.height * HIGH - HIGH / 2) / K + MID_R };
+}
+
+function shape(type, at, { isGoal = false, isSpread = false } = {}) {
+  const { key, outline, top } = shapeOf(type, isSpread);
+  return html`<g transform="translate(${X(at.f)} ${Y(at.r)}) rotate(${Math.round(at.h + 90)}) scale(${K})"><path class="${isGoal ? 'to' : 'ac'}" d="${outline}"/>${isGoal ? NOTHING : html`<path class="top ${key}" d="${top}"/>`}</g>`;
+}
+function named(side, type, { f, r, h }) {
+  const m = middleOf(type);
+  return html`<text x="${X(f - m * Math.cos(h * RAD))}" y="${tenth(Y(r - m * Math.sin(h * RAD)) + 3.2)}" text-anchor="middle">${side}</text>`;
+}
+
+/** A place kept free: where a player appears, or where the next one that has landed parks. */
+function openPlace(no, { f, r, h }, isNext) {
+  const at = (m, w = 0) => [f + m * Math.cos(h * RAD) - w * Math.sin(h * RAD), r + m * Math.sin(h * RAD) + w * Math.cos(h * RAD)], [x, y] = at(-1.5);
+  return html`<g class="open ${isNext ? 'nx' : ''}"><path d="${line([at(no ? 2.6 : -4), at(8)])}${line([at(8, -2), at(8, 2)])}"/>${no ? html`<text x="${X(x)}" y="${tenth(Y(y) + 4)}" text-anchor="middle">${no}</text>` : NOTHING}</g>`;
+}
+function openPlaces(look, jets) {
+  const { deckPlan, picture: { deck } } = look, next = deck.next.FA18 === null ? null : String(deck.next.FA18), kept = deckPlan.keep[look.facts.deckJets.values.setFor].map(String);
+  const isFree = (no) => !jets.some(j => spotAt(look, j.at) === no), landing = lands(comingOf(look)) ? deck.landing : null, itsSpot = spotAt(look, landing);
+  const spots = [...new Set([...kept.filter(isFree), ...(next ? [next] : []), ...(itsSpot ? [itsSpot] : [])])];
+  return html`${spots.map((no) => { const [f, r, h] = deckPlan.spots[no]; return openPlace(no, { f, r, h }, no === next); })}${landing && !itsSpot ? openPlace('', landing, false) : NOTHING}`;
+}
+
+function jet(look, j, { pick, isFouling }) {
+  const { catapults } = look.picture.deck, isOnCatapult = !j.isCold && j.side !== '' && Object.values(catapults).some(c => c.by === j.side);
+  const cls = ['jt', j.isCold ? '' : 'hot', j.key && j.key === pick ? 'pk' : '', isFouling(j) ? 'fo' : '', j.mark === 'DOWN' ? 'dn' : ''].filter(Boolean).join(' ');
+  const way = look.picture.deck.tows[j.side];
+  return html`${j.isCold && way ? html`<path class="way" d="${line(way)}"/>${shape(j.type, j.to, { isGoal: true })}` : NOTHING}
+    <g class="${cls}" data-jet="${j.key}">${shape(j.type, j.at, { isSpread: isOnCatapult })}${named(j.side, j.type, j.at)}</g>`;
+}
+
+export function deckPicture(look, { pick = null, drag = null } = {}) {
+  const { deck } = look.picture;
+  if (!deck || !look.deckPlan) return STILL;
+  const jets = jetsOn(look), next = comingOf(look), isLanding = isSoon(look, next) && lands(next), isLaunching = isSoon(look, launchOf(look));
+  const isFouling = (j) => isLanding && j.side !== '' && deck.area.includes(j.side) && !(j.a?.facts.recovery.state === 'ABOARD');
+  const isShut = (no) => isLaunching && deck.catapults[no].blocked.length > 0;
+  return html`${STILL}${JBD.map(([f, r, l, w], i) => html`<text class="cn ${isShut(i + 1) ? 'no' : ''}" x="${X(f + l / 2)}" y="${tenth(Y(r + w / 2) + 4.5)}" text-anchor="middle">${i + 1}</text>`)}
+    ${drag ? html`<path class="zone8" d="${look.deckPlan.zones[look.facts.deckJets.values.setFor].map(z => `${line(z)}Z`).join('')}"/>` : NOTHING}
+    ${openPlaces(look, jets)}${jets.map(j => jet(look, j, { pick, isFouling }))}
+    ${drag ? html`<g class="dr">${shape(drag.jet.type, drag.at)}${named(drag.jet.side, drag.jet.type, drag.at)}</g>` : NOTHING}`;
+}

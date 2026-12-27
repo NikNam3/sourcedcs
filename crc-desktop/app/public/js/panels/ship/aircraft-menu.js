@@ -15,7 +15,7 @@ import { askValue, placeOfKey } from './ask-value.js';
 
 const EMERGENCY = [['MAYDAY', 'EMERGENCY'], ['X MAYDAY', 'EMERGENCY OVER']];
 /** The Air Boss (CV NATOPS 4.1.3, 6.2, 6.5.4, 6.8). */
-export const TOWER_MENU = Object.freeze({ names: [['HOLD', 'HOLD'], ['X HOLD', 'RELEASE'], ['ZONE', 'CLEAR ZONE'], ['COMM', 'CHARLIE'], ['SPIN', 'SPIN'], ['WO', 'WAVE OFF'],
+export const TOWER_MENU = Object.freeze({ names: [['HOLD', 'HOLD'], ['X HOLD', 'RELEASE'], ['UP', 'UP AND READY'], ['ZONE', 'CLEAR ZONE'], ['COMM', 'CHARLIE'], ['SPIN', 'SPIN'], ['WO', 'WAVE OFF'],
   ['HOOKUP', 'HOOK UP'], ['HOOKDN', 'HOOK DOWN'], ['AGAIN', 'LAUNCH AGAIN'], ['X AGAIN', 'STAYS ABOARD'], ['BINGO', 'BINGO'], ...EMERGENCY], isIdentifying: true });
 /** Marshal and Strike (CV NATOPS 6.4). */
 export const MARSHAL_MENU = Object.freeze({ names: [['SWEET', 'SWEET'], ['CKIN', 'CHECKED IN'], ['ESTB', 'ESTABLISHED'], ['COMM', 'COMMENCING'], ['X COMM', 'BACK TO MARSHAL'], ['BINGO', 'BINGO'], ...EMERGENCY],

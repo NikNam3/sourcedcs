@@ -29,6 +29,7 @@ export const PANEL_TITLES = {
   airplan:  'AIR PLAN',
   formation: 'FORMATION',
   prifly:   'PRIFLY',
+  flightdeck: 'FLIGHT DECK',
   statusboard: 'STATUS BOARD',
   racetrack: 'RACETRACK',
   marshal:  'MARSHAL',

@@ -7,7 +7,7 @@
 // An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
 // (the last four are the strip panel's: crc-sync facility/wire-topology.js), each with the `maps` it works on (`{ type, field?, at?, ends? }`,
 // the one that opens first), and with the `airports` its Positions work
-// (`{ field, positions }`) and `combines`: whether its Positions are sectors that must hang together.
+// (`{ field, positions }`), `combines`: whether its Positions are sectors that must hang together, and the `decks` of its ships.
 
 let _entries = [];
 let _home = new Map(); // positionId -> its position entry, with its facilityId
@@ -26,6 +26,7 @@ function _entry(raw) {
     displayOrder: raw.displayOrder,
     airports: _list(raw.airports),
     combines: !!raw.combinesWith,
+    decks: raw.decks ?? {},
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string').map(_position),
   };
 }
@@ -43,6 +44,9 @@ export function setFacilityTopology(list) {
 
 /** Has a snapshot's `facilityTopology` been received (since the last reset)? */
 export function hasTopology() { return _received; }
+
+/** What a ship's flight deck looks like and where its places are (crc-sync flight/ship/deck/plans/), or null: nobody works it here. */
+export const deckOfShip = (ship) => _entries.find(e => Object.hasOwn(e.decks, ship))?.decks[ship] ?? null;
 
 /** The Facilities, in display order. */
 export function facilityIds() { return _entries.map(e => e.facilityId); }

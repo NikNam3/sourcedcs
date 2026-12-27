@@ -1035,7 +1035,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
   - A shipped Facility goes only with a release that removes its file from `config/`.
 
-## The carrier and FACSFAC (crc-sync ADR 0219 to 0226)
+## The carrier and FACSFAC (crc-sync ADR 0219 to 0227)
 
 The shipped Facility `CARRIER` holds the ship CVN72, her Positions and FACSFAC. Tactical is still off (H204). `efsp-carriers.json` is no longer read; a state copy of an
 old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing is ordered in DCS. Before controllers use it:
@@ -1048,6 +1048,10 @@ old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing 
    `SSN1`, `SSN2`). A ship with others in her group is shown but not steered. A script of the mission that starts a recovery tanker or moves the ship has to go.
 4. **Steering and the tanker.** Copy the shipped file to the state directory and set `ships.CVN72.steering.orders` and `ships.CVN72.tanker.orders` to `true`, then restart crc-sync. Two crc-syncs with
    `orders` on one DCS would order the same ships and tankers: never. Back: delete the copy, restart; the ships keep the route they have.
+
+5. **The deck** (ADR 0227). `ships.CVN72.deckPlan.orders` set to `true` in the same copy shows the air wing's cold jets on deck and moves them. First take every static aircraft out of the mission that
+   stands on her deck: crc-sync does not know of them, and a player's spot would be shown free with a jet on it. Vehicles and people may stay beside the island. The elevators move only with the mod BAC on
+   the server. `airWing` holds the jets, three-digit side numbers, in the order they stand on deck. Back: set `false` and restart crc-sync; the jets shown last stay until the mission restarts.
 
 To see it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 

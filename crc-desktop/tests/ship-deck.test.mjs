@@ -1,0 +1,111 @@
+/* FLIGHT DECK (panels/ship/deck/) on a session of the real server: pilot 400 stands on spot 5, 403 is under tow, the bow is full of cold jets. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
+import { deckPicture } from '../app/public/js/panels/ship/deck/deck-picture.js';
+import { hangarOf, jetsOn, launchLines, pickedOf, respotBy, snapped, spotAt, swapped, towsOf } from '../app/public/js/panels/ship/deck/deck-model.js';
+import { tables } from '../app/public/js/panels/ship/deck/deck-tables.js';
+import { deckKeys } from '../app/public/js/panels/ship/deck/deck-keys.js';
+
+const may = () => ({ hat: 'H', reason: '' }), nobody = () => ({ hat: null, reason: 'HANDLER' });
+const idOf = (side) => look().aircraft.find(a => a.side === side).id;
+const keys = (key, can = may) => keysIn(deckKeys(look(), pickedOf(look(), key), can));
+const isLive = (list, a, v) => list.some(k => k.a === a && (v === undefined || k.v === String(v)) && !k.isOff);
+const jets = (f) => placeOf(f).facts.deckJets.values.jets;
+const windows = (f) => placeOf(f).facts.airPlan.values.windows;
+const nothingOdd = (markup) => assert.doesNotMatch(markup.text, /NaN|undefined|null|Infinity/);
+
+test('who stands on deck: cold jets, the one under tow, the pilot; the hangar apart', () => {
+  load();
+  const on = jetsOn(look()), pilot = on.find(j => j.side === '400');
+  assert.ok(!pilot.isCold && spotAt(look(), pilot.at) === '5');
+  assert.equal(on.find(j => j.side === '403').state, 'TOWED');
+  assert.deepEqual(hangarOf(look()).map(j => j.side), ['100', '410', '612']);
+  assert.deepEqual(towsOf(look()), { count: 1, minutes: 1 });
+});
+
+test('the picture: every jet can be taken, the way of a tow, what is in the way of a recovery', () => {
+  load();
+  const picture = deckPicture(look(), { pick: 'c:103' });
+  nothingOdd(picture);
+  assert.equal([...picture.text.matchAll(/data-jet="[ac]:/g)].length, jetsOn(look()).length);
+  assert.equal([...picture.text.matchAll(/class="way"/g)].length, 1);
+  assert.match(picture.text, /class="jt pk" data-jet="c:103"/);
+  assert.doesNotMatch(picture.text, /jt fo/);
+  load((f) => { f.picture.deck.area = ['103']; });
+  assert.match(deckPicture(look()).text, /jt fo" data-jet="c:103"/);
+});
+
+test('a jet held over a place takes its heading; anywhere else it keeps its own', () => {
+  load();
+  const [f, r, h] = look().deckPlan.spots[6];
+  assert.deepEqual(snapped(look(), { f: f + 3, r: r - 2, h: 77 }), { f, r, h });
+  assert.deepEqual(snapped(look(), { f: 0, r: 0, h: 77 }), { f: 0, r: 0, h: 77 });
+});
+
+test('the launch list: spot, the catapult proposed or given, how far each is', () => {
+  load();
+  const line = (side) => launchLines(look()).find(l => l.a.side === side), of = (f, side) => f.snapshot.shipAircraft.find(a => a.side === side).facts.launch;
+  assert.deepEqual([line('400').spot, line('400').catapult, line('400').isGiven, line('400').state], ['5', 3, false, 'PARKED']);
+  assert.equal(line('407').state, '');
+  load((f) => { Object.assign(of(f, '400').values, { catapult: 'CVN72/CAT1', told: true }); });
+  assert.deepEqual([line('400').catapult, line('400').isGiven, line('400').state, line('400').isAmiss], [1, true, 'TAXI', true]);
+  load((f) => { of(f, '400').values.told = true; f.picture.deck.catapults[3].by = '400'; });
+  assert.equal(line('400').state, 'ON CAT');
+  assert.match(deckPicture(look()).text, /FA18S/);
+});
+
+test('earlier and later: only the numbers that change are sent', () => {
+  load();
+  const sides = (list) => list.map(({ id, order }) => [look().aircraft.find(a => a.id === id).side, order]);
+  assert.deepEqual(launchLines(look()).map(l => l.a.side), ['400', '407', '410']);
+  assert.deepEqual(swapped(look(), idOf('400'), -1), []);
+  assert.deepEqual(sides(swapped(look(), idOf('400'), 1)).slice(0, 2), [['407', 1], ['400', 2]]);
+});
+
+test('the keys: each says what it can do to the jet that is picked', () => {
+  load();
+  const none = keys(null);
+  assert.ok(isLive(none, 'set', 'LAUNCH') && isLive(none, 'crew', 'HAND') && !isLive(none, 'cat') && !isLive(none, 'lower') && !isLive(none, 'mark'));
+  const pilot = keys(`a:${idOf('400')}`);
+  assert.ok(isLive(pilot, 'cat', 2) && isLive(pilot, 'taxi') && isLive(pilot, 'mark', 'DOWN') && !isLive(pilot, 'mark', 'SPARE') && !isLive(pilot, 'lower') && !isLive(pilot, 'turn'));
+  assert.ok(!isLive(keys(`a:${idOf('407')}`), 'taxi'), 'nobody sits in it yet');
+  const cold = keys('c:103');
+  assert.ok(isLive(cold, 'lower') && isLive(cold, 'turn', 15) && isLive(cold, 'away') && isLive(cold, 'mark', 'SPARE') && !isLive(cold, 'raise') && !isLive(cold, 'cat') && !isLive(cold, 'stop'));
+  assert.ok(isLive(keys('c:403'), 'stop') && !isLive(keys('c:403'), 'lower'));
+  assert.ok(isLive(keys('c:612'), 'raise') && !isLive(keys('c:612'), 'away'));
+  assert.ok(keys('c:103', nobody).every(k => k.isOff), 'one who may say nothing has no key');
+});
+
+test('the respot must begin in time: yellow five minutes before, red after', () => {
+  const at = (minutes) => load((f) => { placeOf(f).steering = null; f.picture.deck.wants = 'LAUNCH'; f.picture.deck.tows = {}; for (const j of Object.values(jets(f))) if (j.state === 'TOWED') Object.assign(j, { state: 'STANDING', at: j.to });
+    placeOf(f).facts.airPlan.values.windows = windows(f).filter(w => w.kind === 'LAUNCH').map(w => ({ ...w, startAt: f.now + (28 + 5 + minutes) * MIN })); });
+  at(20);
+  assert.equal(respotBy(look()).at - look().now, 20 * MIN);
+  assert.doesNotMatch(tables(look(), null).head.text, /class="(soon|late)"/);
+  at(3);
+  assert.match(tables(look(), null).head.text, /class="soon"/);
+  at(-1);
+  assert.match(tables(look(), null).head.text, /class="late"/);
+});
+
+test('the tables: what is in the way of what comes next is marked, and nothing before', () => {
+  load();
+  const t = tables(look(), 'c:410');
+  Object.values(t).forEach(nothingOdd);
+  assert.match(text(t.deck), /CAT 1 BLOCKED CAT 2 BLOCKED CAT 3 CLEAR/);
+  assert.doesNotMatch(t.deck.text, /ask|attn/);
+  assert.match(text(t.parking), /FA18 6 F14 9 LDG 16/);
+  assert.match(t.hangar.text, /class="can live" data-a="pick" data-v="c:410"/);
+  assert.equal(text(t.alarm), '');
+  load((f) => { f.picture.deck.area = ['103']; f.picture.deck.inWay = ['302']; });
+  assert.match(tables(look(), null).deck.text, /class="ask">103</);
+  assert.equal(text(tables(look(), null).alarm), 'TAXI ROUTE 302');
+});
+
+test('a ship whose deck nobody works: the empty deck, no error', () => {
+  load((f) => { f.picture.deck = null; f.decks = {}; });
+  nothingOdd(deckPicture(look()));
+  Object.values(tables(look(), null)).forEach(nothingOdd);
+  assert.ok(keys(null).length > 0);
+});

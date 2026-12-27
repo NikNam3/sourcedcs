@@ -8,6 +8,7 @@ import path from 'node:path';
 import { applyFlightSnapshot } from '../../app/public/js/panels/flight/flight-store.js';
 import { applyShipPicture } from '../../app/public/js/panels/ship/ship-store.js';
 import { shipNow } from '../../app/public/js/panels/ship/ship-reads.js';
+import { setFacilityTopology } from '../../app/public/js/panels/efsp/facility-topology.js';
 import { updateGameTime } from '../../app/public/js/mission-clock.js';
 
 const RAW = fs.readFileSync(path.join(import.meta.dirname, '../fixtures/ship.json'), 'utf8');
@@ -18,6 +19,7 @@ export function load(change = () => {}) {
   const f = JSON.parse(RAW);
   change(f);
   updateGameTime({ zuluMs: f.now, source: 'MISSION_HELD' }); // the clock stands
+  setFacilityTopology([{ facilityId: 'CARRIER', displayOrder: 1, positions: [], decks: f.decks }]);
   applyFlightSnapshot(f.snapshot);
   applyShipPicture({ ships: [f.picture] });
   return f;

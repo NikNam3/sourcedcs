@@ -73,8 +73,8 @@ test('departure: the list by event and order; what is off, what is to go', () =>
     f.picture.proposed.level = { [jetOf(f, '407').id]: 220 };
     flightOf(f, '407').facts.control.values.holder = 'CV_DEP';
   });
-  assert.deepEqual(leavingLines(look()).map(l => [l.a.side, l.report, l.isMine]), [['410', '', false], ['407', 'POPEYE', true]]);
-  assert.deepEqual(toGo(look()), { left: 1, isComplete: false });
+  assert.deepEqual(leavingLines(look()).map(l => [l.a.side, l.report, l.isMine]), [['410', '', false], ['407', 'POPEYE', true], ['400', '', false]]);
+  assert.deepEqual(toGo(look()), { left: 2, isComplete: false });
   assert.deepEqual(keysIn(departureSlots(look(), may).leaving).map(k => [k.a, k.text]), [['tell', '407'], ['give', 'FL220']]);
 });
 

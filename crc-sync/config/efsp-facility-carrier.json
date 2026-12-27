@@ -106,6 +106,17 @@
             "tacan": { "channel": 11, "band": "X", "ident": "TKS" }
           }
         ]
+      },
+      "deckPlan": {
+        "orders": false,
+        "plan": "NIMITZ",
+        "airWing": [
+          { "side": "210", "type": "F14" }, { "side": "403", "type": "FA18" }, { "side": "204", "type": "F14" }, { "side": "314", "type": "FA18" },
+          { "side": "308", "type": "FA18" }, { "side": "103", "type": "F14" }, { "side": "302", "type": "FA18" }, { "side": "321", "type": "FA18" },
+          { "side": "407", "type": "FA18" }, { "side": "316", "type": "FA18" }, { "side": "600", "type": "E2" }, { "side": "602", "type": "E2" },
+          { "side": "721", "type": "S3" }, { "side": "100", "type": "F14" }, { "side": "400", "type": "FA18" }, { "side": "410", "type": "FA18" },
+          { "side": "612", "type": "H60" }
+        ]
       }
     }
   },

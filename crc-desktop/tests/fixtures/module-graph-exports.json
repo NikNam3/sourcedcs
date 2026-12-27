@@ -665,6 +665,7 @@
   ],
   "panels/efsp/facility-topology.js": [
    "combinesNeighbours",
+   "deckOfShip",
    "facilityIds",
    "facilityOfPosition",
    "facilityTopology",
@@ -1131,6 +1132,50 @@
   "panels/ship/board/board-view.js": [
    "BOARD_FRAME",
    "boardSlots"
+  ],
+  "panels/ship/deck/deck-drag.js": [
+   "createDeckDrag"
+  ],
+  "panels/ship/deck/deck-keys.js": [
+   "deckKeys",
+   "eventsAhead"
+  ],
+  "panels/ship/deck/deck-model.js": [
+   "catapultOf",
+   "comingOf",
+   "hangarOf",
+   "isSoon",
+   "jetsOn",
+   "lands",
+   "launchLines",
+   "launchOf",
+   "pickedOf",
+   "respotBy",
+   "snapped",
+   "spotAt",
+   "swapped",
+   "towsOf"
+  ],
+  "panels/ship/deck/deck-paint-nimitz.js": [
+   "JBD",
+   "paint"
+  ],
+  "panels/ship/deck/deck-panel.js": [
+   "deckPanels"
+  ],
+  "panels/ship/deck/deck-picture.js": [
+   "HIGH",
+   "WIDE",
+   "deckPicture",
+   "metresAt"
+  ],
+  "panels/ship/deck/deck-shapes.js": [
+   "middleOf",
+   "shapeOf"
+  ],
+  "panels/ship/deck/deck-tables.js": [
+   "head",
+   "tables"
   ],
   "panels/ship/departure/departure-model.js": [
    "launchOf",

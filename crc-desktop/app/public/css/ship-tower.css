@@ -107,3 +107,67 @@
 .dt table + table { border-left: 2px solid var(--ru); }
 .departure .notes h3 { margin: 0; height: 25px; padding-top: 3px; text-align: center; background: var(--hd); border-block: 1px solid var(--ru); }
 .departure .notes :is(p, button) { display: block; width: 100%; height: 25px; margin: 0; padding: 3px 5px 0; box-sizing: border-box; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--ru); color: var(--tx); }
+
+/* FLIGHT DECK: the deck from above over the boards beside it */
+.fdeck .soon, .fdeck .late { background: var(--ye); color: #000; padding: 3px 8px 0; }
+.fdeck .late { background: var(--or); color: #fff; }
+.fdeck svg { background: #000; touch-action: none; }
+.fdeck .dtabs { display: grid; grid-template-columns: 460fr 250fr 180fr 290fr; border-top: 2px solid var(--ru); }
+.fdeck .dtabs > * + * { border-left: 2px solid var(--ru); }
+.fdeck .dtabs table { font-size: 16px; align-self: start; }
+.fdeck .dtabs :is(th, td) { vertical-align: middle; line-height: 20px; }
+.fdeck .dtabs tr { height: 25px; }
+.fdeck .hang { max-height: 226px; overflow-y: auto; }
+.fdeck .hang thead th { position: sticky; top: 0; }
+.fdeck tr.live > *, .fdeck tr.live:hover > * { background: #5d6d73; }
+.fdeck .dalarm { border-top: 2px solid var(--ru); }
+.fdeck .ok { color: var(--gn2); }
+.fdeck .m-sug { color: #a3adad; text-decoration: underline dotted; text-underline-offset: 4px; }
+.dbar { display: block; font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; user-select: none; }
+.isis .dbar :is(button, span) { font: inherit; }
+.isis .dbar i { font: 700 10px/12px Arial, 'Liberation Sans', sans-serif; }
+.dbar .line { display: flex; gap: 26px; }
+.dbar .line + .line { margin-top: 12px; }
+.pbar.dbar button { min-width: 38px; width: auto; padding: 0 8px; }
+.pbar.dbar button.w { width: 96px; padding: 0; }
+.isis .dbar .win { display: flex; align-items: center; justify-content: center; width: 195px; height: 30px; background: #0b0c0e; border: 1px solid; border-color: #2f3234 #878d90 #878d90 #2f3234; font-size: 15px; }
+.fdeck .hull { fill: #26282a; stroke: #868c92; }
+.fdeck :is(.lift, .liftr, .box) { fill: none; stroke: #a68f45; stroke-width: .8; }
+.fdeck .liftr { stroke: #8e3a2c; stroke-width: 1.2; }
+.fdeck .lift { stroke: #c9a227; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.fdeck .jbd { fill: #3a3d3f; stroke: #a68f45; stroke-width: .9; }
+.fdeck .isl { fill: #0b0c0d; stroke: #6a7076; }
+.fdeck .wht { fill: #c9cbc8; }
+.fdeck .gold { fill: #e0aa1e; }
+.fdeck :is(.thin, .trk) { fill: none; stroke: #c9cbc8; stroke-width: .8; }
+.fdeck :is(.red, .dash) { fill: none; stroke: #d8382b; stroke-width: 1.7; }
+.fdeck .dash { stroke: #eceeea; stroke-dasharray: 4.6 4.6; }
+.fdeck .wire { fill: none; stroke: #8e9296; stroke-width: .8; }
+.fdeck .num { fill: none; stroke: #b4b6b3; stroke-width: .8; }
+.fdeck .edge { fill: none; stroke: #c9cbc8; stroke-width: 1.6; }
+.fdeck .hel { fill: none; stroke: #85898c; stroke-width: 1; }
+.fdeck .zone { fill: none; stroke: #7a6a35; stroke-width: .7; }
+.fdeck .shv { fill: #a9aba8; }
+.fdeck svg text { font: 700 9.5px Board, 'URW Gothic', 'Century Gothic', sans-serif; pointer-events: none; }
+.fdeck svg .hn { font-size: 8px; fill: #85898c; }
+.fdeck svg .cn { font-size: 12px; fill: #e6e8e6; }
+.fdeck svg .cn.no { fill: var(--ye); }
+.fdeck .jt { cursor: grab; }
+.fdeck .jt.hot { cursor: pointer; }
+.fdeck .ac { fill: #8b969f; stroke: #000; stroke-width: .3; }
+.fdeck .top { fill: none; stroke: #3c444b; stroke-width: .28; }
+.fdeck .top.E2 { fill: #a9b3bb; }
+.fdeck .hot .ac { fill: #fff; }
+.fdeck .dn .ac { fill: #4b5358; }
+.fdeck .fo .ac { fill: var(--ye); }
+.fdeck .pk .ac, .fdeck .dr .ac { fill: #4d8dff; }
+.fdeck svg :is(.jt, .dr) text { letter-spacing: -.3px; fill: #000; }
+.fdeck svg .dn text { fill: #c9cfd3; }
+.fdeck .to { fill: none; stroke: #aab2b9; stroke-width: .35; }
+.fdeck .way { fill: none; stroke: #aab2b9; stroke-dasharray: 3 4; }
+.fdeck :is(.open, .dr) { pointer-events: none; }
+.fdeck .open path { fill: none; stroke: #7d858b; stroke-width: 1; }
+.fdeck svg .open text { font-size: 10px; fill: #7d858b; }
+.fdeck .nx path { stroke: #fff; stroke-width: 1.4; }
+.fdeck svg .nx text { font-size: 12px; fill: #fff; }
+.fdeck .zone8 { fill: #ffffff0d; stroke: #aab2b9; stroke-width: .7; stroke-dasharray: 3 3; }

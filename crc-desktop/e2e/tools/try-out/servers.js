@@ -25,6 +25,7 @@ const up = async (url) => { try { await fetch(url); return true; } catch (_) { r
 function seedShip(stateDir) {
   const file = carrierFile();
   file.ships[SHIP].steering.orders = true;
+  file.ships[SHIP].deckPlan.orders = true;
   fs.writeFileSync(path.join(stateDir, 'facilities', 'efsp-facility-carrier.json'), JSON.stringify(file));
 }
 
