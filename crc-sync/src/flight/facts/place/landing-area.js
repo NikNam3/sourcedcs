@@ -27,7 +27,8 @@ const kind = (from, next, required = []) => (fact, args, ctx) => checkArgs(args,
   ?? (from.includes(fact.state) ? next(fact, args, ctx) : no('BAD_TRANSITION', `the landing area is ${fact.state}`));
 const be = (state, fact, why = null, until = null) => ({ state, values: { ...fact.values, why, until } });
 
-const prepare = kind(['CLOSED'], (fact, args, ctx) => (isRecoveryNear(ctx.world, ctx.subjectId, ctx.now) ? be('FOUL', fact, 'PREPARED')
+/** On one that is not ready it changes nothing: she may have prepared it in the same second. */
+const prepare = kind(['CLOSED', 'FOUL'], (fact, args, ctx) => (fact.state === 'FOUL' ? { state: fact.state, values: fact.values } : isRecoveryNear(ctx.world, ctx.subjectId, ctx.now) ? be('FOUL', fact, 'PREPARED')
   : no('NO_WINDOW_OPEN', `no recovery within ${LIMITS.prepareMin} minutes`)));
 
 /** Why jets may not land as the world is, or null. */

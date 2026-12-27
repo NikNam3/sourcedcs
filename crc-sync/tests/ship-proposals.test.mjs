@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { shipKit, SHIP } from './helpers/ship-kit.mjs';
+import { carrierFile, shipKit, SHIP } from './helpers/ship-kit.mjs';
+import { files } from './helpers/facsfac-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { approachTimes, marshalDmes, popeyeLevels } = require('../src/flight/ship/proposals.js');
+const { approachTimes, marshalDmes, popeyeLevels, catapultsToLaunch } = require('../src/flight/ship/proposals.js');
 const { shipInputs } = require('../src/flight/ship/due.js');
+const { nextOut } = require('../src/flight/suggest/ship-next.js');
 
 const [PRIFLY, MARSHAL, DEP] = ['CV_PRIFLY', 'CV_MARSHAL', 'CV_DEP'];
 const MIN = 60_000, T = (h, m) => (h * 60 + m) * MIN;
@@ -74,4 +76,57 @@ test('levels on the way out: the highest free one, for those that said POPEYE', 
   assert.deepEqual(popeyeLevels(k.world(), SHIP), { [jets[0].id]: 220, [jets[1].id]: 210 });
   ok(k.type(DEP, jets[1].f, '220'));
   assert.deepEqual(popeyeLevels(k.world(), SHIP), { [jets[0].id]: 210 });
+});
+
+/** DEPARTURE's jet, off the deck, FACSFAC's airspace ahead of it; `out()` what is proposed for it. */
+function leaving({ open = true, military = true } = {}) {
+  const k = shipKit({ now: T(14, 0), files: files(carrierFile()) }), f = k.fly('DAGGER11', { altFt: 9000 }), { flights } = k.world();
+  k.setWorld({ ...k.world(), flights: { ...flights, [f]: { ...flights[f], aircraft: { ...flights[f].aircraft, military } } } });
+  ok(k.asFlight(DEP, f, 'control', 'take'));
+  const { id } = Object.values(k.world().shipAircraft).find(a => a.flightId === f);
+  ok(k.apply({ source: 'world', subjectId: id, fact: 'launch', kind: 'off', args: {} }));
+  Object.assign(k.lookups, { staffed: () => open, routes: (from) => (from === DEP ? ['CV_MARSHAL', 'FACSFAC'].map(to => ({ from, to, flow: 'outbound', controlAt: 'CHECK_IN' })) : []) });
+  return { k, f, id, out: () => nextOut(k.world(), SHIP, { now: k.now(), lookups: k.lookups })[id] };
+}
+
+test('the next word on the way out: KILO, then who works the airspace ahead, until they have it', () => {
+  const { k, f, id, out } = leaving();
+  assert.deepEqual(out(), { on: id, word: 'KILO', isAsked: false });
+  ok(k.type(DEP, id, out().word));
+  assert.deepEqual(out(), { on: f, word: 'FACSFAC', isAsked: false });
+  ok(k.type(DEP, f, out().word));
+  assert.deepEqual(out(), { on: f, word: 'FACSFAC', isAsked: true });
+  k.hand(f, 'FACSFAC');
+  assert.equal(out(), undefined);
+});
+
+test('nobody works the airspace ahead: DUE, once, of a State aircraft', () => {
+  const { k, f, id, out } = leaving({ open: false });
+  ok(k.type(DEP, id, 'KILO'));
+  assert.deepEqual(out(), { on: f, word: 'DUE', isAsked: false });
+  ok(k.type(DEP, f, 'DUE'));
+  assert.equal(out(), undefined);
+  const civil = leaving({ open: false, military: false });
+  ok(civil.k.type(DEP, civil.id, 'KILO'));
+  assert.equal(civil.out(), undefined);
+});
+
+test('in cloud: the level first, then ON TOP', () => {
+  const { k, f, id, out } = leaving();
+  ok(k.type(DEP, id, 'POPEYE'));
+  assert.equal(out(), undefined, 'the level is proposed');
+  ok(k.type(DEP, f, '220'));
+  assert.deepEqual(out(), { on: id, word: 'ONTOP', isAsked: false });
+});
+
+test('the catapults that may launch now: those clear while others land, and none that launches already', () => {
+  const k = shipKit({ now: T(14, 0) }), can = () => catapultsToLaunch(k.world(), SHIP, { now: k.now(), lookups: k.lookups }).map(id => Number(id.slice(-1)));
+  assert.deepEqual(can(), [], 'no window');
+  ok(k.as('CV_BRIDGE', SHIP, 'airPlan', 'add', { kind: 'BOTH' }));
+  tick(k); tick(k);
+  assert.deepEqual(can(), [1, 2, 3, 4], 'the landing area is closed');
+  ok(k.type(PRIFLY, SHIP, 'PREP'));
+  assert.deepEqual(can(), [1, 2]);
+  ok(k.type(PRIFLY, `${SHIP}/CAT1`, 'LCH'));
+  assert.deepEqual(can(), [2]);
 });

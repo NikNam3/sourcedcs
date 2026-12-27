@@ -78,6 +78,27 @@ test('departure: the list by event and order; what is off, what is to go', () =>
   assert.deepEqual(keysIn(departureSlots(look(), may).leaving).map(k => [k.a, k.text]), [['tell', '407'], ['give', 'FL220']]);
 });
 
+test('departure: what comes next is dotted, the report under STAT, who gets it under PROFILE; none for a jet somebody else has', () => {
+  const keys = (next, change = () => {}, holder = 'CV_DEP') => {
+    load((f) => {
+      const a = jetOf(f, '407');
+      Object.assign(a.facts.launch, { state: 'LAUNCHED', values: { ...a.facts.launch.values, offAt: f.now } });
+      flightOf(f, '407').facts.control.values.holder = holder;
+      f.picture.proposed.next = next === null ? {} : { [a.id]: { isAsked: false, ...next, on: next.on === 'jet' ? a.id : a.flightId } };
+      change(f);
+    });
+    const markup = departureSlots(look(), may).leaving;
+    return [keysIn(markup).filter(k => k.a === 'next').map(k => k.text), text(markup)];
+  };
+  assert.deepEqual(keys({ on: 'jet', word: 'KILO' })[0], ['KILO']);
+  assert.deepEqual(keys({ on: 'flight', word: 'FC FACSFAC' })[0], ['FACSFAC']);
+  assert.deepEqual(keys({ on: 'flight', word: 'DUE' })[0], ['DUE']);
+  const [pressed, said] = keys({ on: 'flight', word: 'FACSFAC', isAsked: true });
+  assert.ok(pressed.length === 0 && said.includes('FACSFAC'), 'offered: it is there, not to be pressed again');
+  assert.deepEqual(keys({ on: 'jet', word: 'KILO' }, () => {}, 'CV_PRIFLY')[0], []);
+  assert.match(keys(null, (f) => { flightOf(f, '407').facts.dueRegard.state = 'DUE_REGARD'; })[1], /DUE/);
+});
+
 test('departure: the tankers and who is low, the lowest first', () => {
   load((f) => { recovery(f, '405').values.fuelLb = 2700; });
   assert.deepEqual(tankerLines(look()).map(t => [t.side, t.state, t.does]), [['727', 'SWEET', 'OVHD'], ['728', null, '']]);

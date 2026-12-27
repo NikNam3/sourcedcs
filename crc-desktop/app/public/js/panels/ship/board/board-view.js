@@ -7,11 +7,11 @@ import { DASH, fuel, hhmm, shortType } from '../values.js';
 import { launchCase, recoveryCase } from '../prifly/prifly-model.js';
 import { eventsOf } from './board-model.js';
 
-export const BOARD_FRAME = html`<div class="twr isis sboard"><table class="evs"><tbody data-s="events"></tbody></table><div class="lines"><table><colgroup>${[52, 62, 142, 72, 72, 62, 100, 0, 72].map(w => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
-  <thead><tr>${[['EVT', 'Event'], ['SIDE', 'Side number'], ['CALLSIGN', ''], ['TYPE', ''], ['ATD', 'Time off'], ['SIDE', 'Side number'], ['FUEL', 'Fuel state, thousands of pounds'], ['PROFILE', ''], ['ATA', 'Time aboard']]
+export const BOARD_FRAME = html`<div class="twr isis sboard"><table class="evs"><tbody data-s="events"></tbody></table><div class="lines"><table><colgroup>${[52, 62, 142, 72, 42, 72, 62, 100, 0, 72].map(w => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
+  <thead><tr>${[['EVT', 'Event'], ['SIDE', 'Side number'], ['CALLSIGN', ''], ['TYPE', ''], ['UP', 'Up and ready'], ['ATD', 'Time off'], ['SIDE', 'Side number'], ['FUEL', 'Fuel state, thousands of pounds'], ['PROFILE', ''], ['ATA', 'Time aboard']]
     .map(([name, tip]) => html`<th title="${tip}">${name}</th>`)}</tr></thead><tbody data-s="lines"></tbody></table></div><div class="said" data-s="said"></div></div>`;
 
-const LINES = 24, COLUMNS = 9;
+const LINES = 24, COLUMNS = 10;
 const EMPTY = html`<tr>${Array.from({ length: COLUMNS }, () => html`<td></td>`)}</tr>`;
 const time = (ms) => (ms === null ? DASH : hhmm(ms));
 
@@ -21,10 +21,16 @@ const event = (look) => (e) => html`<tr><td>EVENT <b>${e.event ?? DASH}</b></td>
 /** A value that is written by a press on it, else as it stands. */
 const cell = (l, a, value, isOpen, tip) => html`<td${isOpen ? html` data-a="${a}" data-v="${l.id}" tabindex="0" class="wr" title="${tip}"` : NOTHING}>${value}</td>`;
 
+/** Dotted until the pilot says it, for who may say it; one press. */
+function up(l, canWrite) {
+  if (l.up === null) return html`<td></td>`;
+  return l.up ? html`<td title="Up and ready">\u2713</td>` : cell(l, 'up', canWrite ? html`<span class="m-sug">UP</span>` : '', canWrite, 'Press when the pilot says he is up and ready');
+}
+
 function line(l, may) {
   const canWrite = (word) => l.canTell && Boolean(may(word, l.id).hat);
   const side = html`<th scope="row"${l.canTell ? html` data-a="side" data-v="${l.id}" tabindex="0" class="wr" title="Side number"` : NOTHING}><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
-  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : html` class="gone"`}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td><td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
+  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : html` class="gone"`}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td>${up(l, canWrite('UP'))}<td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
     ${cell(l, 'fuel', l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`, canWrite('FUEL'), 'Fuel state, thousands of pounds')}<td><span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span></td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
 }
 

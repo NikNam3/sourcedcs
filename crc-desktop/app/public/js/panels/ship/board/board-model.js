@@ -4,7 +4,8 @@
 // keeps its place. Pure.
 //   eventsOf(look) -> [{ event, launch, recovery, toGo, lines }]    three: the first ones with something still to come, then the last ones that are over;
 //                                                                   those without an event are the last, `event` null
-//   line { id, event, side, callsign, type, offAt, fuelLb, isLow, profile, tone, aboardAt, isGone, canTell }
+//   line { id, event, side, callsign, type, up, offAt, fuelLb, isLow, profile, tone, aboardAt, isGone, canTell }
+//          up: the pilot is up and ready; false: it stands on the list and he is not yet; null: it does not, or it is a tanker
 
 import { startOf } from '../airplan/airplan-model.js';
 
@@ -43,9 +44,9 @@ export const isFlying = (a) => !ON_DECK.includes(a.facts.launch.state) && (a.fac
 
 function lineOf(a) {
   const { launch: { values: out }, recovery: { values: back } } = a.facts, [profile, tone] = profileOf(a);
-  return { id: a.id, event: out.event, side: a.side, callsign: a.flight?.callsign ?? null, type: a.type, offAt: out.offAt, fuelLb: back.fuelLb, isLow: isLow(a), profile, tone, aboardAt: null, isGone: false, canTell: true, isUp: isFlying(a) };
+  return { id: a.id, event: out.event, side: a.side, callsign: a.flight?.callsign ?? null, type: a.type, up: ON_DECK.includes(a.facts.launch.state) && !isTanker(a) ? a.facts.launch.state === 'UP_AND_READY' : null, offAt: out.offAt, fuelLb: back.fuelLb, isLow: isLow(a), profile, tone, aboardAt: null, isGone: false, canTell: true, isUp: isFlying(a) };
 }
-const goneLine = (g) => ({ ...g, fuelLb: null, isLow: false, profile: g.reason === 'DIVERTED' ? 'BINGO' : '', tone: '', aboardAt: g.reason === 'ABOARD' ? g.at : null, isGone: true, canTell: false, isUp: false });
+const goneLine = (g) => ({ ...g, up: null, fuelLb: null, isLow: false, profile: g.reason === 'DIVERTED' ? 'BINGO' : '', tone: '', aboardAt: g.reason === 'ABOARD' ? g.at : null, isGone: true, canTell: false, isUp: false });
 
 const bySide = (a, b) => String(a.side ?? '~').localeCompare(String(b.side ?? '~'), 'en', { numeric: true });
 

@@ -31,3 +31,14 @@ are not map panels of ADR 0199: they stand still around a moving ship, with her 
 - Proposed approach times: the lowest first, a minute apart, at 250 kt from the fix.
 - The escorts' unit names in the mission are `CVN-72 CG1`, `CVN-72 DDG1` and so on; the file names them.
 - No rudder and no side of a turn at the helm: nobody can order DCS those.
+
+## Amendment 2026-12-27: one press for each step of the launch
+
+- **The next step is the server's to say.** `proposed.next` of the ship's picture names, for each jet on its way out, the word that comes next and the record it is for
+  (`flight/suggest/ship-next.js`): KILO, ON TOP of one in cloud that has its level, then the one Position whose airspace is ahead, or `DUE` when nobody works there. Each is tried on the
+  engine first, so none is shown that would be refused. Where two Positions could take the jet, none is proposed. DEPARTURE draws it dotted and sends it with one press; once offered it
+  is no key any more, until they have the flight.
+- **LAUNCH of PRIFLY sends `LCH` to each catapult in `canLaunch`**, those the catapult's own rule lets launch now. It is lit when none is left and some launch. Lit it takes no press: pressing a lit key to
+  switch off is not what one expects, and securing all at once has no use, because the end of the window does it. One catapult is secured by its own key.
+- UP on STATUS BOARD sends `UP`; the tick is the state `UP_AND_READY`, never the press.
+- No new word and no new message.

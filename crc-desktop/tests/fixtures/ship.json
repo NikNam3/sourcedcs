@@ -210,8 +210,10 @@
   ],
   "proposed": {
    "approachAt": {},
-   "level": {}
+   "level": {},
+   "next": {}
   },
+  "canLaunch": [],
   "deck": {
    "isWorked": true,
    "units": [
