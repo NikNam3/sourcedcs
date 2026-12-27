@@ -5,7 +5,7 @@
 // without a file has no network: its aircraft taxi as DCS likes. Strict like the other shipped files: a broken one stops start-up.
 //   nodes      { x, y, lat, lon }
 //   edges      by node: [{ to, name, m }], each way in both directions; `name` null for a line without one
-//   spots      DCS's parking places { id, name, lat, lon, x, y, widthM, lengthM, isShelter }, `id` DCS's Term_Index, `name` the number on them
+//   spots      DCS's parking places { id, name, lat, lon, x, y, widthM, lengthM, isShelter, isLastChance }, `id` DCS's Term_Index, `name` the number on them
 
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +17,7 @@ const DIR = path.join(__dirname, '..', '..', 'config', 'ground');
 const NAME_RE = /^[A-Z][A-Z0-9]*$/;
 
 const isPlace = (lat, lon) => Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180;
-const isSpot = (s) => Number.isInteger(s?.id) && typeof s.name === 'string' && isPlace(s.lat, s.lon) && s.widthM > 0 && s.lengthM > 0 && [undefined, true].includes(s.shelter);
+const isSpot = (s) => Number.isInteger(s?.id) && typeof s.name === 'string' && isPlace(s.lat, s.lon) && s.widthM > 0 && s.lengthM > 0 && [s.shelter, s.lastChance].every(v => v === undefined || v === true);
 
 /** What is wrong with a file's content, or null. */
 function problemOf(json, field) {
@@ -47,7 +47,7 @@ function networkOf(json, layout) {
     }
   }
   const names = [...new Set(json.ways.map(w => w.name).filter(n => n !== null))].sort();
-  const spots = json.spots.map(({ id, name, lat, lon, widthM, lengthM, shelter = false }) => ({ id, name, ...at(lat, lon), widthM, lengthM, isShelter: shelter }));
+  const spots = json.spots.map(({ id, name, lat, lon, widthM, lengthM, shelter = false, lastChance = false }) => ({ id, name, ...at(lat, lon), widthM, lengthM, isShelter: shelter, isLastChance: lastChance }));
   return { field: json.field, origin: layout.origin, runways: layout.runways, nodes, edges, names, spots };
 }
 

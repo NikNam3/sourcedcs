@@ -4,7 +4,7 @@
 // Builds a field's taxiway network, config/ground/<field>.json (docs/adr/0221), by hand:
 //   node tools/taxiways/build.js --field LTAG --osm osm.json --spots spots.json --shift 0,15 --out config/ground/LTAG.json
 // `--osm` an Overpass answer with the field's `aeroway` ways (`out geom`), `--spots` DCS's parking places as `[{ id, name, lat, lon,
-// widthM, lengthM, plane, shelter }]` (`id` its Term_Index, `name` the number painted there), `--shift` how far DCS's field lies from the real one, metres true north and east. OpenStreetMap's lines
+// widthM, lengthM, plane, shelter, lastChance }]` (`id` its Term_Index, `name` the number painted there), `--shift` how far DCS's field lies from the real one, metres true north and east. OpenStreetMap's lines
 // share their nodes where they meet, which is what makes them a network. A way tagged abandoned is left out. How the two files are
 // made: infra/RUNBOOK.md, "A field's taxiways".
 

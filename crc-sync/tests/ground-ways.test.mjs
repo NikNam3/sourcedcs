@@ -173,6 +173,19 @@ test('a broken file says what is wrong', () => {
   assert.match(problemOf({ field: 'LTAG', source: 'x', nodes: [[1, 2]], ways: [{ name: 'A', at: [0, 5] }], spots: [] }, 'LTAG'), /ways\[0\]/);
 });
 
+test('nobody parks in a last chance row, and from no place that is given does the way begin past the hold line', () => {
+  const row = net.spots.filter(s => s.isLastChance).map(s => s.name);
+  assert.equal(row.length, 14);
+  assert.ok(row.includes('114') && row.includes('69'));
+  const spot = net.spots.find(s => s.name === '114');
+  assert.equal(freeSpot({ spots: [spot] }, { lengthM: 15, spanM: 10 }, { places: [], kept: [] }), null);
+  assert.ok(freeSpot({ spots: [{ ...spot, isLastChance: false }] }, { lengthM: 15, spanM: 10 }, { places: [], kept: [] }));
+  for (const s of net.spots.filter(x => !x.isShelter && !x.isLastChance)) for (const runwayEnd of ['LTAG/05', 'LTAG/23']) {
+    const way = routeOver(net, { from: { ...s, hdg: null }, to: { runwayEnd } });
+    assert.ok(!way || way.holds.at(-1).atM > 30, `${s.name} to ${runwayEnd}`);
+  }
+});
+
 test('a parking place: none in a shelter or a hangar, though nothing else is free', () => {
   const only = (over) => ({ spots: [{ id: 1, name: '1', x: 0, y: 0, widthM: 15, lengthM: 21, isShelter: false, ...over }] });
   assert.equal(freeSpot(only({}), F16, { places: [], kept: [] }).id, 1);

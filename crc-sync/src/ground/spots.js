@@ -3,6 +3,7 @@
 // A free parking place for an aircraft (docs/adr/0221): one of DCS's it fits into with nobody and nothing in it and nobody on the way to it. Pure.
 //   - the smallest that fits, so a fighter does not take a tanker's; of those the one with the shortest way (`metersTo`)
 //   - never one in a shelter or hangar: a way out that is not straight along it ends in its wall (F-16, 2026-12-27)
+//   - never one of a last chance row, where the armed ones are looked over right before the runway: nobody parks there
 //   - an aircraft of a type whose size is not known gets none
 
 const { distance } = require('./geometry.js');
@@ -25,7 +26,7 @@ const isTaken = (spot, places, size) => places.some(p => distance(p, spot) < Mat
  */
 function freeSpot(net, size, { places, things = [], kept, metersTo = () => 0 }) {
   if (!size) return null;
-  const free = net.spots.filter(s => !s.isShelter && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size));
+  const free = net.spots.filter(s => !s.isShelter && !s.isLastChance && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size));
   const area = (s) => s.widthM * s.lengthM;
   free.sort((a, b) => area(a) - area(b) || a.id - b.id);
   for (const group of groupsOf(free, area)) {

@@ -84,7 +84,7 @@ function networkOf({ field, elements, spots, shift }) {
     source: 'Taxiways (c) OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright), moved to where DCS has them; parking places as DCS gives them',
     nodes: [...index.keys()].map(id => [round(places.get(id).lat), round(places.get(id).lon)]),
     ways: [...ways.map((w, i) => ({ name: w.tags.ref ? nameOf(w.tags.ref) : null, at: kept[i].map(id => index.get(id)) })), ...over.map(ids => ({ name: null, at: ids.map(id => index.get(id)) }))],
-    spots: spots.filter(s => s.plane).map(({ id, name, lat, lon, widthM, lengthM, shelter }) => ({ id, name, lat: round(lat), lon: round(lon), widthM, lengthM, ...(shelter ? { shelter } : {}) })),
+    spots: spots.filter(s => s.plane).map(({ id, name, lat, lon, widthM, lengthM, shelter, lastChance }) => ({ id, name, lat: round(lat), lon: round(lon), widthM, lengthM, ...(lastChance ? { lastChance } : {}), ...(shelter ? { shelter } : {}) })),
   };
 }
 
