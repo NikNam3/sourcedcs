@@ -15,7 +15,8 @@
 //  sections       every Position's sections, in display order (DES §6.1, H198): `outbound` | `inbound` | `transit`, or
 //                 `{ <section>: { groupBy } }` with groupBy `runwayEnd` (LC's departures by end; the only grouping Task 5
 //                 builds: DES §6.1's AP-by-SFA-frequency waits for SFA, deleted in stage 2 by 1A). `[]`: the Position works no
-//                 strips (OPS files flight plans, H303), so it makes, sends, takes and covers none and owns no surface
+//                 strips (OPS files flight plans, H303), so it makes, sends, takes and covers none and owns no surface;
+//                 a ship's Position (`ships`) with `[]` may do all of it: its list is the aircraft at her (docs/adr/0220)
 //  create         the Positions that may make a flight by hand (S1, S3); may be empty
 //  file           the Positions that may file a flight plan (DES-STEREO §5: OPS files a stereo route); may be empty. A
 //                 Position that works no strips may: filing makes a plan, which posts where the plan routes it
@@ -133,9 +134,10 @@ function positionListProblem(at, list, positions) {
   return null;
 }
 
-/** A Position without sections works no strips: the first key that gives it some, or null. */
+/** A Position without sections works no strips, except at a ship, where it works the aircraft at her (docs/adr/0220): the first key that gives one some, or null. */
 function checkStripless(c) {
-  const none = new Set(c.positions.filter(p => !c.sections[p].length));
+  const atShips = Object.values(c.ships ?? {}).flatMap(s => s.positions);
+  const none = new Set(c.positions.filter(p => !c.sections[p].length && !atShips.includes(p)));
   const uses = [
     ['create', c.create], ['fields', surfaceOwnersOf(c)],
     ...c.transfers.map((r, i) => [`transfers[${i}]`, [r.from, r.to]]),

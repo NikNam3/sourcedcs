@@ -19,6 +19,13 @@ test('the test ship validates, and beside the airfields', () => {
   assert.equal(checkAcross(['incirlik', 'center', 'carrier'].map(n => ({ file: n, config: read(n) }))), null);
 });
 
+test('her Positions have no sections and may still send, take and cover; a Position beside her may not', () => {
+  assert.deepEqual([...new Set(Object.values(CARRIER.sections).map(s => s.length))], [0]);
+  const c = structuredClone(CARRIER);
+  c.ships.CVN72.positions = c.ships.CVN72.positions.filter(p => p !== 'CV_HANDLER');
+  assert.match(validateFacility(c), /^consolidation: CV_HANDLER works no strips/);
+});
+
 test('the directory answers for her', () => {
   const d = directoryOf(['incirlik', 'carrier']);
   assert.deepEqual(d.shipIds(), ['CVN72']);

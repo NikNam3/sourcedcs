@@ -23,31 +23,13 @@
   },
   "sections": {
     "CV_BRIDGE": [],
-    "CV_PRIFLY": [
-      "inbound",
-      "outbound"
-    ],
+    "CV_PRIFLY": [],
     "CV_HANDLER": [],
-    "CV_DEP": [
-      "inbound",
-      "outbound"
-    ],
-    "CV_STRIKE": [
-      "inbound",
-      "outbound"
-    ],
-    "CV_MARSHAL": [
-      "inbound",
-      "outbound"
-    ],
-    "CV_APP_A": [
-      "inbound",
-      "outbound"
-    ],
-    "CV_APP_B": [
-      "inbound",
-      "outbound"
-    ]
+    "CV_DEP": [],
+    "CV_STRIKE": [],
+    "CV_MARSHAL": [],
+    "CV_APP_A": [],
+    "CV_APP_B": []
   },
   "create": [
     "CV_PRIFLY",
@@ -234,6 +216,9 @@
     }
   },
   "consolidation": {
+    "CV_HANDLER": [
+      "CV_BRIDGE"
+    ],
     "CV_DEP": [
       "CV_PRIFLY"
     ],
