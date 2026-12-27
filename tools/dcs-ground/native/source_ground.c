@@ -1,7 +1,8 @@
-// source_ground.dll: what tools/dcs-ground/SourceGround.lua asks of DCS (aircraft.c, tower.c), as a Lua module. It decides nothing. Functions
+// source_ground.dll: what tools/dcs-ground/SourceGround.lua asks of DCS (aircraft.c, tower.c, deck.c), as a Lua module. It decides nothing. Functions
 // answer nothing (nil) where there is no such aircraft, or where DCS keeps something else than expected.
 #include "aircraft.h"
 #include "tower.h"
+#include "deck.h"
 #include <windows.h>
 #include <stddef.h>
 
@@ -58,11 +59,20 @@ static int l_setRoute(lua_State *s) { // the same table
 static int l_status(lua_State *s) { int v = towerStatus(idOf(s)); return v < 0 ? 0 : number(s, v); }
 static int l_setStatus(lua_State *s) { return yesNo(s, towerSetStatus(idOf(s), (int)lua.tonumber(s, 2))); }
 static int l_mayLand(lua_State *s) { int v = towerMayLand(idOf(s)); return v < 0 ? 0 : yesNo(s, v); }
+static int l_deckPlace(lua_State *s) { // metres ahead and right, degrees from the bow, metres up
+  DeckPlace p;
+  if (!deckPlace(idOf(s), &p)) return 0;
+  lua.pushnumber(s, p.f); lua.pushnumber(s, p.r); lua.pushnumber(s, p.headingDeg); lua.pushnumber(s, p.up);
+  return 4;
+}
+static int l_setDeckPlace(lua_State *s) { return yesNo(s, deckSetPlace(idOf(s), lua.tonumber(s, 2), lua.tonumber(s, 5), lua.tonumber(s, 3), lua.tonumber(s, 4))); } // id, ahead, right, degrees, up or nothing
+static int l_leaveSpot(lua_State *s) { return yesNo(s, deckLeaveSpot(idOf(s), (unsigned)lua.tonumber(s, 2))); } // a ship's id, an aircraft's
 
 __declspec(dllexport) int luaopen_source_ground(lua_State *s) {
   static const struct { const char *name; Function f; } functions[] = {
     { "open", l_open }, { "pose", l_pose }, { "aim", l_aim }, { "setAim", l_setAim }, { "setPace", l_setPace }, { "wanted", l_wanted }, { "setWanted", l_setWanted }, { "route", l_route },
-    { "setRoute", l_setRoute }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand } };
+    { "setRoute", l_setRoute }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand },
+    { "deckPlace", l_deckPlace }, { "setDeckPlace", l_setDeckPlace }, { "leaveSpot", l_leaveSpot } };
   HMODULE dll = GetModuleHandleA("lua.dll");
   void **slots = (void **)&lua;
   for (size_t i = 0; i < sizeof luaNames / sizeof *luaNames; i++) if (!dll || !(slots[i] = (void *)GetProcAddress(dll, luaNames[i]))) return 0;

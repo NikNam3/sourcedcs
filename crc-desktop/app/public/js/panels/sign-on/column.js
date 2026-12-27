@@ -7,7 +7,7 @@ import { element } from '../flight/element.js';
 import { formatFrequencies } from '../efsp/combination-rules.js';
 import { getEfspPosition } from '../efsp/efsp-state.js';
 import { combinesNeighbours } from '../efsp/facility-topology.js';
-import { find } from './model.js';
+import { find, offMap } from './model.js';
 import { groupedByPlace, isStuck, positionState } from './view.js';
 
 /** The words of the one button: what it would do. */
@@ -71,7 +71,7 @@ export function createColumn(root, on) {
       return;
     }
     const place = places.find(p => p.facilityId === focus?.facilityId && p.id === focus.id);
-    if (!place) { list.replaceChildren(); return; }
+    if (!place) { list.replaceChildren(...offMap(places).flatMap(p => [head(p.name, p.id === p.name ? '' : p.id), ...p.positions.map(id => row(p, id, id, ''))])); return; }
     const isAirspace = place.kind === 'AIRSPACE';
     const rows = isAirspace ? [...place.layers].reverse().map(l => row(place, l.positionId, place.layers.length > 1 ? `${place.id}${l.letter}` : l.positionId, l.limits)) : place.positions.map(p => row(place, p, p, ''));
     list.replaceChildren(head(place.name, place.id), ...rows);

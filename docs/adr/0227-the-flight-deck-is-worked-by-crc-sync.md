@@ -1,6 +1,6 @@
 # ADR 0227: The flight deck is worked by crc-sync
 
-Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · CV NATOPS 5.1, 5.10, 7.1; the approved mockup of FLIGHT DECK; builds on ADR 0219 (ship aircraft, windows), 0223 (what is measured), 0224 (the queue) and 0226 (the panels)
+Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`), decision 2 only for jets that are no aircraft of the mission since ADR 0229 · CV NATOPS 5.1, 5.10, 7.1; the approved mockup of FLIGHT DECK; builds on ADR 0219 (ship aircraft, windows), 0223 (what is measured), 0224 (the queue) and 0226 (the panels)
 
 ## Decision
 

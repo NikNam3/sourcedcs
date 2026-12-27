@@ -6,7 +6,7 @@
 
 import { facilityOfPosition } from '../panels/efsp/facility-topology.js';
 import { isRadarType, rankOf } from './map-types.js';
-import { once, workedAt } from './position-maps.js';
+import { once, opensMap, workedAt } from './position-maps.js';
 import { sameMap } from './saved-maps.js';
 
 /** A Position's own map: the first it works on, one for each of its airfields. */
@@ -18,8 +18,8 @@ function isAbove(map, positionId) {
   return !!home && rankOf(home.type) > 0 && rankOf(map.type) > rankOf(home.type) && (!map.facility || map.facility === facilityOfPosition(positionId));
 }
 
-/** The maps that stay open: those of the held Positions no other held Position's map is above. */
-export const highestMaps = (positions) => once(positions.filter(p => !positions.some(q => homeMaps(q).some(m => isAbove(m, p)))).flatMap(homeMaps));
+/** The maps that stay open: those of the held Positions no other held Position's map is above, but for a Position that works on panels. */
+export const highestMaps = (positions) => once(positions.filter(p => opensMap(p) && !positions.some(q => homeMaps(q).some(m => isAbove(m, p)))).flatMap(homeMaps));
 
 /**
  * What a map is to the flights of a Position this controller works.

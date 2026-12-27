@@ -1,6 +1,6 @@
 'use strict';
 
-// The sign-on map's own pictures: the hatching of what somebody else holds, and the airport marks. Drawn, not loaded.
+// The sign-on map's own pictures: the hatching of what somebody else holds, the airport and the ship marks. Drawn, not loaded.
 
 function canvas(size) {
   const c = document.createElement('canvas');
@@ -28,8 +28,29 @@ function square(fill, stroke, size = 20) {
   return g.getImageData(0, 0, size, size);
 }
 
+/** A hull from above, the bow up. */
+function hull(fill, stroke, size = 28) {
+  const [c, g] = canvas(size);
+  g.fillStyle = fill;
+  g.strokeStyle = stroke;
+  g.lineWidth = 3;
+  const [mid, half] = [size / 2, size / 4];
+  g.beginPath();
+  g.moveTo(mid, 2);
+  g.lineTo(mid + half, size / 3);
+  g.lineTo(mid + half, size - 3);
+  g.lineTo(mid - half, size - 3);
+  g.lineTo(mid - half, size / 3);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  return g.getImageData(0, 0, size, size);
+}
+
 export function addMapImages(map) {
   map.addImage('held', hatching(), { pixelRatio: 2 });
   map.addImage('airport', square('#000', '#bbb'), { pixelRatio: 2 });
   map.addImage('airport-mine', square('#fff', '#fff'), { pixelRatio: 2 });
+  map.addImage('ship', hull('#000', '#bbb'), { pixelRatio: 2 });
+  map.addImage('ship-mine', hull('#fff', '#fff'), { pixelRatio: 2 });
 }

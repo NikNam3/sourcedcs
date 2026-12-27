@@ -6,8 +6,8 @@
 //
 // An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
 // (the last four are the strip panel's: crc-sync facility/wire-topology.js), each with the `maps` it works on (`{ type, field?, at?, ends? }`,
-// the one that opens first), and with the `airports` its Positions work
-// (`{ field, positions }`), `combines`: whether its Positions are sectors that must hang together, and the `decks` of its ships.
+// the one that opens first) and the `panels` that open instead, and with the `airports` its Positions work
+// (`{ field, positions }`), the `ships` they work (`{ ship, at, positions }`), `combines`: whether its Positions are sectors that must hang together, and the `decks` of its ships.
 
 let _entries = [];
 let _home = new Map(); // positionId -> its position entry, with its facilityId
@@ -17,7 +17,7 @@ const _list = (v) => (Array.isArray(v) ? v : []);
 
 const _position = (p) => ({
   positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
-  sections: _list(p.sections), mayCreate: p.mayCreate === true, mayFile: p.mayFile === true, startsAirborne: p.startsAirborne === true, maps: _list(p.maps),
+  sections: _list(p.sections), mayCreate: p.mayCreate === true, mayFile: p.mayFile === true, startsAirborne: p.startsAirborne === true, maps: _list(p.maps), panels: _list(p.panels),
 });
 
 function _entry(raw) {
@@ -25,6 +25,7 @@ function _entry(raw) {
     facilityId: raw.facilityId,
     displayOrder: raw.displayOrder,
     airports: _list(raw.airports),
+    ships: _list(raw.ships),
     combines: !!raw.combinesWith,
     decks: raw.decks ?? {},
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string').map(_position),
@@ -91,6 +92,9 @@ export function startsAirborne(positionId) { return _home.get(positionId)?.start
 
 /** The maps a Position works on, the one that opens first ([] for a Position the directory does not name). */
 export function mapsOf(positionId) { return [...(_home.get(positionId)?.maps ?? [])]; }
+
+/** The panels that open with a Position, in place of its first map ([]: that map opens). */
+export function panelsOf(positionId) { return [...(_home.get(positionId)?.panels ?? [])]; }
 
 /** Where an airfield is and its runway ends, `{ at, ends }`, as a map of it was sent; null when no Position has one. */
 export function groundOf(field) {

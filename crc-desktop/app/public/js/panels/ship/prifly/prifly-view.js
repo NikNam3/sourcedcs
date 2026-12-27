@@ -10,7 +10,7 @@ import { NAMES } from '../airplan/airplan-model.js';
 import { windDisplay } from './wind-envelope.js';
 import { CASES, READY_NAME, TYPES, deckOf, deckReadyAt, isTurnNear, launchCase, nextDown, nextRecovery, recoveryCase, turnAt } from './prifly-model.js';
 
-export const PRIFLY_FRAME = html`<div class="twr prifly"><svg class="pwind" viewBox="0 0 400 466" data-s="wind"></svg><div class="pnext" data-s="next"></div><div class="pbar" data-s="keys"></div>
+export const PRIFLY_FRAME = html`<div class="twr prifly"><div class="ship-fit" style="--ratio:400/466"><svg class="pwind" viewBox="0 0 400 466" data-s="wind"></svg></div><div class="pnext" data-s="next"></div><div class="pbar" data-s="keys"></div>
   <div class="said" data-s="said"></div></div>`;
 
 const group = (name, content, tip = '') => html`<div class="grp" title="${tip}"><i>${name}</i><div>${content}</div></div>`;

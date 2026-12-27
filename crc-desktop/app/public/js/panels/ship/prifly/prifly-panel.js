@@ -51,7 +51,7 @@ function act(press) {
 }
 
 export const priflyPanels = createShipPanel('prifly', {
-  width: 402, css: 'ship-tower', frame: PRIFLY_FRAME,
+  width: 402, height: 740, css: 'ship-tower', frame: PRIFLY_FRAME,
   start: () => ({ sure: null }),
   draw({ look, ui, put, may }) {
     if (!look.running) ui.sure = null;

@@ -1,4 +1,5 @@
 'use strict';
+import { followPositionPanels } from './panels/position-panels.js';
 import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings/index.js';
 import { initAltitudePanel } from './panels/altitude-panel.js';
@@ -98,6 +99,7 @@ export function initDock() {
   // once more here, now that the whole restore has settled, fixes that.
   renderPanelControls();
   wirePanelButtons();
+  followPositionPanels({ isOpen: isDockPanelOpen, toggle: toggleDockPanel });
   initSignOn(root);
 
   let saveTimer = null;
@@ -184,10 +186,10 @@ function leftPanelOptions(id) {
   return withRememberedPlacement(id, { id, component: id, title: PANEL_TITLES[id], position: anchor ? { referencePanel: anchor } : besideMap('left') }, !anchor);
 }
 
-/** A ship's panel: a tab beside the ship's others, else beside the map. They are displays of their own, wider than the left cluster. */
+/** A ship's panel: a tab beside the ship's others, else beside the map, else where the map would be. They are displays of their own, wider than the left cluster. */
 function shipPanelOptions(id) {
   const anchor = Object.keys(SHIP_PANELS).find(other => other !== id && inMainWindow(dock.api.getPanel(other)));
-  return { id, component: id, title: PANEL_TITLES[id], ...(anchor ? { position: { referencePanel: anchor } } : { position: besideMap('right'), initialWidth: SHIP_PANEL_WIDTH }) };
+  return { id, component: id, title: PANEL_TITLES[id], ...(anchor ? { position: { referencePanel: anchor } } : { position: _maps.placeOfFirst() ?? besideMap('right'), initialWidth: SHIP_PANEL_WIDTH }) };
 }
 
 // Which "side" each closable panel belongs to — see the big comment above
@@ -303,6 +305,7 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;
       const typedIn = preserveFocus ? everyDocument.activeElement : null;
       dock.addPanel(optionsFn());
+      if (Object.hasOwn(SHIP_PANELS, id) && _maps.placeOfFirst()) sizeSides(); // no map: it takes the room a map would
       if (previousActive && dock.api.getPanel(previousActive.id)) previousActive.api.setActive();
       focusAcross(typedIn); // setActive() renders the panel anew, which takes the keyboard out of its field
     }

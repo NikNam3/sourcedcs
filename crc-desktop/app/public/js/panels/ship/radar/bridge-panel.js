@@ -16,8 +16,8 @@ const LOOK = { rpm: 24, beamDeg: 1.23, landDb: 0,
   echo: (d) => (d < 7 ? [12, 74 + d * 7, 22] : d < 13 ? [70 + (d - 7) * 17, 135 + (d - 7) * 8, 26] : [Math.min(250, 196 + (d - 13) * 5), Math.min(240, 190 + (d - 13) * 5), 44]), trail: (v) => [v * 0.1, v * 0.62, v * 0.6] };
 
 export const bridgeRadarPanels = createShipPanel('bridgeradar', {
-  width: BRIDGE_SIZE, css: 'ship-radar',
-  frame: html`<div class="scope round"><canvas width="${BRIDGE_SIZE - 2 * BRIDGE_INSET}" height="${BRIDGE_SIZE - 2 * BRIDGE_INSET}" data-s="picture"></canvas><svg viewBox="0 0 ${BRIDGE_SIZE} ${BRIDGE_SIZE}"><defs><clipPath id="ship-ppi"><circle cx="${C}" cy="${C}" r="${C - BRIDGE_INSET}"/></clipPath></defs><g data-s="lines"></g></svg><div class="said" data-s="said"></div></div>`,
+  width: BRIDGE_SIZE, height: BRIDGE_SIZE, css: 'ship-radar',
+  frame: html`<div class="scopes"><div class="ship-fit" style="--ratio:1"><div class="scope round"><canvas width="${BRIDGE_SIZE - 2 * BRIDGE_INSET}" height="${BRIDGE_SIZE - 2 * BRIDGE_INSET}" data-s="picture"></canvas><svg viewBox="0 0 ${BRIDGE_SIZE} ${BRIDGE_SIZE}"><defs><clipPath id="ship-ppi"><circle cx="${C}" cy="${C}" r="${C - BRIDGE_INSET}"/></clipPath></defs><g data-s="lines"></g></svg></div></div><div class="said" data-s="said"></div></div>`,
   start(panel) {
     const screen = createRadarScreen({ scales: SCALES, size: BRIDGE_SIZE, inset: BRIDGE_INSET, isRound: true, look: LOOK, wake: { stepMin: 0.25, keptMin: 30, isStraight: true },
       start: { scale: TWELVE_NM, vector: 6, trail: 6 }, contactsOf: (look) => surfaceContacts(look, latestFromServer) }, panel.render);

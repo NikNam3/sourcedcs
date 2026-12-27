@@ -3,7 +3,7 @@
 // Which maps the held Positions work on (docs/adr/0201). crc-sync says it per Position (facility-topology.js mapsOf); this says what is
 // offered, and what opens and closes when the Positions change. Pure.
 
-import { facilityOfPosition, mapsOf } from '../panels/efsp/facility-topology.js';
+import { facilityOfPosition, mapsOf, panelsOf } from '../panels/efsp/facility-topology.js';
 import { isFacilityType } from './map-types.js';
 import { mapParams, sameMap } from './saved-maps.js';
 
@@ -12,6 +12,9 @@ export const once = (list) => list.filter((m, i) => list.findIndex(o => sameMap(
 
 /** A Position's maps; one of a type each Facility has its own of is its Facility's. */
 export const workedAt = (positionId) => mapsOf(positionId).map(m => (isFacilityType(m.type) ? { ...m, facility: facilityOfPosition(positionId) } : m));
+
+/** Does a map open with the Position? One with panels of its own works on those. */
+export const opensMap = (positionId) => panelsOf(positionId).length === 0;
 
 /** @param {string[]} positions @returns {{ type: string, field?: string, facility?: string }[]} what may be opened, each once */
 export const offeredMaps = (positions) => once(positions.flatMap(workedAt));
@@ -34,7 +37,7 @@ export const rowMaps = (before, positions, open) => once([...(positions.length ?
 /**
  * @param {string[]} before the Positions held until now @param {string[]} now
  * @param {{ id: string, type: string, field?: string, facility?: string }[]} open the maps that are open
- * @returns {{ open: { type: string, field?: string, facility?: string }[], close: string[] }} the first map of each Position just taken, unless it is open; and
+ * @returns {{ open: { type: string, field?: string, facility?: string }[], close: string[] }} the first map of each Position just taken, unless it is open or the Position opens panels; and
  *   every open map none of the Positions works on. With the same Positions, or none, nothing changes: a map left open is there again after a reconnect
  */
 export function mapsAfter(before, now, open) {
@@ -42,5 +45,5 @@ export function mapsAfter(before, now, open) {
   if (!now.length || same) return { open: [], close: [] };
   const taken = now.filter(p => !before.includes(p));
   const offered = offeredMaps(now);
-  return { open: without(once(taken.flatMap(p => workedAt(p).slice(0, 1))), open), close: without(open, offered).map(m => m.id) };
+  return { open: without(once(taken.filter(opensMap).flatMap(p => workedAt(p).slice(0, 1))), open), close: without(open, offered).map(m => m.id) };
 }

@@ -55,6 +55,7 @@ const SHIP = Object.freeze({
   aheadNm: 15,             // local: airspace ahead of her on a leg
   sternNm: 39,             // a stack to 24,000 ft: 1 NM for 1,000 ft, and 15 (CV NATOPS 6.4.1.1)
   sternFanDeg: 5,          // local: to both sides of the final bearing
+  waterNm: 2,              // local: on her way back in from outside her area
   coastNm: 12,             // local: territorial sea
   // nothing to do
   idleKt: 10,              // local

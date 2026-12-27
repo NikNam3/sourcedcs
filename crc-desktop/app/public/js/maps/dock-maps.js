@@ -103,6 +103,8 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
       const map = used && inMainWindow(dock.api.getPanel(used)) ? used : idsHere()[0];
       return map ? { referencePanel: map, direction } : { direction };
     },
+    /** Where the first map would stand, for a display that is there in place of one; null with a map open. */
+    placeOfFirst: () => (panels().length ? null : position() ?? {}),
     list: () => panels().map(({ id, title }) => ({ id, title })),
     /** The PANELS panel's rows, open or not, `full`: no more can be opened; `stays`: it cannot be closed. */
     rows() {

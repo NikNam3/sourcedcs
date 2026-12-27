@@ -7,7 +7,8 @@ const { test, expect } = require('./helpers/test');
 const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
 const { seedSot, seedSotAsAdmin } = require('./helpers/sot');
 const { putCarrierRecords, removeCarrierRecords, startCarrier, SHIP } = require('./helpers/carrier');
-const { openPanel } = require('./helpers/app');
+const { fakeToken, openPanel } = require('./helpers/app');
+const { installAppModules } = require('./helpers/modules');
 const { makeFlight } = require('./helpers/flights');
 const { writeTerrainGrid, removeTerrainGrid } = require('./helpers/terrain');
 
@@ -32,8 +33,8 @@ test.afterEach(async () => {
 });
 
 /** A controller at the ship with these panels open, the last one in front. */
-async function sit(browser, signedOn, name, panels = [], facilityId = 'CARRIER') {
-  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1700, height: 1050 } });
+async function sit(browser, signedOn, name, panels = [], facilityId = 'CARRIER', deviceScaleFactor = 1) {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1700, height: 1050 }, deviceScaleFactor });
   const page = await context.newPage();
   const { consoleErrors } = await openPanel(page, { signedOn, facilityId, controller: name, map: null });
   open.push({ context, errors: () => consoleErrors.filter(t => !/^Failed to load resource/.test(t)) });
@@ -72,7 +73,7 @@ test('the flight deck: a pilot on deck is given a catapult and told to taxi; the
   const deck = await sit(browser, ['CV_BRIDGE', 'CV_HANDLER'], 'sp-deck', ['airplan']);
   const { page } = deck, panel = page.locator('.flightdeck-panel'), key = (a, v) => panel.locator(`[data-a="${a}"][data-v="${v}"]`), rows = panel.locator('[data-s="launch"] tr.can');
   await deck.key('now', 'LAUNCH').click();
-  await deck.show('flightdeck');
+  await page.evaluate(() => crc.dock.dock.api.getPanel('flightdeck').api.setActive()); // open since HANDLER was taken
   await expect(panel.locator('.jt.hot')).toHaveCount(2, SLOW);
   await panel.locator('.jt.hot').first().click();
   await key('cat', '2').click();
@@ -143,4 +144,54 @@ test('a radar turns again after its tab was behind another one', async ({ browse
   await expect(scope).toBeVisible();
   const before = await pictures();
   await expect.poll(pictures, SLOW).toBeGreaterThan(before + 10);
+});
+
+test('every panel of the ship fills its space, wide, tall or small, and never scrolls', async ({ browser }) => {
+  test.setTimeout(170000);
+  const strike = await sit(browser, ['CV_STRIKE'], 'sp-fill', [], 'CARRIER', 1.25), { page } = strike; // Windows' usual display scaling
+  await expect.poll(() => page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds()), SLOW).toEqual([SHIP]);
+  const ids = await page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
+  const wrong = [];
+  for (const id of ids) {
+    await strike.show(id);
+    await page.evaluate((i) => crc.dock.dock.api.getPanel(i).api.maximize(), id);
+    for (const [name, width, height] of [['wide', 1700, 520], ['tall', 620, 1100], ['large', 1700, 1050], ['small', 520, 420]]) {
+      await page.setViewportSize({ width, height });
+      const seen = () => page.evaluate((i) => {
+        const root = document.querySelector(`.ship-panel.${i}-panel, .${i}-panel .ship-panel`) ?? document.querySelector('.ship-panel');
+        const box = root.firstElementChild.getBoundingClientRect(), its = root.getBoundingClientRect();
+        return { scrolls: root.scrollHeight - root.clientHeight > 1 || root.scrollWidth - root.clientWidth > 1, w: Math.round(box.width - its.width), h: Math.round(box.height - its.height) };
+      }, id);
+      const isFull = async () => { const its = await seen(); return !its.scrolls && Math.abs(its.w) <= 1 && Math.abs(its.h) <= 1; };
+      await expect.poll(isFull).toBe(true).catch(async () => wrong.push(`${id} ${name} ${JSON.stringify(await seen())}`));
+    }
+    await page.setViewportSize({ width: 1700, height: 1050 });
+    await page.evaluate((i) => crc.dock.dock.api.getPanel(i).api.exitMaximized(), id);
+    await page.evaluate((i) => crc.dock.toggleDockPanel(i, false), id);
+  }
+  expect(wrong).toEqual([]);
+});
+
+test('the ship on the sign-on map: a click, a Position, and its own display opens; STRIKE\'s map opens round her', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1500, height: 950 } });
+  const page = await context.newPage();
+  open.push({ context, errors: () => [] });
+  await page.addInitScript(([key, token]) => { localStorage.setItem(key, token); }, ['crc-desktop-sync-token', fakeToken('sp-picker')]);
+  await page.goto('/');
+  await installAppModules(page);
+  await expect(page.locator('#sign-on')).toBeVisible();
+  const at = () => page.evaluate(async () => { const m = (await import('/js/panels/sign-on/start.js')).signOnMap(), f = m?.isStyleLoaded() && m.queryRenderedFeatures({ layers: ['airports'] }).find(x => x.properties.icon === 'ship'); return f ? m.project(f.geometry.coordinates) : null; });
+  await expect.poll(at, SLOW).not.toBeNull();
+  const box = await page.locator('.sign-on-map').boundingBox(), marshal = page.locator('.sign-on-row[data-position="CV_MARSHAL"]');
+  await expect.poll(async () => { const p = await at(); if (p) await page.mouse.click(box.x + p.x, box.y + p.y); return marshal.count(); }, SLOW).toBe(1); // the map may still move to its places
+  await marshal.click();
+  await page.locator('.sign-on-go').click();
+  await expect(page.locator('.marshalmap-panel').first()).toBeVisible(SLOW);
+  const widths = () => page.evaluate(() => crc.dock.dock.api.getPanel('marshalmap').group.element.clientWidth / innerWidth);
+  await expect.poll(widths).toBeGreaterThan(0.6);
+  await page.locator('#btn-positions').click();
+  await page.locator('.sign-on-row[data-position="CV_STRIKE"]').click();
+  await page.locator('.sign-on-go').click();
+  const spanNm = () => page.evaluate(() => { const v = crc.maps.lastUsedView() ?? crc.maps.readyViews()[0]; if (!v) return null; const b = v.map.getBounds(), c = v.map.getCenter(); return [Math.round((b.getNorth() - b.getSouth()) * 60), Math.abs(c.lat - 35) < 1 && Math.abs(c.lng - 34.5) < 1]; });
+  await expect.poll(async () => { const s = await spanNm(); return !!s && s[0] >= 100 && s[0] < 260 && s[1]; }, SLOW).toBe(true);
 });

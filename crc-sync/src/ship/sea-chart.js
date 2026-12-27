@@ -70,6 +70,9 @@ function createSeaChart({ area, coastNm }) {
   };
   const isSea = (p) => { const c = cellAt(p.x, p.y); return c >= 0 && sea[c] === 1; };
 
+  /** Open water anywhere, also outside her area. An unknown coast is none. */
+  const isWater = (p) => { const { lat, lon } = plane.toLatLon(p), coast = coastNm(lat, lon); return coast === null || coast >= SHIP.waterNm; };
+
   const rays = new Map(); // by course: per cell, the NM that are clear, -1 not looked at yet
   function rayNm(p, courseDeg) {
     const start = cellAt(p.x, p.y);
@@ -93,7 +96,7 @@ function createSeaChart({ area, coastNm }) {
     const back = courseDeg - deckDeg + 180;
     return Math.min(rayNm(p, back - SHIP.sternFanDeg + 360), rayNm(p, back + SHIP.sternFanDeg + 360));
   };
-  return Object.freeze({ middle: Object.freeze({ ...area.middle }), plane, spots: Object.freeze(spots), isSea, aheadNm, asternNm });
+  return Object.freeze({ middle: Object.freeze({ ...area.middle }), plane, spots: Object.freeze(spots), isSea, isWater, aheadNm, asternNm });
 }
 
 module.exports = { createSeaChart };

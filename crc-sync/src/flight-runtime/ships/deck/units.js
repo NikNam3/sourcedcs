@@ -1,13 +1,14 @@
 'use strict';
 
 // The aircraft with a pilot on the ships' decks, as DCS shows them: the lookup `deckUnits` (docs/adr/0227).
-//   deckUnitsOf(ship) -> { here: [{ unit, type, f, r, h }], left: [{ unit, at, isLanded }] }
+//   deckUnitsOf(ship) -> { here: [{ unit, type, f, r, h }], left: [{ unit, at, isLanded }], towed }
 //     here   metres ahead and right of her middle, heading from her bow · left  of those that had a jet of the wing (deckJets OUT) the ones DCS
 //            does not show any more; `at` where it stood last, null when it flew or nobody saw it
+//     towed  how far the tows are that DCS shows (rolling.js)
 //   note()   once a second, after the ships are measured: where each stands
 
-/** @param {{ ships: { jetsOf, isMissing }, store: { world() }, directory: { shipIds() } }} d */
-function createDeckUnits({ ships, store, directory }) {
+/** @param {{ ships: { jetsOf, isMissing }, store: { world() }, directory: { shipIds() }, towedOf(ship): object }} d */
+function createDeckUnits({ ships, store, directory, towedOf }) {
   const stood = new Map(); // unit -> { at, isLanded }, `at` null in the air
   const placed = ({ unit, type, place, h }) => ({ unit, type, f: place.aheadM, r: place.rightM, h });
   const onDeck = (ship) => ships.jetsOf(ship).filter(j => j.phase === 'DECK' && j.h !== null);
@@ -23,7 +24,7 @@ function createDeckUnits({ ships, store, directory }) {
       }
       for (const unit of stood.keys()) if (ships.isMissing(unit) && !directory.shipIds().some(s => outOf(s).includes(unit))) stood.delete(unit);
     },
-    deckUnitsOf: (ship) => ({ here: onDeck(ship).map(placed), left: outOf(ship).filter(ships.isMissing).map(unit => ({ unit, at: null, isLanded: false, ...stood.get(unit) })) }),
+    deckUnitsOf: (ship) => ({ here: onDeck(ship).map(placed), left: outOf(ship).filter(ships.isMissing).map(unit => ({ unit, at: null, isLanded: false, ...stood.get(unit) })), towed: towedOf(ship) }),
     clear: () => stood.clear(),
   };
 }

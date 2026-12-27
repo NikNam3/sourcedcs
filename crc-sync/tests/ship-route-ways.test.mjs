@@ -43,13 +43,14 @@ test('she arrives on the minute, or says how early or late, and never sails unde
   }
 });
 
-test('a way that leaves her sea is not taken; from outside any way in will do', () => {
+test('a way that leaves her sea is not taken; from outside it only has to be water', () => {
   const west = (p) => p.x < 0.2;
   const [a, b] = [{ x: 0, y: 0, h: 0 }, { x: 0, y: -4, h: 180 }];
   const t = transit(a, b, 60, west);
   assert.equal(t.parts[0][0], 'L');
   assert.equal(transit(a, b, 60, () => false), null);
-  assert.ok(transit(a, b, 60, () => false, { mayLeave: true }));
+  assert.ok(transit(a, b, 60, () => false, { isWater: () => true }));
+  assert.equal(transit(a, b, 60, () => false, { isWater: (p) => p.y > -3 }), null);
 });
 
 test('the plane goes both ways', () => {

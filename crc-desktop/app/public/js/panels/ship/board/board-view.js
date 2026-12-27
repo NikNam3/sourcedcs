@@ -7,9 +7,9 @@ import { DASH, fuel, hhmm, shortType } from '../values.js';
 import { launchCase, recoveryCase } from '../prifly/prifly-model.js';
 import { eventsOf } from './board-model.js';
 
-export const BOARD_FRAME = html`<div class="twr isis sboard"><table class="evs"><tbody data-s="events"></tbody></table><table><colgroup>${[52, 62, 142, 72, 72, 62, 100, 0, 72].map(w => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
+export const BOARD_FRAME = html`<div class="twr isis sboard"><table class="evs"><tbody data-s="events"></tbody></table><div class="lines"><table><colgroup>${[52, 62, 142, 72, 72, 62, 100, 0, 72].map(w => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
   <thead><tr>${[['EVT', 'Event'], ['SIDE', 'Side number'], ['CALLSIGN', ''], ['TYPE', ''], ['ATD', 'Time off'], ['SIDE', 'Side number'], ['FUEL', 'Fuel state, thousands of pounds'], ['PROFILE', ''], ['ATA', 'Time aboard']]
-    .map(([name, tip]) => html`<th title="${tip}">${name}</th>`)}</tr></thead><tbody data-s="lines"></tbody></table><div class="said" data-s="said"></div></div>`;
+    .map(([name, tip]) => html`<th title="${tip}">${name}</th>`)}</tr></thead><tbody data-s="lines"></tbody></table></div><div class="said" data-s="said"></div></div>`;
 
 const LINES = 24, COLUMNS = 9;
 const EMPTY = html`<tr>${Array.from({ length: COLUMNS }, () => html`<td></td>`)}</tr>`;

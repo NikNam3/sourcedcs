@@ -44,7 +44,7 @@ export function watchKit({ files = [carrierFile()], stations, steer, now, wall }
     ships = createShips({ directory, store: k.store, trackStore, terrainStore: grid, weather: () => k.weather, observationAt: (at) => ({ at }), convergenceAt: () => 0, toMagnetic: (deg) => deg - 5,
       wallClock: { now: () => s.t.wall }, log: { warn: (m, d) => s.logs.push(['warn', m, d]) }, stationsOf: stations ?? ((ship) => k.steering?.stationsOf(ship) ?? null), comingFinal: (ship) => k.steering?.comingFinal(ship) ?? null });
     k.ships = ships;
-    deckUnits = createDeckUnits({ ships, store: k.store, directory });
+    deckUnits = createDeckUnits({ ships, store: k.store, directory, towedOf: (ship) => k.decks?.towedOf(ship) ?? {} });
     Object.assign(k, { deckUnits, lookupsFor });
     k.steering = steer ? steer({ k, env: s.env, directory, store: k.store, ships, lookupsFor }) : null;
     k.world = shipFeed(k.store, members, s.t, { warn: (m, d) => s.logs.push(['warn', m, d]) });

@@ -11,3 +11,5 @@ int aircraftWanted(unsigned id, float *speed); // how fast its AI wants to be, m
 int aircraftSetWanted(unsigned id, double speed);
 int aircraftRoute(unsigned id, double *xyz, int most);             // its AI's own taxi route, x, y, z a point; how many, 0 with none
 int aircraftSetRoute(unsigned id, const double *xyz, int count);   // another way for it, of just as many points; 1 when it was set
+char *registeredObject(unsigned id);                               // any object of DCS, not only an aircraft; 0 when there is none
+char *movingObject(unsigned id);                                   // the same as DCS's MovingObject: a unit, never a display object

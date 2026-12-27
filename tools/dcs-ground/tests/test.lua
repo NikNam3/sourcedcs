@@ -200,5 +200,93 @@ test("the tower is asked twice a second at most, and at once after a new order",
   assert(asked <= 6 and m.toldAt == 2.01)
 end)
 
+-- On a deck: pulled ahead and round a corner, then pushed back
+local deck, fakeDeck = require("deck"), require("fake-deck")
+local function arc() local out = {} for a = 0, 90, 5 do out[#out + 1] = { 20 + 8 * math.sin(math.rad(a)), 8 - 8 * math.cos(math.rad(a)), a } end return out end
+local function deckOrder(more)
+  local pull = { { 0, 0, 0 } }
+  for _, p in ipairs(arc()) do pull[#pull + 1] = p end
+  local order = { key = "a", fastMs = 1.5, legs = { pull, { { 28, 8, 90 }, { 28, -4, 90 } } } }
+  for k, v in pairs(more or {}) do order[k] = v end
+  return order
+end
+local function tow(m, body, tug, seconds, each)
+  for _ = 1, seconds * 40 do
+    local f, r, h = body.place()
+    assert(deck.step(m, body, tug, 0.025))
+    local f2, r2, h2 = body.place()
+    if each then each(math.sqrt((f2 - f) ^ 2 + (r2 - r) ^ 2) / 0.025, math.abs(h2 - h) / 0.025) end
+  end
+end
+
+test("deck: it goes the whole way without a jump, stands between the legs, and ends exactly there", function()
+  local body, m, stood, last = fakeDeck(0, 0, 0), deck.new(), 0, 0
+  deck.order(m, deckOrder())
+  tow(m, body, nil, 60, function(ms, degS)
+    assert(ms < 1.55 and degS < 15, ms .. " " .. degS)
+    assert(math.abs(ms - last) < 0.12, "a jerk " .. ms - last)
+    if last > 0.2 and ms <= 0.2 then stood = stood + 1 end
+    last = ms
+  end)
+  assert(m.isThere and stood == 2, stood)
+  near(body.at[1], 28, 0.02) near(body.at[2], -4, 0.02) near(body.at[3], 90, 0.01)
+end)
+
+test("deck: held it comes to a stand and goes on; told the same way again it does not begin anew", function()
+  local body, m = fakeDeck(0, 0, 0), deck.new()
+  deck.order(m, deckOrder())
+  tow(m, body, nil, 6)
+  deck.order(m, { key = "a", fastMs = 1.5, isHeld = true })
+  tow(m, body, nil, 5)
+  local at = body.at[1]
+  assert(at > 2)
+  tow(m, body, nil, 5)
+  near(body.at[1], at, 0.001)
+  deck.order(m, { key = "a", fastMs = 1.5 })
+  tow(m, body, nil, 60)
+  assert(m.isThere)
+end)
+
+test("deck: it is taken up in the middle of a way; a way it was never told is not taken", function()
+  local body, m = fakeDeck(28, 6, 90), deck.new()
+  assert(deck.order(m, { key = "a", fastMs = 1 }) == false)
+  assert(deck.step(m, body, nil, 0.02))
+  local first = 20 + 0
+  for i = 2, #arc() do first = first + math.sqrt((arc()[i][1] - arc()[i - 1][1]) ^ 2 + (arc()[i][2] - arc()[i - 1][2]) ^ 2) end
+  deck.order(m, deckOrder({ alongM = first + 2 }))
+  tow(m, body, nil, 0.025)
+  near(body.at[2], 6, 0.05) near(body.at[3], 90, 0.01)
+end)
+
+test("deck: one place alone: it is put there, high or low, and stays", function()
+  local body, m = fakeDeck(28, 6, 90), deck.new()
+  deck.order(m, { key = "a", fastMs = 1, up = 10.7, legs = { { { -40, 3, 270 } } } })
+  tow(m, body, nil, 1)
+  assert(m.isThere and body.at[1] == -40 and body.at[3] == 270 and body.up == 10.7 and body.moved == 1, body.moved)
+end)
+
+test("deck: the tractor stays before the nose and swings to the side it turns to", function()
+  local body, tug, m, most = fakeDeck(0, 0, 0), fakeDeck(11, 0, 0), deck.new(), 0
+  deck.order(m, deckOrder({ tug = { gearM = 5.5, barM = 5.5 } }))
+  for _ = 1, 60 * 40 do
+    local f, r = tug.place()
+    assert(deck.step(m, body, tug, 0.025))
+    local h = math.rad(body.at[3])
+    near(math.sqrt((tug.at[1] - body.at[1] - 5.5 * math.cos(h)) ^ 2 + (tug.at[2] - body.at[2] - 5.5 * math.sin(h)) ^ 2), 5.5, 0.001)
+    assert(math.sqrt((tug.at[1] - f) ^ 2 + (tug.at[2] - r) ^ 2) / 0.025 < 9, "the tractor jumps")
+    most = math.max(most, tug.at[3] - body.at[3])
+  end
+  assert(most > 20 and most <= 60, most)
+end)
+
+test("deck: a heading over the bow is turned the short way; one that is gone is let go", function()
+  local body, m = fakeDeck(0, 0, 350), deck.new()
+  deck.order(m, { key = "a", fastMs = 1, legs = { { { 0, 0, 350 }, { 5, 0, 10 } } } })
+  tow(m, body, nil, 3, function(_, degS) assert(degS < 15 or degS > 340 / 0.025, degS) end)
+  assert(m.legM > 0.5)
+  body.isGone = true
+  assert(deck.step(m, body, nil, 0.02) == false)
+end)
+
 print(ran .. " tests, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

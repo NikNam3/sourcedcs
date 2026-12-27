@@ -13,7 +13,7 @@ const TURNS = 6;
 
 export const HELM_FRAME = html`<div class="bridge helm">
   <div class="hrow"><section><h3>STEERING CONTROL</h3><div data-s="set" class="hset"></div></section>
-    <section><svg class="hcomp" viewBox="0 0 320 200" data-s="compass"></svg></section>
+    <section><div class="ship-fit" style="--ratio:320/200"><svg class="hcomp" viewBox="0 0 320 200" data-s="compass"></svg></div></section>
     <section><h3>THROTTLE</h3><div class="thr"><svg class="hspeed" viewBox="0 0 72 252" data-s="speed"></svg><div class="heng" data-s="engine"></div></div><div class="hkt" data-s="knots"></div></section></div>
   <div class="hrow"><section><h3>COURSE AND SPEED</h3><div class="hcmp" data-s="compare"></div></section>
     <section><h3>WIND OVER DECK</h3><div class="hwod"><svg class="hring" viewBox="0 0 176 176" data-s="ring"></svg><div data-s="wind"></div></div></section>

@@ -12,12 +12,15 @@
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
+//   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle), and where jets stand there
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
 const SPOTS = {
   5: [-11, 34, -90], 6: [-23, 34, -90], 7: [-96, -34, 90], 8: [-108, -34, 90], 9: [-90, 34, -90], 10: [-102.5, 34, -90], 11: [35, 34, -90], 12: [23, 34, -90],
   13: [6, 32.5, -90], 14: [-118, 28, -65], 15: [-129.2, 26.2, -52], 16: [-141.2, 24.2, -35],
 };
+
+const HANGAR = Array.from({ length: 8 }, (_, i) => 40.5 - i * 21.5).flatMap(f => [[f, -5.5, 180], [f, 5.5, 180]]);
 
 module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
@@ -34,7 +37,7 @@ module.exports = {
     ...SPOTS,
     BS1: [146.4, 10.5, -131], BS2: [132.4, 11, -131], BS3: [119.4, 12, -131], BS4: [107.4, 13, -131], BS5: [96.4, 14, -131], BS6: [86.4, 16, -131], BS7: [82, 26.5, -122],
     BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
-    F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-134, -15.3, -9], S2: [-153, -12.3, -9],
+    F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
   },
   order: {
     LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S1', 'S2', 'I1', 'I2', 'F1'],
@@ -51,5 +54,7 @@ module.exports = {
         [-35, 18], [-17, 14], [16, 14], [26, 7], [31, -6]],
       [[2, -2], [10, -2], [8, 2], [-13, 3], [-13, 1]]],
   },
+  upM: 22,
+  hangar: { upM: 10.7, places: HANGAR },
   landing: [SPOTS[16], SPOTS[15], SPOTS[14], SPOTS[10], SPOTS[9], [-77.8, 26.5, -90], [-63.5, 18.2, -76], [-40.1, 16.8, -90]],
 };

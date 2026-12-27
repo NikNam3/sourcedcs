@@ -5,7 +5,7 @@
 
 .twr { --gn: #7ed321; --ye: #f2d21b; --red: #ff3b30; --on: #2fd445; --rule: #6d7278; background: #0b0c0e; color: #fff; font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; font-variant-numeric: tabular-nums; }
 .twr * { box-sizing: border-box; }
-.twr svg { display: block; width: 100%; user-select: none; }
+.twr svg { display: block; user-select: none; }
 .twr svg text { font: 700 12px Arial, 'Liberation Sans', sans-serif; fill: #fff; font-variant-numeric: tabular-nums; }
 .twr svg .ye { fill: var(--ye); }
 .twr svg .rd { fill: var(--red); }
@@ -98,7 +98,8 @@
 .isis td .ok { color: var(--gn2); }
 .isis td.hose { background: #1f5c33; }
 .isis td .hawk { color: var(--ye); }
-.dcols { display: grid; grid-template-columns: 460px minmax(0, 1fr); }
+.dcols { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 460px minmax(0, 1fr); }
+.dl > table { height: 100%; }
 .dl { position: relative; border-right: 2px solid var(--ru); }
 .dgo { position: absolute; right: 0; bottom: 0; width: 101px; background: var(--bg2); display: grid; justify-items: center; padding-top: 3px; border-top: 1px solid var(--ru); }
 .dgo .lc { width: 100%; text-align: center; background: #2f62d8; padding-top: 3px; }

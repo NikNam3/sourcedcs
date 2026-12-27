@@ -29,7 +29,7 @@ test('a tow: gone when it begins, there when it is over; what goes is taken away
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(15);
   k.type(HANDLER, SHIP, 'TOW 403 BS1');
-  await k.sec(4);
+  await k.sec(15);
   assert.ok(!k.names().includes('403'));
   await k.min(4);
   assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-403`).f, 146.4);

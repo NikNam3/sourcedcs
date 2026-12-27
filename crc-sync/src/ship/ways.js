@@ -60,16 +60,16 @@ const circleAt = (from, isSea) => ['R', 'L'].find(side => staysIn(from, [[side, 
  * The best way there in `availMin` minutes.
  * @param {{ x, y, h }} from @param {{ x, y, h }} to @param {number} availMin
  * @param {(pose) => boolean} isSea
- * @param {{ mayLeave?: boolean }} [how] `mayLeave`: she is outside her sea already, so any way in will do
+ * @param {{ isWater?: (pose) => boolean }} [how] `isWater`: she is outside her sea already, so a way in may lead over any open water
  * @returns {{ parts: Array<[kind, nm, kt]>, lateMin: number, earlyMin: number }|null} null when every way leaves her sea
  */
-function transit(from, to, availMin, isSea, { mayLeave = false } = {}) {
+function transit(from, to, availMin, isSea, { isWater = null } = {}) {
   const all = waysTo(from, to).map((way) => {
     const turnMin = minutesOf(way[0][1] + way[2][1], SHIP.turnKt);
     const lateMin = Math.max(0, turnMin + minutesOf(way[1][1], SHIP.maxKt) - availMin);
     return { way, turnMin, lateMin, cost: lateMin * LATE_COST + turnMin + way[1][1] };
   }).sort((p, q) => p.cost - q.cost);
-  const best = all.find(o => staysIn(from, o.way, isSea)) ?? (mayLeave ? all[0] : undefined);
+  const best = all.find(o => staysIn(from, o.way, isSea)) ?? (isWater ? all.find(o => staysIn(from, o.way, isWater)) : undefined);
   if (!best) return null;
 
   const straightNm = best.way[1][1];

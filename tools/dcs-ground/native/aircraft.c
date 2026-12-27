@@ -43,15 +43,19 @@ int aircraftOpen(void) {
 
 #define SLOT(object, n) ((*(void ***)(object))[n])
 
-static char *objectOf(unsigned id) {
-  if (castSlot < 0) return 0;
+char *registeredObject(unsigned id) {
+  if (castSlot < 0) return 0; // aircraftOpen() did not find its way
   void **m = *manager;
-  void *entry = ((void *(*)(void *, unsigned))SLOT(m, FIND))(m, id);
+  return ((char *(*)(void *, unsigned))SLOT(m, FIND))(m, id);
+}
+
+char *movingObject(unsigned id) {
+  void *entry = registeredObject(id);
   return entry ? ((char *(*)(void *))SLOT(entry, castSlot))(entry) : 0;
 }
 
 int aircraftPose(unsigned id, Pose *pose) {
-  char *o = objectOf(id);
+  char *o = movingObject(id);
   if (!o) return 0;
   const float *f = lastPosition(o); // forward, up, right, place: four numbers each
   *pose = (Pose){ f[12], f[13], f[14], atan2(f[2], f[0]) };
@@ -59,7 +63,7 @@ int aircraftPose(unsigned id, Pose *pose) {
 }
 
 static char *checkedAim(unsigned id, Place *aim) {
-  char *o = objectOf(id);
+  char *o = movingObject(id);
   Pose at;
   if (!o || !readAt(o + AIM, aim, sizeof *aim) || !aircraftPose(id, &at)) return 0;
   return fabs(aim->x - at.x) < FAR_M && fabs(aim->z - at.z) < FAR_M && fabs(aim->y - at.y) < FAR_M ? o : 0;
@@ -77,7 +81,7 @@ int aircraftSetAim(unsigned id, double x, double z) {
 }
 
 int aircraftSetPace(unsigned id, double x, double z) {
-  char *o = objectOf(id);
+  char *o = movingObject(id);
   if (!o || fabs(x) > 40 || fabs(z) > 40) return 0;
   float v[4] = { (float)x, 0, (float)z, 0 };
   ((const float *(*)(void *, const float *))SLOT(o, paceSlot))(o, v);
@@ -85,14 +89,14 @@ int aircraftSetPace(unsigned id, double x, double z) {
 }
 
 int aircraftWanted(unsigned id, float *speed) {
-  char *o = objectOf(id);
+  char *o = movingObject(id);
   return o && readAt(o + WANTED, speed, sizeof *speed) && isfinite(*speed) && *speed >= 0 && *speed < 400;
 }
 
 int aircraftSetWanted(unsigned id, double speed) {
   float now;
   if (!(speed >= 0 && speed <= 40) || !aircraftWanted(id, &now)) return 0;
-  *(float *)(objectOf(id) + WANTED) = (float)speed;
+  *(float *)(movingObject(id) + WANTED) = (float)speed;
   return 1;
 }
 
@@ -112,7 +116,7 @@ static const struct { int at, size, less; } lists[LISTS] = {
 
 // where the lists of the aircraft's taxi route are; how many points it has, 0 where it has none or they do not fit together
 static int routeOf(unsigned id, char *list[LISTS]) {
-  char *o = objectOf(id), *plan, *route;
+  char *o = movingObject(id), *plan, *route;
   int count = 0;
   if (!o || !readAt(o + PLAN, &plan, 8) || !isPointer(plan) || !readAt(plan + 0x10, &route, 8) || !isPointer(route)) return 0;
   for (int k = 0; k < LISTS; k++) {

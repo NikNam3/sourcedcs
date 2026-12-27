@@ -10,7 +10,7 @@ import { isEmergency, isLow } from '../board/board-model.js';
 import { AGAIN, FINAL, HULL, LINES, MILES, VISUAL } from './track-lines.js';
 import { sortedOut } from './racetrack-model.js';
 
-export const RACETRACK_FRAME = html`<div class="twr isis race"><svg viewBox="0 0 614 810" data-s="picture"></svg><div class="said" data-s="said"></div></div>`;
+export const RACETRACK_FRAME = html`<div class="twr isis race"><div class="ship-fit" style="--ratio:614/810"><svg viewBox="0 0 614 810" data-s="picture"></svg></div><div class="said" data-s="said"></div></div>`;
 
 const GAP = 40, LABEL = { wide: 78, high: 38 };
 const STACK_MOST = 8, WAITING_MOST = 5;

@@ -83,7 +83,7 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   assert.equal(k.jet('403').state, 'TOWED');
   ok(k.say('TOWSTOP 403'));
   assert.equal(k.jet('403').state, 'STANDING');
-  assert.equal(k.jet('403').at.r, 0, 'in the middle of the deck');
+  assert.equal(Math.abs(k.jet('403').at.f) < 70, true, 'on its way');
   k.run(1);
   assert.equal(k.jet('403').state, 'STANDING', 'HANDLER works alone: it stays');
   ok(k.say('TURN 403 45'));
@@ -136,9 +136,9 @@ test('the landing area is not READY with a jet in it, and no tow crosses it whil
   ok(k.say('RDY', PRIFLY));
   ok(k.say('TOW 403 BS1'));
   k.run(1);
-  assert.equal(k.jet('403').state, 'STANDING', 'its way crosses it');
+  assert.equal(k.jet('403').state, 'STANDING', 'every way crosses it');
   ok(k.say('FOUL 5', PRIFLY));
-  k.pass();
+  k.run(0.2);
   assert.equal(k.jet('403').state, 'TOWED');
 });
 

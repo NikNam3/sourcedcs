@@ -163,8 +163,8 @@ function createFlightRuntime(d) {
     toMagnetic: d.toMagnetic ?? (() => null), orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
-  deckUnits = createDeckUnits({ ships, store, directory });
-  const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, wallClock });
+  const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, clock, wallClock });
+  deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf });
   const cameBack = createCameBack({ store, clock });
   store.onReset(() => { steering.reset(); tankers.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
   const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of,
@@ -199,7 +199,7 @@ function createFlightRuntime(d) {
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, steering, tankers, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
+  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, steering, tankers, decks, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
 }
 
 module.exports = { createFlightRuntime };
