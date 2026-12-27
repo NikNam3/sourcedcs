@@ -187,6 +187,21 @@
    }
   ],
   "marshalDme": {},
+  "late": {},
+  "rejoin": {},
+  "gaps": [],
+  "diverts": [
+   {
+    "id": "LTAG",
+    "bearingDeg": 12,
+    "nm": 123
+   },
+   {
+    "id": "LCRA",
+    "bearingDeg": 248,
+    "nm": 88
+   }
+  ],
   "proposed": {
    "approachAt": {},
    "level": {}
@@ -216,7 +231,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "1714",
+    "beacon": "3520",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -383,7 +398,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0620",
+    "beacon": "0211",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -550,7 +565,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2752",
+    "beacon": "4147",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -709,7 +724,7 @@
    },
    {
     "kind": "flight",
-    "id": "f53",
+    "id": "f55",
     "callsign": "407",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -717,7 +732,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0057",
+    "beacon": "2645",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -876,7 +891,7 @@
    },
    {
     "kind": "flight",
-    "id": "f55",
+    "id": "f57",
     "callsign": "410",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -884,7 +899,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3275",
+    "beacon": "0516",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1120,9 +1135,12 @@
       "values": {
        "marshalDeg": null,
        "departureDeg": null,
-       "divertFields": []
+       "divertFields": [
+        "LTAG",
+        "LCRA"
+       ]
       },
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "state": "TRACK_CONTROL",
@@ -1751,7 +1769,7 @@
     "side": "407",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f53",
+    "flightId": "f55",
     "life": {
      "state": "ACTIVE"
     },
@@ -1811,7 +1829,7 @@
     "side": "410",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f55",
+    "flightId": "f57",
     "life": {
      "state": "ACTIVE"
     },
@@ -7316,7 +7334,7 @@
      "requests": []
     }
    },
-   "f53": {
+   "f55": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -9132,7 +9150,7 @@
      "requests": []
     }
    },
-   "f55": {
+   "f57": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -11009,7 +11027,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11097,7 +11115,7 @@
        "^DIV$",
        "^X DIV$"
       ],
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11188,7 +11206,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11277,7 +11295,7 @@
        "^DIV$",
        "^X DIV$"
       ],
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11364,7 +11382,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11455,7 +11473,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11546,7 +11564,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",
@@ -11637,7 +11655,7 @@
        "^X DIV$"
       ],
       "reason": "CV_MARSHAL may",
-      "version": 0
+      "version": 2
      },
      "shipOrder": {
       "fact": "shipOrder",

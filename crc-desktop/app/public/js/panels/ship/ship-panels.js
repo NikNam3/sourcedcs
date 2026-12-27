@@ -11,5 +11,9 @@ import { boardPanels } from './board/board-panel.js';
 import { racetrackPanels } from './racetrack/racetrack-panel.js';
 import { marshalPanels } from './marshal/marshal-panel.js';
 import { departurePanels } from './departure/departure-panel.js';
+import { finalPanels } from './final/final-panel.js';
+import { bridgeRadarPanels } from './radar/bridge-panel.js';
+import { approachMapPanels, departureMapPanels, marshalMapPanels } from './radar/air-panel.js';
 
-export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels, prifly: priflyPanels, statusboard: boardPanels, racetrack: racetrackPanels, marshal: marshalPanels, departure: departurePanels });
+export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels, prifly: priflyPanels, statusboard: boardPanels, racetrack: racetrackPanels, marshal: marshalPanels, departure: departurePanels, final: finalPanels,
+  bridgeradar: bridgeRadarPanels, marshalmap: marshalMapPanels, approachmap: approachMapPanels, departuremap: departureMapPanels });

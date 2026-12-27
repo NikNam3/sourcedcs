@@ -17,6 +17,7 @@ const { deckAir } = require('../../src/ship/measured/deck-air.js');
 
 export const FILE = path.join(import.meta.dirname, '../../../crc-desktop/tests/fixtures/ship.json');
 const HATS = ['CV_BRIDGE', 'CV_DEP', 'CV_HANDLER', 'CV_MARSHAL', 'CV_PRIFLY', 'CV_STRIKE', 'CV_APP_A', 'CV_APP_B'];
+const FIELDS = { LTAG: { lat: 37.002, lon: 35.426 }, LCRA: { lat: 34.59, lon: 32.988 } };
 const EAST = 5; // the variation of this sea
 
 /** An event under way: 405 coming down, 406 up and waiting, 407 and 410 on the launch list for the next launch, the tanker up. */
@@ -39,6 +40,7 @@ async function scene() {
   }
   const home = k.ok({ source: 'world', shipAircraft: { ship: SHIP, side: '401', type: 'FA-18C_hornet' } }).cause.subjectId;
   k.ok({ source: 'world', end: { subjectId: home, reason: 'ABOARD' } });
+  for (const field of Object.keys(FIELDS)) k.as('CV_MARSHAL', SHIP, 'shipNumbers', 'divert', { field, on: true });
   k.bridge('shipOrder', 'stations', { stations: { DDG2: [200, 9] } }); // one on its way
   await k.sec(8);
   return k;
@@ -54,7 +56,8 @@ export async function shipSession() {
   const list = (table) => [...table.values()].map(e => e.obj);
   const plain = (v) => (v instanceof Map ? Object.fromEntries([...v].map(([id, x]) => [id, plain(x)])) : v?.obj ?? (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([id, x]) => [id, x?.obj ?? x])) : v));
   const picture = createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic, windNow: () => deckAir(k.weather), orderedNow: k.steering.orderedNow,
-    windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: k.cameBack.of, clock: { now: () => k.t.now } }).pictureOf(SHIP);
+    windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: k.cameBack.of,
+    fieldAt: (id) => FIELDS[id] ?? null, clock: { now: () => k.t.now } }).pictureOf(SHIP);
   return { now: k.t.now, picture, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
     places: list(view.places), shipAircraft: list(view.shipAircraft), views: {}, sections: {}, options: plain(view.options), items: [] } };
 }

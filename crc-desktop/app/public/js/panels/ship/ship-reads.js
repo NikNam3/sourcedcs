@@ -21,7 +21,7 @@ const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true });
 const OVER = ['DONE', 'CANCELLED'];
 
 export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null, formation: null,
-  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, proposed: { approachAt: {}, level: {} } });
+  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, late: {}, rejoin: {}, gaps: [], diverts: [], proposed: { approachAt: {}, level: {} } });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);
 export const windowLabel = (w) => (w.event === null ? w.id : `${w.kind[0]}${w.event}`);

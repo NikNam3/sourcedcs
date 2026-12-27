@@ -15,7 +15,7 @@ const { createShipPictureWire } = require('../src/flight-runtime/ships/picture-w
 const { deckAir } = require('../src/ship/measured/deck-air.js');
 
 const pictureOf = (k, more = {}) => createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic: (deg) => deg - 5, windNow: () => deckAir(k.weather),
-  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: createCameBack({ store: k.store, clock: { now: () => k.t.now } }).of, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
+  orderedNow: k.steering.orderedNow, windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: createCameBack({ store: k.store, clock: { now: () => k.t.now } }).of, fieldAt: () => null, clock: { now: () => k.t.now }, ...more }).pictureOf(SHIP);
 
 test('under way: where she is, the wind over her deck, what she is steered to', async () => {
   const k = steerKit().start();
@@ -39,7 +39,7 @@ test('unknown is null: no wind, no ship', async () => {
   const p = pictureOf(k);
   assert.deepEqual([p.wind, p.overDeck, p.ordered?.overDeck ?? null, p.intoWind], [null, null, null, null]);
   const lost = createShipPicture({ ships: { positionOf: () => null, motionOf: () => ({ state: 'LOST' }), observationOf: () => null, escortsOf: () => [], jetsOf: () => [] }, store: k.store, directory: k.directory,
-    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), cameBackTo: () => [], clock: { now: () => 0 } }).pictureOf(SHIP);
+    toMagnetic: () => null, windNow: () => null, orderedNow: () => null, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), cameBackTo: () => [], fieldAt: () => null, clock: { now: () => 0 } }).pictureOf(SHIP);
   assert.equal(lost.sunsetAt, null);
   assert.deepEqual([lost.at, lost.motion.state, lost.weather, lost.ordered, lost.jets], [null, 'LOST', null, null, []]);
 });

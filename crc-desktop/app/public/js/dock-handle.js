@@ -33,6 +33,11 @@ export const PANEL_TITLES = {
   racetrack: 'RACETRACK',
   marshal:  'MARSHAL',
   departure: 'DEPARTURE',
+  final:    'FINAL',
+  bridgeradar: 'BRIDGE RADAR',
+  marshalmap: 'MAP MARSHAL',
+  approachmap: 'MAP APPROACH',
+  departuremap: 'MAP DEPARTURE',
 };
 
 /** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */

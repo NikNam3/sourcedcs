@@ -1147,6 +1147,31 @@
    "point",
    "turnOf"
   ],
+  "panels/ship/final/final-model.js": [
+   "BALL_NM",
+   "FAR_NM",
+   "LEVEL_FT",
+   "SLOPE_DEG",
+   "TIP_NM",
+   "TOLERANCE",
+   "createPast",
+   "followed",
+   "headingsOf",
+   "isOf",
+   "jetsOnFinal",
+   "lampOf",
+   "wantedFt"
+  ],
+  "panels/ship/final/final-panel.js": [
+   "finalPanels"
+  ],
+  "panels/ship/final/final-plot.js": [
+   "plot",
+   "words"
+  ],
+  "panels/ship/final/final-side.js": [
+   "side"
+  ],
   "panels/ship/formation/board.js": [
    "SIZE",
    "boardOf",
@@ -1269,6 +1294,85 @@
    "LINES",
    "MILES",
    "VISUAL"
+  ],
+  "panels/ship/radar/air-frame.js": [
+   "INSET",
+   "SIZE",
+   "bearingScale",
+   "edgeAt",
+   "frameLines",
+   "takenBy"
+  ],
+  "panels/ship/radar/air-lines.js": [
+   "airLines"
+  ],
+  "panels/ship/radar/air-marks.js": [
+   "marksOf"
+  ],
+  "panels/ship/radar/air-panel.js": [
+   "approachMapPanels",
+   "departureMapPanels",
+   "marshalMapPanels"
+  ],
+  "panels/ship/radar/air-tracks.js": [
+   "KINDS",
+   "labelOf",
+   "tankerOf",
+   "tens"
+  ],
+  "panels/ship/radar/area-lines.js": [
+   "areaLines"
+  ],
+  "panels/ship/radar/bridge-lines.js": [
+   "BRIDGE_INSET",
+   "BRIDGE_SIZE",
+   "SCALES",
+   "bridgeLines",
+   "isDangerous",
+   "readOf"
+  ],
+  "panels/ship/radar/bridge-panel.js": [
+   "bridgeRadarPanels"
+  ],
+  "panels/ship/radar/contacts.js": [
+   "airContacts",
+   "surfaceContacts"
+  ],
+  "panels/ship/radar/controls.js": [
+   "attachGestures",
+   "bar",
+   "box",
+   "nextOf",
+   "pair",
+   "words"
+  ],
+  "panels/ship/radar/echoes.js": [
+   "createEchoes",
+   "floorOf",
+   "isSeen",
+   "reachable"
+  ],
+  "panels/ship/radar/label-room.js": [
+   "findRoom"
+  ],
+  "panels/ship/radar/radar-screen.js": [
+   "createRadarScreen"
+  ],
+  "panels/ship/radar/route-line.js": [
+   "routeAhead"
+  ],
+  "panels/ship/radar/sea-plane.js": [
+   "awayFrom",
+   "bearingOf",
+   "milesOf",
+   "placeAt",
+   "wayOf"
+  ],
+  "panels/ship/radar/sweep-picture.js": [
+   "createSweepPicture"
+  ],
+  "panels/ship/radar/wake.js": [
+   "createWake"
   ],
   "panels/ship/ship-messages.js": [],
   "panels/ship/ship-orders.js": [
