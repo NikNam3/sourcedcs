@@ -1,6 +1,19 @@
-# Carrier and FACSFAC: where it stands (2026-12-26)
+# Carrier and FACSFAC: where it stands (2026-12-27)
 
-Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219): the ship, her catapults, air plan, Case and Delta.** Not in `main`; no facility file ships a ship, so nobody sees it yet.
+Branch `carrier-facsfac`, pushed, not in `main`. **All eight steps are built (2026-12-27).** ADR 0219 to 0227:
+
+| Step | What | ADR |
+|---|---|---|
+| 1, 2 | the ship as a place, her aircraft as records of their own, linked to the flights | 0219, 0220 |
+| 3 | what DCS shows of her, once a second | 0223 |
+| 4 | her route and escorts: the maths, then steering in DCS | 0221, 0224 |
+| 5 | FACSFAC's airspace and the ship's own area | 0222 |
+| 6 | the flight deck and the FLIGHT DECK panel | 0227 |
+| 7 | the recovery tanker | 0225 |
+| 8 | the facility file and the panels | 0226 |
+
+As shipped, crc-sync orders nothing in DCS: `steering`, `tanker` and `deckPlan` each have `"orders": false`. How to turn them on, and what the mission needs: `infra/RUNBOOK.md`, "The carrier and FACSFAC".
+See it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 
 ## Read in this order
 
@@ -35,9 +48,14 @@ Branch `carrier-facsfac`. **Backend step 1 of 8 is built (2026-12-26, ADR 0219):
 
 ## Next steps
 
-1. Round 2, after the human's go: step 2 (a flight at the ship), the planner's pure maths from step 4, and step 5 (FACSFAC airspace) at the same time, one long-running agent for each whole step, each in its own worktree (the human's way: never one agent for the test and another for the code). First the plans, with the files each owns and the names they share; agents run no tests, the supervisor merges and runs everything. Then round 3: step 3 (built 2026-12-27), then the rest of 4 (needs `arrivals-path` in `main`); round 4: steps 6 and 7; round 5: the panels.
-2. Who covers an empty seat: settled 2026-12-27, top down, order in design §8a. Backend 6 builds HANDLER's mode AUTO / MANUAL. The ship's frequencies: settled 2026-12-27 (design §11), FACSFAC, STRIKE and Nicosia's sectors too (design §11). Still open with the human: how many people on a normal evening. Needed for the ship's facility file, so not before backend 8.
-3. (Backend 4 did not need `arrivals-path`.)
+1. When `arrivals-path` (PR #183) is in `main`: merge `main` into this branch. Both have an ADR 0221: renumber one. Effect row 38 is kept free for it. Compare `crc-sync/src/traffic/dcs-aircraft.js`'s queue there with `src/dcs-orders.js` here: one queue.
+   The new names of `ankara-sector-ids` when that is in.
+2. In DCS, with the human's leave, nobody on the carrier, no AI jet that takes off: the steering on the real mission, the deck (cold jets, elevators), the tanker (test B: never flown by our code in DCS).
+3. The mission: she and each escort in a DCS group of her own with the unit names of the file, the static aircraft off her deck, the script "INITIATE RECOVERY TANKER" out.
+4. The SOT: FACSFAC's outline import, the frequencies, Nicosia's file at the same time.
+5. Before a release: start the new crc-sync on a copy of prod's `state/`; the freeze and soak are not rebuilt.
+
+## What was tried in DCS
 
 **Test A, done 2026-12-26: display jets can be moved on the sailing deck, AI jets cannot.**
 - Display jets (static objects linked to the ship) keep their place through a 90 degree turn and can be moved in 1 m steps and turned. How it looks from a cockpit is not seen yet.
