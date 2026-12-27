@@ -1,3 +1,9 @@
+### Changed in 2.14.1
+
+- The carrier is on the sign-on map: a click on her mark lists her Positions. A Position that is on no map is listed beside it.
+- Each Position at the ship opens its own display: MARSHAL, APPROACH, DEPARTURE and BRIDGE their radar, PRIFLY and HANDLER their panel. The APPROACH map stays under PANELS and opens on the ship.
+- The ship's panels fill their space at every size and no longer scroll, also with Windows display scaling.
+
 ### Changed in 2.14.0
 - **The carrier is open: Abraham Lincoln, with eight Positions:** STRIKE, MARSHAL, APPROACH A and B, DEPARTURE, PRIFLY, BRIDGE and HANDLER. An empty one goes to the nearest above it that is worked
 - **FACSFAC is open** as a Center of its own. When it is closed, `DUE` on the strip: the jet leaves with due regard

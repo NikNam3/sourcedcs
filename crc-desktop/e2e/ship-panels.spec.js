@@ -33,8 +33,8 @@ test.afterEach(async () => {
 });
 
 /** A controller at the ship with these panels open, the last one in front. */
-async function sit(browser, signedOn, name, panels = [], facilityId = 'CARRIER') {
-  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1700, height: 1050 } });
+async function sit(browser, signedOn, name, panels = [], facilityId = 'CARRIER', deviceScaleFactor = 1) {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1700, height: 1050 }, deviceScaleFactor });
   const page = await context.newPage();
   const { consoleErrors } = await openPanel(page, { signedOn, facilityId, controller: name, map: null });
   open.push({ context, errors: () => consoleErrors.filter(t => !/^Failed to load resource/.test(t)) });
@@ -148,7 +148,7 @@ test('a radar turns again after its tab was behind another one', async ({ browse
 
 test('every panel of the ship fills its space, wide, tall or small, and never scrolls', async ({ browser }) => {
   test.setTimeout(170000);
-  const strike = await sit(browser, ['CV_STRIKE'], 'sp-fill'), { page } = strike;
+  const strike = await sit(browser, ['CV_STRIKE'], 'sp-fill', [], 'CARRIER', 1.25), { page } = strike; // Windows' usual display scaling
   await expect.poll(() => page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds()), SLOW).toEqual([SHIP]);
   const ids = await page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
   const wrong = [];
@@ -162,10 +162,8 @@ test('every panel of the ship fills its space, wide, tall or small, and never sc
         const box = root.firstElementChild.getBoundingClientRect(), its = root.getBoundingClientRect();
         return { scrolls: root.scrollHeight - root.clientHeight > 1 || root.scrollWidth - root.clientWidth > 1, w: Math.round(box.width - its.width), h: Math.round(box.height - its.height) };
       }, id);
-      await page.waitForTimeout(250);
-      const its = await seen();
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${id}-${name}.png` });
-      if (its.scrolls || Math.abs(its.w) > 1 || Math.abs(its.h) > 1) wrong.push(`${id} ${name} ${JSON.stringify(its)}`);
+      const isFull = async () => { const its = await seen(); return !its.scrolls && Math.abs(its.w) <= 1 && Math.abs(its.h) <= 1; };
+      await expect.poll(isFull).toBe(true).catch(async () => wrong.push(`${id} ${name} ${JSON.stringify(await seen())}`));
     }
     await page.setViewportSize({ width: 1700, height: 1050 });
     await page.evaluate((i) => crc.dock.dock.api.getPanel(i).api.exitMaximized(), id);
@@ -184,20 +182,16 @@ test('the ship on the sign-on map: a click, a Position, and its own display open
   await expect(page.locator('#sign-on')).toBeVisible();
   const at = () => page.evaluate(async () => { const m = (await import('/js/panels/sign-on/start.js')).signOnMap(), f = m?.isStyleLoaded() && m.queryRenderedFeatures({ layers: ['airports'] }).find(x => x.properties.icon === 'ship'); return f ? m.project(f.geometry.coordinates) : null; });
   await expect.poll(at, SLOW).not.toBeNull();
-  await page.waitForTimeout(500);
-  const p = await at(), box = await page.locator('.sign-on-map').boundingBox();
-  await page.mouse.click(box.x + p.x, box.y + p.y);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/picker.png` });
-  await page.locator('.sign-on-row[data-position="CV_MARSHAL"]').click();
+  const box = await page.locator('.sign-on-map').boundingBox(), marshal = page.locator('.sign-on-row[data-position="CV_MARSHAL"]');
+  await expect.poll(async () => { const p = await at(); if (p) await page.mouse.click(box.x + p.x, box.y + p.y); return marshal.count(); }, SLOW).toBe(1); // the map may still move to its places
+  await marshal.click();
   await page.locator('.sign-on-go').click();
   await expect(page.locator('.marshalmap-panel').first()).toBeVisible(SLOW);
   const widths = () => page.evaluate(() => crc.dock.dock.api.getPanel('marshalmap').group.element.clientWidth / innerWidth);
   await expect.poll(widths).toBeGreaterThan(0.6);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/marshal.png` });
   await page.locator('#btn-positions').click();
   await page.locator('.sign-on-row[data-position="CV_STRIKE"]').click();
   await page.locator('.sign-on-go').click();
   const spanNm = () => page.evaluate(() => { const v = crc.maps.lastUsedView() ?? crc.maps.readyViews()[0]; if (!v) return null; const b = v.map.getBounds(), c = v.map.getCenter(); return [Math.round((b.getNorth() - b.getSouth()) * 60), Math.abs(c.lat - 35) < 1 && Math.abs(c.lng - 34.5) < 1]; });
   await expect.poll(async () => { const s = await spanNm(); return !!s && s[0] >= 100 && s[0] < 260 && s[1]; }, SLOW).toBe(true);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/strike.png` });
 });
