@@ -23,6 +23,20 @@ const SHIP = Object.freeze({
   straightSec: 20,         // local: less than straightDeg within it, she sails straight again
   straightDeg: 1,          // local
   missingSec: 30,          // local: so long away while the rest of the picture is there, a unit is gone from DCS
+  // a jet at her (measured/jet.js), local where it does not say otherwise
+  jet: Object.freeze({
+    taxiKt: 40,            // against the deck: slower and at its height, it is on deck
+    flyingKt: 80,
+    deckSec: 2, leftSec: 1, beginSec: 3, // so long it must be so
+    finalNm: 10,           // state page A10
+    finalCourseDeg: 20, finalWedgeDeg: 5, finalHalfNm: 0.15,
+    sinkMs: 1,             // going down faster than this begins a final,
+    climbMs: 2, awaySec: 5, // climbing faster, or not lined up, so long ends it,
+    passNm: 3,             // and is a pass when it came so near
+    patternNm: 3, patternM: 230, downwindDeg: 150, // 600 ft on the downwind (CV NATOPS 6.2), 800 for the break
+    touchM: 2,             // over the height at rest (measured: 22 m on every spot)
+    launchMin: 3,          // so long after a launch no low altitude alert
+  }),
   // a leg into the wind
   steadyMin: 5,            // local (state page C4)
   shareMin: 25,            // local: windows nearer together than this share a leg
