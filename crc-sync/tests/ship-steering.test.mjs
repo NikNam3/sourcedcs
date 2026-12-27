@@ -141,6 +141,16 @@ test('by hand: course and speed as ordered; given back she goes on from there', 
   assert.equal(k.route().trouble, null);
 });
 
+test('given back by hand while the deck is open, on a course a little off the planned one: straight on', async () => {
+  const k = await openRecovery(steerKit().start(), 30);
+  const course = (k.her().headingDeg + 6) % 360;
+  k.bridge('shipOrder', 'take', { courseDeg: course, confirmed: true });
+  await k.min(3);
+  k.bridge('shipOrder', 'release');
+  await k.min(5, () => assert.ok(degBetween(k.her().headingDeg, course) < 1.5, `${k.her().headingDeg} was ${course}`));
+  assert.equal(k.fact('airPlan').values.windows[0].state, 'OPEN');
+});
+
 test('nobody at BRIDGE for five minutes with her on a course by hand: the planner takes her back; not a minute earlier, not with a jet coming', async () => {
   const k = steerKit().start();
   await k.min(1);

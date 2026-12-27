@@ -21,11 +21,12 @@ function createFakeShips() {
     if (!lua.startsWith('-- ships route')) return null;
     const left = [];
     const names = [];
+    const isGroupLooked = lua.includes('elseif g:getSize()~=1 then left[#left+1]={name=s[1],why="IN_A_GROUP"} else'); // without it DCS moves the whole group
     for (const [, name, points] of lua.matchAll(/\{"([^"]*)",\{((?:\{[\d.,-]+\},?)+)\}\}/g)) {
       names.push(name);
       const s = ships.get(name);
       if (!s) left.push({ name, why: 'NOT_THERE' });
-      else if (s.groupSize !== 1) left.push({ name, why: 'IN_A_GROUP' });
+      else if (isGroupLooked && s.groupSize !== 1) left.push({ name, why: 'IN_A_GROUP' });
       else s.way = [...points.matchAll(/\{([\d.-]+),([\d.-]+),([\d.-]+)\}/g)].map(([, lat, lon, ms]) => ({ lat: Number(lat), lon: Number(lon), kt: Number(ms) / MS_PER_KT }));
     }
     asked.push(names);
