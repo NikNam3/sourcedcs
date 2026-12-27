@@ -8,14 +8,14 @@
 //   Jet { type, state, mark, at, to, queue, isBelow, isLanded, since, lift, unit, isByHand, way }
 //     STANDING  on deck, `at`. With `queue` (a number, lowest first) it waits for its tow to `to`, or below. `isBelow`: it goes down with the elevator it stands on
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
-//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below · OUT  a player has it, DCS unit `unit`
+//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
 //     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it until the deck is
 //               set for something else
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
 // Kinds: HANDLER, and the world while he lets it (deckCrew AUTO): `respot { setFor }`, `tow { side, to: { f, r, h } }`, `stop { side }`, `turn { side, h }`,
 // `lower { side }`, `raise { side }`, `mark { side, mark }`, `open { side }` (away at once: a player waits for the spot). The world alone:
 // `begin { jets }`, `start { side, to, way }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
-// `leave { side, at, isLanded }`. When each is due: ship/deck-due.js.
+// `leave { side, at, isLanded }`, `lose { side }`. When each is due: ship/deck-due.js.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
@@ -24,11 +24,12 @@ const { TYPES } = require('../../ship/deck/types.js');
 const G = require('../../ship/deck/geometry.js');
 const R = require('../../ship/deck/room.js');
 const T = require('../../ship/deck/tows.js');
+const { areWheelsOn, inboard } = require('../../ship/deck/way-room.js');
 const { deckWants } = require('../../ship/deck-wants.js');
 const { deckUse } = require('../../ship/deck-use.js');
 const { checkDeckJets, isPlace, isWay, SETS, MARKS } = require('./deck-jets-check.js');
 
-const SNAP_M = 8;
+const SNAP_M = 8, HERE_M = 2;
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
 const wrong = (detail) => refuse('BAD_TRANSITION', { detail });
 const compass = (deg) => ((deg % 360) + 360) % 360;
@@ -52,11 +53,13 @@ const isHand = (ctx) => ctx.source === 'controller';
 const isLift = (v, no) => Object.hasOwn(v.lifts, String(no));
 const liftTo = (v, no, state, now) => ({ lifts: { ...v.lifts, [no]: { state, since: now } } });
 
-/** One of the place's own headings when it is near a place, or as it was let go. */
-function snapped(plan, p) {
-  const names = Object.keys(plan.places).sort((a, b) => G.gap(G.placeAt(plan, a), p) - G.gap(G.placeAt(plan, b), p));
+/** A place with its own heading when it is let go near one, else as it was let go, its wheels on the deck; null: they cannot be. The place it stands on
+ *  draws it back only when it was hardly moved. */
+function snapped(plan, p, from) {
+  const isHere = G.gap(p, from) < HERE_M && Math.abs((p.h - from.h + 540) % 360 - 180) < 1;
+  const names = Object.keys(plan.places).filter(n => isHere || G.gap(G.placeAt(plan, n), from) >= 1).sort((a, b) => G.gap(G.placeAt(plan, a), p) - G.gap(G.placeAt(plan, b), p));
   const near = G.placeAt(plan, names[0]);
-  return G.gap(near, p) < SNAP_M ? near : { f: p.f, r: p.r, h: compass(p.h) };
+  return G.gap(near, p) < SNAP_M ? near : inboard(plan, { f: p.f, r: p.r, h: compass(p.h) });
 }
 
 function noRoom(deck, p, side) {
@@ -79,7 +82,8 @@ const respot = worked(['setFor'], ({ v, args: { setFor }, ctx, deck }) => {
 const tow = worked(['side', 'to'], ({ v, args: { side, to }, ctx, deck, jet }) => {
   if (!isPlace(to)) return badArgs('a place on deck: { f, r, h }');
   if (jet.state !== 'STANDING') return wrong(`${side} is ${jet.state}`);
-  const goal = snapped(deck.plan, to);
+  const goal = snapped(deck.plan, to, jet.at);
+  if (!goal) return refuse('NO_ROOM_ON_DECK', { detail: 'off the deck' });
   return noRoom(deck, goal, side) ?? put(v, side, { to: goal, queue: lastInLine(v), isBelow: false, isByHand: isHand(ctx) });
 });
 
@@ -89,8 +93,9 @@ const stop = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
   return jet.state === 'TOWED' ? put(v, side, { ...STILL, at: T.stopAt(deck, side, ctx.now), isByHand }) : wrong(`${side} is not towed`);
 });
 
-const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, jet }) => {
+const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) => {
   if (!Number.isFinite(h)) return badArgs('degrees from the bow');
+  if (R.isIdle(jet) && areWheelsOn(deck.plan, jet.at) && !areWheelsOn(deck.plan, { ...jet.at, h })) return refuse('NO_ROOM_ON_DECK', { detail: 'off the deck' });
   return R.isIdle(jet) ? put(v, side, { at: { ...jet.at, h: compass(h) }, isByHand: isHand(ctx) || jet.isByHand }) : wrong(`${side} is ${jet.state}`);
 });
 
@@ -106,6 +111,7 @@ const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
 const mark = worked(['side', 'mark'], ({ v, args, jet }) => {
   if (args.mark !== null && !MARKS.includes(args.mark)) return badArgs(`a mark is ${MARKS.join(', ')} or null`);
   if (jet.state === 'OUT') return wrong(`${args.side} is a player's`);
+  if (jet.state === 'LOST') return wrong(`${args.side} is LOST`);
   return jet.mark === args.mark ? wrong(`${args.side} has it`) : put(v, args.side, { mark: args.mark });
 });
 
@@ -159,6 +165,8 @@ const leave = worked(['side', 'at', 'isLanded'], ({ v, args: { side, at, isLande
   return put(v, side, isOutOfWay && R.isRoom(deck, at, side) ? { ...STILL, at: { ...at, h: compass(at.h) }, isLanded } : BELOW);
 });
 
+const lose = worked(['side'], ({ v, args: { side }, jet }) => (['LOST', 'OUT'].includes(jet.state) ? wrong(`${side} is ${jet.state}`) : put(v, side, { ...BELOW, state: 'LOST', mark: null })));
+
 const begin = worked(['jets'], ({ args: { jets }, deck }) => {
   const problem = checkDeckJets({ setFor: 'LAUNCH', insteadOf: null, jets, lifts: {} });
   if (problem) return badArgs(problem);
@@ -174,10 +182,10 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { setFor: 'LAUNCH', insteadOf: null, jets: {}, lifts: {} } }),
-  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, take, leave },
+  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, take, leave, lose },
   writers: { respot: BOTH, tow: BOTH, stop: BOTH, turn: BOTH, lower: BOTH, raise: BOTH, mark: BOTH, open: BOTH,
-    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, take: WORLD, leave: WORLD },
+    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
   cites: { respot: 'CV NATOPS 5.10, 7.1', tow: 'CV NATOPS 7.1', stop: 'local', turn: 'local', lower: 'local', raise: 'local', mark: 'CV NATOPS 5.1', open: 'local',
-    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', take: 'local', leave: 'local' },
+    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', take: 'local', leave: 'local', lose: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckJets(values); return problem ? `deckJets ${problem}` : null; } },
 });

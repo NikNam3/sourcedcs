@@ -2,7 +2,7 @@
 
 // A cold jet is taken with the pointer and let go where it is to be towed; the wheel turns it while it is held, Escape lets it go. Nothing moves on
 // deck before the server took it.
-//   createDeckDrag({ pick(key), hold(drag|null), drop(jet, at), jetOf(key), place(at) }) -> { wire(svg) }
+//   createDeckDrag({ pick(key), hold(drag|null), drop(jet, at), jetOf(key), place(at, from) }) -> { wire(svg) }
 //     hold   where the held one is shown now: { jet, at } · place   a place near `at`, with its own heading, or `at`
 
 import { metresAt } from './deck-picture.js';
@@ -33,7 +33,7 @@ export function createDeckDrag({ pick, hold, drop, jetOf, place }) {
     });
     svg.addEventListener('pointermove', (e) => {
       if (!held || (!held.at && Math.hypot(e.clientX - held.x, e.clientY - held.y) < BEGINS_PX)) return;
-      held.at = place({ ...metresAt(svg, e), h: held.h });
+      held.at = place({ ...metresAt(svg, e), h: held.h }, held.jet.at);
       show();
     });
     svg.addEventListener('pointerup', () => { if (held) end(true); });

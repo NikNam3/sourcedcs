@@ -8,7 +8,10 @@ const require = createRequire(import.meta.url);
 const { deckInputs } = require('../src/flight/ship/deck-due.js');
 const { deckOf, isInWay, inLandingArea, onCatapult, nextSpot } = require('../src/flight/ship/deck/room.js');
 const { minutesFor, respotMoves } = require('../src/flight/ship/deck/tows.js');
-const { gap } = require('../src/flight/ship/deck/geometry.js');
+const { gap, placeAt } = require('../src/flight/ship/deck/geometry.js');
+const { findWay } = require('../src/flight/ship/deck/way.js');
+const { areWheelsOn } = require('../src/flight/ship/deck/way-room.js');
+const { deckView } = require('../src/flight/ship/deck-view.js');
 const { suggestFor } = require('../src/flight/suggest/index.js');
 const { shipInputs } = require('../src/flight/ship/due.js');
 
@@ -91,6 +94,47 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   ok(k.say('TOW 403 BS1'));
   k.run(4);
   assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 146.4]);
+});
+
+test('no jet is put with a wheel over the edge; one that stands there gets away', () => { // 721 on 2026-12-27: dropped at 55/36, it waited nine minutes
+  const k = deck({ hand: true }), wheels = (p) => areWheelsOn(k.deck().plan, p);
+  ok(k.say('TOW 721 55/36/0'));
+  assert.ok(wheels(k.jet('721').to), 'moved in');
+  assert.ok(gap(k.jet('721').to, { f: 55, r: 36 }) <= 2);
+  k.run(6, () => k.jet('721').queue === null && k.jet('721').state === 'STANDING');
+  ok(k.say('TOW 721 BP4'));
+  k.run(6, () => k.jet('721').at.f > 100);
+  assert.equal(k.jet('721').at.f, 105.4);
+  const over = { f: 55, r: 36, h: 0 };
+  assert.equal(wheels(over), false);
+  for (const name of ['BP1', 'BP4', 'BS4', '9']) assert.ok(findWay({ plan: k.deck().plan, from: over, to: placeAt(k.deck().plan, name), type: 'S3', others: [], isShut: () => false }), name);
+});
+
+test('a short tow is one too: the place it stands on does not draw it back', () => {
+  const k = deck({ hand: true });
+  ok(k.say('TOW 403 BS1'));
+  k.run(6, () => k.jet('403').at.f === 146.4);
+  ok(k.say('TOW 403 152/10/229'));
+  assert.deepEqual(k.jet('403').to, { f: 152, r: 10, h: 229 });
+  ok(k.say('TOWSTOP 403'));
+  ok(k.say('TOW 403 147/10/229'));
+  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 }, 'hardly moved: as it stood');
+});
+
+test('no way: the view says so and names who is in it; nothing while somebody still moves', () => {
+  const k = deck({ hand: true }), view = () => deckView(k.world(), SHIP, k.lookups, k.now()), all = k.fact(SHIP, 'deckJets').values;
+  const at = { 302: 'BS3', 316: 'BS2', 321: 'BS1', 400: 'BP2', 407: 'BP3' };
+  for (const [side, j] of Object.entries(all.jets)) Object.assign(j, at[side] ? { state: 'STANDING', at: placeAt(k.deck().plan, at[side]) } : { state: 'HANGAR', at: null });
+  ok(k.say('TOW 316 13'));
+  assert.deepEqual(view().noWay, {});
+  k.run(0.4);
+  assert.equal(k.jet('316').state, 'STANDING');
+  assert.deepEqual(Object.keys(view().noWay), ['316']);
+  for (let n = 0; n < 8; n += 1) view();
+  assert.deepEqual(view().noWay['316'], ['302'], 'who is asked one by one');
+  ok(k.say('TOW 302 12'));
+  k.run(6, () => k.jet('316').state === 'TOWED');
+  assert.equal(k.jet('316').state, 'TOWED', 'open when that one is away');
 });
 
 test('an elevator: down with the jet in 20 seconds, up again in 27; and up with one from below', () => {

@@ -18,7 +18,7 @@ const isPlace = (p) => isPlain(p) && Object.keys(p).sort().join() === 'f,h,r' &&
 const isWay = (w) => Array.isArray(w) && w.length > 0 && w.every(leg => Array.isArray(leg) && leg.length > 1 && leg.every(isPlace));
 
 /** What each state must have, and nothing else of `at to queue since lift unit`. */
-const HAS = Object.freeze({ STANDING: ['at'], TOWED: ['at', 'to', 'since'], RIDING: ['at', 'lift'], HANGAR: [], OUT: ['unit'] });
+const HAS = Object.freeze({ STANDING: ['at'], TOWED: ['at', 'to', 'since'], RIDING: ['at', 'lift'], HANGAR: [], OUT: ['unit'], LOST: [] });
 const MAY = Object.freeze({ STANDING: ['to', 'queue'] });
 
 function jetProblem(j) {

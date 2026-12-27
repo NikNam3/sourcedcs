@@ -29,7 +29,10 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
   const picture = deckPicture(look(), { pick: 'c:103' });
   nothingOdd(picture);
   assert.equal([...picture.text.matchAll(/data-jet="[ac]:/g)].length, jetsOn(look()).length);
-  assert.equal([...picture.text.matchAll(/class="way"/g)].length, 1);
+  assert.deepEqual([...picture.text.matchAll(/class="tow (wt)?"/g)].map(m => m[1] ?? 'rolls').sort(), ['rolls', 'wt'], 'one is on its way, one waits');
+  load((f) => { f.picture.deck.waits = Object.keys(f.picture.deck.tows); });
+  assert.match(deckPicture(look()).text, /class="tow wt"><path class="way" d="M[^"]*L[^"]*L/, 'held on its way: the whole way, dashed');
+  load();
   assert.match(picture.text, /class="jt pk" data-jet="c:103"/);
   assert.doesNotMatch(picture.text, /jt fo/);
   load((f) => { f.picture.deck.area = ['103']; });
@@ -38,9 +41,11 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
 
 test('a jet held over a place takes its heading; anywhere else it keeps its own', () => {
   load();
-  const [f, r, h] = look().deckPlan.spots[6];
-  assert.deepEqual(snapped(look(), { f: f + 3, r: r - 2, h: 77 }), { f, r, h });
-  assert.deepEqual(snapped(look(), { f: 0, r: 0, h: 77 }), { f: 0, r: 0, h: 77 });
+  const [f, r, h] = look().deckPlan.spots[6], far = { f: 100, r: 0, h: 0 }, own = { f, r, h }, near = { f: f + 4, r: r - 2, h };
+  assert.deepEqual(snapped(look(), near, own), near, 'the place it stands on does not draw it back');
+  assert.deepEqual(snapped(look(), { f: f + 1, r, h }, own), own, 'hardly moved');
+  assert.deepEqual(snapped(look(), { f: f + 3, r: r - 2, h: 77 }, far), { f, r, h });
+  assert.deepEqual(snapped(look(), { f: 0, r: 0, h: 77 }, far), { f: 0, r: 0, h: 77 });
 });
 
 test('the launch list: spot, the catapult proposed or given, how far each is', () => {
@@ -113,6 +118,8 @@ test('the tables: what is in the way of what comes next is marked, and nothing b
   load((f) => { f.picture.deck.area = ['103']; f.picture.deck.inWay = ['302']; });
   assert.match(tables(look(), null).deck.text, /class="ask">103</);
   assert.equal(text(tables(look(), null).alarm), 'TAXI ROUTE 302');
+  load((f) => { f.picture.deck.noWay = { 316: ['302', '321'] }; });
+  assert.equal(text(tables(look(), null).alarm), 'NO WAY 316: 302 321');
 });
 
 test('a deck without cold jets: pilots are planned by hand, the keys for cold jets are off', () => {

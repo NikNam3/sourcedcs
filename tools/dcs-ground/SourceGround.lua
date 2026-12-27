@@ -25,6 +25,7 @@ local terrain = require("terrain")
 local native, closed
 local moving = {} -- id -> movement
 local onDeck = {} -- id -> { m = deck.lua's, body, tug }
+local gone = {} -- id -> ship: no longer moved, destroyed perhaps, and its spot is still to be given back
 local steppedAt
 local mission = os.time() -- another number for each mission, after a restart of DCS too
 
@@ -77,14 +78,23 @@ local function moveOnDeck(order)
   local known = onDeck[order.id] or { m = deck.new(), body = deckBodyOf(order.id) }
   if not deck.order(known.m, order) then return end -- a way it was never told: crc-sync sees that and tells it whole
   known.tug = order.tugId and deckBodyOf(order.tugId)
-  known.shipId = order.shipId
+  known.shipId, known.id = order.shipId, order.id
+  gone[order.id] = nil
   onDeck[order.id] = known
 end
 
+local function letGoOnDeck(id)
+  if onDeck[id] and onDeck[id].shipId then gone[id] = onDeck[id].shipId end
+  onDeck[id] = nil
+end
+
 -- One that stands on its spot keeps it, and is asked for again later.
-local function leaveSpot(id, known)
+local function leaveSpots()
   local now = DCS.getModelTime()
-  if known.shipId and now - (known.askedAt or -SPOT_S) >= SPOT_S then known.askedAt = now native.leaveSpot(known.shipId, id) end
+  for id, known in pairs(onDeck) do
+    if known.shipId and now - (known.askedAt or -SPOT_S) >= SPOT_S then known.askedAt = now native.leaveSpot(known.shipId, id) end
+  end
+  for id, shipId in pairs(gone) do if native.leaveSpot(shipId, id) then gone[id] = nil end end
 end
 
 local ANSWERS = {
@@ -94,7 +104,7 @@ local ANSWERS = {
     for _, order in ipairs(q.orders) do drive(order) end
     return { ok = true }
   end,
-  forget = function(q) for _, id in ipairs(q.ids) do if moving[id] then movement.letGo(moving[id].m, moving[id].body) end moving[id], onDeck[id] = nil, nil end return { ok = true } end,
+  forget = function(q) for _, id in ipairs(q.ids) do if moving[id] then movement.letGo(moving[id].m, moving[id].body) end moving[id] = nil letGoOnDeck(id) end return { ok = true } end,
   deck = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do moveOnDeck(order) end
@@ -102,8 +112,8 @@ local ANSWERS = {
   end,
   deckLook = function()
     local all = {}
+    leaveSpots()
     for id, known in pairs(onDeck) do
-      leaveSpot(id, known)
       local f, r, h = known.body.place()
       all[#all + 1] = { id = id, key = known.m.order.key, alongM = known.m.doneM + known.m.legM, isThere = known.m.isThere == true, f = f, r = r, h = h }
     end
@@ -146,7 +156,11 @@ local function step()
   local dt = steppedAt and now - steppedAt or 0
   steppedAt = now
   each(moving, function(known) return movement.step(known.m, known.body, now) end)
-  if dt > 0 then each(onDeck, function(known) return deck.step(known.m, known.body, known.tug, dt) end) end
+  if dt > 0 then each(onDeck, function(known)
+    local isThere = deck.step(known.m, known.body, known.tug, dt)
+    if not isThere then gone[known.id] = known.shipId end
+    return isThere
+  end) end
 end
 
-DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, onDeck, steppedAt, mission = {}, {}, nil, mission + 1 end })
+DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, onDeck, gone, steppedAt, mission = {}, {}, {}, nil, mission + 1 end })

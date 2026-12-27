@@ -130,6 +130,54 @@ test('one DCS has no room for yet is no display object meanwhile, and is told wh
   assert.ok(gap(k.at('210'), k.side('210').at) < 0.1);
 });
 
+test('those that come late stand where others are to go: nobody is moved before all of them can be, and then in one moment', async () => {
+  const k = kit(), late = ['602', '721', '100', '400', '410'], never = '600'; // seen in DCS on 2026-12-27: seven pairs stood in each other
+  for (const side of [...late, never]) k.deck.wing.set(side, 0);
+  k.start();
+  await k.sec(3, () => { if (k.deck.orders.includes('look')) for (const side of late) k.deck.wing.set(side, idOf(side)); });
+  await k.sec(40);
+  const first = k.dcsHook.orders.slice(0, SIDES.length - 1).map(o => o.id).sort();
+  assert.deepEqual(first, SIDES.filter(s => s !== never).map(idOf).sort());
+  assert.equal(k.dcsHook.questions.filter(q => q.do === 'deck')[0].orders.length, first.length);
+  k.deck.wing.set(never, idOf(never));
+  await k.sec(40);
+  assert.ok(gap(k.at(never), k.side(never).at) < 0.1, 'the last one when there is room for it');
+});
+
+test('one that is destroyed is off the deck for good: no display object takes its place, and nobody can tow it', async () => {
+  const k = kit().start();
+  k.type(HANDLER, SHIP, 'DECK HAND');
+  await k.sec(30);
+  k.dcsHook.destroy(idOf('403'));
+  k.deck.wing.delete('403');
+  k.dcsHook.destroy(idOf('308'));
+  k.deck.wing.set('308', 0); // its group is still there
+  await k.sec(25);
+  for (const side of ['403', '308']) {
+    assert.equal(k.side(side).state, 'LOST', side);
+    assert.ok(!k.names().includes(side), side);
+  }
+  const { length } = k.dcsHook.orders;
+  await k.min(1);
+  assert.equal(k.dcsHook.orders.length, length);
+  k.start();
+  await k.min(1);
+  assert.deepEqual([k.side('403').state, k.names().includes('403')], ['LOST', false], 'after a restart of crc-sync too');
+});
+
+test('what HANDLER orders begins at once, also right after another; until then it is shown as waiting', async () => {
+  const k = kit().start();
+  k.type(HANDLER, SHIP, 'DECK HAND');
+  await k.sec(30);
+  k.type(HANDLER, SHIP, 'TOW 407 BS1');
+  assert.deepEqual(k.view().waits, ['407']);
+  await k.sec(3);
+  assert.deepEqual([k.side('407').state, k.view().waits], ['TOWED', []]);
+  k.type(HANDLER, SHIP, 'TOW 600 F2');
+  await k.sec(3);
+  assert.equal(k.side('600').state, 'TOWED');
+});
+
 test('after a restart of crc-sync a tow goes on where it is; after one of DCS all are told again', async () => {
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');

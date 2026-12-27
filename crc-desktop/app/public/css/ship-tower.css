@@ -165,7 +165,9 @@
 .fdeck svg :is(.jt, .dr) text { letter-spacing: -.3px; fill: #000; }
 .fdeck svg .dn text { fill: #c9cfd3; }
 .fdeck .to { fill: none; stroke: #aab2b9; stroke-width: .35; }
-.fdeck .way { fill: none; stroke: #aab2b9; stroke-dasharray: 3 4; }
+.fdeck .way { fill: none; stroke: #aab2b9; }
+.fdeck .wt .way { stroke-dasharray: 3 4; }
+.fdeck .wt .to { stroke-dasharray: 1.2 1; }
 .fdeck :is(.open, .dr) { pointer-events: none; }
 .fdeck .open path { fill: none; stroke: #7d858b; stroke-width: 1; }
 .fdeck svg .open text { font-size: 10px; fill: #7d858b; }
