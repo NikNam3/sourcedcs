@@ -23,7 +23,7 @@ function roomFor(via) {
   const hook = { isUp: () => true, mission: () => 1, drive() {}, forget() {}, of: () => null };
   const runway = { onTheGround: () => [], isFree: (_end, _own, nm) => { asked.push(nm); return false; } };
   const dcs = { order: (_id, _what, _lua, done) => { done(true, { id: 7 }); return true; } };
-  const taxiing = createTaxiing({ networks, parking: { isRight: () => true }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => 'NOBODY',
+  const taxiing = createTaxiing({ networks, parking: { isRight: () => true, staticsAt: () => [] }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => 'NOBODY',
     world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
   const ac = { id: 'f1', dcsType: 'F-16C_50', lat: spot.lat, lon: spot.lon, hdg: 0, groundKt: 0, ground: { field: 'LTAG', spot: 5, isIn: false } };
   const facts = { clearance: { state: 'CLEARED' }, surface: { state: 'TAXIING', values: base({ taxiRoute: via, holdShort: ['LTAG/05'] }) } };
@@ -48,7 +48,7 @@ function fieldKit(standing = []) {
   const runway = { isFree: () => true, isPlayerWithin: () => t.isPlayerNear,
     onTheGround: (_f, except) => [...[...all.values()].map(a => ({ trackId: `sim:${a.id}`, lat: a.lat, lon: a.lon, groundSpeedKt: 0 })), ...standing].filter(x => x.trackId !== except) };
   const dcs = { order: (id, _what, _lua, done) => { done(true, { id: Number(id.slice(1)) }); return true; } };
-  const taxiing = createTaxiing({ networks, parking: { isRight: () => true }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => t.who ?? 'NOBODY',
+  const taxiing = createTaxiing({ networks, parking: { isRight: () => true, staticsAt: () => [] }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => t.who ?? 'NOBODY',
     world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
   const facts = { clearance: { state: 'CLEARED' }, surface: { state: 'TAXIING', values: base({ holdShort: ['LTAG/05'] }) } };
   const put = (id, pos, ground) => all.set(id, { id, dcsType: 'F-16C_50', lat: pos.lat, lon: pos.lon, hdg: ground.hdg ?? null, groundKt: 0, ground: { field: 'LTAG', spot: 5, isIn: false, ...ground } });

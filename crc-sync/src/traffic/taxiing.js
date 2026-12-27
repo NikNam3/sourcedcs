@@ -28,7 +28,7 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
 
 /**
  * @param {object} d
- * @param {{ isRight(field): boolean, clear() }} d.parking parking-check.js
+ * @param {{ isRight(field): boolean, staticsAt(field), clear() }} d.parking parking-check.js
  * @param {{ of(field) }} d.networks ground/network.js @param {object} d.hook ground/hook.js @param {object} d.mover ground/mover.js
  * @param {object} d.dcs dcs-aircraft.js @param {object} d.runway runway-watch.js @param {object} d.directory @param {(pos) => string} d.whoWorks
  * @param {() => object} d.world the flight store's @param {(dcsType) => { lengthM, spanM }|null} d.sizeOf @param {{ now() }} d.wallClock
@@ -114,13 +114,14 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     /** A parking place for the type nobody has or goes to, its id, or null; with `from` (an aircraft) one it can get to, without one it can leave for the runway. */
     spotFor(field, dcsType, from = null) {
       const net = networks.of(field);
-      const places = runway.onTheGround(field, null).map(t => localM(net.origin, t));
+      const [parked, things] = [true, false].map(is => parking.staticsAt(field).filter(s => s.isAircraft === is).map(s => ({ ...localM(net.origin, s), spanM: s.spanM })));
+      const places = [...runway.onTheGround(field, null).map(t => localM(net.origin, t)), ...parked];
       const stand = standing(net, field, from && trackIdOf(from));
       const end = from ? null : departureEndOf(field);
       const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand)
         : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand));
       const own = [...kept.values()].filter(k => k.field === field).map(k => k.spot);
-      return freeSpot(net, sizeOf(dcsType), { places, kept: own, metersTo })?.id ?? null;
+      return freeSpot(net, sizeOf(dcsType), { places, things, kept: own, metersTo })?.id ?? null;
     },
     /**
      * One look at an aircraft on our taxiways, its order sent. `goes`: it takes off, and nothing holds it any more.

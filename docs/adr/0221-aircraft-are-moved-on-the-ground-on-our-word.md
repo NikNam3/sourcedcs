@@ -19,6 +19,7 @@ holds it short, so ground control and the tower had nothing to say to it, and th
 3. **Without the hook everything is as before.** It is asked for, never assumed: no answer for 5 s, and arrivals taxi as DCS likes, and no departure is made.
 4. **A field's taxiways are a file**, `config/ground/<field>.json`: lines with their letters and DCS's parking places, made with `crc-sync/tools/taxiways/`. A field without one has no ground traffic. No field is named in code.
    DCS is asked after each mission load whether it has the parking places where the file says (`src/traffic/parking-check.js`): a DCS update may number them anew, and then nobody is moved at that field.
+   The same answer names the mission's static objects there: a static aircraft takes a place as a live one does. A place in a shelter or hangar (`shelter` in the file) is never given: our way out is not straight along it, and an F-16 ran into the wall (2026-12-27).
 5. **The strip is the order.** `T A B 05` is the way, `HP` and `X HP` stop it and let it go on, `CR 05` lets it cross, `W 05` and `TO 05` are the runway (3-7-2, 3-9-4, 3-9-10). It stops short of every runway it was not
    cleared over (3-7-2 c) whether the word was typed or not. A route no taxiway leads over, or that does not lead on to its runway or parking place, is `UNABLE_TAXI`.
    Given taxiways whose last one meets the runway farther down, it taxis back along the runway, turns round at the end and lines up. When it stands short of the runway the world types `holdShort`.

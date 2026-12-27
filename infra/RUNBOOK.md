@@ -919,7 +919,8 @@ Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped
 **Off again**: `"perHour": 0` and restart; those on the ground still leave. Without the hook (`install.ps1 -Remove`) DCS taxis the arrivals again.
 
 **A field's taxiways**: `crc-sync/tools/taxiways/build.js` puts them together from two files (options in its head). `--osm`: on overpass-turbo.eu, `[out:json];way["aeroway"~"runway|taxiway|taxilane"](around:4000,<lat>,<lon>);out geom;`, exported as raw
-data. `--spots`: DCS's list of stands (`terrain.getStandList` in the hook environment: number, place, width, length, shelter), each with the `Term_Index` of the nearest place of `Airbase:getParking()`.
+data. `--spots`: DCS's list of stands (`terrain.getStandList` in the hook environment: number, place, width, length, shelter), each with the `Term_Index` of the nearest place of `Airbase:getParking()`. That list names no shelter at Incirlik: mark each place with a `HANGAR…` scenery object
+within 12 m (`world.searchObjects`) `"shelter": true` in the finished file.
 `--shift`: how far DCS's runway thresholds lie from the real ones. Watch one aircraft on each taxiway: DCS's scenery is not always where the map has it.
 
 **A new field** needs, and nothing in the code: an entry with its runway ends in a facility file, each end's `approaches`; its charts in the SOT; the
