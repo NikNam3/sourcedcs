@@ -10,7 +10,9 @@
 // (broken, until the pilot is up and ready or HANDLER gives it a catapult), else null.
 // Kinds: HANDLER `list`, `delist`, `plan { event?, order?, catapult? }` (lists it too), `down` (broken), `tell`, and the world the same while the deck works by itself (ship/deck-launch.js); PRIFLY `hold`,
 // `release`, `ready`; the world `off` (always believed); DEPARTURE `popeye`, `onTop`, `kilo`; effects `leave` (it is somebody
-// else's, or on its way back) and `nextLaunch { event }` (its window is over and it still stands there).
+// else's, or on its way back), `nextLaunch { event }` (its window is over and it still stands there) and `join { event }`: one without an event
+// goes in the next launch; its catapult stays unless others land across it then. Who has an event keeps it, and who was taken off the list stays
+// off: no word takes the event alone away, so nothing HANDLER said is undone.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
@@ -83,6 +85,11 @@ const kilo = kind(['LAUNCHED', 'ON_TOP'], (v) => be('KILO', v));
 const leave = kind([...ON_DECK, ...IN_THE_AIR], (v) => be('NONE', { ...EMPTY, offAt: v.offAt }));
 const nextLaunch = kind(ON_DECK, (v, { event }, ctx, state) => (event === null || isNumber(event)
   ? be(state, { ...EMPTY, event, hold: v.hold, byHand: v.byHand }) : refuse('BAD_ARGS', { detail: 'event is a number or null' })), { required: ['event'] });
+const join = kind(ON_DECK, (v, { event }, ctx, state) => {
+  if (!isNumber(event)) return refuse('BAD_ARGS', { detail: 'event is 1 to 99' });
+  if (v.event !== null) return wrong(`it goes in event ${v.event}`);
+  return be(state, { ...v, event, ...(catapultProblem({ ...v, event }, ctx) ? { catapult: null, told: false } : {}) });
+}, { required: ['event'] });
 
 function check({ state, values: v }) {
   const problem = firstProblem(keysProblem(v, Object.keys(EMPTY)), numberOrNull('offAt', v.offAt), textOrNull('catapult', v.catapult));
@@ -103,11 +110,11 @@ module.exports = defineFact({
   name: 'launch',
   states: ['NONE', ...ON_DECK, ...IN_THE_AIR],
   initial: () => be('NONE', EMPTY),
-  transitions: { list, delist, plan, hold, release, ready, down, tell, off, popeye, onTop, kilo, leave, nextLaunch },
+  transitions: { list, delist, plan, hold, release, ready, down, tell, off, popeye, onTop, kilo, leave, nextLaunch, join },
   writers: { list: [HANDLER, WORLD], delist: HANDLER, plan: [HANDLER, WORLD], down: HANDLER, tell: [HANDLER, WORLD], hold: PRIFLY, release: PRIFLY, ready: PRIFLY,
-    popeye: DEPARTURE, onTop: DEPARTURE, kilo: DEPARTURE, off: WORLD, leave: WORLD, nextLaunch: WORLD },
+    popeye: DEPARTURE, onTop: DEPARTURE, kilo: DEPARTURE, off: WORLD, leave: WORLD, nextLaunch: WORLD, join: WORLD },
   cites: { list: 'CV NATOPS 5.1, 7.1', delist: 'CV NATOPS 5.1, 7.1', plan: 'CV NATOPS 5.1, 7.1', down: 'CV NATOPS 5.1', tell: 'CV NATOPS 7.1',
     hold: 'local', release: 'local', ready: 'CNATRA P-816', popeye: 'CV NATOPS 5.13.3.6', onTop: 'CNATRA P-816', kilo: 'CNATRA P-816',
-    off: 'CV NATOPS 5.13', leave: 'local', nextLaunch: 'local' },
+    off: 'CV NATOPS 5.13', leave: 'local', nextLaunch: 'local', join: 'local' },
   persist: { version: 1, check },
 });

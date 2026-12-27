@@ -66,6 +66,12 @@ function flying(military, track, source = 'effect', type = 'F16') {
 const LOW = { airborne: true, aglFt: 2000, turning: false, highAltApproach: false, belowMissedAlt: false };
 const HIGH = { ...LOW, aglFt: 3000 };
 
+test('4-7-4 is not for a change to a Position at a ship (CV NATOPS 5.13, 6.2)', () => {
+  const ctx = flying(true, LOW), atShip = { ...ctx, lookups: { ...ctx.lookups, shipsOf: (p) => (p === 'LC' ? ['CVN72'] : []) } };
+  const send = (c, position) => frequency.transitions.send(frequency.initial(), { position, mode: 'CONTACT' }, c);
+  assert.deepEqual([send(atShip, 'LC').state, send(atShip, 'GC').refusal, send(ctx, 'LC').refusal], ['SENT', 'FREQ_CHANGE_RESTRICTED', 'FREQ_CHANGE_RESTRICTED']);
+});
+
 test('frequency: send (2-1-17) and the military restrictions (4-7-4, 3-9-3 b 2, 10-1-7)', (t) => {
   assert.deepEqual(frequency.initial(), { state: 'NONE', values: F0 });
   const at = { atFix: 'TARSU' };

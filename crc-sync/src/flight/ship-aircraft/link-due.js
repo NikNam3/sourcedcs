@@ -12,7 +12,8 @@
 //                                    DCS's, else its side number; with neither, or while a live flight has it, none (LINK is offered). Nor for one that comes
 //                                    down while she waits for one she does not see: it may be that one.
 //                                    The tanker's callsign is the one in her file, and it is Departure's all the way (CV NATOPS 6.10).
-//                                    Case I: VFR, the Air Boss's; else IFR, Departure's or Marshal's (`local`)
+//                                    On its way out it is Departure's in every Case (CV NATOPS 5.13), on its way back Marshal's, or the Air Boss's
+//                                    once it comes down in Case I. VFR in Case I, else IFR (`local`). Military: who uses her deck is a State aircraft (1-2-1)
 
 const { ROLES } = require('../../facility/roles.js');
 const { callsignOf, callsignHolder } = require('../engine/callsigns.js');
@@ -57,8 +58,7 @@ function whoHas(world, aircraft) {
   const { ship, facts } = aircraft;
   const isBack = facts.recovery.state !== 'NONE';
   const isCaseOne = caseOf(world, ship, isBack ? 'recovery' : 'launch') === 1;
-  const role = isTanker(aircraft) ? ROLES.CV_DEP : isBack ? (isCaseOne && facts.recovery.state === 'COMMENCED' ? ROLES.CV_PRIFLY : ROLES.CV_MARSHAL)
-    : (isCaseOne ? ROLES.CV_PRIFLY : ROLES.CV_DEP);
+  const role = isTanker(aircraft) || !isBack ? ROLES.CV_DEP : isCaseOne && facts.recovery.state === 'COMMENCED' ? ROLES.CV_PRIFLY : ROLES.CV_MARSHAL;
   return { rules: isCaseOne ? 'VFR' : 'IFR', role };
 }
 
@@ -69,7 +69,7 @@ function flightsToMake(world, lookups) {
       const { rules, role } = whoHas(world, a);
       const holders = lookups.positionsWithRole(role).filter(p => lookups.shipsOf(p).includes(a.ship));
       if (callsign === null || holders.length !== 1 || callsignHolder(world, callsign)) return [];
-      return [{ callsign, rules, holder: holders[0], airborne: !isOnDeck(world, a), shipAircraft: a.id, aircraft: { type: a.type } }];
+      return [{ callsign, rules, holder: holders[0], airborne: !isOnDeck(world, a), shipAircraft: a.id, aircraft: { type: a.type, military: true } }];
     });
 }
 

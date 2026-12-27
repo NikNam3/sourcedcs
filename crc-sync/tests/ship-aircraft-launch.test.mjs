@@ -54,9 +54,12 @@ test('a catapult is one of its own ship; while others land, one clear of the lan
   assert.equal(k.as(HANDLER, id, 'launch', 'plan', { catapult: 'CVN71/CAT1' }).refusal, 'BAD_ARGS');
   assert.equal(k.type('CV_HANDLER_71', id, 'CAT 1').refusal, 'NOT_WRITER');
   say(k, HANDLER, id, 'CAT 3');
+  const other = k.jet({});
+  say(k, HANDLER, other, 'EVT 1 CAT 3');
   window(k, 'BOTH', 2);
-  assert.equal(k.type(HANDLER, id, 'EVT 2').refusal, 'CATAPULT_NOT_CLEAR');
-  say(k, HANDLER, id, 'CAT 1', 'EVT 2');
+  assert.deepEqual([launch(k, id).values.event, launch(k, id).values.catapult], [2, null], 'it goes in that one, not from there');
+  assert.equal(k.type(HANDLER, other, 'EVT 2').refusal, 'CATAPULT_NOT_CLEAR');
+  say(k, HANDLER, id, 'CAT 1');
   assert.equal(k.type(HANDLER, id, 'CAT 4').refusal, 'CATAPULT_NOT_CLEAR');
 });
 
@@ -131,6 +134,43 @@ test('the reports of the departure: popeye, on top, kilo; then somebody else has
   assert.deepEqual([launch(k, id).state, launch(k, id).values.offAt, k.jetNow(id).life.state, k.jetNow(id).flightId], ['NONE', 0, 'ACTIVE', f]);
 });
 
+test('without an event it joins the next launch: when that is planned, or when it is listed after that', () => {
+  const k = shipKit(), event = (id) => launch(k, id).values.event;
+  const [first, own, off] = [k.jet({}), k.jet({}), k.jet({})];
+  say(k, HANDLER, first, 'LIST', 'ORD 2 CAT 2', 'TAXI');
+  say(k, HANDLER, own, 'EVT 7');
+  say(k, HANDLER, off, 'LIST', 'X LIST');
+  window(k, 'RECOVERY', 3);
+  assert.equal(event(first), null, 'nobody launches in that one');
+  window(k, 'LAUNCH', 4);
+  assert.deepEqual(launch(k, first).values, { event: 4, order: 2, catapult: cat(2), told: true, hold: false, offAt: null, byHand: null });
+  assert.deepEqual([event(own), launch(k, off).state, event(off)], [7, 'NONE', null], 'what HANDLER said stays');
+  say(k, HANDLER, off, 'LIST');
+  assert.equal(event(off), 4);
+});
+
+test('a launch without an event comes first: who has none goes in that one', () => {
+  const k = shipKit(), id = k.jet({});
+  say(k, HANDLER, id, 'LIST');
+  window(k, 'LAUNCH');
+  ok(k.as('CV_BRIDGE', SHIP, 'airPlan', 'add', { kind: 'LAUNCH', event: 2, startAt: 60 * MIN }));
+  assert.equal(launch(k, id).values.event, null);
+  ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
+  ok(k.event(SHIP, 'airPlan', 'done', { window: 'W1' }));
+  assert.equal(launch(k, id).values.event, 2);
+});
+
+test('from the catapult on Departure has it, in Case I too; one nobody has, or somebody ashore, stays so', () => {
+  const k = shipKit({ files: twoShips() });
+  const launched = (hat, i) => {
+    const f = k.fly(`DAGGER${i + 1}1`, { airborne: false }), id = k.jet({ flightId: f });
+    if (hat) ok(k.asFlight(hat, f, 'control', 'take'));
+    ok(k.event(id, 'launch', 'off'));
+    return [k.fact(f, 'control').state, k.fact(f, 'control').values.holder];
+  };
+  assert.deepEqual([PRIFLY, DEP, null, 'CV_PRIFLY_71'].map(launched), [['HELD', DEP], ['HELD', DEP], ['NONE', null], ['HELD', 'CV_PRIFLY_71']]);
+});
+
 test('its window is over and it still stands there: in the next launch, the last', () => {
   const k = shipKit();
   window(k, 'LAUNCH', 1);
@@ -151,7 +191,7 @@ test('a flight for a jet on the list that has none: DCS\'s callsign, else its si
   const k = shipKit({ units });
   const [named, numbered, nameless] = [k.jet({ unit: 71, side: '405' }), k.jet({ side: '406', type: 'F-14B' }), k.jet({})];
   for (const id of [named, numbered, nameless]) say(k, HANDLER, id, 'LIST');
-  const spec = (shipAircraft, callsign, type) => ({ callsign, rules: 'VFR', holder: PRIFLY, airborne: false, shipAircraft, aircraft: { type } });
+  const spec = (shipAircraft, callsign, type) => ({ callsign, rules: 'VFR', holder: DEP, airborne: false, shipAircraft, aircraft: { type, military: true } });
   assert.deepEqual(flightsToMake(k.world(), k.lookups), [spec(named, 'DAGGER11', null), spec(numbered, '406', 'F-14B')]);
   for (const create of flightsToMake(k.world(), k.lookups)) ok(k.apply({ source: 'world', create }));
   assert.deepEqual(flightsToMake(k.world(), k.lookups), []);
@@ -161,7 +201,7 @@ test('a flight for a jet on the list that has none: DCS\'s callsign, else its si
   assert.deepEqual(flightsToMake(c.world(), c.lookups), []);
 });
 
-test('in Case III it is IFR and Departure\'s', () => {
+test('in Case III it is IFR, and Departure\'s as in every Case', () => {
   const k = shipKit();
   say(k, PRIFLY, SHIP, 'CASE 3', 'LCASE 3');
   say(k, HANDLER, k.jet({ side: '405' }), 'LIST');
