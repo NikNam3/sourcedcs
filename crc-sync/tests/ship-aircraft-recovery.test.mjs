@@ -208,7 +208,7 @@ test('two on one flight with times of their own: the one on the track keeps it, 
   assert.equal(k.jetNow(wing).flightId, f, 'one time between them: one flight');
   say(k, MARSHAL, wing, 'EAT 28');
   assert.deepEqual([k.jetNow(id).flightId, k.jetNow(wing).flightId], [f, null]);
-  assert.deepEqual(flightsToMake(k.world(), k.lookups), [{ callsign: '406', rules: 'IFR', holder: MARSHAL, airborne: true, shipAircraft: wing, aircraft: { type: null } }]);
+  assert.deepEqual(flightsToMake(k.world(), k.lookups), [{ callsign: '406', rules: 'IFR', holder: MARSHAL, airborne: true, shipAircraft: wing, aircraft: { type: null, military: true } }]);
 });
 
 test('two times while the flight has no track: the one that was given its own time leaves', () => {

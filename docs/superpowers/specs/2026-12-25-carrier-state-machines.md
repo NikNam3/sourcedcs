@@ -85,7 +85,7 @@ In the Case I pattern PRIFLY gives the Delta: hold the pattern at 600 ft, or 1,2
 | # | State before → after | Typed, or when | Said | From |
 |---|---|---|---|---|
 | 1 | `surface` PARKED, strip on the launch list | PRIFLY | - (deck signals, not radio) | N |
-| 2 | `surface` → AIRBORNE; `control` → DEPARTURE in Case II, III; Case I: stays PRIFLY to 5 NM, then DEPARTURE | by itself, off the bow | III: "Departure, 405, airborne." | P |
+| 2 | `surface` → AIRBORNE; `control` → DEPARTURE in every Case (since 2026-12-27, ADR 0220) | by itself, off the bow | III: "Departure, 405, airborne." | P |
 | 3 | Case I: 500 ft along the ship's course to 7 NM, then climbs | - | nothing | N 5.13.3.1 |
 | 3 | Case II: 500 ft to 7 NM, 10 NM arc, departure radial | - | only reports asked for | N 5.13.3.3 |
 | 3 | Case III: 1,500 ft or more at 5 NM, 10 NM arc from 7 NM, radial | - | "405, passing 2.5." "405, arcing." "405, established outbound." | N 5.13.2.3, P |
@@ -221,7 +221,7 @@ Step 1 of the pilots changes every flight fact file, so the carrier's facts are 
 
 1. FACSFAC to STRIKE to MARSHAL is ours; no source shows it.
 2. Settled 2026-12-26: no FINAL seats, so the question whether APP and FINAL share a frequency is gone.
-3. Case I departure, researched 2026-12-25 (human asked): PRIFLY by eye inside the control zone (5 NM, 2,500 ft; N 4.1.3), then DEPARTURE with advisory control until the next agency takes it
+3. **Replaced 2026-12-27: DEPARTURE has it from the catapult on, in every Case (ADR 0220).** Case I departure, researched 2026-12-25 (human asked): PRIFLY by eye inside the control zone (5 NM, 2,500 ft; N 4.1.3), then DEPARTURE with advisory control until the next agency takes it
    (N 5.13: "after launch, CATCC shall ... maintain advisory control ... until control is accepted"). Our reading: 5 NM as the moment; the text names no handover. No standard voice reports (A 11-D-5).
 4. Whether simulated aircraft should ever fly from the ship.
 
@@ -230,7 +230,7 @@ Step 1 of the pilots changes every flight fact file, so the carrier's facts are 
 - **A flight plan is required** when the flight ends ashore, crosses an ADIZ without an advisory, or goes over land (CV NATOPS 3.4). The squadron files the DD1801
   with CATCC. Here: departure `ZZZZ` with `DEP/` and the ship (already read by `plans/ship-departure.js`), destination `LTAG` or the area.
 - **FACSFAC is the link** between the ship and civil ATC (JO 7610.14B 3-7-5). Flights between the sea areas and the airspace system go through it (3-7-1 a).
-- **Out**: ship (DEPARTURE; Case I PRIFLY to 5 NM first) → FACSFAC → Center (Ankara S15) → Incirlik approach → tower. CATCC watches a point-to-point flight until the pilot
+- **Out**: ship (DEPARTURE) → FACSFAC → Center (Ankara S15) → Incirlik approach → tower. CATCC watches a point-to-point flight until the pilot
   shifts to the en route frequency (5.13). FACSFAC → Center is an ordinary radar handoff (7110.65 5-4).
 - **To an area outside FACSFAC**: the same as far as Center, then the area's controlling Position; entry as for Incirlik's own flights (`ENT`).
 - **Back**: Center → FACSFAC → Strike → Marshal.
@@ -304,7 +304,7 @@ Step 1 of the pilots changes every flight fact file, so the carrier's facts are 
     MARSHAL and APP get the same map with their own lines.
   - **Duplicate check:** build it as a map type of CRC's maps (ADR 0199-0201), no second radar; new are the ship's look (a palette beside ADR 0088's) and that the map follows a ship. No distance on the board: the radar shows it.
   - Left out: the radio check with the plane guard helicopter every 20 minutes (talk only). The reports passing 2.5, arcing and outbound are not recorded: radar shows them.
-  - Case I: PRIFLY has the jet to 5 NM (shown dim, letter P), then DEPARTURE by itself, no radial.
+  - Case I: DEPARTURE has the jet from the catapult on, no radial.
   - Its radar also shows the coast (orange), the FACSFAC border and danger areas (grey), the altimeter setting and the divert fields with bearing and distance (a list the ship sets).
 - **FLIGHT DECK: a panel of its own (human's idea), approved 2026-12-26, see `CARRIER-HANDOFF.md`.** The deck from above (`deck-view.js`), and moving the jets between catapults, landing area and parking for cyclic ops.
   Whose: the aircraft handling officer in flight deck control (CV NATOPS 5.1 assigns jets to events, launch spots, recovery spots; 5.10 respot; ch. 7). DCS lets us move display objects, not AI jets.

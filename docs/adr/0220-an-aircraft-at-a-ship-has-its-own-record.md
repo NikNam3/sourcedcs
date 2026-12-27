@@ -87,3 +87,15 @@ of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
 - A filed plan's flight that a Position of the ship has, on the ground and without a jet, is taken by the jet on the launch list with its callsign (`ship-aircraft/filed.js`). With `CS` too; the flight the system had made then ends.
 - A filed plan's callsign is not changed at the ship: the plan is amended.
 - STATUS BOARD writes event, side number, callsign and fuel state by a press on the value.
+
+## Amendment 2026-12-27: the launch
+
+- **Departure has a flight from the catapult on, in every Case** (CV NATOPS 5.13, 5.13.2.1). The draft of 2026-12-25 had PRIFLY in Case I; it had no source, and PRIFLY has no key to hand
+  a flight to FACSFAC. The flight the system makes for a jet on its way out is Departure's (`link-due.js`), and one another Position of the ship has goes to Departure when the jet
+  leaves the deck (effect 56). The Case still decides VFR or IFR, and who has a jet that comes down: PRIFLY in Case I. An unstaffed DEPARTURE is covered as any Position is.
+- **A jet on the list without an event goes in the next launch** (effect 57), when that is planned or when the jet is listed after it. Its catapult stays, unless others land across it
+  then. While a launch without an event comes first, who has none goes in that one. A recovery tanker takes no event: it goes by the windows (ADR 0225).
+- **What HANDLER said is not fought over.** An event he gave is never changed while its window is to come. No word takes the event alone away: `X LIST` takes the jet off the list, and it stays off until
+  it is listed again. The effect answers a change and does not ask once a second, so there is nothing that would put back what he took away.
+- **The flight the system makes is military**: who uses her deck flies a State aircraft (7110.65 1-2-1), so `DUE` is offered. 7110.65 4-7-4 (a military single-piloted jet changes no frequency
+  low or in a turn) does not hold for a change to a Position at a ship: jets come down to her and change over low, by the Navy's own procedures (`facts/frequency.js`).

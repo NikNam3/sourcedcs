@@ -65,7 +65,7 @@ world.shipAircraft[id]
 | a player spawns on deck, a jet lands unannounced (step 3) | a ship aircraft with its unit |
 | a flight in the air comes under a Position at the ship (handoff taken, picked up, or its record made there) and has none | a ship aircraft for it |
 | a flight's bound track is the unit of a ship aircraft that has no flight | linked; it stays so if the code changes or the radar loses it. A link by hand is never changed by the system |
-| HANDLER puts a jet with no flight on the list, or one leaves the deck or comes back without | a flight is made, with a beacon code: callsign as DCS has it, else the side number; VFR and held by PRIFLY in Case I, else IFR and DEPARTURE (local). None is made while an ACTIVE flight has that callsign: `LINK` is suggested instead |
+| HANDLER puts a jet with no flight on the list, or one leaves the deck or comes back without | a flight is made, with a beacon code: callsign as DCS has it, else the side number; held by DEPARTURE on its way out (since 2026-12-27, ADR 0220), VFR in Case I, else IFR (local). None is made while an ACTIVE flight has that callsign: `LINK` is suggested instead |
 | two on one flight record, one COMMENCED or with a time of its own | it gets a flight of its own (the one the flight's track is not) |
 | landed for good | the ship aircraft ends ABOARD, the flight with the last of them |
 | landed, marked AGAIN | both stay; it stands on the launch list |
