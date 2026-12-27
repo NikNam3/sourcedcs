@@ -194,7 +194,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
       if (objectId === null) return null;
       const others = goes ? [] : runway.onTheGround(field, trackIdOf(ac)).map(t => ({ id: t.trackId.replace(/^sim:/, ''), lat: t.lat, lon: t.lon, noseM: OTHER_NOSE_M }));
       const word = wordOf(ac, facts);
-      const place = { id: ac.id, objectId, lat: ac.lat, lon: ac.lon, hdg: isInItsPlace(ac) ? null : ac.hdg, kt: ac.groundKt, noseM: noseOf(ac) };
+      const place = { id: ac.id, objectId, lat: ac.lat, lon: ac.lon, hdg: isInItsPlace(ac) ? null : ac.hdg, nose: ac.hdg, kt: ac.groundKt, noseM: noseOf(ac) };
       const seen = mover.move(place, field, { ...word, ...(goes ? GOES : {}), slot: slotOf(ac, word, place), isSafe: ac.ground.isIn && isSafe(ac) }, others);
       if (seen.why === 'OTHER_END' && !takeoffEnds.refused().includes(word.end)) {
         takeoffEnds.refuses(word.end);
