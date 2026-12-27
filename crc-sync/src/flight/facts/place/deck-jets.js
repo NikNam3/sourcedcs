@@ -8,13 +8,13 @@
 //   Jet { type, state, mark, at, to, queue, isBelow, isLanded, since, lift, unit, isByHand, way }
 //     STANDING  on deck, `at`. With `queue` (a number, lowest first) it waits for its tow to `to`, or below. `isBelow`: it goes down with the elevator it stands on
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
-//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
+//     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below, `at` its place there, with `lift` on its way to that elevator or from it · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
 //     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it until the deck is
 //               set for something else
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
 // Kinds: HANDLER, and the world while he lets it (deckCrew AUTO): `respot { setFor }`, `tow { side, to: { f, r, h } }`, `stop { side }`, `turn { side, h }`,
 // `lower { side }`, `raise { side }`, `mark { side, mark }`, `open { side }` (away at once: a player waits for the spot). The world alone:
-// `begin { jets }`, `start { side, to, way }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
+// `begin { jets }`, `stow { side, at }`, `roll { side, to, way }`, `rolled { side }` (in the hangar: ship/deck/hangar.js), `start { side, to, way }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
 // `leave { side, at, isLanded }`, `lose { side }`. When each is due: ship/deck-due.js.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -103,9 +103,9 @@ const lower = worked(['side'], ({ v, args: { side }, jet }) => (jet.state === 'S
   ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v) }) : wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`)));
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
-  if (jet.state !== 'HANGAR') return wrong(`${side} is ${jet.state}`);
+  if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);
   const free = T.liftToRaise(deck, use);
-  return free ? { ...put(v, side, { state: 'RIDING', at: free.at, lift: free.lift, isByHand: isHand(ctx) }), ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : refuse('NO_ELEVATOR');
+  return free ? { ...put(v, side, { lift: free.lift, isBelow: false, isByHand: isHand(ctx) }), ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : refuse('NO_ELEVATOR');
 });
 
 const mark = worked(['side', 'mark'], ({ v, args, jet }) => {
@@ -146,16 +146,30 @@ const lifted = worked(['lift'], ({ v, args: { lift }, ctx, deck }) => {
   const jets = { ...v.jets };
   for (const [side, j] of Object.entries(jets)) {
     if (j.lift !== String(lift)) continue;
-    if (next === 'AT_HANGAR' && j.isBelow) jets[side] = { ...j, ...BELOW };
+    if (next === 'AT_HANGAR' && j.isBelow) jets[side] = { ...j, ...BELOW, at: j.at, lift: j.lift, isBelow: true }; // it rolls off (ship/deck/hangar.js)
     if (next === 'AT_DECK') jets[side] = { ...j, ...(deck.units.some(u => G.gap(u, j.at) < R.APART_M) ? BELOW : { ...STILL, at: j.at, isByHand: j.isByHand }) }; // a player has appeared there: it stayed below
   }
   return { jets, ...liftTo(v, lift, next, ctx.now) };
 });
 
+const stow = worked(['side', 'at'], ({ v, args: { side, at }, jet }) => {
+  if (!isPlace(at)) return badArgs('a place in the hangar');
+  return ['HANGAR', 'OUT'].includes(jet.state) && jet.at === null ? put(v, side, { at }) : wrong(`${side} has a place`);
+});
+
+/** `way` null: it is there at once. One that found no room on the elevator stays below. */
+const roll = worked(['side', 'to', 'way'], ({ v, args: { side, to, way }, ctx, jet }) => {
+  if (!isPlace(to) || !(way === null || isWay(way))) return badArgs('a place in the hangar and the way there, or null');
+  if (jet.state !== 'HANGAR' || jet.lift === null || jet.since !== null) return wrong(`${side} has nowhere to roll`);
+  return put(v, side, way === null ? hasRolled({ ...jet, to }) : { to, way, since: ctx.now });
+});
+const hasRolled = ({ at, to, lift, isBelow, isByHand }) => (isBelow || to === null ? { ...BELOW, at: isBelow ? to : at } : { ...BELOW, state: 'RIDING', at: to ?? at, lift, isByHand });
+const rolled = worked(['side'], ({ v, args: { side }, jet }) => (jet.state === 'HANGAR' && jet.lift !== null ? put(v, side, hasRolled(jet)) : wrong(`${side} does not roll`)));
+
 const take = worked(['side', 'unit'], ({ v, args: { side, unit }, jet }) => {
   if (!Number.isInteger(unit)) return badArgs('a DCS unit');
   if (!['STANDING', 'HANGAR'].includes(jet.state)) return wrong(`${side} is ${jet.state}`);
-  return put(v, side, { ...BELOW, state: 'OUT', unit, mark: null });
+  return put(v, side, { ...BELOW, state: 'OUT', at: jet.state === 'HANGAR' && jet.lift === null ? jet.at : null, unit, mark: null });
 });
 
 const leave = worked(['side', 'at', 'isLanded'], ({ v, args: { side, at, isLanded }, deck, jet }) => {
@@ -182,10 +196,10 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { setFor: 'LAUNCH', insteadOf: null, jets: {}, lifts: {} } }),
-  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, take, leave, lose },
+  transitions: { respot, tow, stop, turn, lower, raise, mark, open, begin, start, arrive, ride, lifted, stow, roll, rolled, take, leave, lose },
   writers: { respot: BOTH, tow: BOTH, stop: BOTH, turn: BOTH, lower: BOTH, raise: BOTH, mark: BOTH, open: BOTH,
-    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
+    begin: WORLD, start: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, stow: WORLD, roll: WORLD, rolled: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
   cites: { respot: 'CV NATOPS 5.10, 7.1', tow: 'CV NATOPS 7.1', stop: 'local', turn: 'local', lower: 'local', raise: 'local', mark: 'CV NATOPS 5.1', open: 'local',
-    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', take: 'local', leave: 'local', lose: 'local' },
+    begin: 'local', start: 'CV NATOPS 7.1', arrive: 'local', ride: 'local', lifted: 'local', stow: 'local', roll: 'local', rolled: 'local', take: 'local', leave: 'local', lose: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckJets(values); return problem ? `deckJets ${problem}` : null; } },
 });

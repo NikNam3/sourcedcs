@@ -1160,6 +1160,7 @@
    "lands",
    "launchLines",
    "launchOf",
+   "liftsOf",
    "nameOf",
    "pickedOf",
    "respotBy",
@@ -1172,6 +1173,7 @@
   ],
   "panels/ship/deck/deck-paint-nimitz.js": [
    "JBD",
+   "LIFTS",
    "paint"
   ],
   "panels/ship/deck/deck-panel.js": [

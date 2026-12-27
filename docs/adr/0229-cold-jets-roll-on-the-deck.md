@@ -29,6 +29,7 @@ told to start. Without fuel its engines and propellers stay still and its wings 
 14. **The place a jet stands on does not draw it back** when it is towed a few metres. Before, such an order became "stay".
 15. **A tow without a way says so** (`noWay`, the panel's warning line) with the jets in it, once nobody moves any more; it goes on waiting, because HANDLER may move those next.
 16. **A jet that is destroyed gives its spot back** too (hook). Not tried in DCS. The Tomcat may use both spots of an elevator, one at a time.
+17. **Jets roll in the hangar too** (`ship/deck/hangar.js`). They stand along the port wall. The elevator goes down empty, waits until the jet has rolled on or off, and comes up. One rolls at a time. FLIGHT DECK draws an elevator that is not at the deck as a hole, with an arrow while it moves and the side number of the jet.
 
 ## Does this duplicate an existing system?
 
@@ -39,6 +40,6 @@ for what the mission does not have.
 ## Known gaps
 
 - Two jets on one elevator stand on its two places, not its middle: a wide one may touch the wall on the way down.
-- A jet that came down is put at its hangar place at once, it does not roll there.
+- In the hangar the walls are from drawings, not measured in DCS. A jet for which there is no way there is put at its place at once.
 - Without the simulated traffic (`dcsGroups`) there is no hook client, and such jets stay on the spots they began on. Do not use such a mission then.
 - After a DCS update the numbers the hook uses may differ; it checks and then moves nobody.

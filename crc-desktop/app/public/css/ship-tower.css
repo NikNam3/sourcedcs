@@ -136,6 +136,9 @@
 .fdeck :is(.lift, .liftr, .box) { fill: none; stroke: #a68f45; stroke-width: .8; }
 .fdeck .liftr { stroke: #8e3a2c; stroke-width: 1.2; }
 .fdeck .lift { stroke: #c9a227; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.fdeck .hole { fill: #000; stroke: #c9a227; stroke-width: 1.2; }
+.fdeck .hole.mv { fill: #131516; stroke: #fff; }
+.fdeck svg .ln { fill: #fff; }
 .fdeck .jbd { fill: #3a3d3f; stroke: #a68f45; stroke-width: .9; }
 .fdeck .isl { fill: #0b0c0d; stroke: #6a7076; }
 .fdeck .wht { fill: #c9cbc8; }

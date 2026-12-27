@@ -133,6 +133,8 @@ test('no cold jet is put on a player: when the wing begins, and when an elevator
   const m = deck({ hand: true });
   m.clear();
   m.say('RAISE 612');
+  for (let i = 0; i < 240 && m.cold('612').state !== 'RIDING'; i += 1) m.run(1 / 60);
+  assert.equal(m.cold('612').state, 'RIDING');
   const { at } = m.cold('612');
   m.units = { here: [hornet(90, at.f, at.r)], left: [] };
   m.run(2);

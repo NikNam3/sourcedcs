@@ -2,13 +2,14 @@
 
 // The picture of FLIGHT DECK, after the table in flight deck control (Navy photo DVIDS 1548129): the deck with its lines, flat models of the jets
 // with their side numbers, bow to the right. A tow's way is a line to the outline at its end, dashed while it waits. Yellow is in the way of what comes next.
+// An elevator that is not at the deck is a hole: an arrow while it moves, and the jets it carries or fetches.
 //   deckPicture(look, { pick, drag }) -> markup for the svg     pick a jet's key · drag { jet, at } where it is held now, or null
 //   metresAt(svg, event)   { f, r } under the pointer
 
 import { html, NOTHING } from '../html.js';
-import { JBD, paint } from './deck-paint-nimitz.js';
+import { JBD, LIFTS, paint } from './deck-paint-nimitz.js';
 import { middleOf, shapeOf } from './deck-shapes.js';
-import { comingOf, isInArea, isSoon, jetsOn, lands, launchOf, spotAt, standsOn } from './deck-model.js';
+import { comingOf, isInArea, isSoon, jetsOn, lands, launchOf, liftsOf, spotAt, standsOn } from './deck-model.js';
 
 export const PICTURE_WIDE = 880, PICTURE_HIGH = 246;
 const K = 2.5, MID_F = 5, MID_R = -1, RAD = Math.PI / 180;
@@ -43,6 +44,12 @@ function openPlaces(look, jets) {
   return html`${spots.map((no) => { const [f, r, h] = deckPlan.spots[no]; return openPlace(no, { f, r, h }, no === next); })}${landing && !itsSpot ? openPlace('', landing, false) : NOTHING}`;
 }
 
+const ARROW = { GOING_DOWN: '▼ ', AT_HANGAR: '', GOING_UP: '▲ ' };
+function lift({ no, state, sides }) {
+  const area = LIFTS[no - 1], mid = (i) => area.reduce((sum, p) => sum + p[i], 0) / area.length;
+  return html`<path class="hole ${ARROW[state] && 'mv'}" d="${line(area)}Z"/><text class="ln" x="${X(mid(0))}" y="${tenth(Y(mid(1)) + 3.5)}" text-anchor="middle">${ARROW[state]}${sides.join(' ')}</text>`;
+}
+
 function jet(look, j, { pick, isFouling }) {
   const isOnCatapult = Boolean(j.a && standsOn(look, j.a));
   const cls = ['jt', j.isCold ? '' : 'hot', j.key && j.key === pick ? 'pk' : '', isFouling(j) ? 'fo' : '', j.mark === 'DOWN' ? 'dn' : ''].filter(Boolean).join(' ');
@@ -59,6 +66,6 @@ export function deckPicture(look, { pick = null, drag = null } = {}) {
   const isShut = (no) => isLaunching && deck.catapults[no].blocked.length > 0;
   return html`${STILL}${JBD.map(([f, r, l, w], i) => html`<text class="cn ${isShut(i + 1) ? 'no' : ''}" x="${X(f + l / 2)}" y="${tenth(Y(r + w / 2) + 4.5)}" text-anchor="middle">${i + 1}</text>`)}
     ${drag ? html`<path class="zone8" d="${look.deckPlan.zones[look.facts.deckJets.values.setFor].map(z => `${line(z)}Z`).join('')}"/>` : NOTHING}
-    ${openPlaces(look, jets)}${jets.map(j => jet(look, j, { pick, isFouling }))}
+    ${liftsOf(look).map(lift)}${openPlaces(look, jets)}${jets.map(j => jet(look, j, { pick, isFouling }))}
     ${drag ? html`<g class="dr">${shape(drag.jet.type, drag.at)}${named(drag.jet.side, drag.jet.type, drag.at)}</g>` : NOTHING}`;
 }

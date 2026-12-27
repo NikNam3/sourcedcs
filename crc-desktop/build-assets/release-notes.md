@@ -1,3 +1,9 @@
+### Changed in 2.14.3
+
+- **FLIGHT DECK shows the elevators:** one that is not at the deck is a hole, with an arrow while it moves and the side number of the jet it carries.
+- In the hangar a jet rolls between its place and the elevator. The elevator waits for it.
+- Jets HANDLER put on the taxi route by hand no longer give a yellow warning.
+
 ### Changed in 2.14.2
 
 - **FLIGHT DECK shows a tow as soon as it is ordered:** a dashed line and outline while it waits, a solid line while the jet rolls. A tow HANDLER orders begins at once when its way is free.

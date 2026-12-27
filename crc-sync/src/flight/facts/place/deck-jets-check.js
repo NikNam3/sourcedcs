@@ -18,8 +18,8 @@ const isPlace = (p) => isPlain(p) && Object.keys(p).sort().join() === 'f,h,r' &&
 const isWay = (w) => Array.isArray(w) && w.length > 0 && w.every(leg => Array.isArray(leg) && leg.length > 1 && leg.every(isPlace));
 
 /** What each state must have, and nothing else of `at to queue since lift unit`. */
-const HAS = Object.freeze({ STANDING: ['at'], TOWED: ['at', 'to', 'since'], RIDING: ['at', 'lift'], HANGAR: [], OUT: ['unit'], LOST: [] });
-const MAY = Object.freeze({ STANDING: ['to', 'queue'] });
+const HAS = Object.freeze({ STANDING: ['at'], TOWED: ['at', 'to', 'since'], RIDING: ['at', 'lift'], HANGAR: [], OUT: ['unit'], LOST: [] }); // HANGAR and OUT: `at` is a place in the hangar (ship/deck/hangar.js)
+const MAY = Object.freeze({ STANDING: ['to', 'queue'], HANGAR: ['at', 'to', 'since', 'lift'], OUT: ['at'] });
 
 function jetProblem(j) {
   if (!isPlain(j)) return 'is no jet';
@@ -29,7 +29,7 @@ function jetProblem(j) {
   if (typeof j.isBelow !== 'boolean' || typeof j.isLanded !== 'boolean' || typeof j.isByHand !== 'boolean') return 'isBelow, isLanded or isByHand';
   const wrong = ['at', 'to', 'queue', 'since', 'lift', 'unit'].find(k => (j[k] === null ? HAS[j.state].includes(k) : ![...HAS[j.state], ...(MAY[j.state] ?? [])].includes(k)));
   if (wrong) return `${j.state} with ${wrong} ${JSON.stringify(j[wrong])}`;
-  if (j.way !== undefined && j.way !== null && (j.state !== 'TOWED' || !isWay(j.way))) return 'way';
+  if (j.way !== undefined && j.way !== null && (!(j.state === 'TOWED' || (j.state === 'HANGAR' && j.since !== null)) || !isWay(j.way))) return 'way';
   if (['at', 'to'].some(k => j[k] !== null && !isPlace(j[k]))) return 'at or to';
   return j.to !== null && j.queue === null && j.state === 'STANDING' ? 'STANDING with to and no queue' : null;
 }
