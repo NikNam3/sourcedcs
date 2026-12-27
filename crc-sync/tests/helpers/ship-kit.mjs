@@ -56,7 +56,7 @@ export function twoShips() {
 export const shipMembers = (directory, motionOf) => ({
   isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
   facilityOf: directory.facilityOf, mayCreate: directory.mayCreate, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
-  shipIds: directory.shipIds, steeringOf: directory.steeringOf, shipPosition: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
+  shipIds: directory.shipIds, steeringOf: directory.steeringOf, shipPosition: () => null, shipSteering: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
   shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
 });
 

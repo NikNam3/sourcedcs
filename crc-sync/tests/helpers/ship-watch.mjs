@@ -2,6 +2,7 @@
 //   const k = watchKit()      k.start() builds the store and the measuring over the same files: a second call is a restart
 //   k.put(id, jet, more)      a unit in the picture: a jet of ship-sea.mjs's · k.gone(id) · k.link(false) an empty picture
 //   k.run(seconds, each?)     so many ticks; `each(i)` before each one moves things
+//   steer     (parts) => the steering of ship-steer.mjs, ticked after the measuring
 //   k.ship                    where she is (ship-sea.mjs shipAt) · k.jets() the ACTIVE ship aircraft · k.jetOf(unit)
 import { createRequire } from 'node:module';
 import { storeKit } from './flight-store-kit.mjs';
@@ -18,15 +19,15 @@ const MS = 0.514444;
 export const SHIP_UNIT = 2453;
 export const WEATHER = { wind: { fromDegTrue: 0, speedMps: 5, turbulenceMps: 0 }, aloft: { at2000: { fromDegTrue: 0, speedMps: 5 }, at8000: { fromDegTrue: 0, speedMps: 5 } } };
 
-export function watchKit({ files = [carrierFile()], stations } = {}) {
+export function watchKit({ files = [carrierFile()], stations, steer, now, wall } = {}) {
   const directory = createDirectory(files.map(config => ({ config })));
-  const s = storeKit({ directory });
+  const s = storeKit({ directory, now, wall });
   const units = new Map();
   let clears = 0;
   let isUp = true;
-  const trackStore = { get clears() { return clears; }, getAll: () => (isUp ? [...units.values()] : []), get: (id) => units.get(Number(id)) ?? null };
+  const trackStore = { get clears() { return clears; }, getAll: () => (isUp ? [...units.values()] : []), get: (id) => units.get(Number(id)) ?? null, ageMs: (id) => (units.has(id) ? 0 : null) };
   const grid = { grid: null };
-  const k = { directory, t: s.t, logs: s.logs, units, ship: shipAt({ headingDeg: 9, kt: 17 }), weather: WEATHER, terrainStore: grid, SHIP, hasShip: true };
+  const k = { directory, stateDir: s.dir, t: s.t, logs: s.logs, units, ship: shipAt({ headingDeg: 9, kt: 17 }), weather: WEATHER, terrainStore: grid, SHIP, hasShip: true };
   k.track = (id, p, more = {}) => ({ id, category: 1, coalition: 3, type: 'FA-18C_hornet', name: `u${id}`, lat: p.lat, lon: p.lon, alt: Math.round(p.altM ?? 0),
     heading: p.headingDeg ?? p.courseDeg, course: p.courseDeg, groundSpeed: p.kt === null ? null : p.kt * MS, verticalSpeed: p.climbMs ?? 0, group: null, ...more });
   k.put = (id, p, more) => { units.set(id, k.track(id, p, more)); };
@@ -36,12 +37,13 @@ export function watchKit({ files = [carrierFile()], stations } = {}) {
   k.clear = () => { clears++; };
   k.start = () => {
     let ships = null;
-    const members = { ...shipMembers(directory, () => null), shipMotion: (id) => ships.motionOf(id), unit: (id) => ({ callsign: `Dagger${id}`, type: null, group: null }) };
+    const members = { ...shipMembers(directory, () => null), shipMotion: (id) => ships.motionOf(id), shipPosition: (id) => ships.positionOf(id), finalBearing: (id) => ships.finalBearingOf(id), unit: (id) => ({ callsign: `Dagger${id}`, type: null, group: null }) };
     const lookupsFor = () => fixtureLookups(members);
     k.store = s.make({ lookupsFor });
     ships = createShips({ directory, store: k.store, trackStore, terrainStore: grid, weather: () => k.weather, observationAt: (at) => ({ at }), convergenceAt: () => 0, toMagnetic: (deg) => deg - 5,
-      wallClock: { now: () => s.t.wall }, log: { warn: (m, d) => s.logs.push(['warn', m, d]) }, stationsOf: stations });
+      wallClock: { now: () => s.t.wall }, log: { warn: (m, d) => s.logs.push(['warn', m, d]) }, stationsOf: stations ?? ((ship) => k.steering?.stationsOf(ship) ?? null), comingFinal: (ship) => k.steering?.comingFinal(ship) ?? null });
     k.ships = ships;
+    k.steering = steer ? steer({ k, env: s.env, directory, store: k.store, ships, lookupsFor }) : null;
     k.world = shipFeed(k.store, members, s.t, { warn: (m, d) => s.logs.push(['warn', m, d]) });
     k.feed = createShipAircraftFeed({ store: k.store, codes: s.codeAllocator, lookupsFor, wallClock: { now: () => s.t.wall }, log: { warn: () => {} } });
     return k;
@@ -53,6 +55,7 @@ export function watchKit({ files = [carrierFile()], stations } = {}) {
       each(i);
       if (k.hasShip) k.putShip(SHIP_UNIT, k.ship);
       k.ships.tick();
+      k.steering?.tick();
       k.world.tick();
       k.feed.tick();
     }

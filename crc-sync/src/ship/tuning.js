@@ -62,6 +62,10 @@ const SHIP = Object.freeze({
   idleBeforeMin: 150,      // local: with longer than this to go she laps first,
   leaveIdleMin: 120,       // local: and leaves so long before
   idleAfterMin: 300,       // local: a route goes on so long, should crc-sync stop
+  // her route while she sails it
+  offRouteNm: 0.5,         // local: farther off, ahead or behind, it is made again from where she is
+  onLegDeg: 20,            // local: heading so near a leg's course, she is on it
+  leastRouteMin: 60,       // local: a route shorter than this is made again
   // the formation
   axisDegPerMin: 1.5,      // local: how fast the stations go round to a new course while there is time
   closingKt: 14,           // local; measured with it: 1.6 NM in 7 to 9 minutes, 5 NM in 22 to 26

@@ -58,4 +58,4 @@ function removeLua(names) {
 for _,name in ipairs({${names.map(text).join(',')}}) do local g=Group.getByName(name) if g then g:destroy() end end return net.lua2json({ok=true})`;
 }
 
-module.exports = { spawnLua, routeLua, removeLua };
+module.exports = { number, text, spawnLua, routeLua, removeLua };

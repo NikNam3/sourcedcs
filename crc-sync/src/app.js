@@ -189,7 +189,7 @@ function createApp(deps = {}) {
     toMagnetic: (deg, lat, lon) => theaterContext.trueToMagnetic(deg, lat, lon), pressureAltFt, terrainStore: radarPicture.terrainStore,
     weather: () => atis.weather.weather(), observationAt: (place) => atis.observationAt(place), // asked by a tick, long after both are built
     missionData: () => hubLink.get().getMissionData(),
-    clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
+    dcsOrders, clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
   flightLink.bind(flight);
   // The code allocator is the kept stores' file (Q35): every flight change may have taken or released a code.

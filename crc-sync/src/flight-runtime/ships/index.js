@@ -5,9 +5,11 @@
 //   tick()                    looks, then tells; the ticker `ships`, before the world feed's
 //   motionOf(ship)            `{ state, … }` (measured/motion.js; LOST too), null while nobody can say: the lookup `shipMotion`
 //   positionOf(ship)          `{ lat, lon, headingDeg, courseDeg, kt }`, true: the lookup `shipPosition`
-//   finalBearingOf(ship)      the course down her landing area, magnetic, while she is on the wind: the lookup `finalBearing`
+//   finalBearingOf(ship)      the lookup `finalBearing`, magnetic: of the next recovery as it is planned, once she is on it as she
+//                             sails; without a plan the course down her landing area while she is on the wind
 //   coastNmAt(lat, lon)       the lookup `coastNm` (coast.js)
-//   escortsOf(ship)           [{ unit, name, type, relativeDeg, nm, state }], the ships of her DCS group
+//   escortsOf(ship)           [{ unit, id, name, type, at, relativeDeg, nm, state, minutes }], those her file names, else the ships of her DCS
+//                             group; `state` IN_STATION, MOVING, WAITING (S3), LOST, or null while nobody gives her a station
 //   formationOf(ship)         FORMED, CHANGING or null
 //   observationOf(ship)       the weather where she is (sim/field-weather.js)
 //   minimaFor(a, b)           how near two tracks may come at her (measured/minima.js), only when both have a ship aircraft there
@@ -26,6 +28,7 @@ const { createCoast } = require('./coast.js');
 const { createFinder, measured } = require('./find.js');
 const { createJets } = require('./jets.js');
 
+const FRESH_MS = 8_000; // DCS-gRPC looks at a unit that changes nothing every five seconds at most
 const LOST = Object.freeze({ state: 'LOST' });
 
 /**
@@ -34,10 +37,11 @@ const LOST = Object.freeze({ state: 'LOST' });
  * @param {{ grid }|null} d.terrainStore  @param {() => object|null} d.weather sim.weather's value
  * @param {(place: { lat, lon, elevM }) => object|null} d.observationAt  @param {(lat, lon) => number|null} d.convergenceAt
  * @param {(trueDeg, lat, lon) => number|null} [d.toMagnetic]
- * @param {(ship: string) => Map<number, { lat, lon }>|null} [d.stationsOf] where each escort belongs, by DCS unit; nobody gives any yet
+ * @param {(ship: string) => Map<number, { lat, lon, minutes, isWaiting }>|null} [d.stationsOf] where each escort belongs, by DCS unit (steering/index.js)
+ * @param {(ship: string) => { finalDeg, isOnIt }|null} [d.comingFinal] the next recovery's as it is planned (steering/index.js)
  * @param {{ now() }} d.wallClock  @param {{ warn }} d.log
  */
-function createShips({ directory, store, trackStore, terrainStore, weather, observationAt, convergenceAt, toMagnetic = () => null, stationsOf = () => null, wallClock, log }) {
+function createShips({ directory, store, trackStore, terrainStore, weather, observationAt, convergenceAt, toMagnetic = () => null, stationsOf = () => null, comingFinal = () => null, wallClock, log }) {
   const presence = createPresence();
   const finder = createFinder({ directory, log });
   const measuredOf = (track) => measured(track, convergenceAt);
@@ -48,12 +52,15 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
 
   function lookAtEscorts(ship, was, her, at, tracks) {
     const stations = stationsOf(ship);
-    const now = new Map([...was].map(([unit, e]) => [unit, presence.isMissing(unit) ? { ...e, state: 'LOST' } : e]));
-    for (const track of finder.escortsOf(her, tracks)) {
+    const now = new Map([...was].map(([unit, e]) => [unit, { ...e, at: null, state: presence.isMissing(unit) ? 'LOST' : e.state }])); // `at` only of one seen now
+    for (const track of finder.escortsOf(ship, her, tracks)) {
       const unit = Number(track.id);
       const station = stations?.get(unit) ?? null;
-      now.set(unit, { unit, name: track.name, type: track.type, ...placeFrom(at, track),
-        state: stepEscort(was.get(unit)?.state ?? null, station ? placeFrom(station, { ...track, headingDeg: 0 }).nm : null) });
+      const state = stepEscort(was.get(unit)?.state ?? null, station ? placeFrom(station, track).nm : null);
+      const { lat, lon, headingDeg, kt } = measuredOf(track);
+      now.set(unit, { unit, id: finder.escortIdOf(ship, track), name: track.name, type: track.type, ...placeFrom(at, track),
+        at: headingDeg === null || kt === null ? null : { lat, lon, headingDeg, kt },
+        state: state === 'MOVING' && station.isWaiting ? 'WAITING' : state, minutes: station ? (state === 'IN_STATION' ? 0 : station.minutes ?? null) : null });
     }
     return now;
   }
@@ -111,6 +118,12 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
   }
 
   const escortsOf = (ship) => [...(known.get(ship)?.escorts.values() ?? [])];
+  /** The final bearing as she sails now, magnetic; null while she is not on the wind. */
+  function measuredFinalOf(ship) {
+    const k = known.get(ship);
+    if (!k?.at || !['STEADYING', 'STEADY'].includes(k.motion.state)) return null;
+    return toMagnetic(k.at.headingDeg - directory.deckOf(ship).landingAreaDeg, k.at.lat, k.at.lon);
+  }
   const positionOf = (ship) => {
     const at = known.get(ship)?.at;
     return at ? { lat: at.lat, lon: at.lon, headingDeg: at.headingDeg, courseDeg: at.courseDeg, kt: at.kt } : null;
@@ -124,10 +137,13 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
       return k?.at && k.motion.state !== null ? { state: k.motion.state, since: k.motion.since, isWindAlarm: k.motion.isWindAlarm, over: k.motion.over } : null;
     },
     finalBearingOf(ship) {
-      const k = known.get(ship);
-      if (!k?.at || !['STEADYING', 'STEADY'].includes(k.motion.state)) return null;
-      return toMagnetic(k.at.headingDeg - directory.deckOf(ship).landingAreaDeg, k.at.lat, k.at.lon);
+      const [sailed, coming, at] = [measuredFinalOf(ship), comingFinal(ship), known.get(ship)?.at ?? null];
+      return coming && at && (sailed === null || !coming.isOnIt) ? toMagnetic(coming.finalDeg, at.lat, at.lon) : sailed;
     },
+    /** Her DCS unit name, or null while she is not seen. */
+    unitNameOf: (ship) => (known.get(ship)?.at ? trackStore.get(known.get(ship).unit)?.name ?? null : null),
+    /** DCS has told of her in the last seconds. */
+    isFresh: (ship) => { const age = trackStore.ageMs(known.get(ship)?.unit); return age !== null && age <= FRESH_MS; },
     formationOf: (ship) => formationOf(escortsOf(ship).map(e => e.state)),
     observationOf(ship) {
       const at = positionOf(ship);

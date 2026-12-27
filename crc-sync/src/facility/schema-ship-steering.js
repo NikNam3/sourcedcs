@@ -19,6 +19,8 @@ const { NAME, bearingOk, stationProblem } = require('../flight/ship/formations.j
 
 const KEYS = Object.freeze(['orders', 'middle', 'southLat', 'escorts', 'formations', 'planeGuard']);
 
+const UNIT_NAME = /^[^\p{Cc}]+$/u; // it goes into the Lua as one line
+
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLat = (v) => Number.isFinite(v) && Math.abs(v) <= 90;
 
@@ -27,7 +29,7 @@ function checkEscorts(at, escorts) {
   const odd = Object.keys(escorts).find(id => !NAME.test(id));
   if (odd !== undefined) return `${at}: ${JSON.stringify(odd)} is not a short name: up to 12 upper-case letters, digits, _ and -`;
   const units = Object.values(escorts);
-  if (!units.every(u => typeof u === 'string' && u)) return `${at}: every value must be a DCS unit name`;
+  if (!units.every(u => typeof u === 'string' && UNIT_NAME.test(u))) return `${at}: every value must be a DCS unit name`;
   return new Set(units).size === units.length ? null : `${at}: one DCS unit is named twice`;
 }
 

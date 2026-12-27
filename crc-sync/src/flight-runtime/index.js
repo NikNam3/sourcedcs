@@ -31,6 +31,7 @@ const { loadTrackerSettings } = require('./tracker/settings.js');
 const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createShips } = require('./ships/index.js');
+const { createSteering } = require('./ships/steering/index.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
@@ -61,6 +62,8 @@ function navalTypesOf(env, log) {
     return null;
   }
 }
+
+const NO_DCS = Object.freeze({ canAsk: () => false, ask: () => false }); // the queue of orders to DCS where there is none
 
 /** Plan routing (plans/routing.js) with the field owner over the mission and the airspace reader, and the ship test. */
 function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log }) {
@@ -94,6 +97,7 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {() => object|null} [d.weather] sim.weather's value, for the wind over a ship's deck; none: unknown
  * @param {(place) => object|null} [d.observationAt] the weather at a place (sim/field-observations.js)
  * @param {() => object|null} d.missionData the loaded mission (the hub's)
+ * @param {{ canAsk, ask }} [d.dcsOrders] the queue of orders to DCS (src/dcs-orders.js); none: nothing is ordered
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
  * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
@@ -112,16 +116,21 @@ function createFlightRuntime(d) {
     whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
 
   let ships = null;    // bound below: it reads and tells the store
+  let steering = null; // bound below: it reads them and steers them
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf,
-    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null,
+    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, shipSteeringOf: (ship) => steering?.viewOf(ship) ?? null,
     finalBearingOf: (ship) => ships?.finalBearingOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   ships = createShips({ directory, store, trackStore, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null),
-    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, toMagnetic: d.toMagnetic ?? (() => null), wallClock, log });
+    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, toMagnetic: d.toMagnetic ?? (() => null),
+    stationsOf: (ship) => steering?.stationsOf(ship) ?? null, comingFinal: (ship) => steering?.comingFinal(ship) ?? null, wallClock, log });
+  steering = createSteering({ env, directory, store, ships, areas: airspaces, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null), lookupsFor, staffing,
+    orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
+  store.onReset(() => steering.reset());
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
@@ -144,12 +153,13 @@ function createFlightRuntime(d) {
   };
   const tickers = [
     { name: 'ships', periodMs: TICK_MS, tick: () => ships.tick() },
+    { name: 'ship-steering', periodMs: TICK_MS, tick: () => steering.tick() },
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
     { name: 'ship-aircraft', periodMs: TICK_MS, tick: () => shipAircraft.tick() },
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, ships, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
+  return { directory, tracker, trackView, lookupsFor, store, ships, steering, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };

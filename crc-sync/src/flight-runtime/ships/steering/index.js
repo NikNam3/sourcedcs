@@ -1,0 +1,138 @@
+'use strict';
+
+// The ships that crc-sync steers (docs/adr/0224): those whose facility file says so (`steering`, facility/schema-ship-steering.js).
+// Once a second, after they are measured (ships/index.js): the route (route-keeper.js), who steers (helm.js), the escorts' stations; and
+// every ten seconds the orders to DCS (dcs-ships.js), for those with `orders` only. Routes run on mission time, orders on wall time.
+//   tick()              the ticker `ship-steering`
+//   reset()             another mission: every route is forgotten
+//   stationsOf(ship)    Map DCS unit -> { lat, lon, minutes, isWaiting }: where each escort belongs now; null for a ship nobody steers
+//   comingFinal(ship)   { finalDeg, isOnIt } of the next leg that lands, true degrees; null by hand or with none ahead
+//   viewOf(ship)        what her Positions are shown (`steering` of her place, wire/ship-view.js); null for a ship nobody steers
+// While she, her sea or the wind is unknown nothing is guessed: she keeps the route she has, and without one she gets no order.
+
+const { deckAir } = require('../../../ship/measured/deck-air.js');
+const { pointsOnRoute } = require('../../../ship/ship-points.js');
+const { escortWays, escortsNow } = require('../../../ship/escort-way.js');
+const { stationAt } = require('../../../ship/stations.js');
+const { edgeMinOf } = require('../../../ship/hand-route.js');
+const { MINUTE_MS } = require('../../../flight/ship/limits.js');
+const { holdsShip, deckIsOpen, runningWindow } = require('../../../flight/ship/reads.js');
+const { placesOf, orderedStations } = require('../../../flight/ship/formations.js');
+const { ROLES } = require('../../../facility/roles.js');
+const { createWorldSend } = require('../../world-feed/world-send.js');
+const { createSeaCharts } = require('./sea-charts.js');
+const { createRouteKeeper } = require('./route-keeper.js');
+const { createRouteFile } = require('./route-file.js');
+const { createHelm } = require('./helm.js');
+const { createDcsShips } = require('./dcs-ships.js');
+
+const EDGE_SHIFT_MS = 1.5 * MINUTE_MS; // the edge is worked out in whole minutes: it is shown anew only when it moved by more
+
+/**
+ * @param {object} d
+ * @param {object} d.env @param {object} d.directory @param {object} d.store the flight store
+ * @param {{ positionOf, escortsOf, unitNameOf, isFresh, coastNmAt }} d.ships the measured ones @param {object} d.areas src/airspace/areas.js
+ * @param {{ grid }|null} d.terrainStore @param {() => object|null} d.weather sim.weather's value
+ * @param {(world) => object} d.lookupsFor @param {{ staffed(pos) }} d.staffing
+ * @param {{ canAsk, ask }} d.orders src/dcs-orders.js @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
+ * @param {{ warn, error }} d.log
+ */
+function createSteering({ env, directory, store, ships, areas, terrainStore, weather, lookupsFor, staffing, orders, clock, wallClock, log }) {
+  const steered = directory.shipIds().filter(ship => directory.steeringOf(ship) !== null);
+  const steering = new Map(steered.map(ship => [ship, directory.steeringOf(ship)]));
+  const bridges = new Map(steered.map(ship => [ship, directory.positionsWithRole(ROLES.CV_BRIDGE).filter(p => directory.shipsOf(p).includes(ship))]));
+  const file = createRouteFile({ env, log });
+  const keeper = createRouteKeeper({ kept: steered.length ? file.read() : {} });
+  const charts = createSeaCharts({ directory, areas, terrainStore, coastNmAt: ships.coastNmAt });
+  const helm = createHelm();
+  const dcs = createDcsShips({ orders, wallClock, log });
+  const sender = createWorldSend({ store, log });
+  const edges = new Map(); // ship -> when she leaves her sea as she goes, null while nobody has to know
+  const deckDegOf = (ship) => directory.deckOf(ship).landingAreaDeg;
+  const orderOf = (ship) => store.world().places[ship].facts.shipOrder;
+
+  /** The escorts that are there: by short name, where they are. */
+  const escortsOf = (ship) => Object.fromEntries(ships.escortsOf(ship).filter(e => e.id !== null && e.state !== 'LOST' && e.at !== null).map(e => [e.id, e.at]));
+
+  /** Everything the escorts are steered by, or null while she has no route or is not seen. */
+  function formationNow(ship) {
+    const route = keeper.routeOf(ship);
+    return route && { escorts: escortsOf(ship), stations: placesOf(store.world(), ship, steering.get(ship)), route, now: clock.now(), deckDeg: deckDegOf(ship) };
+  }
+
+  function noteEdge(ship, edgeMin, now) {
+    const [was, at] = [edges.get(ship) ?? null, edgeMin === null ? null : now + edgeMin * MINUTE_MS];
+    if (was === null || at === null || Math.abs(at - was) > EDGE_SHIFT_MS) edges.set(ship, at);
+  }
+
+  function steer(ship, wind) {
+    const her = ships.positionOf(ship);
+    if (!her) return;
+    const now = clock.now();
+    const world = store.world();
+    const isHeld = holdsShip(world, ship).length > 0;
+    const chart = charts.of(ship);
+    const situation = { ship, now, her, world, chart, wind, deckDeg: deckDegOf(ship), isHeld, isStraight: isHeld || runningWindow(world, ship) !== null };
+    const route = keeper.keep(situation);
+    const order = orderOf(ship);
+    const edgeMin = isHeld || order.state === 'MANUAL' ? edgeMinOf(chart, her, her.courseDeg, her.kt) : null;
+    noteEdge(ship, edgeMin, now);
+    const due = helm.due(ship, { order, route, her, edgeMin, isHeld, isDeckOpen: deckIsOpen(world, ship, lookupsFor(world)),
+      isBridgeStaffed: bridges.get(ship).some(p => staffing.staffed(p)), tryPlan: () => keeper.tryPlan(situation), wallNow: wallClock.now() });
+    if (due && sender.send({ source: 'world', subjectId: ship, fact: 'shipOrder', ...due })) keeper.keep({ ...situation, world: store.world() });
+  }
+
+  /** What DCS is told of her and her escorts now; none of a ship whose last report is old. */
+  function waysOf(ship) {
+    const her = ships.positionOf(ship);
+    if (!steering.get(ship).orders || !her || !ships.isFresh(ship)) return [];
+    const formation = formationNow(ship);
+    const points = formation && pointsOnRoute({ route: formation.route, now: formation.now, ship: her });
+    if (!points) return [];
+    const { escorts } = steering.get(ship);
+    return [{ name: ships.unitNameOf(ship), points }, ...Object.entries(escortWays(formation)).map(([id, way]) => ({ name: escorts[id], points: way.points }))];
+  }
+
+  return {
+    tick() {
+      if (!steered.length) return;
+      const wind = deckAir(weather());
+      for (const ship of steered) steer(ship, wind);
+      sender.endPass();
+      file.write(keeper.all());
+      if (dcs.isDue()) dcs.send(steered.flatMap(waysOf));
+    },
+    reset() {
+      keeper.clear();
+      edges.clear();
+    },
+    stationsOf(ship) {
+      const formation = steering.has(ship) ? formationNow(ship) : null;
+      if (!formation) return null;
+      const ways = escortsNow(formation);
+      return new Map(ships.escortsOf(ship).filter(e => ways[e.id]).map(({ unit, id }) => [unit,
+        { ...stationAt(formation.route, formation.stations[id], formation.now), minutes: ways[id].minutes, isWaiting: ways[id].isWaiting }]));
+    },
+    comingFinal(ship) {
+      const route = steering.has(ship) && orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
+      const leg = route?.legs.find(l => l.lands && l.closeAt > clock.now()) ?? null;
+      return leg && { finalDeg: leg.finalDeg, isOnIt: clock.now() >= leg.startAt };
+    },
+    viewOf(ship) {
+      if (!steering.has(ship)) return null;
+      const route = orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
+      const { orders: isOrdered, escorts, formations } = steering.get(ship);
+      const { name, stations } = orderedStations(store.world(), ship, steering.get(ship));
+      const seen = new Map(ships.escortsOf(ship).map(e => [e.id, e]));
+      return {
+        isOrdered, windows: route?.windows ?? {}, edgeAt: edges.get(ship) ?? null, formation: name, stations, formations,
+        legs: (route?.legs ?? []).map(({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows }) => ({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows })),
+        escorts: Object.keys(escorts).map(id => ({ id, unit: seen.get(id)?.unit ?? null, state: seen.get(id)?.state ?? null, minutes: seen.get(id)?.minutes ?? null })),
+      };
+    },
+    /** @returns {Route|null} the one she is on, for the tests */
+    routeOf: keeper.routeOf,
+  };
+}
+
+module.exports = { createSteering };

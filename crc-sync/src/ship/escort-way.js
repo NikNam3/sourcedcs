@@ -31,6 +31,12 @@ function steerAll(ships, { stations, route, now, at, deckDeg }) {
     others: [guide, ...Object.entries(ships).filter(([other]) => other !== id).map(([, o]) => o)], route, now: at, asked: now, deckDeg })]));
 }
 
+/** What each does now: { offNm, minutes, isWaiting } by id; `{}` where the route says nothing. As escortWays, of which it is the first step. */
+function escortsNow({ escorts, stations, route, now, deckDeg }) {
+  const known = Object.fromEntries(Object.entries(escorts).filter(([id]) => stations[id]));
+  return aimAt(route, now, now) ? steerAll(known, { stations, route, now, at: now, deckDeg }) : {};
+}
+
 /** Where she sails on to after the last near place: to her station, or beside the carrier while she waits for the deck to close. */
 function tailOf(route, now, station, last, isWaiting) {
   const from = now + AHEAD_SEC.at(-1) * 1000;
@@ -70,4 +76,4 @@ function escortWays({ escorts, stations, route, now, deckDeg }) {
   }));
 }
 
-module.exports = { escortWays };
+module.exports = { escortWays, escortsNow };

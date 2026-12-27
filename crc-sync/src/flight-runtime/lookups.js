@@ -15,7 +15,8 @@
 //                           nobody measures it (late-bound, optional: carrier backend 3)
 //   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
 //                           optional: carrier backend 3)
-//   finalBearing(ship)      her final bearing, magnetic; null while she is not on the wind (late-bound, optional: ships/index.js)
+//   shipSteering(ship)      how she is steered, for her panels; null: nobody steers her (late-bound: ships/steering/index.js viewOf)
+//   finalBearing(ship)      her final bearing, magnetic: planned, or while she is on the wind; else null (late-bound, optional: ships/index.js)
 //   unit(id)                what DCS calls one of its units, `{ callsign, type, group }`, or null: for the aircraft on her own deck
 //                           only (ship-aircraft/link-due.js), never for a radar contact
 //   coastNm(lat, lon)       NM to the nearest coast, 0 over land; null where it is not known (late-bound, optional: ship/sea.js)
@@ -91,6 +92,7 @@ function createLookups(deps) {
   const shipMotionOf = deps.shipMotionOf ?? (() => null);
   const shipPositionOf = deps.shipPositionOf ?? (() => null);
   const finalBearingOf = deps.finalBearingOf ?? (() => null);
+  const shipSteeringOf = deps.shipSteeringOf ?? (() => null);
   const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
@@ -165,6 +167,7 @@ function createLookups(deps) {
       isClearOfLandingArea: D.isClearOfLandingArea,
       shipMotion: shipMotionOf,
       shipPosition: shipPositionOf,
+      shipSteering: shipSteeringOf,
       finalBearing: finalBearingOf,
       unit(id) {
         const t = trackStore.get(id);

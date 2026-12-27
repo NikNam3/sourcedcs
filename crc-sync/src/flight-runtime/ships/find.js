@@ -30,10 +30,17 @@ function createFinder({ directory, log }) {
       if (hers.length > 1) said.add(ship); else said.delete(ship);
       return hers.length === 1 ? hers[0] : null;
     },
+    /** The short name her file gives an escort, or null. */
+    escortIdOf: (ship, track) => Object.entries(directory.steeringOf(ship)?.escorts ?? {}).find(([, name]) => name === track.name)?.[0] ?? null,
     /** No ship of her type is in the picture: not one, not two. */
     isNowhere: (ship, tracks) => !tracks.some(t => t.category === SHIP && t.type === directory.dcsTypeOf(ship)),
-    /** The other ships of her DCS group. */
-    escortsOf: (her, tracks) => (her.group === null ? [] : tracks.filter(t => t.category === SHIP && t.group === her.group && t.id !== her.id)),
+    /** Her escorts: those her file names (`steering.escorts`, each in a group of her own), else the other ships of her DCS group. */
+    escortsOf(ship, her, tracks) {
+      const steering = directory.steeringOf(ship);
+      const others = tracks.filter(t => t.category === SHIP && t.id !== her.id);
+      if (steering) return others.filter(t => Object.values(steering.escorts).includes(t.name));
+      return her.group === null ? [] : others.filter(t => t.group === her.group);
+    },
     /** The airplanes of her side: a helicopter is never a ship aircraft (the rescue helicopter). */
     jetsOf: (her, tracks) => tracks.filter(t => t.category === AIRPLANE && t.coalition === her.coalition),
   };
