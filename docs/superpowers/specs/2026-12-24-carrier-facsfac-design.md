@@ -368,7 +368,7 @@ aircraft and ships; Position combining is `src/positions/`; the PAR maths and pa
 | 4. Steering | course into the wind, route planner, stations, `shipOrder`; one shared queue for orders to DCS. Plan of 4b: `docs/superpowers/plans/2026-12-27-carrier-backend-4b-steering.md` | 3 |
 | 5. Airspace | FACSFAC and Nicosia's sectors; her moving area; plans that depart from a ship | 1 |
 | 6. The deck | cold jets, respot, elevators, players' spots; HANDLER's mode AUTO (default) or MANUAL | 3, 4 (the queue); to move the jets in DCS branch `arrivals-path` |
-| 7. The recovery tanker | a ship aircraft's fact and a relation, its pilot | 2, 4 |
+| 7. The recovery tanker | a ship aircraft's fact and a relation, its pilot, its voice (ADR 0225; built 2026-12-27). Plan: `docs/superpowers/plans/2026-12-27-carrier-backend-7-tanker.md` | 2, 4 |
 | 8. Panels | the approved mockups on top, the ship's facility file, the wire protocol number | all but 6 (the human, 2026-12-27: 8 may go before the deck); the FLIGHT DECK panel comes with 6 |
 
 **One flight record, and one ship aircraft for each aircraft at the ship (the human, 2026-12-26: "option C").** A flight at the ship differs too much from one at an airfield to carry both in one record.
