@@ -17,6 +17,7 @@ const GROUND_BESIDE = [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.085], [0, -0.085]]; 
 const NEAR_NM = 10; // the 5 NM of 5-5-4, and as much again until the next look
 const STACK_NM = 40; // from a start fix: its holding pattern, the turns to the final and the way there from the other side
 const APART_FT = 1000; // 4-5-1
+const AWAY_NM = 50; // an exit nearer to the field than that leads nowhere
 const LEVEL_OFF_FT = 200;
 const ON_IT = Object.freeze(['APPROACH_CLEARED', 'MISSED_APPROACH']);
 
@@ -54,8 +55,9 @@ function cruiseBack(items) {
  * @param {{ endsOfField, endGeometry, runwayOwner, facilityOf, positionsOf, roleOf }} d.directory the facility directory
  * @param {(pos) => string} d.whoWorks flight-runtime/who-works.js @param {(name) => { lat, lon }|null} d.pointOf
  * @param {(lat, lon) => number|null} d.groundFt the ground's height, null where it is not known
+ * @param {() => { name, lat, lon, exit }[]} [d.points] the published points
  */
-function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
+function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points = () => [] }) {
   const humanAt = (pos) => (pos !== null && whoWorks(pos) === 'HUMAN' ? pos : null);
 
   function highestGround(track, fix) {
@@ -93,6 +95,14 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
     return floorFt;
   }
 
+  /** The way out for one that leaves without landing: back over the fixes it came by; where the start of the approach was the only one (its limit), over the exit nearest to the field. */
+  function backOver({ route, limit }, starts, threshold) {
+    const came = (route ?? []).filter(name => name !== limit && !starts.some(s => s.fix === name) && pointOf(name)).reverse();
+    if (came.length) return came;
+    const exits = points().filter(p => p.exit && pointOf(p.name)).map(p => ({ name: p.name, nm: nmBetween(p, threshold) })).filter(p => p.nm >= AWAY_NM);
+    return exits.sort((a, b) => a.nm - b.nm || (a.name < b.name ? -1 : 1)).slice(0, 1).map(p => p.name);
+  }
+
   /** Whether another is on an approach there, a player too. */
   const isBusy = (world, lookups, field, id) => Object.values(world.flights).some(({ id: other, life, facts: { lateral, surface } }) => other !== id
     && life.state === 'ACTIVE' && ON_IT.includes(lateral.state) && surface.state !== 'LANDED'
@@ -127,7 +137,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
         approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
         towerPos: humanAt(towerPos),
         landedS: landedFor(items, now), misses: missesOf(items), cruiseFt: cruiseBack(items),
-        backWay: [...(flight.facts.clearance.values.route ?? [])].filter(name => !procedure?.starts.some(s => s.fix === name) && pointOf(name)).reverse(),
+        get backWay() { return backOver(flight.facts.clearance.values, procedure?.starts ?? [], threshold); },
       };
     },
   };

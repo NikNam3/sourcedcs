@@ -109,6 +109,20 @@ test('twice around with nobody sending it: it leaves the way it came, and its st
   assert.deepEqual(cleared, ['LO', 'HI'], `after a go-around from the start fix farther out: ${why(k, id)}`);
 });
 
+test('twice around, and the start of the approach was its only fix: it leaves over an exit, it does not circle there', async () => {
+  const k = arrivalsKit({ perHour: { QQQQ: 1 } });
+  const id = await arrival(k);
+  await until(k, id, HOUR, () => holderOf(k, id) === 'CTR_MID', 'in the Center of the field');
+  k.signOn('CTR_MID');
+  must(k.type('CTR_MID', id, 'C VIA QALOO'));
+  must(k.type('CTR_MID', id, 'C QALOO'));
+  k.signOff('CTR_MID');
+  k.dcs.isFieldTaken = true;
+  await until(k, id, 5 * HOUR, () => isEnded(k, id), 'ended');
+  assert.equal(stateOf(k, id, 'surface'), 'AIRBORNE');
+  assert.ok(!texts(k, id).includes('VIA QALOO'), why(k, id));
+});
+
 test('two at once: the second holds or waits above, one on the approach at a time', async () => {
   const k = arrivalsKit({ perHour: { QQQQ: 12 }, seed: 3 });
   let most = 0;

@@ -101,7 +101,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing });
   const departure = taxiing && createDeparture({ taxiing, runway, dcs });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, departure, taxiing, log });
-  const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas, directory, groundFt,
+  const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas, directory, groundFt, points: publishedPoints.all,
     startOf: (type) => startOfType.get(type) ?? null, filedOf: planLink.filedOf, lostS: fleet.lostS, clock: missionClock, log });
   const makeFlight = createFlightMaker({ commands, fleet, hasField: (field) => directory.fieldIds().includes(field), canLand: (aircraft) => geometry.speedsOf(aircraft) !== null, log });
   const newFlight = createNewFlight({ store, trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, geometry });

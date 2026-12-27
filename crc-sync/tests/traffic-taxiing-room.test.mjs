@@ -109,3 +109,42 @@ test('no way past an aircraft that stands in it', () => {
   assert.ok(mover.metersTo('LTAG', from, to, [{ x: points[0].x + 3000, y: points[0].y + 3000 }]) > 0);
   assert.equal(mover.metersTo('LTAG', from, to, [pointAt(points, 100)]), null);
 });
+
+test('no way whose wings would touch what stands beside it', () => {
+  const mover = createMover({ networks, hook: { forget() {} }, wallClock: { now: () => 0 }, log: { warn() {} } });
+  const from = { ...spot, hdg: null };
+  const to = { runwayEnd: 'LTAG/05' };
+  const { points } = require('../src/ground/route.js').routeOver(networks.of('LTAG'), { from, to });
+  const { pointAt } = require('../src/ground/geometry.js');
+  const [p, q] = [pointAt(points, 300), pointAt(points, 301)];
+  const at = (m) => ({ x: p.x - (q.y - p.y) * m, y: p.y + (q.x - p.x) * m, spanM: 41 });
+  const nearest = (m) => Math.min(...points.slice(1).map((_, i) => require('../src/ground/geometry.js').alongLine(points.slice(i, i + 2), at(m)).offM));
+  const m = [35, -35].find(x => nearest(x) > 34);
+  assert.ok(m, 'one side is free');
+  assert.ok(mover.metersTo('LTAG', from, to, [], { spanM: 10, beside: [at(m)] }) > 0, 'a fighter fits past it');
+  assert.equal(mover.metersTo('LTAG', from, to, [], { spanM: 52, beside: [at(m)] }), null, 'a C-17 does not');
+});
+
+test('one that has not moved for twenty minutes is taken away: not while a player sees it or somebody works the field, and not one that is there', () => {
+  const k = fieldKit();
+  k.put('f1', spot, {});
+  const after = (minutes) => { let seen; for (let i = 0; i < minutes * 6; i += 1) { k.t.now += 10_000; seen = k.look('f1'); } return seen.isStuck; };
+  k.look('f1'); k.look('f1');
+  assert.equal(after(19), false);
+  k.all.get('f1').lat += 0.0002;
+  assert.equal(after(19), false, 'it moved');
+  k.t.isPlayerNear = true;
+  assert.equal(after(5), false);
+  k.t.isPlayerNear = false;
+  assert.equal(after(1), true);
+  k.t.who = 'HUMAN';
+  assert.equal(after(60), false);
+  const home = fieldKit();
+  const out = require('../src/ground/route.js').routeOver(networks.of('LTAG'), { from: { ...spot, hdg: null }, to: { runwayEnd: 'LTAG/05' } });
+  const { pointAt, toLatLon } = require('../src/ground/geometry.js');
+  home.put('f2', toLatLon(networks.of('LTAG').origin, pointAt(out.points, 400)), { isIn: true, spot: 5 });
+  home.look('f2'); home.look('f2');
+  Object.assign(home.all.get('f2'), { lat: spot.lat, lon: spot.lon });
+  let seen; for (let i = 0; i < 200; i += 1) { home.t.now += 10_000; seen = home.look('f2'); }
+  assert.deepEqual([seen.isThere, seen.isStuck], [true, false]);
+});
