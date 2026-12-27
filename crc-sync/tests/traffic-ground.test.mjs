@@ -13,14 +13,14 @@ const why = (k, id) => JSON.stringify([k.typed(id), k.refused(), k.record(id)?.f
 const surface = (k, id) => k.record(id).facts.surface;
 const stepOf = (k, id) => k.aircraft(id)?.step.name ?? null;
 
-/** The kit with a SOT that takes the plans the traffic files. */
-function groundKit(options = {}) {
+/** The kit with a SOT that takes the plans the traffic files; none is posted before there are `postsAt`. */
+function groundKit({ postsAt = 1, most = 1, ...options } = {}) {
   const plans = [];
   const sot = { send: async (domain, item, body) => {
-    if (body.op === 'file') { plans.push({ id: plans.length + 1, equipment: '', status: 'submitted', submittedAt: new Date(k.t.wall).toISOString(), ...body.plan }); k.flight.planLink.onPlans(answer(...plans)); }
+    if (body.op === 'file') { plans.push({ id: plans.length + 1, equipment: '', status: 'submitted', submittedAt: new Date(k.t.wall).toISOString(), ...body.plan }); if (plans.length >= postsAt) k.flight.planLink.onPlans(answer(...plans)); }
     return { ok: true, seq: plans.length };
   } };
-  const departures = [{ field: 'QQQQ', perHour: 6, most: 1, types: ['C17'], to: ['ZZZZ'] }];
+  const departures = [{ field: 'QQQQ', perHour: 6, most, types: ['C17'], to: ['ZZZZ'] }];
   const k = arrivalsKit({ fields, perHour: {}, departures, sot, wall: Date.UTC(2026, 11, 26, 10, 0), ...options });
   return { ...k, plans };
 }
@@ -100,6 +100,15 @@ test('a place DCS says is taken is not asked for; one it silently swaps for anot
   const next = await departure(m);
   assert.notEqual(m.aircraft(next).ground.spot, first);
   await until(m, next, 1200, () => surface(m, next).state === 'AIRBORNE', 'the next takes off');
+});
+
+test('two strips posted at the same moment, as after a mission load: each aircraft gets a parking place of its own', async () => {
+  const k = groundKit({ postsAt: 2, most: 3 });
+  assert.ok(await k.run(HOUR, () => k.active().filter(f => k.aircraft(f.id)).length === 2), JSON.stringify([k.plans, k.logs]));
+  const spots = k.active().map(f => k.aircraft(f.id).ground.spot);
+  assert.notEqual(spots[0], spots[1]);
+  await k.run(60);
+  assert.ok(!k.logs.some(([text]) => /another parking place/.test(text)), JSON.stringify(k.logs));
 });
 
 test('without the DCS side: arrivals as before, no departures', async () => {
