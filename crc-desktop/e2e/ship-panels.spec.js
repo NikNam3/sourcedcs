@@ -144,3 +144,31 @@ test('a radar turns again after its tab was behind another one', async ({ browse
   const before = await pictures();
   await expect.poll(pictures, SLOW).toBeGreaterThan(before + 10);
 });
+
+test('every panel of the ship fills its space, wide, tall or small, and never scrolls', async ({ browser }) => {
+  test.setTimeout(170000);
+  const strike = await sit(browser, ['CV_STRIKE'], 'sp-fill'), { page } = strike;
+  await expect.poll(() => page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds()), SLOW).toEqual([SHIP]);
+  const ids = await page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
+  const wrong = [];
+  for (const id of ids) {
+    await strike.show(id);
+    await page.evaluate((i) => crc.dock.dock.api.getPanel(i).api.maximize(), id);
+    for (const [name, width, height] of [['wide', 1700, 520], ['tall', 620, 1100], ['large', 1700, 1050], ['small', 520, 420]]) {
+      await page.setViewportSize({ width, height });
+      const seen = () => page.evaluate((i) => {
+        const root = document.querySelector(`.ship-panel.${i}-panel, .${i}-panel .ship-panel`) ?? document.querySelector('.ship-panel');
+        const box = root.firstElementChild.getBoundingClientRect(), its = root.getBoundingClientRect();
+        return { scrolls: root.scrollHeight - root.clientHeight > 1 || root.scrollWidth - root.clientWidth > 1, w: Math.round(box.width - its.width), h: Math.round(box.height - its.height) };
+      }, id);
+      await page.waitForTimeout(250);
+      const its = await seen();
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${id}-${name}.png` });
+      if (its.scrolls || Math.abs(its.w) > 1 || Math.abs(its.h) > 1) wrong.push(`${id} ${name} ${JSON.stringify(its)}`);
+    }
+    await page.setViewportSize({ width: 1700, height: 1050 });
+    await page.evaluate((i) => crc.dock.dock.api.getPanel(i).api.exitMaximized(), id);
+    await page.evaluate((i) => crc.dock.toggleDockPanel(i, false), id);
+  }
+  expect(wrong).toEqual([]);
+});

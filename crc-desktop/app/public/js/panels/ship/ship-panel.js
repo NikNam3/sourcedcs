@@ -2,9 +2,10 @@
 
 // One of a ship's panels (station-panels.js): its frame of named slots, drawn anew when the ship's picture or the flights change and once a
 // second, each slot only when it says something new. What is pressed goes to `act`; a refusal is said at the foot of the panel. With two ships
-// the panel asks which. A display keeps its layout and grows with the panel.
-//   createShipPanel(base, { width, frame, draw, act, start? })
-//     width   what the display is laid out for, in pixels
+// the panel asks which. A display fills its panel: it is as large as the tighter side allows, and what the other side has left goes to its
+// picture (ship-fit) or its lines (css/ship-panels.css). It scrolls only where it would be too small to read.
+//   createShipPanel(base, { width, height, frame, draw, act, start? })
+//     width, height   what the display is laid out for, in pixels
 //     frame   markup with `data-s="<slot>"`
 //     draw({ look, ui, put, slotOf, isMine })     look: ship-reads.js shipNow · ui: this panel's own picks, an object `start(panel)` made
 //              put(slot, markup) · slotOf(slot) the element · may(word, subjectId?) ship-orders.js mayType
@@ -20,9 +21,9 @@ import { mayType, refusalOf, sendOrder } from './ship-orders.js';
 
 const TICK_MS = 1000;
 const SAID_MS = 6000;
-const ZOOM = { min: 0.45, max: 2 };
+const ZOOM = { min: 0.35, max: 2 };
 
-function openPanel(root, nameTab, { width, css, frame, draw, act, start = () => ({}) }) {
+function openPanel(root, nameTab, { width, height, css, frame, draw, act, start = () => ({}) }) {
   const written = new Map(); // slot -> markup text
   let slots = new Map();
   let shown = null;          // the ship drawn last
@@ -53,9 +54,12 @@ function openPanel(root, nameTab, { width, css, frame, draw, act, start = () => 
   }
 
   function fit() {
-    if (!box || !root.clientWidth) return;
-    box.style.width = `${width}px`;
-    box.style.zoom = String(Math.max(ZOOM.min, Math.min(ZOOM.max, root.clientWidth / width)));
+    const { offsetWidth: wide, offsetHeight: high } = root; // not the client size: a scroll bar would change what decides about it
+    if (!box || !wide || !high) return;
+    const zoom = Math.max(ZOOM.min, Math.min(ZOOM.max, wide / width, high / height));
+    box.style.width = `${Math.max(width, wide / zoom)}px`;
+    box.style.height = `${Math.max(height, high / zoom)}px`;
+    box.style.zoom = String(zoom);
   }
 
   function clear() {

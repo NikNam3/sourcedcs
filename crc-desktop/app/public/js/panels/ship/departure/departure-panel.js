@@ -30,7 +30,7 @@ function act({ look, a, v, button, order }) {
 }
 
 export const departurePanels = createShipPanel('departure', {
-  width: 880, css: 'ship-tower', frame: DEPARTURE_FRAME,
+  width: 880, height: 560, css: 'ship-tower', frame: DEPARTURE_FRAME,
   draw({ look, put, may }) { for (const [slot, markup] of Object.entries(departureSlots(look, may))) put(slot, markup); },
   act,
 });

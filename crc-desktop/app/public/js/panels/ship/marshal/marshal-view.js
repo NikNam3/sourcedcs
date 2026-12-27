@@ -13,8 +13,8 @@ const LINES = 20;
 const COLUMNS = [[58, 'SIDE', 'Side number'], [98, 'ST/TM', 'Fuel state, thousands of pounds, and when it was said'], [54, 'RAD', 'Marshal radial'], [54, 'DME', ''], [52, 'ANG', 'Angels'], [96, 'EAT', 'Expected approach time'],
   [46, 'APP', 'Approach A or B'], [72, 'HD/TM', 'Established since'], [90, 'COM/TM', 'Commenced at'], [58, 'SIDE', 'Side number'], [0, 'RMK', '']];
 
-export const MARSHAL_FRAME = html`<div class="twr isis marshal"><div class="bhead" data-s="head"></div><table><colgroup>${COLUMNS.map(([w]) => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
-  <thead><tr>${COLUMNS.map(([, name, tip]) => html`<th title="${tip}">${name}</th>`)}</tr></thead><tbody data-s="lines"></tbody></table><div class="said" data-s="said"></div></div>`;
+export const MARSHAL_FRAME = html`<div class="twr isis marshal"><div class="bhead" data-s="head"></div><div class="lines"><table><colgroup>${COLUMNS.map(([w]) => (w ? html`<col style="width:${w}px">` : html`<col>`))}</colgroup>
+  <thead><tr>${COLUMNS.map(([, name, tip]) => html`<th title="${tip}">${name}</th>`)}</tr></thead><tbody data-s="lines"></tbody></table></div><div class="said" data-s="said"></div></div>`;
 
 const cell = (a, line, text, more) => cellKey(a, line.a.id, text, more);
 

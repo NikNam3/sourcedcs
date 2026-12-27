@@ -48,7 +48,7 @@ function act({ look, ui, a, v, button, order, redraw }) {
 }
 
 export const helmPanels = createShipPanel('helm', {
-  width: 880, css: 'ship-bridge', frame: HELM_FRAME,
+  width: 880, height: 630, css: 'ship-bridge', frame: HELM_FRAME,
   start: ({ render }) => ({ want: null, isAsking: false, render }),
   draw({ look, ui, put, may }) {
     if (!isByHand(look)) ui.want = null;

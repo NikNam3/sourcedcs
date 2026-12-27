@@ -63,7 +63,7 @@ function act(press) {
 }
 
 export const formationPanels = createShipPanel('formation', {
-  width: 880, css: 'ship-bridge', frame: FORMATION_FRAME,
+  width: 880, height: 652, css: 'ship-bridge', frame: FORMATION_FRAME,
   start: ({ render }) => ({ picked: null, drafts: {}, render }),
   draw({ look, ui, put, slotOf, may }) {
     const ids = (look.steering?.escorts ?? []).map(e => e.id);

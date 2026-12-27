@@ -32,7 +32,7 @@ function act(press) {
 }
 
 export const marshalPanels = createShipPanel('marshal', {
-  width: 880, css: 'ship-tower', frame: MARSHAL_FRAME,
+  width: 880, height: 536, css: 'ship-tower', frame: MARSHAL_FRAME,
   draw({ look, put, may }) { for (const [slot, markup] of Object.entries(marshalSlots(look, may))) put(slot, markup); },
   act,
 });

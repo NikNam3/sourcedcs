@@ -1,6 +1,7 @@
 /* The radar pictures of a ship: FINAL (after the AN/SPN-46 console), RADAR and the air radars. Black in every theme. */
 
-.final { position: relative; background: #020306; }
+.final { background: #020306; }
+.final .plot { position: relative; }
 .final svg { display: block; width: 100%; user-select: none; }
 .final text { font: 700 12px Arial, 'Liberation Sans', sans-serif; fill: #e6e9ee; font-variant-numeric: tabular-nums; }
 .final .sc { fill: #aab0b9; font-weight: 400; }
@@ -32,7 +33,8 @@
 .final .lanes button.on { color: #000; background: #e6e9ee; }
 
 /* RADAR and the air radars: the received picture on a canvas, the lines over it. */
-.scope { position: relative; aspect-ratio: 1; background: #000; }
+.scopes { background: #000; }
+.scope { position: relative; background: #000; }
 .scope canvas { position: absolute; left: 4.0625%; top: 4.0625%; width: 91.875%; height: 91.875%; }
 .scope.round canvas { left: 7.0588%; top: 7.0588%; width: 85.8824%; height: 85.8824%; border-radius: 50%; }
 .scope svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: crosshair; }

@@ -8,8 +8,15 @@
 .ship-panel button:focus-visible, .ship-panel svg :focus-visible { outline: 2px solid #6db3f2; outline-offset: -1px; }
 .ship-panel [data-s="said"] { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .ship-panel [data-s="said"] span { display: inline-block; margin: 0 0 6px 12px; padding: 1px 8px; background: #fff; color: #000; font: 700 12px/18px Arial, 'Liberation Sans', sans-serif; }
-.ship-panel > :first-child { position: relative; }
-.ship-which { display: flex; gap: 6px; padding: 12px; }
+.ship-panel > :first-child { position: relative; display: flex; flex-direction: column; }
+/* What takes the room the rest leaves: a picture as large as fits, its sides as `--ratio` says; or a board's lines, which share it and scroll when there
+   are too many. */
+.ship-fit { flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; display: grid; place-content: center; }
+.ship-fit.top { align-content: start; }
+.ship-panel .ship-fit > * { width: min(100cqw, calc(100cqh * var(--ratio))); height: auto; aspect-ratio: var(--ratio); }
+.ship-panel .lines { flex: 1 1 0; min-height: 0; overflow: auto; }
+.ship-panel .lines > table { height: 100%; }
+.ship-panel > .ship-which { display: flex; flex-direction: row; gap: 6px; padding: 12px; }
 .ship-which button { font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; padding: 5px 12px; background: #23272a; color: #fff; border: 1px solid #7b8184; }
 .ship-ask { width: 84px; margin-bottom: 3px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-2); padding: 2px 6px; }
 .ship-ask.bad { border-color: var(--bad); }

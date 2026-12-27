@@ -13,7 +13,7 @@ import { side } from './final-side.js';
 const LANES = ['A', 'B'];
 
 export const finalPanels = createShipPanel('final', {
-  width: 880, css: 'ship-final', frame: html`<div class="final"><svg viewBox="0 0 880 654"><g data-s="plot"></g><g data-s="side"></g></svg><div class="lanes" data-s="lanes"></div><div class="said" data-s="said"></div></div>`,
+  width: 880, height: 654, css: 'ship-final', frame: html`<div class="final"><div class="ship-fit" style="--ratio:880/654"><div class="plot"><svg viewBox="0 0 880 654"><g data-s="plot"></g><g data-s="side"></g></svg><div class="lanes" data-s="lanes"></div></div></div><div class="said" data-s="said"></div></div>`,
   start: () => ({ lane: LANES[0], picked: null, past: createPast() }),
   draw({ look, ui, put }) {
     ui.past.note(look);

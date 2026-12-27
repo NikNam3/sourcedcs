@@ -8,7 +8,7 @@ import { TOWER_MENU, openAircraftMenu } from '../aircraft-menu.js';
 import { RACETRACK_FRAME, racetrackSlots } from './racetrack-view.js';
 
 export const racetrackPanels = createShipPanel('racetrack', {
-  width: 614, css: 'ship-tower', frame: RACETRACK_FRAME,
+  width: 614, height: 810, css: 'ship-tower', frame: RACETRACK_FRAME,
   draw({ look, put }) { put('picture', racetrackSlots(look).picture); },
   act({ look, a, v, button, order }) {
     const aircraft = a === 'tell' && look.aircraft.find(x => x.id === v);

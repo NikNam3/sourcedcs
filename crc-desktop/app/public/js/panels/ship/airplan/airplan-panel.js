@@ -84,7 +84,7 @@ function listen(svg, { ui, now, order, redraw }) {
 }
 
 export const airPlanPanels = createShipPanel('airplan', {
-  width: 880, css: 'ship-bridge', frame: PLAN_FRAME,
+  width: 880, height: 256, css: 'ship-bridge', frame: PLAN_FRAME,
   start: ({ render, order }) => ({ picked: null, drag: null, held: null, sure: null, render, order, off: new AbortController(), stop() { this.off.abort(); } }),
   draw({ look, ui, put, slotOf, may }) {
     ui.look = look;

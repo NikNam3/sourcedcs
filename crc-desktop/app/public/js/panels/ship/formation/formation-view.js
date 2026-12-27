@@ -8,7 +8,7 @@ import { DASH, clock, deg3, hhmm } from '../values.js';
 import { boardOf } from './board.js';
 import { formationAlarms, formationsOf, problemsOf, rowsOf } from './formation-model.js';
 
-export const FORMATION_FRAME = html`<div class="bridge formation"><div class="fcols"><svg class="fboard" viewBox="0 0 600 600" data-s="board"></svg>
+export const FORMATION_FRAME = html`<div class="bridge formation"><div class="fcols"><div class="ship-fit" style="--ratio:1"><svg class="fboard" viewBox="0 0 600 600" data-s="board"></svg></div>
   <div class="fside"><section data-s="form"></section><section class="flist" data-s="list"></section><section class="fone" data-s="one"></section></div></div>
   <div class="alarm" data-s="alarms"></div><div class="said" data-s="said"></div></div>`;
 

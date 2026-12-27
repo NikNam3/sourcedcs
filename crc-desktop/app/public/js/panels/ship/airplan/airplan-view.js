@@ -10,7 +10,7 @@ import { endOf, isRunning } from '../ship-reads.js';
 import { CHART_MINUTES, LANDS, NAMES, chartOf, legOf, nextEvent, planAlarms, startOf } from './airplan-model.js';
 
 export const PLAN_FRAME = html`<div class="bridge airplan">
-  <div class="ahead" data-s="deck"></div><svg class="aplot" viewBox="0 0 860 94" data-s="chart"></svg><div class="awin" data-s="line"></div>
+  <div class="ahead" data-s="deck"></div><div class="ship-fit top" style="--ratio:860/94"><svg class="aplot" viewBox="0 0 860 94" data-s="chart"></svg></div><div class="awin" data-s="line"></div>
   <div class="alarm" data-s="alarms"></div><div class="said" data-s="said"></div></div>`;
 
 const WIDE = 860, TOP = 20, HIGH = 38;

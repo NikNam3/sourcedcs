@@ -40,8 +40,8 @@ function stand(ui, toward, share) {
 function airRadar(base, { kind, scale, rings, share }) {
   const clip = `ship-air-${base}`;
   return createShipPanel(base, {
-    width: SIZE, css: 'ship-radar',
-    frame: html`<div class="scope"><canvas width="${SIZE - 2 * INSET}" height="${SIZE - 2 * INSET}" data-s="picture"></canvas><svg class="air" viewBox="0 0 ${SIZE} ${SIZE}"><defs><clipPath id="${clip}"><rect x="${INSET}" y="${INSET}" width="${SIZE - 2 * INSET}" height="${SIZE - 2 * INSET}"/></clipPath></defs><g data-s="lines"></g></svg><div class="said" data-s="said"></div></div>`,
+    width: SIZE, height: SIZE, css: 'ship-radar',
+    frame: html`<div class="scopes"><div class="ship-fit" style="--ratio:1"><div class="scope"><canvas width="${SIZE - 2 * INSET}" height="${SIZE - 2 * INSET}" data-s="picture"></canvas><svg class="air" viewBox="0 0 ${SIZE} ${SIZE}"><defs><clipPath id="${clip}"><rect x="${INSET}" y="${INSET}" width="${SIZE - 2 * INSET}" height="${SIZE - 2 * INSET}"/></clipPath></defs><g data-s="lines"></g></svg></div></div><div class="said" data-s="said"></div></div>`,
     start(panel) {
       const screen = createRadarScreen({ scales: SCALES, size: SIZE, inset: INSET, isRound: false, look: LOOK, wake: { stepMin: 1 / 12, keptMin: 2, isStraight: false },
         start: { scale, rings, vector: 1, trail: 1, sea: 60, isOffset: true }, contactsOf: (look) => airContacts(look, latestFromServer, speedOf) }, panel.render);
