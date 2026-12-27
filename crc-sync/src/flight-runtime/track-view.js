@@ -96,6 +96,7 @@ function createTrackView(deps) {
       refusedEnds: track.refusedEnds ?? [],
       taxisAt: track.taxisAt ?? null,
       taxisTo: track.taxisTo ?? null,
+      openStands: track.openStands ?? [],
       lat: track.lat,
       lon: track.lon,
       altFt,

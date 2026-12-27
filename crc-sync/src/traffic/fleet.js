@@ -103,7 +103,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
 
   function show(ac, flight) {
     const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
-    trackStore.update(asTrack(ac, { ...said, taxisAt: ac.ground && ac.step.name !== 'PARKED' && taxiing?.isReady(ac.ground.field) ? ac.ground.field : null, taxisTo: ac.ground?.isIn ? ac.ground.spot : null, refusedEnds: (isOut(ac.step) ? taxiing?.refusedEnds() : arrival?.refusedEnds()) ?? [],
+    trackStore.update(asTrack(ac, { ...said, taxisAt: ac.ground && ac.step.name !== 'PARKED' && taxiing?.isReady(ac.ground.field) ? ac.ground.field : null, taxisTo: ac.ground?.isIn ? ac.ground.spot : null, openStands: taxiing?.standsFor(ac) ?? [], refusedEnds: (isOut(ac.step) ? taxiing?.refusedEnds() : arrival?.refusedEnds()) ?? [],
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }
 

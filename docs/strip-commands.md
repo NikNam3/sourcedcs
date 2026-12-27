@@ -103,6 +103,7 @@ One call is one line. Type the actions one after the other, with a space between
 | Command | What it does |
 |---|---|
 | `T A B 05` | taxi via A, B, hold short of 05 |
+| `T B A PRK 71` | taxi via B, A and park on stand 71; a simulated pilot that has landed takes one that is free and big enough |
 | `HS 05` | hold short of 05 |
 | `CR 05` | cross 05; of several on the way, one at a time |
 | `HP` | hold position |

@@ -17,7 +17,7 @@ const patternGrammar = require('../src/flight/grammar/pattern.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 
 const S = (over = {}) => ({ runwayEnd: null, intersection: null, taxiRoute: null, holdShort: [], landingType: null,
-  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, departedFrom: null, crossing: [], held: false, ...over });
+  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, departedFrom: null, crossing: [], held: false, stand: null, ...over });
 const E05 = 'LTAG/05';
 const E23 = 'LTAG/23';
 const WORLD = { source: 'world' };
@@ -112,6 +112,10 @@ test('surface transitions', (t) => factTable(t, surface, [
   ['3-7-2 c (before it gets there; after a landing it stays one that lands)', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], afterLanding: true })],
     'cross', { runwayEnd: E05 }, ['TAXIING', S({ taxiRoute: ['C'], crossing: [E05], afterLanding: true })]],
   ['3-7-2 c (not from a parking place)', ['PARKED', S()], 'cross', { runwayEnd: E05 }, 'BAD_TRANSITION'],
+  ['local (to a parking place, kept by what follows on the way in)', ['LANDED', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'taxi', { route: ['C'], holdShort: [], stand: '71' },
+    ['TAXIING', S({ taxiRoute: ['C'], afterLanding: true, stand: '71' })]],
+  ['local', ['TAXIING', S({ taxiRoute: ['C'], afterLanding: true, stand: '71' })], 'taxi', { route: ['D'], holdShort: [] }, ['TAXIING', S({ taxiRoute: ['D'], afterLanding: true, stand: '71' })]],
+  ['local', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], stand: '71' })], 'cross', { runwayEnd: E05 }, ['TAXIING', S({ taxiRoute: ['C'], crossing: [E05], stand: '71' })]],
   ['3-7-2 (hold position)', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05] })], 'holdPosition', {}, ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], held: true })]],
   ['3-7-2 (it does already)', ['TAXIING', S({ taxiRoute: ['C'], held: true })], 'holdPosition', {}, 'BAD_TRANSITION'],
   ['3-7-2 (continue taxiing)', ['TAXIING', S({ taxiRoute: ['C'], held: true })], 'continueTaxi', {}, ['TAXIING', S({ taxiRoute: ['C'] })]],
@@ -247,6 +251,8 @@ test('surface grammar', (t) => grammarTable(t, surfaceGrammar, [
   ['local', 'T A B 05', { kind: 'taxi', args: { route: ['A', 'B'], holdShort: [E05], field: 'LTAG' } }],
   ['local', 'T A', { kind: 'taxi', args: { route: ['A'], holdShort: [], field: 'LTAG' } }],
   ['local', 'T A B 05 23', { kind: 'taxi', args: { route: ['A', 'B'], holdShort: [E05, E23], field: 'LTAG' } }],
+  ['local', 'T A B PRK 71', { kind: 'taxi', args: { route: ['A', 'B'], holdShort: [], field: 'LTAG', stand: '71' } }],
+  ['local (behind PRK it is a stand, no runway)', 'T A B 23 PRK 05', { kind: 'taxi', args: { route: ['A', 'B'], holdShort: [E23], field: 'LTAG', stand: '05' } }],
   ['local', 'T', 'BAD_ARGS'],
   ['local', 'T 05', 'BAD_ARGS'],
   ['local (every runway is held short of, wherever it stands)', 'T A 05 B', { kind: 'taxi', args: { route: ['A', 'B'], holdShort: [E05], field: 'LTAG' } }],
@@ -318,6 +324,12 @@ test('departedFrom is stored only airborne or cleared to land, as a field name (
   assert.match(check({ state: 'AIRBORNE', values: S({ departedFrom: '' }) }), /departedFrom/);
   const { departedFrom, ...old } = S();
   assert.ok(check({ state: 'AIRBORNE', values: old }), 'a value missing is refused (strict read)');
+});
+
+test('a surface stored before there was a parking place in it is read on (DES §5.9)', () => {
+  const { stand, ...old } = S({ taxiRoute: ['C'], held: true });
+  assert.deepEqual(surface.persist.migrate[2]({ state: 'TAXIING', values: old }), { state: 'TAXIING', values: S({ taxiRoute: ['C'], held: true }) });
+  assert.match(surface.persist.check({ state: 'LANDED', values: S({ runwayEnd: E05, landingType: 'FULL_STOP', stand: '71' }) }), /stand/);
 });
 
 test('the departure field\'s surface half (Q26): on the ground the end\'s or hold-short list\'s field, then departedFrom', () => {

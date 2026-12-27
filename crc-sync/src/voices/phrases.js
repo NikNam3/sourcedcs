@@ -101,7 +101,7 @@ const ON_THE_WAY = Object.freeze(['TAXIING', 'HOLDING_SHORT']);
 
 /** What ground control said (3-7-2; read back: AIM 4-3-18 a 9): what is new in it. */
 function taxiWords(before, { state, values: v }, said) {
-  const was = { taxiRoute: null, holdShort: [], crossing: [], held: false, ...before?.values };
+  const was = { taxiRoute: null, holdShort: [], crossing: [], held: false, stand: null, ...before?.values };
   if (v.held !== was.held) { said.runway.push(v.held ? 'HOLDING POSITION' : 'CONTINUE TAXIING'); return; }
   const crossed = v.crossing.filter(e => !was.crossing.includes(e));
   const isNew = !ON_THE_WAY.includes(before?.state) || !sameValues(v.taxiRoute, was.taxiRoute);
@@ -109,6 +109,7 @@ function taxiWords(before, { state, values: v }, said) {
   for (const end of crossed) said.runway.push(`CROSS ${W.spokenRunway(end)}`);
   const short = state === 'HOLDING_SHORT' ? [v.runwayEnd] : v.holdShort.filter(e => isNew || !was.holdShort.includes(e));
   for (const end of short) said.runway.push(`HOLD SHORT OF ${W.spokenRunway(end)}`);
+  if (v.stand && v.stand !== was.stand) said.runway.push(`PARKING ${W.spelled(v.stand)}`);
 }
 
 /** What the tower and ground control said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */

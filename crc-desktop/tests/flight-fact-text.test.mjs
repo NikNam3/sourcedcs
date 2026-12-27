@@ -34,6 +34,7 @@ const T = 'text'; const M = 'marks'; const I = 'instruction';
 const ROWS = [
   ['surface', 'PARKED', {}, T, ''],
   ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: ['LTAG/05'] }, T, 'T A B 05'],
+  ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: [], stand: '71' }, T, 'T A B PRK 71'],
   ['surface', 'TAXIING', { taxiRoute: ['A'] }, T, 'T A'],
   ['surface', 'TAXIING', { taxiRoute: ['A'], crossing: ['LTAG/05'], held: true }, T, 'HP T A CR 05'],
   ['surface', 'HOLDING_SHORT', { runwayEnd: 'LTAG/05' }, T, 'HS 05'],

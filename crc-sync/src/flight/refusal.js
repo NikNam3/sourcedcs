@@ -61,6 +61,8 @@ const CODES = [
   'UNABLE_RUNWAY',
   // no line of the field leads over that taxi route for an aircraft moved on our word (surface.js; ADR 0221)
   'UNABLE_TAXI',
+  // that parking place is taken, too small or none, or it has not landed (surface.js; ADR 0221)
+  'UNABLE_STAND',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

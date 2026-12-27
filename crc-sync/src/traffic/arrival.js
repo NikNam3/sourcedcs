@@ -51,10 +51,16 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
   }
 
   /** Off the runway, for the first time or not yet with a parking place of ours: the aircraft with one, or null. */
-  function takenOver(ac, onRunway) {
+  function takenOver(ac, facts, onRunway) {
     if (ac.step.name !== 'ROLLING_OUT' || onRunway || !taxiing?.isReady(ac.field) || ac.groundKt > TAXIES_KT) return null;
-    const spot = taxiing.spotFor(ac.field, ac.dcsType, ac);
+    const spot = taxiing.toldSpot(ac, facts) ?? taxiing.spotFor(ac.field, ac.dcsType, ac);
     return spot === null ? null : { ...ac, ground: { field: ac.field, spot, isIn: true } };
+  }
+
+  /** The aircraft on its way to the parking place its strip names. */
+  function redirected(ac, facts) {
+    const spot = ac.step.name === 'TAXIING_IN' ? taxiing?.toldSpot(ac, facts) ?? null : null;
+    return spot === null || spot === ac.ground.spot ? ac : { ...ac, ground: { ...ac.ground, spot } };
   }
 
   /** Whether it climbs on our way again: DCS holds on to a landing for a while. */
@@ -81,18 +87,19 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
   return {
     refusedEnds: ends.refused,
     /**
-     * @param {object} was the aircraft a moment ago @param {object} ac where it is now
+     * @param {object} was the aircraft a moment ago @param {object} flown where it is now
      * @param {object|null} facts its strip's; null: the strip ended, which only one that has landed outlives
      * @param {{ isInDcs: boolean, isFieldTaken: boolean, dtS: number }} q `isFieldTaken`: another is landing there. DCS takes the next one
      *   only after the one before has touched down, and sends one that comes earlier on a wide circle
      * @returns {{ ac: object, missed: boolean, isOver: boolean }} `missed`: the strip is to say that it goes around; `isOver`: it is taken away
      */
-    look(was, ac, facts, { isInDcs, isFieldTaken, dtS }) {
+    look(was, flown, facts, { isInDcs, isFieldTaken, dtS }) {
+      const ac = redirected(flown, facts);
       if (ac.field === null) return { ac, missed: false, isOver: false };
       const onRunway = isInDcs && ac.step.name !== 'FLYING' ? runway.ownOn(ac.field, trackIdOf(ac)) : null;
       const stillS = stillFor(ac, onRunway, dtS);
       const way = facts ? onTheWay(ac, facts, isInDcs && dcs.canAsk() && !isFieldTaken) : NOTHING_CLEARED;
-      const taken = takenOver(ac, onRunway);
+      const taken = takenOver(ac, facts, onRunway);
       const taxi = ac.step.name === 'TAXIING_IN' ? taxiing?.look(ac, facts) ?? null : null;
       const { step, order, missed } = nextStep(ac.step, {
         ...way,
