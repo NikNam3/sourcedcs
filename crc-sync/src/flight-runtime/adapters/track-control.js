@@ -25,6 +25,7 @@
 //   alertsAsTracked(store)(flightId)
 
 const { isOpen } = require('../../flight/requests.js');
+const { codeOf } = require('../../flight/world-reads.js');
 const { identityFeed } = require('./identity.js');
 
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
@@ -58,8 +59,7 @@ function alertsAsTracked(store) {
   return (flightId) => {
     const fl = own(store.world().flights, flightId);
     if (!fl || fl.life?.state !== 'ACTIVE') return false;
-    const code = fl.facts.clearance?.values?.code ?? fl.beacon ?? null;
-    return fl.facts.rules?.state !== 'VFR' || code !== null;
+    return fl.facts.rules?.state !== 'VFR' || codeOf(fl) !== null;
   };
 }
 

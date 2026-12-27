@@ -26,6 +26,9 @@
 const { surfaceDepartureField, filedDepartureField } = require('./facts/surface-field.js');
 const { compareIds } = require('./requests.js');
 
+/** @returns {string|null} the code assigned to a flight: by its clearance (3-9-3 a 1), with its flight following, or as it was made */
+const codeOf = (flight) => flight.facts.clearance?.values?.code ?? flight.facts.vfrService?.values?.code ?? flight.beacon ?? null;
+
 const own = (table, id) => (table && typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const isField = (lookups, f) => typeof f === 'string' && f !== '' && lookups.towered(f) !== null && lookups.towered(f) !== undefined;
 
@@ -33,7 +36,7 @@ const isField = (lookups, f) => typeof f === 'string' && f !== '' && lookups.tow
 function codeHeldBy(world, code, lookups) {
   if (typeof code !== 'string' || !code || lookups.isSharedCode(code) === true) return null;
   const holders = Object.values(world.flights).filter(f => f.life && f.life.state === 'ACTIVE'
-    && (f.facts.clearance?.values?.code ?? f.beacon) === code).map(f => f.id).sort(compareIds);
+    && codeOf(f) === code).map(f => f.id).sort(compareIds);
   return holders.length > 0 ? holders[0] : null;
 }
 
@@ -92,4 +95,4 @@ function atisOf(world, field) {
   return fact ? { state: fact.state, ...fact.values } : null;
 }
 
-module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, runwayUseOf, endsInUse, runwaysNotOpen, atisOf, departureFieldOf, destinationFieldOf };
+module.exports = { codeOf, codeHeldBy, releaseSwitchOf, runwayStatusOf, runwayUseOf, endsInUse, runwaysNotOpen, atisOf, departureFieldOf, destinationFieldOf };

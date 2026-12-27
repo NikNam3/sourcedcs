@@ -322,8 +322,8 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 | `INIT` | reported initial |
 | `SVFR` | special VFR |
 | `X SVFR` | special VFR ended |
-| `FF` | flight following |
-| `X FF` | flight following terminated |
+| `FF` | flight following, with a beacon code when the flight has none; the strip shows it |
+| `X FF` | flight following terminated; its code is given back (squawk VFR) |
 | `DUE` | proceeds with due regard: nobody separates it any more; not within 12 NM of a coast |
 | `X DUE` | with ATC again |
 | `ROS` | remain outside and stand by |

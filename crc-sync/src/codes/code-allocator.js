@@ -120,16 +120,20 @@ class CodeAllocator {
    * @returns {string|null} the code, now held by `flightDataId`
    */
   allocate(flightDataId, { random = Math.random, now = this._clock.now() } = {}) {
-    this._prune(now);
-    const recent = new Set(this._recent.map((e) => e.code));
-    const fresh = assignableCodes().filter((c) => !this._allocated.has(c) && !recent.has(c));
-    let code = null;
-    if (fresh.length) code = fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
-    else code = (this._recent.find((e) => !this._allocated.has(e.code) && isAutoAssignable(e.code)) || {}).code || null;
+    const code = this.free({ random, now });
     if (code === null) return null;
     this._allocated.set(code, flightDataId);
     this._recent = this._recent.filter((e) => e.code !== code);
     return code;
+  }
+
+  /** The code `allocate` would give, held by nobody yet: the store's reconcile records who took it. */
+  free({ random = Math.random, now = this._clock.now() } = {}) {
+    this._prune(now);
+    const recent = new Set(this._recent.map((e) => e.code));
+    const fresh = assignableCodes().filter((c) => !this._allocated.has(c) && !recent.has(c));
+    if (fresh.length) return fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
+    return (this._recent.find((e) => !this._allocated.has(e.code) && isAutoAssignable(e.code)) || {}).code || null;
   }
 
   /** Frees a code; it is drawn again only after 60 min, unless no other code is free. `now` is wall ms. */

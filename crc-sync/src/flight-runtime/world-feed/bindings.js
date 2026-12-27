@@ -38,7 +38,7 @@
 //               the store (it really left).
 
 const { buildTrackIndices } = require('./correlation-match.js');
-const { codeHeldBy } = require('../../flight/world-reads.js');
+const { codeOf: boundCode, codeHeldBy } = require('../../flight/world-reads.js');
 const { compareIds } = require('../../flight/requests.js');
 const { refuse } = require('../../flight/refusal.js');
 
@@ -46,7 +46,6 @@ const GROUND_UNIT = 3;    // DCS unit categories (grpc-client.js)
 const SHIP = 4;
 const STALE_MS = 12000; // tracks.js STALE_MS: the track store drops a track not updated within it
 
-const boundCode = (fl) => fl.facts.clearance?.values?.code ?? fl.beacon ?? null;
 const activeFlights = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').sort((a, b) => compareIds(a.id, b.id));
 const trackOfFlight = (fl) => (fl.bindings.track === undefined ? null : String(fl.bindings.track));
 const isHand = (fl) => fl.bindings.byHand === true;

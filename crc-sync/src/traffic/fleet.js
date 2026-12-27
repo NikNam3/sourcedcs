@@ -5,7 +5,7 @@
 // beside DCS's; the world feed then binds the two by the beacon code, as for any aircraft. The strips are read, never written:
 // there is nothing here a strip does not say, only where the aircraft is and what it has flown over (`flown`, cleared-path.js;
 // its track shows it). One for a field lands (arrival.js): only that its pilot goes around unasked is said to its strip, by the world.
-//   - it squawks the code its clearance gave (store/codes.js boundCode)
+//   - it squawks the code its clearance gave (world-reads.js codeOf)
 //   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it, after EDGE_S
 //     outside: two outlines need not meet exactly. A new aircraft starts outside and has WAIT_S to come in
 //   - a strip that ended, however, takes its aircraft with it on the next tick; one that has landed taxis in and stands a while,
@@ -17,7 +17,7 @@
 //   - kept in state/traffic-flights.json (fleet-file.js), written on every coming and going, every SAVE_TICKS and at stop; the
 //     store's mission reset clears it, a DCS mission load does not
 
-const { boundCode } = require('../flight-runtime/store/codes.js');
+const { codeOf } = require('../flight/world-reads.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 const { assignedAltFt } = require('../flight/cleared-path.js');
 const { FLYING, isDcsOwn, isDown, isOut } = require('./phase.js');
@@ -102,7 +102,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, arr
   }
 
   function show(ac, flight) {
-    const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: boundCode(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
+    const said = flight ? { callsign: flight.callsign, type: flight.aircraft.type, code: codeOf(flight) } : { callsign: ac.id, type: ac.dcsType, code: null };
     trackStore.update(asTrack(ac, { ...said, taxisAt: ac.ground && ac.step.name !== 'PARKED' && taxiing?.isReady(ac.ground.field) ? ac.ground.field : null, taxisTo: ac.ground?.isIn ? ac.ground.spot : null, refusedEnds: (isOut(ac.step) ? taxiing?.refusedEnds() : arrival?.refusedEnds()) ?? [],
       convergenceAt: geometry.convergenceAt, altMFor: geometry.altMFor }));
   }

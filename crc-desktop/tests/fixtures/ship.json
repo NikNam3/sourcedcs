@@ -957,7 +957,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5214",
+    "beacon": "7141",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -980,7 +980,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },
@@ -1126,7 +1127,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0340",
+    "beacon": "3250",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1149,7 +1150,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },
@@ -1295,7 +1297,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7617",
+    "beacon": "5461",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1318,7 +1320,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },
@@ -1464,7 +1467,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5271",
+    "beacon": "4251",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1487,7 +1490,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },
@@ -1633,7 +1637,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0326",
+    "beacon": "5435",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1656,7 +1660,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },
@@ -1802,7 +1807,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7063",
+    "beacon": "2244",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1825,7 +1830,8 @@
      "vfrService": {
       "state": "NONE",
       "values": {
-       "remainOutside": false
+       "remainOutside": false,
+       "code": null
       },
       "version": 0
      },

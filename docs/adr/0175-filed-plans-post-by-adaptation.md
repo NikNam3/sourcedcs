@@ -55,7 +55,8 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
    again while any other code is free (the aircraft may still squawk it). A code a controller types that another
    flight holds is refused (`CODE_IN_USE`), except the **shared codes**: every non-discrete `xx00` code and 1200,
    1202, 1255, 1277, 4000. Clearing Block 5 on an IFR Strip is NEW CODE (a fresh random draw); **NewCode is refused on
-   a VFR Strip**, whose code comes and goes with flight following (ADR 0146).
+   a VFR Strip**, whose code comes and goes with flight following (ADR 0146). Built for the state model on 2026-12-27: `FF` draws one,
+   `X FF` gives it back, and a flight without one gets it with its first IFR clearance.
 8. **Re-route.** A plan whose field now routes to another Facility, while its Strip is PROPOSED or PENDING_CLEARANCE
    and not pinned, is a **cancel and post pair**: the old Strip is dropped with reason `PLAN_REROUTED` (which stamps
    `planRef.rerouted`) and the plan posts at the new Facility, both in one decision. A post the new Facility would
