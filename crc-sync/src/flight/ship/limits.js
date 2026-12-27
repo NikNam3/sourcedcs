@@ -16,6 +16,7 @@ const LIMITS = Object.freeze({
   stationNm: Object.freeze({ min: 1, max: 10, apartNm: 1 }), // an escort's, from the carrier and from each other (approved mockup)
   foulMin: Object.freeze({ min: 1, max: 60 }),
   hawkMin: 8,             // before the jet is at the deck the tanker is sent to it (measured: tanker design, rule 2)
+  stack: Object.freeze({ lowest: Object.freeze({ caseOne: 20, other: 60 }), places: 9 }), // hundreds of feet, 1,000 ft apart: CV NATOPS 6.2, 6.4.1
   deltaMin: Object.freeze({ min: 4, max: 60 }),              // even (CV NATOPS 6.4.9)
 });
 

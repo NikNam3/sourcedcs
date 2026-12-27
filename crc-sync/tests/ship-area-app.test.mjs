@@ -49,6 +49,9 @@ test('the app with a carrier: FACSFAC\'s until she is measured and somebody is a
   const who = () => app.airspace.areas.jurisdictionAt({ lat: 34.5, lon: 34.5, altFt: 5000 }).positionIds;
   app.efsp.positionStores.get('CARRIER').setSignedOnPositions('u1', 'U1', ['CV_STRIKE']);
   assert.deepEqual(who(), ['FACSFAC'], 'nobody measures her yet');
+  const shown = (hats) => app.flight.wire.snapshotFor({ controllerId: hats[0] }).places.map(p => p.id).filter(id => id.startsWith('CVN'));
+  app.efsp.positionStores.get('FACSFAC').setSignedOnPositions('FACSFAC', 'F', ['FACSFAC']);
+  assert.deepEqual(shown(['FACSFAC']), ['CVN72'], 'she and her plan are shown to the one whose airspace she is in');
   grpcClient.emit('unit', SEEN);
   app.tickers.find(x => x.name === 'ships').tick();
   const at = app.flight.lookupsFor.shipPosition('CVN72');

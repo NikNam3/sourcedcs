@@ -3,8 +3,7 @@ import { NM_M } from '../geo.js';
 import { everyDocument } from '../windows.js';
 import { PANEL_TITLES, addMap, addPanelCopy, hasRoomForCopy, isDockPanelOpen, mapRows, showMap, toggleDockPanel } from '../dock-handle.js';
 import { onEfspChanged } from './efsp/efsp-change-bus.js';
-import { shipIds } from './ship/ship-reads.js';
-import { SHIP_PANELS } from './ship/ship-panels.js';
+import { shipPanelIds } from './ship/ship-panels.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -150,7 +149,7 @@ export function renderCoverageList() {
 
 
 /** The rows of today: a ship's panels are offered only to a session with a ship. */
-const panelRows = () => [...PANEL_ROWS, ...(shipIds().length ? Object.keys(SHIP_PANELS) : [])];
+const panelRows = () => [...PANEL_ROWS, ...shipPanelIds()];
 const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par', 'altitude'];
 
 /** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */

@@ -4,7 +4,7 @@
 // or [], never a first match, answers are copies. A catapult is `<ship>/CAT<n>` (CVN72/CAT1), as a runway end is `LTAG/05`.
 //   deckPlanOf(ship) { orders, name, plan, airWing } (schema-ship-deck.js; null: nobody works her deck), read again and again and no copy
 //   shipIds() · shipsOfFacility(facilityId) · shipsOf(pos) (the ships it works) · dcsTypeOf(ship) · deckOf(ship) · catapultsOf(ship) (in
-//   number order) · shipAreaOf(ship) (null: she has none) · steeringOf(ship) (schema-ship-steering.js; null: nobody steers her) · tankerOf(ship) (schema-ship-tanker.js; null: she has none) · tankersMax(ship) (how many she has) · shipOf(placeId) (the ship's own id, or her catapult's) · isClearOfLandingArea(catapult) (null: no such one)
+//   number order) · shipAreaOf(ship) (null: she has none) · steeringOf(ship) (schema-ship-steering.js; null: nobody steers her) · tankerOf(ship) (schema-ship-tanker.js; null: she has none) · tankersMax(ship) (how many she has) · rescueOf(ship) (schema-ship-rescue.js; null: she has none) · shipOf(placeId) (the ship's own id, or her catapult's) · isClearOfLandingArea(catapult) (null: no such one)
 
 const PLANS = require('../flight/ship/deck/plans/index.js');
 
@@ -35,6 +35,7 @@ function shipQuestions(configs) {
     deckPlanOf: (id) => deckPlans.get(id) ?? null,
     tankerOf: (id) => structuredClone(ships.get(id)?.ship.tanker ?? null),
     tankerCallsign: (id, side) => ships.get(id)?.ship.tanker?.aircraft.find(a => a.side === side)?.callsign ?? null,
+    rescueOf: (id) => structuredClone(ships.get(id)?.ship.rescueHelicopter ?? null),
     tankersMax: (id) => ships.get(id)?.ship.tanker?.aircraft.length ?? 0,
     catapultsOf: (id) => [...catapults].filter(([, e]) => e.shipId === id).map(([cat]) => cat),
     shipOf: (placeId) => (ships.has(placeId) ? placeId : catapults.get(placeId)?.shipId ?? null),

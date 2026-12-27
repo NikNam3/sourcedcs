@@ -103,10 +103,13 @@ test('who came back stays on the board while the event lasts; one dropped does n
 });
 
 test('the frame: to those at her, one empty one when they leave, nothing to anybody else', () => {
-  const directory = { facilityOf: (h) => (h === 'CV_X' ? 'CARRIER' : 'FIELD'), shipsOfFacility: (f) => (f === 'CARRIER' ? [SHIP] : []) };
+  const directory = { facilityOf: (h) => (h === 'CV_X' ? 'CARRIER' : 'FIELD'), shipsOfFacility: (f) => (f === 'CARRIER' ? [SHIP] : []), shipIds: () => [SHIP], shipAreaOf: () => ({ within: ['SEA'] }) };
   const session = { hats: ['CV_X'] };
-  const wire = createShipPictureWire({ pictureOf: (id) => ({ id }), hatsOf: (s) => s.hats, directory, clock: { now: () => 7 } });
-  assert.deepEqual(wire.frameFor(session), { version: 1, type: 'ship-picture', at: 7, ships: [{ id: SHIP }] });
+  const wire = createShipPictureWire({ pictureOf: (id) => ({ id, marshalDme: { sa1: 21 }, jets: [{ id: 'sa1' }], deck: { units: [] } }), hatsOf: (s) => s.hats, directory, ownersOf: (id) => (id === 'SEA' ? ['CENTER'] : []), clock: { now: () => 7 } });
+  assert.deepEqual(wire.frameFor(session), { version: 1, type: 'ship-picture', at: 7, ships: [{ id: SHIP, marshalDme: { sa1: 21 }, jets: [{ id: 'sa1' }], deck: { units: [] } }] });
+  const [outside] = wire.frameFor({ hats: ['CENTER'] }).ships;
+  assert.deepEqual([outside.id, outside.marshalDme, outside.jets, outside.deck], [SHIP, { sa1: 21 }, [], null], 'whose airspace she is in: no jets of hers, no deck');
+  assert.equal(wire.frameFor({ hats: ['CENTER', 'CV_X'] }).ships.length, 1, 'aboard as well: once');
   session.hats = ['TWR'];
   assert.deepEqual(wire.frameFor(session).ships, []);
   assert.equal(wire.frameFor(session), null);

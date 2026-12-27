@@ -183,6 +183,7 @@ function createLookups(deps) {
       procedure: procedureOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,
+      ownersOf: (airspaceId) => airspaces.get(airspaceId)?.ownerPositionIds ?? [],
       shipIds: D.shipIds,
       shipOf: D.shipOf,
       shipsOf: D.shipsOf,

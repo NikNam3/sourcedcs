@@ -22,6 +22,7 @@
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
 const { ROLES } = require('../../../facility/roles.js');
+const { LIMITS } = require('../../ship/limits.js');
 const { lands } = require('../../ship/windows.js');
 const { runningWindow, caseOf } = require('../../ship/reads.js');
 const { isOnDeck, flightOfShipAircraft } = require('../../ship-aircraft/reads.js');
@@ -34,7 +35,6 @@ const EMPTY = Object.freeze({ ...NO_PLACE, establishedAt: null, commencedAt: nul
   passes: Object.freeze({ bolter: 0, waveOff: 0, touchAndGo: 0 }) });
 const MARKS = Object.freeze(['friendly', 'hookUp', 'again', 'zone', 'wavedOff']);
 const APPROACHES = Object.freeze(['A', 'B']);
-const LOWEST = Object.freeze({ caseOne: 20, other: 60 });   // hundreds of feet: CV NATOPS 6.2, 6.4.1
 const MOST_FUEL_LB = 99_900;
 
 const isFuel = (x) => Number.isInteger(x) && x >= 0 && x <= MOST_FUEL_LB;
@@ -69,7 +69,7 @@ const fuel = kind(STATES, (v, args, ctx, state) => be(state, v), { required: ['f
 
 /** Why it has no altitude to hold at, or null. */
 function altitudeProblem(ctx) {
-  const lowest = caseNow(ctx) === 1 ? LOWEST.caseOne : LOWEST.other;
+  const lowest = caseNow(ctx) === 1 ? LIMITS.stack.lowest.caseOne : LIMITS.stack.lowest.other;
   const level = assignedLevel(flightOfShipAircraft(ctx.world, ctx.subjectId)?.facts.vertical.values);
   return level && level.lo >= lowest ? null : refuse('NO_MARSHAL_ALTITUDE', { detail: `${lowest * 100} ft or higher first` });
 }

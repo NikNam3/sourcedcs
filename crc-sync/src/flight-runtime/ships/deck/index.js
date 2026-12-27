@@ -28,8 +28,8 @@ const prefixOf = (ship) => `CRCDECK-${ship}-`;
 const turnBetween = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 const isSame = (a, b) => Math.hypot(a.f - b.f, a.r - b.r) < SAME_M && turnBetween(a.h, b.h) < SAME_DEG;
 
-/** @param {{ directory, store: { world() }, ships: { isFresh, unitNameOf }, trackStore: { clears }, orders: { canAsk, ask }, clock: { now() }, wallClock: { now() } }} d */
-function createDecks({ directory, store, ships, trackStore, orders, clock, wallClock }) {
+/** @param {{ directory, store: { world() }, ships: { isFresh, unitNameOf }, trackStore: { clears }, orders: { canAsk, ask }, clock: { now() }, wallClock: { now() }, helicoptersOn?(ship): object[] }} d `helicoptersOn` rescue/index.js's: tows wait for it too */
+function createDecks({ directory, store, ships, trackStore, orders, clock, wallClock, helicoptersOn = () => [] }) {
   const rolling = createRolling({ clock, wallClock });
   const decks = directory.shipIds().filter(ship => directory.deckPlanOf(ship)?.orders).map(ship => ({ ship, prefix: prefixOf(ship), plan: directory.deckPlanOf(ship).plan, airWing: directory.deckPlanOf(ship).airWing }));
   const blank = () => ({ shown: null, lookedAt: -Infinity, nextAt: -Infinity, isOpen: false, liftIs: {}, liftAt: -Infinity, refused: new Map(), isOneByOne: false, rolling: null, isMoreToCome: false });
@@ -107,7 +107,8 @@ function createDecks({ directory, store, ships, trackStore, orders, clock, wallC
 
   function tickOne(d) {
     const her = ships.unitNameOf(d.ship), now = wallClock.now(), { jets, lifts } = store.world().places[d.ship].facts.deckJets.values;
-    if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ unit: j.unit, type: typeOf(j.type), f: j.place.aheadM, r: j.place.rightM, h: j.h ?? 0 })));
+    const manned = [...ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ unit: j.unit, type: j.type, f: j.place.aheadM, r: j.place.rightM, h: j.h ?? 0 })), ...helicoptersOn(d.ship)];
+    if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts }, manned.map(u => ({ ...u, type: typeOf(u.type) })));
     if (d.isOpen || her === null || !ships.isFresh(d.ship) || Object.keys(jets).length === 0 || !orders.canAsk(PATIENT)) return;
     if (d.shown === null || rolling.isStale(d) || now - d.lookedAt >= lookAgainMs(d)) { if (now >= d.nextAt) look(d, her); return; }
     if (wake(d, her)) return;

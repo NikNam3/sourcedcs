@@ -15,7 +15,7 @@ import { MIN } from '../ship-route-kit.mjs';
 const require = createRequire(import.meta.url);
 const { createFakeTankers } = require('./fake-dcs-tanker.js');
 const { createTankers } = require('../../src/flight-runtime/ships/tanker/index.js');
-const { framesOf } = require('../../src/ship/tanker/frames.js');
+const { framesOf } = require('../../src/ship/flown/frames.js');
 const { windAt } = require('../../src/wind.js');
 const { planeAt } = require('../../src/ship/plane.js');
 const { openTankings } = require('../../src/flight/ship/tankers.js');

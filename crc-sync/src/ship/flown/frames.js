@@ -1,6 +1,6 @@
 'use strict';
 
-// Where the ship will be, as the tanker's ways ask for it. Pure.
+// Where the ship will be, as the ways of the aircraft crc-sync flies round her ask for it. Pure.
 //   framesOf({ route, her, now }) -> (at) => { lat, lon, courseDeg } | null     along her Route (planner.js) while she is steered by one, moved over by as
 //                              much as she is off it now, on the course her formation has (route-reads.js axisAt: that of the next
 //                              launch or recovery, so the pattern does not go round with her every turn), by hand on her own; null beyond its end. Without

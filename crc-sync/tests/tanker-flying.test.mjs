@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { patternWay, SHAPES } = require('../src/ship/tanker/pattern.js');
 const { hawkWay, goalOf } = require('../src/ship/tanker/hawk.js');
-const { offWay } = require('../src/ship/tanker/way.js');
+const { offWay } = require('../src/ship/flown/way.js');
 const { leftPath } = require('../src/ship/tanker/left-path.js');
 const { giveOf, isLow, minutesToDeck } = require('../src/ship/tanker/give.js');
 const { planeAt } = require('../src/ship/plane.js');

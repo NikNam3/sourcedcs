@@ -102,6 +102,9 @@ export function groundOf(field) {
   return null;
 }
 
+/** The Positions that work a ship. */
+export const positionsOfShip = (ship) => _entries.flatMap(e => e.ships.filter(s => s.ship === ship).flatMap(s => s.positions));
+
 /** The Positions of a Facility with this role, in the Facility's order (a list: several may share one). */
 export function positionsWithRole(facilityId, role) {
   const e = _entryOf(facilityId);

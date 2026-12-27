@@ -9,7 +9,7 @@
 //     frame   markup with `data-s="<slot>"`
 //     draw({ look, ui, put, slotOf, isMine })     look: ship-reads.js shipNow · ui: this panel's own picks, an object `start(panel)` made
 //              put(slot, markup) · slotOf(slot) the element · may(word, subjectId?) ship-orders.js mayType
-//     act({ look, ui, a, v, button, order, say, redraw, shift })     order(text, subjectId?, hat?) sends; resolves to the ack or null
+//     act({ look, ui, a, v, button, order, say, sayAck, redraw, shift })     sayAck(ack): what was refused · order(text, subjectId?, hat?) sends; resolves to the ack or null
 // Focus stays on the key that has it; the press is the pointer's going down, so that a redraw cannot lose it.
 
 import { createStationPanels } from '../../station-panels.js';
@@ -106,7 +106,7 @@ function openPanel(root, nameTab, { width, height, css, frame, draw, act, start 
     e.preventDefault();
     const { a, v } = button.dataset;
     if (a === 'ship') { picked = v; written.clear(); render(); return; }
-    act({ look: shipNow(shown), ui, a, v, button, order, say, redraw: render, shift: e.shiftKey });
+    act({ look: shipNow(shown), ui, a, v, button, order, say, sayAck: (ack) => say(refusalOf(ack)), redraw: render, shift: e.shiftKey });
   }
 
   root.classList.add('ship-panel', css);

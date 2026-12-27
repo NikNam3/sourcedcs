@@ -10,20 +10,16 @@
 const { allOf, shipAircraftOfFlight } = require('../../../flight/ship-aircraft/reads.js');
 const { isTanker } = require('../../../flight/ship/tankers.js');
 const { unitOfFlight } = require('../../../flight/ship-aircraft/visitor.js');
+const { BLANK, unitNameOf } = require('../flown/slot.js');
 //   unitOf(world, flightId) · flightIdOf(world, unit)     which DCS unit flies as which flight: by its track, or by its ship aircraft, for a jet at the
 //                              ship is known also without its beacon code; null when it is not known
 
 const nameOf = (ship, side) => `CRCTKR-${ship}-${side}`;
 
 const EMPTY = Object.freeze({
-  asked: null,      // { at, window }: it is to appear on deck
-  tries: 0, notBefore: -Infinity, why: null, // how often it did not, when again, and DCS's reason
-  isOpen: false,    // one of its orders has no answer yet
+  ...BLANK,
   strangerAt: null, // since when it is there without a record
-  hasStood: false,  // it has been seen on deck and has not flown since
-  startedAt: null, landedAt: null, leftAt: null, removedAt: null, homeAt: null,
-  way: null, plan: null, wayAt: -Infinity, speedKt: null, speedAt: -Infinity, retryAt: -Infinity, pastHawk: null,
-  fuel: null, fuelAskedAt: -Infinity, // { lb, at }
+  speedKt: null, speedAt: -Infinity, pastHawk: null,
 });
 
 const freshSlot = (fixed) => ({ ...fixed, ...EMPTY, hose: new Map() }); // hose: DCS unit -> { at, beforeLb }
@@ -39,7 +35,7 @@ function slotsOf(directory) {
 const forget = (slot) => { Object.assign(slot, EMPTY); slot.hose.clear(); };
 
 function seen({ slot, tracks, world }) {
-  const track = tracks.find(t => t.name === `${slot.name}-1`) ?? null;
+  const track = tracks.find(t => t.name === unitNameOf(slot)) ?? null;
   const isIts = track ? (a) => a.unit === Number(track.id) : (a) => a.ship === slot.ship && a.side === slot.side && isTanker(a);
   return { track, aircraft: allOf(world).find(a => a.life.state === 'ACTIVE' && isIts(a)) ?? null };
 }

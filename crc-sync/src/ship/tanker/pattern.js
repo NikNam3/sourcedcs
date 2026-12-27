@@ -9,15 +9,13 @@
 
 const { angleDiff } = require('../../flight-runtime/nav.js');
 const { planeAt } = require('../plane.js');
+const { placing, stepOn, roundFrom, between, courseOf } = require('../flown/round-ship.js');
 const { leftPath } = require('./left-path.js');
 const { TANKER } = require('./tuning.js');
 
-const RAD = Math.PI / 180;
-const STEP_MS = TANKER.stepSec * 1000;
 const CANDIDATES = 24;
 const TURNS = TANKER.joinTurnsNm;
 const MEET_MS = 1000;
-const MIN_NM = 0.3; // no two places nearer together
 
 function circle(r) {
   return { nm: 2 * Math.PI * r, at: (s) => ({ aheadNm: r * Math.sin(s / r), rightNm: r * Math.cos(s / r) - r }) };
@@ -40,35 +38,10 @@ function racetrack({ aheadNm, asternNm, abeamNm }) {
 
 const SHAPES = Object.freeze({ CIRCLE: circle(TANKER.circleNm), RACETRACK: racetrack(TANKER.racetrack) });
 
-/** (at, s) -> { x, y } on `plane`, or null. */
-const placing = (shape, frameAt, plane) => (at, s) => {
-  const f = frameAt(at);
-  if (!f) return null;
-  const { aheadNm: a, rightNm: b } = shape.at(s);
-  const [sin, cos] = [Math.sin(f.courseDeg * RAD), Math.cos(f.courseDeg * RAD)];
-  const { x, y } = plane.toXY(f);
-  return { x: x + a * sin + b * cos, y: y + a * cos - b * sin };
-};
-const between = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
-const courseOf = (p, q) => (Math.atan2(q.x - p.x, q.y - p.y) / RAD + 360) % 360;
-
-/** One step round it at `kt` over the ground: { s, p }, or null. */
-function stepOn(place, at, s, p, kt) {
-  const want = kt * TANKER.stepSec / 3600;
-  let by = want;
-  let q = null;
-  for (let i = 0; i < 4; i++) {
-    q = place(at + STEP_MS, s + by);
-    if (!q) return null;
-    by += want - between(p, q);
-  }
-  return { s: s + by, p: q };
-}
-
 /** The pose on the pattern at `s`, or null. */
 function poseOn(place, at, s, kt) {
   const p = place(at, s);
-  const next = p && stepOn(place, at, s, p, kt);
+  const next = p && stepOn(place, at, s, p, kt, TANKER.stepSec);
   return next && { ...p, h: courseOf(p, next.p) };
 }
 
@@ -108,26 +81,8 @@ function onto({ kind, from, now, frameAt, forMin = TANKER.lookMin, kt = TANKER.k
   const place = placing(shape, frameAt, plane);
   const start = joining({ from: { x: 0, y: 0, h: from.courseDeg }, now, shape, place, kt });
   if (!start) return null;
-  const points = [...start.points];
-  let { s, at } = start;
-  let p = place(at, s);
-  if (!p) return null;
-  if (points.length === 0) points.push({ ...p, at });
-  let [last, lastCourse, before] = [p, null, null];
-  let wasTurning = false;
-  for (const until = now + forMin * 60_000; at < until;) {
-    const next = stepOn(place, at, s, p, kt);
-    if (!next) break;
-    const course = courseOf(p, next.p);
-    lastCourse ??= course;
-    const isTurning = angleDiff(course, before ?? course) > TANKER.turnDeg;
-    if (before !== null && isTurning !== wasTurning && between(last, p) > MIN_NM) { points.push({ ...p, at }); [last, lastCourse] = [p, before]; }
-    [before, wasTurning] = [course, isTurning];
-    ({ s, p } = next);
-    at += STEP_MS;
-    if (angleDiff(course, lastCourse) >= TANKER.stepDeg || between(last, p) >= TANKER.stepNm) { points.push({ ...p, at }); [last, lastCourse] = [p, course]; }
-  }
-  return points.map(({ x, y, at: time }) => ({ ...plane.toLatLon({ x, y }), at: time, kt }));
+  const points = roundFrom({ place, ...start, until: now + forMin * 60_000, kt, detail: TANKER });
+  return points && points.map(({ x, y, at: time }) => ({ ...plane.toLatLon({ x, y }), at: time, kt }));
 }
 
 function patternWay(q) {
