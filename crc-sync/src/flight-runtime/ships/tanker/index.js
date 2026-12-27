@@ -16,7 +16,7 @@ const { haversineM } = require('../../../geo.js');
 const { MINUTE_MS } = require('../../../flight/ship/limits.js');
 const { assignedLevel } = require('../../../flight/read-subject.js');
 const { allOf, isOnDeck } = require('../../../flight/ship-aircraft/reads.js');
-const { openTankings } = require('../../../flight/ship/tankers.js');
+const { openTankings, endTankings } = require('../../../flight/ship/tankers.js');
 const { windowsOf } = require('../../../flight/ship/reads.js');
 const { endOf } = require('../../../flight/ship/windows.js');
 const { framesOf } = require('../../../ship/tanker/frames.js');
@@ -41,6 +41,7 @@ const SWEET_MS = 3 * MINUTE_MS;   // the package check, after it is up
 const FUEL_MS = MINUTE_MS;
 const LANDED_MS = 3 * MINUTE_MS;  // it clears the landing area first
 const REMOVE_AGAIN_MS = 20 * SEC;
+const ABOVE_DECK_M = 50;          // one without a record flies when it is higher
 const HOME_AGAIN_MS = 35 * MINUTE_MS;
 const M_PER_NM = 1852;
 
@@ -59,7 +60,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   const hose = createHose({ sender, store });
   const dcs = createTankerOrders({ orders, clock, wallClock, windAt: (altM) => windAt(weather(), altM), log });
   const missing = new Map(); // ship -> on-deck.js's
-  const lostIds = new Map(); // window id -> Set of record ids that went down for it
+  const spentIds = new Map(); // window id -> Set of the records that flew for it and are over
   let settledAt = wallClock.now() + SETTLE_MS;
   let clears = trackStore.clears;
 
@@ -69,26 +70,30 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   function memberOf(slot, tracks, world) {
     const { track, aircraft } = seen({ slot, tracks, world });
     const isAboard = track !== null && hasLanded(world, Number(track.id));
-    const isUp = aircraft !== null ? !isOnDeck(world, aircraft) : track !== null && !isAboard && slot.leftAt !== null;
-    const lostFor = (window) => [...(lostIds.get(window) ?? [])].filter(id => world.shipAircraft[id]?.side === slot.side || !world.shipAircraft[id]).length;
-    return { slot, track, aircraft, isAboard, isUp, lostFor };
+    const isUp = aircraft !== null ? !isOnDeck(world, aircraft) : track !== null && !isAboard && track.alt > ABOVE_DECK_M;
+    return { slot, track, aircraft, isAboard, isUp };
   }
 
-  /** One that is gone from the air without having landed. Kept beyond its record, which leaves the world after a quarter of an hour. */
-  function noteLost(world) {
+  /** One that has flown and is over, landed or lost. Kept beyond its record, which leaves the world after a quarter of an hour. */
+  function noteSpent(world) {
     for (const a of allOf(world)) {
       const { window } = a.facts.tanker.values;
-      if (a.life.state !== 'ENDED' || a.life.reason !== 'GONE' || window === null || a.facts.launch.values.offAt === null) continue;
-      if (!lostIds.has(window)) lostIds.set(window, new Set());
-      lostIds.get(window).add(a.id);
+      if (a.life.state !== 'ENDED' || window === null || a.facts.launch.values.offAt === null) continue;
+      if (!spentIds.has(window)) spentIds.set(window, new Set());
+      spentIds.get(window).add(a.id);
     }
   }
 
-  /** A unit that has appeared, or did not in time. */
+  /** A unit that has appeared, or did not in time, or is gone from the deck without our word. */
   function noteArrivals(crew) {
-    for (const { slot, track } of crew) {
-      if (track && slot.asked) Object.assign(slot, { tries: 0, why: null, notBefore: -Infinity });
-      if (!track && slot.asked && !slot.isOpen && wallClock.now() - slot.asked.at >= APPEAR_MS && dcs.remove(slot)) dcs.wait(slot, 'NOT_SEEN');
+    const wall = wallClock.now();
+    for (const { slot, track, aircraft, isUp, isAboard } of crew) {
+      if (track && slot.asked) Object.assign(slot, { why: null, notBefore: -Infinity, removedAt: null });
+      if (isUp) slot.tries = 0;
+      slot.strangerAt = track && !aircraft ? slot.strangerAt ?? wall : null;
+      if (!track && slot.hasStood && slot.removedAt === null) dcs.wait(slot, 'LOST_ON_DECK');
+      slot.hasStood = track !== null && !isUp && !isAboard;
+      if (!track && slot.asked && !slot.isOpen && wall - slot.asked.at >= APPEAR_MS) dcs.remove(slot, () => dcs.wait(slot, 'NOT_SEEN'));
       if (!track) Object.assign(slot, { startedAt: null, landedAt: null, leftAt: null, homeAt: null, way: null, fuel: null });
     }
   }
@@ -96,7 +101,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   function workDeck(ship, crew) {
     const world = store.world();
     const now = { mission: clock.now(), wall: wallClock.now() };
-    const plan = deckPlan({ world, ship, crew, now });
+    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now });
     missing.set(ship, plan.missing);
     for (const { member: { slot, aircraft }, window } of plan.serve) {
       if (aircraft.side === null) sender.send({ source: 'world', link: { subjectId: aircraft.id, side: slot.side } });
@@ -135,7 +140,12 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
 
   function goHome(member, shipUnit) {
     const { slot, aircraft } = member;
-    dcs.home(slot, shipUnit, () => { const is = aircraft && store.world().shipAircraft[aircraft.id]; if (is?.life.state === 'ACTIVE' && is.facts.recovery.state !== 'COMMENCED') tell(is.id, 'recovery', 'seen'); });
+    dcs.home(slot, shipUnit, () => {
+      const is = aircraft && store.world().shipAircraft[aircraft.id];
+      if (is?.life.state !== 'ACTIVE' || is.facts.recovery.state === 'COMMENCED') return;
+      tell(is.id, 'recovery', 'seen');
+      for (const end of endTankings(is.flightId ? openTankings(store.world(), is.flightId) : [])) sender.send({ source: 'world', ...end });
+    });
   }
 
   function flyOne(ship, member, tracks) {
@@ -176,6 +186,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   }
 
   function isSettled(tracks) {
+    if (trackStore.clears !== clears) dcs.linkAnew(slots);
     if (trackStore.clears !== clears || tracks.length === 0) { clears = trackStore.clears; settledAt = wallClock.now() + SETTLE_MS; }
     return wallClock.now() >= settledAt;
   }
@@ -193,7 +204,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
       if (!slots.length) return;
       const tracks = tracksNow();
       if (!isSettled(tracks)) return;
-      noteLost(store.world());
+      noteSpent(store.world());
       const crewOf = (ship) => slots.filter(s => s.ship === ship).map(slot => memberOf(slot, tracks, store.world()));
       for (const ship of tankerShips) { const crew = crewOf(ship); noteArrivals(crew); workDeck(ship, crew); }
       const flying = tankerShips.flatMap(crewOf).filter(m => m.track && m.isUp);
@@ -202,7 +213,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
       for (const m of flying) flyOne(m.slot.ship, m, tracks);
       sender.endPass();
     },
-    refuel: hose.refuel,
+    refuel: slots.length ? hose.refuel : () => {},
     minutesToDeck,
     viewOf(ship) {
       if (!directory.tankerOf(ship)) return null;
@@ -218,7 +229,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
       slots.forEach(forget);
       hose.clear();
       missing.clear();
-      lostIds.clear();
+      spentIds.clear();
     },
   };
 }

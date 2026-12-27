@@ -36,10 +36,12 @@ function hawkProblem(receiver, tanker, ctx, own = null) {
 
 /** Why nobody can be sent to it, or null; what the world has seen on its hose it does not ask. */
 function tankerProblem(tanker, ctx) {
-  const fact = tankerOfFlight(ctx.world, tanker)?.facts.tanker;
+  const facts = tankerOfFlight(ctx.world, tanker)?.facts;
+  const fact = facts?.tanker;
   if (!fact) return refuse('TANKER_NOT_SWEET', { detail: 'no tanker' });
   if (ctx.source === 'world') return null;
   if (fact.state !== 'SWEET') return refuse('TANKER_NOT_SWEET', { detail: fact.state });
+  if (facts.recovery.state === 'COMMENCED') return refuse('TANKER_GOING_HOME');
   return fact.values.giveLb > 0 ? null : refuse('TANKER_EMPTY');
 }
 

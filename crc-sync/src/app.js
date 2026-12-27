@@ -54,6 +54,7 @@ const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
 const { buildReports } = require('./app/reports-wiring');
 const { createParWiring } = require('./app/par-wiring');
+const { createShipPictureWire } = require('./flight-runtime/ships/picture-wire');
 const { createDcsOrders } = require('./dcs-orders');
 const { createTrafficWiring } = require('./app/traffic-wiring');
 const { createVoicesWiring } = require('./app/voices-wiring');
@@ -245,7 +246,7 @@ function createApp(deps = {}) {
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
-    trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
+    trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, shipWire: createShipPictureWire({ pictureOf: flight.shipPicture.pictureOf, hatsOf, directory, clock: missionClock }), picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, publishedPoints: () => pointsFrame(flight.pointIndex()), pendingSignOffs,
     timeTick: serverResources.time,
     alerts: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert

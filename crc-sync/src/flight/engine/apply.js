@@ -31,6 +31,7 @@ const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { checkRunway } = require('../effects/runway-checks.js');
 const { may } = require('../authority.js');
 const { refuse, isRefusal } = require('../refusal.js');
+const { tankerOfFlight } = require('../ship/tankers.js');
 const { factRefusal, relationRefusal } = require('../pilot-word.js');
 const { draftOf, changesOf, recordOf } = require('./world.js');
 const { subjectOf, target, runStep, ctxFor } = require('./step.js');
@@ -70,7 +71,7 @@ function viaEntry(world, input, env) {
   const tgt = target(world, input, subject);
   if (isRefusal(tgt)) return tgt;
   if (input.source === 'controller') {
-    const unable = tgt.type === 'fact' ? factRefusal(tgt.mod, input.kind, input.args ?? {}, subject, env.ctx.lookups) : null;
+    const unable = tgt.type === 'fact' ? factRefusal(tgt.mod, input.kind, input.args ?? {}, subject, { lookups: env.ctx.lookups, isTanker: tankerOfFlight(world, subject.id) !== null }) : null;
     if (unable) return unable;
     const stale = staleness(input, tgt);
     if (stale) return stale;

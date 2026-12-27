@@ -4,7 +4,7 @@
 // jet hooks up also when nobody sent it, or without a flight record: then nothing can be written down, but the tanker still gets no order.
 //   refuel({ unit, isOn })     DCS's event, from grpc-client.js; it is looked at in the next tick
 //   tick({ members, tracks, world, now })     members: [{ slot, track, aircraft }] of those in the air
-//   isBusy(member, tracks, world)     somebody is on its hose, or so near that it is about to be: no order now
+//   isBusy(member, tracks, world)     somebody is on its hose, or anybody so near that he is or is about to be: no order now
 // An end DCS never told is seen by the distance. What it gave is its fuel before and after, less what it burnt; null when that is not known.
 
 const { haversineM } = require('../../../geo.js');
@@ -15,7 +15,8 @@ const { unitOf, flightIdOf } = require('./slots.js');
 const SEC = 1000;
 const M_PER_NM = 1852;
 const NEAR_NM = 0.5;       // so near a tanker the one it hooks up to is that one
-const ABOUT_NM = 0.15;     // so near it is about to
+const ABOUT_NM = 0.15;     // so near it is on it or about to
+const ABOUT_M = 150;       // and no higher or lower
 const APART_NM = 1;
 const APART_MS = 10 * SEC;
 const READ_MS = 15 * SEC;  // so long the fuel after it is waited for
@@ -110,12 +111,8 @@ function createHose({ sender, store }) {
     },
     isBusy({ slot, track, aircraft }, tracks, world) {
       if (slot.hose.size > 0) return true;
-      return its(world, aircraft).some((r) => {
-        if (r.state === 'RECEIVING') return true;
-        const unit = unitOf(world, receiverOf(r));
-        const jet = unit === null ? null : tracks.find(t => Number(t.id) === unit);
-        return Boolean(jet) && nm(track, jet) <= ABOUT_NM;
-      });
+      return its(world, aircraft).some(r => r.state === 'RECEIVING')
+        || tracks.some(t => t.id !== track.id && Math.abs(t.alt - track.alt) <= ABOUT_M && nm(track, t) <= ABOUT_NM);
     },
     clear() { events.length = 0; ended.clear(); apart.clear(); },
   };

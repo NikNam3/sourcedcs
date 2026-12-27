@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { tankerFile, carrierFile, SHIP, TANKER } from './helpers/ship-kit.mjs';
+import { tankerFile, carrierFile, twoShips, SHIP, TANKER } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { validateFacility } = require('../src/facility/schema.js');
 const { createDirectory } = require('../src/facility/directory.js');
+const { checkAcross } = require('../src/facility/checks.js');
 const directory = (config) => createDirectory([{ config }]);
 
 test('a file with it and one without', () => {
@@ -38,4 +39,12 @@ test('no shipped facility file has a tanker', () => {
     const { ships = {} } = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     assert.deepEqual(Object.values(ships).filter(s => s.tanker), [], f);
   }
+});
+
+test('a tanker callsign is one ship\'s only, over all files', () => {
+  const [first, second] = twoShips();
+  for (const file of [first, second]) for (const ship of Object.values(file.ships)) ship.tanker = structuredClone(TANKER);
+  const clash = checkAcross([{ file: 'a.json', config: first }, { file: 'b.json', config: second }]);
+  assert.match(clash.reason, /MAULER61/);
+  assert.deepEqual(clash.files, ['a.json', 'b.json']);
 });

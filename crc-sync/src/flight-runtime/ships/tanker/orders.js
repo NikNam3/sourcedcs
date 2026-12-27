@@ -31,10 +31,10 @@ function createTankerOrders({ orders, clock, wallClock, windAt, log }) {
     return slot.isOpen;
   }
 
-  /** It did not appear: later again, each time later. */
+  /** It did not appear, or not for long: later again, each time later. */
   function wait(slot, why) {
     const waitMs = Math.min(MOST_WAIT_MS, FIRST_WAIT_MS * 2 ** slot.tries);
-    if (slot.why !== why) log.warn('the recovery tanker does not appear on deck', { ship: slot.ship, side: slot.side, why });
+    if (slot.why !== why) log.warn('the recovery tanker does not stand on deck', { ship: slot.ship, side: slot.side, why });
     Object.assign(slot, { asked: null, tries: slot.tries + 1, notBefore: wallClock.now() + waitMs, why });
   }
 
@@ -51,7 +51,8 @@ function createTankerOrders({ orders, clock, wallClock, windAt, log }) {
     canSend, wait,
     spawn(slot, window, ship) {
       const asked = { at: wallClock.now(), window };
-      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship }), () => {}, (answer) => wait(slot, answer?.why ?? 'NO_ANSWER'))) slot.asked = asked;
+      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship }), () => {}, (answer) => { if (answer) wait(slot, answer.why ?? 'NO_ANSWER'); })) // without an answer it may still appear: index.js looks
+         slot.asked = asked;
     },
     start: (slot) => send(slot, 'start', lua.startLua(slot.name), () => { slot.startedAt = wallClock.now(); }),
     fly(slot, way, plan) {
@@ -63,7 +64,13 @@ function createTankerOrders({ orders, clock, wallClock, windAt, log }) {
       if (send(slot, 'speed', lua.speedLua({ name: slot.name, ms: inAir(kt, course, altFt * M_PER_FT) }), () => {}, () => { slot.speedKt = was; })) Object.assign(slot, { speedKt: kt, speedAt: clock.now() });
     },
     home: (slot, ship, done) => send(slot, 'home', lua.homeLua({ name: slot.name, ship }), () => { Object.assign(slot, { homeAt: wallClock.now(), way: null }); done(); }),
-    remove: (slot) => send(slot, 'off the deck', removeLua([slot.name]), () => { slot.removedAt = wallClock.now(); }),
+    remove(slot, done = () => {}) {
+      if (send(slot, 'off the deck', removeLua([slot.name]), done)) slot.removedAt = wallClock.now();
+    },
+    /** DCS is there anew and answers no question from before: what was under way is asked again. */
+    linkAnew(slots) {
+      for (const slot of slots.filter(s => s.isOpen)) Object.assign(slot, { isOpen: false, way: null, speedKt: null });
+    },
     /** The fuel of these: into each slot, once, in mission time. */
     fuel(slots) {
       if (!slots.length || !orders.canAsk({ isPatient: true })) return;

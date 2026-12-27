@@ -26,7 +26,7 @@ function createTankerCalls({ store, pilots, saying, settings }) {
   function add(flightId, what, more = {}) {
     const flight = pilots.get(flightId);
     const pos = flight && pilots.positionOf(flight.facts);
-    if (!pos || !pilots.isHeard(pos)) return;
+    if (!pos) return;
     const id = `t${made += 1}`;
     calls.set(id, { id, flightId, pos, dueAt: saying.later(settings.readbackS), what, ...more });
   }

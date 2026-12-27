@@ -9,6 +9,7 @@
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
 //   ships       what DCS shows of the ships and the jets at them (ships/index.js, docs/adr/0223): the lookups shipMotion,
 //               shipPosition and coastNm, and the world inputs of a deck
+//   shipPicture how a ship is this second, for her panels (ships/picture.js, docs/adr/0226)
 //   tankers     the recovery tankers crc-sync flies (ships/tanker/index.js, docs/adr/0225): the lookup minutesToDeck
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
@@ -33,6 +34,8 @@ const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createShips } = require('./ships/index.js');
 const { createSteering } = require('./ships/steering/index.js');
+const { createShipPicture } = require('./ships/picture.js');
+const { deckAir } = require('../ship/measured/deck-air.js');
 const { createTankers } = require('./ships/tanker/index.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
@@ -133,10 +136,11 @@ function createFlightRuntime(d) {
     observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, toMagnetic: d.toMagnetic ?? (() => null),
     stationsOf: (ship) => steering?.stationsOf(ship) ?? null, comingFinal: (ship) => steering?.comingFinal(ship) ?? null, wallClock, log });
   steering = createSteering({ env, directory, store, ships, areas: airspaces, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null), lookupsFor, staffing,
-    orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
+    toMagnetic: d.toMagnetic ?? (() => null), orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
     orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
   store.onReset(() => { steering.reset(); tankers.reset(); });
+  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
@@ -166,7 +170,7 @@ function createFlightRuntime(d) {
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, ships, steering, tankers, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
+  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, steering, tankers, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };

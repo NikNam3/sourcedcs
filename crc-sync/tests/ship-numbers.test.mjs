@@ -58,7 +58,7 @@ test('refused: no such radial, no such field, twice, the wrong Position', () => 
 test('her controllers are sent the numbers as they are now', () => {
   const k = setUp();
   const ship = () => shipPlaces(k.world(), [DEP], k.directory, k.lookups).find(p => p.id === SHIP);
-  assert.deepEqual(ship().numbers, { finalDeg: 20, marshalDeg: 200 });
+  assert.deepEqual(ship().numbers, { finalDeg: 20, brcDeg: 29, marshalDeg: 200 });
   k.final.CVN72 = 25;
-  assert.deepEqual(ship().numbers, { finalDeg: 25, marshalDeg: 205 });
+  assert.deepEqual(ship().numbers, { finalDeg: 25, brcDeg: 34, marshalDeg: 205 });
 });

@@ -79,6 +79,7 @@ const WORDS = {
   NO_MARSHAL_ALTITUDE: always('no holding altitude yet'),
   NO_APPROACH_TIME: always('no approach time yet'),
   TANKER_NOT_SWEET: always('not a tanker with a working hose'),
+  TANKER_GOING_HOME: always('the tanker is on its way down'),
   TANKER_EMPTY: always('the tanker has nothing to give'),
   HAWK_TOO_LATE: (r) => r.detail ?? 'too late for the tanker to be there',
   RECOVERY_CLOSING: always('the recovery is closing'),

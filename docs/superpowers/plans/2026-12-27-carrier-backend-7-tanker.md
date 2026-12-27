@@ -64,7 +64,7 @@ New against new: `pattern.js` and `hawk.js` both give a `Way` (`way.js`), so the
 - file key `ships.<id>.tanker { orders, type, aircraft: [{ side, callsign, mhz, tacan: { channel, band, ident } }] }`, `directory.tankerOf(ship)`; lookup `minutesToDeck(ship, flightId)`.
 - refusals `TANKER_NOT_SWEET`, `TANKER_EMPTY`, `HAWK_TOO_LATE`.
 
-- [ ] Tests first: every row of G and T; SOUR ends its tankings; a sent jet that lands ends its own; HAWK 7 minutes from the deck is refused, 8 is not; another Position than DEPARTURE is refused; BRIDGE's words. Fail, build, pass, commit.
+- [x] Tests first: every row of G and T; SOUR ends its tankings; a sent jet that lands ends its own; HAWK 7 minutes from the deck is refused, 8 is not; another Position than DEPARTURE is refused; BRIDGE's words. Fail, build, pass, commit.
 
 ### Task 2: where it flies
 
@@ -72,7 +72,7 @@ New against new: `pattern.js` and `hawk.js` both give a `Way` (`way.js`), so the
 
 **Produces:** `Way { points: [{ lat, lon, at, kt }], kind }`; `offWay(way, place, now)` -> `{ offNm, leftNm }`; `patternWay({ shape: 'CIRCLE'|'RACETRACK', from, now, shipAt, forMin, kt })`; `hawkWay({ tanker, goal, now })` -> `Way & { missSec }` or null; `goalOf({ ship, courseDeg })`; `giveOf`, `isHomeFuel`; `minutesToDeck({ rangeNm, kt, shipKt })`.
 
-- [ ] Tests: a tanker flown along the way stays within 0.1 NM of a circle of 2.5 NM with the ship on its right edge, and is over her on her course; racetrack within 10 NM ahead, 6 astern, 3 to 5 abeam, turns left; through a 120 degree turn of the ship no step is faster than the speed allows; hawk from 216 places with 8 minutes notice: at least 210 have a way, and each arrives within 0.2 NM. Fail, build, pass, commit.
+- [x] Tests: a tanker flown along the way stays within 0.1 NM of a circle of 2.5 NM with the ship on its right edge, and is over her on her course; racetrack within 10 NM ahead, 6 astern, 3 to 5 abeam, turns left; through a 120 degree turn of the ship no step is faster than the speed allows; hawk from 216 places with 8 minutes notice: at least 210 have a way, and each arrives within 0.2 NM. Fail, build, pass, commit.
 
 ### Task 3: the pilot in DCS
 
@@ -80,14 +80,14 @@ New against new: `pattern.js` and `hawk.js` both give a `Way` (`way.js`), so the
 
 **Produces:** `createTankers(d)` -> `{ tick, refuel({ unit, isOn }), viewOf(ship), minutesToDeck }`.
 
-- [ ] Tests over a flying fake: from the air plan to deck, catapult, circle, SWEET; a jet sent, plugged, no order until it is off; the hawk beside a jet as it passes the deck; home and landed, deck fouls, unit removed; every line of Review Focus. Fail, build, pass, commit.
+- [x] Tests over a flying fake: from the air plan to deck, catapult, circle, SWEET; a jet sent, plugged, no order until it is off; the hawk beside a jet as it passes the deck; home and landed, deck fouls, unit removed; every line of Review Focus. Fail, build, pass, commit.
 
 ### Task 4: its voice
 
 **Files:** create `src/voices/tanker-calls.js`; modify `voices/{index,pilots,phrases}.js`. Test: `tests/voices-tanker.test.mjs`.
 
-- [ ] `sweet, <give> to give`, `plugged and receiving`, `<side> complete, <gave>, <give> to give`, `going home`; only where a human works, on DEPARTURE's frequency; read-backs as for every simulated pilot.
+- [x] `sweet, <give> to give`, `plugged and receiving`, `<side> complete, <gave>, <give> to give`, `going home`; only where a human works, on DEPARTURE's frequency; read-backs as for every simulated pilot.
 
 ### Task 5: papers, whole suites, breaks, one review, one fix pass
 
-- [ ] ADR 0225, CLAUDE.md, design, handoff. Both suites. Break the hose rule, the 8 minute rule, `orders`, the spot retry, the home fuel: each must fail a test.
+- [x] ADR 0225, CLAUDE.md, design, handoff. Both suites. Break the hose rule, the 8 minute rule, `orders`, the spot retry, the home fuel: each must fail a test.

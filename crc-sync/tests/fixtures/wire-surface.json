@@ -58,6 +58,7 @@
       "published-points",
       "radio-link-groups-ack",
       "radio-relay-status",
+      "ship-picture",
       "snapshot",
       "status",
       "theater",
@@ -288,6 +289,27 @@
         "plotAgeMs",
         "positionId",
         "trail"
+      ]
+    },
+    "shipPicture": {
+      "frame": [
+        "at",
+        "ships",
+        "type",
+        "version"
+      ],
+      "ship": [
+        "at",
+        "escorts",
+        "id",
+        "intoWind",
+        "jets",
+        "maxCrossKt",
+        "motion",
+        "ordered",
+        "overDeck",
+        "weather",
+        "wind"
       ]
     },
     "publishedPoints": {

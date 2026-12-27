@@ -17,7 +17,7 @@ const shipsOf = (hats, directory) => [...new Set(hats.map(h => directory.facilit
 
 const shipPlaces = (world, hats, directory, lookups) => shipsOf(hats, directory)
   .flatMap(ship => [ship, ...directory.catapultsOf(ship)]).map(id => world.places[id]).filter(Boolean)
-  .map(p => (p.placeKind === 'ship' ? { ...p, numbers: numbersOf(world, p.id, lookups), steering: lookups.shipSteering(p.id), tankers: lookups.shipTankers(p.id) } : p));
+  .map(p => (p.placeKind === 'ship' ? { ...p, numbers: numbersOf(world, p.id, lookups, directory.deckOf(p.id).landingAreaDeg), steering: lookups.shipSteering(p.id), tankers: lookups.shipTankers(p.id) } : p));
 
 const shipAircraftShown = (world, hats, directory) => shipsOf(hats, directory).flatMap(ship => shipAircraftOf(world, ship))
   .map(a => ({ ...a, mark: markOf(world, a) }));
@@ -25,4 +25,4 @@ const shipAircraftShown = (world, hats, directory) => shipsOf(hats, directory).f
 const flightsAtShips = (world, hats, directory) => [...new Set(shipAircraftShown(world, hats, directory)
   .map(a => flightOfShipAircraft(world, a.id)?.id).filter(Boolean))];
 
-module.exports = { shipPlaces, shipAircraftShown, flightsAtShips };
+module.exports = { shipsOf, shipPlaces, shipAircraftShown, flightsAtShips };

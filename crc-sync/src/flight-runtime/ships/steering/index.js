@@ -9,6 +9,7 @@
 //   comingFinal(ship)   { finalDeg, isOnIt } of the next leg that lands, true degrees; null by hand, with none ahead, or while DCS does not take
 //                       her orders: a bearing told to pilots is one she will really be on
 //   orderedRouteOf(ship)  the route DCS sails her on; null while it does not: nobody steers her, or not by crc-sync
+//   orderedNow(ship)    { courseDeg, kt } she is steered to now, by hand or at the end of her turn; null: nobody steers her, or no route
 //   viewOf(ship)        what her Positions are shown (`steering` of her place, wire/ship-view.js); null for a ship nobody steers
 // While she, her sea or the wind is unknown nothing is guessed: she keeps the route she has, and without one she gets no order.
 
@@ -27,6 +28,7 @@ const { createRouteKeeper } = require('./route-keeper.js');
 const { createRouteFile } = require('./route-file.js');
 const { createHelm } = require('./helm.js');
 const { createDcsShips } = require('./dcs-ships.js');
+const { trackOf } = require('./track-view.js');
 
 const EDGE_SHIFT_MS = 1.5 * MINUTE_MS; // the edge is worked out in whole minutes: it is shown anew only when it moved by more
 
@@ -36,10 +38,11 @@ const EDGE_SHIFT_MS = 1.5 * MINUTE_MS; // the edge is worked out in whole minute
  * @param {{ positionOf, escortsOf, unitNameOf, isFresh, coastNmAt }} d.ships the measured ones @param {object} d.areas src/airspace/areas.js
  * @param {{ grid }|null} d.terrainStore @param {() => object|null} d.weather sim.weather's value
  * @param {(world) => object} d.lookupsFor @param {{ staffed(pos) }} d.staffing
+ * @param {(trueDeg, lat, lon) => number|null} [d.toMagnetic]
  * @param {{ canAsk, ask }} d.orders src/dcs-orders.js @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
  * @param {{ warn, error }} d.log
  */
-function createSteering({ env, directory, store, ships, areas, terrainStore, weather, lookupsFor, staffing, orders, clock, wallClock, log }) {
+function createSteering({ env, directory, store, ships, areas, terrainStore, weather, lookupsFor, staffing, toMagnetic = () => null, orders, clock, wallClock, log }) {
   const steered = directory.shipIds().filter(ship => directory.steeringOf(ship) !== null);
   const steering = new Map(steered.map(ship => [ship, directory.steeringOf(ship)]));
   const bridges = new Map(steered.map(ship => [ship, directory.positionsWithRole(ROLES.CV_BRIDGE).filter(p => directory.shipsOf(p).includes(ship))]));
@@ -52,6 +55,13 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
   const edges = new Map(); // ship -> when she leaves her sea as she goes, null while nobody has to know
   const deckDegOf = (ship) => directory.deckOf(ship).landingAreaDeg;
   const orderOf = (ship) => store.world().places[ship].facts.shipOrder;
+
+  /** A course where she is, as pilots are told it: 1 to 360. */
+  function magneticAt(ship, trueDeg) {
+    const her = ships.positionOf(ship);
+    const deg = her && toMagnetic(trueDeg, her.lat, her.lon);
+    return deg === null ? null : (Math.round(deg) + 359) % 360 + 1;
+  }
 
   /** The escorts that are there: by short name, where they are. */
   const escortsOf = (ship) => Object.fromEntries(ships.escortsOf(ship).filter(e => e.id !== null && e.state !== 'LOST' && e.at !== null).map(e => [e.id, e.at]));
@@ -125,6 +135,13 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       return leg && { finalDeg: leg.finalDeg, isOnIt: clock.now() >= leg.startAt };
     },
     orderedRouteOf: (ship) => (steering.has(ship) && isSteered(ship) ? keeper.routeOf(ship) : null),
+    orderedNow(ship) {
+      if (!steering.has(ship)) return null;
+      const { state, values: { courseDeg, kt } } = orderOf(ship);
+      if (state === 'MANUAL') return { courseDeg, kt };
+      const now = clock.now();
+      return trackOf(keeper.routeOf(ship)).find(s => s.toAt > now) ?? null;
+    },
     viewOf(ship) {
       if (!steering.has(ship)) return null;
       const route = orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;
@@ -132,8 +149,8 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       const { name, stations } = orderedStations(store.world(), ship, steering.get(ship));
       const seen = new Map(ships.escortsOf(ship).map(e => [e.id, e]));
       return {
-        isOrdered: isSteered(ship), windows: route?.windows ?? {}, edgeAt: edges.get(ship) ?? null, formation: name, stations, formations,
-        legs: (route?.legs ?? []).map(({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows }) => ({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows })),
+        isOrdered: isSteered(ship), windows: route?.windows ?? {}, track: trackOf(route).map(t => ({ ...t, magneticDeg: magneticAt(ship, t.courseDeg) })), edgeAt: edges.get(ship) ?? null, formation: name, stations, formations,
+        legs: (route?.legs ?? []).map(({ courseDeg, finalDeg, kt, startAt, steadyAt, closeAt, lands, windows }) => ({ courseDeg, brcDeg: magneticAt(ship, courseDeg), finalDeg, kt, startAt, steadyAt, closeAt, lands, windows })),
         escorts: Object.keys(escorts).map(id => ({ id, unit: seen.get(id)?.unit ?? null, state: seen.get(id)?.state ?? null, minutes: seen.get(id)?.minutes ?? null })),
       };
     },

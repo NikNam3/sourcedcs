@@ -7,7 +7,8 @@
 //   NOTHING   neither
 //   CANNOT    no simulated pilot can do it
 // An entry is a word, or `(args, { role, lookups }) => word` where it depends: `role` is the simulated flight's in a relation.
-// What CANNOT refuses is a controller's entry only: the world, an effect and a grant go on as for any flight. Pure.
+// A recovery tanker (docs/adr/0225) is flown by a pilot of its own, who takes an altitude and flies the rest by himself: what another would fly
+// he CANNOT. What CANNOT refuses is a controller's entry only: the world, an effect and a grant go on as for any flight. Pure.
 
 const { refuse } = require('./refusal.js');
 
@@ -39,12 +40,16 @@ function pilotWord(mod, kind, args, { role = null, lookups }) {
 /** Whether a simulated aircraft flies it. False before it has one: a strip is written before its aircraft is there. */
 const isSimulated = (flightId, lookups) => lookups.aircraft(flightId)?.simulated === true;
 
+const TANKER_FLIES = Object.freeze({ vertical: Object.freeze(['maintain', 'block']) });
+
 const unable = (flight) => refuse('PILOT_UNABLE', { detail: flight.callsign });
 
-/** A controller's entry on a flight's fact. @returns {object|null} PILOT_UNABLE, null when nothing is in the way */
-function factRefusal(mod, kind, args, flight, lookups) {
-  if (flight.kind !== 'flight' || !isSimulated(flight.id, lookups)) return null;
-  return pilotWord(mod, kind, args, { lookups }) === 'CANNOT' ? unable(flight) : null;
+/** A controller's entry on a flight's fact; `isTanker`: it is a recovery tanker. @returns {object|null} PILOT_UNABLE, null when nothing is in the way */
+function factRefusal(mod, kind, args, flight, { lookups, isTanker = false }) {
+  if (flight.kind !== 'flight') return null;
+  if (!isTanker && !isSimulated(flight.id, lookups)) return null;
+  const word = pilotWord(mod, kind, args, { lookups });
+  return word === 'CANNOT' || (isTanker && word === 'FLIES' && !TANKER_FLIES[mod.name]?.includes(kind)) ? unable(flight) : null;
 }
 
 /** The same for a relation: every flight in it is asked, whoever's strip it was typed on. */

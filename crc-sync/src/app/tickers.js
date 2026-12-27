@@ -84,6 +84,8 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
     // The PAR picture (docs/adr/0190): measured, then each PAR session its frame (src/par/; H115: under a second).
     { name: 'par', periodMs: par.sampleMs, tick: () => { par.sampler.tick(); wsHub.sendPar(); } },
+    // A ship as she is, to the sessions at her (docs/adr/0226).
+    { name: 'ship-picture', periodMs: 1000, tick: () => wsHub.sendShipPicture() },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
     { name: 'conflict-alert', periodMs: 1000, tick: () => { const alerted = alerts.tick(wallClock.now()); if (inhibitsChanged() || alerted) broadcastEfspAlerts(); } },

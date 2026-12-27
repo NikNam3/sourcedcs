@@ -19,6 +19,8 @@ const EMPTY = Object.freeze({
   asked: null,      // { at, window }: it is to appear on deck
   tries: 0, notBefore: -Infinity, why: null, // how often it did not, when again, and DCS's reason
   isOpen: false,    // one of its orders has no answer yet
+  strangerAt: null, // since when it is there without a record
+  hasStood: false,  // it has been seen on deck and has not flown since
   startedAt: null, landedAt: null, leftAt: null, removedAt: null, homeAt: null,
   way: null, plan: null, wayAt: -Infinity, speedKt: null, speedAt: -Infinity, retryAt: -Infinity, pastHawk: null,
   fuel: null, fuelAskedAt: -Infinity, // { lb, at }

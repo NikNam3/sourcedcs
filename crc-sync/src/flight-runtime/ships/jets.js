@@ -4,6 +4,7 @@
 // for all ships.
 //   see(ships, tracks)      a second's look at them; `ships` is [{ ship, frame, deck, her, at }]
 //   inputsOf(world, ship)   due now, [{ input, unit?, tells? }] · note(entry) it was sent
+//   all()                   every jet it has seen this second
 //   at(trackId)             { ship, jet, place } or null · isAreaEmpty(ship)
 
 const { stepJet } = require('../../ship/measured/jet.js');
@@ -33,7 +34,7 @@ function createJets({ measuredOf, jetsOf }) {
     const was = other?.ship === entry.ship ? other : null;
     const jet = stepJet(was?.jet ?? null, place, entry.at, entry.deck);
     const isSame = was !== null && jet.phase !== 'AIR' && (jet.phase === was.jet.phase || (jet.phase === 'FINAL' && was.jet.phase === 'PATTERN')); // the same stay
-    return { ship: entry.ship, unit, type: track.type || null, jet, place, told: was ? stillTold(was.told, was.jet, jet) : NOTHING_TOLD,
+    return { ship: entry.ship, unit, type: track.type || null, jet, place, courseDeg: m.courseDeg, told: was ? stillTold(was.told, was.jet, jet) : NOTHING_TOLD,
       since: was?.since ?? entry.at,
       isDropped: isSame && was.isDropped, isKnown: isSame && was.isKnown };
   }
@@ -72,7 +73,7 @@ function createJets({ measuredOf, jetsOf }) {
     if (input.kind === 'passed') j.jet = { ...j.jet, passed: null };
   }
 
-  return { see, inputsOf, note, at: (trackId) => jets.get(Number(trackId)) ?? null, clear: () => { jets = new Map(); stoodAt.clear(); } };
+  return { see, inputsOf, note, all: () => [...jets.values()], at: (trackId) => jets.get(Number(trackId)) ?? null, clear: () => { jets = new Map(); stoodAt.clear(); } };
 }
 
 module.exports = { createJets };

@@ -24,9 +24,23 @@ the records, the readbacks, the voices.
 ## Ours, without a source
 
 - A usual height of 2,500 ft; an altitude on the strip wins. SWEET three minutes after take-off. Taken off the deck three minutes after landing, and not used twice.
-- One lost in the air is not replaced for the same recovery. A place on deck that DCS refuses is asked for again, not another aircraft beside it.
+- One that has flown for a recovery is not replaced for it, landed or lost. A place on deck that DCS refuses is asked for again, not another aircraft beside it.
 - One tanker hawks one jet at a time. A jet whose time to the deck is not known cannot be hawked.
 - A jet's own fuel is not read from DCS: controllers type what the pilot says.
+
+## After the review
+
+A fresh review of the step (2026-12-27) found these; each has a test (`tests/tanker-review*.test.mjs`, `tanker-rules.test.mjs`).
+
+- One that had landed was followed by another in a window for both, which held the ship past its end. What has flown for a recovery now counts for it.
+- A usual recovery is as long as the way home takes, so it went home as the recovery opened. With nobody waiting it now stays to 10 minutes before the end, and goes at 20 only when
+  somebody has landed and none of the ship's jets is up.
+- An order open when the link to DCS came back stayed open for good. One that dies on deck was put up again at once, for ever. One dropped by a controller stayed on deck and blocked it: on deck it is
+  taken away after 20 seconds, in the air it goes home.
+- On its way home nobody can be sent to it (`TANKER_GOING_HOME`), and those sent are free. A jet that is gone or diverts frees the tanker that was to be beside it.
+- He read back headings and speeds he does not fly: they are refused (`PILOT_UNABLE`); an altitude is his.
+- No order while anybody is within 0.15 NM and 150 m of it: after a restart nothing else says that a jet without a flight is on its hose.
+- A tanker's callsign is one ship's only, over all facility files.
 
 ## Not done
 
