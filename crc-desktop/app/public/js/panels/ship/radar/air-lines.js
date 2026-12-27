@@ -53,8 +53,8 @@ function aircraft({ c, p, label, isPicked }, { g, set, taken }) {
     ${room ? html`${path([onRing(room.end, from), room.end], '')}<rect class="hit" x="${fixed(room.box[0])}" y="${fixed(room.box[1])}" width="${fixed(w)}" height="${LABEL_PX}"/>${lines.map((l, i) => words(room.box[0], room.box[1] + 11 + i * 13, marked(l)))}` : NOTHING}</g>`;
 }
 
-/** @param {object} screen radar-screen.js @param {{ kind: string, toTrue, toMagnetic, clip: string }} o */
-export function airLines(look, screen, { kind, toTrue, toMagnetic, clip }) {
+/** @param {object} screen radar-screen.js @param {{ kind: string, toTrue, toMagnetic, clip: string, mayDivert: boolean }} o */
+export function airLines(look, screen, { kind, toTrue, toMagnetic, clip, mayDivert }) {
   const { set, seen } = screen, g = screen.geo(), { at, diverts } = look.picture, marks = drawMarks(marksOf(kind, look, toTrue), g), [sx, sy] = g.ship;
   const all = screen.contacts.filter(c => !c.isShip && seen.has(c.id)), drawn = all.map(c => ({ c, p: g.at(seen.get(c.id)), label: labelOf(c, { kind, look }), isPicked: c.id === set.pick })).filter(d => g.isInside(d.p, 4))
     .sort((a, b) => b.label.isMine - a.label.isMine || String(a.label.side).localeCompare(String(b.label.side)));
@@ -64,5 +64,5 @@ export function airLines(look, screen, { kind, toTrue, toMagnetic, clip }) {
       <path class="sh" transform="translate(${xy(g.ship)}) rotate(${fixed(at.headingDeg)})" d="M-3 7V-5L0 -9L3 -5V7Z"/>
       ${set.mark ? html`${path([g.ship, edgeAt(g.ship, set.mark.deg)], 'eb')}<circle class="eb" cx="${fixed(sx)}" cy="${fixed(sy)}" r="${fixed(set.mark.nm * g.perNm)}"/>` : NOTHING}
       ${tanker ? path([g.at(seen.get(tanker.id)), g.at(seen.get(picked.id))], 'tie') : NOTHING}${drawn.map(d => aircraft(d, { g, set, taken }))}${marks.over}</g>
-    ${frameLines(look, { set, geo: g, toTrue, toMagnetic, one: read(picked), tanker: read(tanker) })}`;
+    ${frameLines(look, { set, geo: g, toTrue, toMagnetic, one: read(picked), tanker: read(tanker), mayDivert })}`;
 }

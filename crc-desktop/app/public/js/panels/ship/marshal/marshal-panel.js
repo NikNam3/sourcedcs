@@ -6,8 +6,9 @@
 import { createShipPanel } from '../ship-panel.js';
 import { askValue } from '../ask-value.js';
 import { MARSHAL_MENU, askRemark, openAircraftMenu } from '../aircraft-menu.js';
-import { minuteOf, readAngels, readFuel, readMinute, readRadial } from '../board-parts.js';
+import { readAngels, readFuel, readMinute, readRadial } from '../board-parts.js';
 import { readEven } from '../prifly/prifly-model.js';
+import { hhmm } from '../values.js';
 import { levelsFor } from './marshal-model.js';
 import { MARSHAL_FRAME, marshalSlots } from './marshal-view.js';
 
@@ -23,10 +24,10 @@ function act(press) {
   if (!jet) { actOnShip(press); return; }
   if (a === 'tell') openAircraftMenu(button, jet, MARSHAL_MENU, order);
   if (a === 'remark') askRemark(button, jet);
-  if (a === 'give') order(`EAT ${minuteOf(look.picture.proposed.approachAt[v])}`, v);
+  if (a === 'give') order(`EAT ${hhmm(look.picture.proposed.approachAt[v])}`, v);
   if (a === 'eat') askValue(button, { label: 'Approach time', read: readMinute, pick: (t) => order(`EAT ${t}`, v) });
   if (a === 'fuel') askValue(button, { label: 'Fuel, thousands of pounds', read: readFuel, pick: (t) => order(`FUEL ${t}`, v) });
-  if (a === 'app') askValue(button, { choices: ['A', 'B'].map(x => ({ text: x, value: x, on: x === jet.facts.recovery.values.approach })), pick: (x) => order(`EAT ${minuteOf(jet.facts.recovery.values.approachAt)} ${x}`, v) });
+  if (a === 'app') askValue(button, { choices: ['A', 'B'].map(x => ({ text: x, value: x, on: x === jet.facts.recovery.values.approach })), pick: (x) => order(`EAT ${hhmm(jet.facts.recovery.values.approachAt)} ${x}`, v) });
   if (a === 'ang' && jet.flight) askValue(button, { label: 'Angels', read: readAngels, choices: levelsFor(look, jet), pick: (t) => order(t, jet.flight.id, jet.isMine ? jet.holder : undefined) });
 }
 

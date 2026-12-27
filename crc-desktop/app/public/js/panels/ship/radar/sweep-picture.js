@@ -6,7 +6,7 @@
 //     scene() -> { now, at, halfNm, middle: [x, y], gain, sea, trailMin, wind, contacts, heightAt, wake }   `halfNm` from the middle of the picture
 //                 to its edge; the ship stands at `middle`, -1 to 1 from it
 //     look { rpm, beamDeg, landDb, isRound, echo(db) → [r, g, b], trail(0..255) → [r, g, b] }
-//   -> { renew() the whole picture at once, seen: Map id -> { dx, dy } where the beam found it last }
+//   -> { renew() the whole picture at once, wake() it turns again after its tab was in the background, seen: Map id -> { dx, dy } where the beam found it last }
 
 import { createEchoes, floorOf, isSeen, reachable } from './echoes.js';
 import { bearingOf, milesOf } from './sea-plane.js';
@@ -38,7 +38,7 @@ export function createSweepPicture(canvas, scene, look, onShown = () => {}) {
   const back = Object.assign(canvas.ownerDocument.createElement('canvas'), { width: size, height: size }).getContext('2d', { willReadFrequently: true });
   const ECHO = Array.from({ length: MOST_DB + 1 }, (_, db) => rgb(look.echo(db))), TRAIL = Array.from({ length: 256 }, (_, v) => rgb(look.trail(v))), BLACK = rgb([0, 0, 0]);
   const seen = new Map();
-  let spot = null, place = null, echoes = null, trail = null, at = 0, due = 0, last = 0, isShown = false;
+  let spot = null, place = null, echoes = null, trail = null, at = 0, due = 0, last = 0, isShown = false, isTurning = false;
 
   function layout([mx, my]) {
     const cx = half * (1 + mx), cy = half * (1 + my), reach = Math.floor(look.isRound ? half : Math.hypot(Math.max(cx, size - cx), Math.max(cy, size - cy)));
@@ -84,7 +84,7 @@ export function createSweepPicture(canvas, scene, look, onShown = () => {}) {
     const perNm = half / now.halfNm, contacts = reachable(now.contacts), s = { ...now, perNm, contacts }, floor = floorOf(now.gain), live = new Set(contacts.map(c => c.id));
     for (const id of seen.keys()) if (!live.has(id)) seen.delete(id);
     if (count >= SPOKES) for (const c of contacts) if (isSeen(c)) seen.set(c.id, { dx: c.dx, dy: c.dy });
-        for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count; i++) {
       if (at === 0 || !trail) drawTrails(s, perNm);
       paint(at, s, floor);
       for (const c of contacts) if (Math.floor(c.deg * PER_DEG) === at) { if (isSeen(c)) seen.set(c.id, { dx: c.dx, dy: c.dy }); else seen.delete(c.id); }
@@ -95,7 +95,7 @@ export function createSweepPicture(canvas, scene, look, onShown = () => {}) {
   function renew() { at = 0; trail = null; scan(SPOKES); }
 
   function turn(time) {
-    if (!canvas.isConnected) return;
+    if (!canvas.isConnected) { isShown = isTurning = false; return; }
     if (!canvas.offsetParent) isShown = false;
     else if (!isShown) { isShown = true; last = time; renew(); onShown(); }
     else if (time - last >= FRAME_MS) {
@@ -106,6 +106,12 @@ export function createSweepPicture(canvas, scene, look, onShown = () => {}) {
     }
     view.requestAnimationFrame(turn);
   }
-  view.requestAnimationFrame(turn);
-  return { renew, seen };
+  /** The dock takes a tab in the background off the page, and the canvas with it. */
+  function wake() {
+    if (isTurning) return;
+    isTurning = true;
+    canvas.ownerDocument.defaultView.requestAnimationFrame(turn);
+  }
+  wake();
+  return { renew, wake, seen };
 }

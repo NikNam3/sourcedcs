@@ -39,7 +39,7 @@ test('LCH and SEC on a catapult', () => {
 });
 
 test('words that are not understood', () => {
-  for (const text of ['WIN', 'WIN PARTY', 'WIN LAUNCH 2560', 'WIN LAUNCH 1400 1500', 'WIN LAUNCH SOON', 'CHG W1', 'CHG', 'CHG W1 E3', 'CLOSE', 'CLOSE W1 W2', 'FOUL', 'FOUL SOON', 'PREP NOW', 'CASE', 'CASE III', 'DELTA', 'DELTA 6 8']) {
+  for (const text of ['WIN', 'WIN PARTY', 'WIN LAUNCH 0140', 'CHG W1 0140', 'WIN LAUNCH 2560', 'WIN LAUNCH 1400 1500', 'WIN LAUNCH SOON', 'CHG W1', 'CHG', 'CHG W1 E3', 'CLOSE', 'CLOSE W1 W2', 'FOUL', 'FOUL SOON', 'PREP NOW', 'CASE', 'CASE III', 'DELTA', 'DELTA 6 8']) {
     assert.equal(parse(text).refusal, 'BAD_ARGS', text);
   }
 });

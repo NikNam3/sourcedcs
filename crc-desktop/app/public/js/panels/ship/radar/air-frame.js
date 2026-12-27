@@ -26,7 +26,7 @@ export const bearingScale = (ship, toTrue) => html`${Array.from({ length: 72 }, 
 
 const lowOf = (diverts) => END - LINE * diverts.length - 54;
 /** Where no label may stand. */
-export const takenBy = (diverts) => [[INSET, INSET, 104, 76], [END - 112, INSET, 112, 126], [C - 128, END - 34, 256, 34], [END - 112, END - 56, 112, 56], [INSET, lowOf(diverts), 126, END - lowOf(diverts)]];
+export const takenBy = (diverts) => [[INSET, INSET, 104, 76], [END - 112, INSET, 112, 126], [C - 128, END - 34, 256, 34], [END - 112, END - 56, 112, 56], [INSET, lowOf(diverts) - 22, 126, END - lowOf(diverts) + 22]];
 
 const settings = (set, range) => html`${box('out', LEFT, INSET + 8, 20, '\u2212', 'Longer range')}${words(LEFT + 44, INSET + 23, range, 'big', 'middle')}${box('in', LEFT + 68, INSET + 8, 20, '+', 'Shorter range')}
   ${box('rings', LEFT, INSET + 32, 88, `RINGS ${set.rings || 'OFF'}`, 'Range rings, NM')}${box('offset', LEFT, INSET + 54, 88, set.isOffset ? 'OFFSET' : 'CENTER', 'Ship in the middle, or off it to see more of where you work', set.isOffset && set.middle.some(Boolean) ? '' : 'k')}
@@ -50,8 +50,9 @@ function readings(one, tanker, { set, geo, toMagnetic }) {
     ${cursor ? pair(NAME_X, RIGHT, END - 10, 'CURSOR', `${way(cursor)}/${Math.round(milesOf(cursor))}`, 'bl') : NOTHING}`;
 }
 
-export function frameLines(look, { set, geo, toTrue, toMagnetic, one, tanker }) {
+/** @param {object} o `mayDivert`: this Position names the divert fields */
+export function frameLines(look, { set, geo, toTrue, toMagnetic, one, tanker, mayDivert }) {
   const heading = look.picture.at.headingDeg;
   return html`${bearingScale(geo.ship, toTrue)}<path class="hd" transform="translate(${xy(edgeAt(geo.ship, heading))}) rotate(${fixed(heading)})" d="M0 0L-5 10H5Z"/>
-    <g class="rd">${settings(set, geo.range)}${divertLines(look.picture.diverts)}${shipLine(look)}${readings(one, tanker, { set, geo, toMagnetic })}</g>`;
+    <g class="rd">${settings(set, geo.range)}${mayDivert ? box('divert', LEFT, lowOf(look.picture.diverts) - 20, 58, 'DIVERT', 'Divert fields') : NOTHING}${divertLines(look.picture.diverts)}${shipLine(look)}${readings(one, tanker, { set, geo, toMagnetic })}</g>`;
 }

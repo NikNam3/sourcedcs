@@ -51,6 +51,12 @@ test('EAT is the next such minute; one that is no time is refused', () => {
   assert.equal(k.type(MARSHAL, id, 'CKIN 5.55').refusal, 'UNKNOWN_TOKEN');
   say(k, MARSHAL, id, 'CKIN', 'EAT 05');
   assert.equal(rec(k, id).values.approachAt, T(15, 5));
+  say(k, MARSHAL, id, 'EAT 1505'); // it is late: Marshal names the approach after its time has passed
+  k.at(T(15, 7));
+  say(k, MARSHAL, id, 'EAT 1505 A');
+  assert.deepEqual([rec(k, id).values.approachAt, rec(k, id).values.approach], [T(15, 5), 'A']);
+  assert.equal(k.type(MARSHAL, id, 'EAT 1504').detail, 'the approach time has passed');
+  k.at(T(14, 50));
   for (const text of ['EAT', 'EAT 61', 'EAT 2561', 'EAT 26 C', 'EAT 26 A B', 'FUEL', 'FUEL LOW', 'COMM NOW']) assert.match(k.type(MARSHAL, id, text).refusal, /^(BAD_ARGS|UNKNOWN_TOKEN)$/, text);
 });
 

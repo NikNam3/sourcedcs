@@ -54,7 +54,7 @@ export function createRadarScreen({ scales, size, inset, isRound, look: colours,
       now = look;
       contacts = contactsOf(look);
       if (look.picture.at) wake.note(look.now, look.picture.at, contacts);
-      if (wired === svg) return;
+      if (wired === svg) { picture.wake(); return; }
       wired = svg;
       picture = createSweepPicture(canvas, scene, { ...colours, isRound }, redraw);
       attachGestures(svg, size, { zoom, press: measure, hover: (p) => { set.cursor = p && geo().isInside(p) ? p : null; redraw(); }, pull: (name, value) => { set[name] = value; renewSoon(); redraw(); } });

@@ -15,9 +15,11 @@ const { grammarOf, missingWord, noMoreThan, extraWord } = require('./words.js');
 
 const WINDOW_WORDS = Object.freeze({ change: 'CHG', close: 'CLOSE', cancel: 'X WIN' });
 
+const PAST_MS = 60 * 60_000; // a little late is now; more was meant for another day
 const start = (word, now) => {
   const startAt = hhmmToMs(word, now);
-  return startAt === null ? refuse('BAD_ARGS', { detail: `not a time: ${word}` }) : { startAt };
+  if (startAt === null) return refuse('BAD_ARGS', { detail: `not a time: ${word}` });
+  return now - startAt > PAST_MS ? refuse('BAD_ARGS', { detail: `${word} is over` }) : { startAt };
 };
 const START = [/^\d{4}$/, start];
 const MINUTES = [/^\d{1,3}M$/, (word) => ({ minutes: Number(word.slice(0, -1)) })];

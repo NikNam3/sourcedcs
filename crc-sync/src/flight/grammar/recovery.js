@@ -8,7 +8,7 @@
 //   HOOKUP · HOOKDN          touch and goes, or a landing        AGAIN · X AGAIN         it lands and launches again
 
 const { grammarOf, single, noMoreThan, missingWord, extraWord } = require('./words.js');
-const { hhmmAfter } = require('./time.js');
+const { hhmmToMs } = require('./time.js');
 const { refuse } = require('../refusal.js');
 
 const FUEL = /^\d{1,2}(\.\d)?$/;
@@ -24,7 +24,7 @@ const withFuel = (kind, optional) => (words) => {
 
 /** The next time the clock shows minute `mm`; `hhmm` its first moment from now on. */
 function timeOf(word, now) {
-  if (/^\d{4}$/.test(word)) return hhmmAfter(word, now);
+  if (/^\d{4}$/.test(word)) return hhmmToMs(word, now);
   if (!/^[0-5]\d$/.test(word)) return null;
   const at = Math.floor(now / HOUR_MS) * HOUR_MS + Number(word) * MINUTE_MS;
   return at >= now ? at : at + HOUR_MS;

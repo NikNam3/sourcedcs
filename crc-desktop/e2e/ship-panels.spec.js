@@ -108,3 +108,21 @@ test('FACSFAC alone covers the ship and gets every panel of her; Incirlik approa
     await expect(facsfac.page.locator(`.${id}-panel`)).toBeVisible();
   }
 });
+
+test('a radar turns again after its tab was behind another one', async ({ browser }) => {
+  const boss = await sit(browser, ['CV_MARSHAL'], 'sp-radar', ['marshalmap']);
+  await boss.page.evaluate(() => {
+    const draw = CanvasRenderingContext2D.prototype.putImageData;
+    window.pictures = 0;
+    CanvasRenderingContext2D.prototype.putImageData = function count(...args) { window.pictures += 1; return draw.apply(this, args); };
+  });
+  const pictures = () => boss.page.evaluate(() => window.pictures);
+  await expect.poll(pictures, SLOW).toBeGreaterThan(5);
+  await boss.show('airplan');
+  const scope = boss.page.locator('.scope canvas');
+  await expect(scope).toHaveCount(0); // the dock takes it off the page
+  await boss.page.locator('.dv-tab', { hasText: 'MAP MARSHAL' }).click();
+  await expect(scope).toBeVisible();
+  const before = await pictures();
+  await expect.poll(pictures, SLOW).toBeGreaterThan(before + 10);
+});

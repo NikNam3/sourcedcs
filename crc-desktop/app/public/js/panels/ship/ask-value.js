@@ -5,8 +5,14 @@
 import { closePopup, openPopup } from '../flight/popup.js';
 import { element } from '../flight/element.js';
 
+/** Where an element stands now, for a field that opens later: the panel may have drawn itself anew by then. */
+export function placeOfKey(element) {
+  const box = element.getBoundingClientRect(), { ownerDocument } = element;
+  return { ownerDocument, getBoundingClientRect: () => box };
+}
+
 /**
- * @param {HTMLElement} anchor
+ * @param {HTMLElement|object} anchor or placeOfKey's
  * @param {{ label?: string, choices?: { text: string, value: any, off?: boolean, on?: boolean }[], read?: (typed: string) => any, typed?: string, pick: (value) => void }} o
  *   `read` makes a field: what was typed as a value, null when it is none; `typed` stands in it at first
  */

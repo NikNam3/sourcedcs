@@ -69,6 +69,6 @@ test('a drag goes in steps of five minutes and never under the least', () => {
 test('a typed time is the nearest one to come, over midnight too', () => {
   const now = Date.UTC(2020, 5, 1, 23, 50);
   assert.equal(readTime('0010', now), now + 20 * MIN);
-  assert.equal(readTime('2340', now), now + (24 * 60 - 10) * MIN);
+  assert.equal(readTime('2340', now), null, 'over, and the server would read it as ten minutes ago');
   assert.deepEqual([readTime('2460', now), readTime('12', now)], [null, null]);
 });

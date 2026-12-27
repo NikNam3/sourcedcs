@@ -7,7 +7,7 @@ import { alarms, keyButton, reading } from '../parts.js';
 import { DASH, across, along, clock, deg3, hhmm } from '../values.js';
 import { fixed } from '../dial.js';
 import { endOf, isRunning } from '../ship-reads.js';
-import { CHART_MINUTES, LANDS, NAMES, chartOf, legOf, planAlarms, startOf } from './airplan-model.js';
+import { CHART_MINUTES, LANDS, NAMES, chartOf, legOf, nextEvent, planAlarms, startOf } from './airplan-model.js';
 
 export const PLAN_FRAME = html`<div class="bridge airplan">
   <div class="ahead" data-s="deck"></div><svg class="aplot" viewBox="0 0 860 94" data-s="chart"></svg><div class="awin" data-s="line"></div>
@@ -22,7 +22,7 @@ function deck(look, { may }) {
   return html`<h3>FLIGHT DECK</h3><b class="${running ? 'open' : ''}">${running ? (running.kind === 'BOTH' ? 'LAUNCH AND RECOVERY' : running.kind) : 'CLOSED'}</b>
     <i title="Wind over the landing area: along, across">WIND</i><b class="${running && motion?.isWindAlarm ? 'warn' : ''}">${along(overDeck)} ${across(overDeck)}</b><span></span>
     <i title="As soon as the ship can">ASAP</i><div class="keys">${asap('LAUNCH', 'LAUNCH')}${asap('RECOVERY', 'RECOVER')}${asap('BOTH', 'BOTH')}</div>
-    <div class="keys">${keyButton({ a: 'add', text: 'ADD EVENT', tip: win.reason || 'A launch and its recovery', off: !win.hat })}</div>`;
+    <div class="keys">${keyButton({ a: 'add', text: 'ADD EVENT', tip: win.reason || 'A launch and its recovery', off: !win.hat || nextEvent(look).length === 0 })}</div>`;
 }
 
 function windowBox(w) {

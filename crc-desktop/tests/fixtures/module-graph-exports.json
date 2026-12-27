@@ -1101,7 +1101,8 @@
    "planSlots"
   ],
   "panels/ship/ask-value.js": [
-   "askValue"
+   "askValue",
+   "placeOfKey"
   ],
   "panels/ship/board-parts.js": [
    "angels",

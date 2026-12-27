@@ -2,7 +2,8 @@
 
 // The STATUS BOARD's lines: one list for all events under way, a line per event with its Cases and times, then a line per aircraft that
 // keeps its place. Pure.
-//   eventsOf(look) -> [{ event, launch, recovery, toGo, lines }]    the first three; those without an event are the last, `event` null
+//   eventsOf(look) -> [{ event, launch, recovery, toGo, lines }]    three: the first ones with something still to come, then the last ones that are over;
+//                                                                   those without an event are the last, `event` null
 //   line { id, event, side, callsign, type, offAt, fuelLb, isLow, profile, tone, aboardAt, isGone, canTell }
 
 import { startOf } from '../airplan/airplan-model.js';
@@ -58,6 +59,8 @@ export function eventsOf(look) {
     const of = lines.filter(l => l.event === event);
     return { event, launch: time(windowOf(event, ['LAUNCH', 'BOTH'])), recovery: time(windowOf(event, ['RECOVERY', 'BOTH'])), toGo: of.filter(l => l.isUp).length, lines: of };
   };
-  const shown = events.slice(0, MOST).map(group), others = lines.some(l => l.event === null) || look.windows.some(w => w.event === null);
-  return others ? [...shown.slice(0, MOST - 1), group(null)] : shown;
+  const others = lines.some(l => l.event === null) || look.windows.some(w => w.event === null), room = others ? MOST - 1 : MOST;
+  const isOver = (event) => !look.windows.some(w => w.event === event) && lines.every(l => l.event !== event || l.isGone);
+  const open = events.filter(e => !isOver(e)).slice(0, room), rest = room - open.length, over = rest > 0 ? events.filter(isOver).slice(-rest) : [];
+  return [...[...over, ...open].sort((a, b) => a - b).map(group), ...(others ? [group(null)] : [])];
 }

@@ -75,7 +75,7 @@ function altitudeProblem(ctx) {
 }
 
 function assignTo(v, { approachAt, approach = v.approach }, ctx, state) {
-  if (!Number.isFinite(approachAt) || approachAt < ctx.now) return badArgs('the approach time has passed');
+  if (!Number.isFinite(approachAt) || (approachAt < ctx.now && approachAt !== v.approachAt)) return badArgs('the approach time has passed');
   if (approach !== null && !APPROACHES.includes(approach)) return badArgs(`approach ${APPROACHES.join(' or ')}`);
   const no = altitudeProblem(ctx);
   if (no) return no;

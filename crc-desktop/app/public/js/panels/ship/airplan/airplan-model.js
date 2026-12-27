@@ -4,7 +4,8 @@
 //   shownWindow(look, picked)   the window under the strip: the picked one, else the next one
 //   tankersOf(w)                how many recovery tankers it gets
 //   troubleOf(look, w)          what keeps it from being as asked, or ''
-//   nextEvent(look) -> [text]   the two windows of another event: a launch, and the recovery of the same jets after the launch of the next
+//   nextEvent(look) -> [text]   the two windows of another event: a launch, and the recovery of the same jets after the launch of the next; none when
+//                               they lie farther ahead than a time of day can say
 //   chartOf(look, drag) -> what the strip draws, in minutes from its left edge
 
 import { endOf, isRunning } from '../ship-reads.js';
@@ -14,6 +15,7 @@ const MINUTE_MS = 60_000;
 /** An event every 90 minutes, landed 110 after its launch: cyclic operations (approved mockup). */
 const CYCLE = 90, LANDS_AFTER = 110, FIRST_IN = 30, STEP = 5;
 const LATE_MIN = 0.5, SOON_MIN = 30;
+const FARTHEST = 11.5 * 60; // the server reads a time as the nearest one: within twelve hours
 const PAST = 15, SPAN = 360, RULE = 30;
 const MINUTES = { least: 5, most: 90 };
 
@@ -50,15 +52,16 @@ export function nextEvent(look) {
   const event = Math.max(0, ...windows.map(w => w.event ?? 0)) + 1;
   const last = look.windows.filter(w => w.kind !== 'RECOVERY').at(-1);
   const launch = Math.max(roundUp(look.now + FIRST_IN * MINUTE_MS), last ? roundUp(last.startAt + CYCLE * MINUTE_MS) : 0);
+  if (launch + LANDS_AFTER * MINUTE_MS > look.now + FARTHEST * MINUTE_MS) return [];
   return [`WIN LAUNCH ${hhmm(launch)} E${event}`, `WIN RECOVERY ${hhmm(launch + LANDS_AFTER * MINUTE_MS)} E${event}`];
 }
 
-/** `1430` as a time, the nearest one to now; null when it is none or over. */
+/** `1430` as a time, the nearest one to now; null when it is none, over, or too far ahead to be said. */
 export function readTime(typed, now) {
   if (!/^([01]\d|2[0-3])[0-5]\d$/.test(typed)) return null;
   const at = new Date(now);
   at.setUTCHours(Number(typed.slice(0, 2)), Number(typed.slice(2)), 0, 0);
-  const days = [-1, 0, 1].map(d => at.getTime() + d * 24 * 60 * MINUTE_MS).filter(t => t >= now - MINUTE_MS);
+  const days = [-1, 0, 1].map(d => at.getTime() + d * 24 * 60 * MINUTE_MS).filter(t => t >= now - MINUTE_MS && t <= now + FARTHEST * MINUTE_MS);
   return days.length ? days.sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0] : null;
 }
 export const readMinutes = (t) => (/^\d{1,2}$/.test(t) && Number(t) >= MINUTES.least && Number(t) <= MINUTES.most ? Number(t) : null);
