@@ -5,12 +5,14 @@
 // without a file has no network: its aircraft taxi as DCS likes. Strict like the other shipped files: a broken one stops start-up.
 //   nodes      { x, y, lat, lon }
 //   edges      by node: [{ to, name, m }], each way in both directions; `name` null for a line without one
+//   pads       last chance rows, last-chance.js's
 //   spots      DCS's parking places { id, name, lat, lon, x, y, widthM, lengthM, isShelter, isLastChance }, `id` DCS's Term_Index, `name` the number on them
 
 const fs = require('fs');
 const path = require('path');
 const { runwayLayout } = require('../alerts/runway-layout.js');
 const { localM } = require('../flight-runtime/nav.js');
+const { padsOf, isPad } = require('./last-chance.js');
 const { isRunwayWord } = require('../flight/grammar/runway-token.js');
 
 const DIR = path.join(__dirname, '..', '..', 'config', 'ground');
@@ -30,6 +32,7 @@ function problemOf(json, field) {
   const way = json.ways.findIndex(w => !isWay(w));
   if (way >= 0) return `ways[${way}] is not { name, at }`;
   if (!Array.isArray(json.spots) || !json.spots.every(isSpot)) return 'spots is not a list of { id, name, lat, lon, widthM, lengthM }';
+  if (json.lastChance !== undefined && !(Array.isArray(json.lastChance) && json.lastChance.every(p => isPad(p, json.spots)))) return 'lastChance is not a list of last chance rows';
   return new Set(json.spots.map(s => s.id)).size === json.spots.length ? null : 'two spots have one id';
 }
 
@@ -48,7 +51,7 @@ function networkOf(json, layout) {
   }
   const names = [...new Set(json.ways.map(w => w.name).filter(n => n !== null))].sort();
   const spots = json.spots.map(({ id, name, lat, lon, widthM, lengthM, shelter = false, lastChance = false }) => ({ id, name, ...at(lat, lon), widthM, lengthM, isShelter: shelter, isLastChance: lastChance }));
-  return { field: json.field, origin: layout.origin, runways: layout.runways, nodes, edges, names, spots };
+  return { field: json.field, origin: layout.origin, runways: layout.runways, nodes, edges, names, spots, pads: padsOf(json.lastChance ?? [], spots) };
 }
 
 /**

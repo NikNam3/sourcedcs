@@ -7,15 +7,15 @@
 
 const { follow } = require('./fly.js');
 
-const STEP_S = 5;
+const STEP_S = 2;
 const FIRST_S = 10;       // DCS is past anything nearer by the time it has the points
 const LOOK_S = 20 * 60;
-const MOST_POINTS = 60;
-const TURN_DEG = 25;      // between two points of a turn
+const MOST_POINTS = 90;
+const TURN_DEG = 9;       // between two points of a turn. An F-16 in DCS banks 25 to 33 degrees where they are 10 to 15 apart; closer or much farther, it snaps to 50 and more (2026-12-27)
 const ARC_DEG = 8;        // between two points of an arc: a leg cuts it by 0.04 NM at 15 NM
 const CLIMB_S = 30;       // between two points of a climb
 const LEG_S = 5 * 60;
-const TURNING_DEG = 1;    // a step that turns more is part of a turn
+const TURNING_DEG = 0.8;  // a step that turns more is part of a turn
 
 const turnBetween = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
 
@@ -32,6 +32,7 @@ function lookAhead(ac, facts, env) {
   const over = [];
   let at = { ...ac, course: ac.course ?? ac.hdg };
   let now = null;
+  let wasTurning = false;
   let last = { s: 0, course: at.course };
   let s = 0;
   const put = (place) => {
@@ -42,11 +43,13 @@ function lookAhead(ac, facts, env) {
     const next = follow(at, facts, env, STEP_S);
     const [turning, climbing] = [turnBetween(at.course, next.course) > TURNING_DEG, next.levelFt !== at.levelFt];
     const then = doing(at, next);
-    const changes = now !== null && then !== now;
+    const isInTurn = turning && wasTurning; // a point more there, close to the last, is one sharp corner to DCS
+    const changes = now !== null && then !== now && !isInTurn;
     const turned = turnBetween(last.course, at.course);
-    const due = changes || s - last.s >= LEG_S || (climbing && s - last.s >= CLIMB_S) || turned >= (turning ? TURN_DEG : ARC_DEG);
+    const due = changes || s - last.s >= LEG_S || (climbing && !isInTurn && s - last.s >= CLIMB_S) || turned >= (turning ? TURN_DEG : ARC_DEG);
     if (s >= FIRST_S && (points.length === 0 || due)) put(at);
     now = then;
+    wasTurning = turning;
     if (next.flown !== at.flown) over.push({ s, flown: next.flown });
     at = next;
     s += STEP_S;

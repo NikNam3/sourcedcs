@@ -4,7 +4,7 @@ local way = require("way")
 local TAXI_MS, BEND_MS, BEND_RAD = 8, 4, 0.05
 
 return function(points)
-  local b = { status_ = 9, part = 1, t = 0, v = 0, pushed = nil, written = 0 }
+  local b = { status_ = 9, part = 1, t = 0, v = 0, wanted_ = TAXI_MS, pushed = nil, written = 0 }
   local flat = {}
   for _, p in ipairs(points) do flat[#flat + 1], flat[#flat + 2], flat[#flat + 3] = p[1], 50, p[2] end
   b.flat = flat
@@ -19,6 +19,8 @@ return function(points)
   function b.route() return b.hasRoute ~= false and b.flat or nil end
   function b.setRoute(new) if #new ~= #b.flat then return false end b.flat = new b.written = b.written + 1 return true end
   function b.setPace(x, z) b.pushed = math.sqrt(x * x + z * z) return true end
+  function b.wanted() return b.wanted_ end
+  function b.setWanted(v) b.wanted_ = v return true end
   function b.status() return b.status_ end
   function b.setStatus(s) b.status_ = s return true end
   function b.groundAt() return 50 end
@@ -28,7 +30,7 @@ return function(points)
     return math.abs(math.sin(course(0.99) - course(0))) > BEND_RAD
   end
   function b.drive(dt)
-    local most = isBend() and BEND_MS or TAXI_MS
+    local most = math.min(isBend() and BEND_MS or TAXI_MS, b.wanted_)
     b.v = b.pushed or (b.v > most and math.max(most, b.v - 2 * dt) or math.min(b.v + 1.5 * dt, most))
     b.pushed = nil
     local left, points = b.v * dt, list()

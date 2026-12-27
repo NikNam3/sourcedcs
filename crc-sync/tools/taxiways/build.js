@@ -21,6 +21,8 @@ if (missing || shift.length !== 2 || !shift.every(Number.isFinite)) {
 }
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const network = networkOf({ field: values.field, elements: read(values.osm).elements, spots: read(values.spots), shift: { northM: shift[0], eastM: shift[1] } });
+// its last chance rows are written by hand (src/ground/last-chance.js): a new build keeps them
+const rows = fs.existsSync(values.out) ? read(values.out).lastChance : undefined;
 const list = (rows) => `[\n${rows.map(r => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]`;
-fs.writeFileSync(values.out, `{\n  "field": ${JSON.stringify(network.field)},\n  "source": ${JSON.stringify(network.source)},\n  "nodes": ${list(network.nodes)},\n  "ways": ${list(network.ways)},\n  "spots": ${list(network.spots)}\n}\n`);
+fs.writeFileSync(values.out, `{\n  "field": ${JSON.stringify(network.field)},\n  "source": ${JSON.stringify(network.source)},\n  "nodes": ${list(network.nodes)},\n  "ways": ${list(network.ways)},\n${rows ? `  "lastChance": ${list(rows)},\n` : ''}  "spots": ${list(network.spots)}\n}\n`);
 console.log(`${network.nodes.length} nodes, ${network.ways.length} ways, ${network.spots.length} spots`);

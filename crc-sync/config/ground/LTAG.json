@@ -1622,6 +1622,10 @@
     {"name":null,"at":[753,652]},
     {"name":null,"at":[1015,1016]}
   ],
+  "lastChance": [
+    {"runwayEnd": "LTAG/05", "through": 48, "spots": [47, 46, 45, 44, 43, 42], "laneM": 25, "aheadM": 0, "enterM": 34, "joinM": 42},
+    {"runwayEnd": "LTAG/23", "through": 57, "spots": [58, 59, 60, 61, 62, 63], "laneM": 13, "aheadM": 10, "enterM": 26, "joinM": 48}
+  ],
   "spots": [
     {"id":0,"name":"49","lat":37.0054893,"lon":35.419986,"widthM":22,"lengthM":26},
     {"id":1,"name":"48","lat":37.0053084,"lon":35.4197,"widthM":22,"lengthM":26},

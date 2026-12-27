@@ -121,7 +121,23 @@ local function hold(m, body, at, heading, dt)
   if pushed and pushed <= most then most = pushed elseif m.speed <= most and most > 0 then return end
   m.pushed = pushed and most > 0 and most or nil
   body.setPace(math.cos(heading) * most, math.sin(heading) * most)
+  return most == 0
 end
+
+--- While it is to stand its AI is not to want to roll: against our brake it would run its engine up (83 %, F-16, 2026-12-27). As it was once it goes.
+local function idle(m, body, isToStand)
+  if not body.wanted then return end -- an older source_ground.dll
+  if isToStand then
+    local wanted = body.wanted()
+    if wanted and wanted > 0 then m.wanted = wanted body.setWanted(0) end
+  elseif m.wanted then
+    if body.wanted() == 0 then body.setWanted(m.wanted) end
+    m.wanted = nil
+  end
+end
+
+--- It is DCS's own again.
+function movement.letGo(m, body) idle(m, body, false) end
 
 --- The tower's own words before TAXIES are left alone: DCS lets it out of its parking place by itself, and one it has not let out never rolls.
 local function tell(m, body)
@@ -146,7 +162,7 @@ function movement.step(m, body, now)
   end
   if m.order.way and not m.isSet and not m.why then setWay(m, body, at) end
   if m.isSet then m.alongM, m.offM = way.along(m.order.way.points, at, m.alongM, LOOK_M) end
-  hold(m, body, at, heading, m.steppedAt and now - m.steppedAt or 0)
+  idle(m, body, hold(m, body, at, heading, m.steppedAt and now - m.steppedAt or 0))
   m.steppedAt = now
   if not m.toldAt or now - m.toldAt >= TELLS_S then m.toldAt = now tell(m, body) end
   return true

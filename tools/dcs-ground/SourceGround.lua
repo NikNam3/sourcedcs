@@ -46,6 +46,8 @@ local function bodyOf(id)
     route = function() return native.route(id) end,
     setRoute = function(flat) return native.setRoute(id, flat) end,
     setPace = function(x, z) return native.setPace(id, x, z) end,
+    wanted = native.wanted and function() return native.wanted(id) end,
+    setWanted = native.wanted and function(speed) return native.setWanted(id, speed) end,
     status = function() return native.status(id) end,
     setStatus = function(status) return native.setStatus(id, status) end,
     groundAt = function(x, z) return terrain.GetHeight(x, z) end,
@@ -92,7 +94,7 @@ local ANSWERS = {
     for _, order in ipairs(q.orders) do drive(order) end
     return { ok = true }
   end,
-  forget = function(q) for _, id in ipairs(q.ids) do moving[id], onDeck[id] = nil, nil end return { ok = true } end,
+  forget = function(q) for _, id in ipairs(q.ids) do if moving[id] then movement.letGo(moving[id].m, moving[id].body) end moving[id], onDeck[id] = nil, nil end return { ok = true } end,
   deck = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do moveOnDeck(order) end

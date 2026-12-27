@@ -77,4 +77,13 @@ function pointAt(points, m) {
 
 const toLatLon = (origin, { x, y }) => ({ lat: origin.lat + y / (RAD * EARTH_RADIUS_M), lon: origin.lon + x / (RAD * EARTH_RADIUS_M * Math.cos(origin.lat * RAD)) });
 
-module.exports = { distance, bearing, turnBetween, nearestOn, onRunwayLine, rounded, lengths, alongLine, pointAt, toLatLon };
+/** The same line without the points it does not need: none left out is farther than `offM` from it. */
+function simpler(points, offM) {
+  if (points.length < 3) return points;
+  const [a, b] = [points[0], points.at(-1)];
+  let [far, at] = [offM, 0];
+  for (let i = 1; i < points.length - 1; i += 1) { const { m } = nearestOn(points[i], a, b); if (m > far) [far, at] = [m, i]; }
+  return at === 0 ? [a, b] : [...simpler(points.slice(0, at + 1), offM).slice(0, -1), ...simpler(points.slice(at), offM)];
+}
+
+module.exports = { simpler, distance, bearing, turnBetween, nearestOn, onRunwayLine, rounded, lengths, alongLine, pointAt, toLatLon };
