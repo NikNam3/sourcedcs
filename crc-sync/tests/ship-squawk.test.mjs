@@ -54,6 +54,7 @@ test('a code another flight has stays with that one', () => {
 test('the allocator never draws a code that is kept', () => {
   const codes = new CodeAllocator({ clock: { now: () => 0 } });
   codes.reserve(['0101']);
+  assert.notEqual(codes.free({ random: () => 0 }), '0101', 'nor offered for flight following');
   assert.notEqual(codes.allocate('f1', { random: () => 0 }), '0101');
 });
 

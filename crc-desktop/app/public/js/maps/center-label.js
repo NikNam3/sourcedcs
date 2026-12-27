@@ -14,10 +14,10 @@ const CLIMB_FPM = 300;
 const SAME_LEVEL_FT = 200;
 const spaced = (parts) => parts.flatMap((s, i) => (i ? [seg(' '), s] : [s]));
 
-const trend = (fpm) => (fpm > CLIMB_FPM ? '↑' : fpm < -CLIMB_FPM ? '↓' : '');
+export const trend = (fpm) => (fpm > CLIMB_FPM ? '↑' : fpm < -CLIMB_FPM ? '↓' : '');
 
 /** The cleared level while the flight is not at it; `always`, also then. */
-function clearedLevel(assigned, currentFt, always) {
+export function clearedLevel(assigned, currentFt, always) {
   if (!assigned) return '';
   if (assigned.altPreview) return assignedPreviewText(assigned);
   if (assigned.altBlock) return `${level(assigned.altBlock.lowFt)}B${level(assigned.altBlock.highFt)}`;

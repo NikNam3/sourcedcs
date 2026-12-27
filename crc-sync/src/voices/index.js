@@ -29,7 +29,7 @@ const { createSpeaker } = require('./speaker.js');
  * @param {(icao: string) => string|null} d.airportName
  * @param {Function} d.createConnection radio.js's @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
  * @param {() => number} d.random @param {object} [d.timers] @param {{ warn, info }} d.log
- * @returns {{ tick(): void, canRepeat(flightId, hats): boolean, repeat(flightId, hats): boolean, unable(flightId, hats, runwayEnd): void,
+ * @returns {{ tick(): void, canRepeat(flightId, hats): boolean, repeat(flightId, hats): boolean, unable(flightId, hats, refusal): void,
  *   stop(): void }} repeats.js's and unable-calls.js's
  */
 function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, airportName, createConnection, clock, wallClock,

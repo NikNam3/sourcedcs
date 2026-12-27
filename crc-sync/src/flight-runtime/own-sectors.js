@@ -6,7 +6,7 @@
 //   moves on     a flight held by one of the sectors and flying in another of the same controller's goes there: a handoff as
 //                that controller would type it, which grants itself (flight/engine/derive.js). So it stands in the history and
 //                the flight goes through each Position (H283). The pilot stays on the frequency. One with an open offer waits
-//                for its answer.
+//                for its answer. Only from sector to sector: into the approach they work too it goes by their own word (human, 2026-12-27).
 //   is sent on   a flight held by one sector and on the frequency of another that somebody else works now (given, dropped, signed
 //                off): the combination it was in is over, and the pilot is sent to the holder's frequency (7110.65 2-1-17). It is
 //                the world's, not typed: a controller's word would count as heard at once.
@@ -30,7 +30,7 @@ function createOwnSectors({ store, commands, lookupsFor, directory, staffing, gr
     if (hats.length < 2 || offered.has(flight.id)) return;
     const world = store.world();
     const lookups = lookupsFor(world);
-    const next = lookups.routes(holder, flight.id, destinationFieldOf(world, flight.id, lookups)).find(r => r.to !== holder && hats.includes(r.to));
+    const next = lookups.routes(holder, flight.id, destinationFieldOf(world, flight.id, lookups)).find(r => r.to !== holder && hats.includes(r.to) && isSector(r.to));
     if (next) commands.enter({ hat: holder, sessionHats: hats, subjectId: flight.id, text: `HO ${next.to}` });
   }
 

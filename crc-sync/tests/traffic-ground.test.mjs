@@ -142,6 +142,28 @@ test('the same with nobody on: the pilot takes the other end by itself', async (
   await until(k, id, 1500, () => k.aircraft(id)?.step.name === 'FLYING', 'away');
 });
 
+test('ground control names the parking place: it goes there, and is unable one that is taken, unknown or on no such way', async () => {
+  const k = groundKit({ perHour: { QQQQ: 3 }, departures: [] });
+  k.signOn('QGC');
+  let id = null;
+  assert.ok(await k.run(3 * HOUR, () => { id = k.active()[0]?.id ?? null; return id !== null && stepOf(k, id) === 'TAXIING_IN'; }), JSON.stringify(k.logs));
+  const own = k.aircraft(id).ground.spot;
+  const { lat, lon } = TAXIWAYS.spots[own === 4 ? 2 : 3];
+  const to = own === 4 ? '3' : '4';
+  const taken = TAXIWAYS.spots.find(s => ![own, Number(to)].includes(s.id));
+  k.trackStore.update({ id: 'parked', callsign: 'P', type: 'C-17A', category: 1, coalition: 2, player: null, lat: taken.lat, lon: taken.lon, alt: 30.48, heading: 0, course: 0, groundSpeed: 0 });
+  await k.run(2);
+  const unable = (text) => k.type('QGC', id, text).refusal;
+  assert.deepEqual([unable(`T A PRK ${taken.name}`).refusal, unable('T A PRK 99').refusal, unable(`T Z PRK ${to}`).refusal], ['UNABLE_STAND', 'UNABLE_STAND', 'UNABLE_TAXI']);
+  must(k.type('QGC', id, `T A PRK ${to}`));
+  assert.equal(surface(k, id).values.stand, to);
+  await k.run(3);
+  assert.equal(k.aircraft(id).ground.spot, Number(to), why(k, id));
+  let at = null;
+  await until(k, id, 1500, () => { at = k.trackOf(id) ?? at; return stepOf(k, id) === 'PARKED' || k.record(id).life.state !== 'ACTIVE'; }, 'parks');
+  assert.ok(nm(at, { lat, lon }) * 1852 < 10, `${nm(at, { lat, lon }) * 1852} m from it`);
+});
+
 test('hold position stops it, continue taxiing lets it go on', async () => {
   const k = groundKit();
   k.signOn('QCD', 'QGC', 'QLC', 'QAP');
@@ -192,7 +214,9 @@ test('the pilot asks for its clearance, to taxi and for the runway, and reads ba
   const saysWithin = async (s, what) => { const from = k.asked.length; for (let i = 0; i < s; i += 1) { await k.pass(1); if (k.texts().slice(from).some(t => what.test(t))) return; } assert.fail(`${what}: ${JSON.stringify(k.texts())} ${why(k, id)}`); };
   await saysWithin(60, /ready to copy/i);
   must(k.type('QCD', id, 'C'));
-  await saysWithin(30, /cleared as filed/i);
+  await saysWithin(30, /cleared to zulu zulu zulu zulu as filed, squawk [a-z ]+, request altitude, ascot/i);
+  must(k.type('QCD', id, '060'));
+  await saysWithin(30, /climb and maintain six thousand/i);
   must(k.type('QCD', id, 'HO QGC'));
   must(k.answer('QGC', k.offer(id).id, 'grant'));
   await saysWithin(150, /ready to taxi/i);
@@ -203,6 +227,10 @@ test('the pilot asks for its clearance, to taxi and for the runway, and reads ba
   await saysWithin(400, /ready for departure/i);
   must(k.type('QLC', id, 'W 23'));
   await saysWithin(30, /line up and wait/i);
-  must(k.type('QLC', id, 'TO 23'));
-  await saysWithin(30, /cleared for takeoff/i);
+  must(k.type('QLC', id, 'TO 23 QAP'));
+  must(k.answer('QAP', k.offer(id).id, 'grant'));
+  await saysWithin(30, /cleared for takeoff, contact invented departure/i);
+  await saysWithin(120, /invented departure, ascot [a-z ]+, leaving [a-z ]+, climbing to six thousand/i);
+  assert.equal(surface(k, id).state, 'AIRBORNE', 'not from the runway');
+  assert.equal(k.texts().filter(t => /^invented (departure|approach)/i.test(t)).length, 1, JSON.stringify(k.texts()));
 });

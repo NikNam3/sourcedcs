@@ -13,8 +13,8 @@ const serviceGrammar = require('../src/flight/grammar/vfr-service.js');
 const emergencyGrammar = require('../src/flight/grammar/emergency.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 
-const OUT = { remainOutside: false };
-const HELD_OUT = { remainOutside: true };
+const OUT = { remainOutside: false, code: null };
+const HELD_OUT = { remainOutside: true, code: null };
 
 test('vfrService: initial NONE, the transition table', (t) => {
   assert.deepEqual(vfrService.initial(), { state: 'NONE', values: OUT });
@@ -48,7 +48,7 @@ test('vfrService: writers (DES §5.6)', () => {
   assert.match(vfrService.cites.terminate, /5-1-9/);
 });
 
-const serviceIs = (state) => withFlight({ vfrService: { state, values: { remainOutside: false } } });
+const serviceIs = (state) => withFlight({ vfrService: { state, values: { remainOutside: false, code: null } } });
 const emergencyIs = (state) => withFlight({ emergency: { state, values: {} } });
 
 test('vfrService: the grammar', (t) => {

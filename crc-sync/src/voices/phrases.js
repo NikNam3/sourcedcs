@@ -12,7 +12,7 @@
 //                After landing: where it is, and to ground control what it wants (AIM 4-2-3 a 1), no altitude
 //   requestOf    a departure on the ground: its clearance, to taxi, the runway (AIM 4-2-3 a 1)
 //   announcementOf   its own words with nobody at the tower
-//   goingAroundOf, clearOf, establishedOf, unableRunwayOf   P/CG GO AROUND, ESTABLISHED, UNABLE; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
+//   goingAroundOf, clearOf, establishedOf, unableOf   P/CG GO AROUND, ESTABLISHED, UNABLE; "CLEAR OF RUNWAY" is the human's, AIM 4-3-21 asks for none
 // A new altitude starts at once (AIM 4-4-10 d), so its readback also reports leaving the old one (AIM 5-3-3 a 1): the altitude it was
 // assigned, when it is at it.
 // The words of each instruction are the order's: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4 (route), 4-5-7, 4-3-2 e 3 (altitude), 5-7-2, 5-7-4
@@ -22,7 +22,7 @@
 //   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
 //         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
 //         placeName(name): string, a fix, an airway, or an airport by its name,
-//         roleOf(pos): string|null, inbound: object|null (inbound.js `of`), landed: object|null (`landedOn`) }
+//         beacon: string|null (the strip's code), roleOf(pos): string|null, inbound: object|null (inbound.js `of`), landed: object|null (`landedOn`) }
 
 const { ROLES } = require('../facility/roles.js');
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -50,8 +50,18 @@ function when(at, ctx) {
   return ` ${W.spokenNumber(at.afterDepartureMin)} MINUTES AFTER DEPARTURE`;
 }
 
-function clearanceWords(before, { values: v }, said, ctx) {
+/** A departure's first clearance, however short it was typed: where to and the strip's code, and it asks for an altitude nobody gave (4-3-2; human, 2026-12-27). */
+function departureItems(before, { limit, code, asFiled }, { vertical }, ctx) {
+  const isFirst = ctx.outbound && asFiled && (!before || before.state === 'NONE');
+  if (!isFirst) return { limit, code, asks: false };
+  const { alt, lo, hi } = vertical?.values ?? {};
+  return { limit: limit ?? ctx.outbound.to, code: code ?? ctx.beacon ?? null, asks: vertical?.state === 'ASSIGNED' && ![alt, lo, hi].some(known) };
+}
+
+function clearanceWords(before, now, said, ctx, facts) {
+  const v = { ...now.values, ...departureItems(before, now.values, facts, ctx) };
   if (!sameValues(before?.values?.code ?? null, v.code) && known(v.code)) said.code.push(`SQUAWK ${W.spokenName(v.code)}`);
+  if (v.asks) said.asks.push('REQUEST ALTITUDE');
   const to = known(v.limit) ? [`TO ${ctx.placeName(v.limit)}`] : [];
   const isSameLimit = v.limit === before?.values.limit;
   if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route) && (to.length || isSameLimit)) {
@@ -91,7 +101,7 @@ const ON_THE_WAY = Object.freeze(['TAXIING', 'HOLDING_SHORT']);
 
 /** What ground control said (3-7-2; read back: AIM 4-3-18 a 9): what is new in it. */
 function taxiWords(before, { state, values: v }, said) {
-  const was = { taxiRoute: null, holdShort: [], crossing: [], held: false, ...before?.values };
+  const was = { taxiRoute: null, holdShort: [], crossing: [], held: false, stand: null, ...before?.values };
   if (v.held !== was.held) { said.runway.push(v.held ? 'HOLDING POSITION' : 'CONTINUE TAXIING'); return; }
   const crossed = v.crossing.filter(e => !was.crossing.includes(e));
   const isNew = !ON_THE_WAY.includes(before?.state) || !sameValues(v.taxiRoute, was.taxiRoute);
@@ -99,6 +109,7 @@ function taxiWords(before, { state, values: v }, said) {
   for (const end of crossed) said.runway.push(`CROSS ${W.spokenRunway(end)}`);
   const short = state === 'HOLDING_SHORT' ? [v.runwayEnd] : v.holdShort.filter(e => isNew || !was.holdShort.includes(e));
   for (const end of short) said.runway.push(`HOLD SHORT OF ${W.spokenRunway(end)}`);
+  if (v.stand && v.stand !== was.stand) said.runway.push(`PARKING ${W.spelled(v.stand)}`);
 }
 
 /** What the tower and ground control said. The runway left, landed on or taken away needs no words of its own: whatever did it has them. */
@@ -206,12 +217,12 @@ const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameVa
  * @returns {{ text: string|null, wordless: string[] }} no text: nothing (more) to say
  */
 function readbackOf(before, now, ctx) {
-  const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
+  const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], asks: [], wordless: [], isLimitOnly: false };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
   for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now, changed);
   if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
   said.wordless.push(...changed.filter(fact => !WORDS[fact]));
-  const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
+  const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency, ...said.asks];
   return { text: parts.length ? W.asSentence([...parts, ctx.callsign].join(', ')) : null, wordless: said.wordless };
 }
 
@@ -267,7 +278,14 @@ function arriving(role, altitude, inbound) {
 }
 
 const goingAroundOf = (ctx) => W.asSentence(`GOING AROUND, ${ctx.callsign}`);
-/** P/CG UNABLE, with the approach it asks for instead where there is one. */
+/** P/CG UNABLE: what of it, as the engine refused it (flight/refusal.js). */
+function unableOf({ refusal, detail, runwayEnd }, ctx) {
+  if (refusal === 'UNABLE_RUNWAY') return unableRunwayOf(runwayEnd, ctx);
+  const what = { UNABLE_TAXI: () => ` TAXI VIA ${detail.split(' ').map(W.spelled).join(', ')}`, UNABLE_STAND: () => ` PARKING ${W.spelled(String(detail))}` }[refusal]?.() ?? '';
+  return W.asSentence(`UNABLE${what}, ${ctx.callsign}`);
+}
+
+/** With the approach it asks for instead where there is one. */
 function unableRunwayOf(runwayEnd, ctx) {
   const wish = ctx.inbound?.approach;
   const other = wish && !wish.isCleared && wish.runwayEnd !== runwayEnd ? [`REQUEST ${approachName(wish.type, wish.runwayEnd)}`] : [];
@@ -289,4 +307,4 @@ function announcementOf(kind, said, ctx) {
   return W.asSentence(`${field} TRAFFIC, ${ctx.callsign}, ${ANNOUNCED[kind](said)}, ${field}`);
 }
 
-module.exports = { requestOf, announcementOf, QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableRunwayOf };
+module.exports = { requestOf, announcementOf, QUIET, isSame, readbackOf, checkInOf, fixReportOf, goingAroundOf, clearOf, establishedOf, unableOf };

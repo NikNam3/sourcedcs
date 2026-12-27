@@ -141,7 +141,7 @@ const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'
 const VFR_SERVICE = ['FF', 'ROS'];
 function serviceWords(flight) {
   const vfr = flight.facts.rules.state !== 'IFR';
-  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS', ...(flight.aircraft.military && !GROUND.includes(flight.facts.surface.state) ? ['DUE'] : []), 'X DUE');
+  return closed(...(vfr ? [...VFR_SERVICE, 'X ALT'] : []), 'X FF', 'X ROS', ...(flight.aircraft.military && !GROUND.includes(flight.facts.surface.state) ? ['DUE'] : []), 'X DUE');
 }
 
 /**

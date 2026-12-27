@@ -18,7 +18,7 @@ const { emptyWorld } = require('../src/flight/engine/world.js');
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
   const lookedUp = /^(405 )?(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT|LINK|TKR|HAWK)\b/;
-  const ctx = fixtureCtx({ now: Date.UTC(2020, 5, 1, 13, 50), subjectId: 'F1', hat: 'LC', lookups: { ...fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, S15L: ROLES.CTR } }), deckPlanOf: () => ({ plan: NIMITZ }) } });
+  const ctx = fixtureCtx({ now: Date.UTC(2020, 5, 1, 13, 50), subjectId: 'F1', hat: 'LC', lookups: { ...fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, LTAA15L: ROLES.CTR } }), deckPlanOf: () => ({ plan: NIMITZ }) } });
   const world = emptyWorld();
   for (const [id, placeKind] of [['LTAG/05', 'runwayEnd'], ['CVN72', 'ship'], ['CVN72/CAT3', 'catapult']]) world.places[id] = { kind: 'place', id, placeKind, facts: {} };
   world.shipAircraft = { sa1: { kind: 'shipAircraft', id: 'sa1', ship: 'CVN72', side: '405', facts: {} } };

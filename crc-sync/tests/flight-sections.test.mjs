@@ -78,6 +78,8 @@ const ROWS = [
   ['4-8-1: on an approach to LTAG/05 at PAR', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], lateral: ['APPROACH_CLEARED',
     { approach: { type: 'PAR', runwayEnd: 'LTAG/05', straightIn: true } }], control: ['HELD', { holder: 'PAR' }] } }, 'PAR', sec('inbound', '01:000000001')],
   // transit
+  ['an arrival cleared to its last fix, come from a Center over a route that says outbound (RCH681, 2026-12-27)', { f1: { surface: ['AIRBORNE', S()],
+    clearance: cleared({ limit: 'KEMER', destination: 'LTAG' }), control: ['HELD', { holder: 'AP', movedVia: { from: 'CTR', to: 'AP', flow: 'outbound' } }] } }, 'AP', sec('inbound', '01:000000001')],
   ['DES §6.1: an overflight at AP', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }),
     control: ['HELD', { holder: 'AP' }] } }, 'AP', sec('transit', '00:000000001')],
   // the pattern

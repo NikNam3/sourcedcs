@@ -7,12 +7,13 @@
 
 const { endsInUse } = require('../flight/world-reads.js');
 const { wordFor } = require('../ground/word.js');
-const { freeSpot } = require('../ground/spots.js');
+const { freeSpot, openSpots } = require('../ground/spots.js');
 const { freeSlot } = require('../ground/last-chance.js');
 const { haversineM } = require('../geo.js');
 const { localM } = require('../flight-runtime/nav.js');
 const { objectIdLua } = require('./dcs-parking-lua.js');
 const { trackIdOf } = require('./as-track.js');
+const { isDown } = require('./phase.js');
 
 const OTHER_NOSE_M = 10;  // of an aircraft whose type we do not know
 const ASK_AGAIN_MS = 10_000;
@@ -119,10 +120,19 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     return runway.onTheGround(field, except).filter(t => (t.groundSpeedKt ?? 0) < STANDS_KT && !isOnItsWay(t)).map(t => localM(net.origin, t));
   }
 
-  /** Where aircraft and things stand on the field, in its local metres. */
-  function standsOn(net, field) {
+  /** Where aircraft and things stand on the field, in its local metres; `except` a track. */
+  function standsOn(net, field, except = null) {
     const [parked, things] = [true, false].map(is => parking.staticsAt(field).filter(s => s.isAircraft === is).map(s => ({ ...localM(net.origin, s), spanM: s.spanM })));
-    return { things, parked, places: [...runway.onTheGround(field, null).map(t => localM(net.origin, t)), ...parked] };
+    return { things, parked, places: [...runway.onTheGround(field, except).map(t => localM(net.origin, t)), ...parked] };
+  }
+
+  /** The parking places one that has landed could have now, its own too. */
+  function openTo(ac) {
+    const field = ac.ground?.field ?? ac.field;
+    if (!isDown(ac.step) || ac.step.name === 'PARKED' || !field || !isReady(field)) return [];
+    const { places, things } = standsOn(networks.of(field), field, trackIdOf(ac));
+    const kept = [...spotsAt(field), ...parking.takenAt(field)].filter(id => id !== ac.ground?.spot);
+    return openSpots(networks.of(field), sizeOf(ac.dcsType), { places, things, kept });
   }
 
   /** The slot in the last chance a fighter waits in, chosen once as it starts to taxi to that end, or in from the far end of the runway it landed on; null: none. */
@@ -171,6 +181,13 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
       const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand, wide)
         : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand, wide));
       return freeSpot(net, sizeOf(dcsType), { places, things, kept: [...spotsAt(field), ...parking.takenAt(field)], metersTo })?.id ?? null;
+    },
+    /** The names of the parking places it could be told to taxi to. */
+    standsFor: (ac) => openTo(ac).map(s => s.name),
+    /** The parking place its strip names, its id; null: none, or one it cannot have any more. */
+    toldSpot(ac, facts) {
+      const name = facts?.surface.values.stand ?? null;
+      return name === null ? null : openTo(ac).find(s => s.name === name)?.id ?? null;
     },
     /** Whether DCS put it into another place than the one it was made for: that one is not used again. */
     isElsewhere(ac) {

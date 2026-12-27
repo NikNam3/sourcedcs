@@ -34,6 +34,7 @@ const T = 'text'; const M = 'marks'; const I = 'instruction';
 const ROWS = [
   ['surface', 'PARKED', {}, T, ''],
   ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: ['LTAG/05'] }, T, 'T A B 05'],
+  ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: [], stand: '71' }, T, 'T A B PRK 71'],
   ['surface', 'TAXIING', { taxiRoute: ['A'] }, T, 'T A'],
   ['surface', 'TAXIING', { taxiRoute: ['A'], crossing: ['LTAG/05'], held: true }, T, 'HP T A CR 05'],
   ['surface', 'HOLDING_SHORT', { runwayEnd: 'LTAG/05' }, T, 'HS 05'],
@@ -148,6 +149,7 @@ test('the route line: where from, the way, where to', () => {
   assert.equal(routeText(flight({ clearance: ['CLEARED', { route: ['KEMER'], destination: 'LTAC' }] }, { filed })), 'LTAG KEMER LTAC');
   assert.equal(routeText(flight({ lateral: ['ROUTE', { route: ['CESAR', 'KEMER'] }], clearance: ['CLEARED', { route: ['KEMER'] }] }, { filed })), 'LTAG CESAR KEMER LTAF');
   assert.equal(routeText(flight({ lateral: ['ROUTE', { route: ['TARSU'], sid: 'TARSU1A' }] })), 'TARSU1A TARSU');
+  assert.equal(routeText(flight({ lateral: ['APPROACH_CLEARED', { route: ['KEMER'], approach: APP }] }, { filed })), 'LTAG LTAF', 'it flies the approach, no route');
 });
 
 test('the value before: the last change of the fact, gone once that change was undone', () => {
@@ -238,7 +240,7 @@ test('field B: assigned, crc-sync\'s character, the reported Mode C (S4 Task 8)'
   assert.equal(altFieldText('240', '+', '251'), '240+251');
   assert.equal(altFieldText('240', 'XXXX', ''), '240XXXX');
   assert.equal(altFieldText('240', '↓', ''), '240XXXX', 'this scope has no Mode C of it');
-  assert.equal(altFieldText('085', 'VFR/', '085'), 'VFR/085');
+  assert.deepEqual([altFieldText('', 'VFR/', '085'), altFieldText('', 'VFR/', ''), altFieldText('', null, '085')], ['VFR/085', 'VFR', '']);
 });
 
 test('the strip shows the received code beside the assigned one while they differ (S4 Task 9)', () => {

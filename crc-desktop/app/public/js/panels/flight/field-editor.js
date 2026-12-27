@@ -16,8 +16,8 @@ import { refusalWords } from './refusal-words.js';
 import { factByToken, isStale, sendTyped, versionsNow } from './strip-actions.js';
 import { currentWords } from './suggestions.js';
 
-/** The facts a field's popup offers the words of: the pattern goes with the runway; a label's heading and next fix are the lateral's. */
-const FACTS = { surface: ['surface', 'pattern'], heading: ['lateral'], direct: ['lateral'] };
+/** The facts a field's popup offers the words of: the pattern goes with the runway; a label's heading and next fix and a list's approach are the lateral's. */
+const FACTS = { surface: ['surface', 'pattern'], heading: ['lateral'], direct: ['lateral'], approach: ['lateral'] };
 /** What a number typed into a field stands for where it is not an altitude: the letter that goes before it. */
 const BEFORE_NUMBER = { speed: 'S', heading: 'H' };
 const ROUTE_WORDS = ['C VIA ', 'VIA '];

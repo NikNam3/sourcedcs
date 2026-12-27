@@ -70,7 +70,7 @@ async function hold(page, facility, positions) {
 
 test('the airport surface follows GC/LC held; only AP and a Center sector held hide it, the runways stay (H162)', async ({ page }) => {
   await boot(page, ['GC', 'AP']);
-  await hold(page, 'ANKARA', ['S15L']);
+  await hold(page, 'ANKARA', ['LTAA15L']);
   const vis = () => page.evaluate((ids) => ids.map(id => crc.maps.readyViews().find(v => v.type === 'TACTICAL').map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
   await hold(page, 'INCIRLIK', ['AP']);

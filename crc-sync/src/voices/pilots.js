@@ -25,7 +25,7 @@ const M_PER_NM = 1852;
 
 /**
  * @param {object} d
- * @param {{ world() }} d.store @param {Function} d.lookupsFor @param {{ facilityOf, roleOf, tankerOf }} d.directory the flight runtime's
+ * @param {{ world() }} d.store @param {Function} d.lookupsFor @param {{ facilityOf, roleOf, runwayOwner, tankerOf }} d.directory the flight runtime's
  * @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => Record<string, { mhz: number }[]>} d.positionFrequencies frequencies/service-frequencies.js
  * @param {() => number|null} d.transitionAltFt
@@ -76,6 +76,13 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
     return { speed: refuses(speed, facts.speed, 'keepKt'), altitude: refuses(altitude, facts.vertical, 'keepFt') };
   }
 
+  /** Whether it leaves a field of the Position's Facility: still on the ground, or up from there and no arrival. */
+  function isDeparting({ facts: { surface: { state, values } } }, pos, { leaving, arriving }) {
+    if (leaving) return true;
+    const field = state === 'AIRBORNE' && !arriving ? values.departedFrom : null;
+    return Boolean(field) && directory.facilityOf(directory.runwayOwner(field)) === directory.facilityOf(pos);
+  }
+
   return {
     voiceOf,
     trackOf,
@@ -101,7 +108,8 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
       return { transitionAltFt: transitionAltFt(), altFt, unable, inbound: arriving, landed, outbound: leaving, limited: limitedNow(flight), roleOf: directory.roleOf,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         placeName: (name) => { const airport = airportName(name); return airport === null ? spokenName(name) : spokenPlace(airport); },
-        nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };
+        beacon: flight.beacon ?? null,
+        nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos), isDeparting: isDeparting(flight, pos, { leaving, arriving }) }, settings.facilities) };
     },
   };
 }

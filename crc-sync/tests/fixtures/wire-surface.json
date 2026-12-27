@@ -1,5 +1,5 @@
 {
-  "protocol": 19,
+  "protocol": 20,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -203,7 +203,8 @@
         "shipAircraft",
         "type",
         "version",
-        "views"
+        "views",
+        "ways"
       ],
       "flight-suggestions": [
         "clientMutationId",
@@ -227,7 +228,8 @@
         "shipAircraft",
         "type",
         "version",
-        "views"
+        "views",
+        "ways"
       ]
     },
     "airspace": {

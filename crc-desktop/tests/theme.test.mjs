@@ -23,7 +23,7 @@ test('every variable a stylesheet or the page reads is the theme\'s', () => {
 });
 
 /** What stands on a map or the PAR's scope, whose ground is its own, and a popup's shadow. */
-const OWN_GROUND = { 'layout.css': 2, 'maps.css': 2, 'overlays.css': 2, 'par-panel.css': 1, 'scope-lists.css': 1, 'strips-panel.css': 1 };
+const OWN_GROUND = { 'layout.css': 2, 'maps.css': 2, 'overlays.css': 2, 'par-panel.css': 1, 'scope-lists.css': 2, 'strips-panel.css': 1 };
 
 test('no stylesheet but the theme writes a grey', () => {
   const channels = (hex) => { const h = hex.length < 6 ? [...hex.slice(0, 3)].map(c => c + c).join('') : hex; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };

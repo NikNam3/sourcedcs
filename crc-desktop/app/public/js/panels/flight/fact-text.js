@@ -15,7 +15,7 @@ const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
 const LANDING = { FULL_STOP: 'LD', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
 
 const SURFACE = {
-  TAXIING: (v) => words(v.held && 'HP', 'T', ...(v.taxiRoute ?? []), ...(v.crossing ?? []).map(e => `CR ${endName(e)}`), ...v.holdShort.map(endName)),
+  TAXIING: (v) => words(v.held && 'HP', 'T', ...(v.taxiRoute ?? []), ...(v.crossing ?? []).map(e => `CR ${endName(e)}`), ...v.holdShort.map(endName), v.stand && `PRK ${v.stand}`),
   HOLDING_SHORT: (v) => words(v.held && 'HP', 'HS', endName(v.runwayEnd)),
   LUAW: (v) => words('W', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
   CLEARED_FOR_TAKEOFF: (v) => words('TO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
@@ -87,6 +87,19 @@ function approachText(a) {
 
 const climbOutText = (v) => words('CO', v.instruction?.text);
 
+// The columns of the lists on the map (scope-lists/flight-columns.js).
+const STATUS = { TAXIING: 'TAXI', HOLDING_SHORT: 'HS', LUAW: 'LUAW', CLEARED_FOR_TAKEOFF: 'T/O', AIRBORNE: 'AIR' };
+/** How far a departure is, and the order of the states, the furthest first. */
+export const statusText = (record) => STATUS[record.facts.surface.state] ?? '';
+export const statusRank = (record) => -Object.keys(STATUS).indexOf(record.facts.surface.state);
+const RELEASE = { HOLD_FOR_RELEASE: 'HFR', RELEASED: 'REL', VOID_PASSED: 'VOID' };
+/** Its release on the ground; `REQ` while it is asked of this controller. */
+export const releaseText = ({ facts: { surface, clearance } }, isAsked) => (surface.state === 'AIRBORNE' ? '' : isAsked ? 'REQ' : RELEASE[clearance.state] ?? '');
+export const runwayText = ({ facts: { surface, lateral } }) => endName(surface.values.runwayEnd ?? surface.values.holdShort[0] ?? lateral.values.approach?.runwayEnd);
+export const approachTypeText = ({ facts: { lateral } }) => lateral.values.approach?.type ?? '';
+const RULES = { IFR: 'I', VFR: 'V', SVFR: 'S' };
+export const rulesText = (record) => RULES[record.facts.rules.state] ?? '';
+
 const LATERAL = {
   ROUTE: (v) => (v.instruction?.kind === 'direct' ? `DCT ${v.instruction.fix}` : ''),
   DIRECT: (v) => `DCT ${v.fix}`,
@@ -112,14 +125,15 @@ const TEXT = {
 /**
  * ERAM field B (STATE-MODEL-PLAN-S4-ALERTS Task 8; research §5.3): the assigned altitude, crc-sync's character
  * (`record.altMark`, src/flight-runtime/wire/altitude-mark.js) and the reported Mode C hundreds of the data block.
- * `C` alone when it conforms; `XXXX` when this scope has no Mode C of it; `VFR/` with what it reports.
+ * `C` alone when it conforms; `XXXX` when this scope has no Mode C of it; `VFR/` with what it reports for one nobody assigned an altitude.
  * @param {string} assigned the vertical fact's text
  * @param {string|null} mark
  * @param {string} reported '240', '' when this scope's data block has no Mode C
  */
 export function altFieldText(assigned, mark, reported) {
   if (!mark) return assigned;
-  if (mark === 'VFR/') return reported ? `VFR/${reported}` : 'VFR';
+  if (mark === 'VFR/') return assigned || (reported ? `VFR/${reported}` : 'VFR');
+  if (!assigned) return '';
   if (mark === 'C') return `${assigned}C`;
   if (mark === 'XXXX' || !reported) return `${assigned}XXXX`;
   return `${assigned}${mark}${reported}`;
@@ -128,6 +142,9 @@ export function altFieldText(assigned, mark, reported) {
 export function factText(fact, record) { return TEXT[fact]?.(record.facts[fact]) ?? ''; }
 
 const ON_GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
+
+/** Only an IFR flight has a clearance field: a VFR one gets none, and one given to it makes it IFR (4-2-8), which is typed. */
+export const hasClearance = (record) => record.facts.rules.state === 'IFR';
 
 /** On the ground: which of the fields a strip has room for (the clearance, or the speed). */
 export const onGround = (record) => ON_GROUND.includes(record.facts.surface.state);
@@ -153,10 +170,13 @@ export function routeWords(record) {
   return splitRoute(record.filed?.route).filter(w => !ends.includes(w));
 }
 
+/** On an approach or going around it flies that, and its route no longer: the route line then says from and to only. */
+const onProcedure = ({ facts: { lateral } }) => ['APPROACH_CLEARED', 'MISSED_APPROACH'].includes(lateral.state);
+
 /** The route line: from, the way, to. */
 export function routeText(record) {
   const { destination } = record.facts.clearance.values;
-  return words(record.filed?.departure, record.facts.lateral.values.sid, ...routeWords(record), destination ?? record.filed?.destination);
+  return words(record.filed?.departure, record.facts.lateral.values.sid, ...(onProcedure(record) ? [] : routeWords(record)), destination ?? record.filed?.destination);
 }
 
 /**

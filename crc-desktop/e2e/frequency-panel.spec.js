@@ -134,7 +134,7 @@ test('at every width nothing runs out of the grey box, and the service and its v
 
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
   const gc = await controller(browser, ['GC'], 'freq-add-gc');
-  const ctr = await controller(browser, ['S15L'], 'freq-add-ctr', 'ANKARA');
+  const ctr = await controller(browser, ['LTAA15L'], 'freq-add-ctr', 'ANKARA');
   await openFrequencies(gc.page);
   await openFrequencies(ctr.page);
 

@@ -24,7 +24,8 @@ test('every character', () => {
   assert.equal(altitudeMark(at, track(25000, 1500)), '+', 'climbed through');
   assert.equal(altitudeMark(at, track(23000, -1500)), '-', 'descended below');
   assert.equal(altitudeMark(at, track(null)), 'XXXX');
-  assert.equal(altitudeMark(flight({ alt: 85 }, 'VFR'), track(8500)), 'VFR/');
+  assert.equal(altitudeMark(flight({ alt: null }, 'VFR'), track(8500)), 'VFR/');
+  assert.equal(altitudeMark(flight({ alt: 85 }, 'VFR'), track(8500)), 'C', 'one it was assigned counts');
 });
 
 test('a block is met anywhere inside it; outside it is measured from its nearer limit', () => {

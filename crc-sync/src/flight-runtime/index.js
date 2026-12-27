@@ -55,6 +55,8 @@ const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
 const { createAheadView } = require('./ahead-view.js');
+const { createWays } = require('./lists/ways.js');
+const { createListRows } = require('./lists/list-rows.js');
 const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
@@ -68,11 +70,12 @@ const fs = require('fs');
 const path = require('path');
 
 /** Whether there is a way over the taxiways of `route` from where the aircraft is to its runway or its parking place; true at a field without a network. */
-const canTaxiOver = (networks) => (aircraft, { route, holdShort }) => {
+const canTaxiOver = (networks) => (aircraft, { route, holdShort, stand = null }) => {
   const net = aircraft?.taxisAt ? networks.of(aircraft.taxisAt) : null;
   if (net === null) return true;
   const end = holdShort?.at(-1) ?? null;
-  const to = (aircraft.taxisTo ?? null) !== null ? { spot: aircraft.taxisTo } : end !== null ? { runwayEnd: end } : null;
+  const told = stand && net.spots.find(s => s.name === stand);
+  const to = told ? { spot: told.id } : (aircraft.taxisTo ?? null) !== null ? { spot: aircraft.taxisTo } : end !== null ? { runwayEnd: end } : null;
   return isWay(net, { ...localM(net.origin, aircraft), hdg: null }, route, to);
 };
 
@@ -140,7 +143,7 @@ function createFlightRuntime(d) {
 
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   const tracker = createTracker({ radar: d.radar ?? noRadars(() => wallClock.now()), trackView, settings: loadTrackerSettings(),
-    whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
+    whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed, holderHats: staffing.holderHats }) });
 
   const networks = d.networks ?? loadNetworks({ directory });
   let ships = null;    // bound below: it reads and tells the store
@@ -151,7 +154,7 @@ function createFlightRuntime(d) {
   const noseNumbers = createNoseNumbers({ orders: d.dcsOrders ?? NO_DCS, wallClock, hasShips: d.dcsOrders !== undefined && directory.shipIds().length > 0 });
   codes.reserve(directory.fixedCodes());
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf, procedureOf: d.procedureOf,
-    canTaxiOf: canTaxiOver(networks),
+    canTaxiOf: canTaxiOver(networks), freeCode: () => codes.free({ now: wallClock.now() }),
     shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, shipSteeringOf: (ship) => steering?.viewOf(ship) ?? null,
     shipTankersOf: (ship) => tankers?.viewOf(ship) ?? null, minutesToDeckOf: (ship, id) => tankers?.minutesToDeck(ship, id) ?? null,
     deckUnitsOf: (ship) => deckUnits?.deckUnitsOf(ship) ?? NO_UNITS,
@@ -181,12 +184,14 @@ function createFlightRuntime(d) {
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
-  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
+  const filedOf = (id) => planLink.filedOf(id);
+  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf, endGeometry: directory.endGeometry, clock });
+  const listRowsOf = createListRows({ wayOf: createWays({ pointIndex, lookupsFor, filedOf, clock, endGeometry: directory.endGeometry }), lookupsFor, directory, filedOf, clock });
   const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices: d.pilotVoices });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,
     graceOver: () => graceOver(wallClock.now(), startedWall, d.signOnGraceMs) });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, commands, tracker });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, ahead, listRowsOf, commands, tracker });
 
   const identity = identityFeed(store);
   const adapters = {

@@ -64,7 +64,7 @@ export async function shipSession() {
   const picture = createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic, windNow: () => deckAir(k.weather), orderedNow: k.steering.orderedNow,
     windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: k.cameBack.of,
     lookupsFor: k.lookupsFor, fieldAt: (id) => FIELDS[id] ?? null, clock: { now: () => k.t.now } }).pictureOf(SHIP);
-  return { now: k.t.now, picture, decks: facility.decks, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
+  return { now: k.t.now, picture, decks: facility.decks, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), ways: list(view.ways), relations: list(view.relations), requests: list(view.requests),
     places: list(view.places), shipAircraft: list(view.shipAircraft), views: {}, sections: {}, options: plain(view.options), items: [] } };
 }
 

@@ -61,7 +61,7 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
       ['CLEARED', { asFiled: false, route: ['TARSU', 'UA1', 'KEMER'], limit: 'LTAC', depFreq: '363.1', code: '4621', expectAlt: 240 }],
       TOWERED],
     ['4-2-1 (an amended clearance replaces the old one)', ['CLEARED', v({ route: ['TARSU'], code: '4621' })], 'clear',
-      { asFiled: true }, ['CLEARED', { asFiled: true, route: null, code: null }], TOWERED],
+      { asFiled: true }, ['CLEARED', { asFiled: true, route: null, code: '4621' }], TOWERED], // it has no other code
     ['4-2-1 a, b (cleared to an airport via a route: it is the destination)', ['NONE', NONE], 'clear',
       { route: ['TARSU'], limit: 'LTAC', destination: 'LTAC' }, ['CLEARED', { route: ['TARSU'], limit: 'LTAC', destination: 'LTAC' }], TOWERED],
     ['TBL 2-3-11 A', ['NONE', NONE], 'clear', { asFiled: true, destination: 'TARSU' }, 'BAD_ARGS', TOWERED],
@@ -260,6 +260,7 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['local', 'C TARSU KEMER', 'BAD_ARGS'],
     ['local', 'C LTAC VIA', 'BAD_ARGS'],
     ['TBL 2-3-11 F (a four-letter fix the map knows is the fix)', 'C DANI', { kind: 'limit', args: { limit: 'DANI' } }, { lookups: fixtureLookups({ fixes: ['DANI'] }) }],
+    ['TBL 2-3-11 A (an airport that is a point of the map too is the airport)', 'C LTAG', { kind: 'limit', args: { limit: 'LTAG', destination: 'LTAG' } }, { lookups: fixtureLookups({ fixes: ['LTAG'] }) }],
     ['TBL 2-3-11', 'C VOID 1210 REL', 'BAD_ARGS'],
     ['TBL 2-3-11; ADR 0079', 'C REL VOID 2460', 'BAD_ARGS'],
     ['TBL 2-3-11 A', 'C LTAC', { kind: 'limit', args: { limit: 'LTAC', destination: 'LTAC' } }],

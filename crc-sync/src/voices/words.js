@@ -70,7 +70,8 @@ function spokenCallsign({ callsign, aircraft }, telephony) {
 }
 
 /** @param {{ facilityId: string, role: string|null }} at  @param {Record<string, string>} facilities id -> name, where it is not the id */
-const spokenPosition = ({ facilityId, role }, facilities) =>
-  [(facilities[facilityId] ?? facilityId).toUpperCase(), FUNCTIONS[role]].filter(Boolean).join(' ');
+/** `isDeparting`: an approach control is the departure control of a flight that leaves (P/CG DEPARTURE CONTROL). */
+const spokenPosition = ({ facilityId, role, isDeparting = false }, facilities) =>
+  [(facilities[facilityId] ?? facilityId).toUpperCase(), isDeparting && role === ROLES.AP ? 'DEPARTURE' : FUNCTIONS[role]].filter(Boolean).join(' ');
 
 module.exports = { spelled, spokenRunway, spokenName, spokenPlace, spokenNumber, spokenAltitude, spokenHeading, spokenTime, spokenSpeed, spokenFrequency, spokenCallsign, spokenPosition, asSentence };

@@ -25,7 +25,7 @@ async function load() {
 }
 
 const SNAPSHOT = { version: 1, type: 'flight-snapshot', flightSeq: 5, flightEpoch: 'e1', missionId: 'm', hats: ['CD'], records: [],
-  relations: [], requests: [], places: [], shipAircraft: [], views: {}, sections: {}, options: {}, items: [] };
+  relations: [], requests: [], places: [], shipAircraft: [], ways: [], views: {}, sections: {}, options: {}, items: [] };
 const beat = (flightSeq, flightEpoch = 'e1') => ({ version: 1, type: 'efsp-heartbeat', flightSeq, flightEpoch });
 
 test('every sender\'s message passes the server\'s check, with a fresh id each', async () => {
@@ -103,7 +103,7 @@ test('a missed change or another lifetime asks for one resync, and for no second
   assert.equal(resyncs(), 3, 'another lifetime at once');
   dispatch({ ...SNAPSHOT, flightEpoch: 'e2' });
   const empty = { updated: [], removed: [] };
-  const delta = { version: 1, type: 'flight-delta', flightEpoch: 'e2', records: empty, relations: empty, requests: empty, places: empty, shipAircraft: empty,
+  const delta = { version: 1, type: 'flight-delta', flightEpoch: 'e2', records: empty, relations: empty, requests: empty, places: empty, shipAircraft: empty, ways: empty,
     views: {}, sections: {}, options: {}, items: [] };
   dispatch({ ...delta, flightSeq: 5 }); dispatch({ ...delta, flightSeq: 4 });
   assert.equal(resyncs(), 3, 'one held already is dropped');

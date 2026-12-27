@@ -24,6 +24,7 @@
 //             keeping only the changes the session is shown (item-scope.js)
 // Every list is in id order (requests.js compareIds), so two equal worlds give equal views.
 
+const { codeOf } = require('../../flight/world-reads.js');
 const { partiesOf } = require('../../flight/visibility.js');
 const { sectionOf } = require('../../flight/sections.js');
 const { optionsFor } = require('../../flight/options.js');
@@ -78,8 +79,9 @@ function seersOf(world, hats, marks, directory, ctx) {
 /**
  * @param {{ world, hats: string[], marks: object, lookups, now: number, directory, planLink }} q `marks` is
  *   store.views(); `planLink` answers filedOf(flightId) and planNoteOf(flightId); `probeOf(world, flightId)` the airspace
- *   probe, `aheadOf(world, flightId)` where it goes next, `coastOf(flightId)` its track without a return (all optional: null)
- * @returns {object} View: `{ hats, records, places, shipAircraft, relations, requests` (each Map id -> { obj, json }) `, views, sections,
+ *   probe, `aheadOf(world, flightId)` where it goes next, `coastOf(flightId)` its track without a return, `listRowsOf(world, hats, hasStrip)` the
+ *   rows of the lists on the map (../lists/list-rows.js) (all optional: null)
+ * @returns {object} View: `{ hats, records, places, shipAircraft, relations, requests, ways` (each Map id -> { obj, json }) `, views, sections,
  *   options, subjects` (the ids of the flights, places and ship aircraft shown) `}`
  */
 function sessionView(q) {
@@ -92,7 +94,7 @@ function sessionView(q) {
   const reporting = (id) => { const t = q.lookups.track(id); return t?.coasting ? null : t; };
   const recordOf = (f) => {
     const coast = q.coastOf ? q.coastOf(f.id) : null;
-    return { ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id), altMark: altitudeMark(f, reporting(f.id)),
+    return { ...f, beacon: codeOf(f), filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id), altMark: altitudeMark(f, reporting(f.id)),
       probe: probeOf(f), ahead: q.aheadOf ? q.aheadOf(world, f.id) : null, ...(coast ? { coast } : {}) };
   };
   const records = tableOf(flights.map(recordOf));
@@ -128,7 +130,8 @@ function sessionView(q) {
       if (o) (options[id] ??= {})[hat] = o;
     }
   }
-  return { hats: [...hats], records, places, shipAircraft, relations, requests, views, sections, options, subjects };
+  const ways = tableOf(q.listRowsOf ? q.listRowsOf(world, hats, id => records.has(id)) : []);
+  return { hats: [...hats], records, places, shipAircraft, relations, requests, ways, views, sections, options, subjects };
 }
 
 /** The last ITEMS_PER_SUBJECT items of each subject `view` shows, each once, oldest first, scoped (item-scope.js). */

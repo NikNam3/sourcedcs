@@ -29,7 +29,7 @@ const layer = ([airspaceId, airspaceClass, floor, ceiling]) => ({ airspaceId, th
 async function centerRecord(cut) {
   const { AREAS } = await helper('airspaces.mjs');
   const { origin, handSet, ...record } = AREAS.find(a => a.airspaceId === AROUND);
-  return { ...record, controllingPositionId: 'S15L', ownerPositionIds: ['S15L'], excludes: [...record.excludes, ...cut] };
+  return { ...record, controllingPositionId: 'LTAA15L', ownerPositionIds: ['LTAA15L'], excludes: [...record.excludes, ...cut] };
 }
 
 /** @param {(domain, item, body) => Promise} send as the website · @param {(domain, item, body) => Promise} sendAsAdmin helpers/sot.js's */

@@ -14,6 +14,8 @@ const { conditionMet } = require('../flight/control-triggers.js');
 const { checkInOf, fixReportOf } = require('./phrases.js');
 const { factsByFlight } = require('./saying.js');
 
+const ON_THE_RUNWAY = Object.freeze(['LUAW', 'CLEARED_FOR_TAKEOFF']);
+
 /**
  * @param {object} d
  * @param {object} d.pilots pilots.js @param {object} d.saying saying.js
@@ -28,6 +30,9 @@ function createOwnCalls({ pilots, saying, hasReadback, settings, clock }) {
 
   const newCall = (kind, flight, pos, delay, more) => ({ id: `${kind}${made += 1}`, flightId: flight.id, pos, dueAt: saying.later(delay), ...more });
 
+  /** Sent to departure with its takeoff clearance, it calls once it is up, with its altitude (human, 2026-12-27). */
+  const isTakingOff = (flight) => ON_THE_RUNWAY.includes(flight.facts.surface.state) && pilots.outbound.of(flight) !== null;
+
   /** The check-ins the strips ask for now; those they no longer ask for are gone. */
   function lookForCheckIns(flights) {
     const asked = new Set();
@@ -37,7 +42,7 @@ function createOwnCalls({ pilots, saying, hasReadback, settings, clock }) {
       asked.add(flight.id);
       if (checkIns.get(flight.id)?.version === version) continue;
       checkIns.delete(flight.id);
-      if (hasReadback(flight.id)) continue;
+      if (hasReadback(flight.id) || isTakingOff(flight)) continue;
       if (at !== null && !conditionMet(at, { now: clock.now(), track: pilots.trackOf(flight.id) })) continue;
       checkIns.set(flight.id, newCall('c', flight, position, settings.checkInS, { version, isSaid: false }));
     }

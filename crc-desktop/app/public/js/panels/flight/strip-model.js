@@ -5,7 +5,7 @@
 // hat may write it; whether it may, and why not, is the server's (`options`, crc-sync src/flight/options.js).
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { altFieldText, factText, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
+import { altFieldText, factText, hasClearance, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
 import { fieldTone, marksOf, requestButton, sectorTip, sentHere } from './strip-marks.js';
 import { asksToMe } from '../sign-on/asks-state.js';
 import { tracks } from '../../picture.js';
@@ -35,7 +35,7 @@ const filedAltitude = (record) => (record.filed?.altitude ?? '').replace(/^FL?(?
 function fieldList(record, ground) {
   return [
     { fact: 'surface', label: ground ? 'TAXI' : 'RWY' },
-    ...(ground ? [{ fact: 'clearance', label: 'CLNC' }] : []),
+    ...(ground && hasClearance(record) ? [{ fact: 'clearance', label: 'CLNC' }] : []),
     { fact: 'vertical', label: 'ALT', filed: ground ? filedAltitude(record) : '', fieldB: !ground },
     ...(ground ? [] : [{ fact: 'speed', label: 'SPD' }]),
   ];
@@ -44,7 +44,7 @@ function fieldList(record, ground) {
 /** Says nothing and cannot be written: null. */
 function fieldOf({ fact, label, filed = '', fieldB = false }, record, options, dimmed, items) {
   const assigned = factText(fact, record);
-  const text = fieldB && assigned ? altFieldText(assigned, record.altMark ?? null, reportedModeC(record)) : assigned;
+  const text = fieldB ? altFieldText(assigned, record.altMark ?? null, reportedModeC(record)) : assigned;
   const writable = options?.[fact]?.writable === true && !dimmed;
   if (!text && !filed && !writable) return null;
   return { fact, label, text, filed: text ? '' : filed, writable, tone: fieldTone(fact, record), tip: writable ? label : options?.[fact]?.reason ?? label,

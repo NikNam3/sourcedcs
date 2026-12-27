@@ -5,7 +5,7 @@
  * The first run starts everything (the SOT, crc-sync, a fake DCS and SRS, three filed departures at Incirlik, two arrivals
  * from a Center that is played, one airspace hot and one booked) and opens a window; Ctrl-C or closing that window ends it all. A further run with another
  * NAME opens one more controller's window on the same server. `--no-window` starts the servers alone. The charts are invented;
- * `--center` leaves the Center (S15L) to you: nobody plays it, and the arrivals come without a flight record. `--ship`
+ * `--center` leaves the Center (LTAA15L) to you: nobody plays it, and the arrivals come without a flight record. `--ship`
  * adds the carrier with her escorts and four jets, and steers her by the plan of her air plan. `--data=<directory>` takes published ones instead (published.js).
  */
 

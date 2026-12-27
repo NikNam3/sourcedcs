@@ -13,7 +13,8 @@ import { isOnFrequencyOf, rulesMarkOf, scopeMarkOf } from './strip-marks.js';
 
 const feet = (hundreds) => (hundreds === null ? null : hundreds * 100);
 
-function assignedOf({ vertical, lateral }) {
+/** The assigned altitude and heading. */
+export function assignedOf({ vertical, lateral }) {
   const { alt, lo, hi } = vertical.values;
   const { heading } = lateral.values;
   return { altFt: feet(alt), altBlock: lo === null ? null : { lowFt: feet(lo), highFt: feet(hi) },

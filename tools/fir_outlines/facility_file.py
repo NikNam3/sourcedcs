@@ -10,7 +10,8 @@ KEPT_KEYS = ("LTAA/CTR", "LTAA/CTR-VHF")  # the pair the pickup sector keeps fro
 def _keys(position: str, frequencies: dict, pickup: str) -> list[str]:
     if position == pickup:
         return list(KEPT_KEYS)
-    return [f"{OWNER}/{position}"] + ([f"{OWNER}/{position}-UHF"] if frequencies[position]["uhf"] else [])
+    service = f"{OWNER}/{position.removeprefix(OWNER)}"
+    return [service] + ([f"{service}-UHF"] if frequencies[position]["uhf"] else [])
 
 
 def frequency_records(frequencies: dict, pickup: str) -> dict[str, float]:
@@ -70,7 +71,7 @@ def facility_of(positions: list, combines: dict, frequencies: dict, pickup: str,
         "consolidation": {},
         "combinesWith": combines,
         "positionClasses": each("CIVIL_ATC"),
-        "positionLetters": {p: p[1:] for p in positions},
+        "positionLetters": {p: p.removeprefix(OWNER) for p in positions},
         "positionRadars": each([{"kind": "approach", "airport": "*"}, {"kind": "enroute"}]),
         "radarSites": radar_sites,
         "frequencyOwners": [OWNER],

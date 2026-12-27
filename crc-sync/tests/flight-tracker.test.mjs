@@ -84,11 +84,14 @@ test('the returns of a Facility are its own radars\' alone, each contact\'s newe
 test('whose radars: the Facility that has the flight and the one it is offered to, where somebody works', () => {
   const directory = { facilityOf: (p) => p[0], positionsOf: (f) => [`${f}1`, `${f}2`] };
   const staffed = new Set(['A2', 'B1']);
-  const whose = createWhoseRadars({ directory, staffed: (p) => staffed.has(p) });
+  const hats = { A1: ['A1', 'A2'] };
+  const whose = createWhoseRadars({ directory, staffed: (p) => staffed.has(p), holderHats: (p) => hats[p] ?? [] });
   const flight = (values, state = 'HELD') => ({ id: 'f1', life: { state: 'ACTIVE' }, facts: { control: { state, values } } });
   const offer = { id: 'r1', subjectId: 'f1', fact: 'control', transition: { kind: 'agree' }, state: 'OPEN', to: 'B1' };
   assert.deepEqual(whose({ requests: {} }, flight({ holder: 'A1' })), ['A']);
   assert.deepEqual(whose({ requests: { r1: offer } }, flight({ holder: 'A1' })), ['A', 'B']);
   assert.deepEqual(whose({ requests: {} }, flight({ holder: null }, 'NONE')), [], 'nobody has it');
   assert.deepEqual(whose({ requests: { r1: offer } }, flight({ holder: 'C1' })), [], 'nobody works there: no radar is looked at');
+  hats.A1 = ['D1', 'A1'];
+  assert.deepEqual(whose({ requests: {} }, flight({ holder: 'A1' })), ['A', 'D'], 'one controller at two Facilities sees with the radars of both');
 });

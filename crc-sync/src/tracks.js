@@ -66,8 +66,9 @@ class TrackStore {
       // Only a simulated aircraft has these: that it is one, the code its transponder sends (null before it has one), what
       // it has flown over (flight/cleared-path.js), what its pilot is unable to do (traffic/limits.js) the field it is to land on
       // (null: none, or landed) the runway ends it is not landed on (traffic/landing-ends.js)
-      // and the field it taxis at on our word (traffic/taxiing.js).
-      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null, limited: unitData.limited ?? null, landsAt: unitData.landsAt ?? null, refusedEnds: unitData.refusedEnds ?? [], taxisAt: unitData.taxisAt ?? null, taxisTo: unitData.taxisTo ?? null } : {}),
+      // the field it taxis at on our word, where to, and the parking places it could have (traffic/taxiing.js), and where on
+      // its approach it is (flight/approach-path.js Leg).
+      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null, limited: unitData.limited ?? null, landsAt: unitData.landsAt ?? null, refusedEnds: unitData.refusedEnds ?? [], taxisAt: unitData.taxisAt ?? null, taxisTo: unitData.taxisTo ?? null, openStands: unitData.openStands ?? [], approachLeg: unitData.approachLeg ?? null } : {}),
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());

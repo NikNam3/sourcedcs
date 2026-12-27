@@ -50,6 +50,11 @@ const isDepartures = (v) => v !== null && typeof v === 'object' && Object.keys(v
   && typeof v.field === 'string' && Number.isInteger(v.perHour) && isWithin(v.perHour, 0, 12) && Number.isInteger(v.most) && isWithin(v.most, 1, 6) && isFull(v.types)
   && isFull(v.to) && v.to.every(icao => ICAO_RE.test(icao));
 
+/** Where an overflight may be bound for (draw-destination.js): airports by ICAO code, each [lat, lon]. */
+const isPlaces = (v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0
+  && Object.entries(v).every(([icao, at]) => ICAO_RE.test(icao) && Array.isArray(at) && at.length === 2 && isWithin(at[0], -90, 90) && isWithin(at[1], -180, 180));
+const isDestinations = (v) => v !== null && typeof v === 'object' && Object.keys(v).sort().join() === 'civil,military' && isPlaces(v.civil) && isPlaces(v.military);
+
 /** Who lands at a field (traffic/arrivals-spawner.js): how many an hour, how many on their way at once, which types. */
 const isArrivals = (v) => v !== null && typeof v === 'object' && Object.keys(v).every(k => ['field', 'perHour', 'most', 'types'].includes(k))
   && typeof v.field === 'string' && Number.isInteger(v.perHour) && isWithin(v.perHour, 0, 12) && Number.isInteger(v.most) && isWithin(v.most, 1, 6) && isFull(v.types);
@@ -71,6 +76,7 @@ const CHECKS = Object.freeze({
   inside: [(v) => typeof v === 'string' && v !== '', 'a Facility id'],
   dcsGroups: [(v) => v === null || (typeof v === 'string' && GROUP_RE.test(v)), 'null, or 2 to 12 letters and digits, a letter first'],
   militaryShare: [(v) => isWithin(v, 0, 1), 'a number from 0 to 1'],
+  destinations: [isDestinations, '{ civil, military }, each airports by ICAO code as [lat, lon]'],
   airlines: [isPrefixes, 'a list of 2 to 4 capital letters each'],
   militaryCallsigns: [isPrefixes, 'a list of 2 to 4 capital letters each'],
   // 20 flight levels apart there is one of either direction

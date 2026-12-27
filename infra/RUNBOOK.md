@@ -651,15 +651,32 @@ the usual one: merge, tag, approve the Deploy ("Wire protocol and the deploy gat
    docker compose exec -T sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json $R        # 17 deletes, 82 puts, sends nothing
    ```
 3. **Import**: the same command with `-e SOT_ACTOR_NAME=<your name>` after `exec -T` and `--go` at the end. `--resume` finishes a stopped one.
-4. **The frequencies**: 57 records; one that is stored already is kept. `S15L` keeps `LTAA/CTR` and `LTAA/CTR-VHF`.
+4. **The frequencies**: 57 records; one that is stored already is kept. `LTAA15L` keeps `LTAA/CTR` and `LTAA/CTR-VHF`.
    ```bash
    docker compose exec -T sot node tools/import-station-frequencies.ts tools/frequencies-ankara.json
    docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/import-station-frequencies.ts tools/frequencies-ankara.json --go
    ```
    Istanbul's `LTBB/CTR` is read by nobody now: delete it (`tools/send.ts frequencies all '{"op":"delete","key":"LTBB/CTR"}'`).
-5. **Check** in CRC: the sign-on map shows 21 numbered sectors, `S1` to `S21`; sign on at `S15`, and the RADIO panel shows 119.425 and 380.250.
+5. **Check** in CRC: the sign-on map shows 21 numbered sectors, `LTAA1` to `LTAA21`; sign on at `LTAA15`, and the RADIO panel shows 119.425 and 380.250.
 
 To go back: the older release of crc-sync and CRC, and step 2 and 3 with the file before (its 17 areas in, the 82 out).
+
+### Ankara's sector names (ADR 0206, amended 2026-12-26)
+
+`S15U` becomes `LTAA15U`, in crc-sync, CRC and the SOT's records. Do it with nobody controlling and right before DCS restarts: a flight held by an old
+name is held by a Position that no longer exists until the mission reset ends it. Merge, tag, approve the Deploy. Until step 2 Ankara's sectors have
+no airspace and no frequencies. Then, on the server in `/opt/sourcedcs/infra`:
+
+1. **Dry run**: it lists the areas and frequencies it would change, and sends nothing.
+   ```bash
+   docker compose exec -T sot node tools/rename-sectors.ts
+   ```
+2. **Rename**: `docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/rename-sectors.ts --go`. After a stop, the same again does the rest.
+3. **Restart DCS**, so that the mission reset ends the old flights.
+4. **Check** in CRC: sign on at `LTAA15`; the RADIO panel shows 119.425 and 380.250, and the scope says `15L`.
+
+To go back: the older release of crc-sync and CRC, and step 2 with `--go --back`. The area files in `openaip-cache/` built before this day carry the old
+names: rebuild one with `tools/fir_outlines/` before importing it again.
 
 ### Konya (ADR 0212)
 
@@ -800,7 +817,7 @@ repo. Send it when nobody is controlling.
    ```bash
    python3 -I tools/aip_charts/read.py ~/aip/text ~/aip/out --theater Syria --box 29.5,34.3,41.5,40.6 --cycle <AIRAC date> \
      --owned "LTAG CTR" --owned "Adana MTMA" --owned "LTAN CTR" --owned "Konya MTMA" --controller LTAF=AP --controller LTDB=AP --controller LTD-13=AP \
-     --controller LTAITA=S7L --controller LTD-8=S9L --controller LTD-30=S9L --controller LTD-33=S16L
+     --controller LTAITA=LTAA7L --controller LTD-8=LTAA9L --controller LTD-30=LTAA9L --controller LTD-33=LTAA16L
    ```
    `--owned` is what a Position's airspace in the SOT draws already; `--controller` names who makes the areas of that code hot: Incirlik's approach round Adana, elsewhere the
    low Center sector the area lies in (human, 2026-12-23). It prints every
@@ -1047,9 +1064,9 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
 - **The keys** (all required unless marked optional):
   - `facility`: the id, upper-case letters, digits and underscores, a letter first (`KONYA`).
     `displayOrder`: a positive integer, unique; a server-only file uses 100 or more.
-  - `positions` (ids unique across every file: prefix them, `KY_LC`; a Center's numbered sectors are one letter of its
-    own, the number and the layer, `S15L`, with `positionLetters` the same without the letter, `15L`; no two Centers
-    have the same letter, Ankara has `S`), `positionRoles` (every Position, roles of
+  - `positions` (ids unique across every file: prefix them, `KY_LC`; a Center's numbered sectors are its four-letter
+    code, the number and the layer, `LTAA15L`, with `positionLetters` the same without the code, `15L`; no two Centers
+    have the same code, Ankara has `LTAA`), `positionRoles` (every Position, roles of
     `authority/roles.js`), `sections` (every Position: `outbound`, `inbound`, `transit`, or `{ "outbound": { "groupBy":
     "runwayEnd" } }`), `create` (who may make a flight by hand; may be `[]`).
   - `fields` (`{}` for a Center): per ICAO `towered`, `positions` (the Positions working it: every surface owner, and

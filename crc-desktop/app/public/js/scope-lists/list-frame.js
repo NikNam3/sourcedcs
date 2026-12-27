@@ -1,23 +1,10 @@
 'use strict';
 
 // The frame of a STARS system list on the scope (STATE-MODEL-PLAN-S4-ALERTS Task 7): a small box on the map with a
-// title line and its rows, dragged by the title. Its place belongs to its map (`view.show.lists[key]`,
-// saved with the map's panel), so two open maps never move each other's; whether it shows is a setting (`view.show[key]`). Imports nothing.
+// title line and its rows, dragged by the title. Its place is list-place.js's;
+// whether it shows is a setting (`view.show[key]`).
 
-/** The place inside the map: `place` clamped so the whole frame stays visible, else `fallback`. */
-export function clampPlace(place, mapSize, frameSize, fallback = { x: 8, y: 8 }) {
-  const p = place && Number.isFinite(place.x) && Number.isFinite(place.y) ? place : fallback;
-  return {
-    x: Math.max(0, Math.min(p.x, mapSize.width - frameSize.width)),
-    y: Math.max(0, Math.min(p.y, mapSize.height - frameSize.height)),
-  };
-}
-
-const stored = (view, key) => view.show.lists?.[key] ?? {};
-function storePlace(view, key, place) {
-  view.show.lists = { ...view.show.lists, [key]: { place } };
-  view.save();
-}
+import { dragList, placeList } from './list-place.js';
 
 /** Is the box drawn? `keepsEmpty`: it stands without rows too. */
 export const boxDrawn = ({ present, shown, rowCount, keepsEmpty }) => present && shown && (rowCount > 0 || keepsEmpty);
@@ -41,22 +28,8 @@ export function mountListFrame(view, { key, title, rows, fallback, buttons = () 
   box.append(bar, body);
   container.appendChild(box);
 
-  const place = () => {
-    const p = clampPlace(stored(view, key).place, { width: container.clientWidth, height: container.clientHeight },
-      { width: box.offsetWidth, height: box.offsetHeight }, fallback);
-    box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;
-  };
-  head.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); e.stopPropagation();
-    const start = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop };
-    const move = (m) => { box.style.left = `${m.clientX - start.x}px`; box.style.top = `${m.clientY - start.y}px`; };
-    const up = () => {
-      head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up);
-      storePlace(view, key, { x: box.offsetLeft, y: box.offsetTop }); place();
-    };
-    head.setPointerCapture(e.pointerId); // the drag stays with the title, also in a window of its own
-    head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
-  });
+  const place = () => placeList(view, key, box, fallback);
+  dragList(view, key, box, head, place);
 
   function refresh() {
     const now = rows();

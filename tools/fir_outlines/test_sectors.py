@@ -72,11 +72,11 @@ class Shapes(unittest.TestCase):
                   4: box(100 * km, 45 * km, 150 * km, 95 * km)}          # 5 km (2.7 NM) with 2
         two, three = {"L": (None, 325), "U": (325, None)}, {"L": (None, 355), "M": (355, 375), "U": (375, None)}
         n = neighbours(shapes, {1: two, 2: three, 3: two, 4: two})
-        self.assertEqual(n["S1L"], ["S1U", "S2L"])
-        self.assertEqual(n["S1U"], ["S1L", "S2L", "S2M", "S2U"])
-        self.assertEqual(n["S2M"], ["S1U", "S2L", "S2U", "S3U"])
-        self.assertNotIn("S1L", n["S3L"])
-        self.assertEqual(n["S4L"], ["S3L", "S4U"])
+        self.assertEqual(n["LTAA1L"], ["LTAA1U", "LTAA2L"])
+        self.assertEqual(n["LTAA1U"], ["LTAA1L", "LTAA2L", "LTAA2M", "LTAA2U"])
+        self.assertEqual(n["LTAA2M"], ["LTAA1U", "LTAA2L", "LTAA2U", "LTAA3U"])
+        self.assertNotIn("LTAA1L", n["LTAA3L"])
+        self.assertEqual(n["LTAA4L"], ["LTAA3L", "LTAA4U"])
 
 
 class Excludes(unittest.TestCase):
@@ -109,11 +109,11 @@ class OwnAreas(unittest.TestCase):
 class Frequencies(unittest.TestCase):
     def test_own_list_first_then_local(self):
         layers = {(n, tag): Layer((), None, None, False, (119.3, 125.0, 264.7)) for tag in "LU" for n in (1, 2)}
-        got = allot(layers, keep={"S1L": (380.25, 119.425)}, taken={119.3, 133.0})
-        self.assertEqual(got["S1L"], {"vhf": 119.425, "uhf": 380.25, "local": False})
-        self.assertEqual(got["S2L"], {"vhf": 125.0, "uhf": 264.7, "local": False})
-        self.assertEqual(got["S1U"], {"vhf": 133.025, "uhf": None, "local": True})
-        self.assertEqual(got["S2U"]["vhf"], 133.05)
+        got = allot(layers, keep={"LTAA1L": (380.25, 119.425)}, taken={119.3, 133.0})
+        self.assertEqual(got["LTAA1L"], {"vhf": 119.425, "uhf": 380.25, "local": False})
+        self.assertEqual(got["LTAA2L"], {"vhf": 125.0, "uhf": 264.7, "local": False})
+        self.assertEqual(got["LTAA1U"], {"vhf": 133.025, "uhf": None, "local": True})
+        self.assertEqual(got["LTAA2U"]["vhf"], 133.05)
 
 
 class Facility(unittest.TestCase):
@@ -127,23 +127,23 @@ class Facility(unittest.TestCase):
     def test_the_48_sectors(self):
         p = self.file["positions"]
         self.assertEqual(len(p), 48)
-        self.assertEqual({x[1:-1] for x in p if x.endswith("M")}, {"10", "11", "12", "13", "18", "19"})
-        self.assertEqual(self.file["positionLetters"]["S15L"], "15L")
-        self.assertEqual(self.file["planPickup"], "S15L")
+        self.assertEqual({x[4:-1] for x in p if x.endswith("M")}, {"10", "11", "12", "13", "18", "19"})
+        self.assertEqual(self.file["positionLetters"]["LTAA15L"], "15L")
+        self.assertEqual(self.file["planPickup"], "LTAA15L")
 
     def test_who_touches_whom(self):
         c = self.file["combinesWith"]
-        for to in ("S15U", "S14L", "S9L"):
-            self.assertIn(to, c["S15L"])
-        self.assertNotIn("S14U", c["S15L"])
-        self.assertIn("S18L", c["S14U"])
+        for to in ("LTAA15U", "LTAA14L", "LTAA9L"):
+            self.assertIn(to, c["LTAA15L"])
+        self.assertNotIn("LTAA14U", c["LTAA15L"])
+        self.assertIn("LTAA18L", c["LTAA14U"])
         for a, b in ((4, 21), (2, 20), (16, 19), (17, 18)):
             for x in "LMU":
                 self.assertFalse([y for y in c.get(f"S{a}{x}", []) if y[1:-1] == str(b)], (a, b))
         for a, list_ in c.items():
             for b in list_:
                 self.assertIn(a, c[b])
-        seen, todo = set(), ["S15L"]
+        seen, todo = set(), ["LTAA15L"]
         while todo:
             x = todo.pop()
             if x not in seen:
@@ -152,10 +152,10 @@ class Facility(unittest.TestCase):
         self.assertEqual(seen, set(self.file["positions"]))
 
     def test_the_same_content_for_every_position(self):
-        f = facility_of(["S1L"], {"S1L": []}, {"S1L": {"vhf": 133.0, "uhf": None, "local": True}}, "S15L", [])
+        f = facility_of(["LTAA1L"], {"LTAA1L": []}, {"LTAA1L": {"vhf": 133.0, "uhf": None, "local": True}}, "LTAA15L", [])
         self.assertEqual(set(f), set(self.file))
-        self.assertEqual(f["positionServices"], {"S1L": ["LTAA/S1L"]})
-        self.assertEqual(self.file["positionServices"]["S15L"], ["LTAA/CTR", "LTAA/CTR-VHF"])
+        self.assertEqual(f["positionServices"], {"LTAA1L": ["LTAA/1L"]})
+        self.assertEqual(self.file["positionServices"]["LTAA15L"], ["LTAA/CTR", "LTAA/CTR-VHF"])
 
 
 if __name__ == "__main__":

@@ -126,3 +126,8 @@ holding pattern. Now (7110.65 4-5-1, 5-5-4; `arrival-picture.js`, `arrival-dutie
 
 `tests/traffic-arrivals.test.mjs` flies two times twelve busy hours and lets no two come nearer than 5 NM with less than 1,000 ft between them, within 40 NM of the field.
 Farther out nothing keeps two arrivals apart but the spawner's gap.
+
+## Unable, for every instruction (2026-12-28)
+
+What the strip refuses because the pilot cannot do it is said on the frequency too (P/CG UNABLE), to the Position that typed it: a runway end, a taxi route no line leads
+over ("unable taxi via november, alfa"), a parking place it cannot have, or plainly "unable" (`voices/unable-calls.js`). A line the strip did not understand is not said.

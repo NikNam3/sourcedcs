@@ -87,6 +87,13 @@ Searched in the code:
 **Not tried yet:** other types than the F-16 and the C-17, several at once, a takeoff after line up and wait (one that had stood lined up did not go), a way with too few of DCS's points (`NO_ROOM`: DCS's own way is kept and still stopped by our word),
 how it looks to other players.
 
+## The parking place by word (added 2026-12-27, human)
+
+`T B A PRK 71`: the surface fact keeps the name on the stand (`stand`), and one that has landed goes there instead of to the place crc-sync picked. The pilot is unable a
+place that is taken, too small, in a shelter, a last chance row or unknown (`UNABLE_STAND`), and a way that does not lead there (`UNABLE_TAXI`). Which places it could have comes
+with its track (`openStands`), as the runway ends DCS refuses do. A departure takes none: it is `UNABLE_STAND`.
+*Does this duplicate an existing system?* No: the free places are `ground/spots.js`'s (`openSpots`, which `freeSpot` uses too), the way `ground/route.js`'s. `PRK` alone still means parked.
+
 ## Left out
 
 Pushback and towing, the carrier's deck, progressive taxi, follow and give way to a named aircraft, intersection departures.

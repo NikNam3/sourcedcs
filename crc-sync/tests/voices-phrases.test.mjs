@@ -29,6 +29,12 @@ const said = (now, before = {}, o = {}) => {
   return wordless.length ? { wordless } : text && text.replace(', turkish six four three.', '').toLowerCase();
 };
 
+test('a taxi clearance to a parking place', () => {
+  const taxi = (over) => ({ state: 'TAXIING', values: { taxiRoute: ['B', 'A'], holdShort: [], crossing: [], held: false, stand: '71', ...over } });
+  assert.equal(said({ surface: taxi() }, { surface: { state: 'LANDED', values: {} } }), 'taxi via bravo, alfa, parking seven one');
+  assert.equal(said({ surface: taxi() }, { surface: taxi({ stand: '68' }) }), 'parking seven one', 'only another place');
+});
+
 test('altitudes: 4-5-7, 2-4-17', () => {
   assert.equal(said({ vertical: vertical(370) }), 'climb and maintain flight level three seven zero, leaving flight level three five zero');
   assert.equal(said({ vertical: vertical(90) }), 'descend and maintain niner thousand, leaving flight level three five zero');

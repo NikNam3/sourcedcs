@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { centersKit, flyingKit, GRACE_MS } from './helpers/centers-kit.mjs';
 import { voicesKit } from './helpers/voices-kit.mjs';
+import { GROUND_FIELD } from './helpers/arrivals-kit.mjs';
 
 const [A, B] = ['SEC_A', 'SEC_B'];
 const ROUTE = ['SECAA', 'SECBB', 'SECCC'];
@@ -34,6 +35,18 @@ test('a flight that comes into the next own sector is held there, in one step, a
   assert.ok(k.acOf(k.id).lon >= 30);
   k.run(30);
   assert.equal(k.holder(), B, 'and it stays');
+});
+
+test('into the approach the same controller works too it goes by their own word only', () => {
+  const k = flyingKit({ sectors: true, fields: [GROUND_FIELD.file], approaches: [{ pos: 'QAP', center: B, lat: 27, lon: 30.8, nm: 25, topFt: 60_000 }] });
+  k.work('ann', A, B, 'QAP');
+  const id = k.fly({ pos: A, route: ROUTE.slice(1), at: NEAR_B });
+  const holder = () => k.record(id).facts.control.values.holder;
+  assert.equal(k.run(120, () => holder() === B), true);
+  assert.equal(k.run(600, () => k.acOf(id).lon > 30.8), true);
+  assert.equal(holder(), B);
+  assert.equal(k.flight.commands.enter({ hat: B, sessionHats: [A, B, 'QAP'], subjectId: id, text: 'HO QAP' }).ok, true);
+  assert.equal(holder(), 'QAP');
 });
 
 test('a player\'s flight goes along too', () => {

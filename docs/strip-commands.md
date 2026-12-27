@@ -67,7 +67,7 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `C` | cleared as filed |
+| `C` | cleared as filed; a simulated pilot reads back where to and the strip's code, and asks for an altitude when the strip has none |
 | `C VIA KEMER ERGEP` | cleared via this route |
 | `C LTAG` | clearance limit: an airport, also the destination |
 | `C KEMER` | clearance limit: a fix |
@@ -85,15 +85,15 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Without a route: contact approach, no handoff. The word's tooltip says which |
+| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Behind `TO 05` a simulated pilot calls once it is up. Without a route: contact approach, no handoff. The word's tooltip says which |
 | `AP @KEMER` | the same, at a fix (or `@240` an altitude, `@1230` a time) |
 | `LC SFA` | to the tower on a single-frequency approach |
 | `ADV` | change to advisory frequency |
 | `MON LC` | monitor tower |
 | `CI` | the aircraft called you, sent to you or not |
-| `HO S15L` | offers the flight, the frequency stays until you type `S15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
-| `HO S15L @KEMER` | the same, control moves at the fix |
-| `HO S15L NR` | the same, not released for turns or altitude |
+| `HO LTAA15L` | offers the flight, the frequency stays until you type `LTAA15L` (before or after the accept); another Center's sector once it is the next airspace on the track, 60 NM ahead or less; a sector of your own Center also by its number, `HO 15L` (so behind `FC`, `MON` and `PO` too) |
+| `HO LTAA15L @KEMER` | the same, control moves at the fix |
+| `HO LTAA15L NR` | the same, not released for turns or altitude |
 | `PU` | takes control of a flight nobody controls |
 | `UN` | unable, to what you were asked |
 | `SB` | stand by, to what you were asked |
@@ -103,6 +103,7 @@ One call is one line. Type the actions one after the other, with a space between
 | Command | What it does |
 |---|---|
 | `T A B 05` | taxi via A, B, hold short of 05 |
+| `T B A PRK 71` | taxi via B, A and park on stand 71; a simulated pilot that has landed takes one that is free and big enough |
 | `HS 05` | hold short of 05 |
 | `CR 05` | cross 05; of several on the way, one at a time |
 | `HP` | hold position |
@@ -140,6 +141,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `120 @KEMER` | cross KEMER at 12,000 ft; `120A` at or above, `120B` at or below |
 | `E 240` | expect 24,000 ft; when is added behind it: `10M` after departure, `@KEMER` or `@1230`. On the ground without one it is `10M` |
 | `X E` | no longer expected; it also goes when that altitude is assigned |
+| `X ALT` | resume appropriate VFR altitudes: a VFR flight picks its own again, the strip says `VFR` |
 | `CRZ 120` | cruise |
 | `PD 100` | at pilot's discretion |
 | `SID` | climb via the SID; `SID 230` with a top |
@@ -322,8 +324,8 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 | `INIT` | reported initial |
 | `SVFR` | special VFR |
 | `X SVFR` | special VFR ended |
-| `FF` | flight following |
-| `X FF` | flight following terminated |
+| `FF` | flight following, with a beacon code when the flight has none; the strip shows it |
+| `X FF` | flight following terminated; its code is given back (squawk VFR) |
 | `DUE` | proceeds with due regard: nobody separates it any more; not within 12 NM of a coast |
 | `X DUE` | with ATC again |
 | `ROS` | remain outside and stand by |

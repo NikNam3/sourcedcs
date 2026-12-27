@@ -12,7 +12,7 @@ export const TRAIL_COLOURS = ['#00dbdb', '#00a0a0', '#006a6a', '#004848', '#0032
 const BOX = { outbound: '#000090', inbound: '#4a2414', other: '#3a3a3a' };
 export const boxColour = (flow) => BOX[flow] ?? BOX.other;
 
-const PATTERN_FT = 2500; // above the airfield: what flies higher only passes over
+const PATTERN_FT = 3500; // above the airfield, over the top of its control zone: what flies higher only passes over
 const MOVED_M = 4;       // less is the jitter of a parked one
 
 /** @param {object} t the contact @param {number} elevFt the airfield's */

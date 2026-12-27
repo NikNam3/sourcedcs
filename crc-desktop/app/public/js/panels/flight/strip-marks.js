@@ -170,6 +170,9 @@ export function runwayChip(end, runway, name) {
   return { text: words.filter(Boolean).join(' '), tone: held || status ? 'attn' : '' };
 }
 
+/** Is a release asked of one of these hats? */
+export const asksRelease = (requests, hats) => requests.some(r => r.fact === 'clearance' && hats.includes(r.to));
+
 /** The blue button of a request addressed to this hat: who asks for what, in a word. */
 export function requestButton(r) {
   if (r.fact === 'control') {

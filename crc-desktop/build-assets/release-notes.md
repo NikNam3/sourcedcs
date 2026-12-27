@@ -1,3 +1,19 @@
+### Changed in 2.15.0
+
+- **Four flight lists on the maps:** Sector Inbound and Sector Exit on the Center map, Arrivals and Departures on the Approach map. Sort by a column, choose the columns, drag them where you want.
+- **Ankara's sectors have new names:** `S15L` is `LTAA15L`. The map still says `15L`.
+- **Arrivals show where they land:** the destination is on the strip and the label, and they are under INBOUND at Approach, not OUTBOUND.
+- **A flight no longer hands itself over between two different jobs you hold,** such as Center and Approach. All your radars count together.
+- **The Ground map shows the control zone** and zooms out far enough for it.
+- Cleared for an approach, a flight shows the published way, also as a line when you right-click it.
+- **`T B A PRK 71` taxis an aircraft to a parking place.**
+- **`FF` gives a VFR flight a squawk** and shows it on the strip. `X FF` takes it back.
+- **`X ALT`: resume appropriate VFR altitudes.** An altitude you assign shows on a VFR strip until then.
+- VFR strips have no clearance field any more.
+- **Simulated pilots say "unable"** to a taxi route, a parking place or an instruction they cannot do.
+- `C` on a simulated departure is read back with its destination and squawk, and the pilot asks for an altitude when you gave none.
+- Overflights have a destination.
+
 ### Changed in 2.14.5
 
 - **A Center and STRIKE held at once keep apart:** the Center map draws every aircraft as a Center map does, also those only the ship's radar sees, and with your From and To levels. It takes nothing over from STRIKE. Before, half of it looked like STRIKE's.

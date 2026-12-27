@@ -10,7 +10,7 @@ const { SYNC_DIR } = require('./harness-env');
 const RECORDS = pathToFileURL(path.join(SYNC_DIR, 'tests', 'helpers', 'airspaces.mjs')).href;
 const THEATER = 'Syria';
 // The unit tests' records name the one Center Position of their old fixture files; the shipped files have its sectors.
-const CENTER = { from: 'CTR', to: 'S15L' };
+const CENTER = { from: 'CTR', to: 'LTAA15L' };
 const shipped = (id) => (id === CENTER.from ? CENTER.to : id);
 
 /** Puts every area into a fresh SOT. @param {(body: object) => Promise<{ ok: boolean }>} send to `airspaces.all` */

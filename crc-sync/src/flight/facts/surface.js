@@ -2,7 +2,7 @@
 
 // surface: where a flight is on (or over) the airfield (docs/wip/DES-STATE-MODEL.md §5.2 surface; STATE-MODEL-PLAN-S1
 // Task 6). values (surface-values.js): { runwayEnd, intersection, taxiRoute, holdShort, landingType, continue,
-// restrictedLowApproach, before, afterLanding, departedFrom, crossing, held }.
+// restrictedLowApproach, before, afterLanding, departedFrom, crossing, held, stand }.
 //   runwayEnd   the runway end it holds short of, lines up on, is cleared from or to, or was told to continue to;
 //               cleared when it taxis, parks or gets airborne (an airborne flight occupies no runway, so a go-around
 //               ends the CLEARED_TO_LAND that would block LUAW for good: questions.md Q15)
@@ -67,15 +67,16 @@ const FIELD_ONLY = { optional: ['field'] };
 /** On the way in from a landing (surface-values.js afterLanding): from LANDED, or still on the way in. */
 const inFromLanding = (fact) => fact.state === 'LANDED' || fact.values.afterLanding === true;
 
-function taxi(fact, { route, holdShort }) {
+function taxi(fact, { route, holdShort, stand = null }) {
   if (!Array.isArray(route) || route.length === 0 || !route.every(w => typeof w === 'string' && w)) return bad('route is a list of taxiways');
   if (!Array.isArray(holdShort) || !holdShort.every(e => typeof e === 'string' && e)) return bad('holdShort is a list of runway ends');
-  return { state: 'TAXIING', values: base({ taxiRoute: [...route], holdShort: [...holdShort], afterLanding: inFromLanding(fact) }) };
+  if (stand !== null && (typeof stand !== 'string' || !stand)) return bad('stand is a name');
+  return { state: 'TAXIING', values: base({ taxiRoute: [...route], holdShort: [...holdShort], afterLanding: inFromLanding(fact), stand: stand ?? (inFromLanding(fact) ? fact.values.stand : null) }) };
 }
 
 /** The runway ends of `taxi`'s hold-short list must be known; the generic check covers only `runwayEnd`. */
 function taxiKind() {
-  const inner = kind({ required: ['route', 'holdShort'], optional: ['field'] }, ['PARKED', 'LANDED', 'TAXIING', 'HOLDING_SHORT', 'LUAW'], null, taxi);
+  const inner = kind({ required: ['route', 'holdShort'], optional: ['field', 'stand'] }, ['PARKED', 'LANDED', 'TAXIING', 'HOLDING_SHORT', 'LUAW'], null, taxi);
   return (fact, args, ctx) => {
     if (args && Array.isArray(args.holdShort)) {
       const unknown = args.holdShort.find(e => !knownEnd(ctx.lookups, e));
@@ -88,9 +89,9 @@ function taxiKind() {
 /** Cleared across the runway (3-7-2 c): that one is no longer to hold short of, and stays among those it may cross on this route. */
 function cross(fact, { runwayEnd }, ctx) {
   const both = ctx.lookups.runwayEnds(runwayEnd);
-  const { taxiRoute, holdShort, crossing } = fact.values;
+  const { taxiRoute, holdShort, crossing, stand } = fact.values;
   return { state: 'TAXIING', values: base({ taxiRoute, holdShort: holdShort.filter(e => !both.includes(e)), afterLanding: inFromLanding(fact),
-    crossing: [...crossing.filter(e => !both.includes(e)), runwayEnd] }) };
+    crossing: [...crossing.filter(e => !both.includes(e)), runwayEnd], stand }) };
 }
 
 /** "Hold position" and "continue taxiing" (3-7-2): where it is on its route is the same. */
@@ -155,12 +156,13 @@ function landed(fact, { runwayEnd, landingType }, ctx) {
     restrictedLowApproach: type === v.landingType && v.restrictedLowApproach }) };
 }
 
-/** The runway end DCS does not take off from, or a taxi route no line of the field leads over, for an aircraft moved on our word (ground/, docs/adr/0221). */
+/** The runway end DCS does not take off from, a parking place it cannot have (only one that has landed goes to one), or a taxi route no line of the field leads over, for an aircraft moved on our word (ground/, docs/adr/0221). */
 function pilotRefusal(kindName, args, flight, lookups) {
   if (!['taxi', 'holdShort', 'luaw', 'takeoff'].includes(kindName)) return null;
   const isOut = flight.facts.surface.state !== 'LANDED' && !inFromLanding(flight.facts.surface);
   const end = args.runwayEnd ?? args.holdShort?.at(-1);
   if (isOut && lookups.aircraft(flight.id)?.refusedEnds?.includes(end)) return refuse('UNABLE_RUNWAY', { detail: end.split('/')[1], runwayEnd: end });
+  if (kindName === 'taxi' && args.stand && !lookups.aircraft(flight.id)?.openStands.includes(args.stand)) return refuse('UNABLE_STAND', { detail: args.stand });
   if (kindName !== 'taxi' || lookups.canTaxi(flight.id, args)) return null;
   return refuse('UNABLE_TAXI', { detail: args.route.join(' ') });
 }
@@ -169,7 +171,7 @@ const transitions = {
   taxi: taxiKind(),
   holdShort: kind({ required: ['runwayEnd'] }, ['TAXIING'], GROUND,
     (fact, { runwayEnd }, ctx) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort,
-      afterLanding: inFromLanding(fact), crossing: fact.values.crossing.filter(e => e !== runwayEnd && !ctx.lookups.runwayEnds(runwayEnd).includes(e)), held: fact.values.held }) })),
+      afterLanding: inFromLanding(fact), crossing: fact.values.crossing.filter(e => e !== runwayEnd && !ctx.lookups.runwayEnds(runwayEnd).includes(e)), held: fact.values.held, stand: fact.values.stand }) })),
   cross: kind({ required: ['runwayEnd'] }, ['TAXIING', 'HOLDING_SHORT'], null, cross),
   holdPosition: kind(FIELD_ONLY, ['TAXIING', 'HOLDING_SHORT'], null, holding(true)),
   continueTaxi: kind(FIELD_ONLY, ['TAXIING', 'HOLDING_SHORT'], null, holding(false)),
@@ -220,5 +222,5 @@ module.exports = defineFact({
     land: forItsField('SAYS', ({ landingType }) => landingType === 'FULL_STOP'), continue: forItsField('SAYS'),
   },
   pilotRefusal,
-  persist: { version: 2, check, migrate: { 1: (s) => ({ ...s, values: { ...s.values, crossing: [], held: false } }) } },
+  persist: { version: 3, check, migrate: { 1: (s) => ({ ...s, values: { ...s.values, crossing: [], held: false } }), 2: (s) => ({ ...s, values: { ...s.values, stand: null } }) } },
 });

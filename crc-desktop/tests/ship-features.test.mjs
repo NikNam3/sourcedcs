@@ -49,5 +49,5 @@ test('a Center map names her aircraft by its side number only while one of her P
     return JSON.stringify(atcDisplay('7', contact, 1, ATC_PALETTES.CENTER).lines);
   };
   assert.match(namedWhile('CV_MARSHAL'), /"405"/);
-  assert.match(namedWhile('S15L'), /"DODGE11"/);
+  assert.match(namedWhile('LTAA15L'), /"DODGE11"/);
 });

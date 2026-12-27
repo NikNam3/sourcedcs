@@ -4,7 +4,7 @@
 // src/efsp/facility-files.js checkAcrossFiles and facility-schema-plans.js checkPlanFieldsAcross). Pure: load.js calls
 // it on every valid file. In order:
 //  - one Facility id, displayOrder and Position id per file (docs/adr/0132 §1)
-//  - a Center's sector letter in one file (sector-names.js; docs/adr/0198)
+//  - a Center's sector code in one file (sector-names.js; docs/adr/0198)
 //  - a field named by one file (a field's surface owners are one Facility's)
 //  - a ship named by one file, and never by an airfield's name: both are places of one world
 //  - a radar site id in one file
@@ -18,7 +18,7 @@
 
 const { ROLES } = require('./roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
-const { sectorLettersOf } = require('./sector-names.js');
+const { sectorCodesOf } = require('./sector-names.js');
 const { postingTarget } = require('./posting-target.js');
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -97,7 +97,7 @@ function checkAcross(loaded) {
   return unique(loaded, (c) => [c.facility], (id) => `Facility ${id}`)
     || unique(loaded, (c) => [c.displayOrder], (n) => `displayOrder ${n}`)
     || unique(loaded, (c) => c.positions, (p) => `Position ${p}`)
-    || unique(loaded, sectorLettersOf, (l) => `sector letter ${l}`)
+    || unique(loaded, sectorCodesOf, (l) => `sector code ${l}`)
     || unique(loaded, (c) => Object.keys(c.fields), (f) => `field ${f}`)
     || unique(loaded, (c) => [...Object.keys(c.fields), ...Object.keys(c.ships ?? {})], (id) => `field or ship ${id}`)
     || flownCallsigns(loaded)

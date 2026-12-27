@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approach lists</title>
+<meta name="claude:search" content="Clickable mockup of an Arrival List and a Departure List on a black approach radar map with moving sample traffic: coded columns, thin dark title bars, see-through ground. Click a callsign, level, approach, release or next controller to work the flight. Resembles the arrival and departure lists of EuroScope.">
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--text:#d8e0e6;--hi:#fff;--bg2:#1c2023;--bg3:#2a2e31;--line:#32363a;--line2:#4f5559;--dim:#8b9196;--go:#4a7dbf;--focus:#6fb3ff;--list:#c9cecc;--own:#5fe3f2;--other:#9a9a9a;--offer:#f0a060}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#000;color:var(--text);font:13px/1.4 system-ui,'Segoe UI',Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:1px solid var(--focus)}
+#bar{position:fixed;inset:0 0 auto;height:32px;display:flex;background:var(--bg);border-bottom:1px solid var(--line);line-height:31px;white-space:nowrap;z-index:5}
+#bar>*{padding:0 12px;border-right:1px solid var(--line)}
+#bar i{font-style:normal;font-size:10px;letter-spacing:.06em;color:var(--dim);margin-right:7px}
+#bar .gap{flex:1}
+#bar button:hover,#bar button.on{background:var(--bg3)}
+#clock{font-variant-numeric:tabular-nums}
+#main{position:fixed;inset:32px 0 0;display:flex}
+#strips{width:350px;flex:none;overflow:auto;background:var(--bg);border-right:1px solid var(--line);padding:2px 6px}
+#strips[hidden],#settings[hidden]{display:none}
+.sec{color:var(--dim);font-size:11px;padding:8px 2px 3px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.strip{display:flex;margin:2px 0;background:var(--bg2);border:1px solid var(--line);width:100%}
+.strip:hover{border-color:var(--line2)}
+.strip.sel{outline:2px solid var(--go);outline-offset:-1px}
+.strip>i{width:5px;border-right:1px solid var(--line2)}
+.strip.mine>i{background:var(--text)}
+.tab{width:98px;padding:4px 6px;border-right:1px solid var(--line)}
+.tab b{display:block;font-size:14px}.tab span,.body u{color:var(--dim);font-size:11px;text-decoration:none}
+.body{flex:1;padding:4px 8px}.body div{display:flex;gap:12px}
+#map{position:relative;flex:1;min-width:0;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.list{position:absolute;font:12px/16px 'Courier New',monospace;color:var(--list);white-space:pre;user-select:none}
+.half .list{background:rgba(0,0,0,.55)}.solid .list{background:#000}
+.clear .rows,.clear .head{text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.list h2{display:flex;height:17px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font:11px/17px system-ui,'Segoe UI',Arial,sans-serif;color:var(--text);cursor:move;touch-action:none}
+.list h2 b{flex:1;text-align:center;font-weight:400}
+.list h2 button{min-width:19px;padding:0 5px;text-align:center;color:var(--dim);border-right:1px solid var(--line)}
+.list h2 button:hover{background:var(--bg3);color:var(--hi)}
+.list h2 b~button{border:0;border-left:1px solid var(--line)}
+.row,.head{display:grid;column-gap:7px;padding:0 4px}
+.head{padding-top:2px;color:var(--dim)}.solid .list{box-shadow:0 0 0 1px var(--line)}.rows{padding-bottom:2px}
+.row button,.head button{overflow:hidden}
+.row>.cs{color:var(--other)}.row.mine>.cs,.row.sent>.cs,.row.sent .si{color:var(--own)}.row.offer>.cs,.row.asks>.rel,.row.offer .si{color:var(--offer)}
+.row.lit{background:rgba(255,255,255,.12)}
+.row.sel{background:rgba(74,125,191,.5)}
+.row button:not(:disabled):hover,.head button:hover{background:var(--bg3);color:var(--hi)}
+.row button:disabled{color:inherit;cursor:default}
+.pop{position:fixed;z-index:9;display:flex;flex-direction:column;gap:5px;min-width:140px;padding:5px;background:var(--bg);border:1px solid var(--line2);box-shadow:0 8px 24px #000b}
+.pop input{width:100%;padding:5px 7px;background:var(--bg);border:1px solid var(--line2);color:var(--text);font:14px system-ui;text-transform:uppercase;outline:none}
+.pop input:focus{border-color:var(--go)}
+.pop div{max-height:210px;overflow:auto;display:flex;flex-direction:column;position:relative;scrollbar-width:thin}
+.pop button{display:flex;justify-content:space-between;gap:24px;padding:3px 8px}
+.pop button:hover,.pop .near{background:var(--bg3);color:var(--hi)}
+.pop span{color:var(--dim)}
+#settings{position:absolute;right:0;top:0;bottom:0;width:250px;background:var(--bg);border-left:1px solid var(--line);padding:4px 12px}
+.set{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.set button{height:23px;min-width:54px;padding:0 8px;text-align:center;box-shadow:inset 0 0 0 1px var(--line2);color:var(--dim)}
+.set button.on{background:var(--bg3);box-shadow:none;color:var(--hi)}
+@media(max-width:560px){#bar .wide{display:none}#strips{position:absolute;inset:0 auto 0 0;z-index:3;width:300px}}
+</style>
+</head>
+<body>
+<div id="bar"><span><i>POS</i>AP</span><span class="wide"><i>RWY</i>05</span><span id="clock"></span><span class="gap"></span><button id="bStrips">STRIPS</button><button id="bSet">SETTINGS</button></div>
+<div id="main">
+  <div id="strips"></div>
+  <div id="map" class="half"><canvas id="cv"></canvas>
+    <div class="list" id="arr"><h2><button data-b="len"></button><button data-b="cols">F</button><b></b><button data-b="fold">▲</button><button data-b="shut">✕</button></h2><div class="head"></div><div class="rows"></div></div>
+    <div class="list" id="dep"><h2><button data-b="len"></button><button data-b="cols">F</button><b></b><button data-b="fold">▲</button><button data-b="shut">✕</button></h2><div class="head"></div><div class="rows"></div></div>
+    <div id="settings" hidden>
+      <div class="sec">LISTS</div>
+      <div class="set">Arrival<button data-set="arr"></button></div>
+      <div class="set">Departure<button data-set="dep"></button></div>
+      <div class="set">Background<button data-set="ground"></button></div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id), map = $('map'), cv = $('cv'), ctx = cv.getContext('2d');
+const RATE = 4, C = { own:'#5fe3f2', other:'#9a9a9a', offer:'#f0a060' }, CENTER='LTAA15L';
+const FIX = { KOZAN:[8,-40],OSMAN:[42,-18],MERSA:[-50,6],TOPLA:[-28,-36],DWIND:[-6,-13],BASE:[-24,2],IF05:[-14.4,10.8],FAF05:[-4.8,3.6],THR:[0,0],DEP05:[5,-3.8] };
+const SHOWN = ['KOZAN','OSMAN','MERSA','TOPLA','IF05'];
+const AREA = [[-34,-34],[0,-46],[34,-34],[46,0],[34,34],[0,46],[-34,34],[-46,0]];
+// arrivals: callsign, type, wake, departure, code, way, miles to the field, level, cleared, knots, state, approach
+const ARR = [
+  ['RCH412','C17','H','ETAR','5402',['TOPLA','BASE','IF05','FAF05','THR'],13,34,30,170,'mine','ILS 05'],
+  ['VIPER21','F16','L','LTAN','5417',['KOZAN','DWIND','BASE','IF05','FAF05','THR'],36,70,50,250,'mine',''],
+  ['SHELL51','K35R','H','LTAG','5401',['MERSA','BASE','IF05','FAF05','THR'],50,140,110,290,'offer',''],
+  ['RRR7105','C130','M','LCRA','5433',['OSMAN','KOZAN','DWIND','BASE','IF05','FAF05','THR'],124,190,170,300,'coming',''],
+];
+// departures: callsign, type, wake, destination, code, way, status, release, level, cleared, filed, knots, state
+const DEP = [
+  ['COLT11','F16','L','LTAN','5410',['DEP05','KOZAN'],'AIR','REL',42,150,250,330,'mine'],
+  ['DODGE41','F16','L','LTAG','5421',['DEP05','OSMAN'],'LUAW','REL',2,150,230,330,'ground'],
+  ['HAWK31','F16','L','LTAG','5425',['DEP05','OSMAN'],'HS','REQ',2,150,230,330,'ground'],
+  ['RCH560','C17','H','ETAR','5440',['DEP05','TOPLA'],'TAXI','REQ',2,110,310,260,'ground'],
+];
+const STS = ['AIR','T/O','LUAW','HS','TAXI'];
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const wayLength = w => w.slice(1).reduce((s,n,i)=>s+dist(FIX[w[i]],FIX[n]),0);
+const flights = [
+  ...ARR.map(([cs,type,w,adep,code,route,nm,lvl,clr,kt,state,app])=>({ arr:true,cs,type,w,adep,ades:'LTAG',code,route,nm,lvl,clr,rfl:lvl,kt,state,app,first:{nm,lvl,clr,state,app} })),
+  ...DEP.map(([cs,type,w,ades,code,route,sts,rel,lvl,clr,rfl,kt,state])=>({ cs,type,w,adep:'LTAG',ades,code,route:['THR',...route],at:sts==='AIR'?9:0,sts,rel,lvl,clr,rfl,kt,state,since:0,first:{at:0,sts:'TAXI',rel:'REQ',lvl:2,clr,state:'ground'} })),
+];
+let now = 17*3600 + 11*60, sel = null, hot = null, pop = null;
+/** Where it is and flies to. An arrival is `nm` from the threshold on its way, a departure `at` miles into its own; beyond the ends it goes straight on. */
+function place(f) {
+  const pts=f.route.map(n=>({n,p:FIX[n]})), len=wayLength(f.route); let d=f.arr?len-f.nm:f.at, i=0;
+  while(i<pts.length-2&&d>dist(pts[i].p,pts[i+1].p)){ d-=dist(pts[i].p,pts[i+1].p); i++; }
+  const a=pts[i].p, b=pts[i+1].p, L=dist(a,b), u=[(b[0]-a[0])/L,(b[1]-a[1])/L];
+  return { p:[a[0]+u[0]*d,a[1]+u[1]*d], u, next:pts.slice(i+1) };
+}
+const hhmm = s => { const m = Math.floor(s/60)%1440; return String(m/60|0).padStart(2,'0')+String(m%60).padStart(2,'0'); };
+const three = n => String(Math.round(n)).padStart(3,'0');
+const isArr = f => f.arr && f.state!=='gone' && f.nm < 130;
+const isDep = f => !f.arr && f.state!=='gone';
+const isMine = f => f.state==='mine'||f.state==='sent';
+const seen = f => f.arr || f.sts==='AIR';
+const colour = f => f.state==='offer' ? C.offer : isMine(f) ? C.own : C.other;
+const nextPos = f => f.to ?? (f.arr?'LC':CENTER);
+const eta = f => now + f.nm/Math.max(f.kt*(f.nm>30?.85:1),1)*3600;
+
+// ── the picture ──
+let S = 1, OX = 0, OY = 0;
+const xy = ([x,y]) => [x*S+OX, y*S+OY];
+function size() {
+  const q = devicePixelRatio||1, w = map.clientWidth, h = map.clientHeight;
+  cv.width = w*q; cv.height = h*q; ctx.setTransform(q,0,0,q,0,0);
+  S = Math.min(w/112, h/98); OX = w/2; OY = h/2;
+}
+function line(pts,c,w=1,close,dash=[]) { ctx.beginPath(); pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](...xy(p))); if(close)ctx.closePath(); ctx.setLineDash(dash); ctx.strokeStyle=c; ctx.lineWidth=w; ctx.stroke(); ctx.setLineDash([]); }
+function draw() {
+  ctx.clearRect(0,0,map.clientWidth,map.clientHeight);
+  line(AREA,'#4b5730',1.3,true);
+  for(const q of [10,20,30,40]){ ctx.beginPath(); ctx.arc(OX,OY,q*S,0,7); ctx.strokeStyle='#1c1f1e'; ctx.lineWidth=1; ctx.stroke(); }
+  line([[-20,15],[0,0]],'#6c706e',1,false,[8,5]); line([[-.6,.45],[.9,-.68]],'#c9cecc',3);
+  ctx.font='11px system-ui'; ctx.fillStyle='#868b89'; ctx.textAlign='left';
+  ctx.fillText('LTAG',...xy([1,2.2]));
+  for(const n of SHOWN){ const [x,y]=xy(FIX[n]); ctx.beginPath(); ctx.moveTo(x,y-4); ctx.lineTo(x+4,y+3); ctx.lineTo(x-4,y+3); ctx.closePath(); ctx.strokeStyle='#777b79'; ctx.lineWidth=1; ctx.stroke(); ctx.fillText(n,x+7,y+12); }
+  ctx.font="12px 'Courier New',monospace";
+  for(const f of flights){
+    f.xy=null; if(!seen(f)||f.state==='gone'||(f.arr&&f.nm>62&&f.state==='coming'&&f.nm>130))continue;
+    const {p,u}=place(f), [x,y]=xy(p), c=colour(f); f.xy=[x,y];
+    ctx.fillStyle='#1E50C8'; for(let i=1;i<=4;i++){ ctx.beginPath(); ctx.arc(x-u[0]*i*9,y-u[1]*i*9,2.2,0,7); ctx.fill(); }
+    ctx.fillStyle='#1E78FF'; ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
+    ctx.fillStyle='#00FF00'; ctx.textAlign='center'; ctx.fillText(isMine(f)?'A':'C',x,y+4); ctx.textAlign='left';
+    if(f.cs===sel||f.cs===hot){ ctx.beginPath(); ctx.arc(x,y,12,0,7); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x+6,y-6); ctx.lineTo(x+15,y-16); ctx.strokeStyle='#5c605e'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle=c; ctx.fillText(f.cs+(f.state==='sent'?' →'+nextPos(f):''),x+17,y-16); ctx.fillText(`${three(f.lvl)} ${String(Math.round(f.kt/10)).padStart(2,'0')} ${f.type}`,x+17,y-3);
+  }
+}
+
+// ── the lists ──
+const colon = s => { const q=hhmm(s); return q.slice(0,2)+':'+q.slice(2); };
+const trend = f => Math.abs(f.lvl-f.clr)>1&&seen(f)?(f.clr>f.lvl?'↑':'↓'):'';
+const COL = { // header, width, text
+  cs:['C/S',7,f=>f.cs], atyp:['ATYP',4,f=>f.type], w:['W',1,f=>f.w], sts:['STS',4,f=>f.sts], rwy:['RWY',3,()=>'05'],
+  afl:['AFL',4,f=>seen(f)?three(f.lvl)+trend(f):''], cfl:['CFL',3,f=>three(f.clr)], rfl:['RFL',3,f=>three(f.rfl)],
+  app:['APP',6,f=>f.app||(f.state==='mine'?'---':'')], nm:['NM',3,f=>String(Math.round(f.nm)).padStart(3,' ')], eta:['ETA',5,f=>colon(eta(f))],
+  rel:['REL',3,f=>f.sts==='AIR'?'':f.rel], copx:['COPX',5,f=>f.route.at(-1)],
+  adep:['ADEP',4,f=>f.adep], ades:['ADES',4,f=>f.ades], assr:['ASSR',4,f=>f.code],
+  si:['SI',8,f=>f.state==='sent'?'→'+nextPos(f):f.arr&&!isMine(f)?CENTER:f.sts&&f.sts!=='AIR'?'LC':nextPos(f)],
+};
+const WORK = { cs:null, cfl:'level', app:'approach', rel:'release', copx:'direct', si:'sector' };
+const may = (f,k) => k==='rel' ? f.rel==='REQ'&&f.sts!=='AIR' : k==='si' ? isMine(f)||f.state==='offer' : f.state==='mine';
+const LISTS = {
+  arr:{ title:'Arrival List', on:true, open:true, len:0, at:[0,0], keep:isArr, sort:'eta', cols:'cs atyp w afl cfl rwy app nm eta adep si assr'.split(' '), off:new Set(['adep','assr']) },
+  dep:{ title:'Departure List', on:true, open:true, len:0, at:null, keep:isDep, sort:'sts', cols:'cs sts atyp w rwy rel afl cfl rfl copx ades si assr'.split(' '), off:new Set(['rfl','assr']) },
+};
+const sortValue = (f,k,L) => k==='eta'?eta(f):k==='nm'?f.nm:k==='sts'?STS.indexOf(f.sts)*1000-f.since%1000:COL[k][2](f,L);
+function lists() {
+  let below=0;
+  for (const id in LISTS) {
+    const L=LISTS[id], el=$(id), box=el.querySelector('.rows'), head=el.querySelector('.head'); el.style.display=L.on?'':'none'; if(!L.on)continue;
+    const cols=L.cols.filter(k=>!L.off.has(k)), dir=L.down?-1:1, grid=cols.map(k=>COL[k][1]+'ch').join(' ');
+    let fs=flights.filter(L.keep).sort((a,b)=>{ const x=sortValue(a,L.sort,L), y=sortValue(b,L.sort,L); return (x<y?-1:x>y?1:0)*dir; });
+    if(L.len)fs=fs.slice(0,L.len);
+    el.querySelector('b').textContent=L.title; el.querySelector('[data-b=len]').textContent=L.len; el.querySelector('[data-b=fold]').textContent=L.open?'▲':'▼';
+    box.style.display=head.style.display=L.open?'':'none';
+    const sig=cols.join();
+    if(L.sig!==sig){ L.sig=sig; box.replaceChildren(); head.style.gridTemplateColumns=grid; head.innerHTML=cols.map(k=>`<button data-h="${k}">${COL[k][0]}</button>`).join(''); }
+    while(box.children.length>fs.length)box.lastChild.remove();
+    fs.forEach((f,i)=>{
+      let r=box.children[i];
+      if(!r){ r=document.createElement('div'); r.style.gridTemplateColumns=grid; r.innerHTML=cols.map(k=>k in WORK?`<button data-k="${k}" class="${k}"></button>`:'<span></span>').join(''); box.append(r); }
+      r.dataset.cs=f.cs; r.className=`row ${f.state}${f.rel==='REQ'?' asks':''}${f.cs===sel?' sel':f.cs===hot?' lit':''}`;
+      cols.forEach((k,j)=>{ const n=r.children[j], t=COL[k][2](f,L); if(n.textContent!==t)n.textContent=t; if(k in WORK&&k!=='cs')n.disabled=!may(f,k); });
+    });
+    const at=L.at??[0,below];
+    el.style.left=Math.max(0,Math.min(at[0],map.clientWidth-el.offsetWidth))+'px';
+    el.style.top=Math.max(0,Math.min(at[1],map.clientHeight-el.offsetHeight))+'px';
+    below=el.offsetTop+el.offsetHeight+4;
+  }
+}
+let stripKey='';
+function strips() {
+  const secs=[['INBOUND',flights.filter(f=>isArr(f)&&f.state!=='coming')],['OUTBOUND',flights.filter(isDep)]];
+  const key=JSON.stringify([sel,secs.map(q=>q[1].map(f=>[f.cs,f.state,f.clr,f.route,f.to,f.app,f.sts,f.rel]))]); if(key===stripKey)return; stripKey=key;
+  $('strips').innerHTML=secs.map(([n,fs])=>`<div class="sec">${n}</div>`+fs.map(f=>`<button class="strip${isMine(f)?' mine':''}${f.cs===sel?' sel':''}" data-cs="${f.cs}"><i></i><span class="tab"><b>${f.cs}</b><span>${f.type}</span></span><span class="body"><div><span>${three(f.clr)}</span><span>${f.state==='sent'?'→ '+nextPos(f):''}</span></div><u>${[f.sts,f.sts==='AIR'?'':f.rel,f.app,f.adep,f.ades].filter(Boolean).join(' ')}</u></span></button>`).join('')).join('');
+}
+const paint = () => { draw(); lists(); strips(); };
+const by = cs => flights.find(f=>f.cs===cs);
+function accept(f) { f.state='mine'; sel=f.cs; }
+/** A click on a flight, on the map or on its callsign: an offered one is accepted, any other selected. */
+function click(f) { if(f.state==='offer')accept(f); else sel=sel===f.cs?null:f.cs; paint(); }
+
+// ── the popups ──
+function closePop() { pop?.remove(); pop=null; }
+function openPop(anchor, items, near, typed) {
+  closePop(); pop=document.createElement('div'); pop.className='pop';
+  const box=document.createElement('div');
+  if(typed){ const i=document.createElement('input'); i.maxLength=7; i.setAttribute('aria-label','Value'); i.onkeydown=e=>{ if(e.key==='Enter'&&typed(i.value.trim().toUpperCase())){closePop();paint();} }; pop.append(i); }
+  items.forEach(([t,note,go])=>{ const b=document.createElement('button'); b.append(t); const s=document.createElement('span'); s.textContent=note; b.append(s); if(t===near)b.className='near'; b.onclick=()=>{go();closePop();paint();}; box.append(b); });
+  pop.append(box); document.body.append(pop);
+  const r=anchor.getBoundingClientRect();
+  pop.style.left=Math.max(4,Math.min(r.left,innerWidth-pop.offsetWidth-4))+'px';
+  pop.style.top=(r.bottom+pop.offsetHeight+4>innerHeight?Math.max(36,r.top-pop.offsetHeight-2):r.bottom+2)+'px';
+  const n=box.querySelector('.near'); if(n)box.scrollTop=n.offsetTop-90;
+  pop.querySelector('input')?.focus();
+}
+function level(f,a) {
+  const set=v=>{f.clr=v;}, all=[]; for(let v=250;v>=10;v-=10)all.push([three(v),'',()=>set(v)]);
+  openPop(a,all,three(Math.round(f.clr/10)*10),t=>/^\d{2,3}$/.test(t)&&+t>=10&&+t<=600?(set(+t),true):false);
+}
+function direct(f,a) {
+  const names=SHOWN.filter(n=>n!=='IF05'), go=n=>{ f.route=[...f.route.slice(0,-1),n]; };
+  openPop(a,names.map(n=>[n,'',()=>go(n)]),null,q=>names.includes(q)?(go(q),true):false);
+}
+function approach(f,a) {
+  const all=['ILS 05','TAC 05','VA 05'], go=v=>{f.app=v;};
+  openPop(a,[...all.map(v=>[v,'',()=>go(v)]),...(f.app?[['X '+f.app.split(' ')[0],'',()=>go('')]]:[])],f.app,q=>all.includes(q)?(go(q),true):false);
+}
+function release(f,a) { openPop(a,[['Release','',()=>{f.rel='REL';f.since=now;}],['Unable','',()=>{f.rel='HFR';f.since=now;}]]); }
+function sector(f,a) {
+  if(f.state==='offer')return openPop(a,[['Accept','',()=>accept(f)],['Unable','',()=>{f.state='coming';f.asked=true;}]]);
+  if(f.state==='sent')return openPop(a,[['Recall','',()=>{f.state='mine';f.to=null;}]]);
+  const first=nextPos(f), all=[first,...(f.arr?['PAR',CENTER]:['LC'])], send=q=>{f.to=q;f.state='sent';f.sentAt=now;};
+  openPop(a,all.map(x=>[x,'',()=>send(x)]),null,q=>all.includes(q)?(send(q),true):false);
+}
+
+const LENGTHS=[[0,'unlimited'],[3,'maximum 3'],[5,'maximum 5'],[10,'maximum 10']];
+function columns(L,a) {
+  openPop(a,L.cols.slice(1).map(k=>[COL[k][0],L.off.has(k)?'':'✓',()=>{}]));
+  [...pop.querySelectorAll('button')].forEach((b,i)=>{ const k=L.cols[i+1]; b.onclick=()=>{ L.off.has(k)?L.off.delete(k):L.off.add(k); b.lastChild.textContent=L.off.has(k)?'':'✓'; lists(); }; });
+}
+// ── input ──
+for(const id in LISTS){
+  const el=$(id), h=el.querySelector('h2'), L=LISTS[id];
+  h.onpointerdown=e=>{ if(e.target.closest('button'))return; h.setPointerCapture(e.pointerId); const s=[e.clientX-el.offsetLeft,e.clientY-el.offsetTop];
+    h.onpointermove=m=>{ L.at=[m.clientX-s[0],m.clientY-s[1]]; lists(); };
+    h.onpointerup=h.onpointercancel=()=>{ h.onpointermove=h.onpointerup=h.onpointercancel=null; if(L.at)L.at=[el.offsetLeft,el.offsetTop]; }; };
+  el.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const {b:bar,h:by1,k}=b.dataset;
+    if(bar==='fold')L.open=!L.open; else if(bar==='shut'){L.on=false;settings();} else if(bar==='cols')columns(L,b);
+    else if(bar==='len')openPop(b,LENGTHS.map(([n,t])=>[t,'',()=>{L.len=n;}]));
+    else if(by1){ L.down=L.sort===by1&&!L.down; L.sort=by1; }
+    else if(k){ const f=by(b.parentNode.dataset.cs); if(k==='cs')return click(f); sel=f.cs; ({level,approach,release,direct,sector})[WORK[k]](f,b); }
+    paint(); };
+  el.onpointermove=e=>{ const r=e.target.closest('.row'); hot=r?.dataset.cs??null; };
+  el.onpointerleave=()=>{hot=null;};
+}
+const near=e=>{ const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; return flights.filter(f=>f.xy).map(f=>[f,Math.min(Math.hypot(f.xy[0]-x,f.xy[1]-y),x>f.xy[0]+15&&x<f.xy[0]+140&&y>f.xy[1]-38&&y<f.xy[1]+2?8:99)]).filter(q=>q[1]<14).sort((a,b)=>a[1]-b[1])[0]?.[0]; };
+cv.onpointermove=e=>{ hot=near(e)?.cs??null; cv.style.cursor=hot?'pointer':''; };
+cv.onpointerleave=()=>{hot=null;};
+cv.onclick=e=>{ const f=near(e); if(f)click(f); else {sel=null;paint();} };
+$('strips').onclick=e=>{ const s=e.target.closest('.strip'); if(s){sel=sel===s.dataset.cs?null:s.dataset.cs;paint();} };
+addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target))closePop(); },true);
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(pop)closePop(); else sel=null; paint(); } });
+const GROUNDS=['clear','half','solid'];
+function settings(){ document.querySelectorAll('[data-set]').forEach(b=>{ const k=b.dataset.set; b.textContent=k==='ground'?({clear:'Clear',half:'Half',solid:'Solid'})[map.className]:LISTS[k].on?'On':'Off'; b.classList.toggle('on',k==='ground'||LISTS[k].on); }); }
+$('settings').onclick=e=>{ const k=e.target.dataset.set; if(!k)return; if(k==='ground')map.className=GROUNDS[(GROUNDS.indexOf(map.className)+1)%3]; else LISTS[k].on=!LISTS[k].on; settings(); paint(); };
+const toggle=(b,p)=>{ $(p).hidden=!$(p).hidden; $(b).classList.toggle('on',!$(p).hidden); size(); paint(); };
+$('bStrips').onclick=()=>toggle('bStrips','strips'); $('bSet').onclick=()=>toggle('bSet','settings');
+$('strips').hidden=true;
+
+// ── time ──
+let last=performance.now();
+function tick(t){
+  const s=Math.min(1,(t-last)/1000)*RATE; last=t; now+=s;
+  for(const f of flights){
+    const d=f.clr-f.lvl; if(seen(f))f.lvl+=Math.sign(d)*Math.min(Math.abs(d),s*(f.arr?.25:.6));
+    if(f.arr){
+      f.nm-=f.kt*s/3600;
+      if(f.nm<12)f.lvl=Math.min(f.lvl,f.nm*3+2);
+      if(f.state==='coming'&&f.nm<62&&!f.asked){f.state='offer';f.asked=true;}
+      if(f.state==='sent'&&f.to!=='LC'&&now-f.sentAt>20)f.state='coming';
+      if(f.nm<=.2)Object.assign(f,f.first,{nm:128,lvl:190,clr:170,state:'coming',app:'',to:null,asked:false});
+    } else if(f.sts==='AIR'){
+      f.at+=f.kt*s/3600; if(f.state==='sent'&&now-f.sentAt>20)f.state='gone';
+      if(f.at>75)Object.assign(f,f.first,{since:now,to:null});
+    } else {
+      const age=now-f.since;
+      if(f.rel==='HFR'&&age>90){f.rel='REQ';f.since=now;}
+      if(f.sts==='TAXI'&&(f.taxi=(f.taxi??0)+s)>120)f.sts='HS';
+      if(f.rel==='REL'&&f.sts!=='TAXI'&&age>25){ f.sts=STS[STS.indexOf(f.sts)-1]; f.since=now; if(f.sts==='AIR'){f.state='mine';f.at=1;} }
+    }
+  }
+  $('clock').textContent=`${hhmm(now)}:${String(Math.floor(now)%60).padStart(2,'0')}Z`;
+  draw(); lists(); strips(); requestAnimationFrame(tick);
+}
+const ro=new ResizeObserver(()=>{size();paint();}); ro.observe(map);
+size(); settings(); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

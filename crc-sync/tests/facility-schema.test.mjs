@@ -271,14 +271,15 @@ test('combinesWith and planPickup: a complete file passes; a scope letter may ha
   assert.equal(validateFacility(j), null);
 });
 
-test('a sector: its Position id is the Center\'s letter and its number, one letter for all of them (ADR 0198)', () => {
+test('a sector: its Position id is the Center\'s code and its number, one code for all of them (ADR 0198)', () => {
   const at = (letters) => validateFacility({ ...structuredClone(INCIRLIK), positionLetters: { ...INCIRLIK.positionLetters, ...letters } }) ?? 'null';
-  assert.match(at({ AP: '15L' }), /^positionLetters\.AP: a sector's Position id is its Center's letter and its number/);
+  assert.match(at({ AP: '15L' }), /^positionLetters\.AP: a sector's Position id is its Center's code and its number/);
   const named = (config) => checkSectorNames({ positions: Object.keys(config), positionLetters: config });
-  assert.equal(named({ S15L: '15L', S15U: '15U', S7: '7', AP: 'A' }), null);
-  assert.match(named({ S15L: '15U' }), /^positionLetters\.S15L:/);
-  assert.match(named({ SE15L: '15L' }), /^positionLetters\.SE15L:/);
-  assert.match(named({ S15L: '15L', N16L: '16L' }), /^positions: S15L and N16L are sectors of one Center/);
+  assert.equal(named({ LTAA15L: '15L', LTAA15U: '15U', LTAA7: '7', AP: 'A' }), null);
+  assert.match(named({ LTAA15L: '15U' }), /^positionLetters\.LTAA15L:/);
+  assert.match(named({ S15L: '15L' }), /^positionLetters\.S15L:/, 'a letter alone names no Center');
+  assert.match(named({ LTAAX15L: '15L' }), /^positionLetters\.LTAAX15L:/);
+  assert.match(named({ LTAA15L: '15L', LCCC16L: '16L' }), /^positions: LTAA15L and LCCC16L are sectors of one Center/);
 });
 
 for (const [name, value, want] of [

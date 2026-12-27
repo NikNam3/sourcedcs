@@ -33,17 +33,17 @@ test('unknown position: FC XYZ is UNKNOWN_POSITION, never a guessed one (Review 
 });
 
 test('a sector of the hat\'s own Center by its number; another Center\'s only whole (ADR 0198)', () => {
-  const roles = { S14L: ROLES.CTR, S15L: ROLES.CTR, N15L: ROLES.CTR, AP: ROLES.AP, A15L: ROLES.CTR };
-  const facilityOf = (id) => ({ S14L: 'SOUTH', S15L: 'SOUTH', N15L: 'NORTH', AP: 'FIELD', A15L: 'EAST' })[id] ?? null;
+  const roles = { LTAA14L: ROLES.CTR, LTAA15L: ROLES.CTR, LCCC15L: ROLES.CTR, AP: ROLES.AP, LTBB15L: ROLES.CTR };
+  const facilityOf = (id) => ({ LTAA14L: 'SOUTH', LTAA15L: 'SOUTH', LCCC15L: 'NORTH', AP: 'FIELD', LTBB15L: 'EAST' })[id] ?? null;
   const at = (hat, text) => parseEntry(text, fixtureCtx({ hat, lookups: fixtureLookups({ roles, facilityOf }) }));
-  assert.equal(at('S14L', 'HO 15L').args.to, 'S15L');
-  assert.equal(at('S14L', 'HO N15L').args.to, 'N15L');
-  assert.equal(at('S14L', 'FC 15L').args.position, 'S15L');
-  assert.equal(at('S14L', 'MON 15L').args.position, 'S15L');
-  assert.equal(at('S14L', 'PO 15L').args.to, 'S15L');
-  assert.equal(at('N15L', 'HO 14L').refusal, 'UNKNOWN_POSITION', 'no sector 14 in the north');
+  assert.equal(at('LTAA14L', 'HO 15L').args.to, 'LTAA15L');
+  assert.equal(at('LTAA14L', 'HO LCCC15L').args.to, 'LCCC15L');
+  assert.equal(at('LTAA14L', 'FC 15L').args.position, 'LTAA15L');
+  assert.equal(at('LTAA14L', 'MON 15L').args.position, 'LTAA15L');
+  assert.equal(at('LTAA14L', 'PO 15L').args.to, 'LTAA15L');
+  assert.equal(at('LCCC15L', 'HO 14L').refusal, 'UNKNOWN_POSITION', 'no sector 14 in the north');
   for (const verb of ['HO', 'PO']) assert.deepEqual([at('AP', `${verb} 15L`).refusal, at('AP', `${verb} 15L`).detail], ['UNKNOWN_POSITION', '15L'], 'from outside a number names no Center');
-  assert.notEqual(at('S14L', '15L').fact, 'frequency', 'alone it is a runway');
+  assert.notEqual(at('LTAA14L', '15L').fact, 'frequency', 'alone it is a runway');
 });
 
 test('a word no module claims is UNKNOWN_TOKEN naming it; nothing typed is BAD_ARGS', () => {
@@ -196,7 +196,7 @@ const UNIQUENESS = {
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^CR$': ['CR'], '^HP$': ['HP'], '^X HP$': ['X HP'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{1,2}[AB]?$': ['60', '5', '60A'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
-    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^BD$': ['BD'] },
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^X ALT$': ['X ALT'], '^BD$': ['BD'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 
@@ -204,7 +204,7 @@ test('X goes before a word that can be typed: what it cancels', () => {
   const all = GRAMMARS.flatMap(g => g.tokens.map(t => new RegExp(t)));
   const cancels = Object.values(UNIQUENESS).flatMap(rows => Object.values(rows).flat()).filter(w => w.startsWith('X ')).map(w => w.slice(2));
   assert.ok(cancels.length > 20);
-  for (const w of cancels.filter(x => x !== 'S')) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // S is the speed, typed with its number
+  for (const w of cancels.filter(x => !['S', 'ALT'].includes(x))) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // typed with their numbers alone: a speed, an altitude
 });
 
 test('uniqueness table: every token pattern of every module has examples, and each routes to exactly its own module', () => {

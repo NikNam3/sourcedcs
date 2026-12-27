@@ -9,11 +9,12 @@
 //     SHIP      a ship with the Positions that work her, `at` in the middle of the sea she sails in
 //     LIST      a Facility's Positions with none of these (no mission, no SOT)
 //   A place without an outline and without `at` is on no map: `offMap`, which the column lists.
-//   A sector is named by its Position ids (`S15`, its layer `S15L`), never by its number alone: this map shows every Center, and a
+//   A sector is named by its Position ids (`LTAA15`, its layer `LTAA15L`), never by its number alone: this map shows every Center, and a
 //   number is one sector's only inside its own (crc-sync facility/sector-names.js). FIND takes the number too.
 //   a pick is `{ <facilityId>: [positionId, ...] }`
 
-const SECTOR = /^([A-Z]\d+)[A-Z]?$/; // a Center's letter, the number, the layer
+const SECTOR = /^([A-Z]{4}\d+)[A-Z]?$/; // a Center's code, the number, the layer
+const CODE = /^[A-Z]{4}/;
 const outlineKey = (area) => JSON.stringify(area.geometry);
 const commonStart = (words) => words.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); });
 const byFloor = (a, b) => a.floorFt - b.floorFt;
@@ -83,7 +84,7 @@ export function find(places, text) {
   const words = text.trim().toUpperCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return places.flatMap(place => place.positions.map((positionId) => {
-    const names = [positionId, place.id, place.facilityId, place.name.toUpperCase(), ...(SECTOR.test(positionId) ? [positionId.slice(1)] : [])];
+    const names = [positionId, place.id, place.facilityId, place.name.toUpperCase(), ...(SECTOR.test(positionId) ? [positionId.replace(CODE, '')] : [])];
     return { place, facilityId: place.facilityId, positionId, fits: words.every(w => names.some(n => n.startsWith(w))) };
   })).filter(f => f.fits).map(({ fits, ...f }) => f);
 }

@@ -34,7 +34,7 @@ class Layer:
 
 
 def position_of(number: int, tag: str) -> str:
-    return f"S{number}{tag}"
+    return f"{SECTOR_ACC.code}{number}{tag}"
 
 
 def _degrees(text: str, whole: int) -> float:

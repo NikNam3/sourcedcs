@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { alertListRows, alertListTitle } from '../app/public/js/scope-lists/alert-list.js';
 import { coastListRows } from '../app/public/js/scope-lists/coast-list.js';
 import { listsOf } from '../app/public/js/maps/map-types.js';
-import { boxDrawn, clampPlace } from '../app/public/js/scope-lists/list-frame.js';
+import { boxDrawn } from '../app/public/js/scope-lists/list-frame.js';
+import { clampPlace, dragList, placeList } from '../app/public/js/scope-lists/list-place.js';
 
 test('LA/CA/MCI: one row per alert of those kinds shown here, kind then callsigns; suppressed ones are gone', () => {
   const rows = alertListRows([
@@ -53,8 +54,28 @@ test('an empty list is not drawn, unless its title says something', () => {
 });
 
 test('the lists by map type: alerts and coast on every radar map, the runway box not at a Center, all on the tactical map, none on a Ground map', () => {
-  assert.deepEqual(listsOf('CENTER'), ['alerts', 'coast']);
-  assert.deepEqual(listsOf('APPROACH'), ['alerts', 'coast', 'runway']);
+  assert.deepEqual(listsOf('CENTER'), ['alerts', 'coast', 'sectorIn', 'sectorOut']);
+  assert.deepEqual(listsOf('APPROACH'), ['alerts', 'coast', 'arrivals', 'departures', 'runway']);
   assert.deepEqual(listsOf('TACTICAL'), ['alerts', 'coast', 'runway']);
   assert.deepEqual(listsOf('GROUND'), []);
+});
+
+test('a list that is being dragged stays with the pointer when an update draws it again', () => {
+  const on = {};
+  const handle = { addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener: () => {}, setPointerCapture: () => {} };
+  const box = { style: { left: '0px', top: '0px' }, offsetWidth: 100, offsetHeight: 50, get offsetLeft() { return parseInt(this.style.left, 10); }, get offsetTop() { return parseInt(this.style.top, 10); } };
+  const view = { container: { clientWidth: 800, clientHeight: 600 }, show: {}, save: () => {} };
+  const place = () => placeList(view, 'x', box, { x: 8, y: 8 });
+  dragList(view, 'x', box, handle, place);
+  place();
+  on.pointerdown({ target: { closest: () => null }, clientX: 10, clientY: 10, pointerId: 1, preventDefault() {}, stopPropagation() {} });
+  on.pointermove({ clientX: 210, clientY: 310 });
+  place(); // the update
+  assert.deepEqual([box.style.left, box.style.top], ['208px', '308px']);
+  on.pointerup();
+  assert.deepEqual(view.show.lists.x.place, { x: 208, y: 308 });
+  on.pointerdown({ target: { closest: () => null }, clientX: 210, clientY: 310, pointerId: 1, preventDefault() {}, stopPropagation() {} });
+  on.pointermove({ clientX: 2000, clientY: 310 });
+  on.pointerup();
+  assert.equal(box.style.left, '700px', 'dropped outside: back inside the map');
 });
