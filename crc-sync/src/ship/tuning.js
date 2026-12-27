@@ -16,6 +16,13 @@ const SHIP = Object.freeze({
   maxCrossKt: 7,           // LSO NATOPS 8.5: more needs the commanding officer
   lightWindKt: 7,          // local: below it she makes the wind herself, straight ahead
   gustShare: 0.5,          // local: this share of a gust is taken off the target
+  deckAirShare: 1.157,     // measured on two days: the wind at her deck (20 m) against the mission's ground wind
+  // what she does, out of her course (state page C)
+  turnLookSec: 10,         // local: more than turningDeg within it, she turns
+  turningDeg: 2,           // local: in her own turn it is about 5
+  straightSec: 20,         // local: less than straightDeg within it, she sails straight again
+  straightDeg: 1,          // local
+  missingSec: 30,          // local: so long away while the rest of the picture is there, a unit is gone from DCS
   // a leg into the wind
   steadyMin: 5,            // local (state page C4)
   shareMin: 25,            // local: windows nearer together than this share a leg
@@ -39,6 +46,7 @@ const SHIP = Object.freeze({
   closingKt: 14,           // local; measured with it: 1.6 NM in 7 to 9 minutes, 5 NM in 22 to 26
   planClosingKt: 12,       // measured: what an escort really closes with, its turns included
   inStationNm: 0.15,       // state page S1, measured
+  offStationNm: 0.3,       // state page S2
   escortKt: Object.freeze({ min: 4, max: 30 }),
   holdOffNm: 1,            // told to the human, not confirmed: between two ships
   holdOffGuideNm: 0.5,     // the same, from the carrier: a plane guard is at 0.55

@@ -39,6 +39,7 @@ test('the directory answers for her', () => {
   assert.deepEqual(d.shipAreaOf('CVN72'), { radiusNm: 50, owners: ['CV_STRIKE'], within: ['FACSFAC'] });
   assert.equal(d.shipAreaOf('CVN71'), null);
   assert.equal(d.deckOf('CVN71'), null);
+  assert.deepEqual([d.dcsTypeOf('CVN72'), d.dcsTypeOf('CVN71')], ['CVN_72', null]);
   d.deckOf('CVN72').landingAreaDeg = 1;
   assert.equal(d.deckOf('CVN72').landingAreaDeg, 9, 'a copy');
 });
@@ -61,6 +62,11 @@ const ROWS = [
   ['an area cut out of nothing', (c) => { ship(c).area.within = []; }, /^ships\.CVN72\.area\.within: /],
   ['no deck', (c) => { delete ship(c).deck; }, /^ships\.CVN72\.deck: /],
   ['a landing area across the deck', (c) => { ship(c).deck.landingAreaDeg = 95; }, /^ships\.CVN72\.deck\.landingAreaDeg: /],
+  ['no DCS type', (c) => { delete ship(c).dcsType; }, /^ships\.CVN72\.dcsType: /],
+  ['no shape', (c) => { delete ship(c).deck.shape; }, /^ships\.CVN72\.deck\.shape: /],
+  ['a bow behind the stern', (c) => { ship(c).deck.shape.bowM = -200; }, /^ships\.CVN72\.deck\.shape\.bowM: /],
+  ['a landing area with no width', (c) => { ship(c).deck.shape.landingArea.widthM = 0; }, /^ships\.CVN72\.deck\.shape\.landingArea\.widthM: /],
+  ['an unknown key in the shape', (c) => { ship(c).deck.shape.wires = 3; }, /^ships\.CVN72\.deck\.shape: unknown key wires/],
   ['a catapult that is no number', (c) => { ship(c).deck.catapults.bow = { clearOfLandingArea: true }; }, /^ships\.CVN72\.deck\.catapults: "bow" is not a catapult's number/],
   ['a catapult that does not say it', (c) => { ship(c).deck.catapults['1'] = {}; }, /^ships\.CVN72\.deck\.catapults\.1\.clearOfLandingArea: must be true or false/],
 ];

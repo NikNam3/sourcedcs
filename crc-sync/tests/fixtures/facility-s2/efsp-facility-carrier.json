@@ -59,6 +59,7 @@
   "fields": {},
   "ships": {
     "CVN72": {
+      "dcsType": "CVN_72",
       "positions": [
         "CV_BRIDGE",
         "CV_PRIFLY",
@@ -71,6 +72,18 @@
       ],
       "deck": {
         "landingAreaDeg": 9,
+        "shape": {
+          "restM": 22,
+          "bowM": 168,
+          "sternM": -165,
+          "halfWidthM": 42,
+          "landingArea": {
+            "aheadM": -45,
+            "rightM": -10.5,
+            "lengthM": 240,
+            "widthM": 25
+          }
+        },
         "catapults": {
           "1": {
             "clearOfLandingArea": true

@@ -4,9 +4,14 @@
 // Facility works, as `fields` are its airfields. Pure; schema.js calls it.
 //
 //   "ships": { "<SHIP>": {
+//     "dcsType": "CVN_72",                                 her DCS unit type: the one ship of that type in the mission is she
 //     "positions": ["CV_BRIDGE", ...],                     the Positions working the ship
 //     "deck": {
 //       "landingAreaDeg": 9,                               how far the landing area points left of the bow
+//       "shape": {                                         metres ahead and right of her middle (DCS's own point of her)
+//         "restM": 22,                                     how high over the sea an aircraft standing on deck is
+//         "bowM": 168, "sternM": -165, "halfWidthM": 42,
+//         "landingArea": { "aheadM": -45, "rightM": -10.5, "lengthM": 240, "widthM": 25 } },     by its middle
 //       "catapults": { "1": { "clearOfLandingArea": true }, ... } },      by number; {}: a ship without any
 //     "area": { "radiusNm": 50, "owners": ["CV_STRIKE"], "within": ["FACSFAC"] } } }
 //                                                        optional: her own airspace, moving with her: who owns it, and
@@ -18,9 +23,11 @@
 
 const SHIP_ID = /^[A-Z][A-Z0-9]*$/;
 const CATAPULT_NO = /^[1-9]$/;
-const SHIP_KEYS = Object.freeze(['positions', 'deck', 'area']);
+const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area']);
 const AREA_KEYS = Object.freeze(['radiusNm', 'owners', 'within']);
-const DECK_KEYS = Object.freeze(['landingAreaDeg', 'catapults']);
+const DECK_KEYS = Object.freeze(['landingAreaDeg', 'shape', 'catapults']);
+const SHAPE_KEYS = Object.freeze(['restM', 'bowM', 'sternM', 'halfWidthM', 'landingArea']);
+const LANDING_AREA_KEYS = Object.freeze(['aheadM', 'rightM', 'lengthM', 'widthM']);
 const LANDING_AREA_MAX_DEG = 45;
 
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -44,13 +51,33 @@ function checkCatapults(at, catapults) {
   return null;
 }
 
+/** Every key of `keys` in `o` is a number, those of `above0` above 0. */
+function checkMetres(at, o, keys, above0) {
+  const wrong = keys.find(k => !Number.isFinite(o[k]) || (above0.includes(k) && o[k] <= 0));
+  if (wrong) return `${at}.${wrong}: must be metres${above0.includes(wrong) ? ' above 0' : ''}`;
+  return null;
+}
+
+function checkShape(at, shape) {
+  if (!isPlainObject(shape)) return `${at}: must be { ${SHAPE_KEYS.join(', ')} }`;
+  const stray = strayOf(shape, SHAPE_KEYS);
+  if (stray) return `${at}: unknown key ${stray}`;
+  const problem = checkMetres(at, shape, ['restM', 'bowM', 'sternM', 'halfWidthM'], ['restM', 'halfWidthM']);
+  if (problem) return problem;
+  if (shape.bowM <= shape.sternM) return `${at}.bowM: must be ahead of sternM`;
+  const area = shape.landingArea;
+  if (!isPlainObject(area)) return `${at}.landingArea: must be { ${LANDING_AREA_KEYS.join(', ')} }`;
+  const strayInArea = strayOf(area, LANDING_AREA_KEYS);
+  return strayInArea ? `${at}.landingArea: unknown key ${strayInArea}` : checkMetres(`${at}.landingArea`, area, LANDING_AREA_KEYS, ['lengthM', 'widthM']);
+}
+
 function checkDeck(at, deck) {
   if (!isPlainObject(deck)) return `${at}: must be { ${DECK_KEYS.join(', ')} }`;
   const stray = strayOf(deck, DECK_KEYS);
   if (stray) return `${at}: unknown key ${stray}`;
   const deg = deck.landingAreaDeg;
   if (!(Number.isFinite(deg) && deg >= 0 && deg < LANDING_AREA_MAX_DEG)) return `${at}.landingAreaDeg: must be degrees, 0 to under ${LANDING_AREA_MAX_DEG}`;
-  return checkCatapults(`${at}.catapults`, deck.catapults);
+  return checkShape(`${at}.shape`, deck.shape) ?? checkCatapults(`${at}.catapults`, deck.catapults);
 }
 
 function checkArea(at, area, shipPositions) {
@@ -74,6 +101,7 @@ function checkShips(c) {
     if (!isPlainObject(ship)) return `${at}: must be { ${SHIP_KEYS.join(', ')} }`;
     const stray = strayOf(ship, SHIP_KEYS);
     if (stray) return `${at}: unknown key ${stray}`;
+    if (typeof ship.dcsType !== 'string' || !ship.dcsType) return `${at}.dcsType: must be her DCS unit type`;
     const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
       ?? checkArea(`${at}.area`, ship.area, ship.positions);
     if (problem) return problem;
