@@ -3,7 +3,7 @@
 // The directory's questions about ships (schema-ships.js), spread into directory.js. Pure; the same rules: unknown -> null
 // or [], never a first match, answers are copies. A catapult is `<ship>/CAT<n>` (CVN72/CAT1), as a runway end is `LTAG/05`.
 //   shipIds() · shipsOfFacility(facilityId) · shipsOf(pos) (the ships it works) · dcsTypeOf(ship) · deckOf(ship) · catapultsOf(ship) (in
-//   number order) · shipAreaOf(ship) (null: she has none) · shipOf(placeId) (the ship's own id, or her catapult's) · isClearOfLandingArea(catapult) (null: no such one)
+//   number order) · shipAreaOf(ship) (null: she has none) · steeringOf(ship) (schema-ship-steering.js; null: nobody steers her) · shipOf(placeId) (the ship's own id, or her catapult's) · isClearOfLandingArea(catapult) (null: no such one)
 
 const catapultId = (ship, no) => `${ship}/CAT${no}`;
 
@@ -26,6 +26,7 @@ function shipQuestions(configs) {
     dcsTypeOf: (id) => ships.get(id)?.ship.dcsType ?? null,
     deckOf: (id) => (ships.has(id) ? structuredClone(ships.get(id).ship.deck) : null),
     shipAreaOf: (id) => structuredClone(ships.get(id)?.ship.area ?? null),
+    steeringOf: (id) => structuredClone(ships.get(id)?.ship.steering ?? null),
     catapultsOf: (id) => [...catapults].filter(([, e]) => e.shipId === id).map(([cat]) => cat),
     shipOf: (placeId) => (ships.has(placeId) ? placeId : catapults.get(placeId)?.shipId ?? null),
     isClearOfLandingArea: (cat) => catapults.get(cat)?.catapult.clearOfLandingArea ?? null,

@@ -39,6 +39,8 @@ const CODES = [
   'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
   // a ship's air plan and deck (CV NATOPS 5.2, 6.5, 4.2; ship/windows.js)
   'WINDOW_NO_ROOM', 'WINDOW_OVER', 'JETS_WAITING', 'NO_WINDOW_OPEN', 'SHIP_NOT_STEADY', 'LANDING_AREA_IN_USE', 'CATAPULTS_IN_USE', 'CASES_DO_NOT_MATCH',
+  // who steers her and where her escorts stand (facts/place/ship-order.js; ADR 0224)
+  'DECK_IN_USE', 'SHIP_NOT_STEERED', 'STATION_TOO_NEAR',
   // one record for each aircraft at a ship (ship-aircraft/change.js; ADR 0220)
   'SHIP_AIRCRAFT_EXISTS',
   // its launch and its way back (CV NATOPS 6.2, 6.4, 6.5; facts/ship-aircraft/)

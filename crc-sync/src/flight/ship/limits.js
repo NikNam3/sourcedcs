@@ -12,6 +12,8 @@ const LIMITS = Object.freeze({
   usualMinutes: Object.freeze({ LAUNCH: 15, RECOVERY: 20, BOTH: 30 }),
   keptEnded: 6,           // windows that are over and still listed
   minWindKt: Object.freeze({ min: 15, max: 30, usual: 22 }), // down the landing area
+  handKt: Object.freeze({ min: 5, max: 30 }),               // ordered by hand: from steerage way to her fastest
+  stationNm: Object.freeze({ min: 1, max: 10, apartNm: 1 }), // an escort's, from the carrier and from each other (approved mockup)
   foulMin: Object.freeze({ min: 1, max: 60 }),
   deltaMin: Object.freeze({ min: 4, max: 60 }),              // even (CV NATOPS 6.4.9)
 });

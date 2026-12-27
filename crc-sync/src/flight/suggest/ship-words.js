@@ -6,6 +6,7 @@
 const { KINDS, isOver } = require('../ship/windows.js');
 const { waitingFor } = require('../ship/waiting.js');
 const { LIMITS } = require('../ship/limits.js');
+const { formationsOf } = require('../ship/formations.js');
 const { WINDOW_WORDS, CONFIRM } = require('../grammar/air-plan.js');
 
 const closed = (...texts) => texts.map(text => ({ text }));
@@ -17,8 +18,20 @@ function windowWords(w, sure) {
     ...closed(`${WINDOW_WORDS.close} ${w.id}${sure}`, `${WINDOW_WORDS.cancel} ${w.id}${sure}`)];
 }
 
-/** @param {object} ship the ship's place record @param {object} world @returns {object[]} Candidate[] */
-function shipWords({ id, facts }, world) {
+/** Who steers her and how her escorts stand: nothing for a ship nobody steers. CFM in the sample: it is a question of the course, not of the deck. */
+function steerWords({ id, facts }, world, steering) {
+  if (!steering) return [];
+  const { courseDeg, formation, stations, guard } = facts.shipOrder.values;
+  const [usual] = Object.keys(steering.formations);
+  const escorts = Object.keys(steering.escorts);
+  return [open('HELM ', `${courseDeg === 90 ? '180' : '090'} ${CONFIRM}`), ...closed('X HELM'),
+    ...closed(...Object.keys(formationsOf(world, id, steering)).filter(n => n !== (stations === null ? usual : formation)).map(n => `FORM ${n}`)),
+    ...escorts.map(e => ({ text: `STN ${e} `, open: true, sample: `STN ${e} 000/10` })), ...closed(...escorts.filter(e => e !== guard).map(e => `GUARD ${e}`), 'X GUARD'),
+    open('SAVE ', 'X'), ...closed(...Object.keys(facts.ownFormations.values.saved).map(n => `X SAVE ${n}`))];
+}
+
+/** @param {object} ship the ship's place record @param {object} world @param {object} lookups @returns {object[]} Candidate[] */
+function shipWords({ id, facts }, world, lookups) {
   const { until, minWindKt } = facts.landingArea.values;
   return [...closed('PREP', 'RDY'), open('FOUL ', until === null ? 5 : 6), open('MINWIND ', otherThan(minWindKt, LIMITS.minWindKt.usual)),
     ...facts.airPlan.values.windows.filter(w => !isOver(w)).flatMap(w => windowWords(w, waitingFor(world, id, w).length > 0 ? ` ${CONFIRM}` : '')),
@@ -26,7 +39,7 @@ function shipWords({ id, facts }, world) {
     ...closed(...[1, 2, 3].map(n => `CASE ${n}`), ...[1, 2, 3].map(n => `LCASE ${n}`)),
     open('MRAD ', otherThan(facts.shipNumbers.values.marshalDeg, 180)), open('DRAD ', otherThan(facts.shipNumbers.values.departureDeg, 180)), ...closed('X MRAD', 'X DRAD'),
     ...closed(...facts.shipNumbers.values.divertFields.map(f => `X DIV ${f}`)),
-    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2)];
+    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2), ...steerWords({ id, facts }, world, lookups.steeringOf(id))];
 }
 
 const catapultWords = () => closed('LCH', 'SEC');

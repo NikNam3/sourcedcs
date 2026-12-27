@@ -13,17 +13,20 @@
 //         "bowM": 168, "sternM": -165, "halfWidthM": 42,
 //         "landingArea": { "aheadM": -45, "rightM": -10.5, "lengthM": 240, "widthM": 25 } },     by its middle
 //       "catapults": { "1": { "clearOfLandingArea": true }, ... } },      by number; {}: a ship without any
-//     "area": { "radiusNm": 50, "owners": ["CV_STRIKE"], "within": ["FACSFAC"] } } }
+//     "area": { "radiusNm": 50, "owners": ["CV_STRIKE"], "within": ["FACSFAC"] },
 //                                                        optional: her own airspace, moving with her: who owns it, and
 //                                                        the areas (airspace ids) it is limited to
+//     "steering": { ... } } }                             optional: schema-ship-steering.js
 //
 // A catapult clear of the landing area may launch while others land; the landing area crosses the others (CV NATOPS 6.5).
 // How many ships and catapults there are is the file's word only: no rule counts them. A ship's id is a place's id, so it
 // is never also a field's (checks.js).
 
+const { checkSteering } = require('./schema-ship-steering.js');
+
 const SHIP_ID = /^[A-Z][A-Z0-9]*$/;
 const CATAPULT_NO = /^[1-9]$/;
-const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area']);
+const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area', 'steering']);
 const AREA_KEYS = Object.freeze(['radiusNm', 'owners', 'within']);
 const DECK_KEYS = Object.freeze(['landingAreaDeg', 'shape', 'catapults']);
 const SHAPE_KEYS = Object.freeze(['restM', 'bowM', 'sternM', 'halfWidthM', 'landingArea']);
@@ -103,7 +106,7 @@ function checkShips(c) {
     if (stray) return `${at}: unknown key ${stray}`;
     if (typeof ship.dcsType !== 'string' || !ship.dcsType) return `${at}.dcsType: must be her DCS unit type`;
     const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
-      ?? checkArea(`${at}.area`, ship.area, ship.positions);
+      ?? checkArea(`${at}.area`, ship.area, ship.positions) ?? checkSteering(`${at}.steering`, ship.steering, ship.area);
     if (problem) return problem;
   }
   return null;

@@ -10,7 +10,7 @@
 // `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
 // readRecord (final review 1 #7). Without it any place kind may.
 // `acrossReset: true` (a place fact only) keeps the fact as it is through a mission reset (store/places.js
-// initialPlaces); every other fact starts the new mission at its initial. The ATIS letter is the one so far (ADR 0189).
+// initialPlaces); every other fact starts the new mission at its initial. The ATIS letter (ADR 0189) and a ship's own formations (ADR 0224) do.
 // `mayStand` says why the fact may not be in `next` as the world is now: undo asks it for each state it would bring back
 // (engine/undo.js), since what that state needs may have changed on another record. A fact whose transitions look at no
 // other record needs none.

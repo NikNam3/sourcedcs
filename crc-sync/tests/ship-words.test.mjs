@@ -75,7 +75,7 @@ test('each Position is offered its own words on the ship', () => {
 test('who may write is said with each field', () => {
   const kit = shipKit();
   const may = (id, hat) => Object.entries(optionsFor(kit.world(), id, hat, [hat], kit.ctx())).filter(([, d]) => d?.writable).map(([n]) => n).sort();
-  assert.deepEqual(may(SHIP, 'CV_BRIDGE'), ['airPlan']);
+  assert.deepEqual(may(SHIP, 'CV_BRIDGE'), ['airPlan', 'ownFormations', 'shipOrder']);
   assert.deepEqual(may(SHIP, 'CV_PRIFLY'), ['airPlan', 'delta', 'flyingCase', 'landingArea']);
   assert.deepEqual(may(SHIP, 'CV_DEP'), ['shipNumbers']);
   assert.deepEqual(may(cat(1), 'CV_PRIFLY'), ['catapult']);

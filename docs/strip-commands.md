@@ -209,6 +209,15 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 X DRAD` | no departure radial |
 | `CVN72 DIV LTAG` | Incirlik is a divert field |
 | `CVN72 X DIV LTAG` | no more |
+| `CVN72 HELM 020/18` | steer by hand: course 020 true, 18 knots; one of the two is enough, `020` or `/18` |
+| `CVN72 HELM 020 CFM` | the same although the deck is open or a jet is on approach |
+| `CVN72 X HELM` | the planner steers again |
+| `CVN72 FORM COLUMN` | that formation, from the file or a saved one |
+| `CVN72 STN DDG1 325/5.9` | that escort 325 degrees right of the course for flying, 5.9 NM away |
+| `CVN72 GUARD DDG1` | plane guard |
+| `CVN72 X GUARD` | no plane guard |
+| `CVN72 SAVE NIGHT` | keeps the formation as ordered now under a name, also into the next mission |
+| `CVN72 X SAVE NIGHT` | deletes it |
 | `CVN72 DELTA 6` | everybody waiting waits 6 minutes longer |
 | `CAT3 LCH` | catapult 3 launches |
 | `CAT3 SEC` | catapult 3 secured |

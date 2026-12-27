@@ -34,6 +34,15 @@ export const cat = (n, ship = SHIP) => `${ship}/CAT${n}`;
 
 export const carrierFile = () => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../fixtures/facility-s2/efsp-facility-carrier.json'), 'utf8'));
 
+/** Her file with `steering`: three escorts, two formations, DCS not told; `more` replaces keys of it. */
+export const STEERING = Object.freeze({ orders: false, middle: { lat: 35.04, lon: 34.82 }, southLat: 34.45, escorts: { CG1: 'Escort CG', DDG1: 'Escort DDG 1', DDG2: 'Escort DDG 2' },
+  formations: { OPS: { CG1: [271, 4.7], DDG1: [147, 6], DDG2: [180, 5] }, COLUMN: { CG1: [0, 2], DDG1: [180, 2], DDG2: [180, 4] } }, planeGuard: [165, 0.55] });
+export function steeredFile(more = {}) {
+  const file = carrierFile();
+  file.ships[SHIP].steering = structuredClone({ ...STEERING, ...more });
+  return file;
+}
+
 export function twoShips() {
   const first = carrierFile();
   let text = JSON.stringify(first).replaceAll('CVN72', 'CVN71');
@@ -47,7 +56,7 @@ export function twoShips() {
 export const shipMembers = (directory, motionOf) => ({
   isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
   facilityOf: directory.facilityOf, mayCreate: directory.mayCreate, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
-  shipIds: directory.shipIds, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
+  shipIds: directory.shipIds, steeringOf: directory.steeringOf, shipPosition: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
   shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
 });
 

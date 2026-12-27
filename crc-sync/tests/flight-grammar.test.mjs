@@ -178,6 +178,8 @@ const UNIQUENESS = {
   flyingCase: { '^CASE$': ['CASE'], '^LCASE$': ['LCASE'] },
   delta: { '^DELTA$': ['DELTA'] },
   shipNumbers: { '^MRAD$': ['MRAD'], '^X MRAD$': ['X MRAD'], '^DRAD$': ['DRAD'], '^X DRAD$': ['X DRAD'], '^DIV$': ['DIV'], '^X DIV$': ['X DIV'] },
+  shipOrder: { '^HELM$': ['HELM'], '^X HELM$': ['X HELM'], '^FORM$': ['FORM'], '^STN$': ['STN'], '^GUARD$': ['GUARD'], '^X GUARD$': ['X GUARD'] },
+  ownFormations: { '^SAVE$': ['SAVE'], '^X SAVE$': ['X SAVE'] },
   dueRegard: { '^DUE$': ['DUE'], '^X DUE$': ['X DUE'] },
   launch: { '^LIST$': ['LIST'], '^X LIST$': ['X LIST'], '^EVT$': ['EVT'], '^ORD$': ['ORD'], '^CAT$': ['CAT'], '^HOLD$': ['HOLD'], '^X HOLD$': ['X HOLD'], '^UP$': ['UP'], '^DOWN$': ['DOWN'], '^TAXI$': ['TAXI'], '^POPEYE$': ['POPEYE'], '^ONTOP$': ['ONTOP'], '^KILO$': ['KILO'] },
   recovery: { '^SWEET$': ['SWEET'], '^CKIN$': ['CKIN'], '^FUEL$': ['FUEL'], '^EAT$': ['EAT'], '^ESTB$': ['ESTB'], '^COMM$': ['COMM'], '^X COMM$': ['X COMM'], '^WO$': ['WO'], '^SPIN$': ['SPIN'], '^ZONE$': ['ZONE'], '^HOOKUP$': ['HOOKUP'], '^HOOKDN$': ['HOOKDN'], '^AGAIN$': ['AGAIN'], '^X AGAIN$': ['X AGAIN'] },
@@ -225,8 +227,8 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'delta', 'dueRegard', 'emergency',
-    'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
-    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'speed', 'surface', 'vertical', 'vfrService']);
+    'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'ownFormations', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
+    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'shipOrder', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {

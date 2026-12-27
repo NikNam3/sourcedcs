@@ -28,6 +28,8 @@ const NOTES = {
   CRZ: 'cruise', SID: 'climb via', STAR: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',
   DUE: 'proceeds with due regard', 'X DUE': 'with ATC again', MRAD: 'marshal radial', 'X MRAD': 'marshal radial follows the ship',
   DRAD: 'departure radial', 'X DRAD': 'no departure radial', DIV: 'divert field', 'X DIV': 'no divert field any more',
+  HELM: 'steer by hand', 'X HELM': 'the planner steers again', STN: 'escort station', GUARD: 'plane guard', 'X GUARD': 'no plane guard',
+  SAVE: 'keep this formation', 'X SAVE': 'delete the kept formation',
   FF: 'flight following', 'X FF': 'radar service terminated, VFR', ROS: 'remain outside and stand by', 'X ROS': 'may enter after all',
   PO: 'point out', MARSA: 'MARSA with', 'X MARSA': 'MARSA terminated', FORM: 'formation with', 'X FORM': 'split the formation',
   VS: 'visual separation from', 'X VS': 'visual separation ended', FLW: 'follow', 'X FLW': 'no longer following',

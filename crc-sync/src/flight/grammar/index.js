@@ -52,6 +52,8 @@ const MODULES = [
   require('./flying-case.js'),
   require('./delta.js'),
   require('./ship-numbers.js'),
+  require('./ship-order.js'),
+  require('./own-formations.js'),
   require('./launch.js'),
   require('./recovery.js'),
   require('./ship-aircraft.js'),

@@ -9,10 +9,11 @@
 //   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', facts releaseSwitch (DES §6.2),
 //               runwayUse (the runway in use, V26-PLAN-4A), and parApproach where the end has a PAR (the directory's
 //               parOf, ADR 0190)
-//   ship        id as the file's (CVN72), placeKind 'ship', facts airPlan, landingArea, flyingCase, delta, shipNumbers
+//   ship        id as the file's (CVN72), placeKind 'ship', facts airPlan, landingArea, flyingCase, delta, shipNumbers,
+//               shipOrder, ownFormations
 //   catapult    id `<ship>/CAT<n>` (CVN72/CAT1), placeKind 'catapult', values.ship, fact catapult
 // each fact at its initial (atis OFF_AIR, runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE, parApproach DEFAULTS),
-// version 0. At a mission reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1) is kept as the old
+// version 0. At a mission reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1; ownFormations) is kept as the old
 // world had it.
 // At start (merge): a place on disk the directory no longer names stops start-up ("place <id> is not in any facility
 // file"); one whose kind or values differ from the directory's, or that carries a fact the directory's place does not,
@@ -24,7 +25,7 @@ const { newPlace } = require('../../flight/record.js');
 const { REGISTRY } = require('../../flight/record-shape.js');
 const { initialOf } = require('../../flight/fact-kit.js');
 
-const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers']);
+const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers', 'shipOrder', 'ownFormations']);
 const CATAPULT_FACTS = Object.freeze(['catapult']);
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);

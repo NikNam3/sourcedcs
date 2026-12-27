@@ -10,7 +10,7 @@
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner luawRules   the directory (facility files)
-//   shipIds shipOf shipsOf catapultsOf isClearOfLandingArea   the directory (directory-ships.js)
+//   shipIds shipOf shipsOf steeringOf catapultsOf isClearOfLandingArea   the directory (directory-ships.js)
 //   shipMotion(ship)        what the ship does in DCS, `{ state }`: ON_THE_WAY, TURNING, STEADYING, STEADY or LOST; null while
 //                           nobody measures it (late-bound, optional: carrier backend 3)
 //   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
@@ -160,6 +160,7 @@ function createLookups(deps) {
       shipIds: D.shipIds,
       shipOf: D.shipOf,
       shipsOf: D.shipsOf,
+      steeringOf: D.steeringOf,
       catapultsOf: D.catapultsOf,
       isClearOfLandingArea: D.isClearOfLandingArea,
       shipMotion: shipMotionOf,
