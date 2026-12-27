@@ -6,7 +6,7 @@
 
 const { onLine } = require('../flight/approach-procedure.js');
 const { nextStep, isDown } = require('./phase.js');
-const { fitToLand, isLeaving, ownGoAround } = require('./landing.js');
+const { aboveFt, fitToLand, isLeaving, ownGoAround } = require('./landing.js');
 const { trackIdOf } = require('./as-track.js');
 
 const DOWN_FT = 40;          // over the field on a runway: flaring or rolling, too late to go around
@@ -41,12 +41,12 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
     const numbers = geometry.speedsOf(ac);
     if (!cleared || !numbers) return NOTHING_CLEARED;
     const { end, procedure } = cleared;
-    const { alongNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
+    const { alongNm, rightNm } = onLine(ac, procedure.threshold, procedure.courseTrue);
     const { state, values } = facts.surface;
     const why = ac.step.name !== 'RELEASED' ? null : ownGoAround(alongNm, numbers, {
       needsClearance: geometry.isTowerHuman(end), isCleared: state === 'CLEARED_TO_LAND' && values.runwayEnd === end,
       onRunway: runway.onRunway(end, trackIdOf(ac)) });
-    return { clearedEnd: end, alongNm, fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null, why,
+    return { clearedEnd: end, alongNm, rightNm, aboveFt: aboveFt(ac, alongNm, procedure), fit: fitToLand(ac, procedure, numbers, { isTaken: isReady }), goesAround: why !== null, why,
       isLeaving: ac.step.name === 'RELEASED' && isLeaving(ac, procedure, numbers) };
   }
 
@@ -72,10 +72,10 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
   }
 
   /** Says why it goes around, with what it was doing: nothing else keeps that. */
-  function logGoAround(ac, { why, fit, isLeaving: leaves, clearedEnd, alongNm }) {
-    const reason = why ?? (fit === 'TOO_LATE' ? 'NOT_GIVEN_TO_DCS_IN_TIME' : leaves ? 'DCS_LEFT_THE_APPROACH' : 'DCS_REFUSED');
+  function logGoAround(ac, { why, isLeaving: leaves, clearedEnd, alongNm, rightNm, aboveFt: above }) {
+    const reason = why ?? (ac.step.name !== 'RELEASED' ? 'NOT_GIVEN_TO_DCS_IN_TIME' : leaves ? 'DCS_LEFT_THE_APPROACH' : 'DCS_REFUSED');
     log.info('a traffic flight goes around', { id: ac.id, type: ac.dcsType, runwayEnd: clearedEnd, reason, step: ac.step.name, alongNm: alongNm.toFixed(1),
-      groundKt: Math.round(ac.groundKt), levelFt: Math.round(ac.levelFt) });
+      rightNm: rightNm.toFixed(2), aboveGlidepathFt: Math.round(above), groundKt: Math.round(ac.groundKt), levelFt: Math.round(ac.levelFt) });
   }
 
   return {

@@ -37,9 +37,9 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
  * @param {object} d.dcs dcs-aircraft.js @param {object} d.runway runway-watch.js @param {object} d.directory @param {(pos) => string} d.whoWorks
  * @param {() => object} d.world the flight store's @param {(dcsType) => { lengthM, spanM }|null} d.sizeOf @param {(dcsType) => boolean} d.isFighter @param {{ now() }} d.wallClock
  * @param {{ refuses(end), refused(): string[], clear() }} d.takeoffEnds landing-ends.js's, for the ends DCS does not take off from
- * @param {{ warn }} d.log
+ * @param {(field) => number[]} d.spotsAt the parking places the fleet's aircraft have or go to @param {{ warn }} d.log
  */
-function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory, whoWorks, world, sizeOf, isFighter = () => false, takeoffEnds, wallClock, log }) {
+function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory, whoWorks, world, sizeOf, spotsAt, isFighter = () => false, takeoffEnds, wallClock, log }) {
   const objectIds = new Map(); // id -> { id: number|null, askedAt }
   const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot, isIn }
   const facing = new Map();    // id -> since when it and another wait for each other
@@ -170,8 +170,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
       const wide = { spanM: sizeOf(dcsType)?.spanM ?? 0, beside: [...parked, ...things] };
       const metersTo = (spot) => (from ? mover.metersTo(field, from, { spot: spot.id }, stand, wide)
         : end === null ? 0 : mover.metersTo(field, { ...spot, hdg: null }, { runwayEnd: end }, stand, wide));
-      const own = [...kept.values()].filter(k => k.field === field).map(k => k.spot);
-      return freeSpot(net, sizeOf(dcsType), { places, things, kept: [...own, ...parking.takenAt(field)], metersTo })?.id ?? null;
+      return freeSpot(net, sizeOf(dcsType), { places, things, kept: [...spotsAt(field), ...parking.takenAt(field)], metersTo })?.id ?? null;
     },
     /** Whether DCS put it into another place than the one it was made for: that one is not used again. */
     isElsewhere(ac) {
