@@ -6,7 +6,7 @@
 --   { do = "look" }                                  -> { ok, time, mission, aircraft = { { id, key, alongM, offM, kt, isSet, why, status }, ... } }
 --                                                       `key` the way's it speaks of, nil without one
 --   { do = "forget", ids = { id, ... } }             they are DCS's own again
---   { do = "deck", mission, orders = { { id, tugId, ...deck.lua's }, ... } }  a display object on a ship's deck is moved (docs/adr/0229)
+--   { do = "deck", mission, orders = { { id, tugId, ...deck.lua's }, ... } }  a display object or a cold jet on a ship's deck is moved (docs/adr/0229)
 --   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
 --   `hello` says `deck` where this hook knows these two; `forget` leaves such an object where it stands
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
