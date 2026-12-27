@@ -196,7 +196,7 @@ const UNIQUENESS = {
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^CR$': ['CR'], '^HP$': ['HP'], '^X HP$': ['X HP'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{1,2}[AB]?$': ['60', '5', '60A'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
-    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^BD$': ['BD'] },
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^X ALT$': ['X ALT'], '^BD$': ['BD'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 
@@ -204,7 +204,7 @@ test('X goes before a word that can be typed: what it cancels', () => {
   const all = GRAMMARS.flatMap(g => g.tokens.map(t => new RegExp(t)));
   const cancels = Object.values(UNIQUENESS).flatMap(rows => Object.values(rows).flat()).filter(w => w.startsWith('X ')).map(w => w.slice(2));
   assert.ok(cancels.length > 20);
-  for (const w of cancels.filter(x => x !== 'S')) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // S is the speed, typed with its number
+  for (const w of cancels.filter(x => !['S', 'ALT'].includes(x))) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // typed with their numbers alone: a speed, an altitude
 });
 
 test('uniqueness table: every token pattern of every module has examples, and each routes to exactly its own module', () => {

@@ -1,4 +1,4 @@
-/* The beacon code of a flight made without one (VFR): with its flight following, or with its first IFR clearance. Over the real store and
+/* What a VFR flight has or loses: the beacon code of a flight made without one: with its flight following, or with its first IFR clearance. Over the real store and
    code allocator. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,4 +53,17 @@ test('a flight that has a code keeps it with FF, and one stored before is read',
   const { persist } = require('../src/flight/facts/vfr-service.js');
   const next = persist.migrate[1]({ state: 'FLIGHT_FOLLOWING', values: { remainOutside: false } });
   assert.equal(persist.check(next), null);
+});
+
+test('X ALT: the altitude of a VFR flight is its own again; with IFR cancelled the assigned one goes by itself', () => {
+  const k = kit();
+  const alt = () => k.w.store.world().flights[k.id()].facts.vertical.values.alt;
+  k.make('VFR'); k.type('070');
+  assert.equal(alt(), 70);
+  k.type('X ALT');
+  assert.equal(alt(), null);
+  const other = kit();
+  other.make('IFR'); other.type('C KEMER 120');
+  other.type('X IFR');
+  assert.equal(other.w.store.world().flights[other.id()].facts.vertical.values.alt, null);
 });

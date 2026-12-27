@@ -240,7 +240,7 @@ test('field B: assigned, crc-sync\'s character, the reported Mode C (S4 Task 8)'
   assert.equal(altFieldText('240', '+', '251'), '240+251');
   assert.equal(altFieldText('240', 'XXXX', ''), '240XXXX');
   assert.equal(altFieldText('240', '↓', ''), '240XXXX', 'this scope has no Mode C of it');
-  assert.equal(altFieldText('085', 'VFR/', '085'), 'VFR/085');
+  assert.deepEqual([altFieldText('', 'VFR/', '085'), altFieldText('', 'VFR/', ''), altFieldText('', null, '085')], ['VFR/085', 'VFR', '']);
 });
 
 test('the strip shows the received code beside the assigned one while they differ (S4 Task 9)', () => {
