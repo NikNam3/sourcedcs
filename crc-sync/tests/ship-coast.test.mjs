@@ -50,3 +50,17 @@ test('it is the nearest land there is, sample by sample', () => {
     near(coastNm(r / 60, c / 60), best, 0.01);
   }
 });
+
+test('the runtime\'s coast is the loaded map\'s: none before a load, and another one after the next', () => {
+  const { createCoast } = createRequire(import.meta.url)('../src/flight-runtime/ships/coast.js');
+  const gridOf = (landCol) => ({ header: { latMin: 34, lonMin: 34, latStep: 0.01, lonStep: 0.01, rows: 101, cols: 101 },
+    heights: Int16Array.from({ length: 101 * 101 }, (_, i) => (i % 101 === landCol ? 50 : 0)) });
+  const store = { grid: null };
+  const coastNmAt = createCoast(store);
+  assert.equal(coastNmAt(34.5, 34.5), null);
+  store.grid = gridOf(60);
+  assert.ok(Math.abs(coastNmAt(34.5, 34.5) - 4.95) < 0.05, `${coastNmAt(34.5, 34.5)}`);
+  store.grid = gridOf(40);
+  store.grid.heights[50 * 101 + 50] = 9;
+  assert.equal(coastNmAt(34.5, 34.5), 0);
+});

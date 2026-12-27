@@ -83,6 +83,27 @@ test('waved off by the Air Boss on the final: the pass counts once', () => {
   assert.deepEqual([k.jetOf(JET).facts.recovery.values.passes.waveOff, k.jetOf(JET).facts.recovery.values.wavedOff], [1, false]);
 });
 
+test('a jet PRIFLY has sent down already: a wave off on its final stays one', () => {
+  const k = steady();
+  comeDown(k, 2, 1.7);
+  const id = k.jetOf(JET).id;
+  k.as('CV_PRIFLY', id, 'recovery', 'resume');
+  k.run(30, () => k.put(JET, { ...finalJet(k.ship, 6), courseDeg: 100, altM: 600, climbMs: 0 }));
+  k.as('CV_PRIFLY', id, 'recovery', 'commence');
+  comeDown(k, 1.5, 0.5);
+  k.as('CV_PRIFLY', id, 'recovery', 'waveOff');
+  comeDown(k, 0.5, 0.3);
+  assert.equal(k.jetOf(JET).facts.recovery.values.wavedOff, true);
+});
+
+test('a landing area fouled by hand stays so, and nothing is asked in vain', () => {
+  const k = steady();
+  recovery(k);
+  k.as('CV_PRIFLY', SHIP, 'landingArea', 'foul', { minutes: 5 });
+  k.run(20);
+  assert.deepEqual([k.fact('landingArea').values.why, k.logs], ['HAND', []]);
+});
+
 test('dropped while it stands on deck: not made again until it flies', () => {
   const k = steady();
   stand(k);
