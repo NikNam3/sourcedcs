@@ -6,6 +6,7 @@
 //   - a runway its way crosses: short of it until it may cross it (3-7-2 c)
 //   - the runway it departs from: short of it until it may line up (3-9-4) or take off (3-9-10); lined up it stands at the end of its way, and
 //     DCS's tower lands nobody then. Cleared for takeoff it goes on, but across no other runway without a word for that
+//   - with a slot in the last chance on its way (last-chance.js) it waits there for its runway, not at the hold line
 //   - other aircraft: GAP_M between it and one on its way, and short of the place where another one's way comes onto its own when that one
 //     is nearer to it
 // A place on the way is the aircraft's middle: `noseM` is what is ahead of it. On a runway already it goes on until it is off it.
@@ -66,7 +67,8 @@ function howFar(route, me, word, others) {
   if (!word.isToTaxi || word.isHeld) return { stopM: standsAt, tower: 'TAXI', why: 'WORD', shortOf: null };
   const hold = heldAt(route.holds, me, word);
   const isOff = route.toRunway && word.mayTakeOff && hold === null;
-  const wordM = hold ? shortOf(hold, me.noseM) : isOff ? Infinity : route.lengthM;
+  const isInSlot = hold !== null && hold.toM === null && route.slotM !== undefined && me.alongM < route.slotM + OVER_M;
+  const wordM = isInSlot ? route.slotM : hold ? shortOf(hold, me.noseM) : isOff ? Infinity : route.lengthM;
   // one that is already on the runway it takes off from does not wait for who is beside it
   const { atM: trafficM, id: behindId } = others.reduce((least, o) => { const atM = behind(route.points, me, o); return atM < least.atM ? { atM, id: o.id ?? null } : least; }, { atM: Infinity, id: null });
   const most = Math.min(wordM, trafficM);

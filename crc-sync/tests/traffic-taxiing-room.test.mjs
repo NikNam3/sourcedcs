@@ -49,7 +49,7 @@ function fieldKit(standing = []) {
     onTheGround: (_f, except) => [...[...all.values()].map(a => ({ trackId: `sim:${a.id}`, lat: a.lat, lon: a.lon, groundSpeedKt: 0 })), ...standing].filter(x => x.trackId !== except) };
   const dcs = { order: (id, _what, _lua, done) => { done(true, { id: Number(id.slice(1)) }); return true; } };
   const taxiing = createTaxiing({ networks, parking: { isRight: () => true, staticsAt: () => [], takenAt: () => [], refuses() {} }, hook, mover: createMover({ networks, hook, wallClock, log }), dcs, runway, directory, whoWorks: () => t.who ?? 'NOBODY',
-    world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
+    world: () => ({ flights: {}, places: {} }), sizeOf: () => ({ lengthM: 15, spanM: 10 }), isFighter: () => t.isFighter === true, takeoffEnds: { refused: () => [], refuses() {}, clear() {} }, wallClock, log });
   const facts = { clearance: { state: 'CLEARED' }, surface: { state: 'TAXIING', values: base({ holdShort: ['LTAG/05'] }) } };
   const put = (id, pos, ground) => all.set(id, { id, dcsType: 'F-16C_50', lat: pos.lat, lon: pos.lon, hdg: ground.hdg ?? null, groundKt: 0, ground: { field: 'LTAG', spot: 5, isIn: false, ...ground } });
   const look = (id) => taxiing.look(all.get(id), all.get(id).ground.isIn ? { ...facts, surface: { state: 'TAXIING', values: base({ taxiRoute: null }) } } : facts);
@@ -147,4 +147,24 @@ test('one that has not moved for twenty minutes is taken away: not while a playe
   Object.assign(home.all.get('f2'), { lat: spot.lat, lon: spot.lon });
   let seen; for (let i = 0; i < 200; i += 1) { home.t.now += 10_000; seen = home.look('f2'); }
   assert.deepEqual([seen.isThere, seen.isStuck], [true, false]);
+});
+
+test('fighters wait in the last chance side by side; the slot is free again once one is gone', () => {
+  const k = fieldKit();
+  Object.assign(k.t, { isFighter: true, who: 'HUMAN' });
+  const net = networks.of('LTAG');
+  const slots = net.pads.find(p => p.runwayEnd === 'LTAG/05').slots;
+  const stands = net.spots.filter(s => !s.isShelter && !s.isLastChance && s.widthM < 30);
+  const { pointAt, distance } = require('../src/ground/geometry.js');
+  const { localM } = require('../src/flight-runtime/nav.js');
+  const waitsAt = (id, n) => { k.look(id); k.look(id); const { way, stopM } = k.t.orders.get(n);
+    return slots.findIndex(s => distance(s, pointAt(way.points.map(([lat, lon]) => localM(net.origin, { lat, lon })), stopM)) < 3); };
+  k.put('f1', stands[0], { spot: stands[0].id });
+  assert.equal(waitsAt('f1', 1), 0);
+  k.put('f2', stands[4], { spot: stands[4].id });
+  assert.equal(waitsAt('f2', 2), 1);
+  k.taxiing.letGo('f1');
+  k.all.delete('f1');
+  k.put('f3', stands[0], { spot: stands[0].id });
+  assert.equal(waitsAt('f3', 3), 0);
 });

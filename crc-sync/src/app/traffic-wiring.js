@@ -71,7 +71,9 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const approachOfType = new Map([...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes].map(t => [t.dcsType, t.approach ?? null]));
   const startOfType = new Map([...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes].map(t => [t.type, t.approach?.start ?? null]));
   const limitsOfType = new Map([...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes].map(t => [t.dcsType, t.limits]));
-  const sizeOfType = new Map([...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes].map(t => [t.dcsType, t.size ?? null]));
+  const everyType = [...settings.civilTypes, ...settings.militaryTypes, ...settings.arrivalTypes];
+  const sizeOfType = new Map(everyType.map(t => [t.dcsType, t.size ?? null]));
+  const fighters = new Set(everyType.filter(t => t.lastChance).map(t => t.dcsType));
   const geometry = {
     ready: () => flight.pointIndex() !== null && airspaces.state() !== 'NONE' && pressureAltFt(0) !== null,
     pointOf: (name) => fixAt(flight.pointIndex(), name),
@@ -97,7 +99,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const ends = createLandingEnds(directory);
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
   const taxiing = hook && createTaxiing({ networks, hook, parking: createParkingCheck({ networks, dcs: dcsAircraft, runwayAt: geometry.runwayAt, wallClock, log }), mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
-    world: () => store.world(), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, takeoffEnds: createLandingEnds(directory), wallClock, log });
+    world: () => store.world(), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, isFighter: (dcsType) => fighters.has(dcsType), takeoffEnds: createLandingEnds(directory), wallClock, log });
   const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing, log });
   const departure = taxiing && createDeparture({ taxiing, runway, dcs });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, arrival, departure, taxiing, log });

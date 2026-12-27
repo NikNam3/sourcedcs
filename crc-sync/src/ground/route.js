@@ -195,11 +195,23 @@ function clearOn(net, points) {
  *   where it rolls or points, null for one in its parking place, which leaves it either way
  * @returns {{ points: { lat, lon, x, y }[], lengthM: number, toRunway: boolean, clearM: number, via: string[], holds: { ends: string[], atM: number, toM: number|null }[] }|null}
  */
-function routeOver(net, { from, to, via = null }) {
+function routeOver(net, q) {
+  const way = wayOver(net, q);
+  return way && routeOf(net, way.raw, way);
+}
+
+/** A way as aircraft drive it, from its corners. */
+function routeOf(net, raw, { endRunway, via }) {
+  const points = rounded(raw.filter((p, i) => i === 0 || distance(p, raw[i - 1]) > 0.5), RADIUS_M).map(({ x, y }) => ({ x, y, ...toLatLon(net.origin, { x, y }) }));
+  return { points, lengthM: lengths(points).at(-1), toRunway: endRunway !== null, clearM: clearOn(net, points), via, holds: holdsOn(net, points, endRunway) };
+}
+
+/** The corners of routeOver's way, or null; `to` may be `{ place: { x, y } }` beside a taxiway too. */
+function wayOver(net, { from, to, via = null }) {
   const start = joinAt(net, from);
   if (!start) return null;
   const endRunway = to.runwayEnd ? net.runways.find(r => r.ends.some(e => e.end === to.runwayEnd)) ?? null : null;
-  const spot = to.runwayEnd ? null : net.spots.find(s => s.id === to.spot) ?? null;
+  const spot = to.runwayEnd ? null : to.place ?? net.spots.find(s => s.id === to.spot) ?? null;
   const goal = spot && joinAt(net, spot);
   if (to.runwayEnd ? !endRunway : !goal) return null;
 
@@ -231,11 +243,8 @@ function routeOver(net, { from, to, via = null }) {
     if (last) tail.push({ x: last.x + (far.x - near.x) / len * LINE_UP_M, y: last.y + (far.y - near.y) / len * LINE_UP_M });
     else tail.push(...backTaxi(net.nodes[found.nodes.at(-1)], near, far, LINED_UP_M));
   } else tail.push({ x: goal.x, y: goal.y }, { x: spot.x, y: spot.y });
-  const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...straightOver(net, found.nodes.map(i => net.nodes[i])), ...tail]
-    .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);
-  const points = rounded(raw, RADIUS_M).map(({ x, y }) => ({ x, y, ...toLatLon(net.origin, { x, y }) }));
-  return { points, lengthM: lengths(points).at(-1), toRunway: endRunway !== null, clearM: clearOn(net, points), via: namesOver(net, found.nodes),
-    holds: holdsOn(net, points, endRunway) };
+  const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...straightOver(net, found.nodes.map(i => net.nodes[i])), ...tail];
+  return { raw, endRunway, via: namesOver(net, found.nodes) };
 }
 
 /** Whether the taxiways can be followed in that order from there, and lead on to `to` (routeOver's) where that is known. */
@@ -249,4 +258,4 @@ function isWay(net, from, via, to = null) {
   return search(net, first, s => s.k === via.length - 1, { via, endRunway: ANY }) !== null;
 }
 
-module.exports = { routeOver, isWay, joinAt };
+module.exports = { routeOver, wayOver, routeOf, isWay, joinAt };

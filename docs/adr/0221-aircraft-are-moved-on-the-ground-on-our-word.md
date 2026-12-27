@@ -25,6 +25,9 @@ holds it short, so ground control and the tower had nothing to say to it, and th
    One that stands elsewhere than asked is taken away, and that place is not used again in the mission.
    Nobody parks in a last chance row (`lastChance` in the field's file; Incirlik 114 to 120 and 63 to 69): the way from 114 even begins past the hold line, and an F-16 there had the
    runway with its engines off.
+   **A fighter waits for the runway in the last chance**, not at the hold line (`lastChance` of its type in `config/traffic.json`; human, 2026-12-27; `src/ground/last-chance.js`): along the lane behind the row,
+   into the free slot nearest to the runway, nose in the takeoff direction, and once it may line up or take off straight ahead and onto the runway. The place next to the runway (114, 69) stays free: those that
+   landed come in there. Its strip says holding short as before. Row full, no way, or too few of DCS's points for it: the hold line. The row's measures are in the field's file (`lastChance`), from DCS's own surface.
 5. **The strip is the order.** `T A B 05` is the way, `HP` and `X HP` stop it and let it go on, `CR 05` lets it cross, `W 05` and `TO 05` are the runway (3-7-2, 3-9-4, 3-9-10). It stops short of every runway it was not
    cleared over (3-7-2 c) whether the word was typed or not. A route no taxiway leads over, or that does not lead on to its runway or parking place, is `UNABLE_TAXI`.
    Given taxiways whose last one meets the runway farther down, it taxis back along the runway, turns round at the end and lines up. When it stands short of the runway the world types `holdShort`.
