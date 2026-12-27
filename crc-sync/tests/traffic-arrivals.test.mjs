@@ -105,7 +105,8 @@ test('twice around with nobody sending it: it leaves the way it came, and its st
   k.dcs.isFieldTaken = true;
   await until(k, id, 6 * HOUR, () => isEnded(k, id), 'ended');
   assert.equal(stateOf(k, id, 'surface'), 'AIRBORNE');
-  assert.equal(texts(k, id).filter(t => t.includes(' LO ')).length, 2, why(k, id));
+  const cleared = texts(k, id).filter(t => / (LO|HI) /.test(t)).map(t => t.split(' ')[1]);
+  assert.deepEqual(cleared, ['LO', 'HI'], `after a go-around from the start fix farther out: ${why(k, id)}`);
 });
 
 test('two at once: the second holds or waits above, one on the approach at a time', async () => {

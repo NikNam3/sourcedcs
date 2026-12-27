@@ -22,12 +22,17 @@ const ON_IT = Object.freeze(['APPROACH_CLEARED', 'MISSED_APPROACH']);
 
 const nmBetween = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / M_PER_NM;
 
+/** The start fix farther out: an aircraft that went around begins there again, whatever its type (human). */
+const OUTER_START = 'HI';
+
+const goesAround = ({ changes }) => changes.some(c => c.ref.type === 'fact' && c.ref.fact === 'lateral' && c.to?.state === 'MISSED_APPROACH' && c.from?.state !== 'MISSED_APPROACH');
+
 /** How often it went around with no controller sending it, one after the other. */
 function missesOf(items) {
   let misses = 0;
-  for (const { source, changes } of items) {
-    const isMissed = changes.some(c => c.ref.type === 'fact' && c.ref.fact === 'lateral' && c.to?.state === 'MISSED_APPROACH' && c.from?.state !== 'MISSED_APPROACH');
-    if (isMissed) misses = source === 'world' ? misses + 1 : 0;
+  for (const item of items) {
+    const { source } = item;
+    if (goesAround(item)) misses = source === 'world' ? misses + 1 : 0;
   }
   return misses;
 }
@@ -95,13 +100,15 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
 
   return {
     threshold: (field) => directory.endGeometry(directory.endsOfField(field)[0]).threshold,
-    /** @param {{ flight, field: string, track, items: object[], world, lookups, startName: string|null, now: number }} q `startName` the start its type heads for */
+    /** @param {{ flight, field: string, track, items: object[], world, lookups, startName: string|null, now: number }} q `startName` the start its type heads for
+     *   the first time */
     of({ flight, field, track, items, world, lookups, startName, now }) {
       const ends = directory.endsOfField(field);
       const { threshold } = directory.endGeometry(ends[0]);
       const approach = approachInUse({ world, lookups, ends, refusedEnds: track.refusedEnds });
       const procedure = approach && lookups.procedure(approach.type, approach.runwayEnd);
-      const published = procedure && (procedure.starts.find(s => s.name === startName) ?? (procedure.starts.length === 1 ? procedure.starts[0] : null));
+      const outer = procedure && items.some(goesAround) ? procedure.starts.find(s => s.name === OUTER_START) : null;
+      const published = procedure && (outer ?? procedure.starts.find(s => s.name === startName) ?? (procedure.starts.length === 1 ? procedure.starts[0] : null));
       const start = published && pointOf(published.fix) ? published : null;
       const towerPos = directory.runwayOwner(field);
       const approaches = directory.positionsOf(directory.facilityOf(towerPos)).filter(p => directory.roleOf(p) === ROLES.AP);
@@ -109,7 +116,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
       const line = start ? waiting(world, lookups, field, start) : [];
       const { alt = null } = flight.facts.vertical.values;
       return {
-        approach, start, nmToStart, nmToField: nmBetween(track, threshold),
+        approach, start, missedFt: procedure?.missed.climbFt ?? null, nmToStart, nmToField: nmBetween(track, threshold),
         minutesToStart: start && track.groundSpeedKt > 0 ? nmToStart / track.groundSpeedKt * 60 : null,
         holdSide: start?.hold ? sideFor((start.hold.outboundTrue + 180) % 360) : start && sideFor(track.courseDeg ?? 0),
         before: Math.max(0, line.indexOf(flight.id)),
@@ -120,7 +127,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt }) {
         approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
         towerPos: humanAt(towerPos),
         landedS: landedFor(items, now), misses: missesOf(items), cruiseFt: cruiseBack(items),
-        backWay: [...(flight.facts.clearance.values.route ?? [])].filter(name => name !== start?.fix && pointOf(name)).reverse(),
+        backWay: [...(flight.facts.clearance.values.route ?? [])].filter(name => !procedure?.starts.some(s => s.fix === name) && pointOf(name)).reverse(),
       };
     },
   };

@@ -72,7 +72,7 @@ function bringIn({ flight, picture, now }) {
   const targetFt = startFt + (before + Number(isBusy)) * STACK_FT;
   if (state === 'MISSED_APPROACH' && assignedFt !== null && assignedFt < startFt) return { enter: typed(startFt) };
   const isNext = before === 0 && !isBusy;
-  const isAtIt = state === 'MISSED_APPROACH' ? levelFt >= startFt - 100 : assignedFt === startFt; // the missed approach is flown up to there first
+  const isAtIt = state === 'MISSED_APPROACH' ? levelFt >= Math.min(startFt, picture.missedFt) - 100 : assignedFt === startFt; // the missed approach's climb is flown first
   if (isNext && isAtIt && nmToStart <= CLEAR_NM) {
     return { enter: `${start.fix} ${start.name} ${approach.type} ${approach.runwayEnd}` };
   }
