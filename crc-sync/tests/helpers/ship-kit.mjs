@@ -2,6 +2,7 @@
 // directory's ships in them, and the engine's own apply. Nothing here knows a rule.
 //   shipKit({ files, motion, now }) -> kit
 //     files    facility fixtures (tests/fixtures/facility-s2), default the carrier alone
+//     minutesToDeck  (ship, flightId) what the lookup answers
 //     motion   what shipMotion answers: a state's name, or null (nothing known)
 //     world()  the world now · fact(placeId, name) a fact · now() the clock · at(ms) sets it
 //     as(hat, placeId, fact, kind, args) a controller's entry, by the version of now
@@ -12,7 +13,7 @@
 //     asFlight(hat, id, fact, kind, args) a controller's entry on a flight · type(hat, id, text) a typed line
 //     units    what DCS calls a unit: { 71: { callsign, type, group } }
 // shipMembers() and shipFeed() put a ship into the store kit and the wire kit.
-// twoShips() is the carrier's file and a second one, CVN71, whose Positions end in _71.
+// steeredFile() and tankerFile() are her file with those keys. twoShips() is the carrier's file and a second one, CVN71, whose Positions end in _71.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -43,6 +44,15 @@ export function steeredFile(more = {}) {
   return file;
 }
 
+/** Her file with `tanker`: two S-3B, DCS not told; `more` replaces keys of it. */
+export const TANKER = Object.freeze({ orders: false, type: 'S-3B Tanker', aircraft: [
+  { side: '727', callsign: 'MAULER61', mhz: 311.5, tacan: { channel: 10, band: 'X', ident: 'TKR' } },
+  { side: '728', callsign: 'MAULER71', mhz: 311.6, tacan: { channel: 11, band: 'X', ident: 'TKS' } }] });
+export function tankerFile(more = {}, file = carrierFile()) {
+  file.ships[SHIP].tanker = structuredClone({ ...TANKER, ...more });
+  return file;
+}
+
 export function twoShips() {
   const first = carrierFile();
   let text = JSON.stringify(first).replaceAll('CVN72', 'CVN71');
@@ -56,7 +66,7 @@ export function twoShips() {
 export const shipMembers = (directory, motionOf) => ({
   isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
   facilityOf: directory.facilityOf, mayCreate: directory.mayCreate, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
-  shipIds: directory.shipIds, steeringOf: directory.steeringOf, shipPosition: () => null, shipSteering: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
+  shipIds: directory.shipIds, steeringOf: directory.steeringOf, shipPosition: () => null, shipSteering: () => null, tankersMax: directory.tankersMax, minutesToDeck: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
   shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
 });
 
@@ -65,14 +75,14 @@ export const shipFeed = (store, members, t, log) => createWorldFeed({ store, tra
   trackView: { trackOf: () => null, forget: () => {} }, tracker: trackerOf({}, () => t.wall), lookupsFor: () => fixtureLookups(members),
   airspaces: { state: () => 'NONE', all: () => [] }, clock: { now: () => t.now }, wallClock: { now: () => t.wall }, log });
 
-export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0, units = {} } = {}) {
+export function shipKit({ files = [carrierFile()], motion = 'STEADY', now = 0, units = {}, minutesToDeck = () => null } = {}) {
   const directory = createDirectory(files.map(config => ({ config })));
   let world = { ...emptyWorld(), places: initialPlaces(directory) };
   let clock = now;
   let ids = 0;
   const motions = new Map(directory.shipIds().map(id => [id, motion]));
   const altitudes = {};
-  const lookups = fixtureLookups({ ...shipMembers(directory, (id) => motions.get(id)), unit: (id) => units[id] ?? null,
+  const lookups = fixtureLookups({ ...shipMembers(directory, (id) => motions.get(id)), minutesToDeck, unit: (id) => units[id] ?? null,
     track: (id) => (altitudes[id] === undefined ? null : { airborne: true, altFt: altitudes[id] }) });
   const ctx = () => ({ now: clock, nextId: (p) => `${p}${++ids}`, lookups });
   function run(input) {

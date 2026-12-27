@@ -9,8 +9,9 @@
 //   CLOSING     its time is over and somebody is still on the way down; nobody new starts
 //   DONE        over · CANCELLED  taken out, or dropped by the world
 // LATE is no state: the start has passed and it is not OPEN. Where a window goes is ship/windows.js's.
-// Kinds: BRIDGE `add { kind, startAt?, minutes?, event? }` (no start: as soon as possible), `change { window, startAt?,
-// minutes? }`, `cancel { window, confirmed? }`; BRIDGE or PRIFLY `close { window, confirmed? }` (early): with jets waiting for it
+// `tankers`: how many recovery tankers one that lands gets, one where the ship has any (ship/tankers.js; ADR 0225).
+// Kinds: BRIDGE `add { kind, startAt?, minutes?, event?, tankers? }` (no start: as soon as possible), `change { window, startAt?,
+// minutes?, tankers? }`, `cancel { window, confirmed? }`; BRIDGE or PRIFLY `close { window, confirmed? }` (early): with jets waiting for it
 // refused with their number, JETS_WAITING, until it is sent again `confirmed`; the world, by the clock and the ship's
 // motion (ship/due.js), `lock`, `open`, `finish`, `done`, `drop`, each `{ window }`.
 
@@ -23,12 +24,21 @@ const { holdsShip } = require('../../ship/reads.js');
 const { waitingFor } = require('../../ship/waiting.js');
 
 const ID = /^W[1-9][0-9]*$/;
-const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 'state'];
+const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 'state', 'tankers'];
 
 const isTime = (x) => Number.isFinite(x);
 const isMinutes = (x) => Number.isInteger(x) && x >= LIMITS.minutes.min && x <= LIMITS.minutes.max;
 const isEvent = (x) => Number.isInteger(x) && x >= 1 && x <= 99;
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
+
+/** The usual number of tankers: one for a window that lands, where the ship has any. */
+const usualTankers = (w, ctx) => (lands(w) ? Math.min(1, ctx.lookups.tankersMax(ctx.subjectId)) : 0);
+
+/** Why a window of that kind cannot have so many tankers, or null. */
+function tankersProblem(w, ctx) {
+  const most = lands(w) ? ctx.lookups.tankersMax(ctx.subjectId) : 0;
+  return Number.isInteger(w.tankers) && w.tankers >= 0 && w.tankers <= most ? null : badArgs(lands(w) ? `tankers are 0 to ${most}` : 'nobody lands in it: no tanker');
+}
 
 function valueProblem({ kind, startAt, minutes, event }) {
   if (kind !== undefined && !KINDS.includes(kind)) return badArgs(`kind is one of ${KINDS.join(', ')}`);
@@ -61,22 +71,25 @@ function named(fact, args) {
 }
 
 function add(fact, args, ctx) {
-  const bad = checkArgs(args, { required: ['kind'], optional: ['startAt', 'minutes', 'event'] }) ?? valueProblem(args);
+  const bad = checkArgs(args, { required: ['kind'], optional: ['startAt', 'minutes', 'event', 'tankers'] }) ?? valueProblem(args);
   if (bad) return bad;
   const w = { id: `W${fact.values.next}`, kind: args.kind, event: args.event ?? null, startAt: args.startAt ?? ctx.now,
-    minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED' };
-  return placed({ ...fact, values: { ...fact.values, next: fact.values.next + 1 } }, w, ctx.now);
+    minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED', tankers: args.tankers ?? usualTankers(args, ctx) };
+  return tankersProblem(w, ctx) ?? placed({ ...fact, values: { ...fact.values, next: fact.values.next + 1 } }, w, ctx.now);
 }
 
 function change(fact, args, ctx) {
-  const bad = checkArgs(args, { required: ['window'], optional: ['startAt', 'minutes'] }) ?? valueProblem(args);
+  const bad = checkArgs(args, { required: ['window'], optional: ['startAt', 'minutes', 'tankers'] }) ?? valueProblem(args);
   if (bad) return bad;
-  if (args.startAt === undefined && args.minutes === undefined) return badArgs('startAt or minutes');
+  if (['startAt', 'minutes', 'tankers'].every(k => args[k] === undefined)) return badArgs('startAt, minutes or tankers');
   const w = named(fact, args);
   if (isRefusal(w)) return w;
   if (isRunning(w) && args.startAt !== undefined) return badArgs(`${w.id} is ${w.state}: only its minutes change`);
   if (w.state === 'CLOSING') return refuse('BAD_TRANSITION', { detail: `${w.id} is CLOSING` });
-  const next = { ...w, startAt: args.startAt ?? w.startAt, minutes: args.minutes ?? w.minutes };
+  const next = { ...w, startAt: args.startAt ?? w.startAt, minutes: args.minutes ?? w.minutes, tankers: args.tankers ?? w.tankers };
+  const no = tankersProblem(next, ctx);
+  if (no) return no;
+  if (args.startAt === undefined && args.minutes === undefined) return swapped(fact, next);
   const isFarAgain = next.state === 'LOCKED' && next.startAt - ctx.now > LIMITS.lockMin * MINUTE_MS;
   return placed(fact, isFarAgain ? { ...next, state: 'PLANNED' } : next, ctx.now);
 }
@@ -115,6 +128,7 @@ function windowProblem(w, next) {
   if (!KINDS.includes(w.kind) || !WINDOW_STATES.includes(w.state)) return `${w.id}: ${w.kind} ${w.state}`;
   if (w.event !== null && !isEvent(w.event)) return `${w.id}: event ${w.event}`;
   if (!isTime(w.startAt) || !isMinutes(w.minutes)) return `${w.id}: startAt or minutes`;
+  if (!Number.isInteger(w.tankers) || w.tankers < 0 || (w.tankers > 0 && !lands(w))) return `${w.id}: tankers ${w.tankers}`;
   if (w.openedAt !== null && !isTime(w.openedAt)) return `${w.id}: openedAt`;
   if (isAhead(w) && w.openedAt !== null) return `${w.id}: ${w.state} and opened`;
   return isRunning(w) && w.openedAt === null ? `${w.id}: ${w.state} and never opened` : null;

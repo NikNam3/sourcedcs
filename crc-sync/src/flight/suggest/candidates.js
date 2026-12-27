@@ -18,7 +18,7 @@ const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
 const { shipWords, catapultWords } = require('./ship-words.js');
-const { shipAircraftWords } = require('./ship-aircraft-words.js');
+const { shipAircraftWords, tankerWords } = require('./ship-aircraft-words.js');
 const { WORDS: PAR_WORDS, CLEAR_WORDS: PAR_CLEAR_WORDS } = require('../grammar/par-approach.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
@@ -175,7 +175,7 @@ function candidatesFor(world, subject, hat, options, ctx) {
   if (subject.kind === 'shipAircraft') return shipAircraftWords(world, subject, ctx);
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
-    ...serviceWords(subject), ...relationWords(world, subject, f)];
+    ...serviceWords(subject), ...relationWords(world, subject, f), ...tankerWords(world, hat, ctx.lookups)];
 }
 
 module.exports = { candidatesFor };

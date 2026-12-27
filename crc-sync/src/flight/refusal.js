@@ -45,6 +45,8 @@ const CODES = [
   'SHIP_AIRCRAFT_EXISTS',
   // its launch and its way back (CV NATOPS 6.2, 6.4, 6.5; facts/ship-aircraft/)
   'CATAPULT_NOT_CLEAR', 'NO_MARSHAL_ALTITUDE', 'NO_APPROACH_TIME', 'RECOVERY_CLOSING',
+  // its recovery tanker (CV NATOPS 6.10; relations/tanking.js)
+  'TANKER_NOT_SWEET', 'TANKER_EMPTY', 'HAWK_TOO_LATE',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
 ];

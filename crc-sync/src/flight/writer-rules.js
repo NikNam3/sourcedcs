@@ -43,7 +43,8 @@
 //                       entry (runway-checks.js, ADR 0190)
 //   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
 //                       field's PAR values, not another field's (ADR 0190)
-//   shipRole            a ship, one of her catapults or an aircraft at her: the hat has rule.role and works that ship (shipsOf)
+//   shipRole            a ship, one of her catapults or an aircraft at her: the hat has rule.role and works that ship (shipsOf). On a relation
+//                       `partyRole` names the flight party whose ship it is: a tanker's (relations/tanking.js)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -57,8 +58,8 @@ const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-
 const { otherFieldProblem, filedDeparture } = require('./facts/surface-field.js');
 const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
-const { RADAR_APPROACHES } = require('./facts/lateral-args.js');
 const { shipAircraftOfFlight } = require('./ship-aircraft/reads.js');
+const { RADAR_APPROACHES } = require('./facts/lateral-args.js');
 const { ROLES } = require('../facility/roles.js');
 const { refuse } = require('./refusal.js');
 
@@ -228,7 +229,12 @@ function roleAt(home, homesOf, what, rule, q) {
 const fieldRole = (rule, q) => roleAt(isPlace(q.subject) ? placeField(q.subject, q.lookups) : null, q.lookups.fieldsOf, 'field', rule, q);
 /** The ship the subject belongs to, or null. */
 const shipOfSubject = (subject, lookups) => (isPlace(subject) ? lookups.shipOf(subject.id) : subject?.kind === 'shipAircraft' ? subject.ship : null);
-const shipRole = (rule, q) => roleAt(shipOfSubject(q.subject, q.lookups), q.lookups.shipsOf, 'ship', rule, q);
+/** The ship whose aircraft flies as the relation's party `role`, or null. */
+function shipOfParty(role, { relation, world }) {
+  const flightId = relation?.parties.find(p => p.role === role)?.flightId;
+  return flightId === undefined ? null : shipAircraftOfFlight(world, flightId)[0]?.ship ?? null;
+}
+const shipRole = (rule, q) => roleAt(rule.partyRole === undefined ? shipOfSubject(q.subject, q.lookups) : shipOfParty(rule.partyRole, q), q.lookups.shipsOf, 'ship', rule, q);
 
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),

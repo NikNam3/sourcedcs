@@ -45,6 +45,7 @@ const PLACE_FACTS = registry('place', [
 const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [
   require('./ship-aircraft/launch.js'),
   require('./ship-aircraft/recovery.js'),
+  require('./ship-aircraft/tanker.js'),
 ]);
 
 module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS };

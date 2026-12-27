@@ -194,6 +194,7 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 WIN RECOVERY 1420 E1` | a window for landing; it starts after the launch of the same event |
 | `CVN72 WIN BOTH` | a window for both at once: catapults 1 and 2 launch while others land |
 | `CVN72 CHG W2 1430 25M` | window 2 at 1430, 25 minutes long; one of the two is enough |
+| `CVN72 CHG W2 T2` | two recovery tankers for window 2; `T0` none. `T` also stands behind `WIN RECOVERY`; without it one |
 | `CVN72 CLOSE W1` | closes the open window early |
 | `CVN72 CLOSE W1 CFM` | the same although jets are waiting for it |
 | `CVN72 X WIN W2` | takes window 2 out |
@@ -259,6 +260,7 @@ On the aircraft's row, here the one with side number 405. The ship's panels send
 | `405 AGAIN` | lands and launches again |
 | `405 X AGAIN` | lands and stays |
 | `405 BINGO` | goes to its divert field |
+| `405 SOUR` | a recovery tanker whose hose does not work |
 
 ## Speed
 
@@ -311,6 +313,9 @@ Inside a command the other callsign is typed in full. With only one such flight,
 | `X MARSA` | MARSA ended |
 | `FORM COLT21` | that flight joins the formation |
 | `X FORM COLT21` | that flight leaves the formation |
+| `TKR MAULER61` | sent to that recovery tanker |
+| `HAWK MAULER61` | that recovery tanker is sent to it, to be beside it as it passes the deck; at least 8 minutes before |
+| `X TKR` | not sent to the tanker any more |
 | `ENT MOAE` | may enter the airspace; an area's own Positions say it, for an IR route and Class B the one that controls the flight |
 | `ENT MOAE 210` | may enter, maintain FL210; `ENT MOAE 160B250` a block |
 | `ENT B` | cleared into the Class B airspace (a VFR flight) |

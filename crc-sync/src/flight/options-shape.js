@@ -53,6 +53,7 @@ const SHAPES = Object.freeze({
   // a ship aircraft's (ADR 0220)
   launch: text,                                                                 // LIST, EVT, ORD, CAT, HOLD, UP, DOWN, TAXI, …
   recovery: text,                                                               // CKIN, EAT, ESTB, COMM, WO, …
+  tanker: choice('SOUR'),                                                       // SOUR
 });
 
 /** The load-time check (see the head of this file). */

@@ -92,6 +92,7 @@ const RELATIONS = {
   visualSep: ['VS', 'visual separation from'],
   follow: ['FLW', 'following'],
   formation: ['FORM', 'formation with'],
+  tanking: ['TKR', 'refuels with'],
 };
 
 function relationMark(r, flightId, nameOf) {

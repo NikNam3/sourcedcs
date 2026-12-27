@@ -3,6 +3,7 @@
 // What to try on a ship aircraft (candidates.js; the engine keeps what is allowed now): the flight it may be, its launch, its way back.
 
 const { closed, open, otherThan } = require('./ship-words.js');
+const { isTanker, tankersOf } = require('../ship/tankers.js');
 const { twinOf } = require('../ship-aircraft/unlocated.js');
 const { flightOfShipAircraft, shipAircraftOfFlight } = require('../ship-aircraft/reads.js');
 
@@ -33,8 +34,14 @@ function shipAircraftWords(world, aircraft, { now, lookups }) {
   return [...closed('LIST'), open('EVT ', otherThan(out.event, 1)), open('ORD ', otherThan(out.order, 1)),
     ...closed(...lookups.catapultsOf(aircraft.ship).map(id => `CAT ${id.slice(id.indexOf('/CAT') + 4)}`), 'UP', 'TAXI', 'HOLD', 'X HOLD', 'DOWN', 'X LIST', 'POPEYE', 'ONTOP', 'KILO',
       'CKIN'), open('CKIN ', sample), open('FUEL ', sample), ...closed('SWEET'), open('EAT ', soonMinute(now)),
-    ...closed('ESTB', 'COMM', 'X COMM', 'WO', 'SPIN', 'ZONE', 'HOOKUP', 'HOOKDN', 'AGAIN', 'X AGAIN', 'BINGO'),
+    ...closed('ESTB', 'COMM', 'X COMM', 'WO', 'SPIN', 'ZONE', 'HOOKUP', 'HOOKDN', 'AGAIN', 'X AGAIN', 'BINGO', ...(isTanker(aircraft) ? ['SOUR'] : [])),
     ...linkWords(world, aircraft, lookups)];
 }
 
-module.exports = { shipAircraftWords };
+/** The tankers of the ships `hat` works, for a flight: it is sent to one, or one to it. */
+function tankerWords(world, hat, lookups) {
+  const callsigns = lookups.shipsOf(hat).flatMap(ship => tankersOf(world, ship)).map(a => flightOfShipAircraft(world, a.id)?.callsign).filter(Boolean);
+  return callsigns.length === 0 ? [] : closed(...callsigns.map(c => `TKR ${c}`), ...callsigns.map(c => `HAWK ${c}`), 'X TKR');
+}
+
+module.exports = { shipAircraftWords, tankerWords };

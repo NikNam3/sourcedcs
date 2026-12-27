@@ -24,7 +24,7 @@
 // S12; questions.md Q3, Q8), 33 stage 3's (the cleared route, H195); 18 and 22 are gone, 34 and 35 the
 // airspace permission's (docs/wip/DES-AIRSPACE.md), 36 the VFR to IFR adoption's (H193; ADR 0191 §7), 37 the
 // climb-out's (4-8-12),
-// 39 and 40 a ship's deck, 41 to 48 the aircraft at her, 49 to 51 due regard.
+// 39 and 40 a ship's deck, 41 to 48 the aircraft at her, 49 to 51 due regard, 52 to 54 the recovery tanker.
 // 38 is the arrivals' (branch arrivals-path).
 
 const ROWS = Object.freeze([
@@ -38,6 +38,7 @@ const ROWS = Object.freeze([
   ...require('./rows-ship.js'),
   ...require('./rows-ship-aircraft.js'),
   ...require('./rows-due-regard.js'),
+  ...require('./rows-tanker.js'),
 ].sort((a, b) => Number(a.id) - Number(b.id)));
 
 /**

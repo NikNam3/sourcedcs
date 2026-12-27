@@ -1,6 +1,6 @@
 'use strict';
 
-// The typed words of the relations (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24). One module for the five
+// The typed words of the relations (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24). One module for the
 // relations that name another flight or a Position (an airspace: airspace-entry.js); parse answers a relation entry
 // `{ relation, relationId?, kind, args }` (no relationId: the creating kind) or a refusal. The strip's flight (ctx.subjectId) is always the first party.
 //   PO <POS>                          point-out proposed to POS (P/CG RADAR POINT OUT, 5-4-7)
@@ -18,6 +18,10 @@
 //   X VS [<CALLSIGN>]                 visual separation ended (7-2-1); the traffic's callsign picks among several
 //   X FLW [@<FIELD>] [<TRAFFIC>]      follow ended (3-8-1), the strip's flight the follower; the field as FLW's; the
 //                                     traffic's callsign picks among several (mid review R1 M2)
+// The recovery tanker (CV NATOPS 6.10; relations/tanking.js), on the strip of the jet:
+//   TKR <TANKER>                      sent to that tanker
+//   HAWK <TANKER>                     that tanker is sent to it
+//   X TKR                             taken back
 // A callsign is matched over ACTIVE flights, exact and upper case (X FORM: over the formation's members); none is
 // UNKNOWN_SUBJECT naming it, several is CHOOSE with their ids. Never a first match.
 // Several open relations an end word could mean (X MARSA, X VS, X FLW) are CHOOSE with the other flights' callsigns, sorted:
@@ -27,6 +31,7 @@ const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
 const { hatField, fieldWord } = require('./runway-token.js');
 const { positionWord } = require('./sector-word.js');
+const { OPEN: OPEN_TANKING } = require('../ship/tankers.js');
 
 const up = (w) => String(w).toUpperCase();
 
@@ -169,8 +174,24 @@ function followEnd(words, ctx) {
   return isRefusal(id) ? id : entry('follow', 'end', withField({}, got.field), id);
 }
 
+const TANKING = 'tanking';
+const tankerSend = (hawk) => (rest, ctx) => {
+  if (rest.length !== 1) return badArgs(`${hawk ? 'HAWK' : 'TKR'} <TANKER>`);
+  const tanker = flightCalled(rest[0], ctx.world);
+  if (isRefusal(tanker)) return tanker;
+  const sent = hawk ? mine(ctx, TANKING, ['SENT'], 'receiver').find(r => r.parties.some(p => p.flightId === tanker)) : undefined;
+  return sent ? entry(TANKING, 'hawk', {}, sent.id) : entry(TANKING, 'send', { tanker, ...(hawk ? { hawk } : {}) });
+};
+
+function tankerBack(rest, ctx) {
+  if (rest.length > 0) return badArgs('X TKR');
+  const id = oneWith(mine(ctx, TANKING, OPEN_TANKING, 'receiver'), undefined, ctx, 'sent to no tanker');
+  return isRefusal(id) ? id : entry(TANKING, 'end', {}, id);
+}
+
 const BY_TOKEN = Object.freeze({ PO: pointOut, MARSA: marsaRecord, 'X MARSA': marsaTerminate, FORM: formationJoin,
-  'X FORM': formationSplit, VS: visualSep, 'X VS': visualSepEnd, FLW: follow, 'X FLW': followEnd });
+  'X FORM': formationSplit, VS: visualSep, 'X VS': visualSepEnd, FLW: follow, 'X FLW': followEnd,
+  TKR: tankerSend(false), HAWK: tankerSend(true), 'X TKR': tankerBack });
 
 /**
  * @param {string[]} words words[0] matched one of `tokens`
@@ -187,7 +208,7 @@ function parse(words, ctx) {
 module.exports = {
   flightCalled,
   // no `fact`: this module parses relation entries; the relation kinds it can answer (for Task 15's router)
-  relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow']),
+  relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow', TANKING]),
   tokens: Object.keys(BY_TOKEN).map(t => `^${t}$`),
   parse,
   flightCalled,

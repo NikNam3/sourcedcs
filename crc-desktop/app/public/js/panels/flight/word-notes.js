@@ -50,6 +50,7 @@ const NOTES = {
   ESTB: 'established in the holding pattern', COMM: 'commencing the approach', 'X COMM': 'back to the holding pattern', WO: 'wave off',
   SPIN: 'climbs and goes round again', ZONE: "cleared into the ship's zone", HOOKUP: 'touch and goes', HOOKDN: 'arrested landing',
   AGAIN: 'lands and launches again', 'X AGAIN': 'lands and stays', BINGO: 'goes to its divert field',
+  TKR: 'sent to the tanker', 'X TKR': 'not sent to the tanker any more', HAWK: 'the tanker is sent to it', SOUR: 'its hose does not work',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */

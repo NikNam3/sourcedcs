@@ -170,7 +170,8 @@ const UNIQUENESS = {
   pattern: { [`^(${LEGS.join('|')})$`]: [...LEGS], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^R$': ['R'] },
   radarId: { '^RC$': ['RC'], '^X RC$': ['X RC'] },
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
-    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
+    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'], '^TKR$': ['TKR'], '^HAWK$': ['HAWK'], '^X TKR$': ['X TKR'] },
+  tanker: { '^SOUR$': ['SOUR'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
   airPlan: { '^WIN$': ['WIN'], '^CHG$': ['CHG'], '^CLOSE$': ['CLOSE'], '^X WIN$': ['X WIN'] },
   landingArea: { '^PREP$': ['PREP'], '^RDY$': ['RDY'], '^FOUL$': ['FOUL'], '^MINWIND$': ['MINWIND'] },
@@ -228,7 +229,7 @@ test('every module the router holds is registered once: each fact grammar, the r
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'delta', 'dueRegard', 'emergency',
     'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'ownFormations', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
-    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'shipOrder', 'speed', 'surface', 'vertical', 'vfrService']);
+    'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'shipOrder', 'speed', 'surface', 'tanker', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {

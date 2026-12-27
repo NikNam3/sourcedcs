@@ -90,7 +90,7 @@ test('only the last six that are over are kept, and a number is never used twice
 });
 
 test('a stored plan the machine could not have made is refused', () => {
-  const w = { id: 'W1', kind: 'LAUNCH', event: null, startAt: T(14, 0), minutes: 15, openedAt: null, state: 'PLANNED' };
+  const w = { id: 'W1', kind: 'LAUNCH', event: null, startAt: T(14, 0), minutes: 15, openedAt: null, state: 'PLANNED', tankers: 0 };
   const check = (windows, next = 3) => airPlan.persist.check({ state: 'IN_FORCE', values: { next, windows } });
   assert.equal(check([w]), null);
   assert.match(check([w], 1), /window id W1/);
@@ -99,6 +99,7 @@ test('a stored plan the machine could not have made is refused', () => {
   assert.match(check([{ ...w, state: 'LATE' }]), /LATE/);
   assert.match(check([{ ...w, state: 'OPEN' }]), /never opened/);
   assert.match(check([{ ...w, course: 90 }]), /carries exactly/);
+  assert.match(check([{ ...w, tankers: 1 }]), /tankers/, 'nobody lands in it');
 });
 
 const K = 'CV NATOPS 4.2, 6.2 to 6.4';

@@ -23,10 +23,11 @@
 // is never also a field's (checks.js).
 
 const { checkSteering } = require('./schema-ship-steering.js');
+const { checkTanker } = require('./schema-ship-tanker.js');
 
 const SHIP_ID = /^[A-Z][A-Z0-9]*$/;
 const CATAPULT_NO = /^[1-9]$/;
-const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area', 'steering']);
+const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area', 'steering', 'tanker']);
 const AREA_KEYS = Object.freeze(['radiusNm', 'owners', 'within']);
 const DECK_KEYS = Object.freeze(['landingAreaDeg', 'shape', 'catapults']);
 const SHAPE_KEYS = Object.freeze(['restM', 'bowM', 'sternM', 'halfWidthM', 'landingArea']);
@@ -106,7 +107,8 @@ function checkShips(c) {
     if (stray) return `${at}: unknown key ${stray}`;
     if (typeof ship.dcsType !== 'string' || !ship.dcsType) return `${at}.dcsType: must be her DCS unit type`;
     const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
-      ?? checkArea(`${at}.area`, ship.area, ship.positions) ?? checkSteering(`${at}.steering`, ship.steering, ship.area);
+      ?? checkArea(`${at}.area`, ship.area, ship.positions) ?? checkSteering(`${at}.steering`, ship.steering, ship.area)
+      ?? checkTanker(`${at}.tanker`, ship.tanker);
     if (problem) return problem;
   }
   return null;

@@ -57,6 +57,7 @@ const MODULES = [
   require('./launch.js'),
   require('./recovery.js'),
   require('./ship-aircraft.js'),
+  require('./tanker.js'),
 ];
 
 const CW = 'CW';

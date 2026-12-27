@@ -1,8 +1,8 @@
 'use strict';
 
 // The typed words of a ship's air plan, on the ship (facts/place/air-plan.js; short, local words):
-//   WIN LAUNCH|RECOVERY|BOTH [hhmm] [<min>M] [E<n>]   a new window; without a time as soon as possible, `E` its event
-//   CHG W<n> [hhmm] [<min>M]                          another start, another length
+//   WIN LAUNCH|RECOVERY|BOTH [hhmm] [<min>M] [E<n>] [T<n>]   a new window; without a time as soon as possible, `E` its event, `T` its tankers
+//   CHG W<n> [hhmm] [<min>M] [T<n>]                   another start, another length, other tankers
 //   CLOSE W<n> [CFM]                                  closes the open one early
 //   X WIN W<n> [CFM]                                  takes one out; CFM although jets wait for it
 // `hhmm` is mission time (time.js). The words behind the window's kind or number stand in any order, each once. WINDOW_WORDS is
@@ -22,6 +22,7 @@ const start = (word, now) => {
 const START = [/^\d{4}$/, start];
 const MINUTES = [/^\d{1,3}M$/, (word) => ({ minutes: Number(word.slice(0, -1)) })];
 const EVENT = [/^E\d{1,2}$/, (word) => ({ event: Number(word.slice(1)) })];
+const TANKERS = [/^T\d$/, (word) => ({ tankers: Number(word.slice(1)) })];
 
 /** The args of `words`, each read by the one form it has; a word with no form or a form twice is refused. */
 function read(words, forms, now) {
@@ -40,14 +41,14 @@ function add(words, ctx) {
   const missing = missingWord(words, 1, KINDS.join(', '));
   if (missing) return missing;
   if (!KINDS.includes(words[1])) return extraWord(words[1]);
-  const args = read(words.slice(2), [START, MINUTES, EVENT], ctx.now);
+  const args = read(words.slice(2), [START, MINUTES, EVENT, TANKERS], ctx.now);
   return isRefusal(args) ? args : { kind: 'add', args: { kind: words[1], ...args } };
 }
 
 function change(words, ctx) {
-  const missing = missingWord(words, 1, 'window') ?? missingWord(words, 2, 'time or minutes');
+  const missing = missingWord(words, 1, 'window') ?? missingWord(words, 2, 'time, minutes or tankers');
   if (missing) return missing;
-  const args = read(words.slice(2), [START, MINUTES], ctx.now);
+  const args = read(words.slice(2), [START, MINUTES, TANKERS], ctx.now);
   return isRefusal(args) ? args : { kind: 'change', args: { window: words[1], ...args } };
 }
 
