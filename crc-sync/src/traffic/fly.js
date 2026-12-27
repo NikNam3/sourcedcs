@@ -28,7 +28,7 @@ const { wantedAltFt, neededFtMin, nmAlong } = require('../flight/crossings.js');
 
 const M_PER_NM = 1852;
 const RAD = Math.PI / 180;
-const BANK_DEG = 35;       // what DCS's own pilots bank to (the trial of 2026-12-22)
+const BANK_DEG = 28;       // on instruments 30 at most (AIM 5-3-5), and DCS banks more than the way asks for
 const FASTEST_TURN = 3;    // degrees a second, the standard rate
 const G = 9.80665;
 // How fast an airliner climbs through a level, ft/min; above the last one 700

@@ -186,7 +186,7 @@ test('a missed approach goes on to the missed approach point, climbing, then to 
     // the wind behind it in the turn takes it a little across the course
     const { outboundTrue, turns } = p.missed.hold;
     const beside = held.map(at => onLine(at, p.missed, outboundTrue + 180).rightNm * (turns === 'R' ? 1 : -1));
-    assert.ok(Math.min(...beside) > -1.2, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
+    assert.ok(Math.min(...beside) > -1.4, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
     assert.ok(held.slice(300).some(at => nmBetween(at, p.missed) < 0.6), 'over the fix again');
   }
 });
