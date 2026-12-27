@@ -4,7 +4,7 @@
 // relation and request, keyed by id. Immutable: a change makes a new world, sharing what it did not touch.
 //
 // A ref names one thing an item changes (the shared Change shape): `{ type: 'fact', subjectId, fact }` (any
-// record's fact), `{ type: 'life', subjectId }`, `{ type: 'link', subjectId }` (what a ship aircraft is tied to, its record.js), `{ type: 'relation', id }`, `{ type: 'request', id }` and
+// record's fact), `{ type: 'life', subjectId }`, `{ type: 'link', subjectId }` (what a ship aircraft is tied to, its record.js), `{ type: 'callsign', subjectId }` (a flight's, `{ callsign }`), `{ type: 'relation', id }`, `{ type: 'request', id }` and
 // `{ type: 'record', subjectId }` (a whole flight or ship aircraft, made by the item). readRef answers the thing or null;
 // writeRef puts a value there, and null removes a relation, request or record (undo of a creation).
 //
@@ -42,6 +42,7 @@ function readRef(world, ref) {
     }
     case 'life': return recordOf(world, ref.subjectId)?.life ?? null;
     case 'link': { const aircraft = own(world.shipAircraft, ref.subjectId); return aircraft && linkOf(aircraft); }
+    case 'callsign': { const flight = own(world.flights, ref.subjectId); return flight && { callsign: flight.callsign }; }
     case 'relation': return own(world.relations, ref.id);
     case 'request': return own(world.requests, ref.id);
     case 'record': return recordOf(world, ref.subjectId);
@@ -75,7 +76,8 @@ function writeRef(world, ref, value) {
       return withRecord(world, ref.subjectId, { facts: { ...facts, [ref.fact]: value } });
     }
     case 'life': return withRecord(world, ref.subjectId, { life: value });
-    case 'link': return withRecord(world, ref.subjectId, value);
+    case 'link':
+    case 'callsign': return withRecord(world, ref.subjectId, value);
     case 'relation': return { ...world, relations: withEntry(world.relations, ref.id, value) };
     case 'request': return { ...world, requests: withEntry(world.requests, ref.id, value) };
     case 'record': {
@@ -110,7 +112,7 @@ const draftOf = (world) => ({ world, changes: [] });
  */
 function put(draft, ref, value) {
   const world = writeRef(draft.world, ref, value);
-  const made = ['fact', 'life', 'link'].includes(ref.type) ? keyOf({ type: 'record', subjectId: ref.subjectId }) : null;
+  const made = ['fact', 'life', 'link', 'callsign'].includes(ref.type) ? keyOf({ type: 'record', subjectId: ref.subjectId }) : null;
   const madeAt = made ? draft.changes.findIndex(c => c.key === made) : -1;
   const changes = [...draft.changes];
   if (madeAt >= 0) {

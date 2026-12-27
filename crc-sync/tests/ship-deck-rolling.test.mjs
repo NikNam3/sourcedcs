@@ -97,6 +97,55 @@ test('it waits for a player on its next metres, and goes on when he has gone', a
   await k.min(4);
   assert.equal(k.side('403').state, 'STANDING');
 });
+
+test('FLIGHT DECK is told where a towed jet is on its way', async () => {
+  const k = kit().start();
+  k.type(HANDLER, SHIP, 'DECK HAND');
+  await k.sec(30);
+  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  await k.sec(20);
+  const { moving } = k.view(), first = moving['403'];
+  assert.ok(gap(first, k.at('403')) < 3 && first.done > 0 && first.done < 1, JSON.stringify(first));
+  await k.sec(5);
+  assert.ok(k.view().moving['403'].done > first.done);
+});
+
+test('an elevator is free until a jet is towed to it, and while nobody stands on it', async () => {
+  const k = kit().start();
+  k.type(HANDLER, SHIP, 'DECK HAND');
+  await k.sec(30);
+  const free = Object.keys(k.view().lifts).filter(no => !k.view().lifts[no].by.length);
+  assert.ok(free.length > 0 && Object.keys(k.view().lifts).length === 4);
+  k.type(HANDLER, SHIP, 'LOWER 403');
+  for (let i = 0; i < 60 && k.side('403').to === null; i++) await k.sec(1);
+  assert.ok(Object.values(k.view().lifts).some(l => l.by.includes('403')), JSON.stringify(k.view().lifts));
+});
+
+test('it keeps clear of a pilot\'s open wings, and stands while he taxis near its way', async () => {
+  const k = kit().start(), W = require('../src/flight/ship/deck/way.js'), F14 = { type: 'F-14BU' };
+  k.type(HANDLER, SHIP, 'DECK HAND');
+  await k.sec(30);
+  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  await k.sec(20);
+  const { way } = k.side('403'), p = W.along(way, (await seen(k, '403')).alongM + 16), across = (p.h + 90) * Math.PI / 180;
+  const beside = (m) => [p.f + m * Math.cos(across), p.r + m * Math.sin(across), F14];
+  k.pilots.set(71, beside(12)); // ten metres from middle to middle were enough before: a Tomcat's wing reaches 9.8
+  await k.sec(12);
+  const at = k.at('403');
+  await k.sec(5);
+  assert.ok(gap(at, k.at('403')) < 0.01, 'it stands');
+  k.pilots.delete(71);
+  k.gone(71);
+  await k.sec(12);
+  assert.ok(gap(at, k.at('403')) > 1, 'and goes on');
+  const from = k.at('403'), far = 30;
+  let m = far;
+  k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -far : far), F14]);
+  await k.sec(8, () => { m -= 0.6; k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -m : m), F14]); });
+  const stopped = k.at('403');
+  await k.sec(2, () => { m -= 0.6; k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -m : m), F14]); });
+  assert.ok(gap(stopped, k.at('403')) < 0.01, 'he moves: it stands');
+});
 const seen = async (k, side) => { const { objects } = await k.dcsHook.evalHook(`call(${JSON.stringify(JSON.stringify({ do: 'deckLook' }))})`); return objects.find(o => o.id === idOf(side)); };
 
 test('a player takes one: it is out of sight; one below comes up with the elevator', async () => {

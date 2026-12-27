@@ -100,7 +100,7 @@ function shipAircraftProblem({ ship, flightId }, world, shipIds) {
 const ITEM_KEYS = Object.freeze(['id', 'at', 'source', 'hat', 'cause', 'changes']);
 const ITEM_SOURCES = Object.freeze(['controller', 'world', 'pilot']);
 const REF_KEYS = Object.freeze({ fact: ['type', 'subjectId', 'fact'], life: ['type', 'subjectId'], relation: ['type', 'id'],
-  request: ['type', 'id'], record: ['type', 'subjectId'], link: ['type', 'subjectId'] });
+  request: ['type', 'id'], record: ['type', 'subjectId'], link: ['type', 'subjectId'], callsign: ['type', 'subjectId'] });
 
 function changeProblem(c, i) {
   const keys = keysProblem(c, ['ref', 'from', 'to']);
@@ -120,7 +120,7 @@ function lineProblem({ subjectId, line }, itemId) {
   if (!isText(subjectId)) return 'subjectId is a non-empty string';
   if (!Array.isArray(line) || line.length < 2) return 'line is two actions or more';
   for (const [i, c] of line.entries()) {
-    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined && !['link', 'end'].includes(c.kind))) {
+    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined && !['link', 'end', 'rename'].includes(c.kind))) {
       return `line[${i}]: an action names its subject and its fact or relation`;
     }
     const p = causeProblem(c, itemId);
@@ -132,7 +132,7 @@ function lineProblem({ subjectId, line }, itemId) {
 /**
  * Why `cause` is none of the engine's six shapes (apply.js, create.js, end.js, undo.js, line/index.js), or null:
  *   input    `{ subjectId, fact | relation, kind }`, an answer's with `answer` and `request` too
- *   create   `{ subjectId, kind: 'create' }`, a ship aircraft's `kind: 'link'` too
+ *   create   `{ subjectId, kind: 'create' }`, a ship aircraft's `kind: 'link'` and `'rename'` too
  *   end      `{ subjectId, kind: 'end', reason }`
  *   line     `{ subjectId, line: [input cause, …] }`, two actions or more
  *   undo     `{ undo }`: an item older than this one
@@ -151,7 +151,7 @@ function causeProblem(cause, itemId) {
   if (!isText(cause.subjectId) || !isText(cause.kind)) return 'subjectId and kind are non-empty strings';
   const on = ['fact', 'relation'].filter(k => Object.hasOwn(cause, k));
   if (on.length === 0) {
-    if (['create', 'link'].includes(cause.kind)) return keysProblem(cause, ['subjectId', 'kind']);
+    if (['create', 'link', 'rename'].includes(cause.kind)) return keysProblem(cause, ['subjectId', 'kind']);
     if (cause.kind === 'end') return keysProblem(cause, ['subjectId', 'kind', 'reason']) ?? (isText(cause.reason) ? null : 'reason is a non-empty string');
     return `an input's cause names its fact or relation (kind ${cause.kind})`;
   }

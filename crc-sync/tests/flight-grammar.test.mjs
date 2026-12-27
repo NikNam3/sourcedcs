@@ -186,7 +186,7 @@ const UNIQUENESS = {
   dueRegard: { '^DUE$': ['DUE'], '^X DUE$': ['X DUE'] },
   launch: { '^LIST$': ['LIST'], '^X LIST$': ['X LIST'], '^EVT$': ['EVT'], '^ORD$': ['ORD'], '^CAT$': ['CAT'], '^HOLD$': ['HOLD'], '^X HOLD$': ['X HOLD'], '^UP$': ['UP'], '^DOWN$': ['DOWN'], '^TAXI$': ['TAXI'], '^POPEYE$': ['POPEYE'], '^ONTOP$': ['ONTOP'], '^KILO$': ['KILO'] },
   recovery: { '^SWEET$': ['SWEET'], '^CKIN$': ['CKIN'], '^FUEL$': ['FUEL'], '^EAT$': ['EAT'], '^ESTB$': ['ESTB'], '^COMM$': ['COMM'], '^X COMM$': ['X COMM'], '^WO$': ['WO'], '^SPIN$': ['SPIN'], '^ZONE$': ['ZONE'], '^HOOKUP$': ['HOOKUP'], '^HOOKDN$': ['HOOKDN'], '^AGAIN$': ['AGAIN'], '^X AGAIN$': ['X AGAIN'] },
-  shipAircraft: { '^LINK$': ['LINK'], '^X LINK$': ['X LINK'], '^SIDE$': ['SIDE'], '^BINGO$': ['BINGO'] },
+  shipAircraft: { '^LINK$': ['LINK'], '^X LINK$': ['X LINK'], '^SIDE$': ['SIDE'], '^CS$': ['CS'], '^BINGO$': ['BINGO'] },
   parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
     '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },

@@ -72,6 +72,8 @@ const comparable = (ref, value, versionFree = false) => {
 /** A record the item ended that the undo would reopen beside another ACTIVE flight with its callsign (Q14), as a detail. */
 function callsignTaken(world, item) {
   for (const c of item.changes) {
+    const was = c.ref.type === 'callsign' ? callsignHolder(world, c.from.callsign, c.ref.subjectId) : null;
+    if (was) return `${was} holds ${c.from.callsign} now`;
     if (c.ref.type !== 'life' || c.from?.state !== 'ACTIVE' || c.to?.state !== 'ENDED') continue;
     const fl = world.flights[c.ref.subjectId];
     const other = fl ? callsignHolder(world, fl.callsign, fl.id) : null;
@@ -165,7 +167,7 @@ function laterChange(world, item) {
     if (!inItem.has(keyOf({ type: 'record', subjectId: a.id })) && goneFlights.has(a.flightId)) return `ship aircraft ${a.id} flies as what the undo removes`;
   }
   const endedHere = new Set(item.changes.filter(c => c.ref.type === 'life').map(c => c.ref.subjectId));
-  const ended = item.changes.find(c => ['fact', 'link'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
+  const ended = item.changes.find(c => ['fact', 'link', 'callsign'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
     && recordOf(world, c.ref.subjectId)?.life?.state === 'ENDED');
   return ended ? `${recordOf(world, ended.ref.subjectId).kind === 'flight' ? 'flight' : 'ship aircraft'} ${ended.ref.subjectId} ended since` : null;
 }

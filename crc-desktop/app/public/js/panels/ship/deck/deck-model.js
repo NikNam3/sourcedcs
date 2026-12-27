@@ -39,7 +39,7 @@ const manned = (look, a) => {
 
 export function jetsOn(look) {
   const strangers = (look.picture.deck?.units ?? []).filter(u => u.id === null || !look.aircraft.some(a => a.id === u.id)); // no record of it yet
-  return [...Object.entries(jetsIn(look)).filter(([, j]) => ON_DECK.includes(j.state)).map(([side, j]) => cold(side, j)),
+  return [...Object.entries(jetsIn(look)).filter(([, j]) => ON_DECK.includes(j.state)).map(([side, j]) => cold(side, { ...j, at: look.picture.deck?.moving?.[side] ?? j.at })),
     ...look.aircraft.map(a => manned(look, a)).filter(j => j.at !== null), ...strangers.map(u => ({ key: '', side: '', type: u.type, at: u, isCold: false, a: null }))];
 }
 export const hangarOf = (look) => Object.entries(jetsIn(look)).filter(([, j]) => j.state === 'HANGAR').map(([side, j]) => cold(side, j));

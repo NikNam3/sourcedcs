@@ -12,7 +12,8 @@ const HIGH_FT = 3000, WIDE_DEG = 3, LIMITS_NM = 2, TRAIL = 5;
 
 const xOf = (nm) => L + (0.888 * (1 - 0.626 ** Math.max(0, nm)) + 0.012 * nm) * (R - L);
 const yOfFt = (ft) => EL.base - (1 - 0.46 ** (Math.max(0, Math.min(HIGH_FT, ft)) / 600)) / (1 - 0.46 ** (HIGH_FT / 600)) * (EL.base - EL.top);
-const yOfDeg = (deg) => (AZ.top + AZ.base) / 2 + Math.max(-WIDE_DEG, Math.min(WIDE_DEG, deg)) / WIDE_DEG * (AZ.base - AZ.top) / 2;
+/** The jet flies to the left here, so its right is up. */
+const yOfDeg = (deg) => (AZ.top + AZ.base) / 2 - Math.max(-WIDE_DEG, Math.min(WIDE_DEG, deg)) / WIDE_DEG * (AZ.base - AZ.top) / 2;
 
 export const words = (x, y, text, cls = '', anchor = 'start') => html`<text class="${cls}" x="${fixed(x)}" y="${fixed(y)}" text-anchor="${anchor}">${text}</text>`;
 const line = (d, cls = 'gd') => html`<path class="${cls}" d="${d}"/>`;

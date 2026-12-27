@@ -265,6 +265,15 @@ test("deck: one place alone: it is put there, high or low, and stays", function(
   assert(m.isThere and body.at[1] == -40 and body.at[3] == 270 and body.up == 10.7 and body.moved == 1, body.moved)
 end)
 
+test("deck: one that DCS lifts from the hangar to the flight deck is put back down", function()
+  local body, m = fakeDeck(28, 6, 90), deck.new()
+  deck.order(m, { key = "a", fastMs = 1, up = 10.7, legs = { { { -3, 5, 90 } } } })
+  for _ = 1, 3 do deck.step(m, body, nil, 0.02) end
+  body.up = 21
+  deck.step(m, body, nil, 0.02)
+  assert(body.up == 10.7 and body.at[1] == -3, body.up)
+end)
+
 test("deck: the tractor stays before the nose and swings to the side it turns to", function()
   local body, tug, m, most = fakeDeck(0, 0, 0), fakeDeck(11, 0, 0), deck.new(), 0
   deck.order(m, deckOrder({ tug = { gearM = 5.5, barM = 5.5 } }))

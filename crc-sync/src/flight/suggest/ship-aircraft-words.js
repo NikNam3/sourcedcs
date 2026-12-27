@@ -21,7 +21,7 @@ function linkWords(world, aircraft, lookups) {
   const free = callsignsFor(world, aircraft, lookups);
   const other = free[0] ?? Object.values(world.flights).find(f => f.life.state === 'ACTIVE' && f.id !== aircraft.flightId)?.callsign;
   return [...(flightOfShipAircraft(world, aircraft.id) ? closed('X LINK') : closed(...free.map(c => `LINK ${c}`))),
-    ...(other ? [open('LINK ', other)] : []), open('SIDE ', aircraft.side === '999' ? '998' : '999')];
+    ...(other ? [open('LINK ', other)] : []), open('SIDE ', aircraft.side === '999' ? '998' : '999'), ...(flightOfShipAircraft(world, aircraft.id) ? [open('CS ', 'NOBODY99')] : [])];
 }
 
 /** The minute after next: an approach time that has not passed. */

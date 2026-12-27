@@ -3,6 +3,7 @@
 // Where a jet on a tow bar has room on a flight deck (docs/adr/0229). Pure. A query q { plan, from, to, type, others, isShut } as way.js has it.
 //   roomFor(q)  p => whether it may be at p { f, r, h } · isPointFree(q)  the same roughly, for a point without a heading
 //   areWheelsOn(plan, p)  all three on the deck · inboard(plan, p)  p, or the nearest place farther in where they are; null: none is near
+//   hullOf(o)  circles [{ f, r, reach }] an aircraft fills: one with a pilot (it has a `unit`) always with its wings open, they may open at any time
 //   turn(from, to)  degrees, the short way round · ahead(p, metres)
 
 const G = require('./geometry.js');
@@ -19,6 +20,11 @@ const rad = (deg) => deg * Math.PI / 180;
 const turn = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
 const ahead = (p, m) => ({ f: p.f + m * Math.cos(rad(p.h)), r: p.r + m * Math.sin(rad(p.h)), h: p.h });
 const circlesOf = (p) => CIRCLES_M.map(m => ahead(p, m));
+const isManned = (o) => o.unit !== undefined && o.unit !== null;
+function hullOf(o) {
+  const { halfWidthM, halfSpreadM } = TYPES[o.type] ?? TYPES.F14;
+  return circlesOf(o).map(({ f, r }, i) => ({ f, r, reach: isManned(o) && CIRCLES_M[i] === 0 ? halfSpreadM : halfWidthM }));
+}
 const nearest = (as, bs) => Math.min(...as.flatMap(a => bs.map(b => G.gap(a, b))));
 
 const decks = new WeakMap(); // plan -> a cell of half a metre -> whether it is on the deck: asked too often to work it out each time
@@ -45,12 +51,13 @@ function inboard(plan, p) {
 
 const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 
-/** Whether a jet may be at p. Beside what it is parked next to, at either end, it may be as near on its way. */
+/** Whether a jet may be at p. Beside what it is parked next to, at either end, it may be as near on its way; beside a pilot's only where it starts. */
 function roomFor({ plan, from, to, type, others, isShut }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], over = near.map(e => wheelsOff(plan, e));
   const all = others.map((o) => {
-    const circles = circlesOf(o), needed = half + (TYPES[o.type]?.halfWidthM ?? TYPES.F14.halfWidthM) + SPARE_M;
-    return { o, circles, needed: Math.min(needed, ...ends.map(e => nearest(e, circles) - 0.2)) };
+    const hull = hullOf(o), parked = Math.min(...ends.map(e => nearest(e, hull) - 0.2));
+    const circles = hull.map(c => ({ ...c, needed: Math.min(half + c.reach + SPARE_M, isManned(o) ? nearest(ends[0], [c]) - 0.2 : parked) }));
+    return { o, circles, needed: Math.max(...circles.map(c => c.needed)) };
   });
   const walls = wallsOf(plan), byWall = Math.min(half + SPARE_M, ...ends.map(e => nearest(e, walls) - 0.2));
   return (p) => {
@@ -61,7 +68,7 @@ function roomFor({ plan, from, to, type, others, isShut }) {
     const close = all.filter(({ o, needed }) => isWithin(o, p, 2 * 5 + needed));
     if (!close.length) return true;
     const mine = circlesOf(p);
-    return close.every(({ circles, needed }) => mine.every(a => circles.every(b => !isWithin(a, b, needed))));
+    return close.every(({ circles }) => mine.every(a => circles.every(b => !isWithin(a, b, b.needed))));
   };
 }
 
@@ -71,4 +78,4 @@ function isPointFree({ plan, from, to, type, others, isShut }) {
   return (p) => [from, to].some(e => isWithin(e, p, 9)) || (isOnDeck(plan, p) && !taken.some(c => isWithin(c, p, half + 3)) && !isShut(p));
 }
 
-module.exports = { roomFor, isPointFree, areWheelsOn, inboard, turn, ahead };
+module.exports = { hullOf, roomFor, isPointFree, areWheelsOn, inboard, turn, ahead };

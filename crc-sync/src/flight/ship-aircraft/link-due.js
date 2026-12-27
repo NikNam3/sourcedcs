@@ -5,7 +5,8 @@
 //   linkInputs(world, lookups) -> Input[]     the DCS unit is the key: a flight's track is the unit of a ship aircraft that has no flight (not one on deck while
 //                                    others are up as that flight); or
 //                                    the one ship aircraft of a flight has no unit yet, and its track is one; or DCS calls
-//                                    a jet nobody knows what the visitor is called that she waits for and does not see (unlocated.js)
+//                                    a jet nobody knows what the visitor is called that she waits for and does not see (unlocated.js); or a filed plan
+//                                    has the callsign of a jet on the launch list (filed.js)
 //   flightsToMake(world, lookups) -> [{ callsign, rules, holder, airborne, shipAircraft, aircraft }]   one for each ship aircraft on the
 //                                    launch list, launched or on its way back that has no flight, for engine/create.js. Its callsign is
 //                                    DCS's, else its side number; with neither, or while a live flight has it, none (LINK is offered). Nor for one that comes
@@ -18,6 +19,7 @@ const { callsignOf, callsignHolder } = require('../engine/callsigns.js');
 const { caseOf } = require('../ship/reads.js');
 const { isTanker } = require('../ship/tankers.js');
 const { allOf, isOnDeck, isUp, shipAircraftOfFlight } = require('./reads.js');
+const { filedAs } = require('./filed.js');
 const { twinOf, sameCallsign, unlocatedAt } = require('./unlocated.js');
 const { unitOfFlight } = require('./visitor.js');
 
@@ -27,6 +29,12 @@ const link = (subjectId, changes) => ({ source: 'world', link: { subjectId, ...c
 /** It stands on deck while others are up as this flight: it has landed, and the flight is theirs until they have. */
 const isOthers = (world, flight, its) => isUp(flight) && isOnDeck(world, its) && shipAircraftOfFlight(world, flight.id).length > 0
   && !twinOf(world, its, flight.id);
+
+/** The jets on the launch list without a flight whose callsign a filed plan has: they fly as that. */
+const filedFor = (world, lookups) => allOf(world).filter(a => isActive(a) && a.flightId === null && a.facts.launch.state !== 'NONE' && isOnDeck(world, a)).flatMap((a) => {
+  const name = nameOf(a, lookups), flight = name === null ? null : filedAs(world, name, a.ship, lookups);
+  return flight ? [link(a.id, { flightId: flight.id })] : [];
+});
 
 function linkInputs(world, lookups) {
   const aircraft = allOf(world).filter(isActive);
@@ -38,7 +46,7 @@ function linkInputs(world, lookups) {
     const flown = aircraft.filter(a => a.flightId === flight.id);
     return flown.length === 1 && flown[0].unit === null ? [link(flown[0].id, { unit })] : [];
   });
-  return [...byUnit, ...sameCallsign(world, lookups).map(({ jet, flightId }) => link(jet.id, { flightId }))];
+  return [...byUnit, ...sameCallsign(world, lookups).map(({ jet, flightId }) => link(jet.id, { flightId })), ...filedFor(world, lookups)];
 }
 
 /** What the ship calls it without a flight: DCS's callsign, else its side number, else null. */

@@ -59,6 +59,8 @@
 .isis td button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .isis .can { cursor: pointer; }
 .isis .can:hover > * { background: #2c383d; }
+.isis .can > .wr { cursor: text; }
+.isis .can > .wr:hover { background: #46565d; outline: 1px solid #c9d2d5; outline-offset: -1px; }
 .isis :is(td, th):has(.em) { background: var(--or); }
 .isis :is(td, th) .em { color: #fff; }
 .isis :is(td, th):has(.ask) { background: var(--ye); }
@@ -118,7 +120,7 @@
 .fdeck .dtabs table { font-size: 16px; align-self: start; }
 .fdeck .dtabs :is(th, td) { vertical-align: middle; line-height: 20px; }
 .fdeck .dtabs tr { height: 25px; }
-.fdeck .hang { max-height: 226px; overflow-y: auto; }
+.fdeck .hang { max-height: 276px; overflow-y: auto; }
 .fdeck .hang thead th { position: sticky; top: 0; }
 .fdeck tr.live > *, .fdeck tr.live:hover > * { background: #5d6d73; }
 .fdeck .dalarm { border-top: 2px solid var(--ru); }
@@ -169,6 +171,7 @@
 .fdeck svg .dn text { fill: #c9cfd3; }
 .fdeck .to { fill: none; stroke: #aab2b9; stroke-width: .35; }
 .fdeck .way { fill: none; stroke: #aab2b9; }
+.fdeck .past { opacity: .3; }
 .fdeck .wt .way { stroke-dasharray: 3 4; }
 .fdeck .wt .to { stroke-dasharray: 1.2 1; }
 .fdeck :is(.open, .dr) { pointer-events: none; }

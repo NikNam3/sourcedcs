@@ -14,7 +14,7 @@ const { foldLine } = require('./fold.js');
 function mergedChanges(items, world) {
   const first = new Map();
   for (const { ref, from } of items.flatMap(i => i.changes)) {
-    const inRecord = ['fact', 'life', 'link'].includes(ref.type) && first.has(keyOf({ type: 'record', subjectId: ref.subjectId }));
+    const inRecord = ['fact', 'life', 'link', 'callsign'].includes(ref.type) && first.has(keyOf({ type: 'record', subjectId: ref.subjectId }));
     if (!inRecord && !first.has(keyOf(ref))) first.set(keyOf(ref), { ref, from });
   }
   return [...first.values()].map(({ ref, from }) => ({ ref, from, to: readRef(world, ref) })).filter(c => !sameValues(c.from, c.to));

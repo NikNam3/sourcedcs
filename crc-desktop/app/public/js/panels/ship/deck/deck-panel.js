@@ -18,7 +18,7 @@ const LAUNCH = [['NO', 'Order'], ['SIDE', 'Side number'], ['TYPE', ''], ['SPOT',
 const over = (text) => html`<th colspan="2">${text}</th>`;
 const FRAME = html`<div class="twr isis fdeck"><div class="bhead" data-s="head"></div>
   <div class="ship-fit" style="--ratio:${PICTURE_WIDE}/${PICTURE_HIGH}"><svg data-s="picture" viewBox="0 0 ${PICTURE_WIDE} ${PICTURE_HIGH}" role="img" aria-label="The flight deck from above, bow to the right"></svg></div>
-  <div class="dtabs">${table('launch', 'The next launch', [10, 17, 17, 15, 13, 28], LAUNCH.map(([t, tip]) => html`<th title="${tip}">${t}</th>`))}${table('deck', 'Catapults and landing area', [36, 64], over('DECK'))}
+  <div class="dtabs">${table('launch', 'The next launch', [10, 17, 17, 15, 13, 28], LAUNCH.map(([t, tip]) => html`<th title="${tip}">${t}</th>`))}${table('deck', 'Catapults, landing area and elevators', [36, 64], over('DECK'))}
     ${table('parking', 'Parking', [50, 50], over('PARKING'))}<div class="hang">${table('hangar', 'Hangar', [42, 58], over('HANGAR'))}</div></div>
   <table class="dalarm" aria-label="Warnings"><tbody data-s="alarm"></tbody></table><div class="pbar dbar" data-s="keys"></div><div class="said" data-s="said"></div></div>`;
 
@@ -48,7 +48,7 @@ async function tellTaxi({ look, jet, order }) {
 }
 
 export const deckPanels = createShipPanel('flightdeck', {
-  width: 1180, height: 726, css: 'ship-tower', frame: FRAME,
+  width: 1180, height: 776, css: 'ship-tower', frame: FRAME,
   start({ render: again, order }) {
     const at = { pick: null, held: null, look: null }; // the jet picked, the one held with the pointer, the ship as drawn last
     at.drag = createDeckDrag({ pick: (key) => { at.pick = key; again(); }, hold(held) { at.held = held; again(); }, jetOf: (key) => pickedOf(at.look, key), place: (p, from) => snapped(at.look, p, from),

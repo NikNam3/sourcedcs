@@ -3,6 +3,7 @@
 -- Pure: `body` is what native/deck.c offers for the object, or tests/fake-deck.lua.
 --   order  { key, legs = { { { f, r, h }, ... }, ... }, fastMs, alongM, isHeld, up, tug = { gearM, barM } }
 --          one leg of one place: it is put there at once, `up` metres high (the flight deck's height or the hangar's), without a way
+--          one that has arrived and stands on the wrong one of the two is put back: DCS lifted a jet to the flight deck again (2026-12-27)
 --          it stands still between two legs: there it changes from being pulled to being pushed. A new `key` is a new way, begun `alongM` along it
 --          isHeld  it comes to a stand where it is, and goes on when that is over
 --          tug     the tractor before it: metres from its middle to the nose gear, and from there to the tractor's middle
@@ -14,6 +15,7 @@ local HITCH_DEG = 60             -- the tractor stands no more across the jet's 
 local SWINGS = 35                -- degrees a second, the tractor about the nose gear
 local THERE_M = 0.001
 local SLOWEST = 0.05             -- m/s: the last centimetres too are covered
+local WRONG_DECK_M = 3
 local LONGEST_S = 0.5            -- after a stutter it goes on, and does not jump
 
 local function turn(from, to) return (to - from + 180) % 360 - 180 end
@@ -81,7 +83,11 @@ end
 
 --- Once a frame; false when DCS has no such object any more. `tug` is the body of its tractor.
 function deck.step(m, body, tug, dt)
-  if m.isThere or not m.legs then return body.place() ~= nil end
+  if m.isThere or not m.legs then
+    local f, r, h, up = body.place()
+    if f and up and m.isThere and m.order.up and math.abs(up - m.order.up) > WRONG_DECK_M then body.setPlace(f, r, h, m.order.up) end
+    return f ~= nil
+  end
   dt = math.min(dt, LONGEST_S)
   local leg = m.legs[m.leg]
   local _, _, _, turns = placeAt(leg, m.legM)

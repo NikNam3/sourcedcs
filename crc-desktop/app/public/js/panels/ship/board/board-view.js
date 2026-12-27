@@ -18,14 +18,19 @@ const time = (ms) => (ms === null ? DASH : hhmm(ms));
 const event = (look) => (e) => html`<tr><td>EVENT <b>${e.event ?? DASH}</b></td><td class="${e.launch.isLive ? 'live' : ''}">CASE <b class="cs">${launchCase(look)}</b> LAUNCH <b>${time(e.launch.at)}</b></td>
   <td class="${e.recovery.isLive ? 'live' : ''}">CASE <b class="cs">${recoveryCase(look)}</b> RECOVERY <b>${time(e.recovery.at)}</b></td><td>TO GO <b>${e.toGo}</b></td></tr>`;
 
-function line(l) {
-  const side = html`<th scope="row"><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
-  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : html` class="gone"`}><td>${l.event}</td>${side}<td>${l.callsign}</td><td>${shortType(l.type)}</td><td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
-    <td>${l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`}</td><td><span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span></td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
+/** A value that is written by a press on it, else as it stands. */
+const cell = (l, a, value, isOpen, tip) => html`<td${isOpen ? html` data-a="${a}" data-v="${l.id}" tabindex="0" class="wr" title="${tip}"` : NOTHING}>${value}</td>`;
+
+function line(l, may) {
+  const canWrite = (word) => l.canTell && Boolean(may(word, l.id).hat);
+  const side = html`<th scope="row"${l.canTell ? html` data-a="side" data-v="${l.id}" tabindex="0" class="wr" title="Side number"` : NOTHING}><span class="${l.tone === 'em' ? 'em' : ''}">${l.side ?? DASH}</span></th>`;
+  return html`<tr${l.canTell ? html` data-a="tell" data-v="${l.id}" class="can"` : html` class="gone"`}>${cell(l, 'event', l.event ?? DASH, canWrite('EVT'), 'Event')}${side}${cell(l, 'callsign', l.callsign, l.canTell && l.callsign !== null, 'Callsign')}<td>${shortType(l.type)}</td><td>${l.offAt === null ? '' : hhmm(l.offAt)}</td>${side}
+    ${cell(l, 'fuel', l.fuelLb === null ? NOTHING : html`<span class="${l.isLow ? 'em' : ''}">${fuel(l.fuelLb)}</span>`, canWrite('FUEL'), 'Fuel state, thousands of pounds')}<td><span class="${l.tone === 'ask' ? 'ask' : ''}">${l.profile}</span></td><td>${l.aboardAt === null ? '' : hhmm(l.aboardAt)}</td></tr>`;
 }
 
-export function boardSlots(look) {
-  const events = eventsOf(look), rows = events.flatMap((e, i) => [...(i ? [EMPTY] : []), ...e.lines.map(line)]);
+const nobody = () => ({ hat: null });
+export function boardSlots(look, may = nobody) {
+  const events = eventsOf(look), rows = events.flatMap((e, i) => [...(i ? [EMPTY] : []), ...e.lines.map(l => line(l, may))]);
   const blanks = (n) => Array.from({ length: Math.max(0, n) }, () => EMPTY);
   return { events: html`${events.map(event(look))}${Array.from({ length: 3 - events.length }, () => html`<tr><td></td><td></td><td></td><td></td></tr>`)}`, lines: html`${rows}${blanks(LINES - rows.length)}` };
 }
