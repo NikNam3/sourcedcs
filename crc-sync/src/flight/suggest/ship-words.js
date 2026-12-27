@@ -9,6 +9,8 @@ const { LIMITS } = require('../ship/limits.js');
 const { formationsOf } = require('../ship/formations.js');
 const { WINDOW_WORDS, CONFIRM } = require('../grammar/air-plan.js');
 
+const { deckWords } = require('./deck-words.js');
+
 const closed = (...texts) => texts.map(text => ({ text }));
 const open = (text, sample) => ({ text, open: true, sample: `${text}${sample}` });
 const otherThan = (value, usual) => (value === usual ? usual + 1 : usual);
@@ -39,7 +41,7 @@ function shipWords({ id, facts }, world, lookups) {
     ...closed(...[1, 2, 3].map(n => `CASE ${n}`), ...[1, 2, 3].map(n => `LCASE ${n}`)),
     open('MRAD ', otherThan(facts.shipNumbers.values.marshalDeg, 180)), open('DRAD ', otherThan(facts.shipNumbers.values.departureDeg, 180)), ...closed('X MRAD', 'X DRAD'),
     ...closed(...facts.shipNumbers.values.divertFields.map(f => `X DIV ${f}`)),
-    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2), ...steerWords({ id, facts }, world, lookups.steeringOf(id))];
+    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2), ...steerWords({ id, facts }, world, lookups.steeringOf(id)), ...deckWords({ facts }, lookups.deckPlanOf(id))];
 }
 
 const catapultWords = () => closed('LCH', 'SEC');

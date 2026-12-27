@@ -2,7 +2,7 @@
 
 // A ship as she is this second, for the panels of her Positions (docs/adr/0226): what DCS shows of her (index.js), nothing of it stored
 // and nothing decided. What is on the records (windows, Case, catapults, her aircraft) and her planned way go with her place on the flight wire.
-//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, late, rejoin, gaps, diverts, proposed }
+//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, late, rejoin, gaps, diverts, proposed, deck }
 //     at        { lat, lon, headingDeg, courseDeg, kt, magneticDeg } or null: she is not seen
 //     motion    { state, isWindAlarm } or null
 //     wind      { fromDeg, kt, gustKt } at her deck, true
@@ -26,6 +26,7 @@
 //     rejoin      { aircraft id: NM } of one that goes round again in Case III, on the final bearing · gaps [{ aheadId, id, nm, atNm, isTight }] on the final bearing: ship/measured/on-way.js
 //     area        { radiusNm, within }        her own airspace round her, as far as the areas it is limited to reach; null: she has none
 //     diverts     [{ id, bearingDeg, nm }]   her divert fields from where she is, bearings magnetic
+//     deck      flight/ship/deck-view.js: HANDLER's readings; null: her deck is not worked here
 //     proposed  { approachAt: { aircraft id: ms }, level: { aircraft id: FL } }   flight/ship/proposals.js
 // Unknown is null everywhere. Numbers are rounded to what a panel can show, so a ship that lies still sends the same again.
 
@@ -38,6 +39,7 @@ const { approachTimes, marshalDmes, popeyeLevels } = require('../../flight/ship/
 const { sunAfter } = require('../../flight/sun.js');
 const { isInFairway } = require('../../ship/fairway.js');
 const { SHIP } = require('../../ship/tuning.js');
+const { deckView } = require('../../flight/ship/deck-view.js');
 
 const FT_PER_M = 3.28084;
 const MINUTE_MS = 60_000;
@@ -61,10 +63,11 @@ function weatherOf(observation) {
  * @param {() => object|null} d.windNow the wind at a deck (ship/measured/deck-air.js)
  * @param {(ship) => { courseDeg, kt }|null} d.orderedNow @param {(ship) => object} d.windowsNow @param {(ship) => object} d.layoutNow steering/index.js
  * @param {(ship) => object[]} d.cameBackTo came-back.js
+ * @param {(world) => object} d.lookupsFor lookups.js
  * @param {(icao) => { lat, lon }|null} d.fieldAt
  * @param {{ now() }} d.clock mission time
  */
-function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, cameBackTo, fieldAt, clock }) {
+function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, cameBackTo, lookupsFor, fieldAt, clock }) {
   const placeOf = ({ lat, lon, headingDeg, kt }) => ({ lat: round(lat, 5), lon: round(lon, 5), headingDeg: compassDeg(headingDeg), kt: round(kt, TENTH) });
 
   function jetsOf(ship, her) {
@@ -153,6 +156,7 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         cameBack: cameBackTo(ship),
         marshalDme: marshalDmes(store.world(), ship), late: lateOf(ship, her, jets), rejoin, gaps: gapsOn(ship, jets, rejoin), diverts: her ? divertsOf(ship, her) : [],
         proposed: { approachAt: approachTimes(store.world(), ship, clock.now()), level: popeyeLevels(store.world(), ship) },
+        deck: deckView(store.world(), ship, lookupsFor(store.world()), clock.now()),
       };
     },
   };

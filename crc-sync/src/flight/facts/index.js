@@ -40,6 +40,8 @@ const PLACE_FACTS = registry('place', [
   require('./place/ship-numbers.js'),
   require('./place/ship-order.js'),
   require('./place/own-formations.js'),
+  require('./place/deck-jets.js'),
+  require('./place/deck-crew.js'),
 ]);
 
 const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [

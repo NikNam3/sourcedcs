@@ -13,6 +13,7 @@ import { shipAt } from './ship-sea.mjs';
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../../src/facility/directory.js');
 const { createShips } = require('../../src/flight-runtime/ships/index.js');
+const { createDeckUnits } = require('../../src/flight-runtime/ships/deck/units.js');
 const { createShipAircraftFeed } = require('../../src/flight-runtime/world-feed/ship-aircraft.js');
 
 const MS = 0.514444;
@@ -36,13 +37,15 @@ export function watchKit({ files = [carrierFile()], stations, steer, now, wall }
   k.link = (on) => { isUp = on; };
   k.clear = () => { clears++; };
   k.start = () => {
-    let ships = null;
-    const members = { ...shipMembers(directory, () => null), shipMotion: (id) => ships.motionOf(id), shipPosition: (id) => ships.positionOf(id), finalBearing: (id) => ships.finalBearingOf(id), minutesToDeck: (ship, id) => k.tankers?.minutesToDeck(ship, id) ?? null, shipTankers: (ship) => k.tankers?.viewOf(ship) ?? null, unit: (id) => ({ callsign: `Dagger${id}`, type: null, group: null }) };
+    let ships = null, deckUnits = null;
+    const members = { ...shipMembers(directory, () => null), shipMotion: (id) => ships.motionOf(id), deckUnits: (id) => deckUnits.deckUnitsOf(id), shipPosition: (id) => ships.positionOf(id), finalBearing: (id) => ships.finalBearingOf(id), minutesToDeck: (ship, id) => k.tankers?.minutesToDeck(ship, id) ?? null, shipTankers: (ship) => k.tankers?.viewOf(ship) ?? null, unit: (id) => ({ callsign: `Dagger${id}`, type: null, group: null }) };
     const lookupsFor = () => fixtureLookups(members);
     k.store = s.make({ lookupsFor });
     ships = createShips({ directory, store: k.store, trackStore, terrainStore: grid, weather: () => k.weather, observationAt: (at) => ({ at }), convergenceAt: () => 0, toMagnetic: (deg) => deg - 5,
       wallClock: { now: () => s.t.wall }, log: { warn: (m, d) => s.logs.push(['warn', m, d]) }, stationsOf: stations ?? ((ship) => k.steering?.stationsOf(ship) ?? null), comingFinal: (ship) => k.steering?.comingFinal(ship) ?? null });
     k.ships = ships;
+    deckUnits = createDeckUnits({ ships, store: k.store, directory });
+    Object.assign(k, { deckUnits, lookupsFor });
     k.steering = steer ? steer({ k, env: s.env, directory, store: k.store, ships, lookupsFor }) : null;
     k.world = shipFeed(k.store, members, s.t, { warn: (m, d) => s.logs.push(['warn', m, d]) });
     k.feed = createShipAircraftFeed({ store: k.store, codes: s.codeAllocator, lookupsFor, wallClock: { now: () => s.t.wall }, log: { warn: () => {} } });
@@ -55,9 +58,11 @@ export function watchKit({ files = [carrierFile()], stations, steer, now, wall }
       each(i);
       if (k.hasShip) k.putShip(SHIP_UNIT, k.ship);
       k.ships.tick();
+      k.deckUnits.note();
       k.steering?.tick();
       k.tankers?.tick();
       k.world.tick();
+      k.decks?.tick();
       k.feed.tick();
     }
     return k;

@@ -2,7 +2,7 @@
 
 // The jets at the ships: one memory for each (ship/measured/jet.js), at the ship nearest to it, and what is told of them. One object
 // for all ships.
-//   see(ships, tracks)      a second's look at them; `ships` is [{ ship, frame, deck, her, at }]
+//   see(ships, tracks)      a second's look at them; `ships` is [{ ship, frame, deck, her, headingDeg, at }]
 //   inputsOf(world, ship)   due now, [{ input, unit?, tells? }] · note(entry) it was sent
 //   all()                   every jet it has seen this second
 //   at(trackId)             { ship, jet, place } or null · isAreaEmpty(ship)
@@ -10,6 +10,7 @@
 const { stepJet } = require('../../ship/measured/jet.js');
 const { aircraftOfUnit, jetInputs, areaInputs, wasDropped, isExpected } = require('../../ship/measured/inputs.js');
 const { SHIP } = require('../../ship/tuning.js');
+const { norm } = require('../nav.js');
 
 const NOTHING_TOLD = Object.freeze({ approach: false, off: false, aboard: false });
 const APPROACH = Object.freeze(['PATTERN', 'FINAL']);
@@ -34,7 +35,7 @@ function createJets({ measuredOf, jetsOf }) {
     const was = other?.ship === entry.ship ? other : null;
     const jet = stepJet(was?.jet ?? null, place, entry.at, entry.deck);
     const isSame = was !== null && jet.phase !== 'AIR' && (jet.phase === was.jet.phase || (jet.phase === 'FINAL' && was.jet.phase === 'PATTERN')); // the same stay
-    return { ship: entry.ship, unit, type: track.type || null, jet, place, courseDeg: m.courseDeg, told: was ? stillTold(was.told, was.jet, jet) : NOTHING_TOLD,
+    return { ship: entry.ship, unit, type: track.type || null, jet, place, courseDeg: m.courseDeg, h: m.headingDeg === null ? null : norm(m.headingDeg - entry.headingDeg), told: was ? stillTold(was.told, was.jet, jet) : NOTHING_TOLD,
       since: was?.since ?? entry.at,
       isDropped: isSame && was.isDropped, isKnown: isSame && was.isKnown };
   }

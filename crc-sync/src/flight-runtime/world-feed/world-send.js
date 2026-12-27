@@ -11,6 +11,9 @@ const { recordOf } = require('../../flight/engine/world.js');
 /** Every fact version of the flight, as one text: an end is asked again once any of them moves. */
 const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:${fl.facts[n].version}`).join(' ') : null);
 
+/** What of a fact an input is about, when it holds several: a ship's windows (facts/place/air-plan.js), the jets and elevators of her deck (deck-jets.js). */
+const PARTS = Object.freeze(['window', 'side', 'lift']);
+
 /** The key of an input (its flight and kind, and of a relation which one) and the version it is judged against. */
 function keyOf(world, input) {
   if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(recordOf(world, input.end.subjectId)) };
@@ -26,7 +29,7 @@ function keyOf(world, input) {
     return { key: `${input.subjectId} ${input.relation}.${input.kind} ${which}`, version: world.relations[input.relationId]?.version ?? null };
   }
   const fact = recordOf(world, input.subjectId)?.facts?.[input.fact];
-  const which = input.args?.window === undefined ? '' : ` ${input.args.window}`; // one of a ship's windows (facts/place/air-plan.js)
+  const which = PARTS.filter(k => input.args?.[k] !== undefined).map(k => ` ${input.args[k]}`).join('');
   return { key: `${input.subjectId} ${input.fact}.${input.kind}${which}`, version: fact ? fact.version : null };
 }
 

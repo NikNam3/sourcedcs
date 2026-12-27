@@ -54,6 +54,8 @@ const MODULES = [
   require('./ship-numbers.js'),
   require('./ship-order.js'),
   require('./own-formations.js'),
+  require('./deck.js').deckJets,
+  require('./deck.js').deckCrew,
   require('./launch.js'),
   require('./recovery.js'),
   require('./ship-aircraft.js'),

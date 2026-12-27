@@ -16,6 +16,8 @@
 //   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
 //                           optional: carrier backend 3)
 //   shipSteering(ship)      how she is steered, for her panels; null: nobody steers her (late-bound: ships/steering/index.js viewOf)
+//   deckUnits(ship)         the aircraft DCS shows standing on her deck, `{ here: [{ unit, type, f, r, h }], left: [{ unit, at, isLanded }] }` (late-bound:
+//                           ships/deck/units.js); deckPlanOf(ship) the directory's
 //   shipTankers(ship)       what crc-sync does with her recovery tankers, for her panels; null: she has none (late-bound: ships/tanker/index.js viewOf)
 //   finalBearing(ship)      her final bearing, magnetic: planned, or while she is on the wind; else null (late-bound, optional: ships/index.js)
 //   unit(id)                what DCS calls one of its units, `{ callsign, type, group }`, or null: for the aircraft on her own deck
@@ -63,6 +65,7 @@ const { fixAt } = require('./track-geometry.js');
 const { trackIdOf } = require('../traffic/as-track.js');
 
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
+const NO_UNITS = Object.freeze({ here: Object.freeze([]), left: Object.freeze([]) });
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
 /**
@@ -96,6 +99,7 @@ function createLookups(deps) {
   const finalBearingOf = deps.finalBearingOf ?? (() => null);
   const shipSteeringOf = deps.shipSteeringOf ?? (() => null);
   const shipTankersOf = deps.shipTankersOf ?? (() => null);
+  const deckUnitsOf = deps.deckUnitsOf ?? (() => NO_UNITS);
   const minutesToDeckOf = deps.minutesToDeckOf ?? (() => null);
   const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
@@ -177,6 +181,8 @@ function createLookups(deps) {
       finalBearing: finalBearingOf,
       minutesToDeck: minutesToDeckOf,
       shipTankers: shipTankersOf,
+      deckPlanOf: D.deckPlanOf,
+      deckUnits: deckUnitsOf,
       unit(id) {
         const t = trackStore.get(id);
         return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null } : null;

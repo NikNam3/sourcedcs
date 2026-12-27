@@ -1,0 +1,55 @@
+'use strict';
+
+// The flight deck of a Nimitz ship in metres: `f` ahead of her middle and `r` right of it (DCS's own point of her), headings `h` in degrees
+// from the bow, clockwise. Data only; what is done with it is in geometry.js. Measured for the panel's approved mockup from DCS's ship and two
+// photos from above (docs/superpowers/specs/CARRIER-HANDOFF.md, "FLIGHT DECK").
+//   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
+//   catapults      where a jet stands to be launched, and how long the track is
+//   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
+//   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
+//                  F-14 can use. `beside`: what stands so near that an F-14 shuts it
+//   places         where cold jets are parked, by name; a spot's name is its number. The starboard bow row is 2.6 m aft and 3 m in of the photo's, where a
+//                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
+//   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
+//   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
+//   landing        where jets park after landing, in DCS's order (guide p. 101)
+
+const SPOTS = {
+  5: [-11, 34, -90], 6: [-23, 34, -90], 7: [-96, -34, 90], 8: [-108, -34, 90], 9: [-90, 34, -90], 10: [-102.5, 34, -90], 11: [35, 34, -90], 12: [23, 34, -90],
+  13: [6, 32.5, -90], 14: [-118, 28, -65], 15: [-129.2, 26.2, -52], 16: [-141.2, 24.2, -35],
+};
+
+module.exports = {
+  hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
+    [-117.2, -38.4], [13, -37.8], [22, -39.2], [35, -41.2], [64.5, -41.2], [94, -19.2], [102, -18.2], [150, -14.4]],
+  island: [[-64, 24.7], [-41.6, 23.6], [-35.5, 25.3], [-35, 38.5], [-44, 41.5], [-71, 42], [-76.6, 38], [-74, 31], [-66, 30]],
+  landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75 },
+  catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
+  catapultLength: 95,
+  elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
+  spots: SPOTS,
+  wide: [5, 7, 9, 11, 13, 14, 16],
+  beside: { 5: [6], 6: [5], 7: [8], 8: [7], 9: [10], 10: [9], 11: [12], 12: [11], 14: [15], 15: [14, 16], 16: [15] },
+  places: {
+    ...SPOTS,
+    BS1: [146.4, 10.5, -131], BS2: [132.4, 11, -131], BS3: [119.4, 12, -131], BS4: [107.4, 13, -131], BS5: [96.4, 14, -131], BS6: [86.4, 16, -131], BS7: [82, 26.5, -122],
+    BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
+    F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-134, -15.3, -9], S2: [-153, -12.3, -9],
+  },
+  order: {
+    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S1', 'S2', 'I1', 'I2', 'F1'],
+    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1', '7', '8'],
+    BOTH: ['13', '12', '11', 'F1'],
+  },
+  keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
+  zones: {
+    LAUNCH: [[[-121, -37], [-118, -37], [-117, -20], [-117, -17], [-121, -13], [-163, -6], [-166, -7], [-166, -14], [-164, -17], [-126, -21]],
+      [[-46, 8], [-31, 16], [-31, 38], [-109, 38], [-116, 31], [-141, 29], [-145, 28], [-147, 25], [-147, 22], [-144, 21], [-114, 16], [-110, 16], [-107, 19], [-101, 19]],
+      [[-1, 11], [2, 11], [10, 20], [15, 18], [18, 14], [21, 14], [25, 19], [32, 18], [41, 26], [47, 27], [53, 33], [72, 31], [77, 31], [78, 33], [69, 38], [-2, 38], [-5, 33], [-5, 18], [-2, 16]]],
+    RECOVERY: [[[-120, -38], [-16, -38], [-14, -35], [-166, -12], [-164, -17], [-126, -21]],
+      [[102, -18], [170, -12], [171, 11], [169, 13], [95, 19], [72, 38], [-82, 38], [-87, 30], [-87, 28], [-84, 27], [-82, 34], [-74, 35], [-71, 25], [-61, 26], [-57, 22], [-49, 20], [-45, 20], [-43, 24], [-37, 24],
+        [-35, 18], [-17, 14], [16, 14], [26, 7], [31, -6]],
+      [[2, -2], [10, -2], [8, 2], [-13, 3], [-13, 1]]],
+  },
+  landing: [SPOTS[16], SPOTS[15], SPOTS[14], SPOTS[10], SPOTS[9], [-77.8, 26.5, -90], [-63.5, 18.2, -76], [-40.1, 16.8, -90]],
+};

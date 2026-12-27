@@ -10,7 +10,8 @@
 //   coastNmAt(lat, lon)       the lookup `coastNm` (coast.js)
 //   escortsOf(ship)           [{ unit, id, name, type, at, relativeDeg, nm, state, minutes }], those her file names, else the ships of her DCS
 //                             group; `state` IN_STATION, MOVING, WAITING (S3), LOST, or null while nobody gives her a station
-//   jetsOf(ship)              [{ unit, phase, place, courseDeg }], every aircraft DCS shows at her
+//   jetsOf(ship)              [{ unit, type, phase, hasLanded, place, courseDeg, h }], every aircraft DCS shows at her; `h` its heading from her bow
+//   isMissing(unit)           DCS has not shown it for some seconds, and it showed others (measured/presence.js)
 //   formationOf(ship)         FORMED, CHANGING or null
 //   observationOf(ship)       the weather where she is (sim/field-weather.js)
 //   minimaFor(a, b)           how near two tracks may come at her (measured/minima.js), only when both have a ship aircraft there
@@ -83,7 +84,7 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
     const motion = stepMotion(same?.motion ?? null, { at: now, courseDeg: place.courseDeg, kt: place.kt, wind: deckAir(weather()), deckDeg: deck.landingAreaDeg,
       minWindKt: world.places[ship].facts.landingArea.values.minWindKt, wasSteady: runningWindow(world, ship) !== null });
     known.set(ship, { unit: at.unit, motion, isLost: false, at: place, escorts: lookAtEscorts(ship, same?.escorts ?? new Map(), her, place, tracks) });
-    return { ship, frame: frameOf(place, deck), deck, her, at: now };
+    return { ship, frame: frameOf(place, deck), deck, her, headingDeg: at.headingDeg, at: now };
   }
 
   /** Each due input against the world as the one before left it, each tried once. */
@@ -119,7 +120,7 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
   }
 
   /** The aircraft at her as they are measured (ship/measured/jet.js, frame.js). */
-  const jetsOf = (ship) => jets.all().filter(j => j.ship === ship).map(({ unit, jet, place, courseDeg }) => ({ unit, phase: jet.phase, place, courseDeg }));
+  const jetsOf = (ship) => jets.all().filter(j => j.ship === ship).map(({ unit, type, jet, place, courseDeg, h }) => ({ unit, type, phase: jet.phase, hasLanded: jet.hasLanded, place, courseDeg, h }));
   const escortsOf = (ship) => [...(known.get(ship)?.escorts.values() ?? [])];
   /** The final bearing as she sails now, magnetic; null while she is not on the wind. */
   function measuredFinalOf(ship) {
@@ -132,7 +133,7 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
     return at ? { lat: at.lat, lon: at.lon, headingDeg: at.headingDeg, courseDeg: at.courseDeg, kt: at.kt } : null;
   };
   return {
-    tick, escortsOf, jetsOf, positionOf, coastNmAt: createCoast(terrainStore),
+    tick, escortsOf, jetsOf, positionOf, isMissing: presence.isMissing, coastNmAt: createCoast(terrainStore),
     minimaFor: (a, b) => minimaOf(atShip(a.id), atShip(b.id)), isLowAtShip: (trackId) => isLowAllowed(atShip(trackId)),
     motionOf(ship) {
       const k = known.get(ship);

@@ -7,7 +7,7 @@
 //   LAUNCHED      off the deck · POPEYE  in cloud at the top of its climb · ON_TOP  above the clouds · KILO  ready for its mission
 // values { event, order, catapult, told, hold, offAt }: the plan stays with it after the launch, for the boards; `told` (TAXI) and
 // `hold` are marks, only on deck.
-// Kinds: HANDLER `list`, `delist`, `plan { event?, order?, catapult? }` (lists it too), `down` (broken), `tell`; PRIFLY `hold`,
+// Kinds: HANDLER `list`, `delist`, `plan { event?, order?, catapult? }` (lists it too), `down` (broken), `tell`, and the world the same while the deck works by itself (ship/deck-launch.js); PRIFLY `hold`,
 // `release`, `ready`; the world `off` (always believed); DEPARTURE `popeye`, `onTop`, `kilo`; effects `leave` (it is somebody
 // else's, or on its way back) and `nextLaunch { event }` (its window is over and it still stands there).
 
@@ -102,7 +102,7 @@ module.exports = defineFact({
   states: ['NONE', ...ON_DECK, ...IN_THE_AIR],
   initial: () => be('NONE', EMPTY),
   transitions: { list, delist, plan, hold, release, ready, down, tell, off, popeye, onTop, kilo, leave, nextLaunch },
-  writers: { list: HANDLER, delist: HANDLER, plan: HANDLER, down: HANDLER, tell: HANDLER, hold: PRIFLY, release: PRIFLY, ready: PRIFLY,
+  writers: { list: [HANDLER, WORLD], delist: HANDLER, plan: [HANDLER, WORLD], down: HANDLER, tell: [HANDLER, WORLD], hold: PRIFLY, release: PRIFLY, ready: PRIFLY,
     popeye: DEPARTURE, onTop: DEPARTURE, kilo: DEPARTURE, off: WORLD, leave: WORLD, nextLaunch: WORLD },
   cites: { list: 'CV NATOPS 5.1, 7.1', delist: 'CV NATOPS 5.1, 7.1', plan: 'CV NATOPS 5.1, 7.1', down: 'CV NATOPS 5.1', tell: 'CV NATOPS 7.1',
     hold: 'local', release: 'local', ready: 'CNATRA P-816', popeye: 'CV NATOPS 5.13.3.6', onTop: 'CNATRA P-816', kilo: 'CNATRA P-816',

@@ -6,13 +6,14 @@
 //   CLOSED  nobody lands · FOUL  not ready, `why`: PREPARED, HAND (`until` when, his guess), LANDING · READY  jets may land
 // Kinds: PRIFLY `prepare`, `ready`, `foul { minutes }`, and `minWind { kt }` in any state (the wind down the landing area the
 // ship must make, asked of the bridge, 5.2.2); the world `landed`, `cleared` (only a landing's FOUL ends by itself), `close`.
-// READY needs her window running, the ship STEADY, and every catapult the landing area crosses SECURED.
+// READY needs her window running, the ship STEADY, every catapult the landing area crosses SECURED, and no jet parked in it or towed across.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
 const { ROLES } = require('../../../facility/roles.js');
 const { LIMITS, MINUTE_MS } = require('../../ship/limits.js');
 const { lands } = require('../../ship/windows.js');
+const { deckOf, inLandingArea } = require('../../ship/deck/room.js');
 const { isRecoveryNear, runningWindow, launchingCatapults } = require('../../ship/reads.js');
 
 const WHYS = Object.freeze(['PREPARED', 'HAND', 'LANDING']);
@@ -34,7 +35,9 @@ function readyProblem(ctx) {
   if (!w || !lands(w)) return no('NO_WINDOW_OPEN', 'no window for a recovery is open');
   if (!isSteady(ctx)) return no('SHIP_NOT_STEADY', 'the ship is not steady on her course');
   const inTheWay = launchingCatapults(ctx.world, ctx.subjectId, ctx.lookups).filter(id => !ctx.lookups.isClearOfLandingArea(id));
-  return inTheWay.length ? no('CATAPULTS_IN_USE', inTheWay.join(', ')) : null;
+  if (inTheWay.length) return no('CATAPULTS_IN_USE', inTheWay.join(', '));
+  const deck = deckOf(ctx.world, ctx.subjectId, ctx.lookups), jets = deck ? inLandingArea(deck) : [];
+  return jets.length ? no('LANDING_AREA_FOUL', jets.map(j => j.side ?? 'a jet').join(', ')) : null;
 }
 const ready = kind(['FOUL'], (fact, args, ctx) => readyProblem(ctx) ?? be('READY', fact));
 

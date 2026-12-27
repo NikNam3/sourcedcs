@@ -224,6 +224,23 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CAT3 LCH` | catapult 3 launches |
 | `CAT3 SEC` | catapult 3 secured |
 
+The cold jets on her flight deck, by their side numbers. The tow, the elevators and the respots need `deckPlan` in the facility file; only HANDLER types them.
+
+| Command | What it does |
+|---|---|
+| `CVN72 TOW 403 BS1` | towed to that parking place |
+| `CVN72 TOW 403 122/15/229` | the same by hand: 122 m ahead of her middle, 15 m right of it, its nose 229 degrees from the bow |
+| `CVN72 TOWSTOP 403` | stands where it is; its tow is over |
+| `CVN72 TURN 403 90` | turns on the spot |
+| `CVN72 LOWER 403` | to the nearest free elevator and below |
+| `CVN72 RAISE 403` | up on a free elevator |
+| `CVN72 AWAY 403` | off the deck at once: a player waits for its spot |
+| `CVN72 SPARE 403` | ready for a pilot whose jet breaks; `X SPARE` |
+| `CVN72 DOWN 403` | broken, below first; `X DOWN` |
+| `CVN72 RESPOT RECOVERY` | the deck is set for a recovery; `LAUNCH`, `BOTH` |
+| `CVN72 DECK AUTO` | the system sets the deck for the next window; HANDLER may still tow |
+| `CVN72 DECK HAND` | only HANDLER moves jets |
+
 ## Aircraft at the ship
 
 On the aircraft's row, here the one with side number 405. The ship's panels send these same lines.

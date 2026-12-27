@@ -1,7 +1,7 @@
 // What a session on every Position of the test's ship is sent, from the real store, steering, tanker and measuring over a fake DCS: the
 // flight snapshot's tables and the ship picture. The client's tests draw its panels from it (crc-desktop/tests/fixtures/ship.json).
 //   node --import ./tests/helpers/isolate-state.mjs tests/helpers/ship-fixture.mjs     in crc-sync/: writes that file anew
-//   shipSession() -> { now, snapshot, picture }     tests/ship-fixture.test.mjs asks whether the file still has the shape
+//   shipSession() -> { now, snapshot, picture, decks }     tests/ship-fixture.test.mjs asks whether the file still has the shape
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -11,6 +11,7 @@ import { fixtureLookups } from './flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { sessionView } = require('../../src/flight-runtime/wire/session-view.js');
+const { wireTopology } = require('../../src/facility/wire-topology.js');
 const { createShipPicture } = require('../../src/flight-runtime/ships/picture.js');
 const { createCameBack } = require('../../src/flight-runtime/ships/came-back.js');
 const { deckAir } = require('../../src/ship/measured/deck-air.js');
@@ -22,7 +23,7 @@ const EAST = 5; // the variation of this sea
 
 /** An event under way: 405 coming down, 406 up and waiting, 407 and 410 on the launch list for the next launch, the tanker up. */
 async function scene() {
-  const k = tankerKit().start();
+  const k = tankerKit({ deckPlan: {} }).start();
   for (const [i, name] of Object.values(STEERING.escorts).entries()) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 * (i + 1) });
   k.cameBack = createCameBack({ store: k.store, clock: { now: () => k.t.now } });
   await k.up({ inMin: 40 });
@@ -34,6 +35,8 @@ async function scene() {
   k.ok({ source: 'world', subjectId: jets['406'].id, fact: 'launch', kind: 'off', args: {} });
   await k.sec(5);
   k.as('CV_MARSHAL', jets['406'].id, 'recovery', 'checkIn', { fuelLb: 5800 });
+  jets['400'] = k.jet('400'); // its pilot sits in it on spot 5
+  jets['400'].stand = [-11, 34];
   for (const side of ['407', '410']) { // not in the picture: nobody has spawned yet
     const id = k.ok({ source: 'world', shipAircraft: { ship: SHIP, side, type: 'FA-18C_hornet' } }).cause.subjectId;
     k.as('CV_HANDLER', id, 'launch', 'list');
@@ -43,6 +46,8 @@ async function scene() {
   for (const field of Object.keys(FIELDS)) k.as('CV_MARSHAL', SHIP, 'shipNumbers', 'divert', { field, on: true });
   k.bridge('shipOrder', 'stations', { stations: { DDG2: [200, 9] } }); // one on its way
   await k.sec(8);
+  k.as('CV_HANDLER', SHIP, 'deckJets', 'tow', { side: '403', to: { f: 50, r: 27, h: -90 } });
+  await k.sec(4);
   return k;
 }
 
@@ -51,14 +56,15 @@ export async function shipSession() {
   const toMagnetic = (deg) => deg - EAST;
   const lookups = fixtureLookups({ ...shipMembers(k.directory, () => null), shipMotion: k.ships.motionOf, shipPosition: k.ships.positionOf, finalBearing: k.ships.finalBearingOf,
     shipSteering: k.steering.viewOf, shipTankers: k.tankers.viewOf });
+  const [facility] = wireTopology(k.directory);
   const hats = HATS.filter(k.directory.isPosition);
   const view = sessionView({ world: k.store.world(), hats, marks: {}, directory: k.directory, planLink: { filedOf: () => null, planNoteOf: () => null }, now: k.t.now, lookups });
   const list = (table) => [...table.values()].map(e => e.obj);
   const plain = (v) => (v instanceof Map ? Object.fromEntries([...v].map(([id, x]) => [id, plain(x)])) : v?.obj ?? (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([id, x]) => [id, x?.obj ?? x])) : v));
   const picture = createShipPicture({ ships: k.ships, store: k.store, directory: k.directory, toMagnetic, windNow: () => deckAir(k.weather), orderedNow: k.steering.orderedNow,
     windowsNow: k.steering.windowsNow, layoutNow: k.steering.layoutNow, cameBackTo: k.cameBack.of,
-    fieldAt: (id) => FIELDS[id] ?? null, clock: { now: () => k.t.now } }).pictureOf(SHIP);
-  return { now: k.t.now, picture, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
+    lookupsFor: k.lookupsFor, fieldAt: (id) => FIELDS[id] ?? null, clock: { now: () => k.t.now } }).pictureOf(SHIP);
+  return { now: k.t.now, picture, decks: facility.decks, snapshot: { flightSeq: 1, flightEpoch: 'e', hats: view.hats, records: list(view.records), relations: list(view.relations), requests: list(view.requests),
     places: list(view.places), shipAircraft: list(view.shipAircraft), views: {}, sections: {}, options: plain(view.options), items: [] } };
 }
 

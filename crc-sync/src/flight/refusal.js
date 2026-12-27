@@ -47,6 +47,8 @@ const CODES = [
   'CATAPULT_NOT_CLEAR', 'NO_MARSHAL_ALTITUDE', 'NO_APPROACH_TIME', 'RECOVERY_CLOSING',
   // its recovery tanker (CV NATOPS 6.10; relations/tanking.js)
   'TANKER_NOT_SWEET', 'TANKER_EMPTY', 'TANKER_GOING_HOME', 'HAWK_TOO_LATE',
+  // its cold jets on deck (facts/place/deck-jets.js; ADR 0227)
+  'DECK_NOT_WORKED', 'NO_ROOM_ON_DECK', 'NO_ELEVATOR', 'LANDING_AREA_FOUL',
   // no simulated pilot can do it (pilot-word.js; ADR 0214)
   'PILOT_UNABLE',
 ];

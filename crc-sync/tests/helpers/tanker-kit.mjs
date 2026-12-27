@@ -3,11 +3,12 @@
 //   k.sky                       the fake · k.tk(i) the i-th tanker in it · k.its(i) its record, null without one · k.flight(i)
 //   k.plan(kind, inMin, more)   BRIDGE plans a window, its id · k.launchOn() PRIFLY opens CAT1
 //   k.up({ inMin })             a window LAUNCH and a RECOVERY `inMin` after it; the tanker is up and SWEET
+//   `deckPlan`  replaces keys of her deck's (ship-kit.mjs deckFile); without it nobody works her deck · jet.stand = [ahead, right] puts it on deck
 //   k.jet(side)                 a jet of a flight in the picture: { unit, id, flight, at }; `isFar` keeps it 12 NM abeam, commence(jet, nm) puts it on her final, moving
 //   k.rel()                     the latest relation tanking · k.fromShip(i) { aheadNm, rightNm } of a tanker, on the course its pattern is laid on · k.asked(what) how many such orders
 import { createRequire } from 'node:module';
 import { steerKit, SHIP } from './ship-steer.mjs';
-import { steeredFile, tankerFile, TANKER, cat } from './ship-kit.mjs';
+import { steeredFile, tankerFile, deckFile, TANKER, cat } from './ship-kit.mjs';
 import { deckJet, finalJet, offset } from './ship-sea.mjs';
 import { MIN } from '../ship-route-kit.mjs';
 
@@ -22,14 +23,15 @@ const { openTankings } = require('../../src/flight/ship/tankers.js');
 const RAD = Math.PI / 180;
 export { SHIP, TANKER, MIN };
 
-export function tankerKit({ tanker = {}, homeSec, wind = { fromDegTrue: 245, speedMps: 4.5 }, ...rest } = {}) {
+export function tankerKit({ tanker = {}, deckPlan = null, homeSec, wind = { fromDegTrue: 245, speedMps: 4.5 }, ...rest } = {}) {
   let k = null;
+  const withDeck = (file) => (deckPlan ? deckFile(deckPlan, file) : file);
   const at = (s) => ({ ...s, courseDeg: s.headingDeg });
   const flow = { wind: { ...wind }, aloft: { at2000: wind, at8000: wind } };
   const sky = createFakeTankers({ her: () => k.her(), wind: windAt(flow, 762), homeSec, onDeck: (s) => deckJet(at(s), -100, 28), onFinal: (s, nm) => finalJet(at(s), nm) });
   const fly = ({ k: kit, directory, store, ships, steering, lookupsFor, orders, clock, wallClock, log }) => createTankers({ directory, store, ships, routeOf: steering.orderedRouteOf,
     trackStore: kit.trackStore, weather: () => kit.weather, convergenceAt: () => 0, lookupsFor, orders, clock, wallClock, log });
-  k = steerKit({ ...rest, wind, sky, fly, files: [tankerFile({ orders: true, ...tanker }, steeredFile({ orders: true }))] });
+  k = steerKit({ ...rest, wind, sky, fly, files: [withDeck(tankerFile({ orders: true, ...tanker }, steeredFile({ orders: true })))] });
   const nameOf = (i) => `CRCTKR-${SHIP}-${TANKER.aircraft[i].side}`;
   Object.assign(k, {
     sky, tk: (i = 0) => sky.plane(nameOf(i)),
@@ -75,6 +77,7 @@ export function tankerKit({ tanker = {}, homeSec, wind = { fromDegTrue: 245, spe
     sky.step();
     for (const jet of k.moving) {
       if (jet.isFar) k.put(jet.unit, { ...offset(at(k.her()), 0, 22_000), altM: 2000, courseDeg: k.her().headingDeg, kt: 250, climbMs: 0 });
+      if (jet.stand) k.put(jet.unit, deckJet(at(k.her()), ...jet.stand));
       if (jet.nm === null) continue;
       jet.nm -= (jet.nm > 10 ? jet.kt - k.her().kt : 150 - k.her().kt) / 3600;
       k.put(jet.unit, jet.nm > 0 ? { ...finalJet(at(k.her()), jet.nm), kt: jet.nm > 10 ? jet.kt : 150 } : jet.past ? jet.past() : { ...finalJet(at(k.her()), jet.nm), altM: 200, climbMs: 3 });

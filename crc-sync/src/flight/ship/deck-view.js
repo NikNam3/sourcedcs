@@ -1,0 +1,46 @@
+'use strict';
+
+// What HANDLER is shown of the deck beside its facts (deckJets, deckCrew), worked out each second and stored nowhere. Pure.
+//   deckView(world, ship, lookups, now) -> null: nobody works her deck here (no `deckPlan` in the file), else
+//     isWorked   DCS shows her cold jets (`orders`)
+//     units      [{ id, side, type, f, r, h }]   the aircraft with a pilot on deck; `type` flight/ship/deck/types.js's, or null
+//     next       { FA18, F14 }   the spot DCS puts the next one on, null: none is free · landing  { f, r, h } where the next one that lands parks, or null
+//     wants      LAUNCH, RECOVERY, BOTH or null: what the next window needs
+//     minutes    { LAUNCH, RECOVERY, BOTH }   how long that respot takes from now
+//     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi
+//     catapults  { number: { blocked: [name], by: name|null } }
+//     tows       { side: [[f, r], …] } the way of each tow · proposed  { aircraft id: catapult id } (deck-launch.js)
+
+const R = require('./deck/room.js');
+const G = require('./deck/geometry.js');
+const T = require('./deck/tows.js');
+const { typeOf } = require('./deck/types.js');
+const { setFor } = require('./deck-due.js');
+const { proposedCatapults } = require('./deck-launch.js');
+const { shipAircraftOf } = require('../ship-aircraft/reads.js');
+
+const SETS = ['LAUNCH', 'RECOVERY', 'BOTH'];
+const tenth = (v) => Number(v.toFixed(1));
+const rounded = ({ f, r, h }) => ({ f: tenth(f), r: tenth(r), h: Math.round(h) });
+
+function deckView(world, ship, lookups, now) {
+  const handled = lookups.deckPlanOf(ship);
+  if (!handled) return null;
+  const deck = R.deckOf(world, ship, lookups), { plan } = handled, seen = lookups.deckUnits(ship).here;
+  const all = deck ?? { plan, ...world.places[ship].facts.deckJets.values, units: seen };
+  const byUnit = new Map(shipAircraftOf(world, ship).filter(a => a.unit !== null).map(a => [a.unit, a]));
+  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? '';
+  const [free] = R.landingRoom(all);
+  return {
+    isWorked: deck !== null,
+    units: seen.map(u => ({ id: byUnit.get(u.unit)?.id ?? null, side: byUnit.get(u.unit)?.side ?? null, type: typeOf(u.type), ...rounded(u) })),
+    next: { FA18: R.nextSpot(all, 'FA18'), F14: R.nextSpot(all, 'F14') }, landing: free ? rounded(free) : null, wants: setFor(world, ship),
+    minutes: Object.fromEntries(SETS.map(s => [s, deck ? Math.ceil(T.minutesFor(deck, T.respotMoves(deck, s))) : 0])),
+    area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => R.isInWay(all, all.jets[side])),
+    catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
+    tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, G.wayTo(j.at, j.to).map(p => [tenth(p.f), tenth(p.r)])])),
+    proposed: proposedCatapults(world, ship, lookups),
+  };
+}
+
+module.exports = { deckView };
