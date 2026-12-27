@@ -10,7 +10,8 @@ local VERSION = 2
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
 
-SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
+-- DCS gives every hook file globals of its own; what other files or Eval are to see goes into _G.
+_G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
 local movement = dofile(DIR .. "movement.lua")
 local terrain = require("terrain")
 local native, closed
@@ -64,7 +65,7 @@ local ANSWERS = {
   end,
 }
 
-SOURCE_GROUND = {
+_G.SOURCE_GROUND = {
   call = function(text)
     open()
     local done, answer = pcall(function()

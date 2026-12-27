@@ -15,6 +15,7 @@ const { alongLine, distance } = require('./geometry.js');
 const GAP_M = 30;
 const BESIDE_M = 14;      // farther off its way than that another is not in it
 const LOOK_M = 250;
+const GOES_M = 60;        // before the hold line of its runway DCS's tower is told that it goes, not sooner: from then on nobody lands
 const SHORT_M = 2;
 const OVER_M = 5;         // its nose so far over the hold line: it goes on, off the runway
 const BRAKE_MS2 = 0.9;    // the DCS side's (tools/dcs-ground/movement.lua SLOWS)
@@ -69,10 +70,11 @@ function howFar(route, me, word, others) {
   // one that is already on the runway it takes off from does not wait for who is beside it
   const trafficM = Math.min(Infinity, ...others.map(o => behind(route.points, me, o)));
   const most = Math.min(wordM, trafficM);
-  if (most === Infinity) return { stopM: null, tower: 'GO', why: null, shortOf: null };
+  const isAtRunway = route.toRunway && me.alongM + me.noseM > route.holds.at(-1).atM - GOES_M;
+  if (most === Infinity) return { stopM: null, tower: isAtRunway ? 'GO' : 'TAXI', why: null, shortOf: null };
   const isLinedUp = route.toRunway && hold === null && trafficM >= wordM;
   const why = trafficM < wordM ? 'TRAFFIC' : hold ? 'RUNWAY' : isLinedUp && !isOff ? 'LINED_UP' : null;
-  return { stopM: Math.max(most, 0), tower: route.toRunway && hold === null && word.mayEnter ? 'GO' : 'TAXI', why, shortOf: hold?.ends ?? null };
+  return { stopM: Math.max(most, 0), tower: isAtRunway && hold === null && word.mayEnter ? 'GO' : 'TAXI', why, shortOf: hold?.ends ?? null };
 }
 
 module.exports = { howFar, stoppingM };

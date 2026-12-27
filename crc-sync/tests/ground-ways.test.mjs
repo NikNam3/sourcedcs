@@ -48,6 +48,8 @@ test('the hold line, the runway, the takeoff', () => {
   const short = howFar(r, me(0), free, []);
   assert.deepEqual([short.why, short.tower, Math.round(line - short.stopM)], ['RUNWAY', 'TAXI', 10]);
   assert.deepEqual(short.shortOf, ['LTAG/05', 'LTAG/23']);
+  const goes = { ...free, mayEnter: true, mayTakeOff: true };
+  assert.deepEqual(howFar(r, me(0), goes, []), { stopM: null, tower: 'TAXI', why: null, shortOf: null }, 'others land until it is at the runway');
   const waits = howFar(r, me(line - 9.5), { ...free, mayEnter: true }, []);
   assert.deepEqual([waits.why, waits.tower, waits.stopM], ['LINED_UP', 'GO', r.lengthM]);
   assert.deepEqual(howFar(r, me(line - 9.5), { ...free, mayEnter: true, mayTakeOff: true }, []), { stopM: null, tower: 'GO', why: null, shortOf: null });
