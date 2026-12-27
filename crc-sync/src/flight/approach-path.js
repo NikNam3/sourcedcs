@@ -251,4 +251,4 @@ function approachWay({ leg, procedure }, lateral, ac, { assignedFt, magVar, spee
     fafNm: toFafNm(leg, ac, procedure, leg.leg === 'ARC' ? startOf(leg, procedure).arcNm : null) };
 }
 
-module.exports = { SLOW_EARLY_NM, LEGS, startFor, saysHow, approachOn, approachWay, isEstablishedOn, lowestFt };
+module.exports = { SLOW_EARLY_NM, LEGS, startFor, startOf, arcSide, isOnFinal, saysHow, approachOn, approachWay, isEstablishedOn, lowestFt };

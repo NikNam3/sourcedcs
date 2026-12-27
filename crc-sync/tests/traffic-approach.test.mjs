@@ -11,6 +11,7 @@ const { lookAhead } = require('../src/traffic/look-ahead.js');
 const { procedureFrom, onLine, nmBetween } = require('../src/flight/approach-procedure.js');
 const { isEstablishedOn } = require('../src/flight/approach-path.js');
 const { haversineM, projectPos } = require('../src/geo.js');
+const { approachAhead } = require('../src/flight/approach-ahead.js');
 
 const END = 'QQQQ/23';
 const SPEEDS = { arcKt: 180, finalKt: 150 };
@@ -236,4 +237,37 @@ test('established (P/CG): within half scale of the final course, along it, and o
   }
   assert.deepEqual([says('ILS', 10, 1.1), says('ILS', 10, -1.4), says('LOC', 5, 1.4)], [true, false, false]);
   assert.deepEqual([says('TAC', 10, 4.8), says('TAC', 10, -5.2)], [true, false]);
+});
+
+for (const [name, field] of Object.entries(FIELDS)) for (const remembers of [true, false]) {
+  test(`${name}: the way shown is the one it flies, ${remembers ? 'with' : 'without'} what the aircraft remembers`, () => {
+    const p = procedure(field, 'ILS');
+    const [hi] = p.starts;
+    const facts = cleared({ type: 'ILS', start: 'HI' });
+    const shown = (at) => approachAhead(facts.lateral, { ...at, approachLeg: remembers ? at.approach ?? null : null }, p, field.geometry.threshold);
+    const names = (at) => shown(at).map(x => x.name).filter(Boolean);
+    const from = outOf(hi, 0, 15);
+    const whole = shown(from);
+    assert.deepEqual(names(from), ['QQHII', 'QQLOO', 'QQFAF', 'QQSTP', '23']);
+    const arc = whole.filter(x => x.name === null);
+    assert.ok(arc.length >= 8 && arc.every(x => Math.abs(nmBetween(p.navaid, x) - 12) < 0.05));
+    const flown = fly(from, facts, envOf(field), { done: toThreshold(p) });
+    for (const place of whole.filter(x => x.name !== 'QQLOO')) assert.ok(Math.min(...flown.map(at => nmBetween(at, place))) < 1, `${place.name ?? 'the arc'} is flown over`);
+    const midArc = flown.find(at => at.approach.leg === 'ARC' && nmBetween(at, hi) > 5);
+    assert.deepEqual(names(midArc), ['QQLOO', 'QQFAF', 'QQSTP', '23']);
+    assert.ok(shown(midArc).length < whole.length - 3, 'the arc behind it is gone');
+    const late = flown.find(at => at.approach.leg === 'FINAL' && onLine(at, p.threshold, p.courseTrue).alongNm < 5);
+    assert.deepEqual(names(late), ['QQSTP', '23']);
+  });
+}
+
+test('going around: on to the runway and the missed approach\'s fix, then that fix alone', () => {
+  const field = FIELDS['right arc'];
+  const p = procedure(field, 'ILS');
+  const { lateral } = cleared({ type: 'ILS', start: 'HI' }, { state: 'MISSED_APPROACH' });
+  const on = (nm) => { const [lat, lon] = projectPos(p.threshold.lat, p.threshold.lon, p.courseTrue + 180, nm * 1852); return { lat, lon }; };
+  const names = (at, procedureNow = p) => approachAhead(lateral, at, procedureNow, field.geometry.threshold).map(x => x.name);
+  assert.deepEqual(names(on(2)), ['23', 'QQMIS']);
+  assert.deepEqual(names(on(-1)), ['QQMIS']);
+  assert.deepEqual(names(on(2), null), [], 'no published one: nobody knows');
 });

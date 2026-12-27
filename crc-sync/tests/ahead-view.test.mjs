@@ -2,10 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { inventedField } from './helpers/invented-approach.mjs';
 
 const require = createRequire(import.meta.url);
 const { createAheadView } = require('../src/flight-runtime/ahead-view.js');
 const { fixesLeft } = require('../src/automation/way-ahead.js');
+const { procedureFrom } = require('../src/flight/approach-procedure.js');
 
 const FIXES = { HERE: { lat: 35, lon: 29 }, NEAR: { lat: 35, lon: 29.8 }, THERE: { lat: 35, lon: 31 }, SOUTH: { lat: 34, lon: 31 } };
 const pointOf = (name) => FIXES[name] ?? null;
@@ -71,12 +73,13 @@ test('the way as places: a direct off the route too, and the airport at its end'
   assert.deepEqual(viewOf(at(29.4)).way(flight([], 'A_CTR', direct)), ['SOUTH']);
 });
 
-test('cleared for an approach: the fixes of the final still ahead and the runway, or the runway alone', () => {
-  const cleared = flight(['NEAR'], 'A_CTR', { state: 'APPROACH_CLEARED', values: { route: ['NEAR'], fix: null, heading: null, hold: null, instruction: null, approach: { type: 'ILS', runwayEnd: 'LCRA/28' } } });
-  const final = [{ fix: 'FAR', nm: 98, lat: 35, lon: 31 }, { fix: 'CLOSE', nm: 25, lat: 35, lon: 32.5 }];
-  const procedure = { threshold: { lat: 35, lon: 33 }, courseTrue: 90, final };
-  assert.deepEqual(viewOf(at(29.4), { procedure }).way(cleared), ['FAR', 'CLOSE', '28']);
-  assert.deepEqual(viewOf(at(32), { procedure }).way(cleared), ['CLOSE', '28']);
-  assert.deepEqual(viewOf(at(32.9), { procedure }).way(cleared), ['28']);
-  assert.deepEqual(viewOf(at(32)).way(cleared), ['28']);
+test('cleared for an approach: its route is over, the next fix and the next airspace are the approach\'s', () => {
+  const field = inventedField({ at: { lat: 35, lon: 33 }, courseTrue: 90 });
+  const procedure = procedureFrom(field.chart, field.geometry, { end: 'LCRA/28', type: 'ILS' });
+  const approach = { type: 'ILS', runwayEnd: 'LCRA/28', start: 'HI', joins: { fix: 'QQHII' } };
+  const cleared = flight(['HERE', 'NEAR'], 'A_CTR', { state: 'APPROACH_CLEARED', values: { route: ['HERE', 'NEAR'], fix: null, heading: null, hold: null, instruction: null, approach } });
+  const view = viewOf(at(29.4), { procedure });
+  assert.deepEqual(view.ahead(cleared), { fix: 'QQHII', position: 'B_CTR' });
+  assert.deepEqual(view.way(cleared).filter(Boolean), ['QQHII', 'QQLOO', 'QQFAF', 'QQSTP', '28']);
+  assert.deepEqual(viewOf(at(29.4)).way(cleared), ['28'], 'no published approach: the runway alone');
 });

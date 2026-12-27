@@ -5,6 +5,7 @@
 
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { groundOf } from '../panels/efsp/facility-topology.js';
+import { onCharts } from './charts.js';
 import { paintGroundMap, registerGroundLayers } from './ground-layers.js';
 import { followGroundNames } from './ground-names.js';
 import { serveGroundSymbols } from './ground-symbols.js';
@@ -33,4 +34,6 @@ export function openGroundMap(view) {
 
 export function drawGroundMap(view) { paintGroundMap(view, groundOf(view.field)?.ends ?? []); }
 
-onEfspChanged('snapshot', () => readyViews().filter(v => isGroundType(v.type)).forEach(drawGroundMap));
+const redraw = () => readyViews().filter(v => isGroundType(v.type)).forEach(drawGroundMap);
+onEfspChanged(['snapshot', 'airspace'], redraw);
+onCharts(redraw);

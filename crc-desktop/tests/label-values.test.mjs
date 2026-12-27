@@ -42,10 +42,14 @@ test('a drawn heading is magnetic, to 5 degrees, north is 360, and its line lies
 });
 
 test('the way crc-sync sends is the one drawn: down the approach to the runway', () => {
-  const way = [{ name: 'TAMOR', lat: 37, lon: 35 }, { name: '05', lat: 37.1, lon: 35 }];
+  const way = [{ name: null, lat: 36.8, lon: 35 }, { name: 'TAMOR', lat: 37, lon: 35 }, { name: '05', lat: 37.1, lon: 35 }];
   const record = { id: 'f1', callsign: 'RCH1', bindings: { track: 'sim:f1' }, life: { state: 'ACTIVE' }, facts: {}, ahead: { fix: null, position: null, way } };
   applyFlightSnapshot({ flightSeq: 1, flightEpoch: 'e', hats: [], records: [record], relations: [], requests: [], shipAircraft: [], items: [], places: [], views: {}, sections: {}, options: {} });
   tracks.set('sim:f1', { id: 'sim:f1', lat: 36.5, lon: 35 });
-  assert.deepEqual(routeAheadOf('sim:f1').map(p => p.name), ['TAMOR', '05']);
+  const ahead = routeAheadOf('sim:f1');
+  assert.deepEqual(ahead.map(p => p.name), [null, 'TAMOR', '05']);
+  const [line, ...fixes] = routeFeatures(at, ahead, '#fff');
+  assert.equal(line.geometry.coordinates.length, 4);
+  assert.equal(fixes.length, 2, 'a place on an arc has no mark');
   tracks.delete('sim:f1');
 });

@@ -51,7 +51,7 @@ function asTrack(ac, { callsign, type, code, refusedEnds = [], taxisAt = null, t
   const grid = (deg) => (Number.isFinite(gamma) ? norm(deg - gamma) : null);
   return { id: trackIdOf(ac), callsign, name: null, coalition: NEUTRAL, type, category: AIRCRAFT, player: null,
     lat: ac.lat, lon: ac.lon, alt: altM(ac.levelFt) ?? ac.levelFt * M_PER_FT,
-    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt, taxisTo, openStands };
+    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt, taxisTo, openStands, approachLeg: ac.approach ?? null };
 }
 
 module.exports = { trackIdOf, altMFor, asTrack };

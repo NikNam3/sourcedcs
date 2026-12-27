@@ -2,7 +2,7 @@
 
 // The rest of a contact's route with the time over each fix at its present ground speed: for the list of the opened label's next fix, and
 // on the map where the controller asked for it. The way is crc-sync's (`ahead.way`): the fixes left of what it was cleared, a direct off its
-// route too, or down the approach to the runway. A crc-sync that sends none: the next fix is its, the places are route-line.js's.
+// route too, or the published approach, its arc as places without a name. A crc-sync that sends none: the next fix is its, the places are route-line.js's.
 
 import { haversineM, kinematics, NM_M } from '../geo.js';
 import { missionNow } from '../mission-clock.js';
@@ -37,9 +37,9 @@ export function routeAheadOf(trackId) {
   return routeTimes(places, (way ? way[0]?.name : record.ahead?.fix) ?? null, { lat: t.lat, lon: t.lon, speedMs: kinematics(history.get(String(trackId)) ?? []).speedMs }, missionNow());
 }
 
-/** The way ahead as the map draws it: a line from the aircraft, and each fix with its time and the miles to it. Nothing without a fix ahead. */
+/** The way ahead as the map draws it, a place without a name (on an arc) in the line only: a line from the aircraft, and each fix with its time and the miles to it. Nothing without a fix ahead. */
 export function routeFeatures(from, ahead, color) {
   if (!ahead.length) return [];
   const line = { type: 'Feature', geometry: { type: 'LineString', coordinates: [from, ...ahead].map(p => [p.lon, p.lat]) }, properties: { color } };
-  return [line, ...ahead.map(({ name, lat, lon, time, nm }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { color, label: `${name}\n${`${time} ${nm}`.trim()}` } }))];
+  return [line, ...ahead.filter(p => p.name !== null).map(({ name, lat, lon, time, nm }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { color, label: `${name}\n${`${time} ${nm}`.trim()}` } }))];
 }
