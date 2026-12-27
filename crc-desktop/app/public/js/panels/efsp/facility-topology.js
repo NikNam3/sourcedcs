@@ -102,6 +102,9 @@ export function groundOf(field) {
   return null;
 }
 
+/** Is the Facility a ship's own? */
+export function worksShips(facilityId) { return (_entryOf(facilityId)?.ships.length ?? 0) > 0; }
+
 /** The Positions that work a ship. */
 export const positionsOfShip = (ship) => _entries.flatMap(e => e.ships.filter(s => s.ship === ship).flatMap(s => s.positions));
 

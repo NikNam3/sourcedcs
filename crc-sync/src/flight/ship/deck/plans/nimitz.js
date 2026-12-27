@@ -12,6 +12,8 @@
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players. 7 and 8 are in none: the rescue helicopter stands
 //                  there before a window (HANDLER may still tow a jet there)
+//                  L1 and L2 are at the stern in the landing area, where jets are packed while nobody lands. A second row ahead of them would shut in all of 14 to 16.
+//                  Ours, not tried in DCS
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
@@ -45,15 +47,16 @@ module.exports = {
     BS1: [146.4, 10.5, -131], BS2: [132.4, 11, -131], BS3: [119.4, 12, -131], BS4: [107.4, 13, -131], BS5: [96.4, 14, -131], BS6: [86.4, 16, -131], BS7: [82, 26.5, -122],
     BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
     F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
+    L1: [-150, -1, -9], L2: [-150, 9.5, -9],
   },
   order: {
-    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S1', 'S2', 'I1', 'I2', 'F1'],
+    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S2', 'L1', 'L2', 'S1', 'I1', 'I2', 'F1'],
     RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1'],
     BOTH: ['13', '12', '11', 'F1'],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
   zones: {
-    LAUNCH: [[[-121, -37], [-118, -37], [-117, -20], [-117, -17], [-121, -13], [-163, -6], [-166, -7], [-166, -14], [-164, -17], [-126, -21]],
+    LAUNCH: [[[-142, -8], [-142, 15], [-158, 17], [-158, -7]], [[-121, -37], [-118, -37], [-117, -20], [-117, -17], [-121, -13], [-163, -6], [-166, -7], [-166, -14], [-164, -17], [-126, -21]],
       [[-46, 8], [-31, 16], [-31, 38], [-109, 38], [-116, 31], [-141, 29], [-145, 28], [-147, 25], [-147, 22], [-144, 21], [-114, 16], [-110, 16], [-107, 19], [-101, 19]],
       [[-1, 11], [2, 11], [10, 20], [15, 18], [18, 14], [21, 14], [25, 19], [32, 18], [41, 26], [47, 27], [53, 33], [72, 31], [77, 31], [78, 33], [69, 38], [-2, 38], [-5, 33], [-5, 18], [-2, 16]]],
     RECOVERY: [[[-120, -38], [-16, -38], [-14, -35], [-166, -12], [-164, -17], [-126, -21]],

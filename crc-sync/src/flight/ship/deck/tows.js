@@ -163,6 +163,16 @@ function findOnce(q, shut) {
 /** Other places for one that finds no way to its own. */
 const otherPlaces = (deck, side) => deck.plan.order[deck.setFor].map(n => placeOf(deck, n)).filter(p => G.gap(p, deck.jets[side].at) > 1 && R.isRoom(deck, p, side) && !isGoingDown(deck, p, side)).slice(0, OTHER_PLACES);
 
+/** Jets of a respot take each other's places: the deepest is filled first, or the first ones there would shut the bow for the rest. */
+const isExchangeable = (j) => j.state === 'STANDING' && j.queue !== null && j.to !== null && !j.isBelow && !j.isByHand && j.type !== 'E2';
+function goalsFor(deck, side) {
+  const jet = deck.jets[side];
+  if (!isExchangeable(jet)) return [jet.to];
+  const names = deck.plan.order[deck.setFor], depth = (p) => { const i = names.indexOf(G.nameAt(deck.plan, p)); return i < 0 ? names.length : i; };
+  const free = Object.values(deck.jets).filter(isExchangeable).map(j => j.to).filter(p => !R.standingAt(deck, p, side).length);
+  return free.length ? free.sort((a, b) => depth(a) - depth(b)) : [jet.to];
+}
+
 function questionFor(deck, side, use, now) {
   const { at, type } = deck.jets[side];
   return { q: { plan: deck.plan, from: at, type, ...othersOf(deck, side, now), isShut: shutFor(deck, use) }, shut: [use, Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK')] };
@@ -187,7 +197,7 @@ function startDue(deck, use, now) {
   const all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
   const ordered = all.filter(s => deck.jets[s].isByHand), isOrdered = ordered.length > 0 && Math.floor(now / 1000) % BESIDE_S !== 0, waiting = isOrdered ? ordered : all; // a second in five for the rest
   if (!waiting.length || (!isOrdered && towed.some(j => now - j.since < BETWEEN_MS))) return null;
-  const second = Math.floor(now / 1000), side = waiting[second % waiting.length], jet = deck.jets[side], to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
+  const second = Math.floor(now / 1000), side = waiting[second % waiting.length], jet = deck.jets[side], goals = jet.isBelow ? [liftFor(deck, side, use)] : goalsFor(deck, side), [to] = goals;
   if (!to) return null;
   if (G.gap(jet.at, to) < 1) return { side, to, way: [[jet.at, to]] };
   if (!isOrdered && towed.length && second % BESIDE_S >= waiting.length) return null;
@@ -195,7 +205,7 @@ function startDue(deck, use, now) {
   const isStill = !towed.length && second % THOROUGH_S < waiting.length; // nobody it could wait for
   const way = R.standingAt(deck, to, side).length ? null : findOnce({ ...q, to, isQuick: !isStill }, shut);
   if (way) return { side, to, way };
-  for (const other of isStill && !jet.isBelow && !jet.isByHand ? otherPlaces(deck, side) : []) {
+  for (const other of isStill && !jet.isBelow && !jet.isByHand ? [...goals.slice(1), ...otherPlaces(deck, side)] : []) {
     const round = findOnce({ ...q, to: other, isQuick: true }, shut);
     if (round) return { side, to: other, way: round };
   }

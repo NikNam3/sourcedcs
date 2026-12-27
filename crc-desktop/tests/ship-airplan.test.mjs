@@ -11,8 +11,8 @@ const slots = (more = {}) => { const l = look(), shown = shownWindow(l, more.pic
 
 test('the next window is under the strip; one that is over is gone', () => {
   load();
-  assert.deepEqual(look().windows.map(w => w.label), ['W2', 'L2']);
-  assert.match(text(slots().line), /^RECOVERY W2 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:13 REMOVE$/);
+  assert.deepEqual(look().windows.map(w => w.label), ['R1', 'L2']);
+  assert.match(text(slots().line), /^RECOVERY R1 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:13 REMOVE$/);
   assert.match(text(slots({ picked: 'W3' }).line), /^LAUNCH L2 .* EBRC /);
 });
 
@@ -34,7 +34,7 @@ test('what keeps a window from being as asked', () => {
   assert.ok(f);
   const [w2, w3] = look().windows;
   assert.deepEqual([troubleOf(look(), w2), troubleOf(look(), w3)], ['WIND OUT OF LIMITS', 'LATE 7']);
-  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY W2 WIND OUT OF LIMITS', 'LAUNCH L2 LATE 7']);
+  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY R1 WIND OUT OF LIMITS', 'LAUNCH L2 LATE 7']);
   load((x) => { placeOf(x).facts.shipOrder.state = 'MANUAL'; });
   assert.equal(troubleOf(look(), look().windows[0]), 'MANUAL STEERING');
 });

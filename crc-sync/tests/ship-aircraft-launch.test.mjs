@@ -149,12 +149,12 @@ test('without an event it joins the next launch: when that is planned, or when i
   assert.equal(event(off), 4);
 });
 
-test('a launch without an event comes first: who has none goes in that one', () => {
+test('a launch nobody numbered is the next event: who is listed goes in that one, and in the one after when it is over', () => {
   const k = shipKit(), id = k.jet({});
   say(k, HANDLER, id, 'LIST');
   window(k, 'LAUNCH');
   ok(k.as('CV_BRIDGE', SHIP, 'airPlan', 'add', { kind: 'LAUNCH', event: 2, startAt: 60 * MIN }));
-  assert.equal(launch(k, id).values.event, null);
+  assert.equal(launch(k, id).values.event, 1);
   ok(k.event(SHIP, 'airPlan', 'open', { window: 'W1' }));
   ok(k.event(SHIP, 'airPlan', 'done', { window: 'W1' }));
   assert.equal(launch(k, id).values.event, 2);

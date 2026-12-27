@@ -10,7 +10,7 @@
 //   DONE        over · CANCELLED  taken out, or dropped by the world
 // LATE is no state: the start has passed and it is not OPEN. Where a window goes is ship/windows.js's.
 // `tankers`: how many recovery tankers one that lands gets, one where the ship has any (ship/tankers.js; ADR 0225).
-// Kinds: BRIDGE `add { kind, startAt?, minutes?, event?, tankers? }` (no start: as soon as possible), `change { window, startAt?,
+// Kinds: BRIDGE `add { kind, startAt?, minutes?, event?, tankers? }` (no start: as soon as possible; no event: ship/events.js), `change { window, startAt?,
 // minutes?, tankers? }`, `cancel { window, confirmed? }`; BRIDGE or PRIFLY `close { window, confirmed? }` (early): with jets waiting for it
 // refused with their number, JETS_WAITING, until it is sent again `confirmed`; the world, by the clock and the ship's
 // motion (ship/due.js), `lock`, `open`, `finish`, `done`, `drop`, each `{ window }`.
@@ -22,6 +22,7 @@ const { LIMITS, MINUTE_MS } = require('../../ship/limits.js');
 const { KINDS, WINDOW_STATES, place, endOf, lands, isAhead, isRunning, isOver } = require('../../ship/windows.js');
 const { holdsShip } = require('../../ship/reads.js');
 const { waitingFor } = require('../../ship/waiting.js');
+const { eventFor } = require('../../ship/events.js');
 
 const ID = /^W[1-9][0-9]*$/;
 const WINDOW_KEYS = ['event', 'id', 'kind', 'minutes', 'openedAt', 'startAt', 'state', 'tankers'];
@@ -73,7 +74,7 @@ function named(fact, args) {
 function add(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['kind'], optional: ['startAt', 'minutes', 'event', 'tankers'] }) ?? valueProblem(args);
   if (bad) return bad;
-  const w = { id: `W${fact.values.next}`, kind: args.kind, event: args.event ?? null, startAt: args.startAt ?? ctx.now,
+  const w = { id: `W${fact.values.next}`, kind: args.kind, event: args.event ?? eventFor(fact.values.windows, { kind: args.kind, startAt: args.startAt ?? ctx.now }), startAt: args.startAt ?? ctx.now,
     minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED', tankers: args.tankers ?? usualTankers(args, ctx) };
   return tankersProblem(w, ctx) ?? placed({ ...fact, values: { ...fact.values, next: fact.values.next + 1 } }, w, ctx.now);
 }

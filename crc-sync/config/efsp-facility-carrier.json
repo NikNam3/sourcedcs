@@ -110,11 +110,27 @@
         "orders": false,
         "plan": "NIMITZ",
         "airWing": [
-          { "side": "210", "type": "F14" }, { "side": "403", "type": "FA18" }, { "side": "204", "type": "F14" }, { "side": "314", "type": "FA18" },
-          { "side": "308", "type": "FA18" }, { "side": "103", "type": "F14" }, { "side": "302", "type": "FA18" }, { "side": "321", "type": "FA18" },
-          { "side": "407", "type": "FA18" }, { "side": "316", "type": "FA18" }, { "side": "600", "type": "E2" }, { "side": "602", "type": "E2" },
-          { "side": "721", "type": "S3" }, { "side": "100", "type": "F14" }, { "side": "400", "type": "FA18" }, { "side": "410", "type": "FA18" },
-          { "side": "612", "type": "H60" }
+          { "side": "210", "type": "F14", "code": "5210" },
+          { "side": "403", "type": "FA18", "code": "5403" },
+          { "side": "204", "type": "F14", "code": "5204" },
+          { "side": "314", "type": "FA18", "code": "5314" },
+          { "side": "308", "type": "FA18", "code": "5370" },
+          { "side": "103", "type": "F14", "code": "5103" },
+          { "side": "302", "type": "FA18", "code": "5302" },
+          { "side": "321", "type": "FA18", "code": "5321" },
+          { "side": "407", "type": "FA18", "code": "5407" },
+          { "side": "316", "type": "FA18", "code": "5316" },
+          { "side": "600", "type": "E2", "code": "5660" },
+          { "side": "602", "type": "E2", "code": "5602" },
+          { "side": "721", "type": "S3", "code": "5721" },
+          { "side": "405", "type": "FA18", "code": "5405" },
+          { "side": "310", "type": "FA18", "code": "5310" },
+          { "side": "101", "type": "F14", "code": "5101" },
+          { "side": "102", "type": "F14", "code": "5102" },
+          { "side": "100", "type": "F14", "code": "5110" },
+          { "side": "400", "type": "FA18", "code": "5440" },
+          { "side": "410", "type": "FA18", "code": "5410" },
+          { "side": "612", "type": "H60", "code": "5612" }
         ]
       }
     }

@@ -84,7 +84,7 @@ function callsignTaken(world, item) {
 
 /** The flights whose bound code the undo may change: a record it reopens or restores, a clearance it restores. */
 const codeSubjects = (item) => [...new Set(item.changes.filter(c => (c.ref.type === 'life' && c.from?.state === 'ACTIVE')
-  || (c.ref.type === 'record' && c.from !== null) || (c.ref.type === 'fact' && c.ref.fact === 'clearance'))
+  || c.ref.type === 'squawk' || (c.ref.type === 'record' && c.from !== null) || (c.ref.type === 'fact' && c.ref.fact === 'clearance'))
   .map(c => c.ref.subjectId))].sort(compareIds);
 
 /**
@@ -167,7 +167,7 @@ function laterChange(world, item) {
     if (!inItem.has(keyOf({ type: 'record', subjectId: a.id })) && goneFlights.has(a.flightId)) return `ship aircraft ${a.id} flies as what the undo removes`;
   }
   const endedHere = new Set(item.changes.filter(c => c.ref.type === 'life').map(c => c.ref.subjectId));
-  const ended = item.changes.find(c => ['fact', 'link', 'callsign'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
+  const ended = item.changes.find(c => ['fact', 'link', 'callsign', 'squawk'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
     && recordOf(world, c.ref.subjectId)?.life?.state === 'ENDED');
   return ended ? `${recordOf(world, ended.ref.subjectId).kind === 'flight' ? 'flight' : 'ship aircraft'} ${ended.ref.subjectId} ended since` : null;
 }

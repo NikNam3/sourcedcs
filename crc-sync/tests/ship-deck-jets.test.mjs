@@ -39,7 +39,7 @@ const apart = (k) => { const all = Object.values(k.jets()).filter(j => j.state =
 
 test('the air wing stands as for a launch, the rest is below; nobody works a deck DCS shows nothing of', () => {
   const k = deck();
-  assert.deepEqual([k.count('STANDING'), k.count('HANGAR')], [13, WING.length - 13]);
+  assert.deepEqual([k.count('STANDING'), k.count('HANGAR')], [15, WING.length - 15]);
   apart(k);
   assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
   assert.deepEqual([1, 2].map(n => onCatapult(k.deck(), n).blocked), [[], []]);
@@ -60,7 +60,7 @@ test('a respot for a recovery clears the landing area, four tows at a time, one 
   assert.equal(most, 4);
   assert.ok(Math.abs(k.now() / MIN - estimate) < 1.5, `${k.now() / MIN} min, thought ${estimate}`);
   assert.deepEqual(inLandingArea(k.deck()), []);
-  assert.equal(k.count('STANDING'), 13);
+  assert.equal(k.count('STANDING'), 15);
   apart(k);
   assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
 });
@@ -139,7 +139,7 @@ test('no way: the view says so and names who is in it; nothing while somebody st
 
 test('an elevator: down with the jet in 20 seconds, up again in 27; and up with one from below', () => {
   const k = deck({ hand: true });
-  for (const side of Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING' && s !== '403')) ok(k.say(`AWAY ${side}`));
+  for (const side of Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING' && !['403', '407', '316'].includes(s))) ok(k.say(`AWAY ${side}`)); // the hangar holds 17
   ok(k.say('LOWER 403'));
   assert.equal(k.say('LOWER 403').refusal, 'BAD_TRANSITION');
   k.run(5, () => k.jet('403').state === 'RIDING');
@@ -174,6 +174,7 @@ test('marks; a broken jet goes below first', () => {
 
 test('the landing area is not READY with a jet in it, and no tow crosses it while it is', () => {
   const k = deck({ hand: true });
+  for (const side of ['316', '721']) ok(k.say(`AWAY ${side}`)); // packed at the stern
   ok(k.type(BRIDGE, SHIP, 'WIN RECOVERY'));
   k.at(SEC);
   k.pass();
@@ -233,4 +234,15 @@ test('the words of the deck are offered to HANDLER only', () => {
   const words = (hat) => suggestFor(k.world(), SHIP, hat, [hat], k.ctx()).map(w => w.text);
   for (const w of ['TOW ', 'LOWER ', 'RAISE ', 'AWAY ', 'SPARE ', 'DOWN ', 'RESPOT RECOVERY', 'DECK AUTO']) assert.ok(words(HANDLER).includes(w), w);
   assert.ok(!words(PRIFLY).includes('TOW '));
+});
+
+test('a full deck clears for a recovery and packs again for a launch: nobody shuts the bow for the others', () => {
+  for (const setFor of ['RECOVERY', 'LAUNCH']) {
+    const k = deck({ hand: true });
+    if (setFor === 'LAUNCH') { ok(k.say('RESPOT RECOVERY')); k.run(15); }
+    ok(k.say(`RESPOT ${setFor}`));
+    k.run(15, () => !Object.values(k.jets()).some(j => j.queue !== null || j.state === 'TOWED'));
+    assert.deepEqual([k.count('STANDING'), k.count('HANGAR'), Object.values(k.jets()).filter(j => isInWay(k.deck(), j)).length], [15, WING.length - 15, 0], setFor);
+    apart(k);
+  }
 });

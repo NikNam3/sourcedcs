@@ -2,9 +2,10 @@
 
 // Which map a held flight is worked on (docs/adr/0210), top down: its Position's own map; while that one cannot be seen, the next higher
 // map that can: the airfield's Ground map, its approach control's Approach map, the Center map. Never a lower one. The map of the
-// highest Position held always stays open, so there is one for every flight. Pure.
+// highest Position held always stays open, so there is one for every flight. At a ship nothing is above her own maps: no Center covers her
+// Positions (docs/adr/0231). Pure.
 
-import { facilityOfPosition } from '../panels/efsp/facility-topology.js';
+import { facilityOfPosition, worksShips } from '../panels/efsp/facility-topology.js';
 import { isRadarType, rankOf } from './map-types.js';
 import { once, opensMap, workedAt } from './position-maps.js';
 import { sameMap } from './saved-maps.js';
@@ -15,7 +16,7 @@ export function homeMaps(positionId) { const maps = workedAt(positionId); return
 /** Is the map above the Position's own: of a higher type, and for the same Facility where a type has one map for each? */
 function isAbove(map, positionId) {
   const [home] = homeMaps(positionId);
-  return !!home && rankOf(home.type) > 0 && rankOf(map.type) > rankOf(home.type) && (!map.facility || map.facility === facilityOfPosition(positionId));
+  return !!home && !worksShips(facilityOfPosition(positionId)) && rankOf(home.type) > 0 && rankOf(map.type) > rankOf(home.type) && (!map.facility || map.facility === facilityOfPosition(positionId));
 }
 
 /** The maps that stay open: those of the held Positions no other held Position's map is above, but for a Position that works on panels. */
