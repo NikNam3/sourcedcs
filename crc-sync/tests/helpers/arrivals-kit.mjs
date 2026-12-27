@@ -72,7 +72,7 @@ export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, ste
     return field && type !== 'RNAV' ? procedureFrom(field.charts[end].chart, field.charts[end].geometry, { end, type }) : null;
   };
   const spotAt = (id) => { const s = TAXIWAYS.spots.find(x => x.id === id); return s ? { lat: s.lat, lon: s.lon } : null; };
-  const dcs = given ?? createFakeAircraft({ landAt: (p) => nearest(p).middle, spotAt });
+  const dcs = given ?? createFakeAircraft({ landAt: (p) => nearest(p).middle, spotAt, places: TAXIWAYS.spots.map(s => [s.id, s.lat, s.lon]) });
   const k = centersKit({ networksOf: FIELDS.includes(GROUND_FIELD) ? invented : undefined, sot, fields: FIELDS.map(f => f.file), procedureOf, points: [...TRAFFIC_POINTS, ...startPoints],
     approaches: FIELDS.map(f => ({ pos: f.ap, center: f.center, ...f.at, nm: 30, topFt: 14000 })), ...options });
   const arrivals = Object.entries(perHour).map(([field, n]) => ({ field, perHour: n, most: 3, types }));

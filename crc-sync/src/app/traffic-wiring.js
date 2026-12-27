@@ -31,6 +31,7 @@ const { createArrivalsSpawner } = require('../traffic/arrivals-spawner.js');
 const { createGroundHook } = require('../ground/hook.js');
 const { createMover } = require('../ground/mover.js');
 const { createTaxiing } = require('../traffic/taxiing.js');
+const { createParkingCheck } = require('../traffic/parking-check.js');
 const { createDeparture } = require('../traffic/departure.js');
 const { createDeparturesSpawner } = require('../traffic/departures-spawner.js');
 
@@ -95,7 +96,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
   const ends = createLandingEnds(directory);
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
-  const taxiing = hook && createTaxiing({ networks, hook, mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
+  const taxiing = hook && createTaxiing({ networks, hook, parking: createParkingCheck({ networks, dcs: dcsAircraft, runwayAt: geometry.runwayAt, wallClock, log }), mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
     world: () => store.world(), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, takeoffEnds: createLandingEnds(directory), wallClock, log });
   const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing });
   const departure = taxiing && createDeparture({ taxiing, runway, dcs });

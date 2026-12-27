@@ -7,6 +7,7 @@ it likes, and there are no simulated departures.
 | --- | --- |
 | `SourceGround.lua` | The DCS hook: takes crc-sync's four questions (`hello`, `drive`, `look`, `forget`; described in its head) |
 | `movement.lua` | One aircraft: its way, where it stops, what DCS's tower is told. Pure |
+| `pace.lua` | How fast it may taxi at each place of its way. Pure |
 | `way.lua` | Turns a way into the curve DCS drives along. Pure |
 | `native/` | `source_ground.dll`: reads and writes the aircraft's own taxi route. Decides nothing |
 | `install.ps1` | Copies it all into a DCS profile |

@@ -2,7 +2,7 @@
 
 // The traffic's aircraft on the ground, moved on our word (docs/adr/0221): what each one may do from its strip (ground/word.js), who else is there,
 // and its next order (ground/mover.js). It is only possible at a field with a network of taxiways (config/ground/) and while the DCS side
-// answers (ground/hook.js); without, `isReady` is false and DCS taxis an arrival as it likes.
+// answers (ground/hook.js) and DCS has the parking places of the file (parking-check.js); without, `isReady` is false and DCS taxis an arrival as it likes.
 // An aircraft's `ground` is `{ field, spot, isIn }`: the parking place it comes from or goes to, `isIn` for one that has landed.
 
 const { endsInUse } = require('../flight/world-reads.js');
@@ -25,13 +25,14 @@ const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true
 
 /**
  * @param {object} d
+ * @param {{ isRight(field): boolean, clear() }} d.parking parking-check.js
  * @param {{ of(field) }} d.networks ground/network.js @param {object} d.hook ground/hook.js @param {object} d.mover ground/mover.js
  * @param {object} d.dcs dcs-aircraft.js @param {object} d.runway runway-watch.js @param {object} d.directory @param {(pos) => string} d.whoWorks
  * @param {() => object} d.world the flight store's @param {(dcsType) => { lengthM, spanM }|null} d.sizeOf @param {{ now() }} d.wallClock
  * @param {{ refuses(end), refused(): string[], clear() }} d.takeoffEnds landing-ends.js's, for the ends DCS does not take off from
  * @param {{ warn }} d.log
  */
-function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks, world, sizeOf, takeoffEnds, wallClock, log }) {
+function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory, whoWorks, world, sizeOf, takeoffEnds, wallClock, log }) {
   const objectIds = new Map(); // id -> { id: number|null, askedAt }
   const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot }
 
@@ -54,7 +55,7 @@ function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks
     const open = openEnd(ends[0].end);
     return open === ends[0].end || !isHuman(directory.runwayOwner(field)) ? open : null;
   }
-  const isReady = (field) => networks.of(field) !== null && hook.isUp();
+  const isReady = (field) => networks.of(field) !== null && hook.isUp() && parking.isRight(field);
   const noseOf = (ac) => (sizeOf(ac.dcsType)?.lengthM ?? 2 * OTHER_NOSE_M) / 2;
 
   /** From its parking place it leaves either way. */
@@ -119,7 +120,7 @@ function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks
     letGo(id) { mover.letGo(id); objectIds.delete(id); kept.delete(id); },
     /** Those of the fleet that keep a parking place. */
     keepOnly(ids) { for (const id of [...kept.keys()]) if (!ids.has(id)) this.letGo(id); },
-    missionLoaded() { objectIds.clear(); kept.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
+    missionLoaded() { parking.clear(); objectIds.clear(); kept.clear(); takeoffEnds.clear(); mover.missionLoaded(); },
   };
 }
 

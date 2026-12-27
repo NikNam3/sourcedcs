@@ -3,6 +3,7 @@
 // The orders for an aircraft in its parking place (docs/adr/0221), beside dcs-lua.js's. Pure text. Flown at Incirlik on 2026-12-26:
 //   parkLua      a new aircraft, engines off, in the parking place of that Term_Index: `uncontrolled`, so it stands there until it is started
 //   startLua     starts the engines, and it taxis when DCS's tower lets it
+//   parkingLua   `{ ok, places: [[Term_Index, lat, lon], ...] }` of the field at `runwayAt`
 //   objectIdLua  `{ ok, id }`: the number the hook environment knows it by, which is not the unit id DCS-gRPC reports
 
 const { COMMON, FIELD, number, place, point, text } = require('./dcs-lua.js');
@@ -30,9 +31,15 @@ function startLua({ name }) {
 g:getController():setCommand({id="Start",params={}}) return net.lua2json({ok=true})`;
 }
 
+function parkingLua({ runwayAt }) {
+  return `-- traffic places here${COMMON}${FIELD}local base=fieldAt(${place(runwayAt)}) if not base then return net.lua2json({ok=false,why="no field there"}) end
+local out={} for _,p in ipairs(base:getParking()) do local lat,lon=coord.LOtoLL(p.vTerminalPos) out[#out+1]={p.Term_Index,lat,lon} end
+return net.lua2json({ok=true,places=out})`;
+}
+
 function objectIdLua({ name }) {
   return `-- traffic id ${name}${COMMON}local g=find(${text(name)}) if not g then return net.lua2json({ok=false,why="not there"}) end
 return net.lua2json({ok=true,id=g:getUnit(1).id_})`;
 }
 
-module.exports = { parkLua, startLua, objectIdLua };
+module.exports = { parkLua, startLua, parkingLua, objectIdLua };

@@ -907,6 +907,7 @@ Aircraft that come to land by themselves. As shipped none do.
 Arrivals taxi where the strip says, and aircraft leave by themselves. As shipped nothing of it happens.
 
 1. **The DCS side.** Install `tools/dcs-ground` on the DCS machine (its README). `docker compose logs crc-sync | grep "on the ground"`: `aircraft are moved on the ground`, or why not.
+   `DCS has other parking places than the field's file`: a DCS update numbered them anew. Nobody is moved there until the file is made again (below).
 2. **Arrivals** taxi over our taxiways from then on, at every field with a `config/ground/<field>.json` (shipped: LTAG), for every type with a `size` in `config/traffic.json`.
 3. **Departures.** In `state/traffic.json`: `{ "departures": [{ "field": "LTAG", "perHour": 2, "most": 2, "types": ["C17", "C130"], "to": ["ETAR", "LICZ"] }] }`, then restart crc-sync. The list replaces the shipped one whole. crc-sync
    must reach the SOT: it files the plans there.

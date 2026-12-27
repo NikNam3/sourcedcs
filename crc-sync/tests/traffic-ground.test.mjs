@@ -75,6 +75,15 @@ test('an arrival taxis to a parking place that is free, stands there and is take
   assert.ok(nm(k.aircraft(id), spot) * 1852 < 5, why(k, id));
 });
 
+test('DCS has its parking places numbered anew: nobody is moved, arrivals as before, no departures', async () => {
+  const k = groundKit();
+  const right = [...k.dcs.places];
+  k.dcs.places.splice(0, right.length, ...right.map(([id, ...at], i) => [right[(i + 1) % right.length][0], ...at]));
+  await k.run(1800);
+  assert.equal(k.active().length, 0, JSON.stringify(k.logs));
+  assert.ok(k.logs.some(([text]) => /other parking places/.test(text)), JSON.stringify(k.logs));
+});
+
 test('without the DCS side: arrivals as before, no departures', async () => {
   const k = groundKit({ perHour: { QQQQ: 1 } });
   k.dcs.hook.isUp = false;

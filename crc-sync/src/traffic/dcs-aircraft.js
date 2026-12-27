@@ -117,6 +117,8 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
     route: (id, points, done) => ask(`route ${nameOf(id)}`, routeLua({ name: nameOf(id), points }), done),
     /** Any other order for it: `luaOf(its group's name)`, `what` in one word for the log. */
     order: (id, what, luaOf, done) => ask(`${what} ${nameOf(id)}`, luaOf(nameOf(id)), done),
+    /** A question about a field, not about an aircraft. */
+    askField: (field, what, lua, done) => ask(`${what} ${field}`, lua, done),
     /** Once a second, before anybody asks for something. */
     tick() {
       const now = wallClock.now();

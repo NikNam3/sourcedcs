@@ -47,6 +47,14 @@ test('over the taxiways it was given, in their order; no such way is null', () =
   assert.equal(isWay(net, from(6), ['S', 'E']), true, 'the last one leads onto the runway');
 });
 
+test('taxiways that lead nowhere near the runway or the parking place it is to go to are no way', () => {
+  for (const [via, is] of [[['A'], true], [['A', 'N', 'C'], true], [['S'], false], [['N'], false], [['A', 'N'], false]]) {
+    assert.equal(isWay(net, from(5), via), true, 'in that order');
+    assert.equal(isWay(net, from(5), via, { runwayEnd: 'LTAG/05' }), is, via.join(' '));
+  }
+  assert.equal(isWay(net, from(5), ['S'], { spot: 6 }), routeOver(net, { from: from(5), to: { spot: 6 }, via: ['S'] }) !== null);
+});
+
 test('back along the runway: across it, up the other side, in farther down, round at the end', () => {
   const r = to05(['A', 'N', 'C']);
   assert.equal(r.via.slice(-3).join(' '), 'A N C');

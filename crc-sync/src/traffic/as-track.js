@@ -4,7 +4,7 @@
 // more unit beside those DCS reports, a neutral
 // aircraft without a player whose transponder sends its flight's code. `flown`, what it has flown over, is there for whoever
 // works out its way (flight/cleared-path.js), `limited` what its pilot is unable to do (limits.js), `landsAt`, null again once it is down,
-// `refusedEnds` (landing-ends.js) and `taxisAt`, the field it is moved on our word on the ground of (taxiing.js), for what its pilot accepts (flight/pilot-word.js). An aircraft keeps true directions and the level its altimeter shows; a track has
+// `refusedEnds` (landing-ends.js) and `taxisAt`, the field it is moved on our word on the ground of (taxiing.js), `taxisTo` the parking place one that landed goes to, for what its pilot accepts (flight/pilot-word.js). An aircraft keeps true directions and the level its altimeter shows; a track has
 // grid directions and metres above the sea, as DCS gives them.
 
 const { isDown } = require('./phase.js');
@@ -42,16 +42,16 @@ function altMFor(levelFt, pressureAltFt) {
 
 /**
  * @param {object} ac traffic/fly.js's Aircraft
- * @param {{ callsign: string, type: string, code: string|null, refusedEnds?: string[], taxisAt?: string|null, convergenceAt: (lat, lon) => number|null,
+ * @param {{ callsign: string, type: string, code: string|null, refusedEnds?: string[], taxisAt?: string|null, taxisTo?: number|null, convergenceAt: (lat, lon) => number|null,
  *   altMFor: (levelFt) => number|null }} d callsign, type and code are the strip's
  * @returns {object} what TrackStore#update takes
  */
-function asTrack(ac, { callsign, type, code, refusedEnds = [], taxisAt = null, convergenceAt, altMFor: altM }) {
+function asTrack(ac, { callsign, type, code, refusedEnds = [], taxisAt = null, taxisTo = null, convergenceAt, altMFor: altM }) {
   const gamma = convergenceAt(ac.lat, ac.lon);
   const grid = (deg) => (Number.isFinite(gamma) ? norm(deg - gamma) : null);
   return { id: trackIdOf(ac), callsign, name: null, coalition: NEUTRAL, type, category: AIRCRAFT, player: null,
     lat: ac.lat, lon: ac.lon, alt: altM(ac.levelFt) ?? ac.levelFt * M_PER_FT,
-    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt };
+    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt, taxisTo };
 }
 
 module.exports = { trackIdOf, altMFor, asTrack };

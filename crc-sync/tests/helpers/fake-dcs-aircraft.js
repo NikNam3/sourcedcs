@@ -25,7 +25,7 @@ const pointsOf = (lua) => [...lua.matchAll(/\{lat=([\d.-]+),lon=([\d.-]+),alt=([
 const placeOf = (lua) => { const [, lat, lon] = /fieldAt\(\{lat=([\d.-]+),lon=([\d.-]+)\}\)/.exec(lua); return { lat: Number(lat), lon: Number(lon), alt: GROUND_M, speed: 70 }; };
 
 /** @param {{ landAt?: { lat, lon }|((runway) => { lat, lon }), firstId?: number, wind?: { eastKt, northKt } }} [d] @returns {{ evalLua, step, kill, aircraft, asked }} `asked` every order, `[what, names]` */
-function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotAt = () => null } = {}) {
+function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotAt = () => null, places = [] } = {}) {
   const aircraft = new Map(); // group name -> what flies
   const hook = createFakeGroundHook(aircraft);
   const asked = [];
@@ -33,9 +33,10 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
 
   /** What the Lua answers, null for Lua that is not the traffic's. */
   function evalLua(lua) {
-    const [, what, names] = /^-- traffic (spawn|route|remove|land|break|park|start|id) (.*)/.exec(lua) ?? [];
+    const [, what, names] = /^-- traffic (spawn|route|remove|land|break|park|start|id|places) (.*)/.exec(lua) ?? [];
     if (!what) return null;
     asked.push([what, names]);
+    if (what === 'places') return { ok: true, places: fake.places };
     const way = pointsOf(lua);
     if (what === 'remove') for (const name of names.split(' ')) aircraft.delete(name);
     if (what === 'route') {
@@ -102,6 +103,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
   const fake = {
     /** DCS says yes to a landing and flies a wide circle instead. */
     isFieldTaken: false,
+    /** Its parking places, [Term_Index, lat, lon]. */
+    places,
     evalLua, aircraft, asked, hook,
     /** `dtS` pass. @returns {object[]} what flies then: { id, name, group, type, lat, lon, alt (m), course, heading,
      *   groundSpeed (m/s) } */

@@ -238,9 +238,10 @@ function routeOver(net, { from, to, via = null }) {
     holds: holdsOn(net, points, endRunway) };
 }
 
-/** Whether the taxiways can be followed in that order from there; what comes after them is not asked. */
-function isWay(net, from, via) {
+/** Whether the taxiways can be followed in that order from there, and lead on to `to` (routeOver's) where that is known. */
+function isWay(net, from, via, to = null) {
   if (!via?.length) return true;
+  if (to) return routeOver(net, { from, to, via }) !== null;
   const start = joinAt(net, from);
   if (!start || !via.every(name => net.names.includes(name))) return false;
   const first = [[start.a, start.b], [start.b, start.a]].map(([node, prev]) => ({ node, prev, k: via[0] === start.name ? 0 : -1,
