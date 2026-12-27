@@ -957,7 +957,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7141",
+    "beacon": "5744",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1127,7 +1127,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3250",
+    "beacon": "2556",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1297,7 +1297,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5461",
+    "beacon": "2773",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1467,7 +1467,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "4251",
+    "beacon": "4203",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1637,7 +1637,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5435",
+    "beacon": "4612",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1807,7 +1807,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2244",
+    "beacon": "3577",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -3534,6 +3534,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -3762,6 +3763,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -3988,6 +3990,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -4220,6 +4223,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -4452,6 +4456,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -4683,6 +4688,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -4915,6 +4921,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -5147,6 +5154,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -5381,6 +5389,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -5613,6 +5622,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -5845,6 +5855,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -6077,6 +6088,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -6305,6 +6317,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -6531,6 +6544,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -6763,6 +6777,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -6995,6 +7010,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_PRIFLY holds control",
@@ -7229,6 +7245,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -7457,6 +7474,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -7683,6 +7701,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -7915,6 +7934,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -8147,6 +8167,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -8378,6 +8399,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -8610,6 +8632,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -8842,6 +8865,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -9076,6 +9100,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -9304,6 +9329,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -9530,6 +9556,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -9762,6 +9789,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -9994,6 +10022,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -10225,6 +10254,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -10457,6 +10487,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -10689,6 +10720,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -10923,6 +10955,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -11151,6 +11184,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -11377,6 +11411,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -11609,6 +11644,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -11841,6 +11877,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -12072,6 +12109,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -12304,6 +12342,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -12536,6 +12575,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -12770,6 +12810,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -12998,6 +13039,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "version": 0
@@ -13224,6 +13266,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -13456,6 +13499,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -13688,6 +13732,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -13919,6 +13964,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -14151,6 +14197,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",
@@ -14383,6 +14430,7 @@
        "^PD$",
        "^E$",
        "^X E$",
+       "^X ALT$",
        "^BD$"
       ],
       "reason": "CV_DEP holds control",

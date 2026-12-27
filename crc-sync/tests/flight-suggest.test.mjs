@@ -89,6 +89,11 @@ test('what is offered is what is typed: the approach it is cleared for behind X,
   assert.ok(t.includes('DCT MARSA') && !t.includes('MARSA'));
 });
 
+test('X ALT for a VFR flight that has an altitude', () => {
+  const at = (rules, alt) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], rules: [rules], vertical: ['ASSIGNED', { alt }] } }), 'AP'));
+  assert.deepEqual([['VFR', 70], ['VFR', null], ['IFR', 70]].map(a => at(...a).includes('X ALT')), [true, false, false]);
+});
+
 test('X E while an altitude is expected', () => {
   const at = (over) => texts(ask(engineWorld({ f1: { ...held('CD'), vertical: ['ASSIGNED', { alt: 220, ...over }] } }), 'CD'));
   assert.ok(at({ expectAlt: 230 }).includes('X E'));

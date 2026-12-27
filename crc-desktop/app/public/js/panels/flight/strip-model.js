@@ -44,7 +44,7 @@ function fieldList(record, ground) {
 /** Says nothing and cannot be written: null. */
 function fieldOf({ fact, label, filed = '', fieldB = false }, record, options, dimmed, items) {
   const assigned = factText(fact, record);
-  const text = fieldB && assigned ? altFieldText(assigned, record.altMark ?? null, reportedModeC(record)) : assigned;
+  const text = fieldB ? altFieldText(assigned, record.altMark ?? null, reportedModeC(record)) : assigned;
   const writable = options?.[fact]?.writable === true && !dimmed;
   if (!text && !filed && !writable) return null;
   return { fact, label, text, filed: text ? '' : filed, writable, tone: fieldTone(fact, record), tip: writable ? label : options?.[fact]?.reason ?? label,
