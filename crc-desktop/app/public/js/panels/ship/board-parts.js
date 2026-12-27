@@ -13,9 +13,14 @@ export const cellKey = (a, id, text, { cls = '', tip = '' } = {}) => keyButton({
 export const minuteOf = (ms) => (ms === null || ms === undefined ? '' : hhmm(ms).slice(2, 4));
 export const blankLines = (n, columns) => Array.from({ length: Math.max(0, n) }, () => html`<tr>${Array.from({ length: columns }, () => html`<td></td>`)}</tr>`);
 
+/** Who gets the jet, from the word that gives it. */
+export const receiverName = (word) => word.replace(/^FC /, '').replaceAll('_', ' ');
+
 /** Two digits: the next such minute; four: a time of the day; the server reads them so. */
 export const readMinute = (t) => (/^(([01]\d|2[0-3])?[0-5]\d)$/.test(t) ? t : null);
 export const readFuel = (t) => (/^\d{1,2}(\.\d)?$/.test(t) ? t : null);
+/** As readFuel, and nothing typed: not said. */
+export const readFuelOrNone = (t) => (t === '' ? '' : readFuel(t));
 export const readRadial = (t) => (/^\d{1,3}$/.test(t) && Number(t) >= 1 && Number(t) <= 360 ? t.padStart(3, '0') : null);
 /** Thousands of feet, one decimal, as the altitude the strips take: hundreds of feet in three digits. */
 export const readAngels = (t) => (/^\d{1,2}(\.\d)?$/.test(t) && Number(t) > 0 ? String(Math.round(Number(t) * 10)).padStart(3, '0') : null);

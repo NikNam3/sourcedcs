@@ -41,8 +41,7 @@ test('a cycle: nobody touches the windows', () => {
   runTo(k, T(14, 0)); assert.deepEqual(states(k), ['OPEN', 'LOCKED']);
   launchAll(k);
   runTo(k, T(14, 14, 59)); assert.equal(deck(k), 'CLOSED L L L L');
-  runTo(k, T(14, 15)); assert.equal(deck(k), 'CLOSED S S S S');
-  area(k, 'prepare');
+  runTo(k, T(14, 15)); assert.equal(deck(k), 'FOUL S S S S', 'prepared for the recovery');
   runTo(k, T(14, 20)); assert.deepEqual(states(k), ['DONE', 'OPEN']);
   area(k, 'ready');
   runTo(k, T(14, 40)); assert.deepEqual(states(k), ['DONE', 'DONE']);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
-import { comingDown, deckOf, deckReadyAt, isTurnNear, nextDown, readEven } from '../app/public/js/panels/ship/prifly/prifly-model.js';
+import { comingDown, deckOf, deckReadyAt, isTurnNear, launchable, nextDown, readEven } from '../app/public/js/panels/ship/prifly/prifly-model.js';
 import { priflySlots } from '../app/public/js/panels/ship/prifly/prifly-view.js';
 import { eventsOf, profileOf } from '../app/public/js/panels/ship/board/board-model.js';
 import { boardSlots } from '../app/public/js/panels/ship/board/board-view.js';
@@ -32,7 +32,7 @@ test('the beacon is red until the landing area is ready; the gear shows the next
 
 test('the keys: the Cases, the ready time by its name, the window that runs', () => {
   load();
-  assert.match(text(prifly().keys), /CHARLIE \d{4} CATAPULTS 1 2 3 4 DELTA – MIN WIND 22/);
+  assert.match(text(prifly().keys), /CHARLIE \d{4} CATAPULTS LAUNCH 1 2 3 4 DELTA – MIN WIND 22/);
   assert.ok(keysIn(prifly().keys).find(k => k.a === 'close').isOff);
   load((f) => { open(f); placeOf(f).facts.flyingCase.state = 'CASE_3'; });
   const keys = keysIn(prifly().keys);
@@ -41,6 +41,20 @@ test('the keys: the Cases, the ready time by its name, the window that runs', ()
   assert.match(text(prifly().keys), /RAMP/);
   assert.equal(keysIn(prifly({ sure: '2 WAITING' }).keys).find(k => k.a === 'close').text, '2 WAITING');
   assert.ok(keysIn(prifly({ may: nobody }).keys).every(k => k.isOff));
+});
+
+test('LAUNCH: lit only while every catapult that may launch does, and then it takes no press', () => {
+  const key = (can, launching, more) => {
+    load((f) => { f.picture.canLaunch = can.map(n => `CVN72/CAT${n}`); for (const n of launching) placeOf(f, `CVN72/CAT${n}`).facts.catapult.state = 'LAUNCHING'; });
+    const { isOn, isOff } = keysIn(prifly(more).keys).find(k => k.a === 'launchall');
+    return [isOn, isOff];
+  };
+  assert.deepEqual(key([], []), [false, true], 'nothing may launch');
+  assert.deepEqual(key([1, 2], []), [false, false]);
+  assert.deepEqual(key([2], [1]), [false, false], 'one is left');
+  assert.deepEqual(launchable(look()).map(c => c.no), [2]);
+  assert.deepEqual(key([], [1, 2]), [true, true]);
+  assert.deepEqual(key([1], [], { may: nobody }), [false, true]);
 });
 
 test('the wind: its dot, red in an open window it does not fit; the turn is near while somebody comes down', () => {
@@ -67,7 +81,7 @@ test('the board: an aircraft keeps its line, one that is back stays with its tim
   load();
   const events = eventsOf(look());
   assert.deepEqual(events.map(e => e.event), [2, null]);
-  assert.deepEqual(events[1].lines.map(l => l.side), ['401', '405', '406', '407', '410', '727']);
+  assert.deepEqual(events[1].lines.map(l => l.side), ['401', '405', '406', '727']);
   const home = events[1].lines[0];
   assert.ok(home.aboardAt !== null && !home.canTell && events[1].lines[1].canTell);
   assert.equal(events[1].toGo, 3);

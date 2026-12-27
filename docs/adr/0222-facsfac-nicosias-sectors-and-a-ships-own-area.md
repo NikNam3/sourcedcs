@@ -62,3 +62,8 @@ no longer one area), [0191](0191-pickups-at-fields-without-an-operating-tower.md
 - To ship it: import the built file (93 areas, `LCCC-C` goes, 10 come, 9 change), put frequencies, replace `NIC`'s
   facility file and add FACSFAC's, with no open strip held by `NIC` (as "Ankara's sectors" in the RUNBOOK).
 - Backend 3 gives the lookups `shipPositionOf`; the area then works with nothing else to bind.
+
+## Amendment 2026-12-27: FACSFAC is shown the ship
+
+The Position an area of `within` belongs to is shown the ship herself: her place with the plan, and her picture without her jets and her deck (`flight-runtime/wire/ship-view.js` `shipsAround`, `ships/picture-wire.js`). Before, only
+her own Facility was, and FACSFAC's map had nothing of her. No facility file names FACSFAC for it: it follows from who owns the area. Its Center map draws her as every radar map does; of her panels it has AIR PLAN, which it can only read.

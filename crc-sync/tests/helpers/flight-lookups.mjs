@@ -101,6 +101,7 @@ export function fixtureLookups(over = {}) {
     irRoutes: () => [],
     hotAirspaces: () => [],
     classAt: () => null,
+    ownersOf: () => [],
     shipIds: () => [],                                     // no ship here (ship-kit.mjs has the test one)
     shipOf: () => null,
     shipsOf: () => [],

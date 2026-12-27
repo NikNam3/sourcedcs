@@ -32,15 +32,16 @@ test('the board: who comes down first, then those that hold by their approach ti
   assert.deepEqual(linesOf(look()).map(l => l.a.side), ['405', '407', '410', '406']);
   assert.deepEqual(linesOf(look()).map(l => l.proposedAt !== null), [false, false, true, true]);
   const keys = keysIn(marshalSlots(look(), may).lines);
-  assert.equal(keys.filter(k => k.a === 'give').length, 2);
+  assert.equal(keys.filter(k => k.a === 'give').length, 2 + Object.keys(look().picture.proposed.angels).length);
   assert.equal(levelsFor(look(), look().aircraft.find(a => a.side === '406')).filter(l => l.off).length, 2);
 });
 
 test('the board: in Case I no approach times; a time in no recovery stands beside the new one', () => {
   load();
-  assert.equal(keysIn(marshalSlots(look(), may).lines).filter(k => ['eat', 'give', 'app'].includes(k.a)).length, 0);
+  assert.deepEqual(keysIn(marshalSlots(look(), may).lines).filter(k => ['eat', 'give', 'app'].includes(k.a)).map(k => k.text), ['2'], 'its angels, and nothing else');
+  assert.equal(marshalSlots(look(), may).to.text, 'TO');
   assert.match(text(marshalSlots(look(), may).head), /CASE 1 BRC:/);
-  load((f) => { case3(f); holding(f, '406', { alt: 60, at: f.now + 200 * MIN }); jetOf(f, '406').mark = 'TIME_OFF'; f.picture.proposed.approachAt = { [jetOf(f, '406').id]: f.now + 12 * MIN }; });
+  load((f) => { case3(f); holding(f, '406', { alt: 60, at: f.now + 200 * MIN }); jetOf(f, '406').mark = 'TIME_OFF'; f.picture.proposed.angels = {}; f.picture.proposed.approachAt = { [jetOf(f, '406').id]: f.now + 12 * MIN }; });
   assert.deepEqual(keysIn(marshalSlots(look(), may).lines).filter(k => ['eat', 'give'].includes(k.a)).map(k => k.a), ['eat', 'give']);
   assert.match(text(marshalSlots(look(), may).head), /CASE 3 FB:/);
 });
@@ -76,6 +77,27 @@ test('departure: the list by event and order; what is off, what is to go', () =>
   assert.deepEqual(leavingLines(look()).map(l => [l.a.side, l.report, l.isMine]), [['410', '', false], ['407', 'POPEYE', true], ['400', '', false]]);
   assert.deepEqual(toGo(look()), { left: 2, isComplete: false });
   assert.deepEqual(keysIn(departureSlots(look(), may).leaving).map(k => [k.a, k.text]), [['tell', '407'], ['give', 'FL220']]);
+});
+
+test('departure: what comes next is dotted, the report under STAT, who gets it under PROFILE; none for a jet somebody else has', () => {
+  const keys = (next, change = () => {}, holder = 'CV_DEP') => {
+    load((f) => {
+      const a = jetOf(f, '407');
+      Object.assign(a.facts.launch, { state: 'LAUNCHED', values: { ...a.facts.launch.values, offAt: f.now } });
+      flightOf(f, '407').facts.control.values.holder = holder;
+      f.picture.proposed.next = next === null ? {} : { [a.id]: { isAsked: false, ...next, on: next.on === 'jet' ? a.id : a.flightId } };
+      change(f);
+    });
+    const markup = departureSlots(look(), may).leaving;
+    return [keysIn(markup).filter(k => k.a === 'next').map(k => k.text), text(markup)];
+  };
+  assert.deepEqual(keys({ on: 'jet', word: 'KILO' })[0], ['KILO']);
+  assert.deepEqual(keys({ on: 'flight', word: 'FC FACSFAC' })[0], ['FACSFAC']);
+  assert.deepEqual(keys({ on: 'flight', word: 'DUE' })[0], ['DUE']);
+  const [pressed, said] = keys({ on: 'flight', word: 'FACSFAC', isAsked: true });
+  assert.ok(pressed.length === 0 && said.includes('FACSFAC'), 'offered: it is there, not to be pressed again');
+  assert.deepEqual(keys({ on: 'jet', word: 'KILO' }, () => {}, 'FACSFAC')[0], []);
+  assert.match(keys(null, (f) => { flightOf(f, '407').facts.dueRegard.state = 'DUE_REGARD'; })[1], /DUE/);
 });
 
 test('departure: the tankers and who is low, the lowest first', () => {

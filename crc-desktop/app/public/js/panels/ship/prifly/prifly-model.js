@@ -4,6 +4,7 @@
 //   deckOf(look) -> { lands, isGreen, isFoul, isClosed }     the landing area as the lamps show it
 //   nextDown(look) -> aircraft or null                       the next one to land
 //   nextRecovery(look) -> window or null                     running, else the next one planned
+//   launchable(look) -> [catapult]                           those that do not launch and may now, as the server says
 
 import { LANDS, startOf } from '../airplan/airplan-model.js';
 
@@ -22,6 +23,8 @@ export function deckOf(look) {
 }
 
 export const nextRecovery = (look) => look.windows.find(w => LANDS.includes(w.kind)) ?? null;
+
+export const launchable = (look) => look.catapults.filter(c => c.state !== 'LAUNCHING' && (look.picture.canLaunch ?? []).includes(c.id));
 
 /** How far it still has to go: one on final by its miles, one in the pattern before the others. */
 function wayToGo({ seen }) {

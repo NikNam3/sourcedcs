@@ -1,5 +1,5 @@
 {
-  "protocol": 18,
+  "protocol": 19,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -302,6 +302,7 @@
         "area",
         "at",
         "cameBack",
+        "canLaunch",
         "deck",
         "deckDeg",
         "diverts",
