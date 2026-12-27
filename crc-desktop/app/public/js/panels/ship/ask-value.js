@@ -7,14 +7,15 @@ import { element } from '../flight/element.js';
 
 /**
  * @param {HTMLElement} anchor
- * @param {{ label?: string, choices?: { text: string, value: any, off?: boolean, on?: boolean }[], read?: (typed: string) => any, pick: (value) => void }} o
- *   `read` makes a field: what was typed as a value, null when it is none
+ * @param {{ label?: string, choices?: { text: string, value: any, off?: boolean, on?: boolean }[], read?: (typed: string) => any, typed?: string, pick: (value) => void }} o
+ *   `read` makes a field: what was typed as a value, null when it is none; `typed` stands in it at first
  */
-export function askValue(anchor, { label = '', choices = [], read = null, pick }) {
+export function askValue(anchor, { label = '', choices = [], read = null, typed = '', pick }) {
   const take = (value) => { closePopup(); pick(value); };
   const input = read && element('input', 'ship-ask');
   if (input) {
     input.setAttribute('aria-label', label);
+    input.value = typed;
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       const value = read(input.value.trim().toUpperCase());

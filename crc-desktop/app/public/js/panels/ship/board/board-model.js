@@ -16,6 +16,7 @@ const UP_WORDS = { POPEYE: 'POPEYE', ON_TOP: 'ON TOP', KILO: 'KILO' };
 
 const levelOf = (flight) => flight?.facts.vertical.values.alt ?? null;
 export const isEmergency = (a) => ['EMERGENCY', 'DISTRESS', 'URGENCY'].includes(a.flight?.facts.emergency.state);
+export const isTanker = (a) => a.facts.tanker.state !== 'NONE';
 export const isLow = (a) => a.facts.recovery.values.fuelLb !== null && a.facts.recovery.values.fuelLb < LOW_LB;
 
 /** Where it is now, in the words of the board, and its tone: `ask` somebody has to act, `em` an emergency. */

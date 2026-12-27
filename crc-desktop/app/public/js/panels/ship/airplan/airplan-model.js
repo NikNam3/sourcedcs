@@ -19,6 +19,7 @@ const MINUTES = { least: 5, most: 90 };
 
 export const NAMES = { LAUNCH: 'LAUNCH', RECOVERY: 'RECOVERY', BOTH: 'LAUNCH AND RECOVERY' };
 export const LANDS = ['RECOVERY', 'BOTH'];
+export const LAUNCHES = ['LAUNCH', 'BOTH'];
 
 export const shownWindow = (look, picked) => look.windows.find(w => w.id === picked) ?? look.windows[0] ?? null;
 export const planOf = (look, w) => look.steering?.windows[w.id] ?? null;

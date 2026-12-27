@@ -4,7 +4,7 @@
 // offers what this Position can tell it.
 
 import { createShipPanel } from '../ship-panel.js';
-import { TOWER_WORDS, openAircraftMenu } from '../aircraft-menu.js';
+import { TOWER_MENU, openAircraftMenu } from '../aircraft-menu.js';
 import { RACETRACK_FRAME, racetrackSlots } from './racetrack-view.js';
 
 export const racetrackPanels = createShipPanel('racetrack', {
@@ -12,6 +12,6 @@ export const racetrackPanels = createShipPanel('racetrack', {
   draw({ look, put }) { put('picture', racetrackSlots(look).picture); },
   act({ look, a, v, button, order }) {
     const aircraft = a === 'tell' && look.aircraft.find(x => x.id === v);
-    if (aircraft) openAircraftMenu(button, aircraft, TOWER_WORDS, order);
+    if (aircraft) openAircraftMenu(button, aircraft, TOWER_MENU, order);
   },
 });

@@ -31,6 +31,8 @@ export const PANEL_TITLES = {
   prifly:   'PRIFLY',
   statusboard: 'STATUS BOARD',
   racetrack: 'RACETRACK',
+  marshal:  'MARSHAL',
+  departure: 'DEPARTURE',
 };
 
 /** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */

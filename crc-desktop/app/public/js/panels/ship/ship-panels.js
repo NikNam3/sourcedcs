@@ -9,5 +9,7 @@ import { formationPanels } from './formation/formation-panel.js';
 import { priflyPanels } from './prifly/prifly-panel.js';
 import { boardPanels } from './board/board-panel.js';
 import { racetrackPanels } from './racetrack/racetrack-panel.js';
+import { marshalPanels } from './marshal/marshal-panel.js';
+import { departurePanels } from './departure/departure-panel.js';
 
-export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels, prifly: priflyPanels, statusboard: boardPanels, racetrack: racetrackPanels });
+export const SHIP_PANELS = Object.freeze({ helm: helmPanels, airplan: airPlanPanels, formation: formationPanels, prifly: priflyPanels, statusboard: boardPanels, racetrack: racetrackPanels, marshal: marshalPanels, departure: departurePanels });

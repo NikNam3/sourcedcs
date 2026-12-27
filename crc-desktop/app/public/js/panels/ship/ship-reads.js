@@ -8,9 +8,12 @@
 //     windows     the ones of the air plan that are not over, by their start; `label` L1, R1, B1 by event, else its id
 //     running     the open or closing one, or null
 //     catapults   [{ id, no, state }]
-//     aircraft    [{ …ship aircraft, flight, seen }]   `flight` its record, `seen` the picture's jet, each null without one
+//     aircraft    [{ …ship aircraft, flight, seen, remark, isMine, holder, tanking }]   `flight` its record, `seen` the picture's jet, each null without
+//                 one · `remark` what is noted on its strip · `holder` who has it, `isMine` when that is a Position of this session
+//                 `tanking`   { state, tanker }   the flight it is to refuel from
 
-import { flightPlaces, flightRecord, shipAircraft } from '../flight/flight-store.js';
+import { flightHats, flightPlaces, flightRecord, relationsOf, shipAircraft, viewMarksAt } from '../flight/flight-store.js';
+import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { missionNow } from '../../mission-clock.js';
 import { shipPicture } from './ship-store.js';
 
@@ -18,12 +21,25 @@ const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true });
 const OVER = ['DONE', 'CANCELLED'];
 
 export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null, formation: null,
-  weather: null, escorts: [], jets: [], cameBack: [] });
+  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, proposed: { approachAt: {}, level: {} } });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);
 export const windowLabel = (w) => (w.event === null ? w.id : `${w.kind[0]}${w.event}`);
 export const isRunning = (w) => w.openedAt !== null && !OVER.includes(w.state);
 export const endOf = (w) => (w.openedAt ?? w.startAt) + w.minutes * 60_000;
+
+const remarkOn = (flightId) => flightHats().map(hat => viewMarksAt(facilityOfPosition(hat), flightId)?.remarks).find(Boolean) ?? '';
+
+function tankingOf(flightId) {
+  const partyOf = (r, role) => r.parties.find(p => p.role === role)?.flightId;
+  const relation = relationsOf(flightId).find(r => r.kind === 'tanking' && r.state !== 'ENDED' && partyOf(r, 'receiver') === flightId);
+  return relation ? { state: relation.state, tanker: partyOf(relation, 'tanker') } : null;
+}
+
+function ofFlight(flightId) {
+  const flight = flightId ? flightRecord(flightId) : null, holder = flight?.facts.control.values.holder ?? null;
+  return { flight, holder, isMine: flightHats().includes(holder), remark: flight ? remarkOn(flightId) : '', tanking: flight ? tankingOf(flightId) : null };
+}
 
 export function shipNow(id) {
   const places = flightPlaces();
@@ -36,6 +52,6 @@ export function shipNow(id) {
     id, now: missionNow(), facts: place.facts, numbers: place.numbers, steering: place.steering ?? null, tankers: place.tankers ?? null, picture,
     windows, running: windows.find(isRunning) ?? null,
     catapults: places.filter(p => p.placeKind === 'catapult' && p.values.ship === id).sort(byId).map((p, i) => ({ id: p.id, no: i + 1, state: p.facts.catapult.state })),
-    aircraft: shipAircraft().filter(a => a.ship === id).map(a => ({ ...a, flight: a.flightId ? flightRecord(a.flightId) : null, seen: seen.get(a.id) ?? null })),
+    aircraft: shipAircraft().filter(a => a.ship === id).map(a => ({ ...a, ...ofFlight(a.flightId), seen: seen.get(a.id) ?? null })),
   };
 }

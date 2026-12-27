@@ -80,3 +80,30 @@
 .race svg text.clk { font-size: 20px; }
 .race .hit { fill: none; pointer-events: all; }
 .race .can:hover .hit { fill: #2c383d; }
+
+/* The written boards: MARSHAL, DEPARTURE */
+.bhead { display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 3px 10px 0; background: var(--hd); }
+.bhead > * { display: flex; gap: 7px; padding: 0; border: 0; background: none; color: var(--tx); }
+.bhead button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.bhead button:disabled { opacity: 1; }
+.bhead b.attn { background: var(--or); padding: 0 5px; }
+.bhead b.hand { color: var(--ye); }
+.isis td button.m-sug { color: #a3adad; text-decoration: underline dotted; text-underline-offset: 4px; }
+.isis td button + .m-sug { margin-left: 5px; }
+.isis :is(td, th):has(.attn) { background: var(--or); }
+.isis th button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.isis th button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.isis td .rmk { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.isis td small { font: 700 13px/18px Board, 'URW Gothic', 'Century Gothic', sans-serif; }
+.isis td .ok { color: var(--gn2); }
+.isis td.hose { background: #1f5c33; }
+.isis td .hawk { color: var(--ye); }
+.dcols { display: grid; grid-template-columns: 460px minmax(0, 1fr); }
+.dl { position: relative; border-right: 2px solid var(--ru); }
+.dgo { position: absolute; right: 0; bottom: 0; width: 101px; background: var(--bg2); display: grid; justify-items: center; padding-top: 3px; border-top: 1px solid var(--ru); }
+.dgo .lc { width: 100%; text-align: center; background: #2f62d8; padding-top: 3px; }
+.dr { display: flex; flex-direction: column; justify-content: space-between; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr) 148px; font-size: 15px; }
+.dt table + table { border-left: 2px solid var(--ru); }
+.departure .notes h3 { margin: 0; height: 25px; padding-top: 3px; text-align: center; background: var(--hd); border-block: 1px solid var(--ru); }
+.departure .notes :is(p, button) { display: block; width: 100%; height: 25px; margin: 0; padding: 3px 5px 0; box-sizing: border-box; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--ru); color: var(--tx); }

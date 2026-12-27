@@ -4,10 +4,11 @@
 // is the flight's `vertical`, its leg and its going around the flight's `pattern`; that it is aboard or diverted is why the ship
 // aircraft ends (ship-aircraft/end.js).
 //   NONE  not coming back · CHECKED_IN  it has called · ESTABLISHED  it holds · COMMENCED  on its way down: it holds the ship
-// values { friendly, approachAt, approachCase, approach, fuelLb, hookUp, again, zone, wavedOff, doubt, passes }
+// values { friendly, approachAt, approachCase, approach, establishedAt, commencedAt, fuelLb, fuelAt, hookUp, again, zone, wavedOff, doubt, passes }
 //   approachAt    its approach time; approachCase the Case its holding place was given for: when the ship's is another one, the place
 //                 stands, marked, until MARSHAL gives a new one, and then it is not established there yet (6.3)
 //   approach      'A' or 'B', the approach controller · hookUp  touch and goes · again  it lands and launches again
+//   establishedAt, commencedAt  since when, for the boards · fuelAt  when its fuel state was said
 //   zone          cleared into the ship's zone, without a place in the stack
 //   wavedOff      the Air Boss waved it off: the pass is counted already, DCS showing it changes nothing more
 //   doubt         jets nobody knew that have landed since it called, unseen: it may be one of them; 0 again when it reports on its way (ship-aircraft/unlocated.js)
@@ -29,7 +30,7 @@ const { keysProblem, numberOrNull, oneOfOrNull, firstProblem } = require('../val
 
 const STATES = Object.freeze(['NONE', 'CHECKED_IN', 'ESTABLISHED', 'COMMENCED']);
 const NO_PLACE = Object.freeze({ approachAt: null, approachCase: null, approach: null, zone: false, wavedOff: false, doubt: 0 });
-const EMPTY = Object.freeze({ ...NO_PLACE, friendly: false, fuelLb: null, hookUp: false, again: false,
+const EMPTY = Object.freeze({ ...NO_PLACE, establishedAt: null, commencedAt: null, friendly: false, fuelLb: null, fuelAt: null, hookUp: false, again: false,
   passes: Object.freeze({ bolter: 0, waveOff: 0, touchAndGo: 0 }) });
 const MARKS = Object.freeze(['friendly', 'hookUp', 'again', 'zone', 'wavedOff']);
 const APPROACHES = Object.freeze(['A', 'B']);
@@ -43,12 +44,20 @@ const be = (state, values) => ({ state, values });
 const aircraftOf = (ctx) => ctx.world.shipAircraft[ctx.subjectId];
 const shipOf = (ctx) => aircraftOf(ctx).ship;
 const caseNow = (ctx) => caseOf(ctx.world, shipOf(ctx));
-const withFuel = (v, { fuelLb }) => (fuelLb === undefined ? v : { ...v, fuelLb });
+const withFuel = (v, { fuelLb }, now) => (fuelLb === undefined ? v : { ...v, fuelLb, fuelAt: now });
+
+/** When it began to hold and to come down, as long as it does. */
+function timed(out, fact, now) {
+  if (out.refusal || !['ESTABLISHED', 'COMMENCED'].some(x => x === out.state || x === fact.state)) return out;
+  const since = (state, key) => (out.state !== state ? null : fact.state === state ? fact.values[key] : now);
+  const establishedAt = out.state === 'COMMENCED' ? fact.values.establishedAt : since('ESTABLISHED', 'establishedAt');
+  return { ...out, values: { ...out.values, establishedAt, commencedAt: since('COMMENCED', 'commencedAt') } };
+}
 
 /** A kind from one of `from`: strict args, a fuel state that is one, then `next`. */
 const kind = (from, next, spec = {}) => (fact, args, ctx) => checkArgs(args, spec)
   ?? (args.fuelLb !== undefined && !isFuel(args.fuelLb) ? badArgs(`fuel is 0 to ${MOST_FUEL_LB} lb`) : null)
-  ?? (from.includes(fact.state) ? next(withFuel(fact.values, args), args, ctx, fact.state) : wrong(`it is ${fact.state}`));
+  ?? (from.includes(fact.state) ? timed(next(withFuel(fact.values, args, ctx.now), args, ctx, fact.state), fact, ctx.now) : wrong(`it is ${fact.state}`));
 const FUEL = Object.freeze({ optional: ['fuelLb'] });
 
 const deckProblem = (ctx) => (isOnDeck(ctx.world, aircraftOf(ctx)) ? wrong('it is on deck') : null);
@@ -111,7 +120,7 @@ const settle = kind(HAS_CALLED, (v, args, ctx, state) => be(state, { ...v, doubt
 /** What the jet did and was told while nobody knew it, added to what was said to this one. */
 const join = kind(STATES, (v, { state: its, values: o }, ctx, state) => {
   const isDown = state === 'COMMENCED' || its === 'COMMENCED';
-  const both = { ...v, doubt: 0, fuelLb: v.fuelLb ?? o.fuelLb, friendly: v.friendly || o.friendly, hookUp: v.hookUp || o.hookUp, again: v.again || o.again,
+  const both = { ...v, doubt: 0, fuelLb: v.fuelLb ?? o.fuelLb, fuelAt: v.fuelLb === null ? o.fuelAt : v.fuelAt, friendly: v.friendly || o.friendly, hookUp: v.hookUp || o.hookUp, again: v.again || o.again,
     passes: Object.fromEntries(Object.keys(EMPTY.passes).map(k => [k, v.passes[k] + o.passes[k]])) };
   return isDown ? be('COMMENCED', { ...both, approachCase: v.approachCase ?? caseNow(ctx), zone: false, wavedOff: v.wavedOff || o.wavedOff }) : be(state, both);
 }, { required: ['state', 'values'] });
@@ -124,6 +133,7 @@ const mark = (key, arg) => kind(STATES, (v, args, ctx, state) => {
 
 function check({ state, values: v }) {
   const problem = firstProblem(keysProblem(v, Object.keys(EMPTY)), numberOrNull('approachAt', v.approachAt),
+    ...['establishedAt', 'commencedAt', 'fuelAt'].map(k => numberOrNull(k, v[k])),
     oneOfOrNull('approachCase', v.approachCase, [1, 2, 3]), oneOfOrNull('approach', v.approach, APPROACHES),
     v.fuelLb === null || isFuel(v.fuelLb) ? null : 'fuelLb', MARKS.every(k => typeof v[k] === 'boolean') ? null : 'a mark is not true or false',
     v.passes !== null && typeof v.passes === 'object' ? keysProblem(v.passes, Object.keys(EMPTY.passes)) : 'passes');

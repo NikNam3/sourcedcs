@@ -1060,13 +1060,18 @@
    "buildThemeTab"
   ],
   "panels/ship/aircraft-menu.js": [
-   "TOWER_WORDS",
-   "openAircraftMenu",
-   "wordsNow"
+   "DEPARTURE_MENU",
+   "MARSHAL_MENU",
+   "TANKER_MENU",
+   "TOWER_MENU",
+   "askRemark",
+   "menuOf",
+   "openAircraftMenu"
   ],
   "panels/ship/airplan/airplan-model.js": [
    "CHART_MINUTES",
    "LANDS",
+   "LAUNCHES",
    "NAMES",
    "chartOf",
    "dragged",
@@ -1092,11 +1097,24 @@
   "panels/ship/ask-value.js": [
    "askValue"
   ],
+  "panels/ship/board-parts.js": [
+   "angels",
+   "blankLines",
+   "cellKey",
+   "factKey",
+   "headFact",
+   "minuteOf",
+   "readAngels",
+   "readFuel",
+   "readMinute",
+   "readRadial"
+  ],
   "panels/ship/board/board-model.js": [
    "eventsOf",
    "isEmergency",
    "isFlying",
    "isLow",
+   "isTanker",
    "profileOf"
   ],
   "panels/ship/board/board-panel.js": [
@@ -1105,6 +1123,22 @@
   "panels/ship/board/board-view.js": [
    "BOARD_FRAME",
    "boardSlots"
+  ],
+  "panels/ship/departure/departure-model.js": [
+   "launchOf",
+   "leavingLines",
+   "onDeck",
+   "receiverLines",
+   "remarksOf",
+   "tankerLines",
+   "toGo"
+  ],
+  "panels/ship/departure/departure-panel.js": [
+   "departurePanels"
+  ],
+  "panels/ship/departure/departure-view.js": [
+   "DEPARTURE_FRAME",
+   "departureSlots"
   ],
   "panels/ship/dial.js": [
    "band",
@@ -1172,6 +1206,18 @@
    "NOTHING",
    "html",
    "putMarkup"
+  ],
+  "panels/ship/marshal/marshal-model.js": [
+   "comesBack",
+   "levelsFor",
+   "linesOf"
+  ],
+  "panels/ship/marshal/marshal-panel.js": [
+   "marshalPanels"
+  ],
+  "panels/ship/marshal/marshal-view.js": [
+   "MARSHAL_FRAME",
+   "marshalSlots"
   ],
   "panels/ship/parts.js": [
    "alarms",

@@ -2,7 +2,7 @@
 
 // A ship as she is this second, for the panels of her Positions (docs/adr/0226): what DCS shows of her (index.js), nothing of it stored
 // and nothing decided. What is on the records (windows, Case, catapults, her aircraft) and her planned way go with her place on the flight wire.
-//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack }
+//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, proposed }
 //     at        { lat, lon, headingDeg, courseDeg, kt, magneticDeg } or null: she is not seen
 //     motion    { state, isWindAlarm } or null
 //     wind      { fromDeg, kt, gustKt } at her deck, true
@@ -21,10 +21,13 @@
 //     jets      [{ id, phase, rangeNm, bearingDeg, behindNm, acrossM, altFt, climbFpm, relKt, headingDeg }]   by ship aircraft, bearing from her, true;
 //               those with a record at her only, and none that stands on deck. headingDeg is its course over the ground
 //     cameBack  came-back.js's lines
+//     marshalDme  { aircraft id: NM }   how far out it is to hold
+//     proposed  { approachAt: { aircraft id: ms }, level: { aircraft id: FL } }   flight/ship/proposals.js
 // Unknown is null everywhere. Numbers are rounded to what a panel can show, so a ship that lies still sends the same again.
 
 const { shipAircraftOf } = require('../../flight/ship-aircraft/reads.js');
 const { deckWind, isWindRight, coursesIntoWind } = require('../../ship/wind-course.js');
+const { approachTimes, marshalDmes, popeyeLevels } = require('../../flight/ship/proposals.js');
 const { sunAfter } = require('../../flight/sun.js');
 const { isInFairway } = require('../../ship/fairway.js');
 const { SHIP } = require('../../ship/tuning.js');
@@ -108,6 +111,8 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         formation: { axisDeg: compassDeg(formation.axisDeg, 0), fairwayNm: SHIP.fairwayNm, fairwayHalfNm: SHIP.fairwayHalfNm }, escorts: escortsOf(ship, her, formation),
         jets: her ? jetsOf(ship, her) : [],
         cameBack: cameBackTo(ship),
+        marshalDme: marshalDmes(store.world(), ship),
+        proposed: { approachAt: approachTimes(store.world(), ship, clock.now()), level: popeyeLevels(store.world(), ship) },
       };
     },
   };

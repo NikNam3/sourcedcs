@@ -185,7 +185,12 @@
     "reason": "ABOARD",
     "at": 1591015962000
    }
-  ]
+  ],
+  "marshalDme": {},
+  "proposed": {
+   "approachAt": {},
+   "level": {}
+  }
  },
  "snapshot": {
   "flightSeq": 1,
@@ -211,7 +216,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "7443",
+    "beacon": "1714",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -378,7 +383,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2411",
+    "beacon": "0620",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -545,7 +550,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3674",
+    "beacon": "2752",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -712,7 +717,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2373",
+    "beacon": "0057",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -879,7 +884,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "7056",
+    "beacon": "3275",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1592,8 +1597,11 @@
        "zone": false,
        "wavedOff": false,
        "doubt": 0,
+       "establishedAt": null,
+       "commencedAt": null,
        "friendly": false,
        "fuelLb": null,
+       "fuelAt": null,
        "hookUp": false,
        "again": false,
        "passes": {
@@ -1649,8 +1657,11 @@
        "zone": false,
        "wavedOff": false,
        "doubt": 0,
+       "establishedAt": null,
+       "commencedAt": 1591015957000,
        "friendly": false,
        "fuelLb": null,
+       "fuelAt": null,
        "hookUp": false,
        "again": false,
        "passes": {
@@ -1706,8 +1717,11 @@
        "zone": false,
        "wavedOff": false,
        "doubt": 0,
+       "establishedAt": null,
+       "commencedAt": null,
        "friendly": false,
        "fuelLb": 5800,
+       "fuelAt": 1591015962000,
        "hookUp": false,
        "again": false,
        "passes": {
@@ -1763,8 +1777,11 @@
        "zone": false,
        "wavedOff": false,
        "doubt": 0,
+       "establishedAt": null,
+       "commencedAt": null,
        "friendly": false,
        "fuelLb": null,
+       "fuelAt": null,
        "hookUp": false,
        "again": false,
        "passes": {
@@ -1820,8 +1837,11 @@
        "zone": false,
        "wavedOff": false,
        "doubt": 0,
+       "establishedAt": null,
+       "commencedAt": null,
        "friendly": false,
        "fuelLb": null,
+       "fuelAt": null,
        "hookUp": false,
        "again": false,
        "passes": {

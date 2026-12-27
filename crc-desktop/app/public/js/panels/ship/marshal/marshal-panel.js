@@ -1,0 +1,37 @@
+'use strict';
+
+// MARSHAL: the board of those that come back: fuel, angels, approach times, who commenced (CV NATOPS 6.4). A value is pressed to be given. What
+// the pilot says is on the side number.
+
+import { createShipPanel } from '../ship-panel.js';
+import { askValue } from '../ask-value.js';
+import { MARSHAL_MENU, askRemark, openAircraftMenu } from '../aircraft-menu.js';
+import { minuteOf, readAngels, readFuel, readMinute, readRadial } from '../board-parts.js';
+import { readEven } from '../prifly/prifly-model.js';
+import { levelsFor } from './marshal-model.js';
+import { MARSHAL_FRAME, marshalSlots } from './marshal-view.js';
+
+const DELTAS = [4, 6, 8, 10, 12];
+
+function actOnShip({ look, a, button, order }) {
+  if (a === 'delta') askValue(button, { label: 'Delta, minutes', read: readEven, pick: (m) => order(`DELTA ${m}`), choices: DELTAS.map(m => ({ text: m, value: m, on: m === look.facts.delta.values.minutes })) });
+  if (a === 'radial') askValue(button, { label: 'Marshal radial', read: readRadial, pick: (t) => order(t === null ? 'X MRAD' : `MRAD ${t}`), choices: look.facts.shipNumbers.state === 'BY_HAND' ? [{ text: 'FOLLOW SHIP', value: null }] : [] });
+}
+
+function act(press) {
+  const { look, a, v, button, order } = press, jet = look.aircraft.find(x => x.id === v);
+  if (!jet) { actOnShip(press); return; }
+  if (a === 'tell') openAircraftMenu(button, jet, MARSHAL_MENU, order);
+  if (a === 'remark') askRemark(button, jet);
+  if (a === 'give') order(`EAT ${minuteOf(look.picture.proposed.approachAt[v])}`, v);
+  if (a === 'eat') askValue(button, { label: 'Approach time', read: readMinute, pick: (t) => order(`EAT ${t}`, v) });
+  if (a === 'fuel') askValue(button, { label: 'Fuel, thousands of pounds', read: readFuel, pick: (t) => order(`FUEL ${t}`, v) });
+  if (a === 'app') askValue(button, { choices: ['A', 'B'].map(x => ({ text: x, value: x, on: x === jet.facts.recovery.values.approach })), pick: (x) => order(`EAT ${minuteOf(jet.facts.recovery.values.approachAt)} ${x}`, v) });
+  if (a === 'ang' && jet.flight) askValue(button, { label: 'Angels', read: readAngels, choices: levelsFor(look, jet), pick: (t) => order(t, jet.flight.id, jet.isMine ? jet.holder : undefined) });
+}
+
+export const marshalPanels = createShipPanel('marshal', {
+  width: 880, css: 'ship-tower', frame: MARSHAL_FRAME,
+  draw({ look, put, may }) { for (const [slot, markup] of Object.entries(marshalSlots(look, may))) put(slot, markup); },
+  act,
+});
