@@ -23,6 +23,8 @@ holds it short, so ground control and the tower had nothing to say to it, and th
    Nor is one given whose way leads so near a static object that the wings would touch it. One that has not moved for 20 minutes short of where it goes, with nobody working the field and no player near, is taken away: it kept every later departure from being made.
    Only a place DCS itself lists as free is given (`getParking(true)`; players' slots are not): asked for another, DCS puts the aircraft into one of its own choice without a word.
    One that stands elsewhere than asked is taken away, and that place is not used again in the mission.
+   Nobody parks in a last chance row (`lastChance` in the field's file; Incirlik 114 to 120 and 63 to 69): the way from 114 even begins past the hold line, and an F-16 there had the
+   runway with its engines off.
 5. **The strip is the order.** `T A B 05` is the way, `HP` and `X HP` stop it and let it go on, `CR 05` lets it cross, `W 05` and `TO 05` are the runway (3-7-2, 3-9-4, 3-9-10). It stops short of every runway it was not
    cleared over (3-7-2 c) whether the word was typed or not. A route no taxiway leads over, or that does not lead on to its runway or parking place, is `UNABLE_TAXI`.
    Given taxiways whose last one meets the runway farther down, it taxis back along the runway, turns round at the end and lines up. When it stands short of the runway the world types `holdShort`.
