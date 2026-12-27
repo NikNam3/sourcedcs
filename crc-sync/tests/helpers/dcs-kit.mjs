@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const { createFleet } = require('../../src/traffic/fleet.js');
 const { createFleetFile } = require('../../src/traffic/fleet-file.js');
 const { createDcsAircraft } = require('../../src/traffic/dcs-aircraft.js');
+const { createDcsOrders } = require('../../src/dcs-orders.js');
 const { createDcsPilot } = require('../../src/traffic/dcs-pilot.js');
 const { createAutomation } = require('../../src/automation/index.js');
 const { insideCentersOf } = require('../../src/traffic/edge.js');
@@ -37,8 +38,10 @@ export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), autom
   const geometry = { ready: () => sky.isKnown, pointOf: k.pointOf, magVarAt: () => 0, convergenceAt: () => 0, pressureAltFt: (altM) => altM / FT,
     altMFor: (levelFt) => levelFt * FT, windOver: () => wind, insideCenters: insideCentersOf(k.flight.lookupsFor.areas), insideMapNm: onMap };
   const linkUp = () => link.up;
-  const ours = createDcsAircraft({ prefix: 'CRC', evalLua, linkUp, wallClock: k.wallClock, log: k.log });
-  const pilot = createDcsPilot({ dcs: ours, linkUp, geometry, wallClock: k.wallClock, log: k.log });
+  const orders = createDcsOrders({ evalLua, linkUp, wallClock: k.wallClock, log: k.log });
+  const ours = createDcsAircraft({ prefix: 'CRC', orders, linkUp, wallClock: k.wallClock });
+  const steers = createDcsPilot({ dcs: ours, linkUp, geometry, wallClock: k.wallClock, log: k.log });
+  const pilot = { ...steers, missionLoaded() { orders.missionLoaded(); steers.missionLoaded(); } }; // as app/feed-handlers.js does
   const fleet = createFleet({ store: k.flight.store, trackStore: k.trackStore, file: createFleetFile({ env: k.env, log: k.log }), clock: k.clock, geometry, dcs: pilot, log: k.log });
   const automation = automatic && createAutomation({ whoWorks: k.whoWorks, commands: k.flight.commands, lookupsFor: k.flight.lookupsFor, store: k.flight.store,
     pointOf: k.pointOf, areas: k.flight.lookupsFor.areas, lostS: fleet.lostS, clock: k.clock, log: k.log });
@@ -59,6 +62,7 @@ export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), autom
     k.t.now += 1000;
     k.t.wall += 1000;
     for (const a of dcs.step(1)) if (link.up && link.reports) { const u = toStream(a); if (!ours.takes(u)) k.trackStore.update(u); }
+    orders.tick();
     fleet.tick();
     k.flight.feed.tick();
     if (automation) automation.tick();

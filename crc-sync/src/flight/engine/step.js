@@ -8,7 +8,7 @@
 // it, its id then from ctx.nextId('rel')). The transition sees ctx.world (the draft's), ctx.subjectId, ctx.hat (the
 // acting Position for a controller's entry, else null) and ctx.source (Q2).
 
-const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
+const { REGISTRY } = require('../record-shape.js');
 const { RELATIONS } = require('../relations/index.js');
 const { checkNext } = require('../fact-kit.js');
 const { createRelation, stepRelation } = require('../relation-kit.js');
@@ -34,7 +34,7 @@ function target(world, input, subject) {
     if (!Object.hasOwn(mod.transitions, input.kind)) return refuse('UNKNOWN_KIND', { detail: `${mod.kind} ${input.kind}` });
     return { type: 'relation', mod, relation };
   }
-  const registry = subject.kind === 'place' ? PLACE_FACTS : FLIGHT_FACTS;
+  const registry = REGISTRY[subject.kind];
   const name = input.fact;
   if (typeof name !== 'string' || !Object.hasOwn(registry, name) || !Object.hasOwn(subject.facts, name)) {
     return refuse('UNKNOWN_FACT', { detail: `${subject.kind} ${subject.id} fact ${name}` });
@@ -52,7 +52,7 @@ function target(world, input, subject) {
 function subjectOf(world, id) {
   const subject = recordOf(world, id);
   if (!subject) return refuse('UNKNOWN_SUBJECT', { detail: String(id) });
-  if (subject.kind === 'flight' && subject.life.state === 'ENDED') return refuse('SUBJECT_ENDED', { detail: id });
+  if (subject.life?.state === 'ENDED') return refuse('SUBJECT_ENDED', { detail: id });
   return subject;
 }
 

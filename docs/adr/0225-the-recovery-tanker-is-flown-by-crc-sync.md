@@ -1,0 +1,49 @@
+# ADR 0225: The recovery tanker is flown by crc-sync
+
+Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · Design `docs/superpowers/specs/2026-12-26-recovery-tanker-design.md`; CV NATOPS 6.10; builds on ADR 0219 (ship aircraft), 0228 (the route), 0223 (what is measured) and 0224 (the queue, the steering)
+
+## Decision
+
+1. **A ship has tankers only if her facility file has `tanker`** (`crc-sync/src/facility/schema-ship-tanker.js`): type, side numbers, callsigns, frequencies, TACAN.
+   DCS is told only with `"orders": true`. No shipped file has either. BRIDGE sets how many a recovery gets in the air plan (`TANKERS 0/1/2`), at most as many as the file names.
+2. **The tanker is a ship aircraft and a flight like any other.** What is its own is one fact, `tanker` (package unchecked, sweet or sour, and its give), and one relation, `tanking`,
+   between it and a jet (HAWKED, SENT, RECEIVING, ENDED). DEPARTURE has it; it sits in the ordinary records, strips, undo and history.
+3. **Its pilot decides from the records and what is measured, each second, and keeps nothing on disk.** After a restart it finds its aircraft again by the group's name in DCS
+   (`CRCTKR-<ship>-<side>`) and flies on. `src/ship/tanker/` is the pure flying (circle, racetrack, hawk, fuel), `src/flight-runtime/ships/tanker/` the pilot and the Lua.
+4. **The patterns are laid on the course her route has at that moment**, not where she is now: a circle right of her, a racetrack ahead for a jet that is sent, and beside a jet as it passes the deck for a hawk.
+5. **No order while a jet is on the hose.** A new route or speed throws it off. Contact and disconnect come from DCS's refuelling events; a disconnect that never comes is seen by the distance.
+6. **It is up before its recovery**: launched in the last launch that ends its launching before it, on deck 30 minutes earlier with engines off, started when a catapult launches. No such launch: no tanker, and the board says why.
+7. **Home** when its recovery runs, nobody waits or comes and at most 20 minutes are left, or at 4,000 lb whatever else is going on. The give is what is left above that until the recovery ends.
+8. **Its orders go through the one queue** (`src/dcs-orders.js`), and it speaks on DEPARTURE's frequency through the pilots' voices that exist (`src/voices/tanker-calls.js`), only where a human works.
+
+## Does this duplicate an existing system?
+
+No (searched 2026-12-27): the traffic pilot flies civil jets from gate to gate on published routes; nothing of it follows a moving ship. What the two share is used, not copied: the queue, the route and course maths,
+the records, the readbacks, the voices.
+
+## Ours, without a source
+
+- A usual height of 2,500 ft; an altitude on the strip wins. SWEET three minutes after take-off. Taken off the deck three minutes after landing, and not used twice.
+- One that has flown for a recovery is not replaced for it, landed or lost. A place on deck that DCS refuses is asked for again, not another aircraft beside it.
+- One tanker hawks one jet at a time. A jet whose time to the deck is not known cannot be hawked.
+- A jet's own fuel is not read from DCS: controllers type what the pilot says.
+
+## After the review
+
+A fresh review of the step (2026-12-27) found these; each has a test (`tests/tanker-review*.test.mjs`, `tanker-rules.test.mjs`).
+
+- One that had landed was followed by another in a window for both, which held the ship past its end. What has flown for a recovery now counts for it.
+- A usual recovery is as long as the way home takes, so it went home as the recovery opened. With nobody waiting it now stays to 10 minutes before the end, and goes at 20 only when
+  somebody has landed and none of the ship's jets is up.
+- An order open when the link to DCS came back stayed open for good. One that dies on deck was put up again at once, for ever. One dropped by a controller stayed on deck and blocked it: on deck it is
+  taken away after 20 seconds, in the air it goes home.
+- On its way home nobody can be sent to it (`TANKER_GOING_HOME`), and those sent are free. A jet that is gone or diverts frees the tanker that was to be beside it.
+- He read back headings and speeds he does not fly: they are refused (`PILOT_UNABLE`); an altitude is his.
+- No order while anybody is within 0.15 NM and 150 m of it: after a restart nothing else says that a jet without a flight is on its hose.
+- A tanker's callsign is one ship's only, over all facility files.
+
+## Not done
+
+Tested against a DCS that is made up (`tests/helpers/fake-dcs-tanker.js`), and the Lua run once in a plain Lua 5.1 with stand-ins, not in DCS. Not known: whether DCS's S-3B holds a circle of 2.5 NM, and how a player sees the hawk.
+Two crc-sync servers with `orders` for the same ship on one DCS would fight over one aircraft.
+The mission's own script (MOOSE, "INITIATE RECOVERY TANKER") must go before this is switched on.

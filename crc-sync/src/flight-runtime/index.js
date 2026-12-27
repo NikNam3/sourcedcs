@@ -7,6 +7,11 @@
 //   store       the flight world, its history and its file (store/flight-store.js, Task 9)
 //   tracker     where each strip's track is by the radars' returns, coasting without them (tracker/, docs/adr/0213)
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
+//   ships       what DCS shows of the ships and the jets at them (ships/index.js, docs/adr/0223): the lookups shipMotion,
+//               shipPosition and coastNm, and the world inputs of a deck
+//   shipPicture how a ship is this second, for her panels (ships/picture.js, docs/adr/0226)
+//   decks       the cold jets on the ships' decks in DCS (ships/deck/index.js, docs/adr/0227) and who stands there (units.js)
+//   tankers     the recovery tankers crc-sync flies (ships/tanker/index.js, docs/adr/0225): the lookup minutesToDeck
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
 //   commands    the one way to type on a strip (commands.js): the wire's, the automatic controller's, the traffic's
@@ -14,7 +19,8 @@
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   networks    the fields' taxiways the simulated aircraft are moved on (ground/network.js, docs/adr/0221)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
-//   tickers     flight-recheck (the feed, then the wire's 1 Hz check), own-sectors (own-sectors.js) and flight-plans (the
+//   tickers     ships (before the feed, which opens a window by what she does), flight-recheck (the feed, then the wire's 1 Hz check), ship-aircraft (world-feed/ship-aircraft.js, ADR 0220),
+//               own-sectors (own-sectors.js) and flight-plans (the
 //               plan link)
 // The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
 // allocator restored by the kept stores first (Q35; efsp/index.js), the wire's world feed (Q37).
@@ -28,6 +34,15 @@ const { createWhoseRadars } = require('./tracker/whose-radars.js');
 const { loadTrackerSettings } = require('./tracker/settings.js');
 const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
+const { createShips } = require('./ships/index.js');
+const { createSteering } = require('./ships/steering/index.js');
+const { createCameBack } = require('./ships/came-back.js');
+const { createShipPicture } = require('./ships/picture.js');
+const { deckAir } = require('../ship/measured/deck-air.js');
+const { createTankers } = require('./ships/tanker/index.js');
+const { createDecks } = require('./ships/deck/index.js');
+const { createDeckUnits } = require('./ships/deck/units.js');
+const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
 const { createShipTest } = require('./plans/ship-departure.js');
@@ -70,6 +85,9 @@ function navalTypesOf(env, log) {
   }
 }
 
+const NO_UNITS = Object.freeze({ here: [], left: [] });
+const NO_DCS = Object.freeze({ canAsk: () => false, ask: () => false }); // the queue of orders to DCS where there is none
+
 /** Plan routing (plans/routing.js) with the field owner over the mission and the airspace reader, and the ship test. */
 function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log }) {
   const fieldOwner = createFieldOwner({
@@ -96,8 +114,13 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  *   strip follows its aircraft
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
+ * @param {(trueDeg, lat, lon) => number|null} [d.toMagnetic] a bearing there, magnetic (theater-context.js); none: unknown
  * @param {(altM) => number|null} d.pressureAltFt what the altimeter reads at a true altitude (altimetry.js; Mode C)
+ * @param {{ grid }|null} [d.terrainStore] src/terrain.js: the coast near a ship; none: no distance to it is known
+ * @param {() => object|null} [d.weather] sim.weather's value, for the wind over a ship's deck; none: unknown
+ * @param {(place) => object|null} [d.observationAt] the weather at a place (sim/field-observations.js)
  * @param {() => object|null} d.missionData the loaded mission (the hub's)
+ * @param {{ canAsk, ask }} [d.dcsOrders] the queue of orders to DCS (src/dcs-orders.js); none: nothing is ordered
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
  * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
@@ -118,13 +141,36 @@ function createFlightRuntime(d) {
     whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
 
   const networks = d.networks ?? loadNetworks({ directory });
+  let ships = null;    // bound below: it reads and tells the store
+  let steering = null; // bound below: it reads them and steers them
+  let tankers = null;  // bound below: it flies round them
+  let deckUnits = null; // bound below: who stands on their decks
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
-  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf, procedureOf: d.procedureOf, canTaxiOf: canTaxiOver(networks),
+  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf, procedureOf: d.procedureOf,
+    canTaxiOf: canTaxiOver(networks),
+    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, shipSteeringOf: (ship) => steering?.viewOf(ship) ?? null,
+    shipTankersOf: (ship) => tankers?.viewOf(ship) ?? null, minutesToDeckOf: (ship, id) => tankers?.minutesToDeck(ship, id) ?? null,
+    deckUnitsOf: (ship) => deckUnits?.deckUnitsOf(ship) ?? NO_UNITS,
+    finalBearingOf: (ship) => ships?.finalBearingOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
+  ships = createShips({ directory, store, trackStore, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null),
+    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, toMagnetic: d.toMagnetic ?? (() => null),
+    stationsOf: (ship) => steering?.stationsOf(ship) ?? null, comingFinal: (ship) => steering?.comingFinal(ship) ?? null, wallClock, log });
+  steering = createSteering({ env, directory, store, ships, areas: airspaces, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null), lookupsFor, staffing,
+    toMagnetic: d.toMagnetic ?? (() => null), orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
+  tankers = createTankers({ directory, store, trackStore, ships, routeOf: steering.orderedRouteOf, weather: d.weather ?? (() => null), convergenceAt: d.convergenceAt, lookupsFor,
+    orders: d.dcsOrders ?? NO_DCS, clock, wallClock, log });
+  deckUnits = createDeckUnits({ ships, store, directory });
+  const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, wallClock });
+  const cameBack = createCameBack({ store, clock });
+  store.onReset(() => { steering.reset(); tankers.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
+  const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of,
+    lookupsFor, fieldAt: (icao) => pointIndex()?.airports.get(icao) ?? null, clock });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
+  const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
@@ -144,11 +190,16 @@ function createFlightRuntime(d) {
     alertsAsTracked: alertsAsTracked(store),
   };
   const tickers = [
+    { name: 'ships', periodMs: TICK_MS, tick: () => { ships.tick(); deckUnits.note(); } },
+    { name: 'ship-steering', periodMs: TICK_MS, tick: () => steering.tick() },
+    { name: 'ship-tankers', periodMs: TICK_MS, tick: () => tankers.tick() },
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
+    { name: 'ship-decks', periodMs: TICK_MS, tick: () => decks.tick() },
+    { name: 'ship-aircraft', periodMs: TICK_MS, tick: () => shipAircraft.tick() },
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
+  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, steering, tankers, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
 }
 
 module.exports = { createFlightRuntime };

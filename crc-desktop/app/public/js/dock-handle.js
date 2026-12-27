@@ -25,6 +25,20 @@ export const PANEL_TITLES = {
   frequencies: 'FREQUENCIES',
   altitude: 'ALTITUDE',
   par:      'PAR',            // the PAR scope (crc-sync docs/adr/0190); not a Position id: the panel's title
+  helm:     'HELM',           // a ship's panels (panels/ship/, crc-sync docs/adr/0226)
+  airplan:  'AIR PLAN',
+  formation: 'FORMATION',
+  prifly:   'PRIFLY',
+  flightdeck: 'FLIGHT DECK',
+  statusboard: 'STATUS BOARD',
+  racetrack: 'RACETRACK',
+  marshal:  'MARSHAL',
+  departure: 'DEPARTURE',
+  final:    'FINAL',
+  bridgeradar: 'BRIDGE RADAR',
+  marshalmap: 'MAP MARSHAL',
+  approachmap: 'MAP APPROACH',
+  departuremap: 'MAP DEPARTURE',
 };
 
 /** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */

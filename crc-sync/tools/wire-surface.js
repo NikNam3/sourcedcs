@@ -25,6 +25,8 @@ const FLIGHT_WIRE = path.join(SRC, 'flight-runtime', 'wire');
 const AIRSPACE = path.join(SRC, 'airspace');
 const PAR = path.join(SRC, 'par');
 const POINTS = path.join(SRC, 'points');
+const SHIPS = path.join(SRC, 'flight-runtime', 'ships');
+const SHIP_PICTURE = path.join(SHIPS, 'picture-wire.js');
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
@@ -72,7 +74,7 @@ function messageTypes() {
   for (const t of askWire.ACKS) outbound.add(t);
   const parWire = require(path.join(PAR, 'wire.js'));
   const pointsFrames = require(path.join(POINTS, 'points-frame.js'));
-  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES, ...pointsFrames.FRAME_TYPES]) outbound.add(t);
+  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES, ...require(SHIP_PICTURE).FRAME_TYPES, ...pointsFrames.FRAME_TYPES]) outbound.add(t);
   // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in efsp/frames.js.
   const relayWire = read(path.join(SRC, 'radio', 'relay-wire.js'));
   const relayIn = grab(relayWire, /const [A-Z_]+ = '(radio-[a-z-]+)'/g);
@@ -146,6 +148,15 @@ function parKeys() {
   return { frame: keys(w.pictureFrame(0, [])), approach: uniq(w.APPROACH_KEYS), flight: uniq(w.FLIGHT_KEYS) };
 }
 
+/** The ship picture: the frame and a ship in it (picture.js), one that is not seen: every key is there. */
+function shipPictureKeys() {
+  const { createShipPicture } = require(path.join(SHIPS, 'picture.js'));
+  const none = () => null;
+  const ship = createShipPicture({ ships: { positionOf: none, motionOf: none, observationOf: none, escortsOf: () => [] }, store: { world: () => ({ shipAircraft: {}, places: { S: { facts: { flyingCase: { state: 'CASE_1', values: {} }, landingArea: { values: { minWindKt: null } }, shipOrder: { values: { guard: null } } } } } }) },
+    directory: { deckOf: () => ({ landingAreaDeg: 0 }), shipAreaOf: none }, lookupsFor: () => ({ deckPlanOf: none }), toMagnetic: none, windNow: none, orderedNow: none, windowsNow: () => ({}), layoutNow: () => ({ axisDeg: null, stations: {} }), cameBackTo: () => [], fieldAt: () => null, clock: { now: () => 0 } }).pictureOf('S');
+  return { frame: keys(require(SHIP_PICTURE).pictureFrame(0, [])), ship: keys(ship) };
+}
+
 /** The published points: the frame and a point in it (src/points/points-frame.js). */
 function publishedPointsKeys() {
   const { pointsFrame } = require(path.join(POINTS, 'points-frame.js'));
@@ -203,6 +214,7 @@ function computeSurface() {
     frameKeys: frameKeys(),
     airspace: airspaceKeys(),
     par: parKeys(),
+    shipPicture: shipPictureKeys(),
     publishedPoints: publishedPointsKeys(),
   };
 }

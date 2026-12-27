@@ -13,7 +13,7 @@ const { ROLES } = require('../src/facility/roles.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 
 test('emptyWorld', () => {
-  assert.deepEqual(emptyWorld(), { flights: {}, places: {}, relations: {}, requests: {} });
+  assert.deepEqual(emptyWorld(), { flights: {}, shipAircraft: {}, places: {}, relations: {}, requests: {} });
   assert.notEqual(emptyWorld(), emptyWorld());
 });
 

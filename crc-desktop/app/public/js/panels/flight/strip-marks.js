@@ -92,6 +92,7 @@ const RELATIONS = {
   visualSep: ['VS', 'visual separation from'],
   follow: ['FLW', 'following'],
   formation: ['FORM', 'formation with'],
+  tanking: ['TKR', 'refuels with'],
 };
 
 function relationMark(r, flightId, nameOf) {
@@ -128,6 +129,7 @@ export function marksOf(record, hats, { requests, relations, nameOf }) {
     ...requests.filter(r => !hats.includes(r.to)).map(askedMark),
     F.plan.state === 'AWAITING_CANCEL' && quiet('IFR OPEN', 'landed, the IFR plan is not cancelled yet'),
     SERVICE[F.vfrService.state],
+    F.dueRegard.state === 'DUE_REGARD' && quiet('DUE', 'proceeds with due regard, nobody separates it'),
     F.vfrService.values.remainOutside && quiet('ROS', 'told to remain outside'),
     ...patternMarks(F.pattern),
     ...relations.map(r => relationMark(r, record.id, nameOf)),

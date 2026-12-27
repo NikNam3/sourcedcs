@@ -195,3 +195,8 @@ test('levels reach FL660; a map saved when FL600 was the top has no upper limit'
   assert.equal(cleanShow('CENTER', { high: 600 }).high, 660);
   assert.equal(cleanShow('CENTER', { high: 590 }).high, 590);
 });
+
+test('a ship\'s aircraft is named by its side number, opened by both', () => {
+  assert.equal(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }))[0], '401');
+  assert.ok(text(centerBlockLines(contact, view('PDB'), { ...INFO, side: '401' }, true))[0].startsWith('THY4KP 401'));
+});

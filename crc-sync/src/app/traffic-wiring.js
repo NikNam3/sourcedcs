@@ -47,8 +47,8 @@ const M_PER_FT = 0.3048;
  * @param {{ all() }} d.publishedPoints points/published-points.js
  * @param {(type, end) => object|null} d.procedureOf the published approaches (src/approaches/approaches.js)
  * @param {{ variationAt, convergenceAt, entry }} d.theaterContext
- * @param {{ evalLua(lua), evalHook(lua), linkState }} d.grpcClient @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
- * @param {() => object|null} d.missionData the mission's airfields
+ * @param {{ evalHook(lua), linkState }} d.grpcClient @param {object} d.dcsOrders the queue of orders to DCS (src/dcs-orders.js)
+ * @param {() => object|null} d.weather the mission's (sim/weather-follower.js) @param {() => object|null} d.missionData the mission's airfields
  * @param {(altM) => number|null} d.pressureAltFt the altimeter, as the flight runtime has it
  * @param {(lat, lon) => number|null} [d.groundFt] the ground's height, null where it is not known
  * @param {{ send }|null} [d.sot] the SOT client: a departure's plan is filed there
@@ -59,7 +59,7 @@ const M_PER_FT = 0.3048;
  * @returns {{ tickers: object[], whoWorks: Function, makeFlight: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
  *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
  */
-function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, groundFt, grpcClient, weather, missionData, sot = null, missionClock,
+function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, procedureOf, theaterContext, pressureAltFt, groundFt, grpcClient, dcsOrders, weather, missionData, sot = null, missionClock,
   wallClock, signOnGraceMs, random = Math.random, log }) {
   const { store, commands, lookupsFor, directory, planLink, staffing } = flight;
   const { areas, cover } = lookupsFor;
@@ -91,7 +91,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   };
   const linkUp = () => grpcClient.linkState === 'connected';
   const dcsAircraft = settings.dcsGroups === null ? null
-    : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
+    : createDcsAircraft({ prefix: settings.dcsGroups, orders: dcsOrders, linkUp, wallClock });
   const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
   const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
   const ends = createLandingEnds(directory);

@@ -4,7 +4,7 @@
 // mission reset every record of the ended session goes to `<archive dir>/<name>.json` as `{ missionId, records,
 // relations, requests, items }` before the world is cleared, and the session's history file moves beside it as
 // `<archive dir>/flight-history-<name>.jsonl`; the next session starts an empty flight-history.jsonl. records are the
-// flights (record-io.js writeRecord); places are not the session's, they are re-made at their initial. items are every
+// flights and ship aircraft (record-io.js writeRecord); places are not the session's, they are re-made at their initial. items are every
 // item of the current history file, whole (history-log.js items): the history is rotated per session, so the file
 // holds the ended session and nothing else (no mission id filter: two sessions with one id, or none, stay apart).
 // The records that left the world during the session (flight-ended.jsonl, ended-log.js; end review R3a I4) are read
@@ -48,7 +48,7 @@ function sessionParts(world, entries) {
     return [...fromWorld, ...fromLog.filter(x => !ids.has(x.id))].sort(byId);
   };
   return {
-    records: merge(Object.values(world.flights).map(r => writeRecord(r)), entries.map(e => e.record)),
+    records: merge([...Object.values(world.flights), ...Object.values(world.shipAircraft)].map(r => writeRecord(r)), entries.map(e => e.record)),
     relations: merge(Object.values(world.relations), entries.flatMap(e => e.relations ?? [])),
     requests: merge(Object.values(world.requests), entries.flatMap(e => e.requests ?? [])),
   };

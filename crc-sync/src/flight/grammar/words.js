@@ -67,4 +67,11 @@ function grammarOf(fact, table, names) {
 /** A parse for a one-word token: `{ kind, args }`, nothing after the word. */
 const single = (kind, args = {}) => (words) => noMoreThan(words, 1) ?? { kind, args: { ...args } };
 
-module.exports = { CANCEL, headed, cancelled, extraWord, isExtraWord, isValueWord, noMoreThan, missingWord, altWord, grammarOf, single };
+/** A parse for a word and one whole number after it: `{ kind, args: { [key]: number } }`; its range is the fact's. */
+const withNumber = (kind, key) => (words) => {
+  const missing = missingWord(words, 1, key);
+  if (missing) return missing;
+  return /^\d{1,4}$/.test(words[1]) ? noMoreThan(words, 2) ?? { kind, args: { [key]: Number(words[1]) } } : extraWord(words[1]);
+};
+
+module.exports = { CANCEL, headed, cancelled, extraWord, isExtraWord, isValueWord, noMoreThan, missingWord, altWord, grammarOf, single, withNumber };

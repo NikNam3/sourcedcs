@@ -93,6 +93,8 @@ function buildAtis(d) {
     offReasons: () => loop.view(),
     /** The field's observation (sim/field-weather.js), or null: the PAR's wind (app/par-wiring.js). */
     observationOf: (field) => observations.of(field),
+    /** The weather at any place `{ lat, lon, elevM }`: a ship's. */
+    observationAt: (place) => observations.at(place),
     airportState: () => ({ observations: observations.all(), weather: weather.reason(), atisOff: loop.view() }),
     ticker: { name: 'atis', periodMs: ATIS_TICK_MS, tick: () => { runwayFromWind.run(); loop.tick(); note(); } },
     /** Closes the SRS connections. */

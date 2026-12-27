@@ -9,13 +9,13 @@
 //   2. offered to you (H205): an open handoff offer of the subject's control to the hat → OFFERED_ACCEPT_FIRST naming
 //      who offered it (the oldest offer, requests.js order). Fact and relation inputs alike.
 //   3. the module's writer rule for the kind. A fact input on a flight reads the flight facts, on a place the place
-//      facts (Q22). A relation input with a relationId reads that relation; without one, the creating kind makes the
+//      facts (Q22), on a ship aircraft its own. A relation input with a relationId reads that relation; without one, the creating kind makes the
 //      relation (createRelation, pure) and the rules are evaluated over the parties it names (M4); a refusal of the
 //      creation is answered as is.
 // Unknown fact, relation, relation id or kind are refused here too (UNKNOWN_FACT / UNKNOWN_SUBJECT / UNKNOWN_KIND), so
 // may never throws on an entry; the engine (Task 14) checks them before calling it.
 
-const { FLIGHT_FACTS, PLACE_FACTS } = require('./facts/index.js');
+const { REGISTRY } = require('./record-shape.js');
 const { RELATIONS } = require('./relations/index.js');
 const { createRelation } = require('./relation-kit.js');
 const { isOpen, compareIds } = require('./requests.js');
@@ -40,7 +40,7 @@ function offerTo(world, subjectId, hat) {
 }
 
 function factTarget(input, subject) {
-  const registry = subject.kind === 'place' ? PLACE_FACTS : FLIGHT_FACTS;
+  const registry = REGISTRY[subject.kind];
   if (typeof input.fact !== 'string' || !Object.hasOwn(registry, input.fact)) {
     return refuse('UNKNOWN_FACT', { detail: `${subject.kind} fact ${input.fact}` });
   }

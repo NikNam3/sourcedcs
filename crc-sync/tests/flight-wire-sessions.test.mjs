@@ -14,7 +14,7 @@ const { ROLES } = require('../src/facility/roles.js');
 const IFR = { rules: 'IFR', airborne: false };
 const INCIRLIK_PLACES = ['LTAG', 'LTAG/05', 'LTAG/23', 'LTAG/05-23'];   // id order (requests.js compareIds)
 const SNAPSHOT_KEYS = ['flightEpoch', 'flightSeq', 'hats', 'items', 'missionId', 'options', 'places', 'records', 'relations',
-  'requests', 'sections', 'type', 'version', 'views'];
+  'requests', 'sections', 'shipAircraft', 'type', 'version', 'views'];
 
 /** One frame for the session, and it must be a snapshot. */
 function snapshotIn(out, s) {

@@ -1,6 +1,6 @@
 'use strict';
 
-// The simulated pilots as the voices see them (docs/adr/0196), read from the strips and tracks when asked, nothing kept:
+// The simulated pilots (the traffic's, and the recovery tanker's: docs/adr/0225) as the voices see them (docs/adr/0196), read from the strips and tracks when asked, nothing kept:
 //   positionOf   the Position a pilot talks to: the one the flight was sent to, else the one that holds it; null on an outside
 //                frequency
 //   isHeard      a human works there (flight-runtime/who-works.js); a pilot talks to nobody else
@@ -13,6 +13,7 @@
 //   outbound     what the pilot of a departure wants next on the ground (outbound.js)
 //   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
+const { tankerOfFlight } = require('../flight/ship/tankers.js');
 const { clearedPath } = require('../flight/cleared-path.js');
 const { isReachable, nmAlong } = require('../flight/crossings.js');
 const { RATES } = require('../traffic/fly.js');
@@ -24,7 +25,7 @@ const M_PER_NM = 1852;
 
 /**
  * @param {object} d
- * @param {{ world() }} d.store @param {Function} d.lookupsFor @param {{ facilityOf, roleOf }} d.directory the flight runtime's
+ * @param {{ world() }} d.store @param {Function} d.lookupsFor @param {{ facilityOf, roleOf, tankerOf }} d.directory the flight runtime's
  * @param {(pos) => string} d.whoWorks
  * @param {(facilityId) => Record<string, { mhz: number }[]>} d.positionFrequencies frequencies/service-frequencies.js
  * @param {() => number|null} d.transitionAltFt
@@ -34,7 +35,8 @@ const M_PER_NM = 1852;
  */
 function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, airportName, pointOf, inbound, outbound, settings }) {
   const trackOf = (id) => lookupsFor(store.world()).aircraft(id);
-  const isPilot = (f) => f?.life.state === 'ACTIVE' && trackOf(f.id)?.simulated === true;
+  const isOurTanker = (id) => { const its = tankerOfFlight(store.world(), id); return its !== null && directory.tankerOf(its.ship)?.orders === true; };
+  const isPilot = (f) => f?.life.state === 'ACTIVE' && (trackOf(f.id)?.simulated === true || isOurTanker(f.id));
   const voiceOf = (flight) => (flight.aircraft.military ? settings.military : settings.civil);
 
   function mhzOf(flight, pos) {

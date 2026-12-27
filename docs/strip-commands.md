@@ -194,6 +194,102 @@ On a PAR or surveillance approach the final controller gets the tower's clearanc
 `SAY`, alone on its line, or "Say again" in the strip's `⋯` menu: a simulated pilot repeats its last call on your
 frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
 
+## Ship
+
+The ship's words and her catapults', each on the ship or the catapult it is for. The ship's panels send these same lines.
+
+| Command | What it does |
+|---|---|
+| `CVN72 WIN LAUNCH 1400 15M E1` | a window for launching at 1400, 15 minutes long, event 1; without a time as soon as possible, without minutes the usual length |
+| `CVN72 WIN RECOVERY 1420 E1` | a window for landing; it starts after the launch of the same event |
+| `CVN72 WIN BOTH` | a window for both at once: catapults 1 and 2 launch while others land |
+| `CVN72 CHG W2 1430 25M` | window 2 at 1430, 25 minutes long; one of the two is enough |
+| `CVN72 CHG W2 T2` | two recovery tankers for window 2; `T0` none. `T` also stands behind `WIN RECOVERY`; without it one |
+| `CVN72 CLOSE W1` | closes the open window early |
+| `CVN72 CLOSE W1 CFM` | the same although jets are waiting for it |
+| `CVN72 X WIN W2` | takes window 2 out |
+| `CVN72 PREP` | prepares the landing area; secures the catapults it crosses |
+| `CVN72 RDY` | landing area ready |
+| `CVN72 FOUL 5` | landing area foul, about 5 minutes |
+| `CVN72 MINWIND 25` | at least 25 knots down the landing area |
+| `CVN72 CASE 3` | Case III recovery |
+| `CVN72 LCASE 1` | Case I launch |
+| `CVN72 MRAD 170` | marshal radial 170 |
+| `CVN72 X MRAD` | marshal radial follows the ship again |
+| `CVN72 DRAD 020` | departure radial 020 |
+| `CVN72 X DRAD` | no departure radial |
+| `CVN72 DIV LTAG` | Incirlik is a divert field |
+| `CVN72 X DIV LTAG` | no more |
+| `CVN72 HELM 020/18` | steer by hand: course 020 true, 18 knots; one of the two is enough, `020` or `/18` |
+| `CVN72 HELM 020 CFM` | the same although the deck is open or a jet is on approach |
+| `CVN72 X HELM` | the planner steers again |
+| `CVN72 FORM COLUMN` | that formation, from the file or a saved one |
+| `CVN72 STN DDG1 325/5.9` | that escort 325 degrees right of the course for flying, 5.9 NM away |
+| `CVN72 STN DDG1 325/5.9 DDG2 180/5` | the same for several at once |
+| `CVN72 GUARD DDG1` | plane guard |
+| `CVN72 X GUARD` | no plane guard |
+| `CVN72 SAVE NIGHT` | keeps the formation as ordered now under a name, also into the next mission |
+| `CVN72 X SAVE NIGHT` | deletes it |
+| `CVN72 DELTA 6` | everybody waiting waits 6 minutes longer |
+| `CAT3 LCH` | catapult 3 launches |
+| `CAT3 SEC` | catapult 3 secured |
+
+The cold jets on her flight deck, by their side numbers. The tow, the elevators and the respots need `deckPlan` in the facility file; only HANDLER types them.
+
+| Command | What it does |
+|---|---|
+| `CVN72 TOW 403 BS1` | towed to that parking place |
+| `CVN72 TOW 403 122/15/229` | the same by hand: 122 m ahead of her middle, 15 m right of it, its nose 229 degrees from the bow |
+| `CVN72 TOWSTOP 403` | stands where it is; its tow is over |
+| `CVN72 TURN 403 90` | turns on the spot |
+| `CVN72 LOWER 403` | to the nearest free elevator and below |
+| `CVN72 RAISE 403` | up on a free elevator |
+| `CVN72 AWAY 403` | off the deck at once: a player waits for its spot |
+| `CVN72 SPARE 403` | ready for a pilot whose jet breaks; `X SPARE` |
+| `CVN72 DOWN 403` | broken, below first; `X DOWN` |
+| `CVN72 RESPOT RECOVERY` | the deck is set for a recovery; `LAUNCH`, `BOTH` |
+| `CVN72 DECK AUTO` | the system sets the deck for the next window; HANDLER may still tow |
+| `CVN72 DECK HAND` | only HANDLER moves jets |
+
+## Aircraft at the ship
+
+On the aircraft's row, here the one with side number 405. The ship's panels send these same lines.
+
+| Command | What it does |
+|---|---|
+| `405 LINK ROMAN11` | flies as that flight; one she waits for and does not see on radar becomes this jet |
+| `405 X LINK` | flies as no flight |
+| `405 SIDE 406` | its side number |
+| `405 LIST` | on the launch list |
+| `405 X LIST` | off the launch list |
+| `405 EVT 4` | launches in event 4 |
+| `405 ORD 3` | third to launch |
+| `405 CAT 2` | launches from catapult 2 |
+| `405 HOLD` | the others launch first |
+| `405 X HOLD` | launches in its turn again |
+| `405 UP` | up and ready |
+| `405 DOWN` | not ready, its catapult is free |
+| `405 TAXI` | told to taxi to its catapult |
+| `405 POPEYE` | in cloud at the top of its climb |
+| `405 ONTOP` | above the clouds |
+| `405 KILO` | ready for its mission |
+| `405 SWEET` | identified as friendly |
+| `405 CKIN 5.5` | checked in with 5,500 pounds of fuel; the fuel may be left out |
+| `405 FUEL 4.1` | 4,100 pounds of fuel |
+| `405 EAT 26 A` | approach time at minute 26 (or `EAT 1426`), approach A; the approach may be left out |
+| `405 ESTB` | established in the holding pattern |
+| `405 COMM` | commencing the approach |
+| `405 X COMM` | back to the holding pattern |
+| `405 WO` | wave off |
+| `405 SPIN` | climbs and goes round again |
+| `405 ZONE` | cleared into the ship's zone |
+| `405 HOOKUP` | touch and goes |
+| `405 HOOKDN` | arrested landing |
+| `405 AGAIN` | lands and launches again |
+| `405 X AGAIN` | lands and stays |
+| `405 BINGO` | goes to its divert field |
+| `405 SOUR` | a recovery tanker whose hose does not work |
+
 ## Speed
 
 | Command | What it does |
@@ -227,6 +323,8 @@ frequency, word for word (P/CG SAY AGAIN). Nothing on the strip changes.
 | `X SVFR` | special VFR ended |
 | `FF` | flight following |
 | `X FF` | flight following terminated |
+| `DUE` | proceeds with due regard: nobody separates it any more; not within 12 NM of a coast |
+| `X DUE` | with ATC again |
 | `ROS` | remain outside and stand by |
 | `X ROS` | may enter after all |
 
@@ -245,6 +343,9 @@ Inside a command the other callsign is typed in full. With only one such flight,
 | `X MARSA` | MARSA ended |
 | `FORM COLT21` | that flight joins the formation |
 | `X FORM COLT21` | that flight leaves the formation |
+| `TKR MAULER61` | sent to that recovery tanker |
+| `HAWK MAULER61` | that recovery tanker is sent to it, to be beside it as it passes the deck; at least 8 minutes before |
+| `X TKR` | not sent to the tanker any more |
 | `ENT MOAE` | may enter the airspace; an area's own Positions say it, for an IR route and Class B the one that controls the flight |
 | `ENT MOAE 210` | may enter, maintain FL210; `ENT MOAE 160B250` a block |
 | `ENT B` | cleared into the Class B airspace (a VFR flight) |

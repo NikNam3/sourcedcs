@@ -271,3 +271,20 @@ test('the reconnect delay never drops below the base, so the rate has a floor', 
     for (let i = 0; i < 200; i++) assert.ok(c._backoffDelay(n) >= 100, `retry ${n} went below the floor`);
   }
 });
+
+test('who takes fuel, and who stops: the receiver\'s unit, and nothing for a static or an unknown one', async (t) => {
+  quietConsole(t);
+  const by = (unit) => ({ initiator: { unit: { ...unitMsg(unit).unit } } });
+  fake.reset(dcsStreamUnits([1]), (call) => {
+    call.write({ time: 1, refueling: by(7) });
+    call.write({ time: 2, refueling: { initiator: { unknown: { name: 'x' } } } });
+    call.write({ time: 3, refueling_stop: by(7) });
+  });
+  const c = new GrpcClient();
+  t.after(() => c.close());
+  const events = [];
+  c.on('refuel', (e) => events.push(e));
+  c.connect();
+  await until(() => events.length >= 2);
+  assert.deepEqual(events, [{ unit: 7, isOn: true }, { unit: 7, isOn: false }]);
+});

@@ -19,6 +19,7 @@
 //   - tracked/untracked: MCI (`kind: 'MCI'`), only when the untracked one reports altitude (H136 VQ8 a) and is not
 //                        where MCI is inhibited (inside Class D);
 //   - two untracked:     nothing.
+// Two aircraft at one ship have her minima (`minimaFor`, ship/measured/minima.js, docs/adr/0223).
 // Callsigns are the Strip's when the track is correlated to one, else the track's own. Not alerted: anything slower
 // than `minGroundSpeedKt`, and a track younger than `minTrackAgeSec`.
 
@@ -102,6 +103,8 @@ function pairKind(ra, rb, inhibitedPair) {
  * @param {(track:object) => {role:'TRACKED'|'MEMBER'|'UNTRACKED', flightId:string|null}} [opts.roleOf] default: every
  *   track tracked and a flight of its own (the geometry alone)
  * @param {(a:string, b:string) => boolean} [opts.inhibitedPair] two flights never compared (default: one flight)
+ * @param {(a:object, b:object) => {lateralNm:number, verticalFt:number}|'NONE'|null} [opts.minimaFor] a pair's own minima, no wider than `cfg`'s;
+ *   'NONE': never compared; null: `cfg`'s
  * @param {(track:object) => boolean} [opts.reportsAltitude] whether an untracked target reports Mode C (MCI needs it)
  * @param {(track:object) => boolean} [opts.mciInhibited] whether an intruder is where MCI is inhibited (Class D)
  * @param {(track:object) => string|null} [opts.callsignFor] the correlated Strip's callsign, if any
@@ -112,6 +115,7 @@ function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
   const reportsAltitude = opts.reportsAltitude || (() => true);
   const mciInhibited = opts.mciInhibited || (() => false);
   const callsignFor = opts.callsignFor || (() => null);
+  const minimaFor = opts.minimaFor || (() => null);
   const eligible = tracks.filter(t => isEligible(t, now, cfg));
   const roles = new Map(eligible.map(t => [t, roleOf(t)]));
   const out = [];
@@ -130,7 +134,8 @@ function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
       const intruder = kind === 'MCI' ? (ra.role === UNTRACKED ? a : b) : null;
       if (intruder && !reportsAltitude(intruder)) continue; // H136 VQ8 a: no MCI for a primary-only target
       if (intruder && mciInhibited(intruder)) continue; // inside Class D
-      const c = predictConflict(a, b, cfg);
+      const minima = minimaFor(a, b);
+      const c = minima === 'NONE' ? null : predictConflict(a, b, { ...cfg, ...minima });
       if (!c) continue;
       const [first, second] = String(a.id) < String(b.id) ? [a, b] : [b, a];
       out.push({

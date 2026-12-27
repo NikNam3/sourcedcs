@@ -108,7 +108,7 @@ test('the relation grammar: each token, each refusal', (t) => {
 });
 
 test('tokens are anchored and distinct', () => {
-  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^X MARSA$', '^FORM$', '^X FORM$', '^VS$', '^X VS$', '^FLW$', '^X FLW$']);
+  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^X MARSA$', '^FORM$', '^X FORM$', '^VS$', '^X VS$', '^FLW$', '^X FLW$', '^TKR$', '^HAWK$', '^X TKR$']);
   // a relation grammar has no `fact`; it names the relation kinds it answers (mid review finding 13)
   assert.equal(Object.hasOwn(grammar, 'fact'), false);
   assert.deepEqual([...grammar.relations].sort(), Object.keys(require('../src/flight/relations/index.js').RELATIONS).filter(k => k !== 'airspaceEntry').sort());

@@ -1,13 +1,14 @@
 'use strict';
 
 // The voices of the simulated pilots (docs/adr/0196): a hub that reads the flight store and sends sound. It writes no fact and
-// keeps no strip state. One way through: the strips (pilots.js, calls.js, own-calls.js, arrival-calls.js, departure-calls.js, self-announce.js, unable-calls.js, repeats.js, phrases.js) -> the text to
+// keeps no strip state. One way through: the strips (pilots.js, calls.js, own-calls.js, arrival-calls.js, departure-calls.js, self-announce.js, unable-calls.js, tanker-calls.js, repeats.js, phrases.js) -> the text to
 // speech (speech/piper.js) -> SRS (radio.js), driven by speaker.js on one ticker.
 
 const { fixAt } = require('../flight-runtime/track-geometry.js');
 const { createPilots } = require('./pilots.js');
 const { createCalls } = require('./calls.js');
 const { createOwnCalls } = require('./own-calls.js');
+const { createTankerCalls } = require('./tanker-calls.js');
 const { createArrivalCalls } = require('./arrival-calls.js');
 const { createUnableCalls } = require('./unable-calls.js');
 const { createSelfAnnounce } = require('./self-announce.js');
@@ -46,16 +47,17 @@ function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, 
   const repeats = createRepeats({ pilots, saying, settings });
   const unables = createUnableCalls({ pilots, saying, settings });
   const announced = createSelfAnnounce({ pilots, saying, directory, settings });
+  const tanker = createTankerCalls({ store, pilots, saying, settings });
   const calls = {
     /** Every call still to be made, the one due first at the front. */
-    waiting: () => [...readbacks.waiting(), ...own.waiting(), ...arrivals.waiting(), ...departures.waiting(), ...unables.waiting(), ...announced.waiting(), ...repeats.waiting()].sort((a, b) => a.dueAt - b.dueAt),
-    over(id, how) { readbacks.over(id, how); own.over(id, how); arrivals.over(id, how); departures.over(id, how); unables.over(id, how); announced.over(id, how); repeats.over(id, how); },
+    waiting: () => [...readbacks.waiting(), ...own.waiting(), ...arrivals.waiting(), ...departures.waiting(), ...unables.waiting(), ...announced.waiting(), ...tanker.waiting(), ...repeats.waiting()].sort((a, b) => a.dueAt - b.dueAt),
+    over(id, how) { readbacks.over(id, how); own.over(id, how); arrivals.over(id, how); departures.over(id, how); unables.over(id, how); announced.over(id, how); tanker.over(id, how); repeats.over(id, how); },
   };
   const radio = createPilotRadio({ createConnection, wallClock, timers });
   const speaker = createSpeaker({ calls, pilots, piper: createPiper({ ...piper, log }), radio, settings, wallClock });
 
-  store.onChange(({ items }) => items.forEach(item => { readbacks.note(item); own.note(item); arrivals.note(item); unables.note(item); }));
-  store.onReset(() => { readbacks.clear(); own.clear(); arrivals.clear(); departures.clear(); unables.clear(); announced.clear(); repeats.clear(); });
+  store.onChange(({ items }) => items.forEach(item => { readbacks.note(item); own.note(item); arrivals.note(item); unables.note(item); tanker.note(item); }));
+  store.onReset(() => { readbacks.clear(); own.clear(); arrivals.clear(); departures.clear(); unables.clear(); announced.clear(); tanker.clear(); repeats.clear(); });
 
   /** The frequencies the pilots listen on: each one's, where a human works. */
   const channels = () => pilots.all().map(f => [f, pilots.positionOf(f.facts)]).filter(([, pos]) => pilots.isHeard(pos))

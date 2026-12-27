@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { CLIENT_JS } from './helpers/mirror-source.mjs';
 
 const require = createRequire(import.meta.url);
-const { FLIGHT_FACTS, PLACE_FACTS } = require('../../crc-sync/src/flight/facts/index.js');
+const { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require('../../crc-sync/src/flight/facts/index.js');
 const { claimsOf } = require('../../crc-sync/src/flight/grammar/index.js');
 const { headed } = require('../../crc-sync/src/flight/grammar/words.js');
 
@@ -24,19 +24,20 @@ const ALLOW = {
   'new-strip.js': [['VFR', 'IFR'], 'the two rules a new strip is made with, an argument of flight-create'],
   'strip-actions.js': [['CI'], 'what the CI button sends'],
   'strip-menu.js': [['UN', 'SB'], 'the key shown beside Unable and Stand by'],
+  'strip-model.js': [['TAXI'], 'the label of the taxi cell'],
   'strip-view.js': [['CI', 'ROUTE'], 'the CI button, and the label of an empty route line'],
 };
 
-const STATES = new Set([FLIGHT_FACTS, PLACE_FACTS].flatMap(facts => Object.values(facts).flatMap(f => f.states)));
+const STATES = new Set([FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS].flatMap(facts => Object.values(facts).flatMap(f => f.states)));
 
 /** Comments blanked: whole-line and trailing `//`, and block comments. Newlines kept. */
 const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/(^|[\s;,{(])\/\/.*$/gm, '$1');
 
-/** Is this quoted text a fact state, or does it begin with a word the grammar takes on a flight or a place? */
+/** Is this quoted text a fact state, or does it begin with a word the grammar takes on a flight, a place or a ship aircraft? */
 function isAtc(text) {
   if (STATES.has(text)) return true;
   const [head] = headed(text.split(/\s+/));
-  return head !== '' && (claimsOf(head).length > 0 || claimsOf(head, true).length > 0);
+  return head !== '' && ['flight', 'place', 'shipAircraft'].some(kind => claimsOf(head, kind).length > 0);
 }
 
 /** @returns {{ line: number, text: string }[]} the quoted ATC words of a source; of a template, its text before the first `${` */

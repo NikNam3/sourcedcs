@@ -11,6 +11,7 @@ import { SYRIA } from './dcs-tm.mjs';
 
 const require = createRequire(import.meta.url);
 const { createTrafficWiring } = require('../../src/app/traffic-wiring.js');
+const { createDcsOrders } = require('../../src/dcs-orders.js');
 const { procedureFrom } = require('../../src/flight/approach-procedure.js');
 const { projectPos, haversineM } = require('../../src/geo.js');
 const { networkOf } = require('../../src/ground/network.js');
@@ -78,9 +79,10 @@ export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, ste
   const arrivals = Object.entries(perHour).map(([field, n]) => ({ field, perHour: n, most: 3, types }));
   fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights: 0, inside: 'C_MID', dcsGroups: 'CRC', arrivals, departures }));
   k.mission.current = { airports: FIELDS.map(f => ({ ...f.middle, elev: 100 * FT, name: f.icao, icao: f.icao })), waypoints: [] };
+  const dcsOrders = createDcsOrders({ evalLua: async (lua) => dcs.evalLua(lua), linkUp: () => true, wallClock: k.wallClock, log: k.log });
   const traffic = createTrafficWiring({ env: k.env, flight: k.flight, trackStore: k.trackStore, airspaces: { state: () => 'OK' }, procedureOf, groundFt,
     publishedPoints: { all: () => k.published.points }, theaterContext: { variationAt: () => 4, convergenceAt: () => 0, entry: () => SYRIA }, missionData: () => k.mission.current,
-    grpcClient: { linkState: 'connected', evalLua: async (lua) => dcs.evalLua(lua), evalHook: async (lua) => dcs.hook.evalHook(lua) }, sot, weather: () => null, pressureAltFt: (altM) => altM / FT,
+    dcsOrders, grpcClient: { linkState: 'connected', evalHook: async (lua) => dcs.hook.evalHook(lua) }, sot, weather: () => null, pressureAltFt: (altM) => altM / FT,
     missionClock: k.clock, wallClock: k.wallClock, signOnGraceMs: 15_000, random: seeded(seed), log: k.log });
   const use = (icao, end) => k.flight.store.apply({ source: 'world', subjectId: `${icao}/${end}`, fact: 'runwayUse', kind: 'fromWind', args: { use: k.directory.windUseOf(`${icao}/${end}`) } });
   for (const { icao } of FIELDS) if (inUse) use(icao, inUse);
@@ -97,6 +99,7 @@ export function arrivalsKit({ perHour = { QQQQ: 6 }, inUse = '23', seed = 1, ste
       traffic.takesUnit({ id: a.id, name: a.name, callsign: a.name, coalition: 3, type: a.type, lat: a.lat, lon: a.lon, alt: a.alt, heading: a.heading, course: a.course,
         groundSpeed: a.groundSpeed, verticalSpeed: 0, player: null, category: 1, group: a.id, numberInGroup: 1 });
     }
+    dcsOrders.tick();
     traffic.tickers[0].tick();
     k.flight.feed.tick();
     traffic.tickers.slice(1).forEach(t => t.tick());

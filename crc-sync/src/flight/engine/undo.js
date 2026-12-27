@@ -18,6 +18,8 @@
 //                    PURGED; plans/status-outbox.js), "plan <planRef> is <status> at the SOT": the SOT takes no way
 //                    back (its status order, ADR 0169 amendment), so the record would leave the SOT's plan for good;
 //                    the controller amends instead (local, DES §7; end review R3a I1 (a))
+//   the fact's own   a state the undo would bring back may not stand as the world is now (fact-kit.js `mayStand`): a
+//                    catapult back to LAUNCHING across a landing area in use
 // A record is compared without its `bindings`: the store writes them outside history (S5, Q14), so a binding made since
 // supersedes nothing, and undoing a create removes the record with its binding.
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
@@ -35,13 +37,15 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { sameValues } = require('../facts/values-check.js');
-const { readRef, writeRef, keyOf, changesOf } = require('./world.js');
+const { recordOf, readRef, writeRef, keyOf, changesOf } = require('./world.js');
 const { versionOf } = require('./step.js');
 const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
+const { REGISTRY } = require('../record-shape.js');
+const { allOf, takenBy, flightOfShipAircraft } = require('../ship-aircraft/reads.js');
 
 const VERSIONED = ['fact', 'relation'];
 /** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
@@ -115,6 +119,29 @@ function planSent(item) {
   return null;
 }
 
+/** The first refusal of a fact whose state the undo brings back in `next` (fact-kit.js `mayStand`), or null. */
+function mayNotStand(next, written, ctx) {
+  for (const { ref, to, value } of written) {
+    if (ref.type !== 'fact' || value === null || value.state === to?.state) continue;
+    const mod = REGISTRY[recordOf(next, ref.subjectId)?.kind]?.[ref.fact];
+    const refusal = mod?.mayStand?.(value, { ...ctx, world: next, subjectId: ref.subjectId }) ?? null;
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
+/** A ship aircraft the undo brings back to a flight that is over, or beside another with its side number or its DCS unit, as a detail, or null. */
+function aircraftProblem(next, written) {
+  for (const { ref, value } of written) {
+    const aircraft = value !== null && ['life', 'link'].includes(ref.type) ? next.shipAircraft?.[ref.subjectId] : null;
+    if (aircraft?.life.state !== 'ACTIVE') continue;
+    if (aircraft.flightId !== null && flightOfShipAircraft(next, aircraft.id) === null) return `flight ${aircraft.flightId} is over`;
+    const other = takenBy(next, aircraft);
+    if (other) return `${other.id} is ${other.side ?? `unit ${other.unit}`} now`;
+  }
+  return null;
+}
+
 /** The flights a relation names as parties. */
 const flightsOf = (rel) => rel.parties.filter(p => typeof p.flightId === 'string').map(p => p.flightId);
 
@@ -134,10 +161,13 @@ function laterChange(world, item) {
     if (inItem.has(keyOf({ type: 'relation', id: rel.id }))) continue;
     if (flightsOf(rel).some(id => goneFlights.has(id))) return `relation ${rel.id} names a record the undo removes`;
   }
+  for (const a of allOf(world)) {
+    if (!inItem.has(keyOf({ type: 'record', subjectId: a.id })) && goneFlights.has(a.flightId)) return `ship aircraft ${a.id} flies as what the undo removes`;
+  }
   const endedHere = new Set(item.changes.filter(c => c.ref.type === 'life').map(c => c.ref.subjectId));
-  const ended = item.changes.find(c => c.ref.type === 'fact' && !endedHere.has(c.ref.subjectId)
-    && Object.hasOwn(world.flights, c.ref.subjectId) && world.flights[c.ref.subjectId].life.state === 'ENDED');
-  return ended ? `flight ${ended.ref.subjectId} ended since` : null;
+  const ended = item.changes.find(c => ['fact', 'link'].includes(c.ref.type) && !endedHere.has(c.ref.subjectId)
+    && recordOf(world, c.ref.subjectId)?.life?.state === 'ENDED');
+  return ended ? `${recordOf(world, ended.ref.subjectId).kind === 'flight' ? 'flight' : 'ship aircraft'} ${ended.ref.subjectId} ended since` : null;
 }
 
 /**
@@ -165,7 +195,9 @@ function undo(world, item, hat, ctx, deps = {}) {
   const written = item.changes.map(c => ({ ...c, to: now(c), value: restored(c, now(c)) }));
   let next = world;
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
-  const code = codeTaken(world, next, item, ctx);
+  const standing = mayNotStand(next, written, ctx);
+  if (standing) return standing;
+  const code = codeTaken(world, next, item, ctx) ?? aircraftProblem(next, written);
   if (code) return refuse('UNDO_SUPERSEDED', { detail: `${code} (since ${item.id})` });
   const bumped = new Set(written.filter(c => c.value !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));
   for (const c of written) {

@@ -85,6 +85,12 @@ class TrackStore {
     this._clears += 1;
   }
 
+  /** How long ago DCS last reported a unit, ms; null for one that is not here. */
+  ageMs(id) {
+    const at = this._lastSeen.get(id);
+    return at === undefined ? null : Date.now() - at;
+  }
+
   getAll() { return [...this._tracks.values()]; }
 
   // Tolerates either id type: DCS emits numbers, everything keyed off the

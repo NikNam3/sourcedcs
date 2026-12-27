@@ -99,6 +99,8 @@ const ROWS = [
   ['vfrService', 'FLIGHT_FOLLOWING', {}, M, 'FF'],
   ['vfrService', 'NONE', { remainOutside: true }, M, 'ROS'],
   ['vfrService', 'TOWER', {}, M, ''],
+  ['dueRegard', 'WITH_ATC', {}, M, ''],
+  ['dueRegard', 'DUE_REGARD', {}, M, 'DUE'],
   ['emergency', 'NORMAL', {}, M, ''],
   ['emergency', 'MINIMUM_FUEL', {}, M, 'MIN FUEL (attn)'],
   ['emergency', 'URGENCY', {}, M, 'PAN (bad)'],

@@ -28,6 +28,10 @@ const ROLES = Object.freeze({
   CV_PRIFLY: 'CV_PRIFLY',
   CV_APP: 'CV_APP',
   CV_DEP: 'CV_DEP',
+  // the ship herself and her air plan; the flight deck; returning flights before Marshal (CV NATOPS 6.1.1)
+  CV_BRIDGE: 'CV_BRIDGE',
+  CV_HANDLER: 'CV_HANDLER',
+  CV_STRIKE: 'CV_STRIKE',
 });
 
 const ROLE_NAMES = Object.freeze(Object.values(ROLES));

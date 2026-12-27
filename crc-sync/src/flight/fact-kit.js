@@ -6,11 +6,14 @@
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
 //     pilot?: { kind: pilot word (pilot-word.js) }, needed by a flight fact (registry), none on a place,
 //     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
-//     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean }
+//     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean, mayStand?: (next, ctx) -> Refusal | null }
 // `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
 // readRecord (final review 1 #7). Without it any place kind may.
 // `acrossReset: true` (a place fact only) keeps the fact as it is through a mission reset (store/places.js
-// initialPlaces); every other fact starts the new mission at its initial. The ATIS letter is the one so far (ADR 0189).
+// initialPlaces); every other fact starts the new mission at its initial. The ATIS letter (ADR 0189) and a ship's own formations (ADR 0224) do.
+// `mayStand` says why the fact may not be in `next` as the world is now: undo asks it for each state it would bring back
+// (engine/undo.js), since what that state needs may have changed on another record. A fact whose transitions look at no
+// other record needs none.
 // and defineFact refuses, at load time, a kind without a writer or a cite, a writer or cite naming no kind, an unknown
 // writer rule, a state or kind spelled against the convention (states UPPER_SNAKE, kinds camelCase), an initial that
 // answers a state it does not have, and a persist block that cannot be read back. Every error names the fact and kind.
@@ -34,7 +37,7 @@
 
 /** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
-  'frequencyAddressee', 'role', 'fieldRole', 'radarFinal', 'anyPosition', 'world']);
+  'frequencyAddressee', 'role', 'fieldRole', 'shipRole', 'radarFinal', 'anyPosition', 'world']);
 
 const { refuse } = require('./refusal.js');
 const { checkPilotTable } = require('./pilot-word.js');
@@ -58,7 +61,7 @@ function checkWriter(where, writer, bys = WRITER_BYS) {
   if (rules.length === 0 || writer === undefined) throw new Error(`${where}: no writer`);
   for (const r of rules) {
     if (!isPlain(r) || !bys.includes(r.by)) throw new Error(`${where}: unknown writer rule ${JSON.stringify(r)}`);
-    if ((r.by === 'role' || r.by === 'fieldRole') && (typeof r.role !== 'string' || !r.role)) throw new Error(`${where}: writer rule ${r.by} names no role`);
+    if (['role', 'fieldRole', 'shipRole'].includes(r.by) && (typeof r.role !== 'string' || !r.role)) throw new Error(`${where}: writer rule ${r.by} names no role`);
     if (r.by === 'party' && r.partyRole !== undefined && (typeof r.partyRole !== 'string' || !r.partyRole)) {
       throw new Error(`${where}: writer rule party names no partyRole`);
     }
@@ -141,6 +144,7 @@ function defineFact(spec) {
   }
   if (spec.acrossReset !== undefined && typeof spec.acrossReset !== 'boolean') throw new Error(`defineFact ${name}: acrossReset must be true or false`);
   if (spec.acrossReset === true && spec.placeKinds === undefined) throw new Error(`defineFact ${name}: acrossReset is for a place fact (name its placeKinds)`);
+  if (spec.mayStand !== undefined && typeof spec.mayStand !== 'function') throw new Error(`defineFact ${name}: mayStand is not a function`);
   // An initial that needs no argument is checked now; one that needs them (rules, surface) when called.
   if (spec.initialNeeds === undefined) {
     const reason = checkNext(spec, spec.initial());

@@ -2,7 +2,7 @@
 
 // The mission reset of the flight store (STATE-MODEL-PLAN-S2 S6, Task 9; Review Focus 5; questions.md Q39; end review
 // R3a C1), in this order:
-//   1. every ACTIVE flight ends MISSION_RESET, one world item each in id order (engine/end.js: its open plan closes and
+//   1. every ACTIVE ship aircraft, then every ACTIVE flight ends MISSION_RESET, one world item each in id order (engine/end.js: its open plan closes and
 //      the store queues the status in the outbox, which the reset keeps); a refused end is warned and the reset goes on
 //   2. the world persisted, so the ended session's ids are on disk before its history leaves (archive.js)
 //   3. the session closed (archive.js: its archive with the retired records, its history and ended files moved beside
@@ -13,15 +13,19 @@
 // The store owns its state; this module only orders the steps over the store's hooks.
 
 const { compareIds } = require('../../flight/requests.js');
+const { recordOf } = require('../../flight/engine/world.js');
 const { closeSession } = require('./archive.js');
+
+const { allOf } = require('../../flight/ship-aircraft/reads.js');
 
 const activeIds = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').map(f => f.id).sort(compareIds);
 
 function endSession({ world, apply, log }) {
-  for (const subjectId of activeIds(world())) {
-    if (world().flights[subjectId].life.state !== 'ACTIVE') continue;   // an earlier end's relation step ended it
+  const aircraft = allOf(world()).filter(a => a.life.state === 'ACTIVE').map(a => a.id).sort(compareIds);
+  for (const subjectId of [...aircraft, ...activeIds(world())]) {
+    if (recordOf(world(), subjectId).life.state !== 'ACTIVE') continue;   // an earlier end's relation step ended it
     const out = apply({ source: 'world', end: { subjectId, reason: 'MISSION_RESET' } });
-    if (!out.ok) log.warn('mission reset: flight not ended', { flightId: subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
+    if (!out.ok) log.warn('mission reset: record not ended', { subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
   }
 }
 

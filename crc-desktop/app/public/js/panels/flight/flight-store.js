@@ -3,7 +3,7 @@
 // The flights this session is shown, as the server's frames say (STATE-MODEL-PLAN-S3 Task 5; docs/wip/DES-STATE-MODEL.md
 // §5.7, H197: the client holds no model and no rule). The frames are crc-sync's src/flight-runtime/wire/frames.js:
 //   flight-snapshot  everything the hats see; replaces all this module holds
-//   flight-delta     records, relations, requests, places as `{ updated, removed }`; views, sections and options as
+//   flight-delta     records, relations, requests, places, shipAircraft as `{ updated, removed }`; views, sections and options as
 //                    nested maps naming only what changed, null for what went; the new history items
 // The server numbers every change of its store and sends each one to every session (an empty delta when nothing of it is
 // this session's), so a delta more than one ahead means one was missed. A tick's delta repeats the number.
@@ -12,7 +12,9 @@
 /** History items kept per strip: what crc-sync's snapshot carries (session-view.js ITEMS_PER_SUBJECT). */
 const ITEMS_PER_SUBJECT = 50;
 
-const TABLES = ['records', 'relations', 'requests', 'places'];
+const TABLES = ['records', 'relations', 'requests', 'places', 'shipAircraft'];
+/** The tables whose things have a history of their own. */
+const SUBJECT_TABLES = ['records', 'places', 'shipAircraft'];
 
 let _position = null;   // { seq, epoch }
 let _hats = [];
@@ -75,7 +77,7 @@ function trimItems() {
   _history = new Map();
   for (const item of [..._items.values()].sort(byId).reverse()) {
     for (const id of subjectsOf(item)) {
-      if (!_tables.records.has(id) && !_tables.places.has(id)) continue;
+      if (!SUBJECT_TABLES.some(t => _tables[t].has(id))) continue;
       const own = _history.get(id) ?? [];
       if (own.length >= ITEMS_PER_SUBJECT) continue;
       _history.set(id, [item, ...own]);
@@ -113,6 +115,8 @@ export function flightHats() { return [..._hats]; }
 
 export function flightRecords() { return [..._tables.records.values()].sort(byId); }
 export function flightRecord(id) { return _tables.records.get(id) ?? null; }
+/** The aircraft at this session's ships (crc-sync docs/adr/0220). */
+export function shipAircraft() { return [..._tables.shipAircraft.values()].sort(byId); }
 export function flightPlaces() { return [..._tables.places.values()]; }
 
 /** The flight bound to this track, or whose coasting label it is (crc-sync docs/adr/0213), or null. */

@@ -9,6 +9,7 @@ import { SYRIA } from './dcs-tm.mjs';
 
 const require = createRequire(import.meta.url);
 const { createTrafficWiring } = require('../../src/app/traffic-wiring.js');
+const { createDcsOrders } = require('../../src/dcs-orders.js');
 const { procedureFrom } = require('../../src/flight/approach-procedure.js');
 const { projectPos, haversineM } = require('../../src/geo.js');
 const { createFakeAircraft } = require('./fake-dcs-aircraft.js');
@@ -45,9 +46,11 @@ export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold,
   fs.writeFileSync(path.join(k.dir, 'traffic.json'), JSON.stringify({ flights: 0, inside: 'C_MID', dcsGroups: 'CRC' }));
   k.mission.current = { airports: [{ ...place(threshold, courseTrue, RUNWAY_M / 2), elev: 100 * FT, name: 'Invented', icao: 'QQQQ' }], waypoints: [] };
   const link = { up: true, isDeafToLanding: false };
+  const evalLua = async (lua) => (link.isDeafToLanding && lua.startsWith('-- traffic land') ? { ok: false, why: 'not a field of its side' } : dcs.evalLua(lua));
+  const dcsOrders = createDcsOrders({ evalLua, linkUp: () => link.up, wallClock: k.wallClock, log: k.log });
   const traffic = createTrafficWiring({ env: k.env, flight: k.flight, trackStore: k.trackStore, airspaces: { state: () => 'OK' }, procedureOf,
     publishedPoints: { all: () => k.published.points }, theaterContext: { variationAt: () => 4, convergenceAt: () => 0, entry: () => SYRIA }, missionData: () => k.mission.current,
-    grpcClient: { get linkState() { return link.up ? 'connected' : 'down'; }, evalLua: async (lua) => (link.isDeafToLanding && lua.startsWith('-- traffic land') ? { ok: false, why: 'not a field of its side' } : dcs.evalLua(lua)) },
+    grpcClient: { get linkState() { return link.up ? 'connected' : 'down'; }, }, dcsOrders,
     weather: () => null, pressureAltFt: (altM) => altM / FT, missionClock: k.clock, wallClock: k.wallClock, signOnGraceMs: 15_000, log: k.log });
   const others = new Map(); // what else is on the ground: id -> a unit
 
@@ -70,6 +73,7 @@ export function arrivalKit({ dcs = createFakeAircraft({ landAt: place(threshold,
       if (!traffic.takesUnit(unit)) k.trackStore.update(unit);
     }
     for (const o of others.values()) k.trackStore.update(o);
+    dcsOrders.tick();
     traffic.tickers[0].tick();
     k.flight.feed.tick();
     await new Promise(setImmediate);

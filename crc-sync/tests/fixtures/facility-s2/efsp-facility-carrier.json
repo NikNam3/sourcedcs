@@ -1,0 +1,269 @@
+{
+  "facility": "CARRIER",
+  "displayOrder": 9,
+  "positions": [
+    "CV_BRIDGE",
+    "CV_PRIFLY",
+    "CV_HANDLER",
+    "CV_DEP",
+    "CV_STRIKE",
+    "CV_MARSHAL",
+    "CV_APP_A",
+    "CV_APP_B"
+  ],
+  "positionRoles": {
+    "CV_BRIDGE": "CV_BRIDGE",
+    "CV_PRIFLY": "CV_PRIFLY",
+    "CV_HANDLER": "CV_HANDLER",
+    "CV_DEP": "CV_DEP",
+    "CV_STRIKE": "CV_STRIKE",
+    "CV_MARSHAL": "CV_MARSHAL",
+    "CV_APP_A": "CV_APP",
+    "CV_APP_B": "CV_APP"
+  },
+  "sections": {
+    "CV_BRIDGE": [],
+    "CV_PRIFLY": [],
+    "CV_HANDLER": [],
+    "CV_DEP": [],
+    "CV_STRIKE": [],
+    "CV_MARSHAL": [],
+    "CV_APP_A": [],
+    "CV_APP_B": []
+  },
+  "create": [
+    "CV_PRIFLY",
+    "CV_DEP",
+    "CV_STRIKE",
+    "CV_MARSHAL"
+  ],
+  "file": [],
+  "fields": {},
+  "ships": {
+    "CVN72": {
+      "dcsType": "CVN_72",
+      "positions": [
+        "CV_BRIDGE",
+        "CV_PRIFLY",
+        "CV_HANDLER",
+        "CV_DEP",
+        "CV_STRIKE",
+        "CV_MARSHAL",
+        "CV_APP_A",
+        "CV_APP_B"
+      ],
+      "deck": {
+        "landingAreaDeg": 9,
+        "shape": {
+          "restM": 22,
+          "bowM": 168,
+          "sternM": -165,
+          "halfWidthM": 42,
+          "landingArea": {
+            "aheadM": -45,
+            "rightM": -10.5,
+            "lengthM": 240,
+            "widthM": 25
+          }
+        },
+        "catapults": {
+          "1": {
+            "clearOfLandingArea": true
+          },
+          "2": {
+            "clearOfLandingArea": true
+          },
+          "3": {
+            "clearOfLandingArea": false
+          },
+          "4": {
+            "clearOfLandingArea": false
+          }
+        }
+      },
+      "area": {
+        "radiusNm": 50,
+        "owners": [
+          "CV_STRIKE"
+        ],
+        "within": [
+          "FACSFAC"
+        ]
+      }
+    }
+  },
+  "transfers": [
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_DEP",
+      "flow": "outbound",
+      "controlAt": "AIRBORNE",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_DEP",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_STRIKE",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_APP_A",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_APP_B",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_MARSHAL",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_A",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_B",
+      "to": "CV_PRIFLY",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_A",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_APP_B",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_MARSHAL",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_APP_A",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    },
+    {
+      "from": "CV_PRIFLY",
+      "to": "CV_APP_B",
+      "flow": "inbound",
+      "controlAt": "CHECK_IN",
+      "frequency": "contact"
+    }
+  ],
+  "outbound": {
+    "CV_DEP": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_STRIKE": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_MARSHAL": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_APP_A": {
+      "released": true,
+      "frequency": "contact"
+    },
+    "CV_APP_B": {
+      "released": true,
+      "frequency": "contact"
+    }
+  },
+  "inbound": {
+    "CV_STRIKE": {
+      "controlAt": "CHECK_IN"
+    },
+    "CV_MARSHAL": {
+      "controlAt": "CHECK_IN"
+    }
+  },
+  "consolidation": {
+    "CV_HANDLER": [
+      "CV_BRIDGE"
+    ],
+    "CV_DEP": [
+      "CV_PRIFLY"
+    ],
+    "CV_STRIKE": [
+      "CV_MARSHAL"
+    ],
+    "CV_MARSHAL": [
+      "CV_PRIFLY"
+    ],
+    "CV_APP_A": [
+      "CV_MARSHAL"
+    ],
+    "CV_APP_B": [
+      "CV_APP_A",
+      "CV_MARSHAL"
+    ]
+  },
+  "positionClasses": {
+    "CV_BRIDGE": "CARRIER_ATC",
+    "CV_PRIFLY": "CARRIER_ATC",
+    "CV_HANDLER": "CARRIER_ATC",
+    "CV_DEP": "CARRIER_ATC",
+    "CV_STRIKE": "CARRIER_ATC",
+    "CV_MARSHAL": "CARRIER_ATC",
+    "CV_APP_A": "CARRIER_ATC",
+    "CV_APP_B": "CARRIER_ATC"
+  },
+  "positionLetters": {
+    "CV_BRIDGE": "B",
+    "CV_PRIFLY": "P",
+    "CV_HANDLER": "H",
+    "CV_DEP": "D",
+    "CV_STRIKE": "S",
+    "CV_MARSHAL": "M",
+    "CV_APP_A": "A",
+    "CV_APP_B": "X"
+  },
+  "positionRadars": {
+    "CV_BRIDGE": [],
+    "CV_PRIFLY": [],
+    "CV_HANDLER": [],
+    "CV_DEP": [],
+    "CV_STRIKE": [],
+    "CV_MARSHAL": [],
+    "CV_APP_A": [],
+    "CV_APP_B": []
+  }
+}

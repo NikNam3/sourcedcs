@@ -4,12 +4,13 @@
 // (STATE-MODEL-PLAN-S2 Task 14 fix: sign-on stays in stage 2, so the client keeps its directory). One entry per Facility
 // in display order:
 //   { facilityId, displayOrder, positions: [{ positionId, role, receives, sections, mayCreate, mayFile, startsAirborne, maps }],
-//     airports, consolidation, combinesWith? }
+//     airports, consolidation, combinesWith?, decks? }
 // `airports` are the fields its Positions work, `{ field, positions }` (the sign-on map's marks).
 // `combinesWith` is there only where the file has it: such a Facility's Positions are combined as neighbours (schema-combines.js).
 // `sections` are the names of the Position's strip sections in the file's order (an empty one is still drawn); `mayCreate`
 // the file's `create` list (H281); `mayFile` its `file` list (DES-STEREO §5: the FILE button); `startsAirborne` where a strip made by hand starts: in the air at a Position that lists
-// transits or owns a runway, else on the ground (STATE-MODEL-PLAN-S3 Task 4).
+// transits, owns a runway or works no field (a ship's), else on the ground (STATE-MODEL-PLAN-S3 Task 4).
+// `decks` where a ship's flight deck is worked, by the ship: `{ name, spots, places, keep, zones }` (flight/ship/deck/plans/).
 // `maps` are the maps the Position works on, the first the one that opens (position-maps.js).
 // Of the old entry's keys the new format no longer has: `receives` (a Position's Strip types a HANDOFF may deliver: there is
 // no Strip and no Bay, ADR 0177; sent as [] so the client offers no Strip HANDOFF and warns nothing), `departureHandoff`,
@@ -21,11 +22,13 @@ const { mapsAt } = require('./position-maps');
 
 const nameOf = (entry) => (typeof entry === 'string' ? entry : Object.keys(entry)[0]);
 
+const deckOf = ({ name, plan: { spots, places, keep, zones } }) => ({ name, spots, places, keep, zones });
+
 /** What the strip client needs to know of a Position (see the head). */
 function stripsAt(positionId, directory) {
   const sections = directory.sectionsOf(positionId).map(nameOf);
-  const ownsRunway = directory.fieldsOf(positionId).some(f => directory.runwayOwner(f) === positionId);
-  return { sections, mayCreate: directory.mayCreate(positionId), mayFile: directory.mayFile(positionId), startsAirborne: sections.includes('transit') || ownsRunway, maps: mapsAt(positionId, directory) };
+  const fields = directory.fieldsOf(positionId), isInTheAir = fields.length === 0 || fields.some(f => directory.runwayOwner(f) === positionId);
+  return { sections, mayCreate: directory.mayCreate(positionId), mayFile: directory.mayFile(positionId), startsAirborne: sections.includes('transit') || isInTheAir, maps: mapsAt(positionId, directory) };
 }
 
 /**
@@ -35,7 +38,7 @@ function stripsAt(positionId, directory) {
 function wireTopology(directory) {
   return directory.facilityIds().map((facilityId) => {
     const positions = directory.positionsOf(facilityId);
-    const combinesWith = directory.combinesWith(facilityId);
+    const combinesWith = directory.combinesWith(facilityId), decks = directory.shipsOfFacility(facilityId).filter(directory.deckPlanOf).map(ship => [ship, deckOf(directory.deckPlanOf(ship))]);
     return {
       facilityId,
       displayOrder: directory.kept(facilityId).displayOrder,
@@ -43,6 +46,7 @@ function wireTopology(directory) {
       airports: directory.fieldsOfFacility(facilityId).map(field => ({ field, positions: positions.filter(p => directory.fieldsOf(p).includes(field)) })).filter(a => a.positions.length),
       consolidation: Object.fromEntries(positions.map(p => [p, directory.consolidationOf(p)]).filter(([, list]) => list.length)),
       ...(combinesWith && { combinesWith }),
+      ...(decks.length && { decks: Object.fromEntries(decks) }),
     };
   });
 }

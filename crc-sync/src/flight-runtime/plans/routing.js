@@ -16,7 +16,9 @@
 //                one log line, step 3
 //   3. catch-all the Facility whose planFields names "*": its one AP, else its one CTR (a field the mission does not
 //                have: ZZZZ, a typo; or nobody's airspace)
-// A plan from a ship (ship-departure.js, the human's Q5) is routed nowhere: FACSFAC's, deferred (routePlan, fromShip).
+// A plan from a ship (ship-departure.js, ADR 0222) goes to the one ship of the facility files it names: to her one departure
+// controller, whose CATCC a squadron files its plans with (CV NATOPS 3.4), else, where none works her, to her one Air Boss. Several
+// of the role that counts is no target, as for a field. A ship no file has, or one the plan does not tell: no route.
 // The post window and the purge are the receiver's `planPostLeadMin` and `planPurgeMin`, 45 and 120 minutes when the
 // file names none (ADR 0175 §2; AIM 5-1-13: "a minimum of 2 hours after the proposed departure time"; JO 7210.3 ¶8-1-4:
 // the time is a facility setting). Read per call. Rules name roles (ROLES.X), never a Position or Facility id.
@@ -24,6 +26,7 @@
 const { ROLES } = require('../../facility/roles.js');
 const { CATCH_ALL } = require('../../facility/schema-kept.js');
 const { postingTarget } = require('../../facility/posting-target.js');
+const { squash } = require('./ship-departure.js');
 
 const LEAD_MIN = 45;
 const PURGE_MIN = 120;
@@ -34,10 +37,10 @@ const IFR_ROLES = Object.freeze([ROLES.AP, ROLES.CTR]);
 
 /**
  * @param {object} directory the facility directory
- * @param {{ fieldOwner?: { ownerOf(icao) }, fromShip?: (plan) => boolean, log?: { warn } }} [o] `fieldOwner`
+ * @param {{ fieldOwner?: { ownerOf(icao) }, fromShip?: (plan) => { names: string[] }|null, log?: { warn } }} [o] `fieldOwner`
  *   field-owner.js's (none: step 2 answers nobody), `fromShip` ship-departure.js's (none: no plan is a ship's)
  */
-function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () => false, log = null } = {}) {
+function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () => null, log = null } = {}) {
   const warned = new Set();
 
   /** The Facility whose planFields names the field, else null; and the catch-all's. */
@@ -105,10 +108,25 @@ function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () =>
     return catchAll === null ? null : pickupAt(catchAll, pickupTarget(catchAll));
   }
 
-  /** A plan's route: null for a ship's (FACSFAC, deferred), else its departure field's. */
-  const routePlan = (plan) => (!plan || fromShip(plan) ? null : routeField(plan.depAerodrome));
+  /** The route of a plan from the ship called one of `names`, or null (see the head). */
+  function routeShip(names) {
+    const ships = directory.shipIds().filter(id => names.includes(squash(id)));
+    if (ships.length !== 1) return null;
+    const facilityId = directory.facilityIds().find(f => directory.shipsOfFacility(f).includes(ships[0]));
+    const working = (role) => directory.positionsWithRole(role, facilityId).filter(p => directory.shipsOf(p).includes(ships[0]));
+    const departure = working(ROLES.CV_DEP);
+    const target = departure.length ? departure : working(ROLES.CV_PRIFLY);
+    return target.length === 1 ? { facilityId, positionId: target[0], pickup: false, ...timesOf(facilityId) } : null;
+  }
 
-  return { routeField, routePlan, fromShip: (plan) => !!plan && fromShip(plan), timesOf,
+  /** A plan's route: its ship's, else its departure field's. */
+  function routePlan(plan) {
+    if (!plan) return null;
+    const ship = fromShip(plan);
+    return ship ? routeShip(ship.names) : routeField(plan.depAerodrome);
+  }
+
+  return { routeField, routePlan, fromShip: (plan) => fromShip(plan) !== null, timesOf,
     facilityOf: (positionId) => directory.facilityOf(positionId) };
 }
 

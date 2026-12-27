@@ -37,7 +37,8 @@ function createFieldOwner({ fieldAt, jurisdictionAt, ready, isPosition, stamp = 
 
   function ownersAt(field, altFt) {
     const zone = jurisdictionAt({ lat: field.lat, lon: field.lon, altFt });
-    return (zone?.positionIds ?? []).filter(isPosition);
+    // a field stays where it is while a ship passes: the fixed area under hers answers (docs/adr/0222)
+    return ((zone?.under ?? zone)?.positionIds ?? []).filter(isPosition);
   }
 
   function ownerOf(icao) {

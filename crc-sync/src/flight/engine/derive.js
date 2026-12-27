@@ -38,6 +38,9 @@ const { splitRecord } = require('../effects/split-record.js');
 const { callsignOf, callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
 const { RELATIONS } = require('../relations/index.js');
+const { linkOf } = require('../ship-aircraft/record.js');
+const { newShipAircraft } = require('../record.js');
+const { afterSplit } = require('../ship-aircraft/follow-flight.js');
 const { refuse, isRefusal } = require('../refusal.js');
 
 /** Effects may run four deep (DES §5.3 depth guard): the entry's change is depth 0. */
@@ -134,6 +137,18 @@ function askedBy(change, world, ctx) {
   return { subjectId: change.subjectId, relation: { kind: mod.kind, id: change.to.id }, transition: ask.transition, from, to: ask.to };
 }
 
+/** A ship aircraft tied to something else (a `link` Derived: only the keys that change). */
+function relink(draft, { subjectId, ...changes }) {
+  const ref = { type: 'link', subjectId };
+  return put(draft, ref, { ...linkOf(recordOf(draft.world, subjectId)), ...changes });
+}
+
+/** A new ship aircraft (an `aircraft` Derived; ship-aircraft/visitor.js). */
+function makeAircraft(draft, spec, ctx) {
+  const id = freshId(ctx, 'sa', draft.world.shipAircraft ?? {});
+  return put(draft, { type: 'record', subjectId: id }, newShipAircraft({ ...spec, id }));
+}
+
 /** A record's life, ENDED (a `life` Derived). */
 function endLife(draft, { subjectId, state, reason, lead }) {
   const life = lead === undefined ? { state, reason } : { state, reason, lead };
@@ -153,6 +168,7 @@ function createRecords(draft, { from, members }, ctx) {
     const beaconTaken = codeHeldBy(d.world, member.beacon, ctx.lookups) !== null; // R3a M5 (split-record.js)
     const record = splitRecord(member, d.world.flights[from], freshId(ctx, 'f', d.world.flights), beaconTaken);
     d = put(d, { type: 'record', subjectId: record.id }, record);
+    for (const x of afterSplit(d.world, member.flightId, record.id)) d = relink(d, x.link);
   }
   return d;
 }
@@ -167,7 +183,7 @@ function withdraw(draft, id) {
 }
 
 /**
- * Apply a list of Derived (no `refuse` or `replace` in it): inputs, lives, records and withdrawals in order, then the
+ * Apply a list of Derived (no `refuse` or `replace` in it): inputs, lives, links, ship aircraft, records and withdrawals in order, then the
  * requests `asked` and the list's opens.
  * @returns {object} the draft | Refusal
  */
@@ -176,6 +192,8 @@ function runDerived(draft, derived, env, depth, asked = []) {
   for (const x of derived) {
     if (x.input) d = stepDerived(d, x, env, depth + 1);
     else if (x.life) d = endLife(d, x.life);
+    else if (x.link) d = relink(d, x.link);
+    else if (x.aircraft) d = makeAircraft(d, x.aircraft, env.ctx);
     else if (x.create) d = createRecords(d, x.create, env.ctx);
     else if (x.withdraw) d = withdraw(d, x.withdraw);
     else if (!x.open) throw new Error(`effect ${x.row}: unknown Derived ${JSON.stringify(x)}`);

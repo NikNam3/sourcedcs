@@ -1,0 +1,193 @@
+{
+  "facility": "CARRIER",
+  "displayOrder": 14,
+  "positions": ["CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
+  "positionRoles": {
+    "CV_STRIKE": "CV_STRIKE",
+    "CV_MARSHAL": "CV_MARSHAL",
+    "CV_APP_A": "CV_APP",
+    "CV_APP_B": "CV_APP",
+    "CV_DEP": "CV_DEP",
+    "CV_PRIFLY": "CV_PRIFLY",
+    "CV_BRIDGE": "CV_BRIDGE",
+    "CV_HANDLER": "CV_HANDLER"
+  },
+  "sections": {
+    "CV_STRIKE": [],
+    "CV_MARSHAL": [],
+    "CV_APP_A": [],
+    "CV_APP_B": [],
+    "CV_DEP": [],
+    "CV_PRIFLY": [],
+    "CV_BRIDGE": [],
+    "CV_HANDLER": []
+  },
+  "create": ["CV_STRIKE", "CV_MARSHAL", "CV_DEP", "CV_PRIFLY"],
+  "file": ["CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
+  "fields": {},
+  "ships": {
+    "CVN72": {
+      "dcsType": "CVN_72",
+      "positions": ["CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
+      "deck": {
+        "landingAreaDeg": 9,
+        "shape": {
+          "restM": 22,
+          "bowM": 168,
+          "sternM": -165,
+          "halfWidthM": 42,
+          "landingArea": { "aheadM": -45, "rightM": -10.5, "lengthM": 240, "widthM": 25 }
+        },
+        "catapults": {
+          "1": { "clearOfLandingArea": true },
+          "2": { "clearOfLandingArea": true },
+          "3": { "clearOfLandingArea": false },
+          "4": { "clearOfLandingArea": false }
+        }
+      },
+      "area": { "radiusNm": 50, "owners": ["CV_DEP", "CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B"], "within": ["FACSFAC-E", "FACSFAC-LOW-C", "FACSFAC-C"] },
+      "steering": {
+        "orders": false,
+        "middle": { "lat": 35.04, "lon": 34.82 },
+        "southLat": 34.45,
+        "escorts": {
+          "CG1": "CVN-72 CG1",
+          "CG2": "CVN-72 CG2",
+          "DDG1": "CVN-72 DDG1",
+          "DDG2": "CVN-72 DDG2",
+          "DDG3": "CVN-72 DDG3",
+          "DDG4": "CVN-72 DDG4",
+          "DDG5": "CVN-72 DDG5",
+          "SSN1": "CVN-72 SSN1",
+          "SSN2": "CVN-72 SSN2"
+        },
+        "formations": {
+          "OPS": {
+            "CG1": [271, 4.7],
+            "CG2": [90, 4.7],
+            "DDG1": [147, 6],
+            "DDG2": [214, 6],
+            "DDG3": [16, 6.3],
+            "DDG4": [345, 6.2],
+            "DDG5": [180, 5],
+            "SSN1": [38, 6.4],
+            "SSN2": [325, 5.9]
+          },
+          "COLUMN": {
+            "CG1": [0, 2],
+            "CG2": [180, 2],
+            "DDG1": [180, 4],
+            "DDG2": [180, 6],
+            "DDG3": [0, 4],
+            "DDG4": [0, 6],
+            "DDG5": [180, 8],
+            "SSN1": [0, 8],
+            "SSN2": [0, 10]
+          }
+        },
+        "planeGuard": [165, 0.55]
+      },
+      "tanker": {
+        "orders": false,
+        "type": "S-3B Tanker",
+        "aircraft": [
+          {
+            "side": "727",
+            "callsign": "MAULER61",
+            "mhz": 311.5,
+            "tacan": { "channel": 10, "band": "X", "ident": "TKR" }
+          },
+          {
+            "side": "728",
+            "callsign": "MAULER71",
+            "mhz": 311.6,
+            "tacan": { "channel": 11, "band": "X", "ident": "TKS" }
+          }
+        ]
+      },
+      "deckPlan": {
+        "orders": false,
+        "plan": "NIMITZ",
+        "airWing": [
+          { "side": "210", "type": "F14" }, { "side": "403", "type": "FA18" }, { "side": "204", "type": "F14" }, { "side": "314", "type": "FA18" },
+          { "side": "308", "type": "FA18" }, { "side": "103", "type": "F14" }, { "side": "302", "type": "FA18" }, { "side": "321", "type": "FA18" },
+          { "side": "407", "type": "FA18" }, { "side": "316", "type": "FA18" }, { "side": "600", "type": "E2" }, { "side": "602", "type": "E2" },
+          { "side": "721", "type": "S3" }, { "side": "100", "type": "F14" }, { "side": "400", "type": "FA18" }, { "side": "410", "type": "FA18" },
+          { "side": "612", "type": "H60" }
+        ]
+      }
+    }
+  },
+  "transfers": [
+    { "from": "CV_PRIFLY", "to": "CV_DEP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact" },
+    { "from": "CV_DEP", "to": "CV_MARSHAL", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_STRIKE", "to": "CV_MARSHAL", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_MARSHAL", "to": "CV_APP_A", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_MARSHAL", "to": "CV_APP_B", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_MARSHAL", "to": "CV_PRIFLY", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_APP_A", "to": "CV_PRIFLY", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_APP_B", "to": "CV_PRIFLY", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_APP_A", "to": "CV_MARSHAL", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_APP_B", "to": "CV_MARSHAL", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_PRIFLY", "to": "CV_MARSHAL", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_PRIFLY", "to": "CV_APP_A", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "CV_PRIFLY", "to": "CV_APP_B", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" }
+  ],
+  "outbound": {
+    "CV_DEP": { "released": true, "frequency": "contact" },
+    "CV_STRIKE": { "released": true, "frequency": "contact" },
+    "CV_MARSHAL": { "released": true, "frequency": "contact" },
+    "CV_APP_A": { "released": true, "frequency": "contact" },
+    "CV_APP_B": { "released": true, "frequency": "contact" }
+  },
+  "inbound": { "CV_STRIKE": { "controlAt": "CHECK_IN" } },
+  "consolidation": {
+    "CV_MARSHAL": ["CV_STRIKE"],
+    "CV_APP_A": ["CV_MARSHAL", "CV_STRIKE"],
+    "CV_APP_B": ["CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_DEP": ["CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_PRIFLY": ["CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_BRIDGE": ["CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_HANDLER": ["CV_BRIDGE", "CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"]
+  },
+  "positionClasses": {
+    "CV_STRIKE": "CARRIER_ATC",
+    "CV_MARSHAL": "CARRIER_ATC",
+    "CV_APP_A": "CARRIER_ATC",
+    "CV_APP_B": "CARRIER_ATC",
+    "CV_DEP": "CARRIER_ATC",
+    "CV_PRIFLY": "CARRIER_ATC",
+    "CV_BRIDGE": "CARRIER_ATC",
+    "CV_HANDLER": "CARRIER_ATC"
+  },
+  "positionLetters": {
+    "CV_STRIKE": "S",
+    "CV_MARSHAL": "M",
+    "CV_APP_A": "A",
+    "CV_APP_B": "X",
+    "CV_DEP": "D",
+    "CV_PRIFLY": "P",
+    "CV_BRIDGE": "B",
+    "CV_HANDLER": "H"
+  },
+  "positionRadars": {
+    "CV_STRIKE": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_MARSHAL": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_APP_A": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_APP_B": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_DEP": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_PRIFLY": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_BRIDGE": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
+    "CV_HANDLER": []
+  },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] },
+  "frequencyOwners": ["CVN-72"],
+  "positionServices": {
+    "CV_STRIKE": ["CVN-72/STRK"],
+    "CV_MARSHAL": ["CVN-72/MRSHL"],
+    "CV_APP_A": ["CVN-72/APP1"],
+    "CV_APP_B": ["CVN-72/APP2"],
+    "CV_DEP": ["CVN-72/DEP"],
+    "CV_PRIFLY": ["CVN-72/PFLY"]
+  }
+}

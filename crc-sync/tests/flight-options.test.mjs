@@ -18,7 +18,7 @@ const { tokensFor, parseEntry } = require('../src/flight/grammar/index.js');
 const { oldestFor } = require('../src/flight/requests.js');
 const { apply } = require('../src/flight/engine/apply.js');
 const { isRefusal } = require('../src/flight/refusal.js');
-const { FLIGHT_FACTS, PLACE_FACTS } = require('../src/flight/facts/index.js');
+const { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS } = require('../src/flight/facts/index.js');
 
 const AP_LC = INCIRLIK_ROUTES.find(r => r.from === 'AP' && r.to === 'LC' && !r.when);
 
@@ -150,7 +150,7 @@ test('a hat the session does not hold writes nothing; an ended flight neither (D
 });
 
 test('every fact has a shape; choices are its states; deterministic (DES §5.7)', () => {
-  for (const [name, mod] of [...Object.entries(FLIGHT_FACTS), ...Object.entries(PLACE_FACTS)]) {
+  for (const [name, mod] of [...Object.entries(FLIGHT_FACTS), ...Object.entries(PLACE_FACTS), ...Object.entries(SHIP_AIRCRAFT_FACTS)]) {
     assert.ok(Object.hasOwn(SHAPES, name), name);
     const s = SHAPES[name];
     if (s.shape === 'choice') assert.ok(s.choices.every(c => mod.states.includes(c)), name);

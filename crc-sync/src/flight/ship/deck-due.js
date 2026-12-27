@@ -1,0 +1,97 @@
+'use strict';
+
+// What is due on a ship's flight deck now, as world inputs (state page J, B, E; ADR 0227). Pure; the runtime asks once a second and again after each one it
+// sent (flight-runtime/ships/deck/index.js), so an input here is made for the world as it stands.
+//   the air wing      it is there as the file names it, at the start of a mission or after the file has changed
+//   players           one that appears has taken a jet of the wing: his own by its side number, else one from the hangar, a spare, one on deck. One that is gone
+//                     leaves it where he stood, or it is below again
+//   tows, elevators   the next that may begin, and those that are over
+//   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a spot for the next Hornet is kept free
+//                     What HANDLER said by hand stays: a jet he put somewhere (`isByHand`), and what he set the deck for (`insteadOf`) until another window comes
+
+const R = require('./deck/room.js');
+const T = require('./deck/tows.js');
+const G = require('./deck/geometry.js');
+const { typeOf } = require('./deck/types.js');
+const { deckUse } = require('./deck-use.js');
+const { deckWants } = require('./deck-wants.js');
+const { shipAircraftOf } = require('../ship-aircraft/reads.js');
+
+const MOST_USED = 'FA18';
+const WAIT_MS = 3 * 60_000; // so long a tow that has come to its place waits for the jet that is to leave it
+const NEW = Object.freeze({ mark: null, at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false });
+
+/** Every jet of the file: on deck as far as the places go, the wide Hawkeye at their end, the rest below. */
+function wingOf({ plan, airWing }, units) {
+  const free = plan.order.LAUNCH.map(n => G.placeAt(plan, n)).filter(p => units.every(u => G.gap(u, p) >= R.APART_M)), jets = {};
+  for (const { side, type } of airWing) {
+    const at = (type === 'E2' ? free.pop() : free.shift()) ?? null;
+    jets[side] = { ...NEW, type, state: at ? 'STANDING' : 'HANGAR', at };
+  }
+  return jets;
+}
+
+function wingInputs(deck, handled) {
+  const [has, wants] = [Object.keys(deck.jets).sort(), handled.airWing.map(j => j.side).sort()];
+  return has.join() === wants.join() ? [] : [['begin', { jets: wingOf(handled, deck.units) }]];
+}
+
+/** The jet of the wing a player's aircraft is. */
+function jetFor(world, ship, deck, { unit, type }) {
+  const code = typeOf(type), { side } = shipAircraftOf(world, ship).find(a => a.unit === unit) ?? {};
+  const there = Object.keys(deck.jets).filter(s => deck.jets[s].type === code && ['STANDING', 'HANGAR'].includes(deck.jets[s].state) && deck.jets[s].mark !== 'DOWN');
+  const rank = (s) => [s !== side, deck.jets[s].state !== 'HANGAR', deck.jets[s].mark === null ? 0 : 1];
+  return there.sort((a, b) => { const [x, y] = [rank(a), rank(b)]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0] ?? null;
+}
+
+function playerInputs(world, ship, deck, left) {
+  const out = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'OUT'), units = new Set(out.map(s => deck.jets[s].unit));
+  const gone = out.flatMap((side) => { const l = left(deck.jets[side].unit); return l ? [['leave', { side, at: l.at, isLanded: l.isLanded }]] : []; });
+  const come = deck.units.filter(u => !units.has(u.unit)).map(u => [jetFor(world, ship, deck, u), u.unit]).filter(([side]) => side).map(([side, unit]) => ['take', { side, unit }]);
+  return [...gone, ...come];
+}
+
+/** Where a tow that is over puts it: its place; undefined while the one that stands there is about to leave; another place; null: below. */
+function placeFor(deck, side, now) {
+  const jet = deck.jets[side], { to } = jet, there = R.standingAt(deck, to, side);
+  if (!there.length) return to;
+  const isLeaving = there.every(q => q.side && (deck.jets[q.side].queue !== null || deck.jets[q.side].isBelow));
+  if (isLeaving && now < jet.since + T.towMs(jet) + WAIT_MS) return undefined;
+  return deck.plan.order[deck.setFor].map(n => G.placeAt(deck.plan, n)).find(p => R.isRoom(deck, p, side) && !T.isGoingDown(deck, p, side) && !(jet.isBelow && T.isOnLift(deck, p)) && !R.standingAt(deck, p, side).length) ?? null;
+}
+
+function towInputs(deck, use, now) {
+  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && now >= deck.jets[s].since + T.towMs(deck.jets[s])).map(side => [side, placeFor(deck, side, now)]).filter(([, at]) => at !== undefined);
+  const next = T.startDue(deck, use, now);
+  return [...over.map(([side, at]) => ['arrive', { side, at }]), ...(next ? [['start', next]] : [])];
+}
+
+const RIDE_MS = Object.freeze({ GOING_DOWN: T.DOWN_MS, AT_HANGAR: 0, GOING_UP: T.UP_MS });
+function liftInputs(deck, use, now) {
+  return Object.keys(deck.lifts).flatMap((lift) => {
+    const { state, since } = deck.lifts[lift];
+    if (state !== 'AT_DECK') return now >= since + RIDE_MS[state] ? [['lifted', { lift }]] : [];
+    const { sides, isPlayer, isAwaited } = T.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
+    return isReady && !isPlayer && !isAwaited && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
+  });
+}
+
+function autoInputs(world, ship, deck) {
+  const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
+  if (wanted !== deck.setFor || Object.values(deck.jets).some(j => !j.isByHand && R.isInWay(deck, j))) return [['respot', { setFor: wanted }]];
+  const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;
+  return side ? [['open', { side }]] : [];
+}
+
+/** @returns {object[]} Inputs, source `world`; only the first is certain to fit once another was applied */
+function deckInputs(world, ship, lookups, now) {
+  const handled = lookups.deckPlanOf(ship), deck = R.deckOf(world, ship, lookups);
+  if (!deck) return [];
+  const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
+  const begin = wingInputs(deck, handled);
+  const due = begin.length ? begin : [...playerInputs(world, ship, deck, left), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
+    ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck) : [])];
+  return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
+}
+
+module.exports = { deckInputs };

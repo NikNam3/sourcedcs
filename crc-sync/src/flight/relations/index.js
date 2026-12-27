@@ -13,6 +13,7 @@ const RELATIONS = relationRegistry([
   require('./visual-sep.js'),
   require('./follow.js'),
   require('./airspace-entry.js'),
+  require('./tanking.js'),
 ]);
 
 module.exports = { RELATIONS };

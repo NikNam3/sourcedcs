@@ -1,0 +1,93 @@
+/* The radar pictures of a ship: FINAL (after the AN/SPN-46 console), RADAR and the air radars. Black in every theme. */
+
+.final { position: relative; background: #020306; }
+.final svg { display: block; width: 100%; user-select: none; }
+.final text { font: 700 12px Arial, 'Liberation Sans', sans-serif; fill: #e6e9ee; font-variant-numeric: tabular-nums; }
+.final .sc { fill: #aab0b9; font-weight: 400; }
+.final .gd { fill: none; stroke: #737982; }
+.final .ln { fill: none; stroke: #e6e9ee; stroke-width: 1.3; }
+.final .bl { fill: #fff; filter: drop-shadow(0 0 3px #7fa8ff); }
+.final .bl.ot { fill: #8d95a3; filter: none; }
+.final .sn { fill: #fff; font-size: 13px; }
+.final .sn.ot { fill: #8d95a3; }
+.final .hl { stroke: #fff; stroke-width: 1.6; }
+.final .tr { fill: #c4cad4; }
+.final :is(.hl, .nd).rd { stroke: #ff4a3d; }
+.final .own { cursor: pointer; }
+.final .own:hover .bl { stroke: #fff; stroke-width: 2; }
+.final .hit { fill: transparent; }
+.final .tc { fill: none; stroke: #fff; stroke-width: 2.4; filter: drop-shadow(0 0 3px #7fa8ff); }
+.final .nd { stroke: #fff; stroke-width: 1.8; }
+.final .fpm { fill: none; stroke: #fff; stroke-width: 1.5; }
+.final .vl { font-size: 18px; fill: #fff; }
+.final .lampbox rect { fill: #101115; stroke: #4a4e57; }
+.final .lampbox text { fill: #777c86; font-size: 11px; }
+.final .lampbox.on rect { fill: #ff9d1e; stroke: #ffc776; }
+.final .lampbox.on.g rect { fill: #2fd445; stroke: #93f0a0; }
+.final .lampbox.on.r rect { fill: #ff3b30; stroke: #ff9b95; }
+.final .lampbox.on text { fill: #000; }
+.final .lanes { position: absolute; right: 47px; top: 12px; display: flex; gap: 3px; }
+.final .lanes button { width: 34px; height: 26px; padding: 0; font: 700 14px Arial, 'Liberation Sans', sans-serif; color: #aab0b9; background: #101115; border: 1px solid #4a4e57; border-radius: 2px; }
+.final .lanes button:hover { border-color: #aab0b9; }
+.final .lanes button.on { color: #000; background: #e6e9ee; }
+
+/* RADAR and the air radars: the received picture on a canvas, the lines over it. */
+.scope { position: relative; aspect-ratio: 1; background: #000; }
+.scope canvas { position: absolute; left: 4.0625%; top: 4.0625%; width: 91.875%; height: 91.875%; }
+.scope.round canvas { left: 7.0588%; top: 7.0588%; width: 85.8824%; height: 85.8824%; border-radius: 50%; }
+.scope svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: crosshair; }
+.scope text { font: 12px 'Roboto Mono', 'DejaVu Sans Mono', monospace; fill: #3fd45c; white-space: pre; }
+.scope :is(path, circle, rect) { fill: none; }
+.scope .k { fill: #2a9440; }
+.scope .hi { fill: #fff; }
+.scope .big { font-size: 20px; }
+.scope .bs { font-size: 10px; fill: #2a9440; }
+.scope .rd { fill: #ff4a3d; }
+.scope .ro { fill: #d98a2b; font-size: 11px; }
+.scope .cs { stroke: #1f7a33; }
+.scope .rr { stroke: #17642a; stroke-width: .8; }
+.scope .ar { stroke: #7c8288; stroke-dasharray: 1.5 3; }
+.scope .rt { stroke: #d98a2b; stroke-width: 1.6; stroke-dasharray: .1 4; stroke-linecap: round; }
+.scope .wp { stroke: #d98a2b; }
+.scope .ln { stroke: #9a6420; stroke-width: .8; }
+.scope .hl { stroke: #c9d2cc; stroke-width: .8; }
+.scope .eb { stroke: #3fd45c; stroke-width: .9; stroke-dasharray: 6 4; }
+.scope .tg { stroke: #fff; stroke-width: 1.1; cursor: pointer; }
+.scope .tg text { font-size: 11px; fill: #e4e8e6; stroke: none; }
+.scope .ve { stroke-dasharray: 4 3; }
+.scope .aq { stroke-dasharray: 5.4 4; }
+.scope .dg { stroke: #ff3b30; stroke-width: 2; }
+.scope .dg text { fill: #ff3b30; }
+.scope .fl { animation: ship-radar-alarm 1s steps(1) infinite; }
+@keyframes ship-radar-alarm { 50% { opacity: .15; } }
+.scope .hit { fill: transparent; stroke: none; }
+.scope .bt { cursor: pointer; }
+.scope .bt rect { stroke: #1f7a33; fill: #000; }
+.scope .bt:hover rect { stroke: #3fd45c; }
+.scope .lv { stroke: #3fd45c; stroke-width: 6; }
+.scope .air text { fill: #f0a81e; paint-order: stroke; stroke: #000; stroke-width: 2.5px; }
+.scope .air .rr { stroke: #12733a; stroke-width: 1; }
+.scope .air .ar { stroke: #77777b; stroke-dasharray: none; }
+.scope .air .bs { fill: #dcdcdc; stroke: none; }
+.scope .air :is(.sh, .hd) { fill: #fff; }
+.scope .air .tk { stroke: #cfcfcf; }
+.scope .air .rl { stroke: #c29b32; }
+.scope .air .lo { stroke: #7d6420; }
+.scope .air .tie { stroke: #59b0ff; stroke-dasharray: 6 4; }
+.scope .air .gh { stroke: #ffb520; stroke-dasharray: 3 2; }
+.scope .air :is(.mk, .mg) { fill: #c29b32; }
+.scope .air .mk { font-size: 11px; }
+.scope .air .mn { fill: #fff; }
+.scope .air :is(.mw, .wn) { fill: #ff7a1a; font-weight: 700; }
+.scope .air .mi text { fill: #ffb520; }
+.scope .air .mi :is(circle, path) { stroke: #ffb520; }
+.scope .air .el text { fill: #a87a1c; }
+.scope .air .el :is(circle, path) { stroke: #a87a1c; }
+.scope .air .ve { stroke-dasharray: none; }
+.scope .air .can { cursor: pointer; }
+.scope .air .can .hit { stroke: none; }
+.scope .air .rd { fill: none; }
+.scope .air .rd text { fill: #3fd45c; }
+.scope .air .rd .k { fill: #2f9e4a; }
+.scope .air .rd .hi { fill: #fff; }
+.scope .air .rd .bl { fill: #59b0ff; }

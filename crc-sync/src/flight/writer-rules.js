@@ -18,7 +18,8 @@
 //                       another field is BAD_ARGS (facts/surface-field.js, Q4 rule 2), before anyone's authority. This
 //                       supersedes final review 2 #6 ("a typed end of another field does not move it"): an arrival may
 //                       be cleared to another field's runway by that field's tower (S11). For a place its own field (a
-//                       runway: its first end's, Q22)
+//                       runway: its first end's, Q22). The pattern of a flight at a ship, with no field named, is her Air Boss's
+//                       (CV NATOPS 4.1.3; ADR 0220)
 //   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either). The approval of 5-4-5 b binds
 //                       the transferring controller, the holder (Q19 "by the holder"): the posting target, transferring
 //                       nothing, needs none (final review 2 #8)
@@ -42,6 +43,8 @@
 //                       entry (runway-checks.js, ADR 0190)
 //   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
 //                       field's PAR values, not another field's (ADR 0190)
+//   shipRole            a ship, one of her catapults or an aircraft at her: the hat has rule.role and works that ship (shipsOf). On a relation
+//                       `partyRole` names the flight party whose ship it is: a tanker's (relations/tanking.js)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -55,7 +58,9 @@ const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-
 const { otherFieldProblem, filedDeparture } = require('./facts/surface-field.js');
 const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
+const { shipAircraftOfFlight } = require('./ship-aircraft/reads.js');
 const { RADAR_APPROACHES } = require('./facts/lateral-args.js');
+const { ROLES } = require('../facility/roles.js');
 const { refuse } = require('./refusal.js');
 
 const isFlight = (x) => Boolean(x) && x.kind === 'flight';
@@ -99,10 +104,17 @@ function writerField(q) {
   return q.args.field !== undefined ? q.args.field : null;
 }
 
+/** Whether the hat is the Air Boss of the ship the flight flies at (null, a refusal), or undefined when it is at none. */
+function airBoss(q) {
+  const [aircraft] = isFlight(q.subject) ? shipAircraftOfFlight(q.world, q.subject.id) : [];
+  return aircraft && roleAt(aircraft.ship, q.lookups.shipsOf, 'ship', { role: ROLES.CV_PRIFLY }, q);
+}
+
 /** A refusal over the field's owner, answered by `lookup` (movementAreaOwner or runwayOwner). */
 const fieldOwner = (lookup) => (rule, q) => {
   const field = writerField(q);
   if (field !== null && typeof field === 'object') return field;
+  if (!known(field) && q.input.fact === 'pattern') { const boss = airBoss(q); if (boss !== undefined) return boss; }
   if (!known(field)) return notWriter([], 'no field: the runway end or the field typed decides who may');
   return ownerIs(q.lookups[lookup](field), q, `${field}: no ${lookup}`);
 };
@@ -206,13 +218,23 @@ function radarFinal(rule, q) {
   return controlRule(flight, q, needsApproval(q));
 }
 
-/** A place's field's Positions with the rule's role (Q16: the field's `positions`); the hat must be one. */
-function fieldRole(rule, q) {
-  const field = isPlace(q.subject) ? placeField(q.subject, q.lookups) : null;
-  if (!known(field)) return notWriter([], 'not a place of a field');
-  const who = q.lookups.positionsWithRole(rule.role).filter(p => q.lookups.fieldsOf(p).includes(field));
-  return who.includes(q.hat) ? null : notWriter(who, `${field}: no ${rule.role} works the field`);
+/** The Positions with the rule's role that work `home`, a field or a ship, by `homesOf`; the hat must be one. */
+function roleAt(home, homesOf, what, rule, q) {
+  if (!known(home)) return notWriter([], `not a place of a ${what}`);
+  const who = q.lookups.positionsWithRole(rule.role).filter(p => homesOf(p).includes(home));
+  return who.includes(q.hat) ? null : notWriter(who, `${home}: no ${rule.role} works the ${what}`);
 }
+
+/** Q16: a field's `positions`. */
+const fieldRole = (rule, q) => roleAt(isPlace(q.subject) ? placeField(q.subject, q.lookups) : null, q.lookups.fieldsOf, 'field', rule, q);
+/** The ship the subject belongs to, or null. */
+const shipOfSubject = (subject, lookups) => (isPlace(subject) ? lookups.shipOf(subject.id) : subject?.kind === 'shipAircraft' ? subject.ship : null);
+/** The ship whose aircraft flies as the relation's party `role`, or null. */
+function shipOfParty(role, { relation, world }) {
+  const flightId = relation?.parties.find(p => p.role === role)?.flightId;
+  return flightId === undefined ? null : shipAircraftOfFlight(world, flightId)[0]?.ship ?? null;
+}
+const shipRole = (rule, q) => roleAt(rule.partyRole === undefined ? shipOfSubject(q.subject, q.lookups) : shipOfParty(rule.partyRole, q), q.lookups.shipsOf, 'ship', rule, q);
 
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),
@@ -224,6 +246,7 @@ const EVALUATORS = Object.freeze({
   frequencyAddressee,
   role: (rule, q) => (q.lookups.roleOf(q.hat) === rule.role ? null : notWriter(q.lookups.positionsWithRole(rule.role), 'nobody has the role')),
   fieldRole,
+  shipRole,
   radarFinal,
   anyPosition: () => null,
   world: () => notWriter([], 'the world writes this, not a controller'),

@@ -64,3 +64,12 @@ test("the fog is the one of the mission clock's moment: it slides between keys a
   assert.deepEqual(obs.of('LTAG').presentWeather, []);
   assert.equal(obs.of('LTAG').visibility.sm, 10);
 });
+
+test('at a place that is no airport: a ship, by her own height, the wind magnetic there; no weather, none', () => {
+  const { s, obs } = kit();
+  s.weather = { ...WEATHER, sky: { state: 'OK', layers: [{ cover: 'OVC', baseM: 327, thicknessM: 300 }], precipitation: 'NONE' } };
+  const o = obs.at({ lat: 34, lon: 34, elevM: 22 });
+  assert.deepEqual([o.sky.ceilingFt, o.wind.fromMagnetic, o.wind.speedKt], [1000, 265, 10]);
+  s.weather = null;
+  assert.equal(obs.at({ lat: 34, lon: 34, elevM: 22 }), null);
+});

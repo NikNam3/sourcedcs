@@ -111,7 +111,7 @@ function createPlanLink(deps) {
 
   function onItem(item) {
     for (const change of item.changes) {
-      if (change.ref.type === 'record') onRecord(change, item);
+      if (change.ref.type === 'record' && (change.from ?? change.to).kind === 'flight') onRecord(change, item);
       else if (change.ref.type === 'life') onRerouted(change);
       else if (change.ref.type === 'fact' && change.ref.fact === 'plan') onPlanFact(change);
     }
@@ -172,7 +172,7 @@ function createPlanLink(deps) {
       const decision = postDecision(plan, { links, routing, world: store.world(), wallNow });
       if (decision === null) continue;
       if (decision.kind === 'passed') warnOnce(`passed ${decision.planId}`, 'filed plan past its time: not posted', { planId: decision.planId });
-      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship: not posted (FACSFAC, deferred)', { planId: decision.planId });
+      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship no facility file works: not posted', { planId: decision.planId });
       else postIt(decision);
     }
   }

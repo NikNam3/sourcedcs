@@ -38,7 +38,7 @@ const SHIPPED = () => ({
 });
 
 // The shipped Facilities in displayOrder: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5, H308).
-const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA'];
+const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'FACSFAC', 'CARRIER'];
 
 function throwsFileError(fn, want) {
   assert.throws(fn, (e) => {

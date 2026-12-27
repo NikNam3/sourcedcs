@@ -1,0 +1,146 @@
+'use strict';
+
+/* The ship's panels (crc-sync docs/adr/0226) in two windows: the bridge plans, the tower opens the deck, Marshal takes a jet that comes back, and
+   each sees what the other did. The shipped facility file, a fake DCS with the ship at sea; DCS is told nothing (`orders: false`). */
+
+const { test, expect } = require('./helpers/test');
+const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+const { seedSot, seedSotAsAdmin } = require('./helpers/sot');
+const { putCarrierRecords, removeCarrierRecords, startCarrier, SHIP } = require('./helpers/carrier');
+const { openPanel } = require('./helpers/app');
+const { makeFlight } = require('./helpers/flights');
+const { writeTerrainGrid, removeTerrainGrid } = require('./helpers/terrain');
+
+test.describe.configure({ timeout: 90000 });
+test.use({ actionTimeout: 10000 });
+const SEA_LEVEL = 0, SLOW = { timeout: 20000 };
+let terrain, carrier;
+test.beforeAll(() => { terrain = writeTerrainGrid({ latMin: 33.2, latMax: 36.2, lonMin: 32.9, lonMax: 36 }, () => SEA_LEVEL); });
+const WEATHER = { wind: { atGround: { speed: 6, dir: 60 }, at2000: { speed: 8, dir: 70 }, at8000: { speed: 15, dir: 80 } }, groundTurbulence: 0, season: { temperature: 22 }, qnh: 760, visibility: { distance: 80000 },
+  enable_fog: false, fog: { thickness: 0, visibility: 0 }, enable_dust: false, dust_density: 0, clouds: { base: 700, thickness: 300, density: 3, iprecptns: 0 }, name: 'E2E' };
+const dcs = useFakeDcs(test, { units: true, ships: true, weather: WEATHER });
+test.beforeAll(() => putCarrierRecords(seedSot, seedSotAsAdmin));
+test.afterAll(async () => { await removeCarrierRecords(seedSot, seedSotAsAdmin); removeTerrainGrid(terrain); });
+
+const open = [];
+test.beforeEach(async () => { carrier = await startCarrier(dcs()); });
+test.afterEach(async () => {
+  carrier.stop();
+  const all = open.splice(0);
+  for (const c of all) await c.context.close().catch(() => {});
+  expect(all.flatMap(c => c.errors())).toEqual([]);
+});
+
+/** A controller at the ship with these panels open, the last one in front. */
+async function sit(browser, signedOn, name, panels = [], facilityId = 'CARRIER') {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1700, height: 1050 } });
+  const page = await context.newPage();
+  const { consoleErrors } = await openPanel(page, { signedOn, facilityId, controller: name, map: null });
+  open.push({ context, errors: () => consoleErrors.filter(t => !/^Failed to load resource/.test(t)) });
+  await waitForTheater(page, expect);
+  for (const id of panels) await page.evaluate((i) => crc.dock.toggleDockPanel(i, true), id);
+  return { page, key: (a, v) => page.locator(`[data-a="${a}"]${v === undefined ? '' : `[data-v="${v}"]`}`).first(),
+    panel: (id) => page.locator(`#${id}-panel`), show: (id) => page.evaluate((i) => crc.dock.toggleDockPanel(i, true), id) };
+}
+const factOf = (page, fact) => page.evaluate(([ship, name]) => crc.flights.flightPlaces().find(p => p.id === ship)?.facts[name] ?? null, [SHIP, fact]);
+
+/** Presses one of the choices that open under a key. */
+const choose = (page, text) => page.locator('.ship-choice', { hasText: text }).first().click();
+
+test('a window planned on the bridge, the Case and the deck from the tower: each sees what the other did', async ({ browser }) => {
+  const bridge = await sit(browser, ['CV_BRIDGE'], 'sp-bridge', ['airplan']);
+  const boss = await sit(browser, ['CV_PRIFLY'], 'sp-boss', ['prifly']);
+  await bridge.key('now', 'LAUNCH').click();
+  await expect.poll(async () => (await factOf(boss.page, 'airPlan')).values.windows.map(w => w.kind), SLOW).toEqual(['LAUNCH']);
+  await boss.key('recovery', '3').click();
+  await expect.poll(() => factOf(bridge.page, 'flyingCase').then(f => f.state), SLOW).toBe('CASE_3');
+  await expect(boss.key('recovery', '3')).toHaveClass(/on/);
+
+  // By hand, from the helm: she leaves the plan and the tower sees it.
+  await bridge.show('helm');
+  await bridge.key('mode', 'HAND').click();
+  await expect.poll(() => factOf(boss.page, 'shipOrder').then(f => f.state), SLOW).not.toBe('TRACK_CONTROL');
+  await bridge.key('mode', 'PLAN').click();
+  await expect.poll(() => factOf(boss.page, 'shipOrder').then(f => f.state), SLOW).toBe('TRACK_CONTROL');
+
+  // A reload in the middle keeps all of it.
+  await boss.page.reload();
+  await expect(boss.page.locator('.prifly-panel [data-a="recovery"][data-v="3"]').first()).toHaveClass(/on/, SLOW);
+});
+
+test('the flight deck: a pilot on deck is given a catapult and told to taxi; the deck has no cold jets as shipped', async ({ browser }) => {
+  const deck = await sit(browser, ['CV_BRIDGE', 'CV_HANDLER'], 'sp-deck', ['airplan']);
+  const { page } = deck, panel = page.locator('.flightdeck-panel'), key = (a, v) => panel.locator(`[data-a="${a}"][data-v="${v}"]`), rows = panel.locator('[data-s="launch"] tr.can');
+  await deck.key('now', 'LAUNCH').click();
+  await deck.show('flightdeck');
+  await expect(panel.locator('.jt.hot')).toHaveCount(2, SLOW);
+  await panel.locator('.jt.hot').first().click();
+  await key('cat', '2').click();
+  await expect(rows).toHaveCount(1, SLOW);
+  await expect(rows.first().locator('[title="Given"]')).toHaveText('2');
+  await expect(rows.first()).toHaveClass(/live/);
+  await key('taxi', '').click();
+  await expect(rows.first()).toContainText('TAXI', SLOW);
+  await expect(key('set', 'RECOVERY')).toBeDisabled();
+});
+
+test('Marshal takes a jet that comes back: checked in, fuel, established; the tower\'s board has it too', async ({ browser }) => {
+  const marshal = await sit(browser, ['CV_MARSHAL'], 'sp-marshal', ['marshal']);
+  const boss = await sit(browser, ['CV_PRIFLY'], 'sp-boss2', ['statusboard']);
+  const { page } = marshal;
+  await makeFlight(page, 'CV_MARSHAL', 'PYTHON21', { airborne: true, type: 'F18' });
+  const jet = () => page.evaluate(() => crc.flights.shipAircraft().find(a => a.flightId !== null)?.id ?? null);
+  await expect.poll(jet, SLOW).not.toBeNull();
+  const id = await jet();
+  const tell = page.locator(`.marshal-panel [data-a="tell"][data-v="${id}"]`).first();
+  await expect(tell).toHaveText('PY21');
+  await tell.click();
+  await choose(page, 'CHECKED IN');
+  const recovery = (on) => on.page.evaluate((i) => crc.flights.shipAircraft().find(a => a.id === i)?.facts.recovery, id);
+  await expect.poll(() => recovery(boss).then(r => r.state), SLOW).toBe('CHECKED_IN');
+  await page.locator(`.marshal-panel [data-a="fuel"][data-v="${id}"]`).click();
+  await page.locator('.ship-ask').fill('5.5');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => recovery(boss).then(r => r.values.fuelLb), SLOW).toBe(5500);
+  await expect(boss.page.locator('.statusboard-panel')).toContainText('PYTHON21');
+
+  // What nobody can read is refused in the field and nothing is sent.
+  await page.locator(`.marshal-panel [data-a="fuel"][data-v="${id}"]`).click();
+  await page.locator('.ship-ask').fill('LOTS');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ship-ask')).toHaveClass(/bad/);
+  expect((await recovery(boss)).values.fuelLb).toBe(5500);
+});
+
+test('STRIKE alone covers the ship and gets every panel of her; FACSFAC and Incirlik approach get none', async ({ browser }) => {
+  const strike = await sit(browser, ['CV_STRIKE'], 'sp-strike');
+  const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac', [], 'FACSFAC');
+  const approach = await sit(browser, ['AP'], 'sp-ap', [], 'INCIRLIK');
+  const offered = (c) => c.page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds());
+  await expect.poll(() => offered(strike), SLOW).toEqual([SHIP]);
+  expect(await offered(facsfac)).toEqual([]);
+  expect(await offered(approach)).toEqual([]);
+  const ids = await strike.page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
+  for (const id of ids) {
+    await strike.show(id);
+    await expect(strike.page.locator(`.${id}-panel`)).toBeVisible();
+  }
+});
+
+test('a radar turns again after its tab was behind another one', async ({ browser }) => {
+  const boss = await sit(browser, ['CV_MARSHAL'], 'sp-radar', ['marshalmap']);
+  await boss.page.evaluate(() => {
+    const draw = CanvasRenderingContext2D.prototype.putImageData;
+    window.pictures = 0;
+    CanvasRenderingContext2D.prototype.putImageData = function count(...args) { window.pictures += 1; return draw.apply(this, args); };
+  });
+  const pictures = () => boss.page.evaluate(() => window.pictures);
+  await expect.poll(pictures, SLOW).toBeGreaterThan(5);
+  await boss.show('airplan');
+  const scope = boss.page.locator('.scope canvas');
+  await expect(scope).toHaveCount(0); // the dock takes it off the page
+  await boss.page.locator('.dv-tab', { hasText: 'MAP MARSHAL' }).click();
+  await expect(scope).toBeVisible();
+  const before = await pictures();
+  await expect.poll(pictures, SLOW).toBeGreaterThan(before + 10);
+});

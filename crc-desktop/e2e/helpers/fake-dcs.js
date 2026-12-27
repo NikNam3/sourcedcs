@@ -29,7 +29,12 @@ const isFingerprintLua = (lua) => /^return net\.lua2json\(\{ sortie = env\.missi
 const isBlueNavPointLua = (lua) => /env\.mission\.coalition\.blue\.nav_points/.test(String(lua));
 // The Lua crc-sync's traffic sends (crc-sync/src/traffic/dcs-lua.js) is flown by its own tests' fake, with `aircraft: true`.
 const TRAFFIC_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-aircraft.js');
+const SHIPS_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-ships.js');
+const DECK_FAKE = path.join(SYNC_DIR, 'tests', 'helpers', 'fake-dcs-deck.js');
 const STEP_S = 1;
+const MS_PER_KT = 0.514444;
+const DECK_LEVEL_M = 0;
+const FIRST_SHIP_ID = 700;
 const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 0 };
 
 /**
@@ -39,10 +44,13 @@ const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_t
  * the wall clock. `navPoints` ([{name, lat, lon}]) are the mission's fixes; none by default. A unit's `player` is the name
  * SRS knows its pilot by; without one it is an AI aircraft. `weather` is the mission's `env.mission.weather` (as
  * sot/tests/helpers/mission-weather.ts's RAW); unset, the load has none and the SOT's sim.weather answers NONE.
+ * `ships: true` (with the units) sails the ships given to `ships.add(name, type, place)`, once a second, by the ways crc-sync orders.
  * `aircraft: true` (with the units) lets crc-sync's traffic make, steer and remove aircraft, and flies them once a second.
  */
-async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null, weather = null, aircraft = false } = {}) {
+async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null, weather = null, aircraft = false, ships = false } = {}) {
   const traffic = aircraft ? require(TRAFFIC_FAKE).createFakeAircraft() : null;
+  const sea = ships ? require(SHIPS_FAKE).createFakeShips() : null, deck = ships ? require(DECK_FAKE).createFakeDeck() : null;
+  const shipTypes = new Map(); // unit name -> { id, type }
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
   const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, '..', 'dcs-grpc-protos');
@@ -67,7 +75,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
   const custom = load('dcs/custom/v0/custom.proto', 'dcs', 'custom', 'v0', 'CustomService');
   server.addService(mission.service, {
     StreamEvents: (call) => track(events, call),
-    ...(units || traffic ? {
+    ...(units || traffic || sea ? {
       StreamUnits: (call) => {
         track(streams, call);
         for (const msg of live.values()) call.write(msg);
@@ -83,7 +91,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     // Double-encoded, as DCS-gRPC answers net.lua2json.
     Eval: (call, cb) => {
       const answer = isFingerprintLua(call.request.lua) ? { ...FIELDS, ...(weather ? { weather } : {}) }
-        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : traffic?.evalLua(call.request.lua) ?? null;
+        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : traffic?.evalLua(call.request.lua) ?? sea?.evalLua(call.request.lua) ?? deck?.evalLua(call.request.lua) ?? null;
       if (answer) cb(null, { json: JSON.stringify(JSON.stringify(answer)) });
       else cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT load, its nav points and the traffic\'s Lua' });
     },
@@ -96,13 +104,13 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     }] }),
   });
   await new Promise((resolve, reject) => server.bindAsync(`127.0.0.1:${port}`, grpc.ServerCredentials.createInsecure(), (err) => (err ? reject(err) : resolve())));
-  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, course = heading, speed = 150, player = null }) => {
+  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, course = heading, speed = 150, climb = 0, category = 'AIRPLANE', player = null }) => {
     const msg = { time: 0, unit: {
       id, name, callsign, coalition: 'COALITION_BLUE', type, ...(player ? { player_name: player } : {}),
       position: { lat, lon, alt: altM, u: 0, v: 0 },
       orientation: { heading, yaw: heading, pitch: 0, roll: 0 },
-      velocity: { heading: course, speed, velocity: { x: 0, y: 0, z: 0 } },
-      group: { id, name: `G-${name}`, coalition: 'COALITION_BLUE', category: 'GROUP_CATEGORY_AIRPLANE' },
+      velocity: { heading: course, speed, velocity: { x: 0, y: climb, z: 0 } },
+      group: { id, name: `G-${name}`, coalition: 'COALITION_BLUE', category: `GROUP_CATEGORY_${category}` },
       number_in_group: 1,
     } };
     live.set(id, msg);
@@ -119,14 +127,29 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     for (const id of flown) if (!now.some(a => a.id === id)) { removeUnit(id); flown.delete(id); }
     for (const a of now) { flown.add(a.id); setUnit({ ...a, altM: a.alt, speed: a.groundSpeed }); }
   }, STEP_S * 1000);
+  const showShips = () => {
+    for (const [name, { id, type }] of shipTypes) {
+      const s = sea.ships.get(name);
+      setUnit({ id, name, type, category: 'SHIP', lat: s.lat, lon: s.lon, altM: DECK_LEVEL_M, heading: s.headingDeg, speed: s.kt * MS_PER_KT });
+    }
+  };
+  const sailing = sea && setInterval(() => { sea.step(); showShips(); }, STEP_S * 1000);
   return {
     setUnit,
     removeUnit,
     /** crc-sync's traffic in this DCS (fake-dcs-aircraft.js), null without `aircraft`. */
     traffic,
+    /** The ships, null without `ships`: add(name, type, { lat, lon, headingDeg, kt }), of(name) where one is now. */
+    deck, // the cold jets on her deck (crc-sync tests/helpers/fake-dcs-deck.js)
+    ships: sea && {
+      add(name, type, at) { sea.add(name, at); shipTypes.set(name, { id: FIRST_SHIP_ID + shipTypes.size, type }); showShips(); },
+      sail: (name, way) => { sea.ships.get(name).way = way; },
+      of: (name) => sea.ships.get(name) ?? null,
+    },
     streams: () => streams.size,
     stop: () => new Promise((resolve) => {
       clearInterval(flying);
+      clearInterval(sailing);
       for (const call of [...streams, ...events]) { try { call.end(); } catch (_) { /* gone */ } }
       server.tryShutdown(() => resolve());
     }),

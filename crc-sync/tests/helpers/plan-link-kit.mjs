@@ -32,15 +32,15 @@ export async function flush(times = 5) {
 }
 
 /**
- * @param {{ names?: string[], sendAnswer?: (body) => any, kit?: object, directory?: object, routing?: object, cover?: object }} [o]
+ * @param {{ names?: string[], sendAnswer?: (body) => any, kit?: object, directory?: object, routing?: object, cover?: object, roles?: object }} [o]
  *   `names` the facility fixtures (or `directory` itself), `sendAnswer` what the fake SOT answers a send (default 200),
  *   `kit` an existing kit (a restart over the same files), `routing` createPlanRouting's options (field owner, ship
- *   test), `cover` the approach cover (`{ coverOf, centersOf }`; none by default)
+ *   test), `cover` the approach cover (`{ coverOf, centersOf }`; none by default), `roles` more Positions of `directory` with their roles
  */
 export function planKit({ names = ['incirlik', 'center', 'konya'], sendAnswer = () => ({ ok: true, seq: 1 }), kit: given,
-  directory, routing = {}, cover } = {}) {
+  directory, routing = {}, cover, roles: more = {} } = {}) {
   const kit = given ?? storeKit({ directory: directory ?? directoryOf(names), wall: WALL0 });
-  const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD, KONYA_AP: ROLES.AP, CTR: ROLES.CTR };
+  const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD, KONYA_AP: ROLES.AP, CTR: ROLES.CTR, ...more };
   let link = null;
   const lookupsFor = (world) => fixtureLookups({ roles, planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id),
     adoptablePlan: (id, hat) => link.adoptablePlanOf(id, hat, world) });

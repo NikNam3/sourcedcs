@@ -1,0 +1,187 @@
+/* The cold jets on a ship's deck (facts deckJets and deckCrew, flight/ship/deck-due.js; state page J, B, E; ADR 0227). */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { shipKit, deckFile, SHIP, WING, cat } from './helpers/ship-kit.mjs';
+
+const require = createRequire(import.meta.url);
+const { deckInputs } = require('../src/flight/ship/deck-due.js');
+const { deckOf, isInWay, inLandingArea, onCatapult, nextSpot } = require('../src/flight/ship/deck/room.js');
+const { minutesFor, respotMoves } = require('../src/flight/ship/deck/tows.js');
+const { gap } = require('../src/flight/ship/deck/geometry.js');
+const { suggestFor } = require('../src/flight/suggest/index.js');
+const { shipInputs } = require('../src/flight/ship/due.js');
+
+const HANDLER = 'CV_HANDLER', PRIFLY = 'CV_PRIFLY', BRIDGE = 'CV_BRIDGE', SEC = 1000, MIN = 60 * SEC;
+const ok = (out) => { assert.equal(out.refusal, undefined, `${JSON.stringify(out.refusal)} ${out.detail ?? ''}`); return out; };
+
+/** A deck whose clock runs in steps of a second; `units` are the players DCS shows. */
+function deck({ file = deckFile(), hand = false, start = true } = {}) {
+  const k = shipKit({ files: [file] });
+  k.units = { here: [], left: [] };
+  k.lookups.deckUnits = () => k.units;
+  k.jets = () => k.fact(SHIP, 'deckJets').values.jets;
+  k.jet = (side) => k.jets()[side];
+  k.lifts = () => k.fact(SHIP, 'deckJets').values.lifts;
+  k.deck = () => deckOf(k.world(), SHIP, k.lookups);
+  k.count = (state) => Object.values(k.jets()).filter(j => j.state === state).length;
+  k.say = (text, hat = HANDLER) => k.type(hat, SHIP, text);
+  k.pass = () => { for (let n = 0; n < 60; n++) { const [due] = [...shipInputs(k.world(), k.lookups, k.now()), ...deckInputs(k.world(), SHIP, k.lookups, k.now())]; if (!due) return; ok(k.apply(due)); } assert.fail('it never comes to rest'); };
+  k.run = (minutes, until = () => false) => { const end = k.now() + minutes * MIN; while (k.now() < end && !until()) { k.at(k.now() + SEC); k.pass(); } return k; };
+  if (hand) ok(k.say('DECK HAND'));
+  if (start) k.pass();
+  return k;
+}
+const apart = (k) => { const all = Object.values(k.jets()).filter(j => j.state === 'STANDING').map(j => j.at); for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(gap(a, b) >= 9.5, JSON.stringify([a, b])); };
+
+test('the air wing stands as for a launch, the rest is below; nobody works a deck DCS shows nothing of', () => {
+  const k = deck();
+  assert.deepEqual([k.count('STANDING'), k.count('HANGAR')], [13, WING.length - 13]);
+  apart(k);
+  assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
+  assert.deepEqual([1, 2].map(n => onCatapult(k.deck(), n).blocked), [[], []]);
+  assert.equal(nextSpot(k.deck(), 'FA18'), 5);
+  const off = deck({ file: deckFile({ orders: false }) });
+  assert.deepEqual(off.jets(), {});
+  assert.equal(off.say('RESPOT RECOVERY').refusal, 'DECK_NOT_WORKED');
+  assert.equal(deck({ start: false }).say('TOW 403 BS1').refusal, 'BAD_ARGS');
+});
+
+test('a respot for a recovery clears the landing area, four tows at a time, one after the other', () => {
+  const k = deck({ hand: true }), before = k.deck(), estimate = minutesFor(before, respotMoves(before, 'RECOVERY'));
+  ok(k.say('RESPOT RECOVERY'));
+  k.pass();
+  assert.equal(k.count('TOWED'), 1, 'the next one begins a little later');
+  let most = 0;
+  k.run(20, () => { most = Math.max(most, k.count('TOWED')); return !Object.values(k.jets()).some(j => j.queue !== null || j.state === 'TOWED'); });
+  assert.equal(most, 4);
+  assert.ok(Math.abs(k.now() / MIN - estimate) < 1.5, `${k.now() / MIN} min, thought ${estimate}`);
+  assert.deepEqual(inLandingArea(k.deck()), []);
+  assert.equal(k.count('STANDING'), 13);
+  apart(k);
+  assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
+});
+
+test('launch and recovery at once: what finds no place goes below by the elevators, two at a time', () => {
+  const k = deck({ hand: true });
+  ok(k.say('RESPOT BOTH'));
+  k.run(25, () => k.count('STANDING') === 4 && k.count('TOWED') === 0 && Object.values(k.lifts()).every(l => l.state === 'AT_DECK'));
+  assert.deepEqual([k.count('STANDING'), k.count('RIDING'), k.count('HANGAR')], [4, 0, WING.length - 4]);
+  assert.ok(Object.values(k.jets()).every(j => j.state !== 'STANDING' || !isInWay(k.deck(), j)));
+});
+
+test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', () => {
+  const k = deck({ hand: true });
+  assert.equal(k.say('TOW 403 BS1', PRIFLY).refusal, 'NOT_WRITER');
+  assert.equal(k.say('TOW 403 13').refusal, 'NO_ROOM_ON_DECK');
+  assert.equal(k.say('TOW 403 140/30/0').detail, 'off the deck');
+  assert.equal(k.say('TOW 403 NOWHERE').refusal, 'BAD_ARGS');
+  assert.equal(k.say('TOW 999 BS1').refusal, 'BAD_ARGS');
+  ok(k.say('TOW 403 144/12/0'));
+  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 });
+  k.run(1);
+  assert.equal(k.jet('403').state, 'TOWED');
+  ok(k.say('TOWSTOP 403'));
+  assert.equal(k.jet('403').state, 'STANDING');
+  assert.equal(k.jet('403').at.r, 0, 'in the middle of the deck');
+  k.run(1);
+  assert.equal(k.jet('403').state, 'STANDING', 'HANDLER works alone: it stays');
+  ok(k.say('TURN 403 45'));
+  assert.equal(k.jet('403').at.h, 45);
+  ok(k.say('TOW 403 BS1'));
+  k.run(4);
+  assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 146.4]);
+});
+
+test('an elevator: down with the jet in 20 seconds, up again in 27; and up with one from below', () => {
+  const k = deck({ hand: true });
+  for (const side of Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING' && s !== '403')) ok(k.say(`AWAY ${side}`));
+  ok(k.say('LOWER 403'));
+  assert.equal(k.say('LOWER 403').refusal, 'BAD_TRANSITION');
+  k.run(5, () => k.jet('403').state === 'RIDING');
+  const { lift } = k.jet('403');
+  assert.equal(k.lifts()[lift].state, 'GOING_DOWN');
+  k.run(20 / 60);
+  assert.deepEqual([k.jet('403').state, k.lifts()[lift].state], ['HANGAR', 'GOING_UP']);
+  k.run(27 / 60);
+  assert.equal(k.lifts()[lift].state, 'AT_DECK');
+  ok(k.say('RAISE 403'));
+  assert.equal(k.jet('403').state, 'RIDING');
+  k.run(48 / 60);
+  assert.deepEqual([k.jet('403').state, k.lifts()['1'].state], ['STANDING', 'AT_DECK']);
+  const full = deck({ hand: true });
+  assert.equal(full.say('RAISE 100').refusal, 'NO_ELEVATOR');
+});
+
+test('marks; a broken jet goes below first', () => {
+  const k = deck({ hand: true });
+  ok(k.say('DOWN 403'));
+  assert.equal(k.say('DOWN 403').refusal, 'BAD_TRANSITION');
+  ok(k.say('SPARE 410'));
+  ok(k.say('X SPARE 410'));
+  assert.deepEqual([k.jet('403').mark, k.jet('410').mark], ['DOWN', null]);
+  assert.deepEqual(respotMoves(k.deck(), 'RECOVERY')[0], { side: '403', to: null });
+});
+
+test('the landing area is not READY with a jet in it, and no tow crosses it while it is', () => {
+  const k = deck({ hand: true });
+  ok(k.type(BRIDGE, SHIP, 'WIN RECOVERY'));
+  k.at(SEC);
+  k.pass();
+  ok(k.say('PREP', PRIFLY));
+  ok(k.say('TOW 314 -80/-5/0'));
+  k.run(1);
+  assert.deepEqual(k.say('RDY', PRIFLY), { ...k.say('RDY', PRIFLY), refusal: 'LANDING_AREA_FOUL', detail: '314' });
+  ok(k.say('AWAY 314'));
+  ok(k.say('RDY', PRIFLY));
+  ok(k.say('TOW 403 BS1'));
+  k.run(1);
+  assert.equal(k.jet('403').state, 'STANDING', 'its way crosses it');
+  ok(k.say('FOUL 5', PRIFLY));
+  k.pass();
+  assert.equal(k.jet('403').state, 'TOWED');
+});
+
+test('a player takes a jet of the wing, from below first, and leaves it where he stood', () => {
+  const k = deck({ hand: true }), at = { f: -11, r: 34, h: -90 };
+  k.units = { here: [{ unit: 71, type: 'FA-18C_hornet', ...at }], left: [] };
+  k.pass();
+  assert.deepEqual([k.jet('400').state, k.jet('400').unit], ['OUT', 71]);
+  assert.equal(nextSpot(k.deck(), 'FA18'), 6);
+  assert.equal(nextSpot(k.deck(), 'F14'), 7, 'spot 5 is taken; it needs the one beside it too');
+  k.units = { here: [], left: [{ unit: 71, at, isLanded: false }] };
+  k.pass();
+  assert.deepEqual([k.jet('400').state, k.jet('400').at], ['STANDING', { ...at, h: 270 }]);
+  k.units = { here: [{ unit: 72, type: 'F-14B', f: 0, r: 0, h: 0 }], left: [] };
+  k.pass();
+  k.units = { here: [], left: [{ unit: 72, at: null, isLanded: false }] };
+  k.pass();
+  assert.equal(k.jet('100').state, 'HANGAR', 'he was flying');
+  k.units = { here: [{ unit: 73, type: 'S-3B Tanker', f: 0, r: 0, h: 0 }], left: [] };
+  k.pass();
+  assert.equal(k.jet('721').state, 'STANDING', 'the recovery tanker is no jet of the wing');
+});
+
+test('AUTO: the deck is set for what comes, a spot is always free, and a jet left on one is towed away', () => {
+  const k = deck();
+  ok(k.type(BRIDGE, SHIP, 'WIN RECOVERY 0100'));
+  k.run(12);
+  assert.equal(k.fact(SHIP, 'deckJets').values.setFor, 'RECOVERY');
+  assert.deepEqual(inLandingArea(k.deck()), []);
+  assert.ok(nextSpot(k.deck(), 'FA18') !== null);
+  const at = { f: -11, r: 34, h: -90 };
+  k.units = { here: [{ unit: 71, type: 'FA-18C_hornet', ...at }], left: [] };
+  k.pass();
+  k.units = { here: [], left: [{ unit: 71, at, isLanded: false }] };
+  k.run(6);
+  assert.notEqual(k.jet('400').at?.f, -11);
+  assert.equal(nextSpot(k.deck(), 'FA18'), 5);
+});
+
+test('the words of the deck are offered to HANDLER only', () => {
+  const k = deck({ hand: true });
+  for (const [side, j] of Object.entries(k.jets())) if (j.state === 'STANDING' && side !== '403') ok(k.say(`AWAY ${side}`)); // every elevator is parked on for a launch
+  const words = (hat) => suggestFor(k.world(), SHIP, hat, [hat], k.ctx()).map(w => w.text);
+  for (const w of ['TOW ', 'LOWER ', 'RAISE ', 'AWAY ', 'SPARE ', 'DOWN ', 'RESPOT RECOVERY', 'DECK AUTO']) assert.ok(words(HANDLER).includes(w), w);
+  assert.ok(!words(PRIFLY).includes('TOW '));
+});

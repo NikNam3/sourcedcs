@@ -5,8 +5,8 @@
 //   { v: 1, persistedWallAt, missionId, ids: { next }, records: [], relations: [], requests: [], items: [],
 //     views: { [facilityId]: { [flightId]: marks } }, undoFloors: { [subjectId]: n }, outbox: [],
 //     planLinks: { [planId]: link } }
-// records: every flight and place through record-io.js writeRecord (each fact with its module's persist `v`), flights
-// in id order, then places in id order; relations carry their module's `v`. items are only the kept ones (retention.js,
+// records: every flight, ship aircraft and place through record-io.js writeRecord (each fact with its module's persist `v`), flights
+// in id order, then ship aircraft, then places; relations carry their module's `v`. items are only the kept ones (retention.js,
 // questions.md Q34); the audit is flight-history.jsonl. undoFloors are retention.js's (mid-review R2 M5): per subject the
 // counter number of the newest item that left its undo window. outbox (P6) and planLinks (Q39) are the plan loop's
 // (Task 11).
@@ -20,7 +20,7 @@ const fs = require('fs');
 const { readRecord, writeRecord, readItem } = require('../../flight/record-io.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { compareIds } = require('../../flight/requests.js');
-const { emptyWorld } = require('../../flight/engine/world.js');
+const { emptyWorld, recordOf } = require('../../flight/engine/world.js');
 const { mergePlaces } = require('./places.js');
 const { numberOf } = require('./ids.js');
 const { writeAtomic } = require('./atomic-write.js');
@@ -57,13 +57,16 @@ function readWorldParts(json, directory) {
   const records = eachOf('records', json.records, (raw) => {
     const rec = readRecord(raw);
     if (rec.error) return rec.error;
-    if (Object.hasOwn(world.flights, rec.id) || Object.hasOwn(stored, rec.id)) return 'a record id given twice';
+    if (recordOf(world, rec.id) || Object.hasOwn(stored, rec.id)) return 'a record id given twice';
     if (rec.kind === 'flight' && !S.ID.flight.test(rec.id)) return 'a flight id is f<n>';
-    if (rec.kind === 'flight') world.flights[rec.id] = rec;
-    else stored[rec.id] = rec;
+    if (rec.kind === 'shipAircraft' && !S.ID.shipAircraft.test(rec.id)) return 'a ship aircraft id is sa<n>';
+    if (rec.kind === 'place') stored[rec.id] = rec;
+    else world[rec.kind === 'flight' ? 'flights' : 'shipAircraft'][rec.id] = rec;
     return null;
   });
   if (records) return records;
+  const aircraft = eachOf('ship aircraft', Object.values(world.shipAircraft), (a) => S.shipAircraftProblem(a, world, directory.shipIds()));
+  if (aircraft) return aircraft;
   const places = mergePlaces(stored, directory);
   if (places.error) return places.error;
   world.places = places;
@@ -90,7 +93,7 @@ function orderProblem(items) {
 
 /** Every counter id the file holds is below `next` (S4: an id is never given out twice). */
 function idsProblem(next, world, items, outbox, undoFloors, planLinks) {
-  const ids = [...Object.keys(world.flights), ...Object.keys(world.relations), ...Object.keys(world.requests),
+  const ids = [...Object.keys(world.flights), ...Object.keys(world.shipAircraft), ...Object.keys(world.relations), ...Object.keys(world.requests),
     ...items.map(i => i.id), ...outbox.map(o => o.id), ...Object.values(planLinks).map(l => l.flightId).filter(id => id !== null)];
   const high = ids.find(id => numberOf(id) >= next);
   if (high) return `${high} is at or above ids.next ${next}`;
@@ -155,7 +158,7 @@ function bodyOf({ missionId, next, world, items, views, undoFloors, outbox, plan
   const relation = (r) => ({ v: RELATIONS[r.kind].persist.version, ...r });
   return JSON.stringify({
     missionId, ids: { next },
-    records: [...Object.values(world.flights).sort(byId), ...Object.values(world.places).sort(byText)].map(r => writeRecord(r)),
+    records: [...Object.values(world.flights).sort(byId), ...Object.values(world.shipAircraft).sort(byId), ...Object.values(world.places).sort(byText)].map(r => writeRecord(r)),
     relations: Object.values(world.relations).sort(byId).map(relation),
     requests: Object.values(world.requests).sort(byId),
     items, views, undoFloors: Object.fromEntries(Object.entries(undoFloors).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),

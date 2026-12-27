@@ -42,6 +42,7 @@ const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
 const { createReplayCache } = require('../../wire/replay.js');
 const { scopeRefusal } = require('./refusal-scope.js');
 const { hatsSeeing } = require('./session-view.js');
+const { shipAircraftShown, flightsAtShips } = require('./ship-view.js');
 const { suggestLine } = require('../../flight/suggest/index.js');
 const log = require('../../log').logger('flight-wire');
 
@@ -123,6 +124,7 @@ function createFlightWire(deps) {
   /** What the session sees, for scoping the refusal of `m` (refusal-scope.js). */
   function scopeOf(m, hats) {
     const world = store.world();
+    const atShip = new Set([...shipAircraftShown(world, hats, directory).map(a => a.id), ...flightsAtShips(world, hats, directory)]);
     const ctx = { now: clock.now(), lookups: lookupsFor(world) };
     const marks = store.views();
     const request = isText(m.requestId) && Object.hasOwn(world.requests, m.requestId) ? world.requests[m.requestId] : null;
@@ -130,7 +132,7 @@ function createFlightWire(deps) {
       world,
       subjectId: isText(m.subjectId) ? m.subjectId : (request ? request.subjectId : null),
       isFlight: (id) => Object.hasOwn(world.flights, id),
-      sees: (id) => hatsSeeing(world, id, hats, marks, directory, ctx).length > 0,
+      sees: (id) => atShip.has(id) || hatsSeeing(world, id, hats, marks, directory, ctx).length > 0,
       callsignOf: (id) => (Object.hasOwn(world.flights, id) ? world.flights[id].callsign ?? null : null),
     };
   }

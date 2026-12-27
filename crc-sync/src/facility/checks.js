@@ -6,6 +6,7 @@
 //  - one Facility id, displayOrder and Position id per file (docs/adr/0132 §1)
 //  - a Center's sector letter in one file (sector-names.js; docs/adr/0198)
 //  - a field named by one file (a field's surface owners are one Facility's)
+//  - a ship named by one file, and never by an airfield's name: both are places of one world
 //  - a radar site id in one file
 //  - a frequency owner in one file (docs/adr/0171)
 //  - an outside agency never spelled like a Position of any file (route-pick's knownReceiver asks isPosition first)
@@ -98,12 +99,28 @@ function checkAcross(loaded) {
     || unique(loaded, (c) => c.positions, (p) => `Position ${p}`)
     || unique(loaded, sectorLettersOf, (l) => `sector letter ${l}`)
     || unique(loaded, (c) => Object.keys(c.fields), (f) => `field ${f}`)
+    || unique(loaded, (c) => [...Object.keys(c.fields), ...Object.keys(c.ships ?? {})], (id) => `field or ship ${id}`)
+    || tankerCallsigns(loaded)
     || unique(loaded, (c) => (c.radarSites ?? []).map(s => s.id), (id) => `radar site ${id}`)
     || frequencyOwners(loaded)
     || outsideNames(loaded)
     || planFieldsAcross(loaded)
     || postingTargets(loaded)
     || pickupTargets(loaded);
+}
+
+/** A flight is found by its callsign: of two tankers with one, the second would get none. */
+function tankerCallsigns(loaded) {
+  const at = new Map();
+  for (const { file, config } of loaded) {
+    for (const [ship, { tanker }] of Object.entries(config.ships ?? {})) {
+      for (const { callsign } of tanker?.aircraft ?? []) {
+        if (at.has(callsign)) return refuse([...new Set([at.get(callsign).file, file])], `the tanker callsign ${callsign} is at both ${at.get(callsign).ship} and ${ship}`);
+        at.set(callsign, { ship, file });
+      }
+    }
+  }
+  return null;
 }
 
 function frequencyOwners(loaded) {

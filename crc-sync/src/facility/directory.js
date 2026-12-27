@@ -29,8 +29,10 @@
 //  the EFSP snapshot, docs/adr/0088, H162)
 // The station frequencies' (docs/adr/0171; the values are the SOT's, frequencies/service-frequencies.js): frequencyOwnersOf(facilityId)
 //  · positionServicesOf(facilityId) ({ <Position>: [key] }) · sfaOf(facilityId) (the file's singleFrequencyApproach, null: none)
+// The ships' are in directory-ships.js.
 // A Center's sectors' (schema-combines.js): combinesWith(facilityId) (null: any Positions may be held together) · planPickupOf(facilityId) (null: none named)
 
+const { shipQuestions } = require('./directory-ships.js');
 const { OPTIONAL_KEPT, REQUIRED_KEPT, MCI_DEFAULT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
 
 const KEPT_KEYS = Object.freeze(['facility', 'displayOrder', 'positions', 'positionRoles', 'consolidation',
@@ -150,6 +152,7 @@ function createDirectory(files) {
     windUseOf: (end) => (endAt.has(end) ? endAt.get(end).end.windUse ?? 'BOTH' : null),
     atisObservationMin: (field) => (fieldAt.has(field) ? fieldEntry(field).field.atisObservationMin ?? ATIS_OBSERVATION_MIN : null),
     planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
+    ...shipQuestions(configs),
     kept,
     positionClassOf: (pos) => (isPosition(pos) ? configOf(pos).positionClasses?.[pos] ?? null : null),
     radarSelectorsOf: (pos) => (isPosition(pos) ? copy(configOf(pos).positionRadars?.[pos]) ?? [] : []),

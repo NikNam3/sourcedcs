@@ -1,5 +1,5 @@
 {
-  "protocol": 17,
+  "protocol": 18,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -58,6 +58,7 @@
       "published-points",
       "radio-link-groups-ack",
       "radio-relay-status",
+      "ship-picture",
       "snapshot",
       "status",
       "theater",
@@ -199,6 +200,7 @@
         "relations",
         "requests",
         "sections",
+        "shipAircraft",
         "type",
         "version",
         "views"
@@ -222,6 +224,7 @@
         "relations",
         "requests",
         "sections",
+        "shipAircraft",
         "type",
         "version",
         "views"
@@ -286,6 +289,40 @@
         "plotAgeMs",
         "positionId",
         "trail"
+      ]
+    },
+    "shipPicture": {
+      "frame": [
+        "at",
+        "ships",
+        "type",
+        "version"
+      ],
+      "ship": [
+        "area",
+        "at",
+        "cameBack",
+        "deck",
+        "deckDeg",
+        "diverts",
+        "escorts",
+        "formation",
+        "gaps",
+        "id",
+        "intoWind",
+        "jets",
+        "late",
+        "marshalDme",
+        "maxCrossKt",
+        "motion",
+        "ordered",
+        "overDeck",
+        "proposed",
+        "rejoin",
+        "sunsetAt",
+        "weather",
+        "wind",
+        "windows"
       ]
     },
     "publishedPoints": {

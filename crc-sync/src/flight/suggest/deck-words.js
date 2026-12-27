@@ -1,0 +1,22 @@
+'use strict';
+
+// What to try on a ship's flight deck (candidates.js by ship-words.js). A jet is named after the word, so each word is tried with one jet that could
+// take it: a try for each jet of the wing would be hundreds a question.
+
+const { isIdle } = require('../ship/deck/room.js');
+
+const TRY_DEG = [90, 91];
+
+/** @param {{ facts }} ship @param {object|null} handled her deckPlan (directory-ships.js) @returns {object[]} Candidate[] */
+function deckWords({ facts }, handled) {
+  if (!handled?.orders) return [];
+  const { setFor, jets } = facts.deckJets.values, sides = Object.keys(jets), first = (is) => sides.find(s => is(jets[s]));
+  const still = first(isIdle), below = first(j => j.state === 'HANGAR'), going = first(j => j.queue !== null || j.state === 'TOWED'), marked = first(j => j.mark !== null);
+  const open = (word, side, more = '') => (side === undefined ? [] : [{ text: `${word} `, open: true, sample: `${word} ${side}${more}` }]);
+  const place = still && Object.keys(handled.plan.places).find(n => !sides.some(s => jets[s].at && Math.hypot(jets[s].at.f - handled.plan.places[n][0], jets[s].at.r - handled.plan.places[n][1]) < 12));
+  return [...['LAUNCH', 'RECOVERY', 'BOTH'].filter(s => s !== setFor).map(s => ({ text: `RESPOT ${s}` })), { text: 'DECK AUTO' }, { text: 'DECK HAND' },
+    ...(place ? open('TOW', still, ` ${place}`) : []), ...open('TOWSTOP', going), ...open('TURN', still, ` ${TRY_DEG.find(h => h !== jets[still]?.at.h)}`), ...open('LOWER', still), ...open('RAISE', below), ...open('AWAY', still),
+    ...open('SPARE', still ?? below), ...open('DOWN', still ?? below), ...(marked ? [{ text: `X ${jets[marked].mark} `, open: true, sample: `X ${jets[marked].mark} ${marked}` }] : [])];
+}
+
+module.exports = { deckWords };
