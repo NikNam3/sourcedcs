@@ -16,6 +16,9 @@ const { trackIdOf } = require('./as-track.js');
 const OTHER_NOSE_M = 10;  // of an aircraft whose type we do not know
 const ASK_AGAIN_MS = 10_000;
 const ARRIVES_NM = 8;     // DCS sends a landing aircraft on a wide circle while another is on its runway
+const LINES_UP_M = 300;    // on the runway without taxiing back along it; that is in ARRIVES_NM
+const BACK_MS = 9;        // back along the runway and round, 1,100 m in 110 s in DCS (2026-12-27)
+const FINAL_NM_PER_S = 0.05; // what comes in meanwhile, at 180 kt
 const THERE_M = 4;
 const IN_PLACE_M = 15;
 const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true, mayEnter: true, mayTakeOff: true });
@@ -60,12 +63,15 @@ function createTaxiing({ networks, hook, mover, dcs, runway, directory, whoWorks
     return Boolean(spot) && haversineM(lat, lon, spot.lat, spot.lon) < IN_PLACE_M;
   }
 
+  /** How far out the next landing aircraft must be for it to go onto the runway: more when it taxis back along it first. */
+  const roomNm = (id) => ARRIVES_NM + Math.max(0, mover.onRunwayM(id) - LINES_UP_M) / BACK_MS * FINAL_NM_PER_S;
+
   function wordOf(ac, facts) {
     const { field, isIn } = ac.ground;
     const own = trackIdOf(ac);
     const groundHuman = isHuman(directory.movementAreaOwner(field));
     const towerHuman = isHuman(directory.runwayOwner(field));
-    const word = wordFor(facts, { isIn, groundHuman, towerHuman, isFree: (end) => runway.isFree(end, own, ARRIVES_NM), departureEnd: isIn ? null : departureEndOf(field) });
+    const word = wordFor(facts, { isIn, groundHuman, towerHuman, isFree: (end) => runway.isFree(end, own, isIn ? ARRIVES_NM : roomNm(ac.id)), departureEnd: isIn ? null : departureEndOf(field) });
     const isAlone = !groundHuman && !towerHuman;
     return { ...word, spot: isIn ? ac.ground.spot : null, end: isAlone && word.end !== null ? openEnd(word.end) : word.end };
   }

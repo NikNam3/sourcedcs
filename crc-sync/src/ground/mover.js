@@ -79,6 +79,11 @@ function createMover({ networks, hook, wallClock, log }) {
       else hook.drive(ac.objectId, { way: wayOrder, stopM: stopM === null ? null : Math.round(stopM), tower: told.tower });
       return { why: told.why, isFree: stopM === null && way.alongM + ac.noseM > way.route.holds.at(-1).atM, shortOf: told.shortOf, isAtStop: stopM !== null && stopM - way.alongM < 5 && ac.kt < 1, leftM: way.route.lengthM - way.alongM };
     },
+    /** The metres its way leads over the runway it departs from, back along it too; 0 while it has no such way. */
+    onRunwayM(id) {
+      const route = ways.get(id)?.route;
+      return route?.toRunway ? route.lengthM - route.holds.at(-1).atM : 0;
+    },
     /** DCS's own again. */
     letGo(id) {
       const way = ways.get(id);
