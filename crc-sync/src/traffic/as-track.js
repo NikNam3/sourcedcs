@@ -42,16 +42,16 @@ function altMFor(levelFt, pressureAltFt) {
 
 /**
  * @param {object} ac traffic/fly.js's Aircraft
- * @param {{ callsign: string, type: string, code: string|null, refusedEnds?: string[], taxisAt?: string|null, taxisTo?: number|null, convergenceAt: (lat, lon) => number|null,
+ * @param {{ callsign: string, type: string, code: string|null, refusedEnds?: string[], taxisAt?: string|null, taxisTo?: number|null, openStands?: string[], convergenceAt: (lat, lon) => number|null,
  *   altMFor: (levelFt) => number|null }} d callsign, type and code are the strip's
  * @returns {object} what TrackStore#update takes
  */
-function asTrack(ac, { callsign, type, code, refusedEnds = [], taxisAt = null, taxisTo = null, convergenceAt, altMFor: altM }) {
+function asTrack(ac, { callsign, type, code, refusedEnds = [], taxisAt = null, taxisTo = null, openStands = [], convergenceAt, altMFor: altM }) {
   const gamma = convergenceAt(ac.lat, ac.lon);
   const grid = (deg) => (Number.isFinite(gamma) ? norm(deg - gamma) : null);
   return { id: trackIdOf(ac), callsign, name: null, coalition: NEUTRAL, type, category: AIRCRAFT, player: null,
     lat: ac.lat, lon: ac.lon, alt: altM(ac.levelFt) ?? ac.levelFt * M_PER_FT,
-    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt, taxisTo, approachLeg: ac.approach ?? null };
+    heading: grid(ac.hdg), course: grid(ac.course), groundSpeed: ac.groundKt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown, limited: ac.limited ?? null, landsAt: isDown(ac.step) ? null : ac.field, refusedEnds, taxisAt, taxisTo, openStands, approachLeg: ac.approach ?? null };
 }
 
 module.exports = { trackIdOf, altMFor, asTrack };

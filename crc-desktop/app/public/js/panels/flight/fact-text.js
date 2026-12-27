@@ -15,7 +15,7 @@ const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
 const LANDING = { FULL_STOP: 'LD', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
 
 const SURFACE = {
-  TAXIING: (v) => words(v.held && 'HP', 'T', ...(v.taxiRoute ?? []), ...(v.crossing ?? []).map(e => `CR ${endName(e)}`), ...v.holdShort.map(endName)),
+  TAXIING: (v) => words(v.held && 'HP', 'T', ...(v.taxiRoute ?? []), ...(v.crossing ?? []).map(e => `CR ${endName(e)}`), ...v.holdShort.map(endName), v.stand && `PRK ${v.stand}`),
   HOLDING_SHORT: (v) => words(v.held && 'HP', 'HS', endName(v.runwayEnd)),
   LUAW: (v) => words('W', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
   CLEARED_FOR_TAKEOFF: (v) => words('TO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),

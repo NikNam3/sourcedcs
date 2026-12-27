@@ -68,11 +68,12 @@ const fs = require('fs');
 const path = require('path');
 
 /** Whether there is a way over the taxiways of `route` from where the aircraft is to its runway or its parking place; true at a field without a network. */
-const canTaxiOver = (networks) => (aircraft, { route, holdShort }) => {
+const canTaxiOver = (networks) => (aircraft, { route, holdShort, stand = null }) => {
   const net = aircraft?.taxisAt ? networks.of(aircraft.taxisAt) : null;
   if (net === null) return true;
   const end = holdShort?.at(-1) ?? null;
-  const to = (aircraft.taxisTo ?? null) !== null ? { spot: aircraft.taxisTo } : end !== null ? { runwayEnd: end } : null;
+  const told = stand && net.spots.find(s => s.name === stand);
+  const to = told ? { spot: told.id } : (aircraft.taxisTo ?? null) !== null ? { spot: aircraft.taxisTo } : end !== null ? { runwayEnd: end } : null;
   return isWay(net, { ...localM(net.origin, aircraft), hdg: null }, route, to);
 };
 

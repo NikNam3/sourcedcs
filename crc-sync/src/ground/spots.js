@@ -17,6 +17,10 @@ const fits = (spot, { lengthM, spanM }) => spot.widthM >= spanM && spot.lengthM 
 const isBlocked = (spot, things, size) => things.some(t => distance(t, spot) < (size.spanM + t.spanM) / 2 + CLEAR_M);
 const isTaken = (spot, places, size) => places.some(p => distance(p, spot) < Math.max(TAKEN_M, (size.spanM + (p.spanM ?? 0)) / 2));
 
+/** Every parking place it fits into with nobody and nothing in it, reached or not. The arguments are freeSpot's. */
+const openSpots = (net, size, { places, things = [], kept }) => (!size ? []
+  : net.spots.filter(s => !s.isShelter && !s.isLastChance && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size)));
+
 /**
  * @param {object} net network.js's @param {{ lengthM: number, spanM: number }|null} size the aircraft's
  * @param {{ places: { x, y, spanM? }[], things?: { x, y, spanM }[], kept: number[], metersTo?: (spot) => number|null }} q `places` where aircraft stand,
@@ -25,8 +29,7 @@ const isTaken = (spot, places, size) => places.some(p => distance(p, spot) < Mat
  * @returns {object|null} the spot
  */
 function freeSpot(net, size, { places, things = [], kept, metersTo = () => 0 }) {
-  if (!size) return null;
-  const free = net.spots.filter(s => !s.isShelter && !s.isLastChance && fits(s, size) && !kept.includes(s.id) && !isTaken(s, places, size) && !isBlocked(s, things, size));
+  const free = openSpots(net, size, { places, things, kept });
   const area = (s) => s.widthM * s.lengthM;
   free.sort((a, b) => area(a) - area(b) || a.id - b.id);
   for (const group of groupsOf(free, area)) {
@@ -42,4 +45,4 @@ function groupsOf(list, keyOf) {
   return [...groups.values()];
 }
 
-module.exports = { freeSpot, fits };
+module.exports = { freeSpot, openSpots, fits };

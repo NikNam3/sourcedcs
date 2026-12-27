@@ -1220,7 +1220,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2774",
+    "beacon": "5605",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1352,7 +1352,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 1
      },
@@ -1390,7 +1391,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2702",
+    "beacon": "5212",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1522,7 +1523,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 0
      },
@@ -1560,7 +1562,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7373",
+    "beacon": "3105",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1692,7 +1694,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 0
      },
@@ -1730,7 +1733,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3644",
+    "beacon": "1407",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1862,7 +1865,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 0
      },
@@ -1900,7 +1904,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0077",
+    "beacon": "5557",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2032,7 +2036,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 0
      },
@@ -2070,7 +2075,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2472",
+    "beacon": "1115",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2202,7 +2207,8 @@
        "afterLanding": false,
        "departedFrom": null,
        "crossing": [],
-       "held": false
+       "held": false,
+       "stand": null
       },
       "version": 0
      },
