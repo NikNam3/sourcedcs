@@ -86,3 +86,29 @@ test('a corner of its airspace: back to whoever it came from only when the fligh
   assert.deepStrictEqual(way(29.6, 'B'), ['A_CTR', false], 'in the corner: on');
   assert.deepStrictEqual(way(29.9, 'B'), ['A_CTR', false], 'past it, still held: on');
 });
+
+/** Stripes, each `[west, east, floor, owner]`; at one place the highest floor under the flight counts. */
+const stripes = (...list) => ({ areaAt: ({ lon, altFt }) => {
+  const at = list.filter(([west, east, floor]) => lon >= west && lon < east && altFt >= floor).sort((a, b) => b[2] - a[2])[0];
+  return at ? [{ facilityId: 'X', ownerPositionIds: [at[3]] }] : [];
+} });
+const nextOf = (pos, all, over) => {
+  const w = wayAhead({ track: track(over), fixes: [], pointOf, areas: all, isOwn: (a) => a.ownerPositionIds.includes(pos), clearedFt: 37000 });
+  return w.back ? null : w.next;
+};
+
+test('climbing through the upper sector for a mile or two: past it to the one after, and it does not give the flight back', () => {
+  const east = 29 + 3.5 / NM_PER_DEG; // the border, 3.5 NM on; at 32,500 ft in 2 NM
+  const all = stripes([20, east, 0, 'LOW'], [20, east, 32500, 'UP'], [east, 40, 0, 'EAST']);
+  const over = { altFt: 32000, verticalFpm: 2000 };
+  assert.equal(nextOf('LOW', all, over), 'EAST');
+  assert.equal(nextOf('UP', all, { ...over, altFt: 34000 }), 'EAST');
+});
+
+test('a sector whose airspace the way comes through before and after my own is not offered the flight until it is in mine', () => {
+  const at = (nm) => 29 + nm / NM_PER_DEG;
+  const all = stripes([20, at(12), 0, 'FIRST'], [at(12), at(22), 0, 'ROUND'], [at(22), at(35), 0, 'MINE'], [at(35), 40, 0, 'ROUND']);
+  assert.equal(nextOf('ROUND', all), 'MINE');
+  assert.equal(nextOf('MINE', all), null);
+  assert.equal(nextOf('MINE', all, { lon: at(23) }), 'ROUND');
+});
