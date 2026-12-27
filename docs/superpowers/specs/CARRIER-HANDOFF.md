@@ -129,3 +129,7 @@ An alarm system (other ships, coast); the planner steering round other ships; la
 `shipAircraft` is in the engine, saving, undo, the mission reset and what a ship's Positions are sent, and step 1's `holdsShip` reads it.
 That is Task 1 of the step 2 plan and the sending part of its Task 7. Next in that plan: Task 2 (`launch`), which also brings the first
 words and messages for it. The plans of the planner (0221) and the airspace (0222) are not written.
+
+**Step 2 is finished (2026-12-27):** Tasks 5 to 8 of its plan: windows and waiting jets, due regard, the ship's numbers, what her controllers are sent
+(ADR 0220, last amendment). Before the merge: `arrivals-path` has an ADR 0221 too, one of the two needs another number.
+Next: step 4b, once `arrivals-path` is in `main`. It gives the expected final bearing for `shipNumbers` before she is on the wind.

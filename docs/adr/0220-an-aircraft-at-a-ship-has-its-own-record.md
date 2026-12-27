@@ -64,3 +64,18 @@ of them held the ship for ever. `ship-aircraft/unlocated.js` names the two:
   two on their way and one aboard she is still held for one. Until somebody says which it was, those are marked `MAYBE_ABOARD`.
 - **The radar learns nothing by it.** The flight gets no track: its label comes with the code or a controller's Bind, as at an airfield.
 - Not covered: a stranger that got a flight before the visitor was handed over keeps it; `LINK` joins the ship's records, and its flight is dropped by hand.
+
+## Amendment, 2026-12-27: windows, due regard, the ship's numbers, and what is sent
+
+- **A window with jets waiting for it is not dropped by accident.** `CLOSE W1` and `X WIN W1` are refused with `JETS_WAITING` and how many, and taken with
+  `CFM` (`ship/waiting.js`). A waiting jet keeps its approach time and is marked `TIME_OFF` when that lies in no landing window any more. A Delta takes the
+  times away (effect 46) and ends when nobody waits without one (effect 48).
+- **Due regard is a fact of the flight**, `dueRegard` (7110.65 1-2-1), not of the ship aircraft: any State aircraft over the high seas may have it. `DUE`, by who
+  controls him: refused over land and within 12 NM of a coast; where the coast is not known it is taken and the answer says so. Nobody separates him then,
+  `separation.js` answers `DUE_REGARD`, the conflict alert leaves him out, and radar service ends (effect 49). `X DUE`, or a clearance with radar contact,
+  ends it (effect 50).
+- **The ship's numbers are a fact of the ship**, `shipNumbers`: the marshal radial (`MRAD`), the departure radial (`DRAD`), the divert fields (`DIV`).
+  Untouched, the marshal radial is opposite the final bearing; that is measured (ADR 0223), so there is none while she is not on the wind. The ship's
+  planned course (carrier backend 4b) will give it before. Magnetic.
+- **A ship's Position has no `sections`.** Its list is the aircraft at her, so with `[]` it may still make, send, take and cover (`facility/schema.js`);
+  a Position that is not at a ship may not.

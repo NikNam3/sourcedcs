@@ -71,7 +71,7 @@ function computeSeparation(flight, world, lookups) {
   const rules = flight.facts.rules.state;
   const control = flight.facts.control;
   const holder = holderOf(flight);
-  if (flight.facts.dueRegard?.state === 'DUE_REGARD') return answer('DUE_REGARD');
+  if (flight.facts.dueRegard.state === 'DUE_REGARD') return answer('DUE_REGARD');
   if (rules === 'VFR') return answer('VFR');
   if (rules === 'SVFR') return answer('ATC', holder);
   if (activeRelations(world, 'marsa', 'RECORDED', flight.id).length) return answer('MARSA', holder);
