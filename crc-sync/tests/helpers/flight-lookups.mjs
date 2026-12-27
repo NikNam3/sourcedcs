@@ -111,6 +111,7 @@ export function fixtureLookups(over = {}) {
     shipPosition: () => null,
     finalBearing: () => null,
     unit: () => null,
+    codeOfSide: () => null,
     coastNm: () => null,
     mayCreate: (id) => id === 'CD',                        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),

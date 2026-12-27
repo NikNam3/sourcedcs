@@ -31,7 +31,7 @@ async function boot(t, { carrier = carrierWithArea(), linkState = 'disconnected'
   const clock = { now: () => 1_000_000, source: 'SOT' };
   const sot = fakeSot('Syria', { answers: { 'theaters.all': theatersAnswer(), 'bookings.airspace': ok([]),
     'airspaces.all': ok(RECORDS.map(record => ({ key: `Syria/${record.airspaceId}`, version: 1, record }))) } });
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => { sent.push(lua); return { ok: true, left: [] }; }, linkState });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => { sent.push(lua); return { ok: true, left: [], numbers: {} }; }, linkState });
   const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: paths.env, clock, wallClock });
   app.start();
   t.after(() => { app.stop(); app.server.close(); cap.stop(); paths.restore(); });
@@ -93,6 +93,7 @@ test('her tanker is put on deck through the app\'s own queue, and DCS\'s word th
   plan('LAUNCH', 1_600_000);
   plan('RECOVERY', 5_000_000);
   tick();
+  await until(() => sent.some(l => l.includes('onboard_num')));
   wallClock.at += 25_000;
   tick();
   await until(() => sent.some(l => l.startsWith('-- tanker spawn')));

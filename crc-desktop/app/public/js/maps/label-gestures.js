@@ -18,7 +18,7 @@ import { rectIn, windowOf } from '../windows.js';
 import { turnToward } from './heading-turn.js';
 import { fieldAt, glyphWidths } from './label-fields.js';
 import { DRAG_PX, litField, step } from './label-machine.js';
-import { opensLabels } from './map-types.js';
+import { isAtcOn, opensLabels } from './map-types.js';
 import { standpointOf } from './top-down.js';
 import { lookOf, readyViews, visibleViews } from './views.js';
 
@@ -138,7 +138,7 @@ export function wireLabelGestures(view) {
     const id = String(e.features[0].properties.id);
     if (bindContact(id)) return;
     const value = valueUnder(view, id, e.point); // before the click changes what I may write
-    if (!value && tracks.get(id)?.scheme === 'ATC') atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
+    if (!value && isAtcOn(view.type, tracks.get(id))) atcTargetClick(id, Date.now(), standpointOf(lookOf(view), visibleViews()));
     selectContact(id);
     if (!coverageAtc) showTrackPanel(id);
     if (value) {

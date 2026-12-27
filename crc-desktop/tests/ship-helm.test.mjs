@@ -61,7 +61,7 @@ test('alarms: only what is wrong', () => {
   load();
   assert.deepEqual(helmAlarms(look()), []);
   load((f) => { byHand({ why: 'EDGE' })(f); f.picture.motion = { state: 'LOST', isWindAlarm: true }; placeOf(f).steering.edgeAt = f.now + 9 * MIN; });
-  assert.deepEqual(helmAlarms(look()).map(a => a.text), ['SHIP NOT SEEN', 'TRACK CONTROL OFF AT THE EDGE OF THE AREA', 'WIND OUT OF LIMITS', 'SEA ROOM', 'RECOVERY W2']);
+  assert.deepEqual(helmAlarms(look()).map(a => a.text), ['SHIP NOT SEEN', 'TRACK CONTROL OFF AT THE EDGE OF THE AREA', 'WIND OUT OF LIMITS', 'SEA ROOM', 'RECOVERY R1']);
 });
 
 test('before the first picture, and for a ship nobody steers: dashes, no error', () => {

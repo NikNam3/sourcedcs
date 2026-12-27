@@ -94,6 +94,7 @@ class CodeAllocator {
   /** @param {{clock?:{now:()=>number}}} [deps] the wall clock that times a release (createEfsp injects its wallClock) */
   constructor({ clock = WALL_CLOCK } = {}) {
     this._clock = clock;
+    this._reserved = new Set();  // codes kept for somebody (`reserve`): never drawn
     this._allocated = new Map(); // code -> flightDataId — one pool shared by every Facility (docs/adr/0013)
     // [{code, at}] oldest first: codes released in the last RECENT_RELEASE_MS (wall ms), persisted beside the
     // allocated codes (flight-data-store.js snapshot). It replaced ADR 0081's rotating cursor.
@@ -107,6 +108,9 @@ class CodeAllocator {
       .map((e) => ({ code: e.code, at: e.at }))
       .sort((x, y) => x.at - y.at);
   }
+
+  /** Keeps `codes` out of every draw: each belongs to one aircraft for good (a ship's `deckPlan.airWing`, docs/adr/0231). */
+  reserve(codes) { this._reserved = new Set(codes); }
 
   _prune(now) {
     this._recent = this._recent.filter((e) => now - e.at < RECENT_RELEASE_MS);
@@ -122,10 +126,11 @@ class CodeAllocator {
   allocate(flightDataId, { random = Math.random, now = this._clock.now() } = {}) {
     this._prune(now);
     const recent = new Set(this._recent.map((e) => e.code));
-    const fresh = assignableCodes().filter((c) => !this._allocated.has(c) && !recent.has(c));
+    const isFree = (c) => !this._allocated.has(c) && !this._reserved.has(c);
+    const fresh = assignableCodes().filter((c) => isFree(c) && !recent.has(c));
     let code = null;
     if (fresh.length) code = fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
-    else code = (this._recent.find((e) => !this._allocated.has(e.code) && isAutoAssignable(e.code)) || {}).code || null;
+    else code = (this._recent.find((e) => isFree(e.code) && isAutoAssignable(e.code)) || {}).code || null;
     if (code === null) return null;
     this._allocated.set(code, flightDataId);
     this._recent = this._recent.filter((e) => e.code !== code);

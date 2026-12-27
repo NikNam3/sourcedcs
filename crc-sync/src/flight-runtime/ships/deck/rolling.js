@@ -38,8 +38,7 @@ function createRolling({ clock, wallClock }) {
     const mission = hook?.mission() ?? null, last = d.rolling?.mission === mission ? d.rolling : null, before = last?.jets, jets = new Map(), lost = new Set(last?.lost);
     for (const [side, { id }] of before ?? []) if (id !== 0 && !wing[side]) { lost.add(side); hook?.dropOnDeck(id); }
     for (const [side, id] of Object.entries(wing)) {
-      const no = d.airWing.findIndex(j => j.side === side);
-      if (no >= 0 && no < d.plan.hangar.places.length && !lost.has(side)) jets.set(side, before?.get(side)?.id === id ? before.get(side) : { id, no, wokenAt: null, blockedAt: null, missingAt: null });
+      if (d.airWing.some(j => j.side === side) && !lost.has(side)) jets.set(side, before?.get(side)?.id === id ? before.get(side) : { id, wokenAt: null, blockedAt: null, missingAt: null });
     }
     const isNew = [...jets].some(([side, { id }]) => id !== 0 && before?.get(side)?.id !== id);
     d.rolling = { shipId, jets, lost, mission, isSettled: last?.isSettled || !isMoreToCome || !isNew, isPlaced: last?.isPlaced ?? false, pilots: last?.pilots };

@@ -61,7 +61,7 @@ test('the wind: its dot, red in an open window it does not fit; the turn is near
   load();
   assert.match(prifly().wind.text, /class="wdot gd"/);
   load((f) => { open(f); f.picture.overDeck.isRight = false; });
-  assert.match(prifly().wind.text, /class="wdot rd"[\s\S]*RECOVERY W2, \d+:\d\d LEFT/);
+  assert.match(prifly().wind.text, /class="wdot rd"[\s\S]*RECOVERY R1, \d+:\d\d LEFT/);
   load((f) => { open(f); placeOf(f).steering.legs.find(l => l.windows.includes('W2')).closeAt = f.now + 5 * MIN; });
   assert.ok(isTurnNear(look()) && comingDown(look()).length === 1);
   load((f) => { f.picture.at = null; f.picture.overDeck = null; });
@@ -80,11 +80,11 @@ test('without a window or a plan nothing is made up', () => {
 test('the board: an aircraft keeps its line, one that is back stays with its time', () => {
   load();
   const events = eventsOf(look());
-  assert.deepEqual(events.map(e => e.event), [2, null]);
-  assert.deepEqual(events[1].lines.map(l => l.side), ['401', '405', '406', '727']);
-  const home = events[1].lines[0];
-  assert.ok(home.aboardAt !== null && !home.canTell && events[1].lines[1].canTell);
-  assert.equal(events[1].toGo, 3);
+  assert.deepEqual(events.map(e => e.event), [1, 2, null]);
+  assert.deepEqual(events[2].lines.map(l => l.side), ['401', '405', '406', '727']);
+  const home = events[2].lines[0];
+  assert.ok(home.aboardAt !== null && !home.canTell && events[2].lines[1].canTell);
+  assert.equal(events[2].toGo, 3);
   load((f) => { for (const w of placeOf(f).facts.airPlan.values.windows) w.event = 1; for (const a of f.snapshot.shipAircraft) a.facts.launch.values.event = 1; f.picture.cameBack[0].event = 1; });
   assert.deepEqual(eventsOf(look()).map(e => [e.event, e.lines.length]), [[1, 7]]);
 });

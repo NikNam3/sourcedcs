@@ -4,12 +4,14 @@
 
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { airspaceAreas } from '../panels/airspace/airspace-store.js';
+import { flightHats } from '../panels/flight/flight-store.js';
 import { shipIds, shipNow } from '../panels/ship/ship-reads.js';
 import { ringOf } from '../airspace-shapes.js';
 import { backgroundShow } from './approach-look.js';
 import { isRadarType } from './map-types.js';
 import { litColours, RADAR_COLOURS } from './radar-colours.js';
 import { shipFeatures } from './ship-features.js';
+import { isDrawnOn } from './ship-maps.js';
 import { readyViews } from './views.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -45,7 +47,8 @@ export function registerShipLayers(map) {
 
 function draw() {
   const views = readyViews().filter(v => isRadarType(v.type)), ids = shipIds();
-  const looks = views.length ? ids.map(shipNow) : [], rings = new Map(looks.length ? airspaceAreas().filter(a => a.kind !== 'ROUTE').map(a => [a.id, (ringOf(a.geometry) ?? []).map(([lat, lon]) => [lon, lat])]) : []);
-  for (const view of readyViews()) view.map.getSource('radar-ships')?.setData(views.includes(view) && looks.length ? shipFeatures(looks, rings, litColours(RADAR_COLOURS, backgroundShow(view).bright)) : EMPTY);
+  const looks = views.length ? ids.map(shipNow).filter(Boolean) : [], areas = airspaceAreas(), hats = flightHats(), rings = new Map(looks.length ? areas.filter(a => a.kind !== 'ROUTE').map(a => [a.id, (ringOf(a.geometry) ?? []).map(([lat, lon]) => [lon, lat])]) : []);
+  const on = (view) => (views.includes(view) ? looks.filter(l => isDrawnOn(view, l, areas, hats)) : []);
+  for (const view of readyViews()) view.map.getSource('radar-ships')?.setData(on(view).length ? shipFeatures(on(view), rings, litColours(RADAR_COLOURS, backgroundShow(view).bright)) : EMPTY);
 }
 onEfspChanged('ship', draw);

@@ -1,3 +1,13 @@
+### Changed in 2.14.5
+
+- **A Center and STRIKE held at once keep apart:** the Center map draws every aircraft as a Center map does, also those only the ship's radar sees, and with your From and To levels. It takes nothing over from STRIKE. Before, half of it looked like STRIKE's.
+- The carrier is drawn on the ship's own map and on FACSFAC's, on no other. On a Center map a jet has its callsign; the side number stands there only while a Position at the ship has it.
+- STRIKE's map draws aircraft in the ATC style like every other Approach map.
+- **Each side number has its own squawk, always the same:** 403 squawks 5403. Point at the side number in STATUS BOARD to read it. The list is in the mission briefing.
+- **A pilot's side number is read from the jet:** nobody types it.
+- A recovery gets the event number of the launch it brings back, also with ASAP.
+- 15 jets stand on deck for a launch, two of them packed at the stern.
+
 ### Changed in 2.14.4
 
 - **STATUS BOARD has a column UP:** press it when the pilot says he is up and ready.

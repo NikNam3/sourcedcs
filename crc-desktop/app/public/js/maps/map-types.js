@@ -1,8 +1,8 @@
 'use strict';
 
 // The types of map as data (docs/superpowers/specs/2026-12-23-map-panels-design.md §3.2): what each one is called, the switches on
-// it has and what they start as. The server still says per contact whether it is an ATC or a tactical one (`scheme`); a type only
-// chooses how an ATC contact and the background look. A further type is an entry here. Pure, and a leaf.
+// it has and what they start as. On a TACTICAL map the server says per contact whether it is drawn as an ATC or a tactical one (`scheme`); on
+// the others every contact is an ATC one, whichever radar of the session sees it (isAtcOn; docs/adr/0231). A further type is an entry here. Pure, and a leaf.
 
 export const MAX_LEVEL = 660; // hundreds of feet: no upper limit
 const OLD_MAX_LEVEL = 600;    // what `no upper limit` was in maps saved by v2.9.0
@@ -65,6 +65,8 @@ export const cleanType = (raw) => (Object.hasOwn(MAP_TYPES, raw) ? raw : FIRST_T
 export const isRadarType = (type) => MAP_TYPES[type].radar === true;
 /** The map as it was: its background follows the theme. The other types draw their own. */
 export const isTacticalType = (type) => type === FIRST_TYPE;
+/** Is the contact drawn as an ATC one on a map of this type (none: as on the tactical map)? */
+export const isAtcOn = (type, contact) => !!contact && (contact.scheme === 'ATC' || (!!type && !isTacticalType(type)));
 /** One map per Facility: two approach controls held at once are two maps, each round its own radars. */
 export const isFacilityType = (type) => MAP_TYPES[type].perFacility === true;
 /** How high its Positions stand, for what is worked top down (top-down.js); 0: it has no part in that. */

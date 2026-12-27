@@ -354,6 +354,7 @@
    "cleanShow",
    "cleanType",
    "hasSwitch",
+   "isAtcOn",
    "isFacilityType",
    "isGroundType",
    "isRadarType",
@@ -434,6 +435,9 @@
   ],
   "maps/ship-layer.js": [
    "registerShipLayers"
+  ],
+  "maps/ship-maps.js": [
+   "isDrawnOn"
   ],
   "maps/top-bar-cells.js": [
    "mountMapCells"
@@ -683,7 +687,8 @@
    "roleOf",
    "sectionsOf",
    "setFacilityTopology",
-   "startsAirborne"
+   "startsAirborne",
+   "worksShips"
   ],
   "panels/efsp/frequency-add-line.js": [
    "SFA_TARGET",
