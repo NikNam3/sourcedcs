@@ -22,7 +22,7 @@
 //   Ctx { transitionAltFt, altFt: number|null, unable: string[] (the fixes it cannot cross as told), leavingFix: string|null (a hold or
 //         limit it reported reaching and is cleared on from), callsign: string, nameOf(pos): string, mhzOf(pos): number|null,
 //         placeName(name): string, a fix, an airway, or an airport by its name,
-//         roleOf(pos): string|null, inbound: object|null (inbound.js `of`), landed: object|null (`landedOn`) }
+//         beacon: string|null (the strip's code), roleOf(pos): string|null, inbound: object|null (inbound.js `of`), landed: object|null (`landedOn`) }
 
 const { ROLES } = require('../facility/roles.js');
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -50,8 +50,18 @@ function when(at, ctx) {
   return ` ${W.spokenNumber(at.afterDepartureMin)} MINUTES AFTER DEPARTURE`;
 }
 
-function clearanceWords(before, { values: v }, said, ctx) {
+/** A departure's first clearance, however short it was typed: where to and the strip's code, and it asks for an altitude nobody gave (4-3-2; human, 2026-12-27). */
+function departureItems(before, { limit, code, asFiled }, { vertical }, ctx) {
+  const isFirst = ctx.outbound && asFiled && (!before || before.state === 'NONE');
+  if (!isFirst) return { limit, code, asks: false };
+  const { alt, lo, hi } = vertical?.values ?? {};
+  return { limit: limit ?? ctx.outbound.to, code: code ?? ctx.beacon ?? null, asks: vertical?.state === 'ASSIGNED' && ![alt, lo, hi].some(known) };
+}
+
+function clearanceWords(before, now, said, ctx, facts) {
+  const v = { ...now.values, ...departureItems(before, now.values, facts, ctx) };
   if (!sameValues(before?.values?.code ?? null, v.code) && known(v.code)) said.code.push(`SQUAWK ${W.spokenName(v.code)}`);
+  if (v.asks) said.asks.push('REQUEST ALTITUDE');
   const to = known(v.limit) ? [`TO ${ctx.placeName(v.limit)}`] : [];
   const isSameLimit = v.limit === before?.values.limit;
   if (before && v.asFiled === before.values.asFiled && sameValues(v.route, before.values.route) && (to.length || isSameLimit)) {
@@ -206,12 +216,12 @@ const isSame = (was, fact) => Boolean(was) && was.state === fact.state && sameVa
  * @returns {{ text: string|null, wordless: string[] }} no text: nothing (more) to say
  */
 function readbackOf(before, now, ctx) {
-  const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], wordless: [], isLimitOnly: false };
+  const said = { runway: [], route: [], altitude: [], speed: [], code: [], frequency: [], asks: [], wordless: [], isLimitOnly: false };
   const changed = Object.keys(before).filter(fact => !isSame(before[fact], now[fact]));
   for (const [fact, words] of Object.entries(WORDS)) if (changed.includes(fact)) words(before[fact], now[fact], said, ctx, now, changed);
   if (ctx.leavingFix && said.route.length) said.route.push(`LEAVING ${ctx.placeName(ctx.leavingFix)}`); // AIM 5-3-3 a 7
   said.wordless.push(...changed.filter(fact => !WORDS[fact]));
-  const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency];
+  const parts = [...said.runway, ...said.route, ...said.altitude, ...said.speed, ...said.code, ...said.frequency, ...said.asks];
   return { text: parts.length ? W.asSentence([...parts, ctx.callsign].join(', ')) : null, wordless: said.wordless };
 }
 

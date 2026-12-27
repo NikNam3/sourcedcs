@@ -138,7 +138,7 @@ function createFlightRuntime(d) {
 
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   const tracker = createTracker({ radar: d.radar ?? noRadars(() => wallClock.now()), trackView, settings: loadTrackerSettings(),
-    whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
+    whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed, holderHats: staffing.holderHats }) });
 
   const networks = d.networks ?? loadNetworks({ directory });
   let ships = null;    // bound below: it reads and tells the store
@@ -175,7 +175,7 @@ function createFlightRuntime(d) {
   planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
-  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), clock });
+  const ahead = createAheadView({ pointIndex, lookupsFor, filedOf: (id) => planLink.filedOf(id), endGeometry: directory.endGeometry, clock });
   const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed, pilotVoices: d.pilotVoices });
   const startedWall = wallClock.now();
   const ownSectors = createOwnSectors({ store, commands, lookupsFor, directory, staffing, log,

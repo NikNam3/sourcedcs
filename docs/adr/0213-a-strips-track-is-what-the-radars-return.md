@@ -17,7 +17,8 @@ target, and putting it right is the controller's duty (JO 7110.65CC 5-3-4 c, 5-3
 2. **The radars are those of the Facility that controls the flight** (human), and while it is handed to another Facility that one's too: each facility has its own
    computer and its own track, and the receiver's has found the target by the handoff (JO 7110.311B 5-4-6 g, 5-2-2 note). They are swept whoever looks through them.
    **Where nobody works at the controlling Facility, or nobody controls the flight, no radar is asked** and the strip follows its aircraft as before (the
-   automatic Centers of 0194).
+   automatic Centers of 0194). Added 2026-12-27 (human): **whoever works the controlling Position sees with the radars of every Facility they work**, so a
+   flight they hand from their Center to their own approach does not coast.
 3. **The next return.** The contact squawking the flight's own code is always its. Otherwise the nearest one to the predicted place that is no other track's and
    does not squawk another flight's own code; the code last received wins over distance. Two targets without a code that cross can change places.
    An aircraft that changes to 7700 or loses its transponder keeps its strip.

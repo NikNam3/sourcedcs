@@ -67,7 +67,7 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `C` | cleared as filed |
+| `C` | cleared as filed; a simulated pilot reads back where to and the strip's code, and asks for an altitude when the strip has none |
 | `C VIA KEMER ERGEP` | cleared via this route |
 | `C LTAG` | clearance limit: an airport, also the destination |
 | `C KEMER` | clearance limit: a fix |
@@ -85,7 +85,7 @@ One call is one line. Type the actions one after the other, with a space between
 
 | Command | What it does |
 |---|---|
-| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Without a route: contact approach, no handoff. The word's tooltip says which |
+| `AP` | on a handoff route: offers the flight, and the pilot is sent over once it is accepted (after a go-around too). Behind `TO 05` a simulated pilot calls once it is up. Without a route: contact approach, no handoff. The word's tooltip says which |
 | `AP @KEMER` | the same, at a fix (or `@240` an altitude, `@1230` a time) |
 | `LC SFA` | to the tower on a single-frequency approach |
 | `ADV` | change to advisory frequency |

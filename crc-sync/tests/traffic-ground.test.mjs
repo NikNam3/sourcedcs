@@ -192,7 +192,9 @@ test('the pilot asks for its clearance, to taxi and for the runway, and reads ba
   const saysWithin = async (s, what) => { const from = k.asked.length; for (let i = 0; i < s; i += 1) { await k.pass(1); if (k.texts().slice(from).some(t => what.test(t))) return; } assert.fail(`${what}: ${JSON.stringify(k.texts())} ${why(k, id)}`); };
   await saysWithin(60, /ready to copy/i);
   must(k.type('QCD', id, 'C'));
-  await saysWithin(30, /cleared as filed/i);
+  await saysWithin(30, /cleared to zulu zulu zulu zulu as filed, squawk [a-z ]+, request altitude, ascot/i);
+  must(k.type('QCD', id, '060'));
+  await saysWithin(30, /climb and maintain six thousand/i);
   must(k.type('QCD', id, 'HO QGC'));
   must(k.answer('QGC', k.offer(id).id, 'grant'));
   await saysWithin(150, /ready to taxi/i);
@@ -203,6 +205,10 @@ test('the pilot asks for its clearance, to taxi and for the runway, and reads ba
   await saysWithin(400, /ready for departure/i);
   must(k.type('QLC', id, 'W 23'));
   await saysWithin(30, /line up and wait/i);
-  must(k.type('QLC', id, 'TO 23'));
-  await saysWithin(30, /cleared for takeoff/i);
+  must(k.type('QLC', id, 'TO 23 QAP'));
+  must(k.answer('QAP', k.offer(id).id, 'grant'));
+  await saysWithin(30, /cleared for takeoff, contact invented departure/i);
+  await saysWithin(120, /invented departure, ascot [a-z ]+, leaving [a-z ]+, climbing to six thousand/i);
+  assert.equal(surface(k, id).state, 'AIRBORNE', 'not from the runway');
+  assert.equal(k.texts().filter(t => /^invented (departure|approach)/i.test(t)).length, 1, JSON.stringify(k.texts()));
 });
