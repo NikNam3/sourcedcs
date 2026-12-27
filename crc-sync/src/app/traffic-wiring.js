@@ -31,7 +31,8 @@ const M_PER_FT = 0.3048;
  * @param {{ state() }} d.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {{ all() }} d.publishedPoints points/published-points.js
  * @param {{ variationAt, convergenceAt, entry }} d.theaterContext
- * @param {{ evalLua(lua), linkState }} d.grpcClient @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
+ * @param {{ linkState }} d.grpcClient @param {object} d.dcsOrders the queue of orders to DCS (src/dcs-orders.js)
+ * @param {() => object|null} d.weather the mission's (sim/weather-follower.js)
  * @param {(altM) => number|null} d.pressureAltFt the altimeter, as the flight runtime has it
  * @param {{ now() }} d.missionClock @param {{ now() }} d.wallClock
  * @param {number} d.signOnGraceMs
@@ -40,7 +41,7 @@ const M_PER_FT = 0.3048;
  * @returns {{ tickers: object[], whoWorks: Function, takesUnit(unit): boolean, unitGone(unitId): boolean, missionLoaded(): void,
  *   stop(): void }} `takesUnit` and `unitGone`: whether the unit is one of the traffic's
  */
-function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, theaterContext, pressureAltFt, grpcClient, weather, missionClock,
+function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoints, theaterContext, pressureAltFt, grpcClient, dcsOrders, weather, missionClock,
   wallClock, signOnGraceMs, random = Math.random, log }) {
   const { store, commands, lookupsFor, directory, planLink, staffing } = flight;
   const { areas, cover } = lookupsFor;
@@ -61,7 +62,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const settings = loadTrafficSettings({ env, facilityIds: directory.facilityIds() });
   const linkUp = () => grpcClient.linkState === 'connected';
   const dcsAircraft = settings.dcsGroups === null ? null
-    : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
+    : createDcsAircraft({ prefix: settings.dcsGroups, orders: dcsOrders, linkUp, wallClock });
   const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
   const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,

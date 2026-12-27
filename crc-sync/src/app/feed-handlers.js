@@ -11,9 +11,10 @@ const { wireCollabSession } = require('../collab-wiring');
  * @param {object} d
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @param {{takesUnit: Function, unitGone: Function, missionLoaded: Function}} d.traffic app/traffic-wiring.js
+ * @param {{missionLoaded: Function}} d.dcsOrders src/dcs-orders.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic, dcsOrders }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -33,6 +34,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     on(grpcClient, 'mission-load', (missionData) => {
       trackStore.clear();
       surveillance.clear();
+      dcsOrders.missionLoaded();
       traffic.missionLoaded();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission
       // session keeps the same unit ids (docs/adr/0094); a roll clears it (collab-wiring.js).

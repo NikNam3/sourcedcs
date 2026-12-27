@@ -5,15 +5,12 @@
 //   - ours are the groups named `<prefix>-<id>`: known by name from the first report on, also those a crc-sync before this one made.
 //     Two crc-syncs on one DCS need two prefixes, or each removes the other's
 //   - an aircraft being removed counts as gone at once. It is asked for again while DCS still reports it
-//   - at most MOST_OPEN Evals are open. One without an answer after ANSWER_MS is given up, and nothing is asked for PAUSE_MS
+//   - its orders go through the one queue for DCS (dcs-orders.js)
 //   - nothing is polled: where they are comes with the unit stream
 // Times are wall time: DCS answers in it, whatever the mission clock does.
 
 const { spawnLua, routeLua, removeLua } = require('./dcs-lua.js');
 
-const MOST_OPEN = 3;
-const ANSWER_MS = 10_000;
-const PAUSE_MS = 30_000;
 const AGAIN_MS = 10_000;  // before an aircraft is asked to be removed once more
 const QUIET_MS = 5_000;   // unreported for so long after its removal it is gone
 const SETTLE_MS = 15_000; // after a start, a mission load or a lost link: time for DCS to report what is there
@@ -21,16 +18,15 @@ const SETTLE_MS = 15_000; // after a start, a mission load or a lost link: time 
 /**
  * @param {object} d
  * @param {string} d.prefix what the names of our groups begin with (settings.js)
- * @param {(lua: string) => Promise<object>} d.evalLua grpc-client.js @param {() => boolean} d.linkUp
- * @param {{ now(): number }} d.wallClock @param {{ warn }} d.log
+ * @param {{ canAsk, ask }} d.orders dcs-orders.js @param {() => boolean} d.linkUp
+ * @param {{ now(): number }} d.wallClock
  */
-function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
+function createDcsAircraft({ prefix, orders, linkUp, wallClock }) {
+  const { ask, canAsk } = orders;
   const reports = new Map(); // id -> { unit, at }
   const gones = new Map();   // id -> when DCS said it is no more
   const leaving = new Map(); // id -> { askedAt, seenAt, answered }
   const unitIds = new Map(); // DCS unit id -> id
-  const open = new Set();
-  let pausedUntil = -Infinity;
   let settledAt = wallClock.now() + SETTLE_MS;
   let wasUp = false;
 
@@ -39,22 +35,6 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
   function idOf(unitName) {
     const [head, tail] = [`${prefix}-`, '-1'];
     return unitName?.startsWith(head) && unitName.endsWith(tail) ? unitName.slice(head.length, -tail.length) || null : null;
-  }
-
-  const canAsk = () => linkUp() && open.size < MOST_OPEN && wallClock.now() >= pausedUntil;
-
-  /** Sends `lua`; `done(ok)` once. @returns {boolean} whether it was sent */
-  function ask(what, lua, done) {
-    if (!canAsk()) return false;
-    const call = { at: wallClock.now(), settle(ok, why) {
-      if (!open.delete(call)) return; // given up, or of a mission that is gone
-      if (!ok) log.warn('DCS did not do it', { what, why });
-      done(ok);
-    } };
-    open.add(call);
-    Promise.resolve().then(() => evalLua(lua))
-      .then((answer) => call.settle(answer?.ok === true, answer?.why ?? 'no answer to read'), (e) => call.settle(false, e?.message));
-    return true;
   }
 
   function removeDue(now) {
@@ -87,8 +67,7 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
     },
     /** Another mission, or the link to DCS anew: what was known of the aircraft there no longer counts. */
     missionLoaded() {
-      for (const known of [reports, gones, leaving, unitIds, open]) known.clear();
-      pausedUntil = -Infinity;
+      for (const known of [reports, gones, leaving, unitIds]) known.clear();
       settledAt = wallClock.now() + SETTLE_MS;
     },
     /** The last report, `{ unit, ageS }`, null with none. */
@@ -118,11 +97,6 @@ function createDcsAircraft({ prefix, evalLua, linkUp, wallClock, log }) {
       const isUp = linkUp();
       if (isUp && !wasUp) settledAt = Math.max(settledAt, now + SETTLE_MS);
       wasUp = isUp;
-      for (const call of [...open]) {
-        if (now - call.at < ANSWER_MS) continue;
-        pausedUntil = now + PAUSE_MS;
-        call.settle(false, 'no answer');
-      }
       removeDue(now);
     },
   };

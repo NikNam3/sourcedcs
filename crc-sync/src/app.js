@@ -54,6 +54,7 @@ const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
 const { buildReports } = require('./app/reports-wiring');
 const { createParWiring } = require('./app/par-wiring');
+const { createDcsOrders } = require('./dcs-orders');
 const { createTrafficWiring } = require('./app/traffic-wiring');
 const { createVoicesWiring } = require('./app/voices-wiring');
 const { indicatedAltFt } = require('./altimetry');
@@ -137,6 +138,9 @@ function createApp(deps = {}) {
   const missionClock = deps.clock || new MissionClock();
   // Wall time (docs/adr/0096): real time unless a test injects one; the plan link's window and purge read it (DES-V26 §3.2).
   const wallClock = deps.wallClock || WALL_CLOCK;
+  // The one queue of orders to DCS (docs/adr/0224): the traffic's aircraft and the ships.
+  const dcsOrders = createDcsOrders({ evalLua: (lua) => grpcClient.evalLua(lua), linkUp: () => grpcClient.linkState === 'connected', wallClock,
+    log: require('./log').logger('dcs-orders') });
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
   const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), answer: collections.references.theaters, clock: missionClock });
@@ -233,7 +237,7 @@ function createApp(deps = {}) {
 
   // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
   const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
-    grpcClient, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
+    grpcClient, dcsOrders, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
     random: deps.random, log: require('./log').logger('traffic') });
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
   const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, airfields, ownCoalition,
@@ -265,11 +269,11 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    flightTickers: flight.tickers, atisTicker: atis.ticker, reportsTicker: reports.ticker, clockPolled: () => sim.polling(), par, trafficTickers: [...traffic.tickers, ...voices.tickers],
+    flightTickers: flight.tickers, atisTicker: atis.ticker, reportsTicker: reports.ticker, clockPolled: () => sim.polling(), par, dcsOrders, trafficTickers: [...traffic.tickers, ...voices.tickers],
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
-    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic, dcsOrders,
   });
 
   const sim = createSimWiring({ env, sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });
