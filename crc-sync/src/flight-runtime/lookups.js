@@ -10,12 +10,13 @@
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner luawRules   the directory (facility files)
-//   shipIds shipOf shipsOf steeringOf catapultsOf tankersMax isClearOfLandingArea   the directory (directory-ships.js)
+//   shipIds shipOf shipsOf steeringOf catapultsOf tankersMax tankerCallsign isClearOfLandingArea   the directory (directory-ships.js)
 //   shipMotion(ship)        what the ship does in DCS, `{ state }`: ON_THE_WAY, TURNING, STEADYING, STEADY or LOST; null while
 //                           nobody measures it (late-bound, optional: carrier backend 3)
 //   shipPosition(ship)      where she is in DCS, `{ lat, lon, headingDeg, kt }`, true; null while nobody measures it (late-bound,
 //                           optional: carrier backend 3)
 //   shipSteering(ship)      how she is steered, for her panels; null: nobody steers her (late-bound: ships/steering/index.js viewOf)
+//   shipTankers(ship)       what crc-sync does with her recovery tankers, for her panels; null: she has none (late-bound: ships/tanker/index.js viewOf)
 //   finalBearing(ship)      her final bearing, magnetic: planned, or while she is on the wind; else null (late-bound, optional: ships/index.js)
 //   unit(id)                what DCS calls one of its units, `{ callsign, type, group }`, or null: for the aircraft on her own deck
 //                           only (ship-aircraft/link-due.js), never for a radar contact
@@ -94,6 +95,7 @@ function createLookups(deps) {
   const shipPositionOf = deps.shipPositionOf ?? (() => null);
   const finalBearingOf = deps.finalBearingOf ?? (() => null);
   const shipSteeringOf = deps.shipSteeringOf ?? (() => null);
+  const shipTankersOf = deps.shipTankersOf ?? (() => null);
   const minutesToDeckOf = deps.minutesToDeckOf ?? (() => null);
   const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
@@ -167,12 +169,14 @@ function createLookups(deps) {
       steeringOf: D.steeringOf,
       catapultsOf: D.catapultsOf,
       tankersMax: D.tankersMax,
+      tankerCallsign: D.tankerCallsign,
       isClearOfLandingArea: D.isClearOfLandingArea,
       shipMotion: shipMotionOf,
       shipPosition: shipPositionOf,
       shipSteering: shipSteeringOf,
       finalBearing: finalBearingOf,
       minutesToDeck: minutesToDeckOf,
+      shipTankers: shipTankersOf,
       unit(id) {
         const t = trackStore.get(id);
         return t ? { callsign: t.callsign ?? null, type: t.type ?? null, group: t.group ?? null } : null;

@@ -523,6 +523,10 @@ class GrpcClient extends EventEmitter {
         log.info('mission_start event');
         this._fetchMissionWithRetry();
       }
+      // Who takes fuel, or stops: DCS names the receiver only (flight-runtime/ships/tanker/hose.js).
+      const refuel = event.refueling || event.refueling_stop;
+      const unit = Number(refuel && refuel.initiator && refuel.initiator.unit && refuel.initiator.unit.id);
+      if (unit > 0) this.emit('refuel', { unit, isOn: Boolean(event.refueling) });
     });
 
     stream.on('error', (err) => {

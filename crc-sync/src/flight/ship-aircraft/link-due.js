@@ -10,11 +10,13 @@
 //                                    launch list, launched or on its way back that has no flight, for engine/create.js. Its callsign is
 //                                    DCS's, else its side number; with neither, or while a live flight has it, none (LINK is offered). Nor for one that comes
 //                                    down while she waits for one she does not see: it may be that one.
+//                                    The tanker's callsign is the one in her file, and it is Departure's all the way (CV NATOPS 6.10).
 //                                    Case I: VFR, the Air Boss's; else IFR, Departure's or Marshal's (`local`)
 
 const { ROLES } = require('../../facility/roles.js');
 const { callsignOf, callsignHolder } = require('../engine/callsigns.js');
 const { caseOf } = require('../ship/reads.js');
+const { isTanker } = require('../ship/tankers.js');
 const { allOf, isOnDeck, isUp, shipAircraftOfFlight } = require('./reads.js');
 const { twinOf, sameCallsign, unlocatedAt } = require('./unlocated.js');
 const { unitOfFlight } = require('./visitor.js');
@@ -40,13 +42,14 @@ function linkInputs(world, lookups) {
 }
 
 /** What the ship calls it without a flight: DCS's callsign, else its side number, else null. */
-const nameOf = (aircraft, lookups) => callsignOf((aircraft.unit === null ? null : lookups.unit(aircraft.unit))?.callsign) ?? aircraft.side;
+const nameOf = (aircraft, lookups) => (isTanker(aircraft) ? lookups.tankerCallsign(aircraft.ship, aircraft.side) : null) ?? callsignOf((aircraft.unit === null ? null : lookups.unit(aircraft.unit))?.callsign) ?? aircraft.side;
 
 /** Who has it: `{ rules, role }` by its way and the ship's Case. */
-function whoHas(world, { ship, facts }) {
+function whoHas(world, aircraft) {
+  const { ship, facts } = aircraft;
   const isBack = facts.recovery.state !== 'NONE';
   const isCaseOne = caseOf(world, ship, isBack ? 'recovery' : 'launch') === 1;
-  const role = isBack ? (isCaseOne && facts.recovery.state === 'COMMENCED' ? ROLES.CV_PRIFLY : ROLES.CV_MARSHAL)
+  const role = isTanker(aircraft) ? ROLES.CV_DEP : isBack ? (isCaseOne && facts.recovery.state === 'COMMENCED' ? ROLES.CV_PRIFLY : ROLES.CV_MARSHAL)
     : (isCaseOne ? ROLES.CV_PRIFLY : ROLES.CV_DEP);
   return { rules: isCaseOne ? 'VFR' : 'IFR', role };
 }

@@ -8,6 +8,7 @@
 //   stationsOf(ship)    Map DCS unit -> { lat, lon, minutes, isWaiting }: where each escort belongs now; null for a ship nobody steers
 //   comingFinal(ship)   { finalDeg, isOnIt } of the next leg that lands, true degrees; null by hand, with none ahead, or while DCS does not take
 //                       her orders: a bearing told to pilots is one she will really be on
+//   orderedRouteOf(ship)  the route DCS sails her on; null while it does not: nobody steers her, or not by crc-sync
 //   viewOf(ship)        what her Positions are shown (`steering` of her place, wire/ship-view.js); null for a ship nobody steers
 // While she, her sea or the wind is unknown nothing is guessed: she keeps the route she has, and without one she gets no order.
 
@@ -123,6 +124,7 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
       const leg = route?.legs.find(l => l.lands && l.closeAt > clock.now()) ?? null;
       return leg && { finalDeg: leg.finalDeg, isOnIt: clock.now() >= leg.startAt };
     },
+    orderedRouteOf: (ship) => (steering.has(ship) && isSteered(ship) ? keeper.routeOf(ship) : null),
     viewOf(ship) {
       if (!steering.has(ship)) return null;
       const route = orderOf(ship).state === 'TRACK_CONTROL' ? keeper.routeOf(ship) : null;

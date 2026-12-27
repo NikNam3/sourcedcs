@@ -10,7 +10,7 @@ import crcLog from '../src/log.js';
 import { fakeSot } from './helpers/fake-sot.mjs';
 import { theatersAnswer } from './helpers/reference-answers.mjs';
 import { RECORDS, carrierWithArea, files } from './helpers/facsfac-kit.mjs';
-import { STEERING } from './helpers/ship-kit.mjs';
+import { STEERING, TANKER } from './helpers/ship-kit.mjs';
 import { until } from './helpers/wait.mjs';
 import { withPaths } from './helpers/with-paths.mjs';
 
@@ -27,11 +27,12 @@ async function boot(t, { carrier = carrierWithArea(), linkState = 'disconnected'
   const config = paths.file('config-empty');
   for (const f of fs.readdirSync(config).filter(f => f.startsWith('efsp-facility-'))) fs.rmSync(path.join(config, f));
   for (const c of files(carrier)) fs.writeFileSync(path.join(config, `efsp-facility-${c.facility.toLowerCase()}.json`), JSON.stringify(c));
+  const wallClock = { at: 1_000_000, now() { return this.at; } };
   const clock = { now: () => 1_000_000, source: 'SOT' };
   const sot = fakeSot('Syria', { answers: { 'theaters.all': theatersAnswer(), 'bookings.airspace': ok([]),
     'airspaces.all': ok(RECORDS.map(record => ({ key: `Syria/${record.airspaceId}`, version: 1, record }))) } });
   const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => { sent.push(lua); return { ok: true, left: [] }; }, linkState });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: paths.env, clock, wallClock: { now: () => 1_000_000 } });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: paths.env, clock, wallClock });
   app.start();
   t.after(() => { app.stop(); app.server.close(); cap.stop(); paths.restore(); });
   const mission = { theatre: 'Syria', airports: [], waypoints: [], drawings: [], bullseye: { blue: null, red: null } };
@@ -39,7 +40,7 @@ async function boot(t, { carrier = carrierWithArea(), linkState = 'disconnected'
   app.theaterContext.setMission(mission);
   await until(() => app.airspace.areas.state() === 'OK');
   for (const x of app.tickers) if (/^(flight|own|traffic|automation)/.test(x.name)) x.tick();
-  return { app, grpcClient, sent };
+  return { app, grpcClient, sent, wallClock };
 }
 const SEEN = { id: 2453, name: 'Mother', type: 'CVN_72', category: 4, coalition: 3, lat: 34.5, lon: 34.5, alt: 0, heading: 0, course: 0, groundSpeed: 6, verticalSpeed: 0, group: 1299, numberInGroup: 1 };
 
@@ -74,4 +75,28 @@ test('her course by hand reaches DCS through the app\'s own queue, and her Posit
   tick();
   await until(() => sent.some(l => l.startsWith('-- ships route')));
   assert.match(sent.find(l => l.startsWith('-- ships route')), /\{"Mother",\{\{34\.5/);
+});
+
+test('her tanker is put on deck through the app\'s own queue, and DCS\'s word that somebody takes fuel reaches it', async (t) => {
+  const carrier = carrierWithArea();
+  carrier.ships.CVN72.tanker = { ...structuredClone(TANKER), orders: true };
+  const { app, grpcClient, sent, wallClock } = await boot(t, { carrier, linkState: 'connected' });
+  const tick = () => { grpcClient.emit('unit', SEEN); for (const name of ['dcs-orders', 'ships', 'ship-tankers']) app.tickers.find(x => x.name === name).tick(); };
+  const plan = (kind, startAt) => {
+    const { version } = app.flight.store.world().places.CVN72.facts.airPlan;
+    const out = app.flight.store.apply({ source: 'controller', hat: 'CV_BRIDGE', sessionHats: ['CV_BRIDGE'], subjectId: 'CVN72', fact: 'airPlan', kind: 'add', args: { kind, startAt }, basedOnVersion: version });
+    assert.ok(out.ok, JSON.stringify(out.refusal));
+  };
+  plan('LAUNCH', 1_600_000);
+  plan('RECOVERY', 5_000_000);
+  tick();
+  wallClock.at += 25_000;
+  tick();
+  await until(() => sent.some(l => l.startsWith('-- tanker spawn')));
+  assert.match(sent.find(l => l.startsWith('-- tanker spawn')), /Unit\.getByName\("Mother"\)/);
+  assert.equal(app.flight.lookupsFor(app.flight.store.world()).shipTankers('CVN72').tankers[0].phase, 'COMING_UP');
+  const events = [];
+  app.flight.tankers.refuel = (e) => events.push(e);
+  grpcClient.emit('refuel', { unit: 7, isOn: true });
+  assert.deepEqual(events, [{ unit: 7, isOn: true }]);
 });

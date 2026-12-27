@@ -28,6 +28,7 @@ function shipQuestions(configs) {
     shipAreaOf: (id) => structuredClone(ships.get(id)?.ship.area ?? null),
     steeringOf: (id) => structuredClone(ships.get(id)?.ship.steering ?? null),
     tankerOf: (id) => structuredClone(ships.get(id)?.ship.tanker ?? null),
+    tankerCallsign: (id, side) => ships.get(id)?.ship.tanker?.aircraft.find(a => a.side === side)?.callsign ?? null,
     tankersMax: (id) => ships.get(id)?.ship.tanker?.aircraft.length ?? 0,
     catapultsOf: (id) => [...catapults].filter(([, e]) => e.shipId === id).map(([cat]) => cat),
     shipOf: (placeId) => (ships.has(placeId) ? placeId : catapults.get(placeId)?.shipId ?? null),
