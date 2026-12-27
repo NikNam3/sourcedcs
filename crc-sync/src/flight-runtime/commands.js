@@ -63,7 +63,7 @@ function createCommands({ store, directory, planLink, codes, lookupsFor, clock, 
     if (text.trim().toUpperCase() === SAY) return pilotVoices.repeat(subjectId, sessionHats) ? { ok: true } : refused(refuse('NOTHING_SAID'));
     const out = store.enter({ hat, sessionHats, subjectId, text, basedOn, anyHat: true });
     if (out.ok) { const note = noteOf(store.world(), out.item); return { ...outcomeOf(out), ...(note ? { note } : {}) }; }
-    if (out.refusal.refusal === 'UNABLE_RUNWAY') pilotVoices.unable(subjectId, sessionHats, out.refusal.runwayEnd);
+    pilotVoices.unable(subjectId, sessionHats, out.refusal);
     if (out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
     const { before, rest, ...choose } = out.refusal;
     const whole = (t) => (before ? `${before} ${t}` : t);
