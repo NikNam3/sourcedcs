@@ -21,6 +21,7 @@ const LINE_UP_M = 60;
 const TURN_RADIUS_M = 16;   // round on the runway: beside its middle by that, back on the other side
 const LINED_UP_M = 38;      // after turning round it stands so far down the runway, where DCS lines its aircraft up too (39 m, 2026-12-27)
 const TURN_BEFORE_M = 50;   // from the end of the turn to where it stands lined up
+const STEEP_DEG = 45;       // a line over a runway at less than that to it is not one straight across
 const SHARP_DEG = 135;
 const CORNER_DEG = 60;
 const CORNER_M = 60;
@@ -154,6 +155,21 @@ function holdsOn(net, points, endRunway) {
     .map(({ over, ...h }) => h);
 }
 
+/** Straight over a runway: what the map draws on it between its two sides (curves onto its middle) is left out. */
+function straightOver(net, nodes) {
+  const out = [];
+  for (let i = 0; i < nodes.length; i += 1) {
+    const r = i > 0 && runwayUnder(net, nodes[i]);
+    let after = i;
+    while (r && after < nodes.length && runwayUnder(net, nodes[after]) === r) after += 1;
+    const [a, b] = [nodes[i - 1], nodes[after]];
+    const turn = r && b && crosses(r, a, b) ? turnBetween(bearing(a, b), bearing(r.a, r.b)) : 0;
+    if (Math.min(turn, 180 - turn) >= STEEP_DEG) i = after;
+    out.push(nodes[i]);
+  }
+  return out;
+}
+
 /** Back along the runway from `node` on its middle to the end `near`, round, and lined up there. */
 function backTaxi(node, near, far, lineUpM) {
   const len = distance(near, far);
@@ -215,7 +231,7 @@ function routeOver(net, { from, to, via = null }) {
     if (last) tail.push({ x: last.x + (far.x - near.x) / len * LINE_UP_M, y: last.y + (far.y - near.y) / len * LINE_UP_M });
     else tail.push(...backTaxi(net.nodes[found.nodes.at(-1)], near, far, LINED_UP_M));
   } else tail.push({ x: goal.x, y: goal.y }, { x: spot.x, y: spot.y });
-  const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...found.nodes.map(i => net.nodes[i]), ...tail]
+  const raw = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }, ...straightOver(net, found.nodes.map(i => net.nodes[i])), ...tail]
     .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);
   const points = rounded(raw, RADIUS_M).map(({ x, y }) => ({ x, y, ...toLatLon(net.origin, { x, y }) }));
   return { points, lengthM: lengths(points).at(-1), toRunway: endRunway !== null, clearM: clearOn(net, points), via: namesOver(net, found.nodes),

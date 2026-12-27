@@ -21,12 +21,20 @@ const spot = (id) => net.spots.find(s => s.id === id);
 const from = (id) => ({ ...spot(id), hdg: null });
 const to05 = (via = null, id = 6) => routeOver(net, { from: from(id), to: { runwayEnd: 'LTAG/05' }, via });
 
-test('from every parking place there is a way to both runway ends, and it holds short of them', () => {
-  for (const s of net.spots) for (const end of ['LTAG/05', 'LTAG/23']) {
-    const r = routeOver(net, { from: from(s.id), to: { runwayEnd: end } });
-    assert.ok(r, `${s.id} to ${end}`);
-    assert.equal(r.holds.at(-1).toM, null);
-    assert.ok(r.toRunway && r.holds.at(-1).atM < r.lengthM);
+test('every field with a file: from every parking place there is a way to every runway end and back, and it holds short', () => {
+  const config = new URL('../config/', import.meta.url);
+  const read = (name) => JSON.parse(fs.readFileSync(new URL(name, config), 'utf8'));
+  const all = loadNetworks({ directory: createDirectory(fs.readdirSync(config).filter(f => /^efsp-facility-.*\.json$/.test(f)).map(f => ({ config: read(f) }))) });
+  assert.deepEqual([...all.fields()].sort(), fs.readdirSync(new URL('ground/', config)).map(f => f.replace('.json', '')).sort(), 'a file no facility names');
+  for (const n of all.fields().map(f => all.of(f))) for (const { end } of n.runways.flatMap(r => r.ends)) for (const s of n.spots) {
+    const r = routeOver(n, { from: { ...s, hdg: null }, to: { runwayEnd: end } });
+    assert.ok(r, `${s.name} to ${end}`);
+    assert.ok(r.toRunway && r.holds.at(-1).toM === null && r.holds.at(-1).atM < r.lengthM, `${s.name} to ${end}: no hold`);
+    const { points } = r;
+    const m = geometry.lengths(points);
+    const clear = geometry.pointAt(points, r.holds.at(-1).atM - 20);
+    const hdg = geometry.bearing(points[m.findIndex(v => v >= r.holds.at(-1).atM)], clear);
+    assert.ok(routeOver(n, { from: { ...clear, hdg }, to: { spot: s.id } }), `${end} to ${s.name}`);
   }
 });
 
@@ -51,6 +59,15 @@ test('back along the runway: across it, up the other side, in farther down, roun
   const [before, last] = r.points.slice(-2);
   const [near, far] = runway.ends[0].end === 'LTAG/05' ? [runway.a, runway.b] : [runway.b, runway.a];
   assert.ok(geometry.turnBetween(geometry.bearing(before, last), geometry.bearing(near, far)) < 5, 'lined up for takeoff');
+});
+
+test('straight over a runway, though the map draws the two halves of the taxiway to a point beside them', () => {
+  const r = to05(['A', 'N', 'C']);
+  const runway = net.runways.find(w => w.ends.some(e => e.end === 'LTAG/05'));
+  const [{ atM, toM }] = r.holds;
+  const at = geometry.lengths(r.points);
+  const over = r.points.filter((p, i) => at[i] >= atM && at[i] <= toM).map(p => geometry.onRunwayLine(runway, p).along);
+  assert.ok(Math.max(...over) - Math.min(...over) < 6, `${Math.min(...over)} to ${Math.max(...over)}`);
 });
 
 const free = { isToTaxi: true, isHeld: false, mayCross: () => false, mayEnter: false, mayTakeOff: false };
