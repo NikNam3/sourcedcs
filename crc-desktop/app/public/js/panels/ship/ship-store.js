@@ -11,4 +11,6 @@ export function applyShipPicture(frame) {
 }
 
 export const shipPicture = (id) => _pictures.get(id) ?? null;
+/** All of them. */
+export const shipPictures = () => [..._pictures.values()];
 export function clearShipPictures() { _pictures = new Map(); }

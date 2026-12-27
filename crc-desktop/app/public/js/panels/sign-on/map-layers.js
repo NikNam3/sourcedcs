@@ -67,7 +67,7 @@ export function featuresOf(places, stateOf, isFocused) {
     } else if (place.at) {
       const mine = state === 'mine' || state === 'part';
       if (mine || isFocused(place)) outlines.push(...place.outlines.map(g => polygon(g, { index, state: mine ? 'mine' : 'free', dashed: true })));
-      marks.push(point(place.at, { index, text: place.id, icon: mine ? 'airport-mine' : 'airport', state: mine || isFocused(place) ? 'mine' : 'free', order: mine || isFocused(place) ? 1 : 2 }));
+      marks.push(point(place.at, { index, text: place.id, icon: `${place.kind === 'SHIP' ? 'ship' : 'airport'}${mine ? '-mine' : ''}`, state: mine || isFocused(place) ? 'mine' : 'free', order: mine || isFocused(place) ? 1 : 2 }));
     }
   });
   return { places: { type: 'FeatureCollection', features: outlines.filter(Boolean) }, marks: { type: 'FeatureCollection', features: marks } };

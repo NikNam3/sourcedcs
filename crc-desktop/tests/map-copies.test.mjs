@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createDockMaps } from '../app/public/js/maps/dock-maps.js';
 import { mapsAfter, offeredMaps, rowMaps, withFacility } from '../app/public/js/maps/position-maps.js';
 import { cleanMap, freeCopy, mapTitle, migrateMapPanels } from '../app/public/js/maps/saved-maps.js';
-import { airspaceToFit } from '../app/public/js/maps/radar-map.js';
+import { airspaceToFit, shipAirspaceToFit } from '../app/public/js/maps/radar-map.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
 const at = { lat: 37, lon: 35 };
@@ -79,4 +79,13 @@ test('a new Approach map is opened on its own Facility\'s airspace, not on the C
   const area = (id, owner) => ({ properties: { id, owners: [owner] } }), mine = [area('N', 'NA'), area('M', 'MC')];
   assert.deepEqual(airspaceToFit(mine, 'NORTH').map(f => f.properties.id), ['N']);
   assert.equal(airspaceToFit(mine, null).length, 2);
+});
+
+test('a new map is opened on the 50 NM round my ship, on a Facility\'s own map only round its own', () => {
+  setFacilityTopology([{ facilityId: 'SEA', displayOrder: 1, positions: [], ships: [{ ship: 'CV1', at: null, positions: [] }] }, { facilityId: 'LAND', displayOrder: 2, positions: [] }]);
+  const ship = { id: 'CV1', at: { lat: 60, lon: 10 }, area: { radiusNm: 60 } };
+  const near = (list) => list.map(p => p.map(v => Math.round(v * 100) / 100));
+  assert.deepEqual(near(shipAirspaceToFit([ship], 'SEA')), [[8, 59], [12, 61]]);
+  assert.equal(shipAirspaceToFit([ship], null).length, 2);
+  assert.deepEqual([shipAirspaceToFit([ship], 'LAND'), shipAirspaceToFit([{ ...ship, at: null }], 'SEA'), shipAirspaceToFit([{ ...ship, area: null }], 'SEA')], [[], [], []]);
 });

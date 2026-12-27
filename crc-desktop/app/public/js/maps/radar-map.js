@@ -5,8 +5,9 @@
 
 import { airspaceAreas, airspaceRows } from '../panels/airspace/airspace-store.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
-import { facilityOfPosition } from '../panels/efsp/facility-topology.js';
+import { facilityOfPosition, facilityTopology } from '../panels/efsp/facility-topology.js';
 import { flightHats } from '../panels/flight/flight-store.js';
+import { shipPictures } from '../panels/ship/ship-store.js';
 import { missionNow } from '../mission-clock.js';
 import { getActiveRadars } from '../picture.js';
 import { refreshAirspaceLayers } from '../airspace-layer.js';
@@ -26,8 +27,16 @@ const MINUTE_MS = 60_000;
 const FIT_PADDING_PX = 40;
 /** Of my airspace, what a new map is opened on: on a Facility's own map that Facility's, whatever else I hold. */
 export const airspaceToFit = (features, facility) => (facility ? features.filter(f => f.properties.owners.some(p => facilityOfPosition(p) === facility)) : features);
-function fitTo({ map }, features) {
-  const points = features.flatMap(f => f.geometry.coordinates[0]), lons = points.map(p => p[0]), lats = points.map(p => p[1]);
+/** The corners round the airspace of the ships I am shown, `[[lon, lat]]`: it goes with a ship, so no area on the map is hers. */
+export function shipAirspaceToFit(pictures, facility) {
+  const theirs = facility ? facilityTopology().find(f => f.facilityId === facility)?.ships.map(s => s.ship) ?? [] : null;
+  return pictures.filter(p => p.at && p.area && (!theirs || theirs.includes(p.id))).flatMap(({ at, area: { radiusNm } }) => {
+    const north = radiusNm / 60, east = north / Math.cos(at.lat * Math.PI / 180);
+    return [[at.lon - east, at.lat - north], [at.lon + east, at.lat + north]];
+  });
+}
+function fitTo({ map }, points) {
+  const lons = points.map(p => p[0]), lats = points.map(p => p[1]);
   map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: FIT_PADDING_PX, animate: false });
 }
 
@@ -44,7 +53,8 @@ function drawAirspace(view) {
   // A Center map shows the airways its controller works; with none held yet, all of them.
   const own = drawn.own.features.map(f => f.geometry.coordinates[0]);
   map.getSource('radar-airways').setData(airwayLines(chartFeatures('AIRWAYS'), show.routes, view.type === 'CENTER' && own.length ? own : null));
-  const fit = view.fitOwn && map.getContainer().clientWidth > 0 ? airspaceToFit(drawn.own.features, view.facility) : []; // no width: a panel behind another tab
+  if (!view.fitOwn || map.getContainer().clientWidth === 0) return; // no width: a panel behind another tab
+  const areas = airspaceToFit(drawn.own.features, view.facility).flatMap(f => f.geometry.coordinates[0]), fit = areas.length ? areas : shipAirspaceToFit(shipPictures(), view.facility);
   if (fit.length) { view.fitOwn = false; fitTo(view, fit); }
 }
 
@@ -64,6 +74,7 @@ function redraw() { radarViews().forEach(drawAirspace); refreshAirspaceLayers();
 onCharts(redraw);
 let lastMinute = 0;
 onEfspChanged(['airspace', 'positions', 'snapshot'], redraw);
+onEfspChanged('ship', () => radarViews().filter(v => v.fitOwn).forEach(drawAirspace)); // every second: only for a map still waiting to be fitted
 // 'flights' carries my Positions as the flight wire knows them (flightHats), and is the beat the hour is looked at on.
 let lastHats = '';
 onEfspChanged('flights', () => {

@@ -13,6 +13,9 @@ import { fieldAt } from '../app/public/js/maps/label-fields.js';
 import { groundBlockLines, groundHeading, groundShows } from '../app/public/js/maps/ground-traffic.js';
 import { runwayLines } from '../app/public/js/maps/ground-layers.js';
 import { mapsAfter, offeredMaps, rowMaps } from '../app/public/js/maps/position-maps.js';
+import { highestMaps } from '../app/public/js/maps/top-down.js';
+import { panelsAfter } from '../app/public/js/panels/position-panels.js';
+import { PANEL_TITLES } from '../app/public/js/dock-handle.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { airspaceFrames, booked, LOW } from './helpers/airspace-frames.mjs';
@@ -168,6 +171,19 @@ test('a Position just taken opens its first map, a map nobody here works on goes
   assert.deepEqual(after(['GC'], ['GC'], []), [[], []], 'closed by hand: it stays closed');
   assert.deepEqual(after(['LC'], ['S15L'], [ground]), [['CENTER'], ['map-2']]);
   assert.deepEqual(after(['LC'], [], [ground]), [[], []]);
+});
+
+test('a Position at the ship opens its own panel in place of a map, which is offered all the same and may be closed', () => {
+  const topology = shippedTopology();
+  setFacilityTopology(topology);
+  assert.deepEqual(mapsAfter([], ['CV_MARSHAL', 'CV_BRIDGE'], []).open, []);
+  assert.deepEqual(types(mapsAfter([], ['CV_STRIKE'], []).open), ['APPROACH CARRIER']);
+  assert.deepEqual([types(offeredMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL', 'CV_STRIKE']))], [['APPROACH CARRIER'], [], ['APPROACH CARRIER']]);
+  assert.deepEqual(panelsAfter([], ['CV_MARSHAL', 'CV_APP_A', 'CV_APP_B']), { open: ['marshalmap', 'approachmap'], close: [] });
+  assert.deepEqual(panelsAfter(['CV_MARSHAL', 'CV_APP_A'], ['CV_APP_A', 'LC']), { open: [], close: ['marshalmap'] });
+  assert.deepEqual(panelsAfter(['CV_MARSHAL'], []), { open: [], close: [] }, 'a lost link closes nothing');
+  const named = topology.flatMap(f => f.positions).flatMap(p => p.panels);
+  assert.deepEqual(named.filter(id => !PANEL_TITLES[id]), [], 'each is a panel');
 });
 
 test('on the ground: what rolls and what flies low, where it points, and its label', () => {

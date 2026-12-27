@@ -205,6 +205,15 @@ test('the maps of a Position come with the topology, the one that opens first (d
   assert.deepEqual(ROLE_NAMES.filter(r => !MAPS_OF[r]), [], 'every role has maps');
 });
 
+test('the panels that open with a Position at the ship, and the ship for the sign-on map', () => {
+  const { directory } = loadFacilities({ env: {} });
+  const topology = wireTopology(directory), panels = Object.fromEntries(topology.flatMap(f => f.positions).filter(p => p.panels.length).map(p => [p.positionId, p.panels[0]]));
+  assert.deepEqual(panels, { CV_MARSHAL: 'marshalmap', CV_APP_A: 'approachmap', CV_APP_B: 'approachmap', CV_DEP: 'departuremap', CV_BRIDGE: 'bridgeradar', CV_PRIFLY: 'prifly', CV_HANDLER: 'flightdeck' });
+  const carrier = topology.find(f => f.facilityId === 'CARRIER');
+  assert.deepEqual(carrier.ships.map(s => [s.ship, s.at, s.positions]), [['CVN72', { lat: 35.04, lon: 34.82 }, carrier.positions.map(p => p.positionId)]]);
+  assert.deepEqual(topology.filter(f => f !== carrier).flatMap(f => f.ships), []);
+});
+
 test("approachesOf: the end's published ones, and the PAR last (docs/adr/0192)", () => {
   const { directory: shipped } = loadFacilities({ env: {} });
   assert.deepEqual(shipped.approachesOf('LTAG/05'), ['ILS', 'TAC', 'PA']);

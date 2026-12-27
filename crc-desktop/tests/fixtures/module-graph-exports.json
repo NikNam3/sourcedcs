@@ -375,6 +375,7 @@
    "mapsAfter",
    "offeredMaps",
    "once",
+   "opensMap",
    "rowMaps",
    "withFacility",
    "workedAt"
@@ -404,7 +405,8 @@
   "maps/radar-map.js": [
    "airspaceToFit",
    "drawRadarMap",
-   "fitOwnAirspace"
+   "fitOwnAirspace",
+   "shipAirspaceToFit"
   ],
   "maps/radar-minimums.js": [
    "minimumFeatures"
@@ -674,6 +676,7 @@
    "mapsOf",
    "mayCreate",
    "mayFile",
+   "panelsOf",
    "positionsOf",
    "positionsWithRole",
    "roleOf",
@@ -1031,6 +1034,10 @@
    "clearParPicture",
    "openParPicks",
    "parPicture"
+  ],
+  "panels/position-panels.js": [
+   "followPositionPanels",
+   "panelsAfter"
   ],
   "panels/radar-panel.js": [
    "initRadarPanel",
@@ -1458,7 +1465,8 @@
   "panels/ship/ship-store.js": [
    "applyShipPicture",
    "clearShipPictures",
-   "shipPicture"
+   "shipPicture",
+   "shipPictures"
   ],
   "panels/ship/values.js": [
    "DASH",
@@ -1505,6 +1513,7 @@
    "changesOf",
    "find",
    "layersOf",
+   "offMap",
    "placesOf",
    "startDraft",
    "toggle"
