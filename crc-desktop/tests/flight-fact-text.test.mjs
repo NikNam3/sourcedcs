@@ -148,6 +148,7 @@ test('the route line: where from, the way, where to', () => {
   assert.equal(routeText(flight({ clearance: ['CLEARED', { route: ['KEMER'], destination: 'LTAC' }] }, { filed })), 'LTAG KEMER LTAC');
   assert.equal(routeText(flight({ lateral: ['ROUTE', { route: ['CESAR', 'KEMER'] }], clearance: ['CLEARED', { route: ['KEMER'] }] }, { filed })), 'LTAG CESAR KEMER LTAF');
   assert.equal(routeText(flight({ lateral: ['ROUTE', { route: ['TARSU'], sid: 'TARSU1A' }] })), 'TARSU1A TARSU');
+  assert.equal(routeText(flight({ lateral: ['APPROACH_CLEARED', { route: ['KEMER'], approach: APP }] }, { filed })), 'LTAG LTAF', 'it flies the approach, no route');
 });
 
 test('the value before: the last change of the fact, gone once that change was undone', () => {

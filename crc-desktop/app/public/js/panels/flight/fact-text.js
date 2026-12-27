@@ -153,10 +153,13 @@ export function routeWords(record) {
   return splitRoute(record.filed?.route).filter(w => !ends.includes(w));
 }
 
+/** On an approach or going around it flies that, and its route no longer: the route line then says from and to only. */
+const onProcedure = ({ facts: { lateral } }) => ['APPROACH_CLEARED', 'MISSED_APPROACH'].includes(lateral.state);
+
 /** The route line: from, the way, to. */
 export function routeText(record) {
   const { destination } = record.facts.clearance.values;
-  return words(record.filed?.departure, record.facts.lateral.values.sid, ...routeWords(record), destination ?? record.filed?.destination);
+  return words(record.filed?.departure, record.facts.lateral.values.sid, ...(onProcedure(record) ? [] : routeWords(record)), destination ?? record.filed?.destination);
 }
 
 /**
