@@ -16,7 +16,8 @@
 //     "area": { "radiusNm": 50, "owners": ["CV_STRIKE"], "within": ["FACSFAC"] },
 //                                                        optional: her own airspace, moving with her: who owns it, and
 //                                                        the areas (airspace ids) it is limited to
-//     "steering": { ... }, "tanker": { ... }, "deckPlan": { ... } } }     optional: schema-ship-steering.js, -tanker.js, -deck.js
+//     "steering": { ... }, "tanker": { ... }, "deckPlan": { ... }, "rescueHelicopter": { ... } } }
+//                                                        optional: schema-ship-steering.js, -tanker.js, -deck.js, -rescue.js
 //
 // A catapult clear of the landing area may launch while others land; the landing area crosses the others (CV NATOPS 6.5).
 // How many ships and catapults there are is the file's word only: no rule counts them. A ship's id is a place's id, so it
@@ -25,10 +26,11 @@
 const { checkSteering } = require('./schema-ship-steering.js');
 const { checkTanker } = require('./schema-ship-tanker.js');
 const { checkDeckPlan } = require('./schema-ship-deck.js');
+const { checkRescue } = require('./schema-ship-rescue.js');
 
 const SHIP_ID = /^[A-Z][A-Z0-9]*$/;
 const CATAPULT_NO = /^[1-9]$/;
-const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area', 'steering', 'tanker', 'deckPlan']);
+const SHIP_KEYS = Object.freeze(['dcsType', 'positions', 'deck', 'area', 'steering', 'tanker', 'deckPlan', 'rescueHelicopter']);
 const AREA_KEYS = Object.freeze(['radiusNm', 'owners', 'within']);
 const DECK_KEYS = Object.freeze(['landingAreaDeg', 'shape', 'catapults']);
 const SHAPE_KEYS = Object.freeze(['restM', 'bowM', 'sternM', 'halfWidthM', 'landingArea']);
@@ -109,7 +111,8 @@ function checkShips(c) {
     if (typeof ship.dcsType !== 'string' || !ship.dcsType) return `${at}.dcsType: must be her DCS unit type`;
     const problem = checkPositions(`${at}.positions`, ship.positions, c.positions) ?? checkDeck(`${at}.deck`, ship.deck)
       ?? checkArea(`${at}.area`, ship.area, ship.positions) ?? checkSteering(`${at}.steering`, ship.steering, ship.area)
-      ?? checkTanker(`${at}.tanker`, ship.tanker) ?? checkDeckPlan(`${at}.deckPlan`, ship.deckPlan, Object.keys(ship.deck.catapults));
+      ?? checkTanker(`${at}.tanker`, ship.tanker) ?? checkDeckPlan(`${at}.deckPlan`, ship.deckPlan, Object.keys(ship.deck.catapults))
+      ?? checkRescue(`${at}.rescueHelicopter`, ship.rescueHelicopter, ship.deckPlan);
     if (problem) return problem;
   }
   return null;
