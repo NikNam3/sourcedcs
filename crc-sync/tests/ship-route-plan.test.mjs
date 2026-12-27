@@ -164,6 +164,28 @@ test('outside her sea she comes back in', () => {
   assert.ok(faultsOf(r).filter(f => !f.endsWith('outside her sea')).length === 0);
 });
 
+const NORTH_OF_CYPRUS = { lat: 35.8276, lon: 32.6865, headingDeg: 84, kt: 15 }; // where the mission had her (prod, 2026-12-27)
+/** Everywhere she goes in the plan is open water. */
+function isOnWater(r) {
+  for (let at = r.plannedAt, p; (p = poseAt(r, at)); at += 2 * MIN) assert.ok(SEA.coastNm(p.lat, p.lon) > 2, `${inMin(at)}: ${p.lat.toFixed(2)} ${p.lon.toFixed(2)}`);
+}
+
+test('outside her sea with land on the straight way: she goes in where open water leads', () => {
+  for (const windows of [[], [windowOf('W1', 'LAUNCH', 100, 15)]]) {
+    const r = plan({ ship: ship(NORTH_OF_CYPRUS), windows });
+    isOnWater(r);
+    assert.ok(CHART.isSea(CHART.plane.toXY(poseAt(r, NOW + 300 * MIN))));
+  }
+});
+
+test('outside her sea and no way in by water: she circles where she is, on a track, and is not left to the coast', () => {
+  const area = { ...AREA, outlines: [{ source: 'CIRCLE', centre: { lat: 34.1, lon: 33.9 }, radiusNm: 18, cut: null }], southLat: null, middle: { lat: 34.1, lon: 33.9 } };
+  const r = plan({ chart: createSeaChart({ area, coastNm: SEA.coastNm }), ship: ship({ ...NORTH_OF_CYPRUS, lon: 33.2 }) });
+  assert.equal(r.trouble, null, 'trouble takes her off the track (steering/helm.js)');
+  isOnWater(r);
+  assert.ok(nmBetween(poseAt(r, NOW + 300 * MIN), { lat: 35.8276, lon: 33.2 }) < 5);
+});
+
 test('no room at all: she keeps course and speed and says so', () => {
   const small = { outlines: [{ source: 'CIRCLE', centre: { lat: 35.04, lon: 34.82 }, radiusNm: 2, cut: null }], holes: [], southLat: null, middle: { lat: 35.04, lon: 34.82 } };
   const chart = createSeaChart({ area: small, coastNm: SEA.coastNm });

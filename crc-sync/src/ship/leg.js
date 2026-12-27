@@ -100,7 +100,7 @@ function legOf(q, legMin, spareMin, courses) {
     if (looked >= LOOKED_AT) break;
     if (!legFits(chart, pose, course.kt * (legMin + spareMin) / 60, q)) continue;
     looked += 1;
-    const way = transit(from, pose, availMin, chart.isSea, { mayLeave: isLost });
+    const way = transit(from, pose, availMin, chart.isSea, isLost ? { isWater: chart.isWater } : {});
     if (!way) continue;
     const allMin = legMin + way.earlyMin;
     if (way.earlyMin > 0 && !legFits(chart, pose, course.kt * (allMin + spareMin) / 60, q)) continue;
