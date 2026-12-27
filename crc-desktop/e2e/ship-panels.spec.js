@@ -68,21 +68,20 @@ test('a window planned on the bridge, the Case and the deck from the tower: each
   await expect(boss.page.locator('.prifly-panel [data-a="recovery"][data-v="3"]').first()).toHaveClass(/on/, SLOW);
 });
 
-test('the flight deck: pilots on deck are listed for the launch, one is given a catapult and told to taxi', async ({ browser }) => {
-  const deck = await sit(browser, ['CV_BRIDGE', 'CV_HANDLER'], 'sp-deck', ['airplan', 'flightdeck']);
+test('the flight deck: a pilot on deck is given a catapult and told to taxi; the deck has no cold jets as shipped', async ({ browser }) => {
+  const deck = await sit(browser, ['CV_BRIDGE', 'CV_HANDLER'], 'sp-deck', ['airplan']);
   const { page } = deck, panel = page.locator('.flightdeck-panel'), key = (a, v) => panel.locator(`[data-a="${a}"][data-v="${v}"]`), rows = panel.locator('[data-s="launch"] tr.can');
-  await deck.show('airplan');
   await deck.key('now', 'LAUNCH').click();
   await deck.show('flightdeck');
-  await expect(rows).toHaveCount(2, SLOW); // the deck runs by itself
-  await key('crew', 'HAND').click();
-  await expect.poll(async () => (await factOf(page, 'deckCrew')).state, SLOW).toBe('MANUAL');
-  await rows.first().click();
+  await expect(panel.locator('.jt.hot')).toHaveCount(2, SLOW);
+  await panel.locator('.jt.hot').first().click();
   await key('cat', '2').click();
-  await expect(key('cat', '2')).toHaveClass(/on/, SLOW);
+  await expect(rows).toHaveCount(1, SLOW);
   await expect(rows.first().locator('[title="Given"]')).toHaveText('2');
-  await panel.locator('.jt.hot').nth(1).click();
-  await expect(rows.nth(1)).toHaveClass(/live/);
+  await expect(rows.first()).toHaveClass(/live/);
+  await key('taxi', '').click();
+  await expect(rows.first()).toContainText('TAXI', SLOW);
+  await expect(key('set', 'RECOVERY')).toBeDisabled();
 });
 
 test('Marshal takes a jet that comes back: checked in, fuel, established; the tower\'s board has it too', async ({ browser }) => {

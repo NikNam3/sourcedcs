@@ -103,6 +103,13 @@ test('the tables: what is in the way of what comes next is marked, and nothing b
   assert.equal(text(tables(look(), null).alarm), 'TAXI ROUTE 302');
 });
 
+test('a deck without cold jets: pilots are planned by hand, the keys for cold jets are off', () => {
+  load((f) => { f.picture.deck.isWorked = false; placeOf(f).facts.deckJets.values.jets = {}; });
+  const list = keys(`a:${idOf('400')}`);
+  assert.ok(isLive(list, 'cat', 2) && isLive(list, 'taxi') && !isLive(list, 'set') && !isLive(list, 'crew'));
+  assert.ok(list.filter(k => ['set', 'crew'].includes(k.a)).every(k => !k.isOn));
+});
+
 test('a ship whose deck nobody works: the empty deck, no error', () => {
   load((f) => { f.picture.deck = null; f.decks = {}; });
   nothingOdd(deckPicture(look()));

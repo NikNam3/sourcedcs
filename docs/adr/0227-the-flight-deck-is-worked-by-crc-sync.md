@@ -5,7 +5,7 @@ Date: 2026-12-27 · Status: accepted (branch `carrier-facsfac`) · CV NATOPS 5.1
 ## Decision
 
 1. **A ship's deck is worked only if her facility file has `deckPlan`** (`crc-sync/src/facility/schema-ship-deck.js`): the deck's plan by name and the air wing's jets. DCS shows them only with
-   `"orders": true`; without it there are no cold jets, on the panel either, and the launch list, spots and catapults work with the pilots alone. The shipped file has `false`.
+   `"orders": true`; without it there are no cold jets, on the panel either, AUTO does nothing, and pilots are listed, given a catapult and told to taxi by hand. The shipped file has `false`.
 2. **A cold jet is a display object of DCS that is taken away and put down again, never moved.** On 2026-12-26 the human watched the live server: objects placed many times a second flicker, and each one that appears makes
    DCS send the ship anew, so that she jumps. So a jet is gone when its tow begins and stands in its new place when the tow is over, and DCS gets one change in five seconds (`src/flight-runtime/ships/deck/`).
 3. **Two facts of the ship.** `deckJets`: what the deck is set for, every jet of the wing with its state (STANDING, TOWED, RIDING, HANGAR, OUT) and every elevator with its own; one fact, because a ride changes a jet and an
