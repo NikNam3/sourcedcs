@@ -7,6 +7,7 @@
 //   liftFor(deck, side, use)   the place on an elevator it goes below from, or null: none is free now. Its own when it stands on one
 //   liftToRaise(deck, use)               { lift, place } with nothing on it, or null
 //   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Those HANDLER ordered go first and wait for no pause between two. Looking for a way takes some milliseconds: one jet is asked a second
+//   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: the names of those without whom there would be one, found one by one with each call
 //   use { isLandingAreaReady, isLandingAreaClosed, launching: [catapult numbers] }
 //   isOnLift(deck, p) · isGoingDown(deck, p, side)   it is on an elevator another one goes below with · stopAt(deck, side, now)   where a tow that is stopped leaves the jet
 //   onLift(deck, no)                { sides, isPlayer, isAwaited }
@@ -26,6 +27,7 @@ const STEP_M = 4;
 const THOROUGH_S = 10;        // so often a deck on which nothing moves is searched for a way
 const BESIDE_S = 5;           // and one on which something moves
 const OTHER_PLACES = 6;
+const ASKED = 4;
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 3 }); // of a tow not planned yet; so many are under way at once, as a rule
 const MINUTE_MS = 60_000;
 const OFF = Object.freeze({ f: Infinity, r: Infinity }); // below
@@ -121,24 +123,50 @@ function shutFor(deck, use) {
 function othersOf(deck, side, now) {
   const all = Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j));
   return {
-    others: [...all.map(([, j]) => ({ ...(j.state === 'TOWED' ? j.to : j.at), type: j.type })), ...deck.units.map(({ f, r, h, type }) => ({ f, r, h: h ?? 0, type: typeOf(type) }))],
+    others: [...all.map(([s, j]) => ({ ...(j.state === 'TOWED' ? j.to : j.at), type: j.type, side: s })), ...deck.units.map(({ unit, f, r, h, type }) => ({ f, r, h: h ?? 0, type: typeOf(type), unit }))],
     towed: all.filter(([, j]) => j.state === 'TOWED').map(([s, j]) => ({ legs: W.wayOf(j), alongM: alongOf(deck, s, now) })),
   };
 }
 
-const inVain = new Set(); // decks without a way, as text: nothing is looked for twice while nothing has changed
+const inVain = new Map(); // decks without a way, as text -> { by, left } who is in the way, and who is still to be asked: nothing is looked for twice while nothing has changed
+const keyOf = (q, shut) => JSON.stringify([q.from, q.to, q.type, q.isQuick, q.others, q.towed.length, shut]);
+
+/** The nearest ones, any of which may be in the way. */
+function nearestIn(q) {
+  const nearest = (p) => [...q.others].sort((a, b) => G.gap(a, p) - G.gap(b, p)).slice(0, ASKED);
+  return [...new Set([...nearest(q.from), ...nearest(q.to)])];
+}
+
 /** W.findWay, or null at once when it found none for just this. */
 function findOnce(q, shut) {
-  const key = JSON.stringify([q.from, q.to, q.type, q.isQuick, q.others, q.towed.length, shut]);
+  const key = keyOf(q, shut);
   if (inVain.has(key)) return null;
   const way = W.findWay(q);
   if (inVain.size > 200) inVain.clear();
-  if (!way && !q.towed.length) inVain.add(key);
+  if (!way && !q.towed.length) inVain.set(key, { by: [], left: nearestIn(q) });
   return way;
 }
 
 /** Other places for one that finds no way to its own. */
 const otherPlaces = (deck, side) => deck.plan.order[deck.setFor].map(n => placeOf(deck, n)).filter(p => G.gap(p, deck.jets[side].at) > 1 && R.isRoom(deck, p, side) && !isGoingDown(deck, p, side)).slice(0, OTHER_PLACES);
+
+function questionFor(deck, side, use, now) {
+  const { at, type } = deck.jets[side];
+  return { q: { plan: deck.plan, from: at, type, ...othersOf(deck, side, now), isShut: shutFor(deck, use) }, shut: [use, Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK')] };
+}
+
+function blockersOf(deck, side, use) {
+  const { to, queue } = deck.jets[side];
+  if (queue === null || to === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
+  const there = R.standingAt(deck, to, side);
+  if (there.length) return there.map(({ side: other, unit }) => ({ side: other, unit }));
+  const { q, shut } = questionFor(deck, side, use, 0);
+  const found = inVain.get(keyOf({ ...q, to, isQuick: false }, shut));
+  if (!found) return null;
+  const next = found.left.shift(); // would the plain curves find a way without it? That may take a tenth of a second or two: one each time
+  if (next && W.findWay({ ...q, to, isQuick: true, others: q.others.filter(o => o.side !== next.side || o.unit !== next.unit) })) found.by.push({ side: next.side, unit: next.unit });
+  return found.by;
+}
 
 function startDue(deck, use, now) {
   const towed = Object.values(deck.jets).filter(j => j.state === 'TOWED');
@@ -150,8 +178,7 @@ function startDue(deck, use, now) {
   if (!to) return null;
   if (G.gap(jet.at, to) < 1) return { side, to, way: [[jet.at, to]] };
   if (!isOrdered && towed.length && second % BESIDE_S >= waiting.length) return null;
-  const shut = [use, Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK')];
-  const q = { plan: deck.plan, from: jet.at, type: jet.type, ...othersOf(deck, side, now), isShut: shutFor(deck, use) };
+  const { q, shut } = questionFor(deck, side, use, now);
   const isStill = !towed.length && second % THOROUGH_S < waiting.length; // nobody it could wait for
   const way = R.standingAt(deck, to, side).length ? null : findOnce({ ...q, to, isQuick: !isStill }, shut);
   if (way) return { side, to, way };
@@ -162,4 +189,4 @@ function startDue(deck, use, now) {
   return null;
 }
 
-module.exports = { DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, liftFor, liftToRaise, startDue, placeOf };
+module.exports = { DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, liftFor, liftToRaise, startDue, blockersOf, placeOf };

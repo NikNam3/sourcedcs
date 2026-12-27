@@ -1166,6 +1166,7 @@
    "snapped",
    "spotAt",
    "standsOn",
+   "stuckOf",
    "swapped",
    "towsOf"
   ],

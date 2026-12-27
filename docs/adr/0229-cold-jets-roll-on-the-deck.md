@@ -25,6 +25,10 @@ told to start. Without fuel its engines and propellers stay still and its wings 
    jets were destroyed.
 11. **A destroyed jet is `LOST`** until the next mission: DCS has it no more, so nothing takes its place on deck. Before, a display object did, and that one jumps.
 12. **What HANDLER orders begins at once** when its way is free; the 12 seconds between two tows are for a respot. The panel shows the way of a tow that waits (not begun, or held) dashed, of one that rolls as a line.
+13. **No jet is put with a wheel over the edge.** Let go there, it is moved in until all three are on the deck; one that stands there may get away. On 2026-12-27 an S-3 was dropped with a wheel 0.8 m over and found no way for nine minutes.
+14. **The place a jet stands on does not draw it back** when it is towed a few metres. Before, such an order became "stay".
+15. **A tow without a way says so** (`noWay`, the panel's warning line) with the jets in it, once nobody moves any more; it goes on waiting, because HANDLER may move those next.
+16. **A jet that is destroyed gives its spot back** too (hook). Not tried in DCS. The Tomcat may use both spots of an elevator, one at a time.
 
 ## Does this duplicate an existing system?
 

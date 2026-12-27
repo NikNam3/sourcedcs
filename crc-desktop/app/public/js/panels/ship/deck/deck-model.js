@@ -9,7 +9,8 @@
 //   towsOf(look)        { count, minutes } still to be towed · respotBy(look)   the latest moment to begin the respot for what comes, or null: it is set
 //   nameOf(look, name)   whom the server means · standsOn(look, a)   the catapult it stands on, or null · isInArea(look, j)   it stands in the landing area
 //   spotAt(look, at)    the spot's name it stands on, or ''
-//   snapped(look, at)   the nearest place when it is near, as the server will put it
+//   snapped(look, at, from)   the nearest place when it is near, as the server will put it; the one it is taken from only when it was hardly moved
+//   stuckOf(look)       [{ side, by: [name] }] the tows for which there is no way
 
 import { LANDS, startOf } from '../airplan/airplan-model.js';
 import { shortType } from '../values.js';
@@ -17,7 +18,7 @@ import { shortType } from '../values.js';
 const MINUTE_MS = 60_000;
 const LAUNCHES = ['LAUNCH', 'BOTH'];
 const PILOTS_BEFORE_MS = 28 * MINUTE_MS; // so long before a launch its pilots appear
-const ON_SPOT_M = 3, SNAP_M = 8, ON_DECK = ['STANDING', 'TOWED'];
+const ON_SPOT_M = 3, SNAP_M = 8, HERE_M = 2, ON_DECK = ['STANDING', 'TOWED'];
 const GOES_OFF = ['LISTED', 'UP_AND_READY'];
 
 const apart = (a, b) => Math.hypot(a.f - b.f, a.r - b.r);
@@ -59,8 +60,10 @@ export function spotAt(look, at) {
   const { spots = {} } = look.deckPlan ?? {};
   return at ? Object.keys(spots).find(n => apart(placed(spots[n]), at) < ON_SPOT_M) ?? '' : '';
 }
-export function snapped(look, at) {
-  const near = Object.values(look.deckPlan?.places ?? {}).map(placed).sort((a, b) => apart(a, at) - apart(b, at))[0];
+export const stuckOf = (look) => Object.entries(look.picture.deck?.noWay ?? {}).map(([side, by]) => ({ side, by: by.map(name => nameOf(look, name)) }));
+export function snapped(look, at, from) {
+  const isHere = apart(at, from) < HERE_M && Math.abs((at.h - from.h + 540) % 360 - 180) < 1;
+  const near = Object.values(look.deckPlan?.places ?? {}).map(placed).filter(p => isHere || apart(p, from) >= 1).sort((a, b) => apart(a, at) - apart(b, at))[0];
   return near && apart(near, at) < SNAP_M ? near : at;
 }
 

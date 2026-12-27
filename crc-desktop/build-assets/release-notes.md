@@ -2,6 +2,8 @@
 
 - **FLIGHT DECK shows a tow as soon as it is ordered:** a dashed line and outline while it waits, a solid line while the jet rolls. A tow HANDLER orders begins at once when its way is free.
 - A cold jet that was destroyed is off the deck, and no model that jumps takes its place.
+- A jet let go at the deck's edge is put where all its wheels are on the deck, and no longer gets stuck there. A tow of a few metres works too.
+- **FLIGHT DECK says `NO WAY`** when a jet is boxed in, and which jets are in its way.
 
 ### Changed in 2.14.1
 

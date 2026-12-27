@@ -24,11 +24,12 @@ const { TYPES } = require('../../ship/deck/types.js');
 const G = require('../../ship/deck/geometry.js');
 const R = require('../../ship/deck/room.js');
 const T = require('../../ship/deck/tows.js');
+const { areWheelsOn, inboard } = require('../../ship/deck/way-room.js');
 const { deckWants } = require('../../ship/deck-wants.js');
 const { deckUse } = require('../../ship/deck-use.js');
 const { checkDeckJets, isPlace, isWay, SETS, MARKS } = require('./deck-jets-check.js');
 
-const SNAP_M = 8;
+const SNAP_M = 8, HERE_M = 2;
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
 const wrong = (detail) => refuse('BAD_TRANSITION', { detail });
 const compass = (deg) => ((deg % 360) + 360) % 360;
@@ -52,11 +53,13 @@ const isHand = (ctx) => ctx.source === 'controller';
 const isLift = (v, no) => Object.hasOwn(v.lifts, String(no));
 const liftTo = (v, no, state, now) => ({ lifts: { ...v.lifts, [no]: { state, since: now } } });
 
-/** One of the place's own headings when it is near a place, or as it was let go. */
-function snapped(plan, p) {
-  const names = Object.keys(plan.places).sort((a, b) => G.gap(G.placeAt(plan, a), p) - G.gap(G.placeAt(plan, b), p));
+/** A place with its own heading when it is let go near one, else as it was let go, its wheels on the deck; null: they cannot be. The place it stands on
+ *  draws it back only when it was hardly moved. */
+function snapped(plan, p, from) {
+  const isHere = G.gap(p, from) < HERE_M && Math.abs((p.h - from.h + 540) % 360 - 180) < 1;
+  const names = Object.keys(plan.places).filter(n => isHere || G.gap(G.placeAt(plan, n), from) >= 1).sort((a, b) => G.gap(G.placeAt(plan, a), p) - G.gap(G.placeAt(plan, b), p));
   const near = G.placeAt(plan, names[0]);
-  return G.gap(near, p) < SNAP_M ? near : { f: p.f, r: p.r, h: compass(p.h) };
+  return G.gap(near, p) < SNAP_M ? near : inboard(plan, { f: p.f, r: p.r, h: compass(p.h) });
 }
 
 function noRoom(deck, p, side) {
@@ -79,7 +82,8 @@ const respot = worked(['setFor'], ({ v, args: { setFor }, ctx, deck }) => {
 const tow = worked(['side', 'to'], ({ v, args: { side, to }, ctx, deck, jet }) => {
   if (!isPlace(to)) return badArgs('a place on deck: { f, r, h }');
   if (jet.state !== 'STANDING') return wrong(`${side} is ${jet.state}`);
-  const goal = snapped(deck.plan, to);
+  const goal = snapped(deck.plan, to, jet.at);
+  if (!goal) return refuse('NO_ROOM_ON_DECK', { detail: 'off the deck' });
   return noRoom(deck, goal, side) ?? put(v, side, { to: goal, queue: lastInLine(v), isBelow: false, isByHand: isHand(ctx) });
 });
 
@@ -89,8 +93,9 @@ const stop = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
   return jet.state === 'TOWED' ? put(v, side, { ...STILL, at: T.stopAt(deck, side, ctx.now), isByHand }) : wrong(`${side} is not towed`);
 });
 
-const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, jet }) => {
+const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) => {
   if (!Number.isFinite(h)) return badArgs('degrees from the bow');
+  if (R.isIdle(jet) && areWheelsOn(deck.plan, jet.at) && !areWheelsOn(deck.plan, { ...jet.at, h })) return refuse('NO_ROOM_ON_DECK', { detail: 'off the deck' });
   return R.isIdle(jet) ? put(v, side, { at: { ...jet.at, h: compass(h) }, isByHand: isHand(ctx) || jet.isByHand }) : wrong(`${side} is ${jet.state}`);
 });
 

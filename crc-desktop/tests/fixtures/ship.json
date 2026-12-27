@@ -324,6 +324,7 @@
    "waits": [
     "314"
    ],
+   "noWay": {},
    "proposed": {
     "sa61": "CVN72/CAT3",
     "sa63": "CVN72/CAT4",
@@ -925,7 +926,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "2074",
+    "beacon": "1564",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1094,7 +1095,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "5603",
+    "beacon": "4012",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1263,7 +1264,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "4540",
+    "beacon": "1316",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1432,7 +1433,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "0656",
+    "beacon": "0272",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1601,7 +1602,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3551",
+    "beacon": "3712",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1770,7 +1771,7 @@
      "equipment": null,
      "military": false
     },
-    "beacon": "3110",
+    "beacon": "7352",
     "bindings": {},
     "planRef": null,
     "life": {

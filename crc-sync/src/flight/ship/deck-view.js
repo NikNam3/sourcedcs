@@ -11,13 +11,15 @@
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi
 //     catapults  { number: { blocked: [name], by: name|null } }
 //                a name is a side number; of a pilot who has none yet the id of his ship aircraft; JET: no record of it
-//     tows       { side: [[f, r], …] } the way of each tow · waits  [side] of the tows that do not move: not begun, or held on their way · proposed  { aircraft id: catapult id } (deck-launch.js)
+//     tows       { side: [[f, r], …] } the way of each tow · waits  [side] of the tows that do not move: not begun, or held on their way
+//     noWay      { side: [name] } of those that wait, the ones for which there is no way, and who is in it ([]: nobody alone) · proposed  { aircraft id: catapult id } (deck-launch.js)
 
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
 const T = require('./deck/tows.js');
 const W = require('./deck/way.js');
 const { typeOf } = require('./deck/types.js');
+const { deckUse } = require('./deck-use.js');
 const { deckWants } = require('./deck-wants.js');
 const { proposedCatapults } = require('./deck-launch.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
@@ -33,6 +35,7 @@ function deckView(world, ship, lookups, now) {
   const all = deck ?? { plan, ...world.places[ship].facts.deckJets.values, units: seen };
   const byUnit = new Map(shipAircraftOf(world, ship).filter(a => a.unit !== null).map(a => [a.unit, a]));
   const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? 'JET';
+  const use = deck && deckUse(world, ship, lookups);
   const [free] = R.landingRoom(all), waiting = Object.entries(all.jets).filter(([, j]) => j.queue !== null || j.state === 'TOWED').map(([side, j]) => ({ side, to: j.to }));
   return {
     isWorked: deck !== null,
@@ -44,6 +47,7 @@ function deckView(world, ship, lookups, now) {
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
     tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, W.wayOf(j).flat().filter((_, i, all) => i % 4 === 0 || i === all.length - 1).map(p => [tenth(p.f), tenth(p.r)])])),
     waits: Object.keys(all.jets).filter(side => all.jets[side].queue !== null || all.towed?.[side]?.isHeld),
+    noWay: Object.fromEntries(Object.keys(deck?.jets ?? {}).map(side => [side, T.blockersOf(deck, side, use)]).filter(([, by]) => by).map(([side, by]) => [side, by.map(nameOf)])),
     proposed: proposedCatapults(world, ship, lookups),
   };
 }

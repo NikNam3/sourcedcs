@@ -7,7 +7,7 @@
 //   catapults      where a jet stands to be launched, and how long the track is
 //   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
 //   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
-//                  F-14 can use. `beside`: what stands so near that an F-14 shuts it
+//                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
 //   places         where cold jets are parked, by name; a spot's name is its number. The starboard bow row is 2.6 m aft and 3 m in of the photo's, where a
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players
@@ -31,7 +31,7 @@ module.exports = {
   catapultLength: 95,
   elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
   spots: SPOTS,
-  wide: [5, 7, 9, 11, 13, 14, 16],
+  wide: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],
   beside: { 5: [6], 6: [5], 7: [8], 8: [7], 9: [10], 10: [9], 11: [12], 12: [11], 14: [15], 15: [14, 16], 16: [15] },
   places: {
     ...SPOTS,

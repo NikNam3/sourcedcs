@@ -7,7 +7,7 @@ import { html, NOTHING } from '../html.js';
 import { headFact, blankLines } from '../board-parts.js';
 import { DASH, clock, hhmm } from '../values.js';
 import { startOf } from '../airplan/airplan-model.js';
-import { comingOf, hangarOf, isSoon, lands, launchLines, launchOf, nameOf, respotBy, spotAt, towsOf } from './deck-model.js';
+import { comingOf, hangarOf, isSoon, lands, launchLines, launchOf, nameOf, respotBy, spotAt, stuckOf, towsOf } from './deck-model.js';
 
 const MINUTE_MS = 60_000;
 const LINES = 7, MANY = 6;
@@ -54,6 +54,8 @@ function parkingRows(look) {
 const hangarRow = (pick) => (j) => html`<tr class="can ${j.key === pick ? 'live' : ''}" data-a="pick" data-v="${j.key}" tabindex="0"><td>${j.side}</td><td>${j.type}${j.mark ? html` <span class="${j.mark === 'DOWN' ? 'cs' : 'ok'}">${j.mark}</span>` : NOTHING}</td></tr>`;
 
 function warning(look) {
+  const [stuck] = stuckOf(look);
+  if (stuck) return `NO WAY ${stuck.side}${stuck.by.length ? `: ${stuck.by.join(' ')}` : ''}`;
   const { inWay } = look.picture.deck, isNear = isSoon(look, comingOf(look));
   return isNear && inWay.length ? `TAXI ROUTE ${inWay.length > MANY ? `${inWay.length} JETS` : inWay.join(' ')}` : '';
 }

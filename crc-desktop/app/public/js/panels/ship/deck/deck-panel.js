@@ -51,7 +51,7 @@ export const deckPanels = createShipPanel('flightdeck', {
   width: 1180, height: 726, css: 'ship-tower', frame: FRAME,
   start({ render: again, order }) {
     const at = { pick: null, held: null, look: null }; // the jet picked, the one held with the pointer, the ship as drawn last
-    at.drag = createDeckDrag({ pick: (key) => { at.pick = key; again(); }, hold(held) { at.held = held; again(); }, jetOf: (key) => pickedOf(at.look, key), place: (p) => snapped(at.look, p),
+    at.drag = createDeckDrag({ pick: (key) => { at.pick = key; again(); }, hold(held) { at.held = held; again(); }, jetOf: (key) => pickedOf(at.look, key), place: (p, from) => snapped(at.look, p, from),
       drop: (jet, { f, r, h }) => order(`TOW ${jet.side} ${[f, r, ((h % 360) + 360) % 360].map(Math.round).join('/')}`) });
     return { at };
   },
