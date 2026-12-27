@@ -10,7 +10,8 @@ no longer one area), [0191](0191-pickups-at-fields-without-an-operating-tower.md
 **FACSFAC and Nicosia** (`tools/fir_outlines/nicosia.py`, build option `--nicosia`)
 
 1. FACSFAC has Nicosia's sector East Low, surface to FL305, with the part Ercan had of it. Nicosia is five Positions (`LCCCWL`, `LCCCW`,
-   `LCCCS1`, `LCCCS2`, `LCCCE`), named by the FIR's code as Ankara's are to be. FACSFAC is a Facility of its own with one Position, role `CTR`.
+   `LCCCS1`, `LCCCS2`, `LCCCE`), named by the FIR's code as Ankara's are to be. FACSFAC has one Position, role `CTR`
+   (amended by [0226](0226-the-ships-panels-and-her-facility-file.md): it is in the carrier's Facility, which it covers, not in one of its own).
 2. FACSFAC is Class E below FL195 (as Ankara, H308) and Class C above (the published Nicosia CTA). Below FL195 the rest of Nicosia stays nobody's.
 3. Larnaca approach's air is left out of FACSFAC's below FL205: nobody's to FL195, West Low's from there. No area is made for Larnaca:
    it has no Position.

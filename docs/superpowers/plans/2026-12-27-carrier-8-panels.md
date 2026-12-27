@@ -37,15 +37,15 @@ Client, in `panels/ship/`: `ship-store.js` (leaf), `ship-messages.js`, `ship-rea
 
 ## Tasks
 
-- [ ] **1. The frame and the client's ground.** `ship-picture` `{ version, type, ships: [{ id, at, motion, wind, overDeck, qnhInHg, escorts, jets }] }` to a session with a hat at her, once a second; `steering.track`; store, reads, orders, parts; the dock's entries and the Panels list, shown only when the session has a ship. Tests: a session without a ship gets none; unknown values are null; the store forgets on a reconnect.
-- [ ] **2. HELM and AIR PLAN.** Every key of the mockup sends its words; what the server cannot do yet (rudder, side of a turn) is left out, not drawn dead.
-- [ ] **3. FORMATION.** The board, stations by drag or typed, guard, saved formations.
-- [ ] **4. PRIFLY, STATUS BOARD, RACETRACK.**
-- [ ] **5. MARSHAL and DEPARTURE**, with TANKERS and RECEIVERS.
-- [ ] **6. FINAL.**
-- [ ] **7. The radars:** RADAR of the bridge, MAP MARSHAL, MAP APPROACH, MAP DEPARTURE.
-- [ ] **8. MAP FACSFAC:** the ship, her area, and what a jet at her is doing in its label.
-- [ ] **9. The shipped facility file,** `efsp-facility-carrier.json` with `orders: false` everywhere, FACSFAC in it, frequencies in the SOT named; wire number recorded; try-out with a ship; ADR 0226; both suites; the panels' Playwright walk; one review; one fix pass.
+- [x] **1. The frame and the client's ground.** `ship-picture` `{ version, type, ships: [{ id, at, motion, wind, overDeck, qnhInHg, escorts, jets }] }` to a session with a hat at her, once a second; `steering.track`; store, reads, orders, parts; the dock's entries and the Panels list, shown only when the session has a ship. Tests: a session without a ship gets none; unknown values are null; the store forgets on a reconnect.
+- [x] **2. HELM and AIR PLAN.** Every key of the mockup sends its words; what the server cannot do yet (rudder, side of a turn) is left out, not drawn dead.
+- [x] **3. FORMATION.** The board, stations by drag or typed, guard, saved formations.
+- [x] **4. PRIFLY, STATUS BOARD, RACETRACK.**
+- [x] **5. MARSHAL and DEPARTURE**, with TANKERS and RECEIVERS.
+- [x] **6. FINAL.**
+- [x] **7. The radars:** RADAR of the bridge, MAP MARSHAL, MAP APPROACH, MAP DEPARTURE.
+- [x] **8. MAP FACSFAC:** the ship, her area, and what a jet at her is doing in its label.
+- [x] **9. The shipped facility file,** `efsp-facility-carrier.json` with `orders: false` everywhere, FACSFAC in it, frequencies in the SOT named; wire number recorded; try-out with a ship; ADR 0226; both suites; the panels' Playwright walk; one review; one fix pass.
 
 Each panel is tested against a made picture (`tests/helpers/ship-picture.mjs`): what it shows, that each key sends the right words, that a refusal is said, that nothing changes before the answer. After each task a screenshot beside the mockup's.
 

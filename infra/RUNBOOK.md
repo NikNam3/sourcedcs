@@ -1019,7 +1019,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     measured and the log says so), `positions` (the Positions working her) and `deck: { landingAreaDeg, shape, catapults: { "1":
     { clearOfLandingArea }, … } }`. `shape` is metres ahead and right of her middle, as in the test ship
     (`crc-sync/tests/fixtures/facility-s2/efsp-facility-carrier.json`). A ship is named by one file only and never spelled like a field.
-    None is shipped yet. Removing a ship is as removing a field, below.
+    `CARRIER` ships one, CVN72: "The carrier and FACSFAC" below. Removing a ship is as removing a field, below.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
   in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
   (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one CD
@@ -1035,11 +1035,21 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
   - A shipped Facility goes only with a release that removes its file from `config/`.
 
-## Carriers and tactical Facilities (off, H204)
+## The carrier and FACSFAC (crc-sync ADR 0219 to 0226)
 
-Carrier and tactical are off since the state-model switch-over (ADR 0177, H204): their facility files, the carrier
-store and tick, the hull circle and the ATO import are gone, and come back as their own machines on the flight record
-(carrier first). `efsp-carriers.json` is no longer read. Until then there is nothing to add.
+The shipped Facility `CARRIER` holds the ship CVN72, her Positions and FACSFAC. Tactical is still off (H204). `efsp-carriers.json` is no longer read; a state copy of an
+old `efsp-facility-carrier.json` stops start-up (delete it). As shipped nothing is ordered in DCS. Before controllers use it:
+
+1. **Airspace.** FACSFAC has air only when the SOT has its three areas (`FACSFAC-E`, `FACSFAC-LOW-C`, `FACSFAC-C`), and the ship has hers only inside them. They come from the build with
+   `--nicosia` (`tools/fir_outlines/`), whose output stays outside git (ADR 0222 point 5), through `sot/tools/import-outlines.ts`: first without `--go`, read what it says, then with it. Nicosia's new
+   sectors come in the same import and need their facility file `efsp-facility-nicosia.json` in the state directory at the same time.
+2. **Frequencies** in the SOT: `FACSFAC/CTR`, `FACSFAC/CTR-VHF` and `CVN-72/STRK`, `/MRSHL`, `/APP1`, `/APP2`, `/DEP`, `/PFLY`. Send the missing ones with `tools/send.ts`.
+3. **The mission.** One carrier of type `CVN_72`. To be steered, she and each escort need a DCS group of their own, and the escorts the unit names of the file (`CVN-72 CG1`, `CG2`, `DDG1` to `DDG5`,
+   `SSN1`, `SSN2`). A ship with others in her group is shown but not steered. A script of the mission that starts a recovery tanker or moves the ship has to go.
+4. **Steering and the tanker.** Copy the shipped file to the state directory and set `ships.CVN72.steering.orders` and `ships.CVN72.tanker.orders` to `true`, then restart crc-sync. Two crc-syncs with
+   `orders` on one DCS would order the same ships and tankers: never. Back: delete the copy, restart; the ships keep the route they have.
+
+To see it without DCS: `npm run try-out -- --ship` in `crc-desktop/`.
 
 ## Departure releases (crc-sync ADR 0174, on the state model)
 
