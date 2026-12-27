@@ -9,7 +9,7 @@ import { ATC_PALETTES, atcDisplay } from './atc-scope.js';
 import { centerSymbol, LABEL_BOX } from './maps/center-symbols.js';
 import { groundHeading, groundShows, TARGET_COLOUR, TRAIL_COLOURS } from './maps/ground-traffic.js';
 import { groundSymbol } from './maps/ground-symbols.js';
-import { isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { isAtcOn, isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
 import { contactFacts, selectedTrack } from './panels/flight/contact-facts.js';
 import { flightByTrack } from './panels/flight/flight-store.js';
 import { oncePerName } from './published-points.js';
@@ -110,7 +110,7 @@ function sweepOpacity(id, baseOp) {
 const LABEL_PLACE_EM = { CENTER: [5.2, -2.6], GROUND: [0, -3.2] }; // EuroScope's places: above and right of the target, on the ground straight above
 
 // ── ATC scheme (crc-sync's docs/adr/0088) ────────────────────────────────
-// A contact sent with `scheme: 'ATC'` is drawn in the STARS layout. What it
+// A contact sent with `scheme: 'ATC'`, and any on a map that is not the tactical one, is drawn in the STARS layout. What it
 // shows is atc-scope.js's; this only turns it into features. One display per
 // contact per frame, shared by the dots, the block and its leader.
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — an engineering bound, not STARS: the number of
@@ -120,7 +120,7 @@ export const ATC_MAX_SEGMENTS = 24;
 const ATC_TRANSPARENT = 'rgba(0,0,0,0)';
 let _atcFrame = null;
 
-function _isAtc(t) { return !!t && t.scheme === 'ATC'; }
+const _isAtc = (t, view) => isAtcOn(view?.type, t);
 
 /** The colours an ATC contact has on this map; without one, as the tactical map's. */
 function _paletteOf(view) {
@@ -150,7 +150,7 @@ function _isFilteredOut(view, id, t) {
   if (view && isGroundType(view.type)) return !groundShows(t, _elevationOf(view));
   if (!view || !isRadarType(view.type)) return false;
   if (t.onGround) return selectedTrack() !== String(id);
-  if (!_isAtc(t)) return false;
+  if (!_isAtc(t, view)) return false;
   if (t.altitude?.source !== 'MODE_C') return false;
   const level = t.altitude.ft / 100;
   if (level >= view.show.low && level <= view.show.high) return false;
@@ -218,7 +218,7 @@ export function buildDots(view = null) {
     const emType     = trackEmergency(t);
     let   opacity    = sweepOpacity(id, baseOp);
     if (_isFilteredOut(view, id, t)) continue;
-    if (_isAtc(t)) {
+    if (_isAtc(t, view)) {
       const d = _atcDisplayFor(id, t, view);
       const icon = _symbolOf(view, id, t, d);
       features.push({
@@ -279,7 +279,7 @@ function buildTrails(view) {
     if (t.onGround && !ground) continue; // aircraft on ground have no trail, but on their own map
     const hist = history.get(id);
     if (!hist || hist.length < 2) continue;
-    if (_isAtc(t)) {
+    if (_isAtc(t, view)) {
       // STARS history: five blues, newest to oldest, the same for every
       // track — the trail never says who it is (docs/adr/0088).
       if (_isFilteredOut(view, id, t)) continue;
@@ -311,7 +311,7 @@ function buildPPL(view) {
   for (const [id, t] of tracks) {
     if (_isHiddenShip(view, t)) continue;
     if (t.onGround) continue; // aircraft on ground have no PPL
-    const atc = _isAtc(t);
+    const atc = _isAtc(t, view);
     if (atc && isTacticalType(view.type)) continue; // the tactical map draws none for an ATC contact (docs/adr/0088)
     if (_isFilteredOut(view, id, t)) continue;
     const from = atc ? _atcDisplayFor(id, t, view) : t;
@@ -352,7 +352,7 @@ function buildLeaders(view) {
 
     // An ATC block has its own colour and may sit at a coasting position.
     if (_isFilteredOut(view, id, t)) continue;
-    const atc = _isAtc(t) ? _atcDisplayFor(id, t, view) : null;
+    const atc = _isAtc(t, view) ? _atcDisplayFor(id, t, view) : null;
     if (atc && atc.lines.length === 0) continue;
     const at = atc ? { lat: atc.lat, lon: atc.lon } : t;
     const iconPx  = map.project([at.lon, at.lat]);
@@ -406,7 +406,7 @@ export function buildLabels(view) {
   for (const [id, t] of tracks) {
     if (_isHiddenShip(view, t)) continue;
     if (_isFilteredOut(view, id, t)) continue;
-    const shown = _isAtc(t) ? _atcDisplayFor(id, t, view) : null;
+    const shown = _isAtc(t, view) ? _atcDisplayFor(id, t, view) : null;
     const opened = !!shown?.openLines && view.label.id === id; // label-machine.js: the pointer or its popup is on it
     const atc = opened ? { ...shown, lines: _lit(shown.openLines, litField(view.label)) } : shown;
     if (atc ? atc.lines.length === 0 : !shouldLabel(t)) continue; // ships only once named; ATC: no block
@@ -686,7 +686,7 @@ export function buildRefDot() {
     type: 'FeatureCollection',
     features: [...ids].map((id) => {
       const t = tracks.get(id);
-      const at = _isAtc(t) ? _atcDisplayFor(id, t) : t;
+      const at = _isAtc(t, null) ? _atcDisplayFor(id, t) : t;
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [at.lon, at.lat] }, properties: {} };
     }),
   };
@@ -886,7 +886,7 @@ function buildRoutes(view) {
   const picking = view.label.at === 'MENU' && view.label.field === 'direct' ? [view.label.id] : [];
   const features = [...new Set([...view.routes, ...picking])].filter(id => tracks.has(id)).flatMap(id => {
     const t = tracks.get(id);
-    return routeFeatures(t, routeAheadOf(id), _isAtc(t) ? _atcDisplayFor(id, t, view).view.color : trackColor(t));
+    return routeFeatures(t, routeAheadOf(id), _isAtc(t, view) ? _atcDisplayFor(id, t, view).view.color : trackColor(t));
   });
   return { type: 'FeatureCollection', features };
 }

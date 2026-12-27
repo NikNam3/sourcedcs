@@ -13,7 +13,7 @@ const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const { gap } = require('../src/flight/ship/deck/geometry.js');
 
 const HANDLER = 'CV_HANDLER';
-const SIDES = ['210', '403', '204', '314', '308', '103', '302', '321', '407', '316', '600', '602', '721', '100', '400', '410'];
+const SIDES = ['210', '403', '204', '314', '308', '103', '302', '321', '407', '316', '600', '602', '721', '405', '310', '100', '400', '410'];
 const idOf = (side) => 1000 + Number(side);
 
 function kit({ sides = SIDES } = {}) {
@@ -225,10 +225,10 @@ test('what HANDLER orders begins at once, also right after another; until then i
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 407 BS1');
-  assert.deepEqual(k.view().waits, ['407']);
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
+  assert.deepEqual(k.view().waits, ['405']);
   await k.sec(3);
-  assert.deepEqual([k.side('407').state, k.view().waits], ['TOWED', []]);
+  assert.deepEqual([k.side('405').state, k.view().waits], ['TOWED', []]);
   k.type(HANDLER, SHIP, 'TOW 600 F2');
   await k.sec(3);
   assert.equal(k.side('600').state, 'TOWED');

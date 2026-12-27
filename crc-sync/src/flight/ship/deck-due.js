@@ -41,17 +41,17 @@ function wingInputs(deck, handled) {
 }
 
 /** The jet of the wing a player's aircraft is. */
-function jetFor(world, ship, deck, { unit, type }) {
-  const code = typeOf(type), { side } = shipAircraftOf(world, ship).find(a => a.unit === unit) ?? {};
+function jetFor(world, ship, deck, { unit, type }, lookups) {
+  const code = typeOf(type), side = shipAircraftOf(world, ship).find(a => a.unit === unit)?.side ?? lookups.unit(unit)?.side;
   const there = Object.keys(deck.jets).filter(s => deck.jets[s].type === code && ['STANDING', 'HANGAR'].includes(deck.jets[s].state) && deck.jets[s].mark !== 'DOWN');
   const rank = (s) => [s !== side, deck.jets[s].state !== 'HANGAR', deck.jets[s].mark === null ? 0 : 1];
   return there.sort((a, b) => { const [x, y] = [rank(a), rank(b)]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0] ?? null;
 }
 
-function playerInputs(world, ship, deck, left) {
+function playerInputs(world, ship, deck, left, lookups) {
   const out = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'OUT'), units = new Set(out.map(s => deck.jets[s].unit));
   const gone = out.flatMap((side) => { const l = left(deck.jets[side].unit); return l ? [['leave', { side, at: l.at, isLanded: l.isLanded }]] : []; });
-  const come = deck.units.filter(u => !units.has(u.unit)).map(u => [jetFor(world, ship, deck, u), u.unit]).filter(([side]) => side).map(([side, unit]) => ['take', { side, unit }]);
+  const come = deck.units.filter(u => !units.has(u.unit) && !lookups.unit(u.unit)?.isUnread).map(u => [jetFor(world, ship, deck, u, lookups), u.unit]).filter(([side]) => side).map(([side, unit]) => ['take', { side, unit }]);
   return [...gone, ...come];
 }
 
@@ -97,7 +97,7 @@ function deckInputs(world, ship, lookups, now) {
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
   const begin = wingInputs(deck, handled);
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
-  const due = begin.length ? begin : [...lost, ...playerInputs(world, ship, deck, left), ...hangarInputs(deck, now), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
+  const due = begin.length ? begin : [...lost, ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck) : [])];
   return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
 }

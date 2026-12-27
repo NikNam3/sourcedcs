@@ -126,3 +126,13 @@ test('the Delta: even, four or more, only longer; the Air Boss only in Case I', 
   k.event(SHIP, 'delta', 'clear');
   assert.deepEqual(k.fact(SHIP, 'delta').values, { minutes: null });
 });
+
+test('a window without a number gets one: a recovery the first launch\'s that nobody brings back yet, else the next event', () => {
+  const k = shipKit({ now: T(13, 0) });
+  plan(k, 'LAUNCH', T(13, 10));
+  plan(k, 'LAUNCH', T(14, 40));
+  plan(k, 'RECOVERY', T(15, 0));
+  plan(k, 'RECOVERY', T(16, 30));
+  plan(k, 'RECOVERY', null);
+  assert.deepEqual(k.fact(SHIP, 'airPlan').values.windows.map(w => `${w.kind[0]}${w.event}`).sort(), ['L1', 'L2', 'R1', 'R2', 'R3']);
+});

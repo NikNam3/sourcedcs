@@ -61,7 +61,7 @@ export function rescueFile(more = {}, file = deckFile()) {
 }
 
 /** Her file with `deckPlan`: DCS shows it; `more` replaces keys of it. */
-export const WING = Object.freeze(['210 F14', '403 FA18', '204 F14', '314 FA18', '308 FA18', '103 F14', '302 FA18', '321 FA18', '407 FA18', '316 FA18', '600 E2', '602 E2', '721 S3', '100 F14', '400 FA18', '410 FA18', '612 H60']
+export const WING = Object.freeze(['210 F14', '403 FA18', '204 F14', '314 FA18', '308 FA18', '103 F14', '302 FA18', '321 FA18', '407 FA18', '316 FA18', '600 E2', '602 E2', '721 S3', '405 FA18', '310 FA18', '100 F14', '400 FA18', '410 FA18', '612 H60']
   .map(t => t.split(' ')).map(([side, type]) => ({ side, type })));
 export function deckFile(more = {}, file = carrierFile()) {
   file.ships[SHIP].deckPlan = structuredClone({ orders: true, plan: 'NIMITZ', airWing: WING, ...more });
@@ -81,7 +81,7 @@ export function twoShips() {
 export const shipMembers = (directory, motionOf) => ({
   isPosition: directory.isPosition, roleOf: directory.roleOf, positionsWithRole: directory.positionsWithRole,
   facilityOf: directory.facilityOf, mayCreate: directory.mayCreate, fieldsOf: directory.fieldsOf, shipOf: directory.shipOf, shipsOf: directory.shipsOf,
-  shipIds: directory.shipIds, deckPlanOf: directory.deckPlanOf, steeringOf: directory.steeringOf, shipPosition: () => null, shipSteering: () => null, tankersMax: directory.tankersMax, tankerCallsign: directory.tankerCallsign, minutesToDeck: () => null, shipTankers: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
+  shipIds: directory.shipIds, deckPlanOf: directory.deckPlanOf, codeOfSide: directory.codeOfSide, steeringOf: directory.steeringOf, shipPosition: () => null, shipSteering: () => null, tankersMax: directory.tankersMax, tankerCallsign: directory.tankerCallsign, minutesToDeck: () => null, shipTankers: () => null, catapultsOf: directory.catapultsOf, isClearOfLandingArea: directory.isClearOfLandingArea,
   shipMotion: (id) => (motionOf(id) ? { state: motionOf(id) } : null),
 });
 

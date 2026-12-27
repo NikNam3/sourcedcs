@@ -17,7 +17,7 @@ const PARTS = Object.freeze(['window', 'side', 'lift']);
 /** The key of an input (its flight and kind, and of a relation which one) and the version it is judged against. */
 function keyOf(world, input) {
   if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(recordOf(world, input.end.subjectId)) };
-  if (input.link) return { key: `${input.link.subjectId} link ${input.link.flightId ?? input.link.unit}`, version: factVersions(recordOf(world, input.link.subjectId)) };
+  if (input.link) return { key: `${input.link.subjectId} link ${['flightId', 'unit', 'side', 'code'].map(k => input.link[k] ?? '').join(' ')}`, version: factVersions(recordOf(world, input.link.subjectId)) };
   if (input.shipAircraft) return { key: `${input.shipAircraft.ship} make ${input.shipAircraft.unit}`, version: null };
   if (input.create) {    // a flight for a ship aircraft (ship-aircraft.js)
     const { shipAircraft, callsign } = input.create;

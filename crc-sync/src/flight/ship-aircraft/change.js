@@ -3,6 +3,7 @@
 // Making and linking a ship aircraft (record.js): two of the engine's three inputs for it (the third: end.js). Pure.
 //   make   { source, hat?, sessionHats?, shipAircraft: { ship, side?, type?, unit?, flightId? } }
 //   link   { source, hat?, sessionHats?, link: { subjectId, side?, unit?, flightId? } }   only the keys that change
+//          { source: 'world', link: { subjectId, code } }   its flight's beacon is the code of its side number (squawk.js)
 // Tied to a flight whose own aircraft she waits for and does not see, the two records become one (join.js).
 // Causes `{ subjectId, kind: 'create' | 'link' }`, as a flight's.
 // A controller's hat must work the ship in one of WORKS_THEM. The world is not asked. One ACTIVE record for each DCS unit, and one
@@ -20,6 +21,7 @@ const { LINK_KEYS, linkOf, valuesProblem } = require('./record.js');
 const { takenBy } = require('./reads.js');
 const { twinOf } = require('./unlocated.js');
 const { join } = require('./join.js');
+const { giveCode } = require('./squawk.js');
 
 const WORKS_THEM = Object.freeze([ROLES.CV_HANDLER, ROLES.CV_STRIKE, ROLES.CV_MARSHAL, ROLES.CV_PRIFLY]);
 
@@ -65,6 +67,7 @@ function make(world, input, { ctx }) {
 
 function relink(world, input, env) {
   const { ctx } = env;
+  if (input.link?.code !== undefined) return giveCode(world, input, ctx);
   const keys = checkArgs(input.link, { required: ['subjectId'], optional: LINK_KEYS });
   if (keys) return keys;
   const { subjectId, ...changes } = input.link;
