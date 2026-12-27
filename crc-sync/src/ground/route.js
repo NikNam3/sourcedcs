@@ -215,6 +215,12 @@ function wayOver(net, { from, to, via = null }) {
   const goal = spot && joinAt(net, spot);
   if (to.runwayEnd ? !endRunway : !goal) return null;
 
+  // a place on the same piece of taxiway, ahead of it: straight on
+  const isSamePiece = to.place && start.a === goal.a && start.b === goal.b && via === null;
+  if (isSamePiece && (from.hdg === null || turnBetween(from.hdg, bearing(start, goal)) < CORNER_DEG)) {
+    return { raw: [from, start, goal, spot].map(({ x, y }) => ({ x, y })), endRunway: null, via: start.name === null ? [] : [start.name] };
+  }
+
   const isNamed = start.name !== null && via !== null;
   const k0 = isNamed && via[0] === start.name ? 0 : -1;
   const first = [start.a, start.b].map((node) => {

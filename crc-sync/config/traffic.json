@@ -5,7 +5,7 @@
   "dcsGroups": null,
   "militaryShare": 0.2,
   "arrivals": [
-    { "field": "LTAG", "perHour": 0, "most": 3, "types": ["C17", "K35R", "C130", "E3TF"] }
+    { "field": "LTAG", "perHour": 0, "most": 3, "types": ["C17", "K35R", "C130", "E3TF", "F16"] }
   ],
   "departures": [
     { "field": "LTAG", "perHour": 0, "most": 2, "types": ["C17", "K35R", "C130", "E3TF", "F16"], "to": ["ETAR", "LICZ", "LERT", "OTBH"] }

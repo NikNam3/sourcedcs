@@ -6,7 +6,8 @@
 //   - a runway its way crosses: short of it until it may cross it (3-7-2 c)
 //   - the runway it departs from: short of it until it may line up (3-9-4) or take off (3-9-10); lined up it stands at the end of its way, and
 //     DCS's tower lands nobody then. Cleared for takeoff it goes on, but across no other runway without a word for that
-//   - with a slot in the last chance on its way (last-chance.js) it waits there for its runway, not at the hold line
+//   - with a slot in the last chance on its way (last-chance.js) it waits there for its runway, not at the hold line; one that landed until it is
+//     made safe (`word.isSafe`)
 //   - other aircraft: GAP_M between it and one on its way, and short of the place where another one's way comes onto its own when that one
 //     is nearer to it
 // A place on the way is the aircraft's middle: `noseM` is what is ahead of it. On a runway already it goes on until it is off it.
@@ -59,7 +60,7 @@ function behind(points, { alongM, noseM }, other) {
  * @param {{ isToTaxi: boolean, isHeld: boolean, mayCross: (ends: string[]) => boolean, mayEnter: boolean, mayTakeOff: boolean }} word
  * @param {{ x, y, noseM, isFirst: boolean, ahead: { x, y }[] }[]} others on the ground near it; `ahead` where it goes next, empty where that is
  *   not known; `isFirst`: of two equally near the other one goes
- * @returns {{ stopM: number|null, tower: 'TAXI'|'GO', why: 'WORD'|'RUNWAY'|'TRAFFIC'|'LINED_UP'|null, shortOf: string[]|null, behindId?: string|null }} `stopM` null: as far as its
+ * @returns {{ stopM: number|null, tower: 'TAXI'|'GO', why: 'WORD'|'RUNWAY'|'TRAFFIC'|'LINED_UP'|'SLOT'|null, shortOf: string[]|null, behindId?: string|null }} `stopM` null: as far as its
  *   way goes; `shortOf` the ends of the runway it stops short of; `behindId` the other it waits for
  */
 function howFar(route, me, word, others) {
@@ -67,7 +68,8 @@ function howFar(route, me, word, others) {
   if (!word.isToTaxi || word.isHeld) return { stopM: standsAt, tower: 'TAXI', why: 'WORD', shortOf: null };
   const hold = heldAt(route.holds, me, word);
   const isOff = route.toRunway && word.mayTakeOff && hold === null;
-  const isInSlot = hold !== null && hold.toM === null && route.slotM !== undefined && me.alongM < route.slotM + OVER_M;
+  const isMadeSafe = !route.toRunway && route.slotM !== undefined && word.isSafe === false && me.alongM < route.slotM + OVER_M;
+  const isInSlot = isMadeSafe || hold !== null && hold.toM === null && route.slotM !== undefined && me.alongM < route.slotM + OVER_M;
   const wordM = isInSlot ? route.slotM : hold ? shortOf(hold, me.noseM) : isOff ? Infinity : route.lengthM;
   // one that is already on the runway it takes off from does not wait for who is beside it
   const { atM: trafficM, id: behindId } = others.reduce((least, o) => { const atM = behind(route.points, me, o); return atM < least.atM ? { atM, id: o.id ?? null } : least; }, { atM: Infinity, id: null });
@@ -75,7 +77,7 @@ function howFar(route, me, word, others) {
   const isAtRunway = route.toRunway && me.alongM + me.noseM > route.holds.at(-1).atM - GOES_M;
   if (most === Infinity) return { stopM: null, tower: isAtRunway ? 'GO' : 'TAXI', why: null, shortOf: null };
   const isLinedUp = route.toRunway && hold === null && trafficM >= wordM;
-  const why = trafficM < wordM ? 'TRAFFIC' : hold ? 'RUNWAY' : isLinedUp && !isOff ? 'LINED_UP' : null;
+  const why = trafficM < wordM ? 'TRAFFIC' : isMadeSafe ? 'SLOT' : hold ? 'RUNWAY' : isLinedUp && !isOff ? 'LINED_UP' : null;
   return { stopM: Math.max(most, 0), tower: isAtRunway && hold === null && word.mayEnter ? 'GO' : 'TAXI', why, shortOf: hold?.ends ?? null, behindId: why === 'TRAFFIC' ? behindId : null };
 }
 

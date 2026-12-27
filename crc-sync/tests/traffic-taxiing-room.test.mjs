@@ -168,3 +168,26 @@ test('fighters wait in the last chance side by side; the slot is free again once
   k.put('f3', stands[0], { spot: stands[0].id });
   assert.equal(waitsAt('f3', 3), 0);
 });
+
+test('a fighter that landed stands two minutes in the last chance, then taxis on; its slot is free again', () => {
+  const k = fieldKit();
+  Object.assign(k.t, { isFighter: true });
+  const net = networks.of('LTAG');
+  const { toLatLon } = require('../src/ground/geometry.js');
+  const pad = net.pads.find(p => p.runwayEnd === 'LTAG/05');
+  const off = toLatLon(net.origin, { x: pad.through.x - pad.u.x * 30 + 34, y: pad.through.y - pad.u.y * 30 + 25 });
+  const hdg = (Math.atan2(pad.u.x, pad.u.y) * 180 / Math.PI + 360) % 360;
+  k.put('f1', off, { hdg, isIn: true });
+  k.all.get('f1').step = { name: 'TAXIING_IN', end: 'LTAG/23' };
+  const look = () => { k.look('f1'); k.look('f1'); return k.t.orders.get(1).stopM; };
+  const slotM = look();
+  assert.notEqual(slotM, null);
+  const slot = pad.slots.at(-1);
+  Object.assign(k.all.get('f1'), toLatLon(net.origin, slot));
+  k.t.now += 60_000;
+  assert.equal(look(), slotM);
+  k.t.now += 119_000;
+  assert.equal(look(), slotM);
+  k.t.now += 2_000;
+  assert.notEqual(look(), slotM);
+});

@@ -25,6 +25,7 @@ const IN_PLACE_M = 15;
 const STANDS_KT = 1;
 const FACING_MS = 60_000;  // two that wait for each other so long do so for ever
 const STANDS_MS = 20 * 60_000; // one that has not moved for so long will not: its engines take up to 7 minutes, and DCS itself takes it away after 70
+const SAFE_MS = 120_000;   // in the last chance after its landing
 const MOVED_M = 5;
 const SEEN_NM = 0.5;       // a player so near would see one disappear
 const GOES = Object.freeze({ isToTaxi: true, isHeld: false, mayCross: () => true, mayEnter: true, mayTakeOff: true });
@@ -43,7 +44,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
   const kept = new Map();      // id -> the parking place it is on its way to or in, { field, spot, isIn }
   const facing = new Map();    // id -> since when it and another wait for each other
   const stood = new Map();     // id -> where it stands and since when, { lat, lon, at }
-  const slots = new Map();     // id -> where it waits for its runway, { field, end, slot: number|null }, null: at the hold line
+  const slots = new Map();     // id -> where it waits for its runway, { field, end, slot: { id, runwayEnd }|null, since }, null: at the hold line; `since` when it stands there
   let mission = null;          // of the object ids
 
   function objectIdOf(ac) {
@@ -124,24 +125,34 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
     return { things, parked, places: [...runway.onTheGround(field, null).map(t => localM(net.origin, t)), ...parked] };
   }
 
-  /** The slot in the last chance a fighter waits in, chosen once as it starts to taxi to that end; null: it waits at the hold line. */
+  /** The slot in the last chance a fighter waits in, chosen once as it starts to taxi to that end, or in from the far end of the runway it landed on; null: none. */
   function slotOf(ac, { isToTaxi, end }, from) {
     const { field, isIn } = ac.ground;
-    if (isIn || end === null || !isFighter(ac.dcsType)) return null;
+    if (!isFighter(ac.dcsType) || (!isIn && end === null)) return null;
     const had = slots.get(ac.id);
-    if (had?.end === end) return had.slot;
-    if (!isToTaxi) return null;
+    if (had && (isIn || had.end === end)) return had.slot;
+    const rowEnd = isIn ? directory.runwayEnds(ac.step.end).find(e => e !== ac.step.end) ?? null : end;
+    if (!isToTaxi || rowEnd === null) return null;
     const net = networks.of(field);
     const { places, parked, things } = standsOn(net, field);
     const wide = { spanM: sizeOf(ac.dcsType)?.spanM ?? 0, beside: [...parked, ...things] };
     const own = localM(net.origin, ac);
-    const slot = freeSlot(net, end, {
+    const found = freeSlot(net, rowEnd, {
+      isIn,
       places: places.filter(p => Math.hypot(p.x - own.x, p.y - own.y) > THERE_M),
-      kept: [...slots].filter(([id, s]) => id !== ac.id && s.field === field && s.slot !== null && !mover.isPastSlot(id)).map(([, s]) => s.slot),
-      isReached: (id) => mover.metersTo(field, from, { runwayEnd: end, slot: id }, standing(net, field, trackIdOf(ac)), wide) !== null,
+      kept: [...slots].filter(([id, s]) => id !== ac.id && s.field === field && s.slot !== null && !mover.isPastSlot(id)).map(([, s]) => s.slot.id),
+      isReached: (id) => mover.metersTo(field, from, { ...(isIn ? { spot: ac.ground.spot } : { runwayEnd: end }), slot: { id, runwayEnd: rowEnd } }, standing(net, field, trackIdOf(ac)), wide) !== null,
     });
-    slots.set(ac.id, { field, end, slot });
+    const slot = found === null ? null : { id: found, runwayEnd: rowEnd };
+    slots.set(ac.id, { field, end, slot, since: null });
     return slot;
+  }
+
+  /** Whether one that landed has stood in its slot long enough. */
+  function isSafe(ac) {
+    const had = slots.get(ac.id);
+    if (had?.slot && had.since === null && mover.isInSlot(ac.id, ac.groundKt)) had.since = wallClock.now();
+    return !had?.slot || (had.since !== null && wallClock.now() - had.since >= SAFE_MS);
   }
 
   return {
@@ -184,7 +195,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
       const others = goes ? [] : runway.onTheGround(field, trackIdOf(ac)).map(t => ({ id: t.trackId.replace(/^sim:/, ''), lat: t.lat, lon: t.lon, noseM: OTHER_NOSE_M }));
       const word = wordOf(ac, facts);
       const place = { id: ac.id, objectId, lat: ac.lat, lon: ac.lon, hdg: isInItsPlace(ac) ? null : ac.hdg, kt: ac.groundKt, noseM: noseOf(ac) };
-      const seen = mover.move(place, field, { ...word, ...(goes ? GOES : {}), slot: slotOf(ac, word, place) }, others);
+      const seen = mover.move(place, field, { ...word, ...(goes ? GOES : {}), slot: slotOf(ac, word, place), isSafe: ac.ground.isIn && isSafe(ac) }, others);
       if (seen.why === 'OTHER_END' && !takeoffEnds.refused().includes(word.end)) {
         takeoffEnds.refuses(word.end);
         log.warn('DCS does not take off from that runway end', { end: word.end });

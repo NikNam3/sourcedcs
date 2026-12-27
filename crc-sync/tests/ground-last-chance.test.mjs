@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../src/facility/directory.js');
 const { loadNetworks, problemOf } = require('../src/ground/network.js');
-const { routeOverSlot, freeSlot } = require('../src/ground/last-chance.js');
+const { routeOverSlot, routeInOverSlot, freeSlot } = require('../src/ground/last-chance.js');
 const { routeOver } = require('../src/ground/route.js');
 const { howFar } = require('../src/ground/how-far.js');
 const { createMover } = require('../src/ground/mover.js');
@@ -56,7 +56,7 @@ test('one that waits in its slot is not in the way of its neighbour, who was cle
   const orders = new Map();
   const hook = { drive: (id, o) => orders.set(id, o), of: () => null, forget() {}, missionLoaded() {} };
   const mover = createMover({ networks: { of: () => net }, hook, wallClock: { now: () => 0 }, log: { warn() {} } });
-  const word = (slot, w = {}) => ({ ...WORD, end: 'LTAG/05', via: null, spot: null, slot: named(slot).id, ...w });
+  const word = (slot, w = {}) => ({ ...WORD, end: 'LTAG/05', via: null, spot: null, slot: { id: named(slot).id, runwayEnd: 'LTAG/05' }, ...w });
   const near = named('100');
   const plane = (id, p, hdg) => ({ id, objectId: id === 'a' ? 1 : 2, lat: p.lat, lon: p.lon, hdg, kt: 0, noseM: 7.5 });
   const course = 53;
@@ -72,12 +72,41 @@ test('one that waits in its slot is not in the way of its neighbour, who was cle
   assert.equal(mover.isPastSlot('b'), false);
 });
 
+/** Off the runway at the row's end, on the taxiway beside the place kept free, `m` before it. */
+function comingOff(pad, m) {
+  const r = net.runways.find(x => x.ends.some(e => e.end === pad.runwayEnd));
+  const course = pad.runwayEnd === r.ends[0].end ? geometry.bearing(r.a, r.b) : geometry.bearing(r.b, r.a);
+  const ahead = { x: Math.sin(course * Math.PI / 180), y: Math.cos(course * Math.PI / 180) };
+  const p = { x: pad.through.x + ahead.x * pad.joinM - pad.u.x * m, y: pad.through.y + ahead.y * pad.joinM - pad.u.y * m };
+  return { ...p, hdg: geometry.bearing({ x: 0, y: 0 }, pad.u) };
+}
+
+test('one that landed goes through the place kept free and along the lane into its slot, then to its stand, over no runway before that', () => {
+  for (const pad of net.pads) for (const m of [20, 40]) for (const s of net.spots.filter(x => !x.isShelter && !x.isLastChance && x.widthM < 30)) for (const slot of pad.slots) {
+    const way = routeInOverSlot(net, { from: comingOff(pad, m), runwayEnd: pad.runwayEnd, slot: slot.id, spot: s.id });
+    assert.ok(way, `${pad.runwayEnd} ${slot.name} to ${s.name}`);
+    assert.ok(way.slotM < 330, `${slot.name}: ${way.slotM}`);
+    assert.ok(geometry.alongLine(way.points, pad.through).offM < 3 && !way.toRunway);
+    assert.ok(geometry.distance(geometry.pointAt(way.points, way.slotM), slot) < pad.aheadM + 2, slot.name);
+    assert.ok(geometry.distance(way.points.at(-1), s) < 1);
+  }
+});
+
+test('the first that landed goes to the far end of the row, and stays until it is made safe', () => {
+  const [pad] = net.pads;
+  assert.equal(freeSlot(net, pad.runwayEnd, { kept: [], places: [], isReached: () => true, isIn: true }), named('120').id);
+  const way = routeInOverSlot(net, { from: comingOff(pad, 20), runwayEnd: pad.runwayEnd, slot: named('120').id, spot: named('100').id });
+  const at = (alongM, isSafe) => howFar(way, { alongM, kt: 0, noseM: 7.5 }, { ...WORD, isSafe }, []);
+  assert.deepEqual([at(0, false).stopM, at(0, false).why], [way.slotM, 'SLOT']);
+  assert.notEqual(at(way.slotM, true).stopM, way.slotM);
+});
+
 test('DCS has too few points for the way over the slot: the normal one, to the hold line', () => {
   let last; const warned = [];
   const hook = { drive: (_id, o) => { last = o; }, of: () => (last ? { key: last.way.key, why: last.way.points.length === over('LTAG/05', '116').points.length ? 'NO_ROOM' : null, isSet: false } : null), forget() {}, missionLoaded() {} };
   const mover = createMover({ networks: { of: () => net }, hook, wallClock: { now: () => 0 }, log: { warn: (text) => warned.push(text) } });
   const near = named('100');
-  const look = () => mover.move({ id: 'a', objectId: 1, lat: near.lat, lon: near.lon, hdg: null, kt: 0, noseM: 7.5 }, 'LTAG', { ...WORD, end: 'LTAG/05', via: null, spot: null, slot: named('116').id }, []);
+  const look = () => mover.move({ id: 'a', objectId: 1, lat: near.lat, lon: near.lon, hdg: null, kt: 0, noseM: 7.5 }, 'LTAG', { ...WORD, end: 'LTAG/05', via: null, spot: null, slot: { id: named('116').id, runwayEnd: 'LTAG/05' } }, []);
   look(); look(); look();
   assert.equal(warned.length, 1);
   assert.equal(last.way.points.length, routeOver(net, { from: { ...near, hdg: null }, to: { runwayEnd: 'LTAG/05' } }).points.length);
