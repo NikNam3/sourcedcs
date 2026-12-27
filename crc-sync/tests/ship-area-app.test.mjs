@@ -1,5 +1,5 @@
 // The ship's area in the app (docs/adr/0222): createApp with a carrier's facility file starts, asks the one lookup where she is
-// (nobody measures it yet: she has no area) and the sign-ons who is aboard.
+// (until DCS shows her she has no area) and the sign-ons who is aboard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -40,7 +40,11 @@ test('the app with a carrier: FACSFAC\'s until she is measured and somebody is a
   const who = () => app.airspace.areas.jurisdictionAt({ lat: 34.5, lon: 34.5, altFt: 5000 }).positionIds;
   app.efsp.positionStores.get('CARRIER').setSignedOnPositions('u1', 'U1', ['CV_STRIKE']);
   assert.deepEqual(who(), ['FACSFAC'], 'nobody measures her yet');
-  app.flight.lookupsFor.shipPosition = () => ({ lat: 34.5, lon: 34.5, headingDeg: 0, kt: 12 }); // backend 3's
+  grpcClient.emit('unit', { id: 2453, name: 'Mother', type: 'CVN_72', category: 4, coalition: 3, lat: 34.5, lon: 34.5, alt: 0, heading: 0, course: 0, groundSpeed: 6, verticalSpeed: 0, group: 1299, numberInGroup: 1 });
+  app.tickers.find(x => x.name === 'ships').tick();
+  const at = app.flight.lookupsFor.shipPosition('CVN72');
+  assert.deepEqual([at.lat, at.lon, Math.round(at.kt)], [34.5, 34.5, 12]);
+  assert.equal(app.flight.ships.observationOf('CVN72'), null, 'no weather in this test');
   assert.deepEqual(who(), ['CV_STRIKE']);
   app.efsp.positionStores.get('CARRIER').setSignedOnPositions('u1', 'U1', []);
   assert.deepEqual(who(), ['FACSFAC']);

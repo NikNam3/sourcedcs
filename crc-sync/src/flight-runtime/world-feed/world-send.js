@@ -15,6 +15,7 @@ const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:$
 function keyOf(world, input) {
   if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(recordOf(world, input.end.subjectId)) };
   if (input.link) return { key: `${input.link.subjectId} link ${input.link.flightId ?? input.link.unit}`, version: factVersions(recordOf(world, input.link.subjectId)) };
+  if (input.shipAircraft) return { key: `${input.shipAircraft.ship} make ${input.shipAircraft.unit}`, version: null };
   if (input.create) {    // a flight for a ship aircraft (ship-aircraft.js)
     const { shipAircraft, callsign } = input.create;
     return { key: `${shipAircraft} create ${callsign}`, version: factVersions(recordOf(world, shipAircraft)) };

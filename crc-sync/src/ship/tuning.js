@@ -22,6 +22,7 @@ const SHIP = Object.freeze({
   turningDeg: 2,           // local: in her own turn it is about 5
   straightSec: 20,         // local: less than straightDeg within it, she sails straight again
   straightDeg: 1,          // local
+  areaEmptySec: 3,         // local: nobody in the landing area for so long, it is clear
   missingSec: 30,          // local: so long away while the rest of the picture is there, a unit is gone from DCS
   // a jet at her (measured/jet.js), local where it does not say otherwise
   jet: Object.freeze({

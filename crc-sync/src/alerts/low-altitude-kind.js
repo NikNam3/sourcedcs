@@ -7,6 +7,7 @@
 //   else the general terrain monitor (low-altitude.js), unless the track is on final to the end it is cleared to (the
 //     approach path monitor's place) or inside an airport's inhibit area, within INHIBIT_NM of any runway end (STARS
 //     adapts MSAW inhibit areas round its airports, or every departure and pattern alerts): `LA:<track>`
+// None where a ship allows low flight: her final, her pattern, just after a launch (docs/adr/0223).
 // Shown at the flight's track control (audience.js), audible, `LA` in line 0. A flight that is not IFR raises none, unless
 // its pilot asks for it (JO 7110.65 5-14-7 a). The controlling Position switches one track off, or a VFR one on, as STARS
 // does per track (inhibitTrack; inhibit-wire.js). No terrain cache for the theater: no LA at all, and `off()`
@@ -31,10 +32,11 @@ const VISUAL = ['VFR', 'SVFR'];
  * @param {(track) => number|null} deps.modeCFt the Mode C report of a track (transponder on), feet
  * @param {() => object|null} deps.missionData
  * @param {(lat, lon) => number|null} deps.convergenceAt
+ * @param {(trackId) => boolean} [deps.isLowAtShip] it flies where a ship allows it to be low (flight-runtime/ships/index.js)
  * @param {{ lowAltitude: object, approachPath: object }} deps.config alerting.json
  */
 function createLowAltitudeKind(deps) {
-  const { terrainStore, directory, flightOfTrack, modeCFt, missionData, convergenceAt, config } = deps;
+  const { terrainStore, directory, flightOfTrack, modeCFt, missionData, convergenceAt, config, isLowAtShip = () => false } = deps;
   const allEnds = directory.fieldIds().flatMap(f => directory.endsOfField(f));
   const glidepathEnds = allEnds.filter(e => directory.glidepathOf(e));
   const thresholds = allEnds.map(e => directory.endGeometry(e)?.threshold).filter(Boolean);
@@ -74,7 +76,7 @@ function createLowAltitudeKind(deps) {
         const flight = flightOfTrack(track.id);
         if (flight && isInhibited(id, flight)) { inhibited.add(id); continue; }
         const modeC = flight ? modeCFt(track) : null;
-        if (!flight || !Number.isFinite(modeC)) continue;
+        if (!flight || !Number.isFinite(modeC) || isLowAtShip(track.id)) continue;
         const t = targetOf(track, { missionData: md, convergenceAt });
         if (t.airborne === false) continue;
         let alert = t.courseTrue === null ? null : apm(t, modeC, flight);

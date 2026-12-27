@@ -7,13 +7,15 @@
 //   store       the flight world, its history and its file (store/flight-store.js, Task 9)
 //   tracker     where each strip's track is by the radars' returns, coasting without them (tracker/, docs/adr/0213)
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
+//   ships       what DCS shows of the ships and the jets at them (ships/index.js, docs/adr/0223): the lookups shipMotion,
+//               shipPosition and coastNm, and the world inputs of a deck
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
 //   commands    the one way to type on a strip (commands.js): the wire's, the automatic controller's, the traffic's
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
-//   tickers     flight-recheck (the feed, then the wire's 1 Hz check), ship-aircraft (world-feed/ship-aircraft.js, ADR 0220),
+//   tickers     ships (before the feed, which opens a window by what she does), flight-recheck (the feed, then the wire's 1 Hz check), ship-aircraft (world-feed/ship-aircraft.js, ADR 0220),
 //               own-sectors (own-sectors.js) and flight-plans (the
 //               plan link)
 // The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
@@ -28,6 +30,7 @@ const { createWhoseRadars } = require('./tracker/whose-radars.js');
 const { loadTrackerSettings } = require('./tracker/settings.js');
 const { noRadars } = require('./tracker/returns.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
+const { createShips } = require('./ships/index.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
@@ -86,6 +89,9 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
  * @param {(altM) => number|null} d.pressureAltFt what the altimeter reads at a true altitude (altimetry.js; Mode C)
+ * @param {{ grid }|null} [d.terrainStore] src/terrain.js: the coast near a ship; none: no distance to it is known
+ * @param {() => object|null} [d.weather] sim.weather's value, for the wind over a ship's deck; none: unknown
+ * @param {(place) => object|null} [d.observationAt] the weather at a place (sim/field-observations.js)
  * @param {() => object|null} d.missionData the loaded mission (the hub's)
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
@@ -104,12 +110,16 @@ function createFlightRuntime(d) {
   const tracker = createTracker({ radar: d.radar ?? noRadars(() => wallClock.now()), trackView, settings: loadTrackerSettings(),
     whoseRadars: createWhoseRadars({ directory, staffed: staffing.staffed }) });
 
+  let ships = null;    // bound below: it reads and tells the store
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces, coastViewOf: tracker.viewOf,
+    shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
     adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
+  ships = createShips({ directory, store, trackStore, terrainStore: d.terrainStore ?? null, weather: d.weather ?? (() => null),
+    observationAt: d.observationAt ?? (() => null), convergenceAt: d.convergenceAt, wallClock, log });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });
   const shipAircraft = createShipAircraftFeed({ store, codes, lookupsFor, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
@@ -131,12 +141,13 @@ function createFlightRuntime(d) {
     alertsAsTracked: alertsAsTracked(store),
   };
   const tickers = [
+    { name: 'ships', periodMs: TICK_MS, tick: () => ships.tick() },
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
     { name: 'ship-aircraft', periodMs: TICK_MS, tick: () => shipAircraft.tick() },
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
+  return { directory, tracker, trackView, lookupsFor, store, ships, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };

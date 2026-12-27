@@ -72,3 +72,10 @@ test('a VFR flight raises none, on final or away from it, until its controller s
   rules = 'IFR';
   assert.equal(find(away, { kind }).length, 1, 'a pop-up clearance');
 });
+
+test('at a ship: low where she allows it is no alert', () => {
+  const low = track({ lat: 37.3, lon: 35.9 }, 400, 0);
+  const at = (isLowAtShip) => find(low, { kind: createLowAltitudeKind({ terrainStore: terrain(), directory, flightOfTrack: () => FLIGHT, modeCFt: (x) => x._modeC,
+    missionData: () => ({ airports: [] }), convergenceAt: () => 0, config: CFG, isLowAtShip }) }).length;
+  assert.deepEqual([at(() => false), at((id) => id === 9)], [1, 0]);
+});

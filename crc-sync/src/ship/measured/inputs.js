@@ -1,0 +1,80 @@
+'use strict';
+
+// What the flight store is told of what DCS shows at a ship (state page A1 to A5, A8, A10, D6), as world inputs. Pure. Each is asked for
+// against the world as the one before left it (flight-runtime/ships/tell.js), and DCS is always believed.
+//   jetInputs     one aircraft, in this order:
+//     made        it stands on deck, or comes in on her final or pattern, and she has no ship aircraft for it. It gets the side number it
+//                 had at her last (nothing in DCS says one). One a controller dropped is not made again while it stands there
+//     seen        an approach has begun, told once for each: a controller may have waved it off since
+//     off         it has left the deck
+//     passed      it went past the deck, or away from the final
+//     ABOARD      it stands on deck and she thought it was flying
+//   goneInputs    an aircraft whose DCS unit is gone
+//   areaInputs    the landing area is clear after a landing
+
+const { allOf, shipAircraftOf, isOnDeck, shipAircraftOfFlight } = require('../../flight/ship-aircraft/reads.js');
+const { unitOfFlight } = require('../../flight/ship-aircraft/visitor.js');
+
+const isActive = (record) => record.life.state === 'ACTIVE';
+const isComing = ({ facts: { recovery } }) => recovery.state === 'COMMENCED' && !recovery.values.wavedOff;
+const world = (subjectId, fact, kind, args = {}) => ({ source: 'world', subjectId, fact, kind, args });
+const end = (subjectId, reason) => ({ source: 'world', end: { subjectId, reason } });
+
+/** The ship aircraft that is this DCS unit: by its unit, or the one of the flight whose track the unit is; null: none, or not known which. */
+function aircraftOfUnit(w, unit) {
+  const its = allOf(w).find(a => isActive(a) && a.unit === unit);
+  if (its) return its;
+  const flight = Object.values(w.flights).find(f => isActive(f) && unitOfFlight(f) === unit);
+  const flown = flight ? shipAircraftOfFlight(w, flight.id) : [];
+  return flown.length === 1 && flown[0].unit === null ? flown[0] : null;
+}
+
+/** The number in an id, `sa12`: the newest record is the highest. */
+const age = (a) => Number(a.id.slice(2));
+const lastOf = (w, ship, unit) => allOf(w).filter(a => a.unit === unit && a.ship === ship && !isActive(a)).sort((a, b) => age(b) - age(a))[0] ?? null;
+
+/** Whether a controller took it off her list and it has stood there since. */
+const wasDropped = (w, ship, unit) => aircraftOfUnit(w, unit) === null && lastOf(w, ship, unit)?.life.reason === 'DROPPED';
+
+/** Whether she knows already that it is on its way down. */
+const isExpected = (w, unit) => { const its = aircraftOfUnit(w, unit); return its !== null && isComing(its); };
+
+function make(w, ship, unit, type) {
+  const side = lastOf(w, ship, unit)?.side ?? null;
+  const isFree = !shipAircraftOf(w, ship).some(a => a.side === side);
+  return { source: 'world', shipAircraft: { ship, unit, side: isFree ? side : null, type } };
+}
+
+/**
+ * @param {World} w
+ * @param {{ ship: string, unit: number, type: string|null, jet: Jet, isDropped: boolean, told: { approach, off, aboard } }} seen
+ *   `told`: what has been told of this approach, this launch, this landing already
+ * @returns {Array<{ input, tells?: string }>} `tells` is the key of `told` it settles
+ */
+function jetInputs(w, { ship, unit, type, jet, isDropped, told }) {
+  const isHere = jet.phase !== 'AIR';
+  const its = aircraftOfUnit(w, unit);
+  if (!its) return isHere && !(isDropped && jet.phase === 'DECK') ? [{ input: make(w, ship, unit, type) }] : [];
+  if (its.ship !== ship) return isHere ? [{ input: end(its.id, 'GONE') }] : [];
+
+  const { launch, recovery } = its.facts;
+  const isListed = ['LISTED', 'UP_AND_READY'].includes(launch.state);
+  const out = [];
+  if (['PATTERN', 'FINAL'].includes(jet.phase) && !told.approach && !isComing(its)) out.push({ input: world(its.id, 'recovery', 'seen'), tells: 'approach' });
+  const hasLeft = jet.hasLeftDeck && !told.off && launch.values.offAt === null && launch.state === 'NONE' && recovery.state === 'NONE';
+  if (jet.isAloft && (isListed || hasLeft)) out.push({ input: world(its.id, 'launch', 'off'), tells: 'off' });
+  if (jet.passed && recovery.state === 'COMMENCED') out.push({ input: world(its.id, 'recovery', 'passed', { touched: jet.passed.touched }) });
+  const wasFlying = jet.hasLanded || recovery.state === 'COMMENCED' || launch.values.offAt !== null;
+  if (jet.phase === 'DECK' && !told.aboard && wasFlying && !isOnDeck(w, its)) out.push({ input: end(its.id, 'ABOARD'), tells: 'aboard' });
+  return out;
+}
+
+const goneInputs = (w, ship, isMissing) => shipAircraftOf(w, ship).filter(a => a.unit !== null && isMissing(a.unit)).map(a => ({ input: end(a.id, 'GONE') }));
+
+/** @param {boolean} isEmpty nobody has stood in the landing area for a moment */
+function areaInputs(w, ship, isEmpty) {
+  const area = w.places[ship]?.facts.landingArea;
+  return isEmpty && area?.state === 'FOUL' && area.values.why === 'LANDING' ? [{ input: world(ship, 'landingArea', 'cleared') }] : [];
+}
+
+module.exports = { aircraftOfUnit, jetInputs, goneInputs, areaInputs, wasDropped, isExpected };

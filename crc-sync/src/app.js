@@ -182,7 +182,8 @@ function createApp(deps = {}) {
   const flight = createFlightRuntime({
     env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, radar: radarPicture.returns, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
-    pressureAltFt,
+    pressureAltFt, terrainStore: radarPicture.terrainStore,
+    weather: () => atis.weather.weather(), observationAt: (place) => atis.observationAt(place), // asked by a tick, long after both are built
     missionData: () => hubLink.get().getMissionData(),
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
@@ -214,7 +215,7 @@ function createApp(deps = {}) {
 
   // ── The monitors, and the one place efsp-alerts is composed ────────────────────────────────────────
   const monitors = buildMonitors({
-    efsp, airspaces: airspace.areas, directory, flight: flight.adapters, flightStore: flight.store, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
+    efsp, airspaces: airspace.areas, directory, flight: flight.adapters, flightStore: flight.store, ships: flight.ships, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
     terrainStore: radarPicture.terrainStore,
   });
 

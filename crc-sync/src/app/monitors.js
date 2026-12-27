@@ -27,6 +27,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {object} deps.directory the facility directory (src/facility/directory.js): the runway safety logic's fields
  * @param {object} deps.flight the flight runtime's `adapters` (src/flight-runtime/index.js)
  * @param {{world: () => object}} deps.flightStore the flight runtime's store, whose relations inhibit pairs
+ * @param {{minimaFor: Function, isLowAtShip: Function}} deps.ships the ships as measured (src/flight-runtime/ships/index.js)
  * @param {object} deps.missionClock
  * @param {object} deps.trackStore
  * @param {object} deps.surveillance `{ transponders, identity }`
@@ -36,7 +37,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {{beacon?:Function, callsign?:Function}} [deps.trackSeams]
  * @param {{elevationAt:Function}|null} [deps.terrainStore] the ground under an MCI intruder (docs/adr/0118); null: sea level
  */
-function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
+function buildMonitors({ efsp, airspaces, directory, flight, flightStore, ships, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
   const { transponders, identity } = surveillance;
   const alertingConfig = loadAlertingConfig();
 
@@ -63,6 +64,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
       ? (track) => (trackSeams.beacon(track) != null ? track.alt / 0.3048 : null)
       : (track) => (transponders.transponderOf(track) && Number.isFinite(track.alt) ? indicatedAltFt(track.alt, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()) : null),
     missionData: () => hubLink.get().getMissionData(), convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
+    isLowAtShip: ships.isLowAtShip,
     config: { lowAltitude: alertingConfig.lowAltitude, approachPath: alertingConfig.approachPath },
   }) : null;
   // ATPA (alerts/atpa-kind.js): the CWT wake and radar minima on every final, at the follower's track control.
@@ -81,6 +83,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     trackedFlights: () => flight.identity.trackedFlights(),
     // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).
     ...inhibits,
+    minimaFor: ships.minimaFor, // two at one ship (CV NATOPS 4.3)
     // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
     mciShownAt: mciShownAtFor({ directory, isAtcPosition, terrainStore }),
