@@ -54,7 +54,8 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
       else if (a.landing) Object.assign(a, { deaf: 1 });
     }
     if (what === 'park' && !aircraft.has(names)) {
-      const at = spotAt(Number(/Term_Index==(\d+)/.exec(lua)[1]));
+      const asked = Number(/Term_Index==(\d+)/.exec(lua)[1]);
+      const at = spotAt(fake.putsInto[asked] ?? asked);
       if (!at) return { ok: false, why: 'no such parking place' };
       aircraft.set(names, { id: nextId++, name: `${names}-1`, group: names, type: /type="([^"]+)",skill/.exec(lua)[1], ...at, alt: GROUND_M, speed: 0, way, heading: 0, isParked: true, isStarted: false });
     }
@@ -103,7 +104,9 @@ function createFakeAircraft({ landAt = null, firstId = 9000, wind = STILL, spotA
   const fake = {
     /** DCS says yes to a landing and flies a wide circle instead. */
     isFieldTaken: false,
-    /** Its parking places, [Term_Index, lat, lon]. */
+    /** Places it does not give: asked for one, it puts the aircraft into the other. */
+    putsInto: {},
+    /** Its parking places, [Term_Index, lat, lon] and false for one that is taken. */
     places,
     evalLua, aircraft, asked, hook,
     /** `dtS` pass. @returns {object[]} what flies then: { id, name, group, type, lat, lon, alt (m), course, heading,

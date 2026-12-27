@@ -18,6 +18,7 @@ function createDeparture({ taxiing, runway, dcs }) {
       if (!facts || !isInDcs) return same;
       const { surface, clearance } = facts;
       const isMoving = ac.step.name !== 'COLD';
+      if (!isMoving && taxiing.isElsewhere(ac)) return { ...same, isOver: true };
       const taxi = isMoving ? taxiing.look(ac, facts, { goes: ac.step.name === 'TAKING_OFF' }) : null;
       const isAuto = !taxiing.isTowerHuman(ac.ground.field);
       const { step, order } = nextStep(ac.step, {

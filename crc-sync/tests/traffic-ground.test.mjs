@@ -84,6 +84,24 @@ test('DCS has its parking places numbered anew: nobody is moved, arrivals as bef
   assert.ok(k.logs.some(([text]) => /other parking places/.test(text)), JSON.stringify(k.logs));
 });
 
+test('a place DCS says is taken is not asked for; one it silently swaps for another: taken away, and the next comes elsewhere', async () => {
+  const usual = groundKit();
+  const first = usual.aircraft(await departure(usual)).ground.spot;
+  const k = groundKit();
+  k.dcs.places.find(([id]) => id === first).push(false);
+  const second = k.aircraft(await departure(k)).ground.spot;
+  assert.notEqual(second, first);
+
+  const m = groundKit();
+  m.dcs.putsInto[first] = second;
+  const id = await departure(m);
+  await until(m, id, 60, () => m.record(id).life.state !== 'ACTIVE', 'taken away');
+  assert.ok(m.logs.some(([text]) => /another parking place/.test(text)), JSON.stringify(m.logs));
+  const next = await departure(m);
+  assert.notEqual(m.aircraft(next).ground.spot, first);
+  await until(m, next, 1200, () => surface(m, next).state === 'AIRBORNE', 'the next takes off');
+});
+
 test('without the DCS side: arrivals as before, no departures', async () => {
   const k = groundKit({ perHour: { QQQQ: 1 } });
   k.dcs.hook.isUp = false;

@@ -49,3 +49,33 @@ test('another mission: asked anew, and an answer of the last one does not count'
   k.asked[1](true, { places: RIGHT });
   assert.equal(k.check.isRight('QQQQ'), true);
 });
+
+test('the places DCS does not give: looked at again every few minutes, one it refused stays out until another mission', () => {
+  const k = kit();
+  k.check.isRight('QQQQ');
+  k.asked[0](true, { places: [[...RIGHT[0], false], [...RIGHT[1], true]] });
+  assert.deepEqual(k.check.takenAt('QQQQ'), [1]);
+  k.ms = 60_000;
+  k.check.isRight('QQQQ');
+  assert.equal(k.asked.length, 1);
+  k.check.refuses('QQQQ', 2);
+  k.ms = 130_000;
+  assert.equal(k.check.isRight('QQQQ'), true, 'right meanwhile');
+  k.asked[1](true, { places: RIGHT.map(p => [...p, true]) });
+  assert.deepEqual(k.check.takenAt('QQQQ'), [2]);
+  k.check.clear();
+  assert.deepEqual(k.check.takenAt('QQQQ'), []);
+});
+
+test('what the mission has standing there comes with the answer, and goes with the mission', () => {
+  const k = kit();
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+  k.check.isRight('QQQQ');
+  k.asked[0](true, { places: RIGHT, statics: [[34, 32, 41, true], [34.001, 32, 1, false]] });
+  assert.deepEqual(k.check.staticsAt('QQQQ').map(s => [s.spanM, s.isAircraft]), [[41, true], [1, false]]);
+  k.check.clear();
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+  k.check.isRight('QQQQ');
+  k.asked[1](true, { places: RIGHT, statics: {} }); // an empty Lua table
+  assert.deepEqual(k.check.staticsAt('QQQQ'), []);
+});
