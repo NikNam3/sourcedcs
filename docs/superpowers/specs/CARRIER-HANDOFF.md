@@ -98,6 +98,9 @@ the knots of each engine order, turn radii 1.5/0.75/0.5 NM, 1 NM between ships, 
 
 ## Later
 
+- **Due regard back at the coast** (the human, 2026-12-27: leave it for now, look into it later). A flight with due regard that flies back within 12 NM of a
+  coast keeps it, and the conflict alert stays off for it. Idea: turn the alert back on there and mark the flight, so the controller sorts it out with the
+  pilot; ending it by itself would say he is with ATC when nobody has talked to him. Code: `facts/due-regard.js`, `alerts/inhibits.js`.
 An alarm system (other ships, coast); the planner steering round other ships; launches with their own wind area; ship height in crc-sync's horizon check
 (ships count as height 0 today, so ship radars lose them at 14 NM instead of about 25); the comm-flow page still has the old Case I handover.
 
