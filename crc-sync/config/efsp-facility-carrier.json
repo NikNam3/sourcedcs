@@ -1,9 +1,8 @@
 {
   "facility": "CARRIER",
-  "displayOrder": 13,
-  "positions": ["FACSFAC", "CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
+  "displayOrder": 14,
+  "positions": ["CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
   "positionRoles": {
-    "FACSFAC": "CTR",
     "CV_STRIKE": "CV_STRIKE",
     "CV_MARSHAL": "CV_MARSHAL",
     "CV_APP_A": "CV_APP",
@@ -14,7 +13,6 @@
     "CV_HANDLER": "CV_HANDLER"
   },
   "sections": {
-    "FACSFAC": ["inbound", "outbound", "transit"],
     "CV_STRIKE": [],
     "CV_MARSHAL": [],
     "CV_APP_A": [],
@@ -24,8 +22,8 @@
     "CV_BRIDGE": [],
     "CV_HANDLER": []
   },
-  "create": ["FACSFAC", "CV_STRIKE", "CV_MARSHAL", "CV_DEP", "CV_PRIFLY"],
-  "file": ["FACSFAC", "CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
+  "create": ["CV_STRIKE", "CV_MARSHAL", "CV_DEP", "CV_PRIFLY"],
+  "file": ["CV_STRIKE", "CV_MARSHAL", "CV_APP_A", "CV_APP_B", "CV_DEP", "CV_PRIFLY", "CV_BRIDGE", "CV_HANDLER"],
   "fields": {},
   "ships": {
     "CVN72": {
@@ -136,26 +134,23 @@
     { "from": "CV_PRIFLY", "to": "CV_APP_B", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" }
   ],
   "outbound": {
-    "FACSFAC": { "released": true, "frequency": "contact" },
     "CV_DEP": { "released": true, "frequency": "contact" },
     "CV_STRIKE": { "released": true, "frequency": "contact" },
     "CV_MARSHAL": { "released": true, "frequency": "contact" },
     "CV_APP_A": { "released": true, "frequency": "contact" },
     "CV_APP_B": { "released": true, "frequency": "contact" }
   },
-  "inbound": { "FACSFAC": { "controlAt": "CHECK_IN" }, "CV_STRIKE": { "controlAt": "CHECK_IN" } },
+  "inbound": { "CV_STRIKE": { "controlAt": "CHECK_IN" } },
   "consolidation": {
-    "CV_STRIKE": ["FACSFAC"],
-    "CV_MARSHAL": ["CV_STRIKE", "FACSFAC"],
-    "CV_APP_A": ["CV_MARSHAL", "CV_STRIKE", "FACSFAC"],
-    "CV_APP_B": ["CV_APP_A", "CV_MARSHAL", "CV_STRIKE", "FACSFAC"],
-    "CV_DEP": ["CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE", "FACSFAC"],
-    "CV_PRIFLY": ["CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE", "FACSFAC"],
-    "CV_BRIDGE": ["CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE", "FACSFAC"],
-    "CV_HANDLER": ["CV_BRIDGE", "CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE", "FACSFAC"]
+    "CV_MARSHAL": ["CV_STRIKE"],
+    "CV_APP_A": ["CV_MARSHAL", "CV_STRIKE"],
+    "CV_APP_B": ["CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_DEP": ["CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_PRIFLY": ["CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_BRIDGE": ["CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"],
+    "CV_HANDLER": ["CV_BRIDGE", "CV_PRIFLY", "CV_DEP", "CV_APP_B", "CV_APP_A", "CV_MARSHAL", "CV_STRIKE"]
   },
   "positionClasses": {
-    "FACSFAC": "CIVIL_ATC",
     "CV_STRIKE": "CARRIER_ATC",
     "CV_MARSHAL": "CARRIER_ATC",
     "CV_APP_A": "CARRIER_ATC",
@@ -166,7 +161,6 @@
     "CV_HANDLER": "CARRIER_ATC"
   },
   "positionLetters": {
-    "FACSFAC": "F",
     "CV_STRIKE": "S",
     "CV_MARSHAL": "M",
     "CV_APP_A": "A",
@@ -177,7 +171,6 @@
     "CV_HANDLER": "H"
   },
   "positionRadars": {
-    "FACSFAC": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }, { "kind": "carrier", "radar": "approach", "coalition": "own" }],
     "CV_STRIKE": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
     "CV_MARSHAL": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
     "CV_APP_A": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
@@ -187,11 +180,9 @@
     "CV_BRIDGE": [{ "kind": "carrier", "radar": "approach", "coalition": "own" }, { "kind": "carrier", "radar": "search", "coalition": "own" }],
     "CV_HANDLER": []
   },
-  "radarSites": [{ "id": "FACSFAC-1", "name": "KANTARA", "lat": 35.38, "lon": 33.882, "elevM": 653 }],
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] },
-  "frequencyOwners": ["FACSFAC", "CVN-72"],
+  "frequencyOwners": ["CVN-72"],
   "positionServices": {
-    "FACSFAC": ["FACSFAC/CTR", "FACSFAC/CTR-VHF"],
     "CV_STRIKE": ["CVN-72/STRK"],
     "CV_MARSHAL": ["CVN-72/MRSHL"],
     "CV_APP_A": ["CVN-72/APP1"],

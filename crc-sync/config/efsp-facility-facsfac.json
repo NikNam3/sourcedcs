@@ -1,6 +1,6 @@
 {
   "facility": "FACSFAC",
-  "displayOrder": 12,
+  "displayOrder": 13,
   "positions": ["FACSFAC"],
   "positionRoles": {"FACSFAC": "CTR"},
   "sections": {"FACSFAC": ["inbound", "outbound", "transit"]},
@@ -13,7 +13,7 @@
   "consolidation": {},
   "positionClasses": {"FACSFAC": "CIVIL_ATC"},
   "positionLetters": {"FACSFAC": "F"},
-  "positionRadars": {"FACSFAC": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}]},
+  "positionRadars": {"FACSFAC": [{"kind": "approach", "airport": "*"}, {"kind": "enroute"}, {"kind": "carrier", "radar": "approach", "coalition": "own"}]},
   "radarSites": [{"id": "FACSFAC-1", "name": "KANTARA", "lat": 35.38, "lon": 33.882, "elevM": 653}],
   "frequencyOwners": ["FACSFAC"],
   "positionServices": {"FACSFAC": ["FACSFAC/CTR", "FACSFAC/CTR-VHF"]},

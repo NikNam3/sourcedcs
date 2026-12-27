@@ -6,8 +6,8 @@ tactical stays off) and [0222](0222-facsfac-nicosias-sectors-and-a-ships-own-are
 
 ## Decision
 
-1. **One Facility `CARRIER` holds the ship's Positions and FACSFAC** (`crc-sync/config/efsp-facility-carrier.json`). Who covers an empty seat is settled inside one file only, and FACSFAC covers
-   the ship's. Cover goes from the top down: each empty Position to the nearest one above it, never to one below.
+1. **The ship's Positions are one Facility, `CARRIER`, and FACSFAC is another** (`crc-sync/config/efsp-facility-{carrier,facsfac}.json`; amended by the human, 2026-12-27: they were one). Neither covers
+   the other. With FACSFAC closed, jets go out with due regard (`DUE`); with nobody aboard, FACSFAC works the air over the ship. STRIKE, and Red Crown when it comes, are the ship's. Cover goes from the top down: each empty Position to the nearest one above it, never to one below.
 2. **It ships doing nothing to DCS**: `steering.orders` and `tanker.orders` are false. A copy in the state directory turns them on.
 3. **A panel shows what the server sends and sends words.** Every key sends a line of `docs/strip-commands.md` on the flight wire, as the strips do. Whether a key works is the server's option for one of
    this session's Positions. No panel holds a rule, a Position or a role.

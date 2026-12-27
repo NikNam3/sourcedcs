@@ -48,7 +48,7 @@ test('a Facility signed on before the topology is kept, and the radio inputs lis
 });
 
 // The shipped Facilities in display order: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5).
-const SHIPPED = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'CARRIER'];
+const SHIPPED = ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'FACSFAC', 'CARRIER'];
 
 test('the shipped topology: Facilities in display order, roles, positions', () => {
   topo.setFacilityTopology(shippedTopology());

@@ -41,7 +41,7 @@ test('createApp starts on the new facility files', (t) => {
   t.after(() => p.restore());
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const { directory } = app.flight;
-  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'CARRIER']);
+  assert.deepStrictEqual(directory.facilityIds(), ['INCIRLIK', 'ANKARA', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD', 'KONYA', 'FACSFAC', 'CARRIER']);
   assert.ok(app.flight.store.world().places['LTAG/05'], 'the runway ends are places');
   assert.equal(app.flight.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'AUTO');
   assert.ok(app.flight.store.world().places['CVN72/CAT1'], 'the ship\'s catapults too');

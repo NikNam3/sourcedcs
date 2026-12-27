@@ -112,16 +112,18 @@ test('Marshal takes a jet that comes back: checked in, fuel, established; the to
   expect((await recovery(boss)).values.fuelLb).toBe(5500);
 });
 
-test('FACSFAC alone covers the ship and gets every panel of her; Incirlik approach gets none', async ({ browser }) => {
-  const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac');
+test('STRIKE alone covers the ship and gets every panel of her; FACSFAC and Incirlik approach get none', async ({ browser }) => {
+  const strike = await sit(browser, ['CV_STRIKE'], 'sp-strike');
+  const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac', [], 'FACSFAC');
   const approach = await sit(browser, ['AP'], 'sp-ap', [], 'INCIRLIK');
   const offered = (c) => c.page.evaluate(async () => (await import('/js/panels/ship/ship-reads.js')).shipIds());
-  await expect.poll(() => offered(facsfac), SLOW).toEqual([SHIP]);
+  await expect.poll(() => offered(strike), SLOW).toEqual([SHIP]);
+  expect(await offered(facsfac)).toEqual([]);
   expect(await offered(approach)).toEqual([]);
-  const ids = await facsfac.page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
+  const ids = await strike.page.evaluate(async () => Object.keys((await import('/js/panels/ship/ship-panels.js')).SHIP_PANELS));
   for (const id of ids) {
-    await facsfac.show(id);
-    await expect(facsfac.page.locator(`.${id}-panel`)).toBeVisible();
+    await strike.show(id);
+    await expect(strike.page.locator(`.${id}-panel`)).toBeVisible();
   }
 });
 

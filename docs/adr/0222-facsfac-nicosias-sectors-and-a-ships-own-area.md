@@ -11,7 +11,7 @@ no longer one area), [0191](0191-pickups-at-fields-without-an-operating-tower.md
 
 1. FACSFAC has Nicosia's sector East Low, surface to FL305, with the part Ercan had of it. Nicosia is five Positions (`LCCCWL`, `LCCCW`,
    `LCCCS1`, `LCCCS2`, `LCCCE`), named by the FIR's code as Ankara's are to be. FACSFAC has one Position, role `CTR`
-   (amended by [0226](0226-the-ships-panels-and-her-facility-file.md): it is in the carrier's Facility, which it covers, not in one of its own).
+   and a Facility of its own ([0226](0226-the-ships-panels-and-her-facility-file.md) point 1).
 2. FACSFAC is Class E below FL195 (as Ankara, H308) and Class C above (the published Nicosia CTA). Below FL195 the rest of Nicosia stays nobody's.
 3. Larnaca approach's air is left out of FACSFAC's below FL205: nobody's to FL195, West Low's from there. No area is made for Larnaca:
    it has no Position.
@@ -19,8 +19,8 @@ no longer one area), [0191](0191-pickups-at-fields-without-an-operating-tower.md
 5. **The sector lines are not in the repo.** They come from VATGlasses' file, which is CC BY-NC-SA 4.0 (credit, no
    commercial use, same licence) while this repo is MIT. The human allowed their use (2026-12-27): they reach production through the
    SOT's import, with the credit in each record's `sourceText`. The tool reads the file where it
-   lies, as it reads openAIP's, and the built file stays outside git. The two facility files (no coordinates of it) are test
-   fixtures, `crc-sync/tests/fixtures/facility-facsfac/`. Without `--nicosia` the build gives today's records.
+   lies, as it reads openAIP's, and the built file stays outside git. FACSFAC's facility file is shipped, Nicosia's (no coordinates of it) is a test
+   fixture, `crc-sync/tests/fixtures/facility-facsfac/`. Without `--nicosia` the build gives today's records.
 
 **The ship's area** (`crc-sync/src/airspace/ship-areas.js`)
 

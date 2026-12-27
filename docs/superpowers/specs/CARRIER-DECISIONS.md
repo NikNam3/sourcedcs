@@ -1,13 +1,13 @@
 # Carrier: what was decided without the human (night of 2026-12-27)
 
-Each can be changed; most are one number, one word or one line. What is costly to change is marked **costly**. "Not done" lists what the reviews found and was left.
+Each can be changed; most are one number, one word or one line. "Not done" lists what the reviews found and was left.
 
 ## The facility file and FACSFAC
 
-- FACSFAC and the carrier are one Facility file. **Costly**: two files need cover between Facilities, which does not exist.
+- FACSFAC and the carrier are two Facility files (the human, 2026-12-27). Neither covers the other; with FACSFAC closed jets go out with `DUE`, typed by the controller who has them.
 - The escorts' unit names in the mission (`CVN-72 CG1`, …) are made up.
 - Nicosia's new sectors are not shipped: their file goes in with the SOT's outline import. Without FACSFAC's imported areas FACSFAC has no airspace and the ship no sea.
-- FACSFAC covering BRIDGE sees no strange ships on the bridge radar. Jets on a deck are not radar contacts.
+- Jets on a deck are not radar contacts.
 - All ship Positions may file. A ship's strip made by hand starts airborne. MARSHAL lists airborne flights before they check in.
 - FACSFAC and STRIKE frequencies made up (the human said so). Nicosia's from AIP quotes: CTR 126.305, W 125.505, WL 131.005, S1 124.205, S2 128.08. **To check in ENR 2.1: S1, S2, WL.**
 
@@ -60,5 +60,5 @@ Each can be changed; most are one number, one word or one line. What is costly t
 
 - Deck: with `orders` off again the stored jets stay on the panel until the mission restarts; a side number typed twice; a changed type in the file; the wheel's turn near a place; a listener left behind each time FLIGHT DECK is closed.
 - Panels: PRIFLY without BRIDGE has keys the server refuses (CHG, WIN, DELTA in Case II and III); HELM can throw an error when TRACK CONTROL comes on within 0.7 s of a key; AIR PLAN leaves a key listener behind at sign-off; no way back to the question "which ship"; SOUR cannot be taken back.
-- Records: a stranger that joined on deck loses its place on the list with AGAIN; a player who crashes within 30 s of a pass counts as landed; due regard back within 12 NM is left; a ship without `orders` is planned anew whenever she is off her route; a lone FACSFAC hands a flight entering the ship's area to himself and back; saved dev worlds from before do not load.
+- Records: a stranger that joined on deck loses its place on the list with AGAIN; a player who crashes within 30 s of a pass counts as landed; due regard back within 12 NM is left; a ship without `orders` is planned anew whenever she is off her route; saved dev worlds from before do not load.
 - Not looked at: two ships at once on a real server, the window under load, two crc-syncs on one DCS (never do that with `orders`).

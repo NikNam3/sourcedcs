@@ -256,7 +256,7 @@ launch and recovery windows; several formations, ordered by the bridge; Air Boss
 
 **Positions of a ship's Facility (my proposal).** Any of them can be combined.
 
-**Who covers an empty seat (the human, 2026-12-27): top down.** FACSFAC > STRIKE > MARSHAL > APPROACH A > APPROACH B > DEPARTURE > PRIFLY > BRIDGE > HANDLER.
+**Who covers an empty seat (the human, 2026-12-27): top down, inside the ship.** FACSFAC is a Facility of its own and covers nobody aboard; with it closed jets go out with due regard. STRIKE > MARSHAL > APPROACH A > APPROACH B > DEPARTURE > PRIFLY > BRIDGE > HANDLER.
 An empty seat goes to the nearest staffed seat above it, never to one below.
 
 - HANDLER has a mode, AUTO or MANUAL, and AUTO is the default: the system then works the deck for whoever has the seat, themselves or as cover. So nobody has to park jets because they cover it.

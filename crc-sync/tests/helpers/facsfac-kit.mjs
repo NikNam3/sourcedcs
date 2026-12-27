@@ -36,7 +36,7 @@ export function carrierWithArea(file = carrierFile(), ship = SHIP, strike = 'CV_
   file.inbound = { [strike]: { controlAt: 'CHECK_IN' } };
   return file;
 }
-export const files = (...more) => [read('facility-s2', 'center'), read('facility-facsfac', 'nicosia'), read('facility-facsfac', 'facsfac'), ...more];
+export const files = (...more) => [read('facility-s2', 'center'), read('facility-facsfac', 'nicosia'), read('../../config', 'facsfac'), ...more];
 
 const box = (s, w, n, e) => ({ source: 'POLYGON', points: [[s, w], [n, w], [n, e], [s, e]] });
 const area = (airspaceId, owner, airspaceClass, floor, ceiling, geometry) => ({ airspaceId, theater: THEATER, kind: 'JURISDICTION', name: airspaceId,

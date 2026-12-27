@@ -188,7 +188,7 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   const centers = [...directory.positionsOf('ANKARA'), 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
   const ship = ['FACSFAC', 'CV_STRIKE', 'CV_MARSHAL', 'CV_DEP', 'CV_PRIFLY'];
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers, 'KY_GC', 'KY_LC', 'KY_AP', ...ship]);
-  assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers, 'KY_LC', 'KY_AP', ...directory.positionsOf('CARRIER')], 'whoever works no field talks to those in the air');
+  assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers, 'KY_LC', 'KY_AP', 'FACSFAC', ...directory.positionsOf('CARRIER')], 'whoever works no field talks to those in the air');
   assert.deepEqual(Object.keys(at).filter(p => !at[p].mayFile), [], 'every Position may file a plan (AIM 5-1-6)');
 });
 
