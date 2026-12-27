@@ -228,14 +228,15 @@ test('the way DCS gets is the one crc-sync would fly: a point where a turn or a 
   assert.ok(laps.points.length <= 161 && laps.untilS >= 12 * MINUTE, `${laps.points.length} for ${laps.untilS} s`);
 });
 
-test('the points of a turn stand evenly, also where a descent begins in it', () => {
+test('the points of a turn stand evenly, about 8 seconds apart, also where a descent begins in it', () => {
   const env = { pointOf: () => ({ lat: 35, lon: 33 }), magVarAt: () => 0 };
   const ac = { id: 'a', cruiseKt: 250, lat: 35, lon: 32, levelFt: 8000, hdg: 270, kt: 250, course: 270, groundKt: 250, flown: null };
-  for (const alt of [80, 30, 120]) {
-    const { points } = lookAhead(ac, { lateral: { version: 1, state: 'ROUTE', values: { route: ['AAA'] } }, vertical: { version: 1, values: { alt } } }, env);
+  for (const [alt, kt] of [[80, 250], [30, 250], [120, 250], [80, 450]]) {
+    const { points } = lookAhead({ ...ac, kt, groundKt: kt, cruiseKt: kt }, { lateral: { version: 1, state: 'ROUTE', values: { route: ['AAA'] } }, vertical: { version: 1, values: { alt } } }, env);
     const inTurn = points.filter(p => p.s > 12 && p.s < 60);
     const gaps = inTurn.slice(1).map((p, i) => p.s - inTurn[i].s);
-    assert.ok(gaps.length > 5 && Math.max(...gaps) - Math.min(...gaps) <= 2, `${alt}: ${gaps}`);
+    assert.ok(gaps.length >= 4 && Math.max(...gaps) - Math.min(...gaps) < 1, `${alt}: ${gaps}`);
+    assert.ok(gaps[0] > 6 && gaps[0] < 10, `${gaps[0]} s, at any speed`);
   }
 });
 
