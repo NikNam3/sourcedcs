@@ -6,6 +6,7 @@
 #include <math.h>
 
 #define AIM 0x202c       // three floats: the place the AI drives to
+#define WANTED 0x1fd4    // a float: how fast its AI wants to be, m/s; what is less than that it answers with thrust
 #define PLAN 0x1390      // -> +0x10 -> the taxi route
 #define FAR_M 3000.0     // no AI drives to a place farther away than this: then AIM is not what it was
 #define SLOTS 220
@@ -80,6 +81,18 @@ int aircraftSetPace(unsigned id, double x, double z) {
   if (!o || fabs(x) > 40 || fabs(z) > 40) return 0;
   float v[4] = { (float)x, 0, (float)z, 0 };
   ((const float *(*)(void *, const float *))SLOT(o, paceSlot))(o, v);
+  return 1;
+}
+
+int aircraftWanted(unsigned id, float *speed) {
+  char *o = objectOf(id);
+  return o && readAt(o + WANTED, speed, sizeof *speed) && isfinite(*speed) && *speed >= 0 && *speed < 400;
+}
+
+int aircraftSetWanted(unsigned id, double speed) {
+  float now;
+  if (!(speed >= 0 && speed <= 40) || !aircraftWanted(id, &now)) return 0;
+  *(float *)(objectOf(id) + WANTED) = (float)speed;
   return 1;
 }
 

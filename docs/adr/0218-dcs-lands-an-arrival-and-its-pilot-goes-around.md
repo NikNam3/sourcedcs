@@ -22,6 +22,8 @@ lands an aircraft it ignores a new way. So it has to be said when an aircraft is
 5. **Its pilot goes around unasked** between 1.5 and 1 NM without a landing clearance where a human works the tower (3-10-5), or with something on
    the runway, told by the tower's own safety logic (`alerts/runway-occupancy.js`). What moves counts only near 1 NM: it may be gone in time.
    On the strip it is the world's `missed`.
+   The automatic Center brings it in again from its missed approach hold however far that lies from the start (Incirlik 05: about 30 NM), and has one that holds too low for its start climb there
+   (or, with others above it, begin at the lowest start): until 2026-12-27 such an aircraft held for good, with everybody behind it.
 6. **A landing DCS does not make is a go-around too.** DCS says yes and then flies a wide circle: it uses the other runway end, another aircraft is
    landing, or a player is in the way. It speeds up or leaves the course, and is taken back. The next arrival is given to DCS once the one ahead is down.
 7. **While DCS has it, nobody else does.** No way is sent, crc-sync does not take it over when the link fails, and it has no target until DCS reports it.

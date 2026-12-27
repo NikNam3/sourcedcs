@@ -6,8 +6,8 @@
 //   1  landed, LANDED_S ago: it has said it is clear of the runway    ends the strip
 //   2  went around GIVE_UP times with nobody sending it    VIA <the way it came, or an exit>, up again, then an overflight like any other
 //   3  cleared for the approach, a human approach or a human tower within TOWER_NM that the strip offers    HO <it>, once
-//   4  went around: too low for the start of the next one  the altitude there
-//   5  the first of those waiting, nobody on an approach there, at its altitude, CLEAR_NM or less to the start    <fix> LO ILS <end> (4-8-1)
+//   4  went around, or holding, too low for the start of the next one    the altitude there, or what the ground on a long way back asks for
+//   5  the first of those waiting, nobody on an approach there, at its altitude, CLEAR_NM or less to the start, from any distance after a missed approach (its hold may lie farther off)    <fix> LO ILS <end> (4-8-1)
 //   6  high for the way left                               lower (4-5-7): what the ground on its way allows, the last the start's own
 //                                                          altitude and STACK_FT for each arrival before it, one on the approach
 //                                                          too: it may come back up there (4-5-1, 4-6-1); never through one below it
@@ -26,6 +26,7 @@ const STACK_FT = 1000;
 const LEVEL_NM = 20;
 const FT_PER_NM = 200;
 const STEP_FT = 4000;
+const NEARLY = 0.95; // a picture has the true height, 105 ft less at 5,000 on 2026-12-27: the air's temperature
 const OVER_GROUND_FT = 2000; // mountains (14 CFR 91.177 a 2 i)
 
 const up = (ft, by) => Math.ceil(ft / by) * by;
@@ -70,10 +71,14 @@ function bringIn({ flight, picture, now }) {
   if (!start) return holding && isEfcNear(hold, now) ? { enter: sameHold(hold, now) } : null;
   const startFt = up(start.minFt, 100);
   const targetFt = startFt + (before + Number(isBusy)) * STACK_FT;
-  if (state === 'MISSED_APPROACH' && assignedFt !== null && assignedFt < startFt) return { enter: typed(startFt) };
+  const isMissed = state === 'MISSED_APPROACH';
+  const isFarBack = isMissed && nmToStart > CLEAR_NM;
+  const backFt = isFarBack && picture.highestGroundFt !== null ? Math.max(startFt, up(picture.highestGroundFt + OVER_GROUND_FT, 1000)) : startFt;
+  if ((isMissed || holding) && assignedFt !== null && assignedFt < backFt) return { enter: typed(backFt) };
   const isNext = before === 0 && !isBusy;
-  const isAtIt = state === 'MISSED_APPROACH' ? levelFt >= Math.min(startFt, picture.missedFt) - 100 : assignedFt === startFt; // the missed approach's climb is flown first
-  if (isNext && isAtIt && nmToStart <= CLEAR_NM) {
+  // The missed approach's climb is flown first, and no higher until it is cleared again: the rest on the way back
+  const isAtIt = isMissed ? levelFt >= Math.min(startFt, picture.missedFt) * NEARLY : assignedFt === startFt;
+  if (isNext && isAtIt && (isMissed || nmToStart <= CLEAR_NM)) {
     return { enter: `${start.fix} ${start.name} ${approach.type} ${approach.runwayEnd}` };
   }
   const lower = descent(picture, assignedFt, targetFt);

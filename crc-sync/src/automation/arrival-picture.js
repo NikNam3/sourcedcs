@@ -95,6 +95,21 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
     return floorFt;
   }
 
+  /** Whether somebody around the same start fix is above it, up to `ft`: no climb there (4-5-1). */
+  const isUnderOthers = (world, lookups, id, track, start, ft) => Object.values(world.flights).some(({ id: other, life, facts: { surface } }) => {
+    const at = other !== id && life.state === 'ACTIVE' && surface.state === 'AIRBORNE' ? lookups.aircraft(other) : null;
+    return Boolean(at) && at.landsAt === track.landsAt && nmBetween(at, start) < STACK_NM && at.altFt > track.altFt && at.altFt < ft + APART_FT;
+  });
+
+  /** The start for one that went around: the outer one; the lowest where it holds too low for that and others are above it. */
+  function startAgain({ world, lookups, flight, track, procedure }) {
+    const outer = procedure.starts.find(s => s.name === OUTER_START && pointOf(s.fix));
+    const { lateral, vertical } = flight.facts;
+    if (!outer || lateral.state !== 'HOLDING' || (vertical.values.alt ?? Infinity) * 100 >= outer.minFt) return outer;
+    if (!isUnderOthers(world, lookups, flight.id, track, pointOf(outer.fix), outer.minFt)) return outer;
+    return procedure.starts.filter(s => pointOf(s.fix)).reduce((low, s) => (s.minFt < low.minFt ? s : low));
+  }
+
   /** The way out for one that leaves without landing: back over the fixes it came by; where the start of the approach was the only one (its limit), over the exit nearest to the field. */
   function backOver({ route, limit }, starts, threshold) {
     const came = (route ?? []).filter(name => name !== limit && !starts.some(s => s.fix === name) && pointOf(name)).reverse();
@@ -117,8 +132,8 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
       const { threshold } = directory.endGeometry(ends[0]);
       const approach = approachInUse({ world, lookups, ends, refusedEnds: track.refusedEnds });
       const procedure = approach && lookups.procedure(approach.type, approach.runwayEnd);
-      const outer = procedure && items.some(goesAround) ? procedure.starts.find(s => s.name === OUTER_START) : null;
-      const published = procedure && (outer ?? procedure.starts.find(s => s.name === startName) ?? (procedure.starts.length === 1 ? procedure.starts[0] : null));
+      const again = procedure && items.some(goesAround) ? startAgain({ world, lookups, flight, track, procedure }) : null;
+      const published = procedure && (again ?? procedure.starts.find(s => s.name === startName) ?? (procedure.starts.length === 1 ? procedure.starts[0] : null));
       const start = published && pointOf(published.fix) ? published : null;
       const towerPos = directory.runwayOwner(field);
       const approaches = directory.positionsOf(directory.facilityOf(towerPos)).filter(p => directory.roleOf(p) === ROLES.AP);

@@ -201,3 +201,14 @@ test('a parking place: a static aircraft takes it, a small thing only where the 
   assert.equal(freeSpot(one, C17, { places: [], things: at(20, 3), kept: [] }), null);
   assert.equal(freeSpot(one, F16, { places: [], things: at(9, 1), kept: [] }).id, 1);
 });
+
+test('out of its parking place it rolls straight ahead first and gets onto the line in one wide turn, never to the side (Incirlik 25, 2026-12-27)', () => {
+  const s = net.spots.find(x => x.name === '25');
+  const nose = 21;
+  for (const runwayEnd of ['LTAG/05', 'LTAG/23']) {
+    const { points } = routeOver(net, { from: { ...s, hdg: null, nose }, to: { runwayEnd } });
+    const dir = (m) => geometry.bearing(geometry.pointAt(points, m), geometry.pointAt(points, m + 3));
+    assert.ok(geometry.turnBetween(nose, dir(0)) < 5, `starts ${dir(0)}`);
+    for (let m = 0; m < 60; m += 2) assert.ok(geometry.turnBetween(dir(m), dir(m + 6)) < 43, `at ${m} m: a turn of less than 8 m radius`);
+  }
+});

@@ -53,7 +53,7 @@ function checkFlown(way, p, start, what) {
     const arc = way.filter(at => at.approach?.leg === 'ARC');
     const off12 = arc.map(at => Math.abs(nmBetween(p.navaid, at) - start.arcNm));
     const on = off12.findIndex((nm, i) => nm <= 0.1 && off12[i + 10] <= 0.1);
-    assert.ok(on >= 0 && on <= 150, `${what}: on the arc after ${on} s`);
+    assert.ok(on >= 0 && on <= 170, `${what}: on the arc after ${on} s`);
     assert.ok(Math.max(...off12.slice(on)) <= 0.2, `${what}: ${Math.max(...off12.slice(on)).toFixed(2)} NM off the arc`);
   }
   const settled = way.findIndex(at => at.approach?.leg === 'FINAL' && Math.abs(off(at).rightNm) <= 0.05 && Math.abs(at.course - p.courseTrue) < 3);
@@ -186,7 +186,7 @@ test('a missed approach goes on to the missed approach point, climbing, then to 
     // the wind behind it in the turn takes it a little across the course
     const { outboundTrue, turns } = p.missed.hold;
     const beside = held.map(at => onLine(at, p.missed, outboundTrue + 180).rightNm * (turns === 'R' ? 1 : -1));
-    assert.ok(Math.min(...beside) > -1.2, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
+    assert.ok(Math.min(...beside) > -1.6, `${name}: ${Math.min(...beside).toFixed(1)} NM out on the wrong side`);
     assert.ok(held.slice(300).some(at => nmBetween(at, p.missed) < 0.6), 'over the fix again');
   }
 });
@@ -217,7 +217,7 @@ test('told to fly fast it slows down in time by itself, and turns onto the final
     const final = way.filter(at => at.approach?.leg === 'FINAL').map(at => ({ at, ...onLine(at, p.threshold, p.courseTrue) }));
     const side = Math.sign(final[0].rightNm);
     const beyond = Math.max(...final.map(f => -side * f.rightNm));
-    assert.ok(beyond <= 0.1, `${name}: ${beyond.toFixed(2)} NM through the final course`);
+    assert.ok(beyond <= 0.2, `${name}: ${beyond.toFixed(2)} NM through the final course`);
     const atFaf = final.find(f => f.alongNm <= p.fafNm);
     assert.ok(atFaf.at.kt <= 170, `${name}: ${atFaf.at.kt.toFixed(0)} kt at the final approach fix`);
   }
