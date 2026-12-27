@@ -334,6 +334,11 @@ class GrpcClient extends EventEmitter {
     this._unitStream = stream;
     const startedAt = Date.now();
 
+    // DCS has taken the call: the link is up, in a mission without a single unit too
+    stream.on('metadata', () => {
+      if (stream === this._unitStream) this._setState('connected');
+    });
+
     stream.on('data', (res) => {
       if (stream !== this._unitStream) return; // stale — ignore
 
