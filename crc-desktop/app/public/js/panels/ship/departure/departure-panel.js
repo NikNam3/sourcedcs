@@ -25,12 +25,13 @@ function act({ look, a, v, button, order }) {
   if (a === 'tanker') openAircraftMenu(button, jet, TANKER_MENU, order);
   if (a === 'sour') askValue(button, { choices: [{ text: 'SOUR', value: 'SOUR' }], pick: (w) => order(w, v) });
   if (a === 'give') fly(String(look.picture.proposed.level[v]));
+  if (a === 'next') { const { on, word } = look.picture.proposed.next[v]; order(word, on, jet.holder); }
   if (a === 'level') askValue(button, { label: 'Flight level', read: readLevel, choices: LEVELS.map(l => ({ text: `FL${l}`, value: String(l) })), pick: fly });
   if (a === 'altitude') askValue(button, { label: 'Altitude, thousands of feet', read: readAngels, choices: TANKER_ANGELS.map(n => ({ text: n.toFixed(1), value: readAngels(String(n)) })), pick: fly });
 }
 
 export const departurePanels = createShipPanel('departure', {
-  width: 880, height: 560, css: 'ship-tower', frame: DEPARTURE_FRAME,
+  width: 942, height: 560, css: 'ship-tower', frame: DEPARTURE_FRAME,
   draw({ look, put, may }) { for (const [slot, markup] of Object.entries(departureSlots(look, may))) put(slot, markup); },
   act,
 });

@@ -1,7 +1,7 @@
 'use strict';
 
 // STATUS BOARD: every event and its aircraft, read and written by all of a ship's Positions. A press on a value writes it: event, side number, callsign,
-// fuel. Anywhere else in the line it offers what this Position can tell the aircraft.
+// fuel; on UP it says so. Anywhere else in the line it offers what this Position can tell the aircraft.
 
 import { createShipPanel } from '../ship-panel.js';
 import { askValue } from '../ask-value.js';
@@ -25,6 +25,7 @@ export const boardPanels = createShipPanel('statusboard', {
   act({ look, a, v, button, order }) {
     const aircraft = look.aircraft.find(x => x.id === v), cell = CELLS[a];
     if (!aircraft) return;
+    if (a === 'up') { order('UP', v); return; }
     if (!cell) { openAircraftMenu(button, aircraft, TOWER_MENU, order); return; }
     const send = (t) => order(`${cell.word} ${t}`, v), now = cell.now(aircraft);
     askValue(button, { label: cell.label, read: cell.read, typed: String(now ?? ''), pick: send, choices: a === 'event' ? eventsAhead(look).map(e => ({ text: e, value: e, on: e === now })) : [] });

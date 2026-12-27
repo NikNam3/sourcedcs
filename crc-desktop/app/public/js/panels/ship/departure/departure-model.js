@@ -22,7 +22,7 @@ export function leavingLines(look) {
   const by = (a) => [a.facts.launch.values.event ?? 99, a.facts.launch.values.order ?? 99];
   return look.aircraft.filter(isLeaving).sort((a, b) => by(a)[0] - by(b)[0] || by(a)[1] - by(b)[1] || String(a.side).localeCompare(String(b.side)))
     .map(a => ({ a, event: a.facts.launch.values.event, offAt: a.facts.launch.values.offAt, report: REPORTS[a.facts.launch.state] ?? '', isGone: !onDeck(a) && !a.isMine, isMine: a.isMine && !onDeck(a),
-      level: a.flight?.facts.vertical.values.alt ?? null, proposed: look.picture.proposed.level[a.id] ?? null }));
+      level: a.flight?.facts.vertical.values.alt ?? null, proposed: look.picture.proposed.level[a.id] ?? null, next: a.isMine ? look.picture.proposed.next?.[a.id] ?? null : null, isDue: a.flight?.facts.dueRegard.state === 'DUE_REGARD' }));
 }
 /** How many are still to go, and whether the last one is off. */
 export function toGo(look) {
