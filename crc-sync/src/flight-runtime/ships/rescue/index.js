@@ -94,7 +94,7 @@ function createRescue({ directory, store, trackStore, ships, routeOf, weather, c
     if (!slot.isJudged && slot.landedAt === null && wall - slot.stoodAt >= LOOK_MS) Object.assign(slot, { isJudged: true, isWrong: !isOnSpot(directory.deckPlanOf(slot.ship).plan, is.on) });
     const isStuck = slot.landedAt === null && wall - slot.stoodAt >= LEAVE_MS;
     const isOver = slot.landedAt !== null && wall - slot.landedAt >= LANDED_MS;
-    if (!(times.isRunning || !isWanted(times) || slot.isWrong || isStuck || isOver) || wall - (slot.removedAt ?? -Infinity) < REMOVE_AGAIN_MS) return;
+    if (!(times.isRunning || (slot.landedAt === null && !isWanted(times)) || slot.isWrong || isStuck || isOver) || wall - (slot.removedAt ?? -Infinity) < REMOVE_AGAIN_MS) return;
     const why = slot.isWrong ? 'WRONG_SPOT' : isStuck ? 'DID_NOT_LEAVE' : null;
     dcs.remove(slot, () => { if (why) dcs.wait(slot, why); });
   }
