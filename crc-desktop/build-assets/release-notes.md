@@ -1,3 +1,12 @@
+### Changed in 2.14.4
+
+- **STATUS BOARD has a column UP:** press it when the pilot says he is up and ready.
+- **PRIFLY has one key LAUNCH** for every catapult that may launch now. It is lit while all of them do. The single keys are still there, also to secure one.
+- **DEPARTURE shows what comes next, dotted:** KILO, then FACSFAC, or DUE when FACSFAC is closed. Press it when it is said.
+- DEPARTURE has every jet from the catapult on, in Case I too. PRIFLY had it before.
+- A jet on the launch list without an event joins the next launch as soon as it is planned.
+- DUE is offered for every jet of the air wing.
+
 ### Changed in 2.14.3
 
 - **FLIGHT DECK shows the elevators:** one that is not at the deck is a hole, with an arrow while it moves and the side number of the jet it carries.
