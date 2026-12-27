@@ -90,7 +90,7 @@ test('the keys: each says what it can do to the jet that is picked', () => {
 });
 
 test('the respot must begin in time: yellow five minutes before, red after', () => {
-  const at = (minutes) => load((f) => { placeOf(f).steering = null; f.picture.deck.wants = 'LAUNCH'; f.picture.deck.tows = {}; for (const j of Object.values(jets(f))) if (j.state === 'TOWED') Object.assign(j, { state: 'STANDING', at: j.to });
+  const at = (minutes) => load((f) => { placeOf(f).steering = null; f.picture.deck.wants = 'LAUNCH'; f.picture.deck.tows = {}; for (const j of Object.values(jets(f))) { if (j.state === 'TOWED') Object.assign(j, { state: 'STANDING', at: j.to }); j.queue = null; }
     placeOf(f).facts.airPlan.values.windows = windows(f).filter(w => w.kind === 'LAUNCH').map(w => ({ ...w, startAt: f.now + (28 + f.picture.deck.minutes.LAUNCH + minutes) * MIN })); });
   at(20);
   assert.equal(respotBy(look()).at - look().now, 20 * MIN);
