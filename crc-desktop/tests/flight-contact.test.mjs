@@ -29,7 +29,7 @@ test('the block shows the assigned altitude, heading and code of the record, and
   p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'H250'));
   p.act(p.me, 'flight-view', { hat: 'LC', subjectId: id, remarks: 'LOW FUEL', colour: '#7fb2e5' });
   const info = infoOf();
-  assert.deepEqual(info.assigned, { altFt: 6000, altBlock: null, hdg: 250 });
+  assert.deepEqual(info.assigned, { altFt: 6000, altBlock: null, hdg: 250, noTrend: false });
   assert.equal(info.assignedCode, p.store.flightRecord(id).beacon);
   assert.deepEqual([info.remarks, info.highlight], ['LOW FUEL', '#7fb2e5']);
   const lines = atcBlockLines(contact('7'), { kind: 'FDB', line0: [], l1Suffix: [], recipient: '' }, { speedKt: 280, ...info }).map(l => l.map(s => s.text).join(''));

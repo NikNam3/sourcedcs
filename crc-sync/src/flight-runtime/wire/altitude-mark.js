@@ -8,7 +8,8 @@
 //   + / -  above / below it otherwise (climbed through, descended below, or level off it)
 //   XXXX   no Mode C
 //   VFR/   a VFR flight nobody assigned an altitude (it is the pilot's)
-// No character without a track, nor for an IFR flight without an assigned altitude. ERAM's `T` (interim altitude) has no counterpart: the vertical
+// No character (null) without a track, nor for an IFR flight without an assigned altitude. '' below it once cleared for the approach: it comes down
+// as published then (4-8-1), and the scope draws no arrow back up either. ERAM's `T` (interim altitude) has no counterpart: the vertical
 // fact has no interim altitude. [SOURCE-DEFINED]: the tolerance is the scope's arrow's (200 ft); the trend threshold
 // is ours.
 
@@ -38,6 +39,7 @@ function altitudeMark(flight, track) {
   const [lo, hi] = band;
   if (mc >= lo - MARK_TOLERANCE_FT && mc <= hi + MARK_TOLERANCE_FT) return 'C';
   const fpm = Number.isFinite(track.verticalFpm) ? track.verticalFpm : 0;
+  if (mc < lo && flight.facts.lateral?.state === 'APPROACH_CLEARED') return '';
   if (mc < lo) return fpm > MARK_TREND_FPM ? '↑' : '-';
   return fpm < -MARK_TREND_FPM ? '↓' : '+';
 }
