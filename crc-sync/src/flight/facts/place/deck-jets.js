@@ -69,12 +69,18 @@ function noRoom(deck, p, side) {
   return refuse('NO_ROOM_ON_DECK', { detail: other?.side ?? (other ? 'a jet' : 'off the deck') });
 }
 
+/** What the respot before has ordered and no longer holds: who waits for it stays, and who is on the way to an elevator parks there. A broken jet, and what HANDLER ordered, still goes. */
+function withdrawn(jets) {
+  const isOff = (j) => !j.isByHand && j.mark !== 'DOWN' && ((j.state === 'STANDING' && (j.queue !== null || j.isBelow)) || (j.state === 'TOWED' && j.isBelow));
+  return Object.fromEntries(Object.entries(jets).map(([side, j]) => [side, isOff(j) ? { ...j, isBelow: false, queue: null, to: j.state === 'TOWED' ? j.to : null } : j]));
+}
+
 const respot = worked(['setFor'], ({ v, args: { setFor }, ctx, deck }) => {
   if (!SETS.includes(setFor)) return badArgs(`set for ${SETS.join(', ')}`);
   let queue = lastInLine(v);
-  const jets = { ...v.jets };
-  for (const { side, to } of T.respotMoves(deck, setFor, !isHand(ctx))) jets[side] = { ...jets[side], ...(jets[side].state === 'TOWED' ? { state: 'STANDING', at: T.stopAt(deck, side, ctx.now), since: null, way: null } : {}), to, isBelow: to === null, queue: queue++ };
-  if (setFor !== v.setFor) for (const side of Object.keys(jets)) if (jets[side].isLanded || jets[side].isByHand) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
+  const jets = setFor === v.setFor ? { ...v.jets } : withdrawn(v.jets);
+  for (const { side, to } of T.respotMoves({ ...deck, jets: { ...jets } }, setFor, !isHand(ctx))) jets[side] = { ...jets[side], ...(jets[side].state === 'TOWED' ? { state: 'STANDING', at: T.stopAt(deck, side, ctx.now), since: null, way: null } : {}), to, isBelow: to === null, queue: queue++ };
+  if (setFor !== v.setFor) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !jets[side].isBelow)) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
   const wants = deckWants(ctx.world, ctx.subjectId);
   return { setFor, insteadOf: isHand(ctx) && wants !== setFor ? wants : null, jets };
 });
@@ -99,8 +105,8 @@ const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) =>
   return R.isIdle(jet) ? put(v, side, { at: { ...jet.at, h: compass(h) }, isByHand: isHand(ctx) || jet.isByHand }) : wrong(`${side} is ${jet.state}`);
 });
 
-const lower = worked(['side'], ({ v, args: { side }, jet }) => (jet.state === 'STANDING' && !jet.isBelow
-  ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v) }) : wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`)));
+const lower = worked(['side'], ({ v, args: { side }, ctx, jet }) => (jet.state === 'STANDING' && !jet.isBelow
+  ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`)));
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
   if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);

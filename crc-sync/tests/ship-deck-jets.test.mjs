@@ -162,6 +162,23 @@ test('an elevator: down with the jet in 20 seconds, up again in 27; and up with 
   assert.equal(full.say('RAISE 100').refusal, 'NO_ELEVATOR');
 });
 
+test('a plan made and taken back at once sends nobody below but who is on an elevator; what HANDLER lowers still goes', () => {
+  const k = deck(), idle = () => !Object.values(k.jets()).some(j => j.queue !== null || ['TOWED', 'RIDING'].includes(j.state) || j.isBelow);
+  ok(k.say('LOWER 103'));
+  ok(k.type(BRIDGE, SHIP, 'WIN BOTH 0030'));
+  k.run(0.1);
+  assert.ok(Object.values(k.jets()).filter(j => j.isBelow).length > 5, 'most go below for both at once');
+  ok(k.type(BRIDGE, SHIP, 'X WIN W1'));
+  ok(k.type(BRIDGE, SHIP, 'WIN LAUNCH 0100'));
+  k.run(12, idle);
+  assert.ok(idle());
+  assert.equal(k.fact(SHIP, 'deckJets').values.setFor, 'LAUNCH');
+  assert.equal(k.jet('103').state, 'HANGAR');
+  assert.ok(k.count('STANDING') >= 12, `${k.count('STANDING')} on deck`);
+  apart(k);
+  assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
+});
+
 test('marks; a broken jet goes below first', () => {
   const k = deck({ hand: true });
   ok(k.say('DOWN 403'));

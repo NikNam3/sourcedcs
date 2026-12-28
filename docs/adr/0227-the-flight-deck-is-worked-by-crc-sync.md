@@ -31,6 +31,7 @@ The outline and the paint of the deck are in crc-desktop, the places and zones c
 - A tow takes a minute and more by its way; two crews. Pilots appear 28 minutes before a launch.
 - The launch layout keeps the landing area free of jets, as DCS's zones for taxiing players want it; a real ship parks there.
 - BOTH leaves room for few jets on deck, so most go below, and AUTO does not bring them up again by itself.
+- A respot for something else takes back what the one before ordered and has not begun (2.15.1). Before, a BOTH planned and cancelled within seconds sent the deck below all the same. What HANDLER lowered, and a broken jet, still go.
 - The port places on the bow were moved as the starboard ones were in the trial, and not tried in DCS. The word for "take it off at once" is `AWAY`; the key reads OPEN.
 
 ## After the review
