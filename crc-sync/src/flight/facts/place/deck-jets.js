@@ -66,7 +66,7 @@ function snapped(plan, p, from) {
 function noRoom(deck, p, side) {
   if (T.isGoingDown(deck, p, side)) return refuse('NO_ROOM_ON_DECK', { detail: 'the elevator goes down' });
   if (R.isRoom(deck, p, side)) return null;
-  const other = G.isOnDeck(deck.plan, p) ? R.standing(deck, side).find(q => G.gap(p, q) < R.APART_M) : null;
+  const other = G.isOnDeck(deck.plan, p) ? R.whoIsNear(deck, p, side) : null;
   return refuse('NO_ROOM_ON_DECK', { detail: other?.side ?? (other ? 'a jet' : 'off the deck') });
 }
 
@@ -81,7 +81,8 @@ const respot = worked(['setFor'], ({ v, args: { setFor }, ctx, deck }) => {
   let queue = lastInLine(v);
   const jets = setFor === v.setFor ? { ...v.jets } : withdrawn(v.jets);
   for (const { side, to } of T.respotMoves({ ...deck, jets: { ...jets } }, setFor, !isHand(ctx))) jets[side] = { ...jets[side], ...(jets[side].state === 'TOWED' ? { state: 'STANDING', at: T.stopAt(deck, side, ctx.now), since: null, way: null } : {}), to, isBelow: to === null, queue: queue++ };
-  if (setFor !== v.setFor) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !jets[side].isBelow)) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
+  const isKept = (j) => j.isBelow || (!isHand(ctx) && j.to !== null); // what HANDLER ordered and is not there yet
+  if (setFor !== v.setFor) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !isKept(jets[side]))) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
   const wants = deckWants(ctx.world, ctx.subjectId);
   return { setFor, insteadOf: isHand(ctx) && wants !== setFor ? wants : null, jets };
 });

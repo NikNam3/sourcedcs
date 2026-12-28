@@ -30,7 +30,9 @@ const NEW = Object.freeze({ mark: null, at: null, to: null, queue: null, isBelow
 function wingOf({ plan, airWing }, units) {
   const free = plan.order.LAUNCH.map(n => G.placeAt(plan, n)).filter(p => units.every(u => G.gap(u, p) >= R.APART_M)), jets = {};
   for (const { side, type } of airWing) {
-    const at = (type === 'E2' ? free.pop() : free.shift()) ?? null;
+    const isFit = (p) => Object.values(jets).every(j => j.at === null || !R.isTouched(p, type, { ...j.at, type: j.type }));
+    const at = (type === 'E2' ? free.findLast(isFit) : free.find(isFit)) ?? null;
+    if (at) free.splice(free.indexOf(at), 1);
     jets[side] = { ...NEW, type, state: at ? 'STANDING' : 'HANGAR', at };
   }
   return jets;

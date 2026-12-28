@@ -159,7 +159,7 @@ test('no way: the view says so and names who is in it; nothing while somebody st
   assert.equal(k.jet('316').state, 'STANDING');
   assert.deepEqual(Object.keys(view().noWay), ['316']);
   for (let n = 0; n < 8; n += 1) view();
-  assert.deepEqual(view().noWay['316'], ['302'], 'who is asked one by one');
+  assert.deepEqual(view().noWay['316'], ['302', '407'], 'they are asked one by one');
   ok(k.say('TOW 302 12'));
   k.run(6, () => k.jet('316').state === 'TOWED');
   assert.equal(k.jet('316').state, 'TOWED', 'open when that one is away');
