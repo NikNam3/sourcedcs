@@ -6,28 +6,11 @@
 //   Limited { speed: { version, keepKt, limitKt, limitMach, isMax }, altitude: { version, keepFt, floorFt } }
 //     `version` of the fact it looked at; `keepKt` true airspeed and `keepFt` null: flown as told; the limit it says, null with none
 
-const { projectPos } = require('../geo.js');
+const { floorFtAt } = require('../pilot-minimum.js');
 const { trueOfIndicated, trueOfMach } = require('../airspeed.js');
 
-const M_PER_NM = 1852;
-const CLEAR_FT = 1000;
-const AROUND_NM = 4;
-const RING_NM = 0.5;    // between two rings looked at
-const BEARING_DEG = 15;
 const LOW_FT = 10_000;  // above it an aircraft flies clean, not slower than `CLEAN_KT` (local)
 const CLEAN_KT = 200;
-
-/** The lowest altitude clear of the ground around the place, null where no ground is known. */
-function floorFtAt({ lat, lon }, groundFt) {
-  let highest = groundFt(lat, lon);
-  for (let nm = RING_NM; nm <= AROUND_NM; nm += RING_NM) {
-    for (let brg = 0; brg < 360; brg += BEARING_DEG) {
-      const ft = groundFt(...projectPos(lat, lon, brg, nm * M_PER_NM));
-      if (ft !== null && (highest === null || ft > highest)) highest = ft;
-    }
-  }
-  return highest === null ? null : highest + CLEAR_FT;
-}
 
 /** The limit the speed breaks, `{ limitKt, limitMach, isMax }`, or null. "Or greater" is not too slow, "or less" not too fast. */
 function speedLimit({ kt, mach, mod }, levelFt, { minKt, maxKt, maxMach }) {

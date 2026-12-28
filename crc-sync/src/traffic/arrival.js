@@ -111,7 +111,9 @@ function createArrival({ geometry, runway, dcs, ends, taxiing = null, log }) {
         isFollowing: !isInDcs || isFollowing(was, ac, dtS),
         isPlayerNear: ac.step.name === 'PARKED' && runway.isPlayerWithin(PLAYER_NM, ac),
       }, dtS);
-      const next = { ...(taken ?? ac), step, stillS };
+      // Off the final now, not at its next move: cleared again before that, it would fly on down the final and go around once more
+      const around = missed && ac.approach ? { approach: { ...ac.approach, leg: 'AROUND' } } : {};
+      const next = { ...(taken ?? ac), step, stillS, ...around };
       if (step.name === 'PARKED' && ac.step.name === 'TAXIING_IN') taxiing.letGo(ac.id);
       learn(ac, next, way, trackIdOf(ac));
       if (missed) logGoAround(ac, way);

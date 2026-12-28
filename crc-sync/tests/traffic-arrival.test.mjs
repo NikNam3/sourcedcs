@@ -59,6 +59,18 @@ test('with a tower: without its clearance it goes around at 1.5 NM, with it it l
   }
 });
 
+test('too high for DCS to land it, and cleared again in the second it goes around: it begins anew at the start, and does not go around at once', async () => {
+  const k = arrivalKit();
+  const id = k.arrive({ levelFt: 30_000 });
+  await k.run(5);
+  must(k.type(MID, id, `LO ${CLEARED}`));
+  assert.ok(await k.run(25 * MINUTE, () => k.lateral(id) === 'MISSED_APPROACH'));
+  assert.deepEqual([k.asked('land'), k.stepOf(id)], [0, 'FLYING']);
+  must(k.type(MID, id, `LO ${CLEARED}`));
+  await k.run(MINUTE);
+  assert.equal(k.lateral(id), 'APPROACH_CLEARED');
+});
+
 test('sent around by the tower after the release, and cleared for another approach: it lands from the second', async () => {
   const k = arrivalKit();
   k.signOn(TOWER);

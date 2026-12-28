@@ -9,11 +9,13 @@ const { ROLES } = require('../facility/roles.js');
 const { approachInUse } = require('../flight/approach-in-use.js');
 const { compareIds } = require('../flight/requests.js');
 const { legsOver, pointsAlong } = require('../flight/along.js');
+const { floorFtAt, keptFt } = require('../pilot-minimum.js');
 const { sideFor } = require('./way-ahead.js');
 
 const M_PER_NM = 1852;
 const GROUND_EVERY_NM = 2;
-const GROUND_BESIDE = [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.085], [0, -0.085]]; // degrees, about 4 NM (91.177 a 1)
+const GROUND_BESIDE = [[0, 0], ...[0.035, 0.07].flatMap(by => [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]]
+  .map(([north, east]) => [north * by, east * by * 1.2]))]; // degrees, about 2 and 4 NM (91.177 a 1)
 const NEAR_NM = 10; // the 5 NM of 5-5-4, and as much again until the next look
 const STACK_NM = 40; // from a start fix: its holding pattern, the turns to the final and the way there from the other side
 const APART_FT = 1000; // 4-5-1
@@ -71,6 +73,12 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
       }
     }
     return most;
+  }
+
+  /** The altitude it has: what the strip assigns, or the higher level its pilot kept because that was too low where it was told. */
+  function hasFt({ vertical }, limited) {
+    const { alt = null } = vertical.values;
+    return alt === null ? null : Math.max(alt * 100, keptFt(limited, vertical) ?? 0);
   }
 
   /** The arrivals of the field still to be cleared for an approach, the first to land first: who holds, the lowest of them, then who is nearest. */
@@ -139,16 +147,17 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
       const approaches = directory.positionsOf(directory.facilityOf(towerPos)).filter(p => directory.roleOf(p) === ROLES.AP);
       const nmToStart = start ? nmBetween(track, start) : null;
       const line = start ? waiting(world, lookups, field, start) : [];
-      const { alt = null } = flight.facts.vertical.values;
       return {
         approach, start, missedFt: procedure?.missed.climbFt ?? null, nmToStart, nmToField: nmBetween(track, threshold),
         minutesToStart: start && track.groundSpeedKt > 0 ? nmToStart / track.groundSpeedKt * 60 : null,
         holdSide: start?.hold ? sideFor((start.hold.outboundTrue + 180) % 360) : start && sideFor(track.courseDeg ?? 0),
         before: Math.max(0, line.indexOf(flight.id)),
         isBusy: isBusy(world, lookups, field, flight.id),
-        levelFt: track.altFt, assignedFt: alt === null ? null : alt * 100,
+        levelFt: track.altFt, assignedFt: hasFt(flight.facts, track.limited),
         get aboveOthersFt() { return aboveOthers(world, lookups, flight.id, track, start); },
         get highestGroundFt() { return highestGround(track, start); },
+        /** the lowest its pilot takes here, null where the ground is not known */
+        get lowestHereFt() { return floorFtAt(track, groundFt); },
         approachPos: approaches.length === 1 ? humanAt(approaches[0]) : null,
         towerPos: humanAt(towerPos),
         landedS: landedFor(items, now), misses: missesOf(items), cruiseFt: cruiseBack(items),
