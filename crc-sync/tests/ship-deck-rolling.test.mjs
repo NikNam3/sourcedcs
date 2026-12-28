@@ -116,6 +116,7 @@ test('an elevator is free until a jet is towed to it, and while nobody stands on
   await k.sec(30);
   const free = Object.keys(k.view().lifts).filter(no => !k.view().lifts[no].by.length);
   assert.ok(free.length > 0 && Object.keys(k.view().lifts).length === 4);
+  for (const side of ['308', '314']) k.type(HANDLER, SHIP, `AWAY ${side}`); // they stand on elevator 3; 2 and 4 are the players'
   k.type(HANDLER, SHIP, 'LOWER 403');
   for (let i = 0; i < 60 && k.side('403').to === null; i++) await k.sec(1);
   assert.ok(Object.values(k.view().lifts).some(l => l.by.includes('403')), JSON.stringify(k.view().lifts));
@@ -156,6 +157,7 @@ test('a player takes one: it is out of sight; one below comes up with the elevat
   await k.sec(5);
   const out = SIDES.find(s => k.side(s).state === 'OUT');
   assert.equal(k.at(out).up, plan.hangar.upM);
+  k.type(HANDLER, SHIP, 'AWAY 314'); // beside it on elevator 3
   k.type(HANDLER, SHIP, 'LOWER 308');
   await k.min(8);
   assert.equal(k.at('308').up, plan.hangar.upM);

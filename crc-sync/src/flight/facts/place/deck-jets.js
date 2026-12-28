@@ -105,8 +105,10 @@ const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) =>
   return R.isIdle(jet) ? put(v, side, { at: { ...jet.at, h: compass(h) }, isByHand: isHand(ctx) || jet.isByHand }) : wrong(`${side} is ${jet.state}`);
 });
 
-const lower = worked(['side'], ({ v, args: { side }, ctx, jet }) => (jet.state === 'STANDING' && !jet.isBelow
-  ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`)));
+const lower = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
+  if (jet.state !== 'STANDING' || jet.isBelow) return wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`);
+  return T.hasLift(deck, side) ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : refuse('NO_ELEVATOR');
+});
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
   if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);

@@ -42,6 +42,7 @@ A fresh review (2026-12-27) found these; each has a test (`tests/ship-deck-revie
 - AUTO took back HANDLER's words within a second, and sent a broken jet to taxi.
 - An elevator stayed down in DCS when the link was lost during its ride. It is called up until DCS says yes.
 - Jets waited for ever: one below turned away from its elevator, one beside another that goes below, a tow whose place was taken. A tow waits three minutes, then takes another place.
+- An elevator with a spot the setup keeps for players carries nobody, down or up (the human, 2.15.1): a player could appear over the open shaft. In LAUNCH that leaves 1 and 3, both parked on: when some must go below, a respot sends those on one of them below too, and LOWER says `NO_ELEVATOR` when no elevator can come free.
 - Cold jets were put on players when the wing began or an elevator came up.
 - The deck turned back and forth during a launch. It is set for the recovery once.
 - A pilot without a side number stood on a catapult that read CLEAR. A catapult the plan does not know stopped the clock of every Facility: now the file is refused.
