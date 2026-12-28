@@ -13,7 +13,7 @@ export const PLAN_FRAME = html`<div class="bridge airplan">
   <div class="ahead" data-s="deck"></div><div class="ship-fit top" style="--ratio:860/94"><svg class="aplot" viewBox="0 0 860 94" data-s="chart"></svg></div><div class="awin" data-s="line"></div>
   <div class="alarm" data-s="alarms"></div><div class="said" data-s="said"></div></div>`;
 
-const WIDE = 860, TOP = 20, HIGH = 38;
+const WIDE = 860, TOP = 20, HIGH = 38, EDGE = 0.5; // half a line: the outline stays whole
 const x = (minutes) => minutes * WIDE / CHART_MINUTES;
 
 function deck(look, { may }) {
@@ -25,13 +25,14 @@ function deck(look, { may }) {
     <div class="keys">${keyButton({ a: 'add', text: 'ADD EVENT', tip: win.reason || 'A launch and its recovery', off: !win.hat || nextEvent(look).length === 0 })}</div>`;
 }
 
+/** One that began before the strip does, or ends after it, is cut off at its edge. */
 function windowBox(w) {
-  const left = x(w.at), wide = x(w.minutes), nowX = x(15);
-  const textX = w.isRunning ? (left + wide - nowX > 24 ? nowX + 6 : Math.max(0, left) + 5) : left + 5;
+  const left = Math.max(EDGE, x(w.at)), wide = Math.max(0, Math.min(WIDE - EDGE, x(w.at + w.minutes)) - left), nowX = x(15);
+  const textX = w.isRunning ? (left + wide - nowX > 24 ? nowX + 6 : left + 5) : left + 5;
   const cls = ['wn', w.isRunning && 'op', w.isBad && 'bad', w.isPicked && 'pk', w.isGone && 'gone', w.isNew && 'wait'].filter(Boolean).join(' ');
   return html`<g class="${cls}" data-k="${w.id}"><rect class="bx" x="${fixed(left)}" y="${TOP}" width="${fixed(wide)}" height="${HIGH}"/>
     <text class="nr" x="${fixed(textX)}" y="${TOP + 16}">${w.label}</text>${wide > 33 && !w.isRunning ? html`<text x="${fixed(textX)}" y="${TOP + 31}">${w.text}</text>` : NOTHING}
-    <rect class="ed" data-edge="1" x="${fixed(left + wide - 7)}" y="${TOP}" width="9" height="${HIGH}"/></g>`;
+    <rect class="ed" data-edge="1" x="${fixed(x(w.at + w.minutes) - 7)}" y="${TOP}" width="9" height="${HIGH}"/></g>`;
 }
 
 /** The ship under the windows: her courses, magnetic, and a block for each turn. */
