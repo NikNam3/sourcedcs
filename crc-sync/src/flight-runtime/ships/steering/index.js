@@ -23,7 +23,8 @@ const { isInFairway } = require('../../../ship/fairway.js');
 const { placeOf, stationAt } = require('../../../ship/stations.js');
 const { edgeMinOf } = require('../../../ship/hand-route.js');
 const { LIMITS, MINUTE_MS } = require('../../../flight/ship/limits.js');
-const { holdsShip, deckIsOpen } = require('../../../flight/ship/reads.js');
+const { isToLock } = require('../../../flight/ship/due.js');
+const { holdsShip, deckIsOpen, windowsOf } = require('../../../flight/ship/reads.js');
 const { placesOf, orderedStations } = require('../../../flight/ship/formations.js');
 const { ROLES } = require('../../../facility/roles.js');
 const { createWorldSend } = require('../../world-feed/world-send.js');
@@ -84,6 +85,21 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
     if (was === null || at === null || Math.abs(at - was) > EDGE_SHIFT_MS) edges.set(ship, at);
   }
 
+  /** A start BRIDGE just gave is one she can make, or becomes the first she can; by hand, or where no route can be made, nobody can say and it stands.
+   *  @returns {boolean} one was moved */
+  function settleNew(ship, route) {
+    let isMoved = false;
+    const isManual = orderOf(ship).state === 'MANUAL';
+    for (const w of windowsOf(store.world(), ship).filter(x => x.isNew)) {
+      const plan = route?.windows[w.id];
+      if (plan && !isManual && !(plan.lateMin > 0) && isToLock(w, clock.now())) continue; // that makes another route
+      const startAt = !isManual && plan?.lateMin > 0 ? { startAt: Math.ceil(plan.startAt / MINUTE_MS) * MINUTE_MS } : {};
+      const item = sender.send({ source: 'world', subjectId: ship, fact: 'airPlan', kind: 'settle', args: { window: w.id, ...startAt } });
+      isMoved ||= item !== null && startAt.startAt !== undefined;
+    }
+    return isMoved;
+  }
+
   function steer(ship, wind) {
     const her = ships.positionOf(ship);
     if (!her) return;
@@ -92,7 +108,8 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
     const isHeld = holdsShip(world, ship).length > 0;
     const chart = charts.of(ship);
     const situation = { ship, now, her, world, chart, wind, deckDeg: deckDegOf(ship), isHeld };
-    const route = keeper.keep(situation);
+    let route = keeper.keep(situation);
+    if (settleNew(ship, route)) route = keeper.keep({ ...situation, world: store.world() });
     const order = orderOf(ship);
     const edgeMin = isHeld || order.state === 'MANUAL' ? edgeMinOf(chart, her, her.courseDeg, her.kt) : null;
     noteEdge(ship, edgeMin, now);

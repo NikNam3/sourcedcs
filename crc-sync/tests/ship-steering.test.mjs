@@ -270,3 +270,20 @@ test('Marshal has the final bearing of the next recovery long before she is on t
   assert.equal(k.fact('airPlan').values.windows[1].state, 'OPEN');
   assert.ok(degBetween(k.ships.finalBearingOf(SHIP), told) < 1.5, `${k.ships.finalBearingOf(SHIP)} was ${told}`);
 });
+
+test('a start she cannot make becomes the first one she can, at once; one she can make stands', async () => {
+  const k = steerKit().start(), first = () => k.fact('airPlan').values.windows[0];
+  await k.min(1);
+  recovery(k, 2);
+  const asked = first().startAt;
+  assert.equal(first().isNew, true);
+  await k.sec(4);
+  assert.ok(first().startAt >= asked + MIN, 'later than asked');
+  assert.equal(first().isNew, undefined);
+  assert.deepEqual([first().state, k.route().windows.W1.lateMin], ['LOCKED', 0], 'so it is not late, locked neither');
+  assert.ok(first().startAt <= asked + 13 * MIN, 'nor by a whole circle');
+  const far = k.t.now + 90 * MIN;
+  k.bridge('airPlan', 'change', { window: 'W1', startAt: far });
+  await k.sec(2);
+  assert.deepEqual([first().startAt, first().isNew], [far, undefined]);
+});

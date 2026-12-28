@@ -56,3 +56,12 @@ Land blocks the airspace ahead and the stack as in the mockup, although the desi
   fact `shipOrder`, and the orders to DCS.
 - A chart takes about 0.4 s to make, once for an area; a plan of an evening about 0.1 s, on the event loop, when something changes.
 - Wind must be given at deck height: 15.5 kt there against 13.4 in the mission's ground wind (measured).
+
+## Amendment 2026-12-28: a start she cannot make
+
+- A start BRIDGE gives is marked `isNew` until her route is made. One she cannot make becomes the first one she can (`settle`, sent by
+  `flight-runtime/ships/steering/`), a recovery's once it is locked, which makes the route anew. Before, the asked time was kept and the window
+  alarmed as late for good. A window that is late after that is late by something that happened, and alarms.
+- A locked window keeps the course of its leg, and the leg's start only where that costs no time (`planner.js` `legKept`). Before, she sailed a whole
+  circle, about 12 minutes, back to a start she had just come a little too near to.
+- AIR PLAN draws a moved window where it was let go, with a moving outline, until the server has settled it; it never shows the old place in between.

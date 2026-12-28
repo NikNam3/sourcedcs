@@ -7,7 +7,7 @@ import { alarms, keyButton, reading } from '../parts.js';
 import { DASH, across, along, clock, deg3, hhmm } from '../values.js';
 import { fixed } from '../dial.js';
 import { endOf, isRunning } from '../ship-reads.js';
-import { CHART_MINUTES, LANDS, NAMES, chartOf, legOf, nextEvent, planAlarms, startOf } from './airplan-model.js';
+import { CHART_MINUTES, LANDS, NAMES, chartOf, isSettling, legOf, nextEvent, planAlarms, startOf } from './airplan-model.js';
 
 export const PLAN_FRAME = html`<div class="bridge airplan">
   <div class="ahead" data-s="deck"></div><div class="ship-fit top" style="--ratio:860/94"><svg class="aplot" viewBox="0 0 860 94" data-s="chart"></svg></div><div class="awin" data-s="line"></div>
@@ -28,7 +28,7 @@ function deck(look, { may }) {
 function windowBox(w) {
   const left = x(w.at), wide = x(w.minutes), nowX = x(15);
   const textX = w.isRunning ? (left + wide - nowX > 24 ? nowX + 6 : Math.max(0, left) + 5) : left + 5;
-  const cls = ['wn', w.isRunning && 'op', w.isBad && 'bad', w.isPicked && 'pk', w.isGone && 'gone'].filter(Boolean).join(' ');
+  const cls = ['wn', w.isRunning && 'op', w.isBad && 'bad', w.isPicked && 'pk', w.isGone && 'gone', w.isNew && 'wait'].filter(Boolean).join(' ');
   return html`<g class="${cls}" data-k="${w.id}"><rect class="bx" x="${fixed(left)}" y="${TOP}" width="${fixed(wide)}" height="${HIGH}"/>
     <text class="nr" x="${fixed(textX)}" y="${TOP + 16}">${w.label}</text>${wide > 33 && !w.isRunning ? html`<text x="${fixed(textX)}" y="${TOP + 31}">${w.text}</text>` : NOTHING}
     <rect class="ed" data-edge="1" x="${fixed(left + wide - 7)}" y="${TOP}" width="9" height="${HIGH}"/></g>`;
@@ -49,15 +49,16 @@ export function chart(look, picks) {
     ${c.beyond ? html`<text class="hr" x="${WIDE}" y="12" text-anchor="end">+${c.beyond}</text>` : NOTHING}<path class="nw" d="M${fixed(x(c.now))} 17V92"/>`;
 }
 
-function line(look, w, { may, isAsking }) {
+function line(look, w, { may, isAsking, asked }) {
   if (!w) return NOTHING;
   const isOn = isRunning(w), leg = legOf(look, w), over = look.picture.windows[w.id] ?? null, start = startOf(look, w), isFixed = isOn || w.state === 'LOCKED';
   const can = (word) => may(word).hat !== null, change = can('CHG'), end = isOn ? may('CLOSE') : may('X WIN');
-  const field = (name, a, text, off) => html`<div class="rd"><i>${name}</i>${keyButton({ a, text, off })}</div>`;
+  const isWaiting = isSettling(look, w) || asked?.id === w.id;
+  const field = (name, a, text, off, cls = '') => html`<div class="rd"><i>${name}</i>${keyButton({ a, text, off, cls })}</div>`;
   const most = look.tankers?.tankers.length ?? 0;
   const tankers = LANDS.includes(w.kind) && most > 0
     ? html`<div class="rd"><i title="Recovery tankers">TANKERS</i><div class="keys">${Array.from({ length: most + 1 }, (_, n) => keyButton({ a: 'tk', v: n, text: n, on: w.tankers === n, off: !change }))}</div></div>` : NOTHING;
-  return html`<h3>${NAMES[w.kind]} ${w.label}</h3>${field('START', 'at', hhmm(start), isOn || !change)}${field('MIN', 'len', w.minutes, !change || w.state === 'CLOSING')}
+  return html`<h3>${NAMES[w.kind]} ${w.label}</h3>${field('START', 'at', hhmm(asked?.id === w.id ? asked.at : start), isOn || !change, isWaiting ? 'wait' : '')}${field('MIN', 'len', asked?.id === w.id ? asked.minutes : w.minutes, !change || w.state === 'CLOSING')}
     ${reading('END', hhmm(endOf({ ...w, startAt: start })))}${tankers}${reading(isFixed ? 'BRC' : 'EBRC', deg3(leg?.brcDeg), { tip: isFixed ? 'Fixed' : 'Expected, may still change' })}
     ${reading('WIND', over ? `${along(over)} ${across(over)}` : DASH, { cls: over?.isRight === false ? 'warn' : '', tip: 'Over the landing area: along, across' })}
     ${reading(isOn ? 'TIME LEFT' : 'TIME TO GO', clock((isOn ? endOf(w) : start) - look.now))}<span></span>
@@ -65,6 +66,6 @@ function line(look, w, { may, isAsking }) {
 }
 
 export const planSlots = ({ look, shown, picks, may, asking }) => ({
-  deck: deck(look, { may }), chart: chart(look, picks), line: line(look, shown, { may, isAsking: asking }),
+  deck: deck(look, { may }), chart: chart(look, picks), line: line(look, shown, { may, isAsking: asking, asked: picks.asked }),
   alarms: alarms(planAlarms(look)),
 });
