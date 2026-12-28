@@ -8,6 +8,7 @@
 //   placeNow(deck, side, find)   { to, way } the best place there is a way to now: `find(place, n)` looks for one, `n` places were tried before
 //   nextPlaces(deck, type, count, except)   the best places now for one more of that type
 //   isParking(deck, setFor, p, type)   · isInWay(deck, jet)   it has to leave where it stands, as the deck is set · mayStay(deck, setFor, jet)
+//     A broken one goes below, and a helicopter: the one that flies has a spot of its own (docs/adr/0230)
 //   liftToWork(deck, setFor)   the elevator jets go below and come up by, or null: on each stands somebody who stays, or a spot on it is kept for players
 // The plan says how jets are packed (`packs`): on which headings, and from where on: the end of the deck, or its edge.
 
@@ -115,7 +116,7 @@ function layoutFor(deck, setFor, { isAnew = false } = {}) {
   const placed = [...stays.map(s => as(s, R.goalOf(jets[s]))), ...unitsOf(deck)], moves = [];
   for (const side of goes) {
     const { type, mark } = jets[side], isFull = placed.length + plan.keep[setFor].length >= FULL;
-    const to = mark === 'DOWN' || isFull ? null : placeFor(deck, setFor, type, placed, () => true)?.to ?? null;
+    const to = mark === 'DOWN' || isFull || TYPES[type].category === 'Helicopters' ? null : placeFor(deck, setFor, type, placed, () => true)?.to ?? null;
     if (to) placed.push(as(side, to));
     moves.push({ side, to });
   }

@@ -19,7 +19,7 @@ test('at first everything is there at once, and nothing is ordered while nothing
   assert.equal(k.names().length, 15);
   assert.deepEqual(k.names(), k.standing());
   assert.deepEqual(k.deck.orders, ['look', 'work']);
-  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-403`).shown, HORNET);
+  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-405`).shown, HORNET);
   await k.min(3);
   assert.deepEqual(k.deck.orders, ['look', 'work']);
 });
@@ -28,11 +28,11 @@ test('a tow: gone when it begins, there when it is over; what goes is taken away
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(15);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(15);
-  assert.ok(!k.names().includes('403'));
+  assert.ok(!k.names().includes('405'));
   await k.min(4);
-  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-403`).f, 148.3);
+  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-405`).f, 148.3);
   k.type(HANDLER, SHIP, 'RESPOT RECOVERY');
   const at = k.deck.orders.length;
   await k.min(12);
@@ -46,9 +46,9 @@ test('after a restart nothing is put twice; what somebody took away comes back',
   k.start();
   await k.sec(15);
   assert.deepEqual(k.deck.orders, ['look', 'work', 'look']);
-  k.deck.objects.delete(`CRCDECK-${SHIP}-403`);
+  k.deck.objects.delete(`CRCDECK-${SHIP}-405`);
   await k.min(6);
-  assert.ok(k.names().includes('403'));
+  assert.ok(k.names().includes('405'));
 });
 
 test('DCS refuses or is away: it is asked again, later', async () => {
@@ -67,10 +67,10 @@ test('an elevator is called down and up, once each; without the mod the jet is o
     k.deck.hasMod = hasMod;
     k.type(HANDLER, SHIP, 'DECK HAND');
     await k.sec(15);
-    for (const side of k.standing().filter(s => s !== '403')) k.type(HANDLER, SHIP, `AWAY ${side}`);
-    k.type(HANDLER, SHIP, 'LOWER 403');
+    for (const side of k.standing().filter(s => s !== '405')) k.type(HANDLER, SHIP, `AWAY ${side}`);
+    k.type(HANDLER, SHIP, 'LOWER 405');
     await k.min(5);
-    assert.equal(k.side('403').state, 'HANGAR');
+    assert.equal(k.side('405').state, 'HANGAR');
     assert.deepEqual(k.deck.lifts.map(l => l[1]), hasMod ? [true, false] : []);
     assert.deepEqual(k.names(), []);
   }

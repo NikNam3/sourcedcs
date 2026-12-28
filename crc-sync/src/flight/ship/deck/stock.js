@@ -9,8 +9,7 @@
 const R = require('./room.js');
 const T = require('./tows.js');
 const { nextPlaces, FULL } = require('./layout.js');
-
-const FLIES = Object.freeze(['FA18', 'F14', 'S3']); // what comes up by itself; a Hawkeye takes the room of two, a helicopter has its own spot
+const { TYPES } = require('./types.js');
 
 const repaired = (deck, now) => Object.keys(deck.jets).filter(s => deck.jets[s].mark === 'DOWN' && Number.isFinite(deck.jets[s].fixedAt) && now >= deck.jets[s].fixedAt);
 
@@ -27,7 +26,8 @@ function raiseReady(deck, use) {
   if (deck.setFor !== 'LAUNCH' || Object.values(deck.jets).some(j => j.state === 'STANDING' && j.isBelow)) return null; // those that land need the room, one that goes below the elevator
   const all = Object.entries(deck.jets), isComing = ([, j]) => j.state === 'HANGAR' && j.lift !== null && !j.isBelow;
   const count = deck.plan.keep.LAUNCH.length + R.standing(deck).length + all.filter(isComing).length;
-  const [side] = all.find(([, j]) => j.state === 'HANGAR' && j.lift === null && j.mark === null && !j.isByHand && FLIES.includes(j.type)) ?? [];
+  const [side] = all.find( // a Hawkeye takes the room of two and nobody flies it
+    ([, j]) => j.state === 'HANGAR' && j.lift === null && j.mark === null && !j.isByHand && TYPES[j.type].isFlown) ?? [];
   const coming = all.filter(isComing).length;
   if (side === undefined || count >= FULL || nextPlaces(deck, deck.jets[side].type, coming + 1).length <= coming) return null;
   return T.liftToRaise(deck, use) ? ['raise', { side }] : null;

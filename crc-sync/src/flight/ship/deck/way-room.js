@@ -46,12 +46,12 @@ function isTouching(p, o, ends = []) {
   return isClose && (isManned(o) || gapOf(p, o) < leastTo(o, p.type, ends, APART_M)(p));
 }
 
-const decks = new WeakMap(); // plan -> a cell of half a metre -> whether it is on the deck: asked too often to work it out each time
+const decks = new WeakMap(); // plan -> a cell of a quarter of a metre -> whether all of it is on the deck: asked too often to work it out each time
 function isOnDeck(plan, { f, r }) {
   if (!decks.has(plan)) decks.set(plan, new Map());
-  const known = decks.get(plan), i = Math.round(f * 2), j = Math.round(r * 2), key = i * 1000 + j;
+  const known = decks.get(plan), i = Math.round(f * 4), j = Math.round(r * 4), key = i * 1000 + j;
   let is = known.get(key);
-  if (is === undefined) known.set(key, is = [-0.25, 0.25].every(x => [-0.25, 0.25].every(y => G.isOnDeck(plan, { f: i / 2 + x, r: j / 2 + y })))); // all of that half metre
+  if (is === undefined) known.set(key, is = [-0.125, 0.125].every(x => [-0.125, 0.125].every(y => G.isOnDeck(plan, { f: i / 4 + x, r: j / 4 + y }))));
   return is;
 }
 /** The island's outline as points. */
@@ -59,7 +59,7 @@ const wallsOf = ({ island }) => island.flatMap(([f, r], i) => { const [x, y] = i
 const beside = (p, [m, right]) => { const at = ahead(p, m); return { f: at.f - right * Math.sin(rad(p.h)), r: at.r + right * Math.cos(rad(p.h)) }; };
 const wheelsOff = (plan, p) => WHEELS_M.filter(w => !isOnDeck(plan, beside(p, w))).length;
 const areWheelsOn = (plan, p) => wheelsOff(plan, p) === 0;
-/** To the centimetre, for where one stays: on a way half a metre is near enough. */
+/** To the centimetre, for where one stays: on a way the cell is near enough. */
 const mayStandAt = (plan, p) => WHEELS_M.every(w => G.isOnDeck(plan, beside(p, w)));
 
 function inboard(plan, p) {

@@ -17,7 +17,7 @@ const { deckView } = require('../src/flight/ship/deck-view.js');
 const { suggestFor } = require('../src/flight/suggest/index.js');
 const { shipInputs } = require('../src/flight/ship/due.js');
 
-const ON_DECK = WING.length; // all of them
+const ON_DECK = WING.length - 1; // all of them but the helicopter
 const MORE = Object.freeze([...WING, ...['500', '501', '502', '503', '504', '505'].map(side => ({ side, type: 'FA18' })), { side: '110', type: 'F14' }]); // more than the deck holds: 21 and the four spots kept
 const HANDLER = 'CV_HANDLER', PRIFLY = 'CV_PRIFLY', BRIDGE = 'CV_BRIDGE', SEC = 1000, MIN = 60 * SEC;
 const ok = (out) => { assert.equal(out.refusal, undefined, `${JSON.stringify(out.refusal)} ${out.detail ?? ''}`); return out; };

@@ -44,6 +44,7 @@ const { createTankers } = require('./ships/tanker/index.js');
 const { createRescue } = require('./ships/rescue/index.js');
 const { createDecks } = require('./ships/deck/index.js');
 const { createDeckUnits } = require('./ships/deck/units.js');
+const { createThinker } = require('./ships/deck/thinker.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');

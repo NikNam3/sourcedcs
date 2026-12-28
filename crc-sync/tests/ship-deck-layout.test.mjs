@@ -1,0 +1,109 @@
+/* Where cold jets are parked: the search (src/flight/ship/deck/layout.js, stuck.js; docs/adr/0234). */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const plan = require('../src/flight/ship/deck/plans/nimitz.js');
+const { gap, isInLandingArea, placeAt } = require('../src/flight/ship/deck/geometry.js');
+const { gapOf } = require('../src/flight/ship/deck/outline.js');
+const { layoutFor, isInWay, liftToWork } = require('../src/flight/ship/deck/layout.js');
+const { blockersOf, startOf } = require('../src/flight/ship/deck/tows.js');
+const { unstick } = require('../src/flight/ship/deck/stuck.js');
+
+const TYPES = ['E2', 'E2', 'S3', 'F14', 'F14', 'F14', 'F14', ...Array(12).fill('FA18')];
+const STANDING = { state: 'STANDING', at: null, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, isLeft: false, mark: null };
+const LIFTS = () => Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK', since: null }]));
+const USE = { isLandingAreaClosed: true, isLandingAreaReady: false, launching: [] };
+
+const settle = (deck, moves) => { for (const { side, to } of moves) Object.assign(deck.jets[side], to ? { at: to } : { state: 'HANGAR', at: null }); return deck; };
+/** A deck packed for `setFor`. */
+function packed(setFor, more = {}) {
+  const jets = Object.fromEntries(TYPES.map((type, i) => [String(100 + i), { ...STANDING, at: { f: 0, r: 0, h: 0 }, type }]));
+  const deck = { plan, setFor, jets, units: [], landers: 0, lifts: LIFTS(), towed: {}, ...more };
+  return settle(deck, layoutFor(deck, setFor, { isAnew: true }));
+}
+const standing = (deck) => Object.entries(deck.jets).filter(([, j]) => j.state === 'STANDING').map(([side, j]) => ({ side, ...j.at, type: j.type }));
+function assertGood(deck, label) {
+  const all = standing(deck);
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(gapOf(a, b) >= 0.5, `${label}: ${a.side} and ${b.side}, ${gapOf(a, b)} m`);
+  assert.deepEqual(all.filter(({ side }) => isInWay(deck, deck.jets[side]) && !deck.jets[side].isByHand).map(j => j.side), [], label);
+}
+
+test('a launch: one tight pack at the stern, those needed last deepest; a deck that is as it should be moves nothing', () => {
+  const deck = packed('LAUNCH'), all = standing(deck);
+  assertGood(deck, 'LAUNCH');
+  assert.equal(all.length, TYPES.length);
+  assert.ok(all.every(j => j.f < -95), 'all at the stern');
+  const mean = (type) => { const fs = all.filter(j => j.type === type).map(j => j.f); return fs.reduce((a, b) => a + b, 0) / fs.length; };
+  assert.ok(mean('E2') < mean('F14') && mean('F14') < mean('FA18'), 'the Hornets go first and stand in front');
+  const near = all.map(a => Math.min(...all.filter(b => b !== a).map(b => gapOf(a, b))));
+  assert.ok(near.every(m => m < 2.5), `tight: ${near.map(m => m.toFixed(1))}`);
+  assert.deepEqual(layoutFor(deck, 'LAUNCH'), []);
+});
+
+test('a broken jet reshuffles nothing; set for something else it goes below and the others round it', () => {
+  const deck = packed('LAUNCH');
+  deck.jets['110'].mark = 'DOWN';
+  assert.deepEqual(layoutFor(deck, 'LAUNCH'), []);
+  const moves = layoutFor(deck, 'BOTH');
+  assert.deepEqual(moves.find(m => m.side === '110'), { side: '110', to: null });
+  assertGood(settle({ ...deck, setFor: 'BOTH' }, moves), 'BOTH');
+});
+
+test('what HANDLER put somewhere stays, in the way or not, and the others are parked clear of it', () => {
+  const at = { f: 100, r: 5, h: 90 }, deck = packed('LAUNCH');
+  Object.assign(deck.jets['112'], { at, isByHand: true });
+  const moves = layoutFor(deck, 'RECOVERY');
+  assert.equal(moves.some(m => m.side === '112'), false);
+  settle(deck, moves).setFor = 'RECOVERY';
+  assertGood(deck, 'RECOVERY');
+  assert.deepEqual(deck.jets['112'].at, at);
+  assert.ok(standing(deck).every(p => p.side === '112' || !isInLandingArea(plan, p)));
+});
+
+test('an elevator somebody stands on is out: another one is kept clear, and none that has a spot kept for players', () => {
+  const deck = packed('LAUNCH');
+  assert.equal(liftToWork(deck, 'LAUNCH'), '1');
+  deck.units = [{ unit: 7, type: 'FA18', ...placeAt(plan, '11') }];
+  assert.equal(liftToWork(deck, 'LAUNCH'), '3');
+  assert.equal(liftToWork(deck, 'RECOVERY'), '3');
+  deck.setFor = 'BOTH';
+  settle(deck, layoutFor(deck, 'BOTH'));
+  assertGood(deck, 'BOTH');
+  for (const no of ['9', '10']) assert.ok(standing(deck).every(p => gap(p, placeAt(plan, no)) > 9), `clear of ${no}`);
+});
+
+test('one that shuts in another goes too, though it may stay', () => {
+  const deck = packed('LAUNCH'), before = standing(deck), moves = layoutFor(deck, 'RECOVERY'), ok = new Set(moves.map(m => m.side));
+  settle(deck, moves).setFor = 'RECOVERY';
+  assertGood(deck, 'RECOVERY');
+  assert.ok(before.filter(p => isInLandingArea(plan, p)).every(p => ok.has(p.side)));
+});
+
+test('one ordered below that cannot get to an elevator: who stands before it is named', () => {
+  const deck = packed('LAUNCH'), [deep] = standing(deck).filter(p => p.type === 'F14').sort((a, b) => a.f - b.f);
+  Object.assign(deck.jets[deep.side], { isBelow: true, queue: 1 });
+  assert.equal(blockersOf(deck, deep.side, USE), null, 'nobody has looked for a way yet');
+  assert.equal(startOf(deck, deep.side, USE, 0, true), null);
+  assert.ok(Array.isArray(blockersOf(deck, deep.side, USE)), 'no way');
+  const free = structuredClone({ ...deck, plan: null });
+  free.plan = plan;
+  const front = standing(deck).filter(p => p.side !== deep.side).sort((a, b) => b.f - a.f)[0];
+  for (const p of standing(deck)) if (![deep.side, front.side].includes(p.side)) Object.assign(free.jets[p.side], { state: 'HANGAR', at: null });
+  assert.ok(startOf(free, deep.side, USE, 0, true), 'with the others gone it goes');
+  for (const [n, side] of [front.side, '110', '111'].filter((s, i, all) => all.indexOf(s) === i).slice(0, 2).entries()) Object.assign(free.jets[side], { state: 'STANDING', at: placeAt(plan, ['11', '9'][n]) });
+  assert.equal(blockersOf(free, deep.side, USE).length, 1, 'both elevators are stood on: the one on it is named');
+});
+
+test('nothing rolls and none finds a way: asked every half minute, one that finds no place goes below', () => {
+  const deck = packed('BOTH');
+  const [one] = standing(deck).filter(p => p.f > 0);
+  for (const j of Object.values(deck.jets)) if (j.state === 'STANDING') j.isByHand = true;
+  Object.assign(deck.jets[one.side], { isByHand: false, at: { f: -20, r: 4, h: 0 }, to: { ...one }, queue: 1 });
+  deck.units = [];
+  assert.equal(unstick(deck, USE, 10_000), null, 'not yet');
+  const found = unstick(deck, USE, 29_000);
+  assert.ok(found?.side === one.side || found?.moves?.length > 0, JSON.stringify(found));
+  assert.equal(unstick({ ...deck, jets: { ...deck.jets, [one.side]: { ...deck.jets[one.side], state: 'TOWED' } } }, USE, 29_000), null, 'somebody rolls');
+});

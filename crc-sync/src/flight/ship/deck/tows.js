@@ -187,7 +187,8 @@ function besideOnLift(deck, side, at) {
 function blockersOf(deck, side, use) {
   const { queue, isBelow, at } = deck.jets[side], isLowered = isBelow && queue !== null;
   if (isLowered && Object.keys(deck.plan.elevators).some(no => !isKept(deck, no) && G.gap(at, middleOf(deck, no)) < ON_LIFT_M)) return besideOnLift(deck, side, at);
-  const [open] = isLowered ? liftsToClear(deck, deck.setFor) : [], to = isLowered ? (open ? placeOf(deck, open.places[0]) : null) : deck.jets[side].to;
+  const to = isLowered ? liftFor(deck, side, use) : deck.jets[side].to;
+  if (isLowered && to === null && !Object.values(deck.jets).some(j => j.state === 'TOWED')) return liftsToClear(deck, deck.setFor)[0]?.sides.map(s => ({ side: s, unit: undefined })) ?? null; // they stand on it
   if (queue === null || to === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
   const there = R.standingAt(deck, to, side);
   if (there.length) return there.map(({ side: other, unit }) => ({ side: other, unit }));
