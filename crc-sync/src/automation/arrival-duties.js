@@ -8,7 +8,7 @@
 //   3  cleared for the approach, a human approach or a human tower within TOWER_NM that the strip offers    HO <it>, once
 //   4  went around, or holding, too low for the start of the next one    the altitude there, or what the ground on a long way back asks for
 //   5  the first of those waiting, nobody on an approach there, at its altitude, CLEAR_NM or less to the start, from any distance after a missed approach (its hold may lie farther off)    <fix> LO ILS <end> (4-8-1)
-//   6  high for the way left                               lower (4-5-7): what the ground on its way allows, the last the start's own
+//   6  high for the way left                               lower (4-5-7): what the ground on its way and around it allows, the last the start's own
 //                                                          altitude and STACK_FT for each arrival before it, one on the approach
 //                                                          too: it may come back up there (4-5-1, 4-6-1); never through one below it
 //   7  not cleared, HOLD_MIN or less to the start, or as good as there when it is its turn    H <fix> as published, EFC in 15 minutes (4-6-1), and again
@@ -42,7 +42,7 @@ function lowestFt({ nmToStart, highestGroundFt }, targetFt) {
 function descent(picture, assignedFt, targetFt) {
   const { nmToStart, levelFt } = picture;
   if (assignedFt === null || assignedFt <= targetFt || levelFt - targetFt < (nmToStart - LEVEL_NM) * FT_PER_NM) return null;
-  const nextFt = Math.max(lowestFt(picture, targetFt), picture.aboveOthersFt);
+  const nextFt = Math.max(lowestFt(picture, targetFt), picture.aboveOthersFt, up(picture.lowestHereFt ?? 0, 1000));
   return assignedFt - nextFt >= STEP_FT || (nextFt === targetFt && assignedFt > targetFt) ? { enter: typed(nextFt) } : null;
 }
 
