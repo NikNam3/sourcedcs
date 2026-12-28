@@ -14,6 +14,7 @@
 //                  there before a window (HANDLER may still tow a jet there)
 //                  L1 and L2 are at the stern in the landing area, where jets are packed while nobody lands. A second row ahead of them would shut in all of 14 to 16.
 //                  Ours, not tried in DCS
+//                  R1 to R6 are one row ahead of the island, wing to wing; P1 and P2 stand behind catapult 4, which nobody uses while BOTH goes on. Not tried in DCS
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
@@ -48,11 +49,12 @@ module.exports = {
     BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
     F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
     L1: [-150, -1, -9], L2: [-150, 9.5, -9],
+    R1: [15.6, 33.5, -90], R2: [25.2, 33.5, -90], R3: [34.8, 33.5, -90], R4: [44.4, 33.5, -90], R5: [54, 33.5, -90], R6: [63.6, 33.5, -90], P1: [-82, -33, 90], P2: [-72.4, -33, 90],
   },
   order: {
     LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S2', 'L1', 'L2', 'S1', 'I1', 'I2', 'F1'],
     RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1'],
-    BOTH: ['13', '12', '11', 'F1'],
+    BOTH: ['13', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'P1', 'P2'],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
   zones: {

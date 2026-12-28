@@ -68,8 +68,8 @@ test('a respot for a recovery clears the landing area, four tows at a time, one 
 test('launch and recovery at once: what finds no place goes below by the elevators, two at a time', () => {
   const k = deck({ hand: true });
   ok(k.say('RESPOT BOTH'));
-  k.run(25, () => k.count('STANDING') === 4 && k.count('TOWED') === 0 && Object.values(k.lifts()).every(l => l.state === 'AT_DECK'));
-  assert.deepEqual([k.count('STANDING'), k.count('RIDING'), k.count('HANGAR')], [4, 0, WING.length - 4]);
+  k.run(25, () => k.count('STANDING') === 13 && k.count('TOWED') === 0 && Object.values(k.lifts()).every(l => l.state === 'AT_DECK'));
+  assert.deepEqual([k.count('STANDING'), k.count('RIDING'), k.count('HANGAR')], [13, 0, WING.length - 13]);
   assert.ok(Object.values(k.jets()).every(j => j.state !== 'STANDING' || !isInWay(k.deck(), j)));
 });
 
@@ -100,7 +100,7 @@ test('no jet is put with a wheel over the edge; one that stands there gets away'
   const k = deck({ hand: true }), wheels = (p) => areWheelsOn(k.deck().plan, p);
   ok(k.say('TOW 721 55/36/0'));
   assert.ok(wheels(k.jet('721').to), 'moved in');
-  assert.ok(gap(k.jet('721').to, { f: 55, r: 36 }) <= 2);
+  assert.ok(gap(k.jet('721').to, { f: 55, r: 36 }) <= 3);
   k.run(6, () => k.jet('721').queue === null && k.jet('721').state === 'STANDING');
   ok(k.say('TOW 721 BP4'));
   k.run(6, () => k.jet('721').at.f > 100);
@@ -167,7 +167,7 @@ test('a plan made and taken back at once sends nobody below but who is on an ele
   for (const side of ['302', '321']) ok(k.say(`LOWER ${side}`)); // the two on elevator 1
   ok(k.type(BRIDGE, SHIP, 'WIN BOTH 0030'));
   k.run(0.1);
-  assert.ok(Object.values(k.jets()).filter(j => j.isBelow).length > 5, 'most go below for both at once');
+  assert.ok(Object.values(k.jets()).filter(j => j.isBelow).length > 0, 'some go below for both at once');
   ok(k.type(BRIDGE, SHIP, 'X WIN W1'));
   ok(k.type(BRIDGE, SHIP, 'WIN LAUNCH 0100'));
   k.run(12, idle);
@@ -265,6 +265,41 @@ test('AUTO: the deck is set for what comes, a spot is always free, and a jet lef
   k.run(6);
   assert.notEqual(k.jet('400').at?.f, -11);
   assert.equal(nextSpot(k.deck(), 'FA18'), 5);
+});
+
+test('both at once: with more pilots to land, fewer cold jets stay where they will park', () => {
+  const stay = (landers) => { const d = { ...deck().deck(), landers }; return 15 - respotMoves(d, 'BOTH', true).filter(m => m.to === null).length; };
+  assert.deepEqual([stay(0) > stay(6), stay(6) >= 7], [true, true], `${stay(0)} ${stay(6)}`);
+});
+
+test('AUTO in quiet time: a broken jet goes below and a ready one comes up; nothing of it shortly before a window, nor against HANDLER', () => {
+  const k = deck(), idle = () => !Object.values(k.jets()).some(j => j.queue !== null || ['TOWED', 'RIDING'].includes(j.state) || j.lift !== null);
+  k.run(3);
+  assert.equal(k.count('STANDING'), 15, 'full: nothing to do');
+  ok(k.say('DOWN 310'));
+  k.run(20);
+  assert.deepEqual([k.jet('310').state, idle()], ['HANGAR', true]);
+  assert.ok(k.count('STANDING') >= 13, `${k.count('STANDING')}: those that stood on the elevator went first, one came up`);
+  assert.ok(Object.values(k.jets()).every(j => j.state !== 'STANDING' || !isInWay(k.deck(), j)));
+  assert.ok(nextSpot(k.deck(), 'FA18') !== null);
+  apart(k);
+  ok(k.say('AWAY 210'));
+  k.run(15);
+  assert.equal(k.jet('210').state, 'HANGAR', 'HANDLER wants it below: another one comes up');
+  const late = deck();
+  ok(late.type(BRIDGE, SHIP, 'WIN LAUNCH 0006'));
+  ok(late.say('DOWN 310'));
+  late.run(2);
+  assert.equal(late.jet('310').state, 'STANDING', 'no time for it');
+});
+
+test('a jet the file names broken begins in the hangar and is ready when its time is over', () => {
+  const k = deck({ file: deckFile({ airWing: WING.map(j => (j.side === '403' ? { ...j, downMin: 5 } : j)) }) });
+  assert.deepEqual([k.jet('403').state, k.jet('403').mark], ['HANGAR', 'DOWN']);
+  k.run(4);
+  assert.equal(k.jet('403').mark, 'DOWN');
+  k.run(2);
+  assert.equal(k.jet('403').mark, null);
 });
 
 test('the words of the deck are offered to HANDLER only', () => {

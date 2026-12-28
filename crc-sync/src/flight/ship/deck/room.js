@@ -1,9 +1,11 @@
 'use strict';
 
 // What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
-//   Deck { plan, setFor, jets, lifts, units, towed, lost }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
+//   Deck { plan, setFor, jets, lifts, units, towed, lost, landers }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
 //   towed: { side: { alongM, isThere, isHeld, isBlocked } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
+//   landers                           how many pilots there are: each will want a place after landing
+//   placesFor(deck)                   where cold jets are parked, as it is set, in the order they are filled
 //   lost: [side]                      cold jets DCS had and has no more: destroyed
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
@@ -20,10 +22,13 @@
 const G = require('./geometry.js');
 const W = require('./way.js');
 const { TYPES, typeOf } = require('./types.js');
+const { shipAircraftOf } = require('../../ship-aircraft/reads.js');
 
 const APART_M = 9.5;        // two jets side by side, wings folded
 const SPOT_M = 9;           // DCS takes no spot with something so near
 const AT_CATAPULT_M = 12;
+const LANDINGS_MORE = 2;    // places kept beyond one for every pilot there is
+const NEAR_M = 5;
 
 const isCold = (jet) => ['STANDING', 'TOWED', 'RIDING'].includes(jet.state);
 const goalOf = (jet) => (isCold(jet) ? jet.to ?? jet.at : null);
@@ -31,7 +36,7 @@ const at = ([f, r, h]) => ({ f, r, h });
 
 function deckOf(world, ship, lookups) {
   const handled = lookups.deckPlanOf(ship), fact = world.places[ship]?.facts.deckJets;
-  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
+  return handled?.orders && fact ? { plan: handled.plan, ...fact.values, landers: shipAircraftOf(world, ship).length, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
 }
 
 function standing({ jets, units }, except = null) {
@@ -44,7 +49,11 @@ const standingAt = ({ jets, units }, p, except = null) => [...Object.entries(jet
   .filter(q => G.gap(p, q) < APART_M);
 
 const isRoom = (deck, p, except = null) => G.isOnDeck(deck.plan, p) && standing(deck, except).every(q => G.gap(p, q) >= APART_M);
-const isFit = (deck, p) => G.isAllowed(deck.plan, deck.setFor, p);
+const isAt = (p, q, m = 1) => G.gap(p, q) < m;
+/** Those of DCS's places after landing that nobody will need: it fills them in order. */
+const spareLanding = ({ plan, setFor, landers = 0 }) => (setFor === 'LAUNCH' ? [] : plan.landing.slice(landers + LANDINGS_MORE).map(at));
+const placesFor = (deck) => { const own = deck.plan.order[deck.setFor].map(n => G.placeAt(deck.plan, n)); return [...own, ...spareLanding(deck).filter(p => own.every(q => G.gap(p, q) >= APART_M))]; };
+const isFit = (deck, p) => G.isAllowed(deck.plan, deck.setFor, p) || deck.plan.order[deck.setFor].some(n => isAt(G.placeAt(deck.plan, n), p)) || spareLanding(deck).some(q => isAt(q, p, NEAR_M));
 
 const isIdle = (jet) => jet.state === 'STANDING' && jet.queue === null && !jet.isBelow;
 const isInWay = (deck, jet) => isIdle(jet) && !isFit(deck, jet.at) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
@@ -81,4 +90,4 @@ function onCatapult({ plan, jets, units }, no) {
   return { blocked: [...cold, ...parked], by };
 }
 
-module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, isRoom, isFit, isInWay, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };
+module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, isRoom, isFit, placesFor, isInWay, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };

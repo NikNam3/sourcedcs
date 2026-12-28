@@ -60,9 +60,9 @@ test('AUTO leaves what HANDLER said: the deck set for something else, until the 
   m.run(10);
   assert.deepEqual([m.cold('403').state, m.cold('403').at.f, m.cold('403').isByHand], ['STANDING', 146.4, true]);
   m.say('RESPOT RECOVERY');
-  m.say('TOWSTOP 204');
+  m.say('TOWSTOP 210');
   m.run(1);
-  assert.deepEqual([m.cold('204').state, m.cold('204').queue], ['STANDING', null]);
+  assert.deepEqual([m.cold('210').state, m.cold('210').queue], ['STANDING', null]);
   assert.equal(m.cold('403').isByHand, false, 'the deck is set for something else');
 });
 

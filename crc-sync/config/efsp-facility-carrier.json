@@ -130,7 +130,13 @@
           { "side": "100", "type": "F14", "code": "5110" },
           { "side": "400", "type": "FA18", "code": "5440" },
           { "side": "410", "type": "FA18", "code": "5410" },
-          { "side": "612", "type": "H60", "code": "5612" }
+          { "side": "612", "type": "H60", "code": "5612" },
+          { "side": "401", "type": "FA18", "code": "5401" },
+          { "side": "304", "type": "FA18", "code": "5304" },
+          { "side": "104", "type": "F14", "code": "5104", "downMin": 45 },
+          { "side": "312", "type": "FA18", "code": "5312", "downMin": 75 },
+          { "side": "107", "type": "F14", "code": "5107", "downMin": 110 },
+          { "side": "412", "type": "FA18", "code": "5412", "downMin": 150 }
         ]
       }
     }

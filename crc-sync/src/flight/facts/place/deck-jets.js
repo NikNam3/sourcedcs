@@ -120,10 +120,10 @@ const mark = worked(['side', 'mark'], ({ v, args, jet }) => {
   if (args.mark !== null && !MARKS.includes(args.mark)) return badArgs(`a mark is ${MARKS.join(', ')} or null`);
   if (jet.state === 'OUT') return wrong(`${args.side} is a player's`);
   if (jet.state === 'LOST') return wrong(`${args.side} is LOST`);
-  return jet.mark === args.mark ? wrong(`${args.side} has it`) : put(v, args.side, { mark: args.mark });
+  return jet.mark === args.mark ? wrong(`${args.side} has it`) : put(v, args.side, { mark: args.mark, fixedAt: null });
 });
 
-const open = worked(['side'], ({ v, args: { side }, jet }) => (jet.state === 'STANDING' ? put(v, side, BELOW) : wrong(`${side} is ${jet.state}`)));
+const open = worked(['side'], ({ v, args: { side }, ctx, jet }) => (jet.state === 'STANDING' ? put(v, side, { ...BELOW, isByHand: isHand(ctx) }) : wrong(`${side} is ${jet.state}`)));
 
 const start = worked(['side', 'to', 'way'], ({ v, args: { side, to, way }, ctx, jet }) => {
   if (!isPlace(to) || !isWay(way)) return badArgs('a place on deck and the way there');
@@ -156,7 +156,7 @@ const lifted = worked(['lift'], ({ v, args: { lift }, ctx, deck }) => {
   const jets = { ...v.jets };
   for (const [side, j] of Object.entries(jets)) {
     if (j.lift !== String(lift)) continue;
-    if (next === 'AT_HANGAR' && j.isBelow) jets[side] = { ...j, ...BELOW, at: j.at, lift: j.lift, isBelow: true }; // it rolls off (ship/deck/hangar.js)
+    if (next === 'AT_HANGAR' && j.isBelow) jets[side] = { ...j, ...BELOW, at: j.at, lift: j.lift, isBelow: true, isByHand: j.isByHand }; // it rolls off (ship/deck/hangar.js)
     if (next === 'AT_DECK') jets[side] = { ...j, ...(deck.units.some(u => G.gap(u, j.at) < R.APART_M) ? BELOW : { ...STILL, at: j.at, isByHand: j.isByHand }) }; // a player has appeared there: it stayed below
   }
   return { jets, ...liftTo(v, lift, next, ctx.now) };
@@ -173,7 +173,7 @@ const roll = worked(['side', 'to', 'way'], ({ v, args: { side, to, way }, ctx, j
   if (jet.state !== 'HANGAR' || jet.lift === null || jet.since !== null) return wrong(`${side} has nowhere to roll`);
   return put(v, side, way === null ? hasRolled({ ...jet, to }) : { to, way, since: ctx.now });
 });
-const hasRolled = ({ at, to, lift, isBelow, isByHand }) => (isBelow || to === null ? { ...BELOW, at: isBelow ? to : at } : { ...BELOW, state: 'RIDING', at: to ?? at, lift, isByHand });
+const hasRolled = ({ at, to, lift, isBelow, isByHand }) => (isBelow || to === null ? { ...BELOW, at: isBelow ? to : at, isByHand } : { ...BELOW, state: 'RIDING', at: to ?? at, lift, isByHand });
 const rolled = worked(['side'], ({ v, args: { side }, jet }) => (jet.state === 'HANGAR' && jet.lift !== null ? put(v, side, hasRolled(jet)) : wrong(`${side} does not roll`)));
 
 const take = worked(['side', 'unit'], ({ v, args: { side, unit }, jet }) => {
