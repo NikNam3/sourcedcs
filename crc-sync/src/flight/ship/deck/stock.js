@@ -6,20 +6,13 @@
 // On deck a jet can fly, and takes the room everybody works in: more than FULL, the players' and the spots kept for them with it, are worth less than the room (CNA, USS Nimitz' surge of 1997:
 // she worked best with about 25). A jet HANDLER put somewhere stays.
 
-const G = require('./geometry.js');
 const R = require('./room.js');
 const T = require('./tows.js');
+const { nextPlaces, FULL } = require('./layout.js');
 
-const FULL = 25;
 const FLIES = Object.freeze(['FA18', 'F14', 'S3']); // what comes up by itself; a Hawkeye takes the room of two, a helicopter has its own spot
 
 const repaired = (deck, now) => Object.keys(deck.jets).filter(s => deck.jets[s].mark === 'DOWN' && Number.isFinite(deck.jets[s].fixedAt) && now >= deck.jets[s].fixedAt);
-
-/** The free places, the deepest first, that leave a spot for the next player. */
-function freePlaces(deck) {
-  const with1 = (p) => ({ ...deck, units: [...deck.units, { ...p, unit: null, type: null }] });
-  return R.placesFor(deck).filter(p => R.isRoom(deck, p) && !T.isGoingDown(deck, p, null) && R.nextSpot(with1(p), 'FA18') !== null);
-}
 
 /** One that is shut in waits until others have left. */
 function lowerBroken(deck, use) {
@@ -35,11 +28,9 @@ function raiseReady(deck, use) {
   const all = Object.entries(deck.jets), isComing = ([, j]) => j.state === 'HANGAR' && j.lift !== null && !j.isBelow;
   const count = deck.plan.keep.LAUNCH.length + R.standing(deck).length + all.filter(isComing).length;
   const [side] = all.find(([, j]) => j.state === 'HANGAR' && j.lift === null && j.mark === null && !j.isByHand && FLIES.includes(j.type)) ?? [];
-  const free = freePlaces(deck);
-  if (side === undefined || count >= FULL || free.length <= all.filter(isComing).length) return null;
-  if (T.liftToRaise(deck, use)) return ['raise', { side }];
-  const to = free.find(p => !T.isOnLift(deck, p)), onLift = to && all.find(([, j]) => R.isIdle(j) && !j.isByHand && T.isOnLift(deck, j.at)); // it makes room for the next one
-  return onLift ? ['tow', { side: onLift[0], to }] : null;
+  const coming = all.filter(isComing).length;
+  if (side === undefined || count >= FULL || nextPlaces(deck, deck.jets[side].type, coming + 1).length <= coming) return null;
+  return T.liftToRaise(deck, use) ? ['raise', { side }] : null;
 }
 
 const stockMove = (deck, use) => lowerBroken(deck, use) ?? raiseReady(deck, use);

@@ -69,6 +69,7 @@ const { createApproachCover, withCover } = require('./approach-cover.js');
 const { airspaceLookups } = require('./airspace-lookups.js');
 const { fixAt } = require('./track-geometry.js');
 const { trackIdOf } = require('../traffic/as-track.js');
+const { createThinker } = require('./ships/deck/thinker.js');
 
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
 const NO_UNITS = Object.freeze({ here: Object.freeze([]), left: Object.freeze([]) });
@@ -110,6 +111,7 @@ function createLookups(deps) {
   const shipSteeringOf = deps.shipSteeringOf ?? (() => null);
   const shipTankersOf = deps.shipTankersOf ?? (() => null);
   const deckUnitsOf = deps.deckUnitsOf ?? (() => NO_UNITS);
+  const deckThoughtOf = deps.deckThoughtOf ?? createThinker().of;
   const minutesToDeckOf = deps.minutesToDeckOf ?? (() => null);
   const coastNmAt = deps.coastNmAt ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
@@ -204,6 +206,7 @@ function createLookups(deps) {
       shipTankers: shipTankersOf,
       deckPlanOf: D.deckPlanOf,
       deckUnits: deckUnitsOf,
+      deckThought: deckThoughtOf,
       codeOfSide: D.codeOfSide,
       unit(id) {
         const t = trackStore.get(id);

@@ -8,6 +8,7 @@
 //   destroyed         a cold jet DCS has no more is off the deck for the rest of the mission
 //   tows, elevators   the next that may begin, those that are over, and another way for one somebody stands in the way of; one that gets no farther for minutes
 //                     is broken off, and waits in line again where it stands
+//   respot            where the jets go is looked for on the deck as it is (deck/layout.js), beside the server's work: `lookups.deckThought` has no answer until it is found
 //   the hangar        a jet has a place there, and rolls to its elevator and from it while that waits (deck/hangar.js)
 //   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a spot for the next Hornet is kept free;
 //                     while nothing flies soon a broken jet goes below and a ready one comes up (deck/stock.js)
@@ -19,7 +20,8 @@ const G = require('./deck/geometry.js');
 const W = require('./deck/way.js');
 const { hangarInputs, isLiftDone } = require('./deck/hangar.js');
 const { typeOf } = require('./deck/types.js');
-const { stockMove, repaired } = require('./deck/stock.js');
+const { isInWay } = require('./deck/layout.js');
+const { repaired } = require('./deck/stock.js');
 const { windowsOf, runningWindow } = require('./reads.js');
 const { isAhead } = require('./windows.js');
 const { MINUTE_MS } = require('./limits.js');
@@ -32,19 +34,20 @@ const QUIET_MS = 8 * MINUTE_MS; // so long before a window no jet is taken up or
 const WAIT_MS = 3 * 60_000; // so long a tow that has come to its place waits for the jet that is to leave it
 const NEW = Object.freeze({ mark: null, at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false, way: null });
 
-/** Every jet of the file: on deck as far as the places go, the wide Hawkeye at their end, the rest below. */
-function wingOf({ plan, airWing }, units, now) {
-  const free = plan.order.LAUNCH.map(n => G.placeAt(plan, n)).filter(p => units.every(u => G.gap(u, p) >= R.APART_M)), jets = {};
-  for (const { side, type, downMin } of airWing) {
-    const isDown = downMin !== undefined, at = isDown ? null : (type === 'E2' ? free.pop() : free.shift()) ?? null;
-    jets[side] = { ...NEW, type, state: at ? 'STANDING' : 'HANGAR', at, ...(isDown ? { mark: 'DOWN', fixedAt: now + downMin * MINUTE_MS } : {}) };
-  }
-  return jets;
+/** Every jet of the file: on deck as far as there is room, the rest below. */
+function wingOf({ airWing }, places, now) {
+  return Object.fromEntries(airWing.map(({ side, type, downMin }) => {
+    const at = places[side] ?? null;
+    return [side, { ...NEW, type, state: at ? 'STANDING' : 'HANGAR', at, ...(downMin === undefined ? {} : { mark: 'DOWN', fixedAt: now + downMin * MINUTE_MS }) }];
+  }));
 }
 
-function wingInputs(deck, handled, now) {
+/** Null: it is there. Until its places are found nothing else happens on deck. */
+function wingInputs(deck, handled, now, think) {
   const [has, wants] = [Object.keys(deck.jets).sort(), handled.airWing.map(j => j.side).sort()];
-  return has.join() === wants.join() ? [] : [['begin', { jets: wingOf(handled, deck.units, now) }]];
+  if (has.join() === wants.join()) return null;
+  const places = think('wing', { airWing: handled.airWing });
+  return places ? [['begin', { jets: wingOf(handled, places, now) }]] : [];
 }
 
 /** The jet of the wing a player's aircraft is. */
@@ -62,18 +65,25 @@ function playerInputs(world, ship, deck, left, lookups) {
   return [...gone, ...come];
 }
 
-/** Where a tow that is over puts it: its place; undefined while the one that stands there is about to leave; another place; null: below. */
-function placeFor(deck, side, now) {
+/** The deck is to be set anew, and where the jets go is found. */
+function respotInputs(deck, think) {
+  const moves = deck.isRespotDue ? think('layout', {}) : null;
+  return moves ? [['park', { moves }]] : [];
+}
+
+/** Where a tow that is over puts it: its place; undefined while the one that stands there is about to leave, or another place is looked for; null: below. */
+function placeFor(deck, side, now, think) {
   const jet = deck.jets[side], { to } = jet, there = R.standingAt(deck, to, side);
   if (!there.length) return to;
   const isLeaving = there.every(q => q.side && (deck.jets[q.side].queue !== null || deck.jets[q.side].isBelow));
   if (isLeaving && now < jet.since + W.towedMs(W.wayOf(jet)) + WAIT_MS) return undefined;
-  return R.placesFor(deck).find(p => R.isRoom(deck, p, side) && !T.isGoingDown(deck, p, side) && !(jet.isBelow && T.isOnLift(deck, p)) && !R.standingAt(deck, p, side).length) ?? null;
+  return think('end', { side })?.at;
 }
 
-function towInputs(deck, use, now) {
-  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now)).map(side => [side, placeFor(deck, side, now)]).filter(([, at]) => at !== undefined);
-  const round = T.rerouteDue(deck, use, now), next = round ? null : T.startDue(deck, use, now);
+function towInputs(deck, use, now, think) {
+  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now)).map(side => [side, placeFor(deck, side, now, think)]).filter(([, at]) => at !== undefined);
+  const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
+  const round = isRolling ? think('reroute', { use, now }) : null, next = round || !isWaiting ? null : think('start', { use, now });
   const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side).slice(0, 1).map(side => ['halt', { side }]);
   return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [['start', next]] : [])];
 }
@@ -95,12 +105,12 @@ function isQuiet(world, ship, deck, use, now) {
     && Object.values(deck.jets).every(j => (j.queue === null || j.isBelow) && j.state !== 'TOWED');
 }
 
-function autoInputs(world, ship, deck, use, now) {
+function autoInputs(world, ship, deck, use, now, think) {
   const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
-  if (wanted !== deck.setFor || Object.values(deck.jets).some(j => !j.isByHand && R.isInWay(deck, j))) return [['respot', { setFor: wanted }]];
+  if (wanted !== deck.setFor || (!deck.isRespotDue && Object.values(deck.jets).some(j => !j.isByHand && isInWay(deck, j)))) return [['respot', { setFor: wanted }]];
   const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;
   if (side) return [['open', { side }]];
-  const move = isQuiet(world, ship, deck, use, now) ? stockMove(deck, use) : null;
+  const move = isQuiet(world, ship, deck, use, now) ? think('stock', { use }) : null;
   return move ? [move] : [];
 }
 
@@ -109,10 +119,10 @@ function deckInputs(world, ship, lookups, now) {
   const handled = lookups.deckPlanOf(ship), deck = R.deckOf(world, ship, lookups);
   if (!deck) return [];
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
-  const begin = wingInputs(deck, handled, now);
+  const think = (question, args) => lookups.deckThought(ship, question, deck, args), begin = wingInputs(deck, handled, now, think);
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
-  const due = begin.length ? begin : [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now), ...liftInputs(deck, use, now), ...towInputs(deck, use, now),
-    ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now) : [])];
+  const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
+    ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
 }
 
