@@ -18,7 +18,6 @@
 .pwind .ye:not(.dv) { paint-order: stroke; stroke: #0b0c0e; stroke-width: 4px; }
 .pwind .gr { fill: none; stroke: #d9dcdf; stroke-width: .7; }
 .pwind .okw { fill: #3d5fd0; }
-.twr .pwind .nm { font-size: 15px; }
 .pwind .wdot { stroke: #000; stroke-width: 1.5; }
 .pwind .wdot.gd { fill: var(--gn); }
 .pnext { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 10px 14px; background: #54595c; border-top: 2px solid #878d90; }
@@ -39,7 +38,8 @@
 .pbar .grp.two { grid-column: span 2; }
 .pbar .grp.two button.all { width: 76px; margin-right: 6px; }
 .pbar button.all.on:disabled { background: #f1f2f2; color: #000; }
-.pbar .pair { display: flex; gap: 18px; }
+.pbar .read { width: 104px; height: 28px; display: flex; justify-content: center; align-items: center; gap: 8px; background: #15181a; font-size: 15px; }
+.pbar .read b { color: var(--ye); }
 .pbar .lamp { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 3px solid #c9cdcf; margin-right: 5px; }
 .pbar .lamp.r, .pbar .lamp.r:hover:not(:disabled) { background: #4a1512; }
 .pbar .lamp.g, .pbar .lamp.g:hover:not(:disabled) { background: #113d1c; }

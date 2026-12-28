@@ -92,3 +92,11 @@ test('a window let go somewhere waits there, then stands where the ship can be r
   assert.equal(movedTo(look(), asked), false, 'as asked: nothing to say');
   assert.ok(f);
 });
+
+test('a window that began before the strip does is cut off at its edge, with its outline whole', () => {
+  load((f) => { Object.assign(windowsOf(f).find(w => w.id === 'W2'), { state: 'OPEN', startAt: f.now - 25 * MIN, openedAt: f.now - 25 * MIN, minutes: 60 }); });
+  const [, left, wide] = slots().chart.text.match(/data-k="W2"><rect class="bx" x="([^"]+)" y="20" width="([^"]+)"/).map(Number);
+  const end = 860 * (15 + 35) / 360; // the strip begins a quarter of an hour ago
+  assert.ok(left > 0 && left < 1, String(left));
+  assert.ok(Math.abs(left + wide - end) < 1, `${left + wide} is not ${end}`);
+});

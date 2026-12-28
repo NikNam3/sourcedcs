@@ -27,12 +27,11 @@ const box = ([name, value, tone = ''], i) => html`<rect class="bx" x="${8 + i * 
   <text class="dv ${tone}" x="${45 + i * 77.5}" y="34" text-anchor="middle">${value}</text><text class="cp" x="${45 + i * 77.5}" y="49" text-anchor="middle">${name}</text>`;
 
 /**
- * @param {{ over: object|null, isWrong: boolean, least: number, most: number|null, deckDeg: number, name: string, heading, brc, turn: string, isTurnNear: boolean }} w
+ * @param {{ over: object|null, isWrong: boolean, least: number, most: number|null, deckDeg: number, heading, brc, turn: string, isTurnNear: boolean }} w
  *   `over` the wind over the deck (ship picture), `isWrong` a window is open and it does not fit
  */
-export function windDisplay({ over, isWrong, least, most, deckDeg, name, heading, brc, turn, isTurnNear }) {
+export function windDisplay({ over, isWrong, least, most, deckDeg, heading, brc, turn, isTurnNear }) {
   const tone = isWrong ? 'rd' : '', dot = over && point(X, Y, Math.min(over.kt, TOP + 2) * KNOT, over.fromDeg);
   return html`${[['WIND DIR', over ? deg3(over.fromDeg) : DASH, tone], ['WIND SPEED', wholeOf(over?.kt), tone], ['HEADING', deg3(heading)], ['BRC', deg3(brc)], ['TURN', turn, isTurnNear ? 'ye' : '']].map(box)}
-    ${most === null ? NOTHING : area(least, most, deckDeg)}${GRID}${dot ? html`<circle class="wdot ${over.isRight ? 'gd' : 'rd'}" cx="${fixed(dot.x)}" cy="${fixed(dot.y)}" r="6"/>` : NOTHING}
-    <text class="nm" x="${X}" y="452" text-anchor="middle">${name}</text>`;
+    ${most === null ? NOTHING : area(least, most, deckDeg)}${GRID}${dot ? html`<circle class="wdot ${over.isRight ? 'gd' : 'rd'}" cx="${fixed(dot.x)}" cy="${fixed(dot.y)}" r="6"/>` : NOTHING}`;
 }
