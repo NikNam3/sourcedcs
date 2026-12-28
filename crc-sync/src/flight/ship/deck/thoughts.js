@@ -5,7 +5,7 @@
 //   answerTo(question, deck, args)
 //     wing { airWing }        { side: { f, r, h } or null } where the jets of the file stand when a mission begins
 //     layout {}               [{ side, to }] the moves that set the deck for `setFor` (layout.js)
-//     start { use, now }      the next tow, reroute { use, now } another way for one, or null (tows.js)
+//     start { use, now }      the next tow, or { moves } where none finds a way (stuck.js), reroute { use, now } another way for one, or null (tows.js)
 //     end { side }            { side, at } where a tow whose place is taken puts the jet instead, `at` null: below
 //     stock { use }           [kind, args] or null (stock.js)
 //     minutes {}              { LAUNCH, RECOVERY, BOTH } how long that respot would take from now
@@ -17,6 +17,7 @@ const R = require('./room.js');
 const T = require('./tows.js');
 const { layoutFor, nextPlaces } = require('./layout.js');
 const { stockMove } = require('./stock.js');
+const { unstick } = require('./stuck.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
 const ROUGH_M = 5; // a player who taxis changes no estimate with each metre
@@ -56,7 +57,7 @@ const byUse = (deck, { use }) => [...byJets(deck), byLifts(deck), use];
 const QUESTIONS = Object.freeze({
   wing: { answer: wing, key: (_, { airWing }) => airWing, isTimed: true },
   layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byJets, isTimed: true },
-  start: { answer: (deck, { use, now }) => T.startDue(deck, use, now), key: byUse, isTimed: true },
+  start: { answer: (deck, { use, now }) => T.startDue(deck, use, now) ?? unstick(deck, use, now), key: byUse, isTimed: true },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
   stock: { answer: (deck, { use }) => stockMove(deck, use), key: (deck, args) => [...byUse(deck, args), byUnits(deck)] },

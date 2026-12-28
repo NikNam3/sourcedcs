@@ -10,7 +10,7 @@
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { isLaunchArea } = require('./catapult-area.js');
-const { circlesOf, areWheelsOn } = require('./way-room.js');
+const { circlesOf, areWheelsOn, mayStandAt } = require('./way-room.js');
 
 const BESIDE_M = 0.6;            // from what stands beside it
 const AREA_UNTIL_F = 98;         // where a wing over the landing area's edge has left the angled deck
@@ -57,7 +57,7 @@ function distanceTo(outline) {
 
 function roomToPark(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island)];
-  return (p, type) => areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M));
+  return (p, type) => mayStandAt(q.plan, p) && areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M));
 }
 
 module.exports = { roomToPark, BESIDE_M };

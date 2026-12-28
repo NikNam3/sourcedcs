@@ -23,6 +23,7 @@ const PLANNED_M = 1;        // so far apart a way is planned: it is looked at ev
 const LESS_M = 0.02;        // ways are kept to the centimetre
 const BY_END_M = 10;        // so far from an end of its way what is nearer there counts
 const TOO_FAR_M = 21;       // from middle to middle, wings folded
+const BETWEEN_M = 0.5;
 const NEAR_END_M = 2;
 const FROM_EDGE_M = 8;      // one that stands with a wheel over the edge gets away from it on so many metres
 const INBOARD_M = 5;
@@ -50,7 +51,7 @@ function isOnDeck(plan, { f, r }) {
   if (!decks.has(plan)) decks.set(plan, new Map());
   const known = decks.get(plan), i = Math.round(f * 2), j = Math.round(r * 2), key = i * 1000 + j;
   let is = known.get(key);
-  if (is === undefined) known.set(key, is = G.isOnDeck(plan, { f: i / 2, r: j / 2 }));
+  if (is === undefined) known.set(key, is = [-0.25, 0.25].every(x => [-0.25, 0.25].every(y => G.isOnDeck(plan, { f: i / 2 + x, r: j / 2 + y })))); // all of that half metre
   return is;
 }
 /** The island's outline as points. */
@@ -58,6 +59,8 @@ const wallsOf = ({ island }) => island.flatMap(([f, r], i) => { const [x, y] = i
 const beside = (p, [m, right]) => { const at = ahead(p, m); return { f: at.f - right * Math.sin(rad(p.h)), r: at.r + right * Math.cos(rad(p.h)) }; };
 const wheelsOff = (plan, p) => WHEELS_M.filter(w => !isOnDeck(plan, beside(p, w))).length;
 const areWheelsOn = (plan, p) => wheelsOff(plan, p) === 0;
+/** To the centimetre, for where one stays: on a way half a metre is near enough. */
+const mayStandAt = (plan, p) => WHEELS_M.every(w => G.isOnDeck(plan, beside(p, w)));
 
 function inboard(plan, p) {
   for (let m = 0; m <= INBOARD_M; m += 0.5) {
@@ -90,10 +93,21 @@ function roomFor({ plan, from, to, type, others, isShut }) {
   };
 }
 
+/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out: legs => looked at every half metre. */
+function clearBetween({ from, to, type, others }) {
+  const all = others.filter(o => !isManned(o)).map(o => ({ o, least: leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M) }));
+  const isClear = (p) => all.every(({ o, least }) => !isWithin(o, p, TOO_FAR_M) || gapOf({ ...p, type }, o) >= least(p));
+  return (legs) => legs.every(leg => leg.every((b, i) => {
+    if (i === 0) return true;
+    const a = leg[i - 1], n = Math.ceil(G.gap(a, b) / BETWEEN_M), by = turn(a.h, b.h);
+    return Array.from({ length: n }, (_, k) => (k + 1) / n).every(x => isClear({ f: a.f + (b.f - a.f) * x, r: a.r + (b.r - a.r) * x, h: a.h + by * x }));
+  }));
+}
+
 /** For a point: the middle of a jet of any heading. */
 function isPointFree({ plan, from, to, type, others, isShut }) {
   const half = TYPES[type].halfWidthM, taken = [...others.flatMap(circlesOf), ...wallsOf(plan)];
   return (p) => [from, to].some(e => isWithin(e, p, 9)) || (isOnDeck(plan, p) && !taken.some(c => isWithin(c, p, half + 3)) && !isShut(p));
 }
 
-module.exports = { circlesOf, hullOf, isTouching, roomFor, isPointFree, areWheelsOn, inboard, turn, ahead };
+module.exports = { circlesOf, hullOf, isTouching, roomFor, clearBetween, isPointFree, areWheelsOn, mayStandAt, inboard, turn, ahead };

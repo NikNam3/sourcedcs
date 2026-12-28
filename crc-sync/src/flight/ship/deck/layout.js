@@ -15,13 +15,15 @@ const G = require('./geometry.js');
 const R = require('./room.js');
 const { TYPES } = require('./types.js');
 const { gapOf } = require('./outline.js');
+const { findWay } = require('./way.js');
 const { circlesOf, hullOf } = require('./way-room.js');
 const { roomToPark, BESIDE_M } = require('./keep-clear.js');
 
 const STEP_M = 1;
 const FULL = 25;        // aircraft and spots kept: beyond that a deck works worse (ADR 0232)
 const TRIES = 25, NEAR_M = 4; // so many places are tried before a jet waits; none near one there was no way to
-const ON_LIFT_M = 9, FAR_M = 24;
+const ON_LIFT_M = 9, FAR_M = 24, SHUT_IN_M = 22;
+const asPlace = ([f, r, h]) => ({ f, r, h });
 const LEAVES = Object.freeze({ H60: 0, E2: 1, S3: 2, F14: 3, FA18: 4 }); // who is needed last goes deepest: nobody flies the first three
 const leavesAt = (jet) => LEAVES[jet.type] + (jet.mark === 'SPARE' ? 10 : 0);
 
@@ -91,8 +93,21 @@ function placeFor(deck, setFor, type, taken, find) {
 const placeNow = (deck, side, find) => placeFor(deck, deck.setFor, deck.jets[side].type, [...Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j) && !j.isBelow)
   .map(([, j]) => withHull({ ...(j.state === 'TOWED' || (j.isByHand && j.to) ? j.to : j.at), type: j.type })), ...unitsOf(deck)], find);
 
+/** Of those that stay the ones that go too, for they shut in one that has to leave: the nearest first, until it gets out. */
+function shuttingIn(deck, setFor, goes, stays) {
+  const { plan, jets } = deck, also = new Set(), as = (s) => ({ ...R.goalOf(jets[s]), type: jets[s].type, side: s });
+  for (const side of goes) {
+    const at = R.goalOf(jets[side]), isOut = () => findWay({ plan, from: at, to: asPlace(plan.open), type: jets[side].type, others: stays.filter(s => !also.has(s)).map(as), isShut: () => false }) !== null;
+    const near = stays.filter(s => !also.has(s) && !jets[s].isByHand && G.gap(R.goalOf(jets[s]), at) < SHUT_IN_M).sort((a, b) => G.gap(R.goalOf(jets[a]), at) - G.gap(R.goalOf(jets[b]), at));
+    if (!near.length || isOut()) continue;
+    for (const s of near) { also.add(s); if (isOut()) break; also.delete(s); }
+  }
+  return also;
+}
+
 function layoutFor(deck, setFor, { isAnew = false } = {}) {
-  const { plan, jets } = deck, all = Object.keys(jets).filter(s => isMovable(jets[s])), stays = all.filter(s => !isAnew && mayStay(deck, setFor, jets[s]));
+  const { plan, jets } = deck, all = Object.keys(jets).filter(s => isMovable(jets[s])), may = all.filter(s => !isAnew && mayStay(deck, setFor, jets[s]));
+  const also = shuttingIn(deck, setFor, isAnew ? [] : all.filter(s => !may.includes(s)), may), stays = may.filter(s => !also.has(s));
   const outFirst = (a, b) => (isAnew ? 0 : (setFor === 'LAUNCH' ? 1 : -1) * (R.goalOf(jets[a]).f - R.goalOf(jets[b]).f)); // the ones nobody stands before
   const needed = (a, b) => (setFor === 'LAUNCH' ? leavesAt(jets[a]) - leavesAt(jets[b]) : 0);
   const goes = all.filter(s => !stays.includes(s)).sort((a, b) => needed(a, b) || outFirst(a, b) || Number(a) - Number(b));

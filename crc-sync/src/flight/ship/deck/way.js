@@ -9,7 +9,7 @@
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
 const G = require('./geometry.js');
-const { roomFor, turn, ahead } = require('./way-room.js');
+const { roomFor, clearBetween, turn, ahead } = require('./way-room.js');
 const { TURN_M, search, straighten } = require('./way-search.js');
 
 const STEP_M = 1.5, ROUGH_M = 7;
@@ -84,7 +84,7 @@ function isMeeting(legs, towed) {
 
 /** By plain curves, or null. */
 function crewsWay(q) {
-  const isRoom = roomFor(q), tries = [];
+  const isRoom = roomFor(q), isClear = clearBetween(q), tries = [];
   let met = 0;
   const outs = [...OUT_M.map(m => ({ m, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom)), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
   for (const { m, places } of outs) for (const end of ends) for (const radius of RADII_M) {
@@ -99,6 +99,8 @@ function crewsWay(q) {
     if (!over) continue;
     const pulled = [...(m < 0 ? [start] : [q.from, ...places]), ...over];
     const legs = [...(m < 0 ? [[q.from, ...places]] : []), pulled, ...(end.back.length ? [[pulled.at(-1), ...end.back]] : [])].filter(leg => leg.length > 1);
+    if (!legs.length) return [[q.from, q.to]]; // it stands there
+    if (!isClear(legs)) continue;
     if (!isMeeting(legs, q.towed)) return legs;
     if ((met += 1) >= MEETINGS) return null;
   }
@@ -116,7 +118,8 @@ function searchedWay(q) {
     if (i === 1 || steps[i].way !== steps[i - 1].way) legs.push({ isPushed: steps[i].way < 0, places: [at[i - 1]] });
     legs.at(-1).places.push(at[i]);
   }
-  return legs.map(({ isPushed, places }) => straighten(places, isPushed, isRoom));
+  const ways = [legs.map(({ isPushed, places }) => straighten(places, isPushed, isRoom)), legs.map(({ places }) => places)];
+  return ways.find(clearBetween(q)) ?? null;
 }
 
 function findWay(asked) {

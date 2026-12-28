@@ -2,6 +2,7 @@
 
 // A way for a jet on a tow bar where the plain curves of way.js find none: a hybrid A* over the deck (docs/adr/0229). Pure.
 //   search(q)   q as way.js has it -> [{ p: { f, r, h }, way: 1 pulled, -1 pushed, 0 the start }, …], it ends less than a cell from q.to; or null
+//   reachFrom(q)   to => whether one gets from q.from to there at all, roughly
 //   straighten(leg, isPushed, isRoom)   the same leg without the bends the cells gave it
 // Places are cells of a metre and 15 degrees, one step a short arc.
 
@@ -117,4 +118,11 @@ function straighten(leg, isPushed, isRoom) {
   return at;
 }
 
-module.exports = { TURN_M, search, straighten };
+/** Whether there is any way out of where it stands to a place, roughly and quickly: one flood of the deck for as many places as are asked for. */
+function reachFrom(q) {
+  let far = null;
+  const near = [-8, -4, 0, 4, 8].flatMap(f => [-8, -4, 0, 4, 8].map(r => ({ f, r }))).filter(({ f, r }) => Math.hypot(f, r) < 9);
+  return (to) => { far ??= farFrom({ ...q, to: q.from }); return near.some(d => far({ f: to.f + d.f, r: to.r + d.r }) < Infinity); };
+}
+
+module.exports = { reachFrom, TURN_M, search, straighten };

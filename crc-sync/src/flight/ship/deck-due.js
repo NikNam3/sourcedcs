@@ -85,7 +85,7 @@ function towInputs(deck, use, now, think) {
   const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
   const round = isRolling ? think('reroute', { use, now }) : null, next = round || !isWaiting ? null : think('start', { use, now });
   const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side).slice(0, 1).map(side => ['halt', { side }]);
-  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [['start', next]] : [])];
+  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
 }
 
 const RIDE_MS = Object.freeze({ GOING_DOWN: T.DOWN_MS, AT_HANGAR: 0, GOING_UP: T.UP_MS });

@@ -54,6 +54,7 @@ module.exports = {
     L1: [-150, -1, -9], L2: [-150, 10, -9],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
+  open: [-20, 4, 0],
   packs: {
     LAUNCH: [{ h: -5, from: [1, 0.02], within: STERN }, { h: -90, from: [-0.2, -1], plus: 200, within: AHEAD }],
     RECOVERY: [{ h: 180, from: [-1, 0.02], plus: 170, within: BOW }, { h: -90, from: [-0.3, -1], plus: 170, within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 220, within: PORT }, { h: -90, from: [-0.3, -1], plus: 260, within: AFT }],

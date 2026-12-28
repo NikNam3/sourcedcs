@@ -107,7 +107,7 @@ function createRolling({ clock, wallClock }) {
     const end = W.lengthOf(way), here = W.along(way, seen.alongM), next = AHEAD_M.map(m => W.along(way, Math.min(end, seen.alongM + m)));
     /** Whether it comes nearer to that one there than it may; one that is as near already gets away from it. */
     const isInto = (q, o, ends) => isTouching({ ...q, type: jet.type }, o, ends) && gapOf({ ...q, type: jet.type }, o) < gapOf({ ...here, type: jet.type }, o) - LESS_M;
-    const isInWay = (o) => next.some(q => (G.gap(o, q) < NEAR_M && G.gap(o, q) < G.gap(o, here) - BESIDE_M) || isInto(q, o, [jet.to]));
+    const isInWay = (o) => next.some(q => (G.gap(o, q) < NEAR_M && G.gap(o, q) < G.gap(o, here) - BESIDE_M) || isInto(q, o, []));
     const isFirst = (o) => o.since < jet.since || (o.since === jet.since && o.side < side); // of two that meet the one that began later waits, wherever they are
     const before = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s))
       .map(([s, j]) => ({ alongM: comeAlong(d, s, j), way: W.wayOf(j), type: j.type, since: j.since, side: s }))
