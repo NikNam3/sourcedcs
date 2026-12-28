@@ -1,3 +1,9 @@
+### Changed in 2.15.2
+
+- **An event you move in AIR PLAN stays where you drop it.** A moving outline shows that the ship is still working out her route. It no longer jumps back first.
+- **A time the ship cannot make becomes the first one she can.** The panel says EARLIEST and that time for a moment, and no alarm stays. NOW and PLANNED in the alarm line mean a delay that came up later.
+- **A recovery at short notice starts about 10 minutes sooner.** The ship no longer sails a whole circle once it is locked.
+
 ### Changed in 2.15.1
 
 - **The carrier's APPROACH map can be closed again.** It opens when you sign on as STRIKE, and you can close it.
