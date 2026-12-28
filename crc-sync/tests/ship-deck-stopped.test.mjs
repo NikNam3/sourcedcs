@@ -7,18 +7,17 @@ import { SHIP } from './helpers/ship-steer.mjs';
 import { rollingKit } from './helpers/deck-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { isTouching } = require('../src/flight/ship/deck/way-room.js');
+const { gapOf } = require('../src/flight/ship/deck/outline.js');
 const W = require('../src/flight/ship/deck/way.js');
 const { gap } = require('../src/flight/ship/deck/geometry.js');
 
 const HANDLER = 'CV_HANDLER';
 const TANKER = { type: 'S-3B Tanker' };
 
-/** Who is towed into whom now, by what DCS shows: nearer than it is parked beside it at either end of its way. */
+/** Who is nearer than half a metre to whom now, by what DCS shows and their true outlines. */
 function touching(k) {
-  const up = k.sides.filter(s => ['STANDING', 'TOWED'].includes(k.side(s).state)).map(s => ({ ...k.at(s), side: s, type: k.side(s).type, isTowed: k.side(s).state === 'TOWED' }));
-  const isInto = (a, b) => !a.isTowed || isTouching(a, b, [W.along(k.side(a.side).way, 0), k.side(a.side).to]);
-  return up.flatMap((a, i) => up.slice(0, i).filter(b => (a.isTowed || b.isTowed) && isInto(a, b) && isInto(b, a)).map(b => `${a.side} ${b.side}`));
+  const up = k.sides.filter(s => ['STANDING', 'TOWED'].includes(k.side(s).state)).map(s => ({ ...k.at(s), side: s, type: k.side(s).type }));
+  return up.flatMap((a, i) => up.slice(0, i).filter(b => gapOf(a, b) < 0.5).map(b => `${a.side} ${b.side}`));
 }
 /** Whether the rest of that one's way leads over where the other is now. */
 function isComingBy(k, side, other) {
@@ -106,14 +105,14 @@ test('beside one left between the parking places nobody is parked into it, and n
   const plan = require('../src/flight/ship/deck/plans/nimitz.js'), R = require('../src/flight/ship/deck/room.js'), { startDue } = require('../src/flight/ship/deck/tows.js');
   const jet = (at, more = {}) => ({ type: 'FA18', state: 'STANDING', at, to: null, queue: null, isBelow: false, isByHand: false, isLanded: false, mark: null, since: null, ...more });
   const spot = (name) => { const [f, r, h] = plan.places[name] ?? plan.spots[name]; return { f, r, h }; };
-  const left = { f: 80, r: 8, h: 2 }, deck = (more) => ({ plan, setFor: 'RECOVERY', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])), jets: more });
+  const left = { f: 77.6, r: 7.5, h: 2 }, deck = (more) => ({ plan, setFor: 'RECOVERY', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])), jets: more });
   const free = { isLandingAreaReady: false, isLandingAreaClosed: true, launching: [] };
   const goer = jet(spot('5'), { to: spot('BS6'), queue: 1, isByHand: true });
   assert.ok(gap(left, spot('BS6')) > R.APART_M, 'by their middles there is room');
   const stuck = deck({ 310: goer, 314: jet(left, { queue: 9 }) });
   assert.deepEqual(R.standingAt(stuck, spot('BS6'), '310').map(o => o.side), ['314']);
   assert.ok(Array.from({ length: 20 }, (_, n) => startDue(stuck, free, n * 1000)).every(due => due?.side !== '310'));
-  assert.deepEqual(R.standingAt(deck({ 310: goer, 314: jet({ f: 78.3, r: 6.7, h: 2 }, { isByHand: true }) }), spot('BS6'), '310'), []);
+  assert.deepEqual(R.standingAt(deck({ 310: goer, 314: jet({ f: 75.9, r: 6.2, h: 2 }, { isByHand: true }) }), spot('BS6'), '310'), []);
 });
 
 test('one stopped askew on an elevator is not taken below from there: it is towed to its place on it first', () => {

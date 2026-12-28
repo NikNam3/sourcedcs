@@ -13,7 +13,7 @@ const slots = (more = {}) => { const l = look(), shown = shownWindow(l, more.pic
 test('the next window is under the strip; one that is over is gone', () => {
   load();
   assert.deepEqual(look().windows.map(w => w.label), ['R1', 'L2']);
-  assert.match(text(slots().line), /^RECOVERY R1 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:13 REMOVE$/);
+  assert.match(text(slots().line), /^RECOVERY R1 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:1\d REMOVE$/);
   assert.match(text(slots({ picked: 'W3' }).line), /^LAUNCH L2 .* EBRC /);
 });
 

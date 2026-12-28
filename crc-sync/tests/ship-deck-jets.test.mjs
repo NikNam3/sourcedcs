@@ -108,7 +108,7 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   assert.equal(k.say('TOW 403 NOWHERE').refusal, 'BAD_ARGS');
   assert.equal(k.say('TOW 999 BS1').refusal, 'BAD_ARGS');
   ok(k.say('TOW 403 144/12/0'));
-  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 });
+  assert.deepEqual(k.jet('403').to, { f: 148.3, r: 10.5, h: -131 });
   k.run(1);
   assert.equal(k.jet('403').state, 'TOWED');
   ok(k.say('TOWSTOP 403'));
@@ -120,7 +120,7 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   assert.equal(k.jet('403').at.h, 45);
   ok(k.say('TOW 403 BS1'));
   k.run(4);
-  assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 146.4]);
+  assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 148.3]);
 });
 
 test('no jet is put with a wheel over the edge; one that stands there gets away', () => { // 721 on 2026-12-27: dropped at 55/36, it waited nine minutes
@@ -132,7 +132,7 @@ test('no jet is put with a wheel over the edge; one that stands there gets away'
   k.run(6, () => k.jet('721').queue === null && k.jet('721').state === 'STANDING');
   ok(k.say('TOW 721 BP4'));
   k.run(6, () => k.jet('721').at.f > 100);
-  assert.equal(k.jet('721').at.f, 105.4);
+  assert.equal(k.jet('721').at.f, 105);
   const over = { f: 55, r: 36, h: 0 };
   assert.equal(wheels(over), false);
   for (const name of ['BP1', 'BP4', 'BS4', '9']) assert.ok(findWay({ plan: k.deck().plan, from: over, to: placeAt(k.deck().plan, name), type: 'S3', others: [], isShut: () => false }), name);
@@ -141,12 +141,12 @@ test('no jet is put with a wheel over the edge; one that stands there gets away'
 test('a short tow is one too: the place it stands on does not draw it back', () => {
   const k = deck({ hand: true });
   ok(k.say('TOW 403 BS1'));
-  k.run(6, () => k.jet('403').at.f === 146.4);
+  k.run(6, () => k.jet('403').at.f === 148.3);
   ok(k.say('TOW 403 152/10/229'));
   assert.deepEqual(k.jet('403').to, { f: 152, r: 10, h: 229 });
   ok(k.say('TOWSTOP 403'));
   ok(k.say('TOW 403 147/10/229'));
-  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 }, 'hardly moved: as it stood');
+  assert.deepEqual(k.jet('403').to, { f: 148.3, r: 10.5, h: -131 }, 'hardly moved: as it stood');
 });
 
 test('no way: the view says so and names who is in it; nothing while somebody still moves', () => {

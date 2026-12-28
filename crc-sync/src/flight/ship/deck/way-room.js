@@ -5,7 +5,7 @@
 //   areWheelsOn(plan, p)  all three on the deck · inboard(plan, p)  p, or the nearest place farther in where they are; null: none is near
 //   hullOf(o)  circles [{ f, r, reach }] an aircraft fills: one with a pilot (it has a `unit`) always with its wings open, they may open at any time
 //   circlesOf(p)  the middles of the three circles
-//   isTouching(p, o, ends)   a cold jet at p touches o { f, r, h, type }, by their true outlines (outline.js), a pilot's by the circle of its open wings; no touch where it stands as
+//   isTouching(p, o, ends)   a cold jet at p touches o { f, r, h, type }, by their true outlines (outline.js), nearer than APART_M; a pilot's by the circle of its open wings; no touch where it stands as
 //                near to it at one of its `ends`: HANDLER may have parked it so
 //   turn(from, to)  degrees, the short way round · ahead(p, metres)
 
@@ -16,11 +16,11 @@ const { gapOf } = require('./outline.js');
 const CIRCLES_M = Object.freeze([-5, 0, 5]); // a jet is three circles on its length
 const WHEELS_M = Object.freeze([[5.5, 0], [-2, 2.8], [-2, -2.8]]); // ahead and right: they stay on the deck, a metre and more from its edge; its tail may hang over it
 const SPARE_M = 0.4;
-const FROM_PILOT_M = 2.2;  // a tow is held where it comes nearer than 2 m to a pilot's aircraft (rolling.js): no way leads there
 const CORNER_M = 1.3;       // so far a wing's corner reaches out of the circles
-const APART_M = 0.6;        // between two aircraft on a way, by their true outlines; where one is parked nearer to another, a little less than there
-const TOUCH_M = 0.1;        // nearer than that is a touch: much less than APART_M, for a way is looked at every two metres only and comes nearer between
-const LESS_M = 0.05;
+const APART_M = 0.5;        // between the true outlines of two cold jets, always: parked, on a way and where a tow stops. DCS's own shapes are not measured
+const FROM_PILOT_M = 2.2;  // a tow is held where it comes nearer than 2 m to a pilot's aircraft (rolling.js): no way leads there
+const PLANNED_M = 1;        // so far apart a way is planned: it is looked at every two metres and comes nearer between; less beside one that is parked nearer to an end of it
+const LESS_M = 0.02;        // ways are kept to the centimetre
 const BY_END_M = 10;        // so far from an end of its way what is nearer there counts
 const TOO_FAR_M = 21;       // from middle to middle, wings folded
 const NEAR_END_M = 2;
@@ -42,7 +42,7 @@ const leastTo = (o, type, ends, m) => { const by = ends.map(e => ({ e, least: ga
 function isTouching(p, o, ends = []) {
   if (G.gap(p, o) >= TOO_FAR_M) return false;
   const hull = hullOf(o), isClose = hullOf(p).some(a => hull.some(b => G.gap(a, b) < a.reach + b.reach + (isManned(o) ? 0 : CORNER_M)));
-  return isClose && (isManned(o) || gapOf(p, o) < leastTo(o, p.type, ends, TOUCH_M)(p));
+  return isClose && (isManned(o) || gapOf(p, o) < leastTo(o, p.type, ends, APART_M)(p));
 }
 
 const decks = new WeakMap(); // plan -> a cell of half a metre -> whether it is on the deck: asked too often to work it out each time
@@ -73,7 +73,7 @@ const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 function roomFor({ plan, from, to, type, others, isShut }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], over = near.map(e => wheelsOff(plan, e));
   const all = others.map((o) => {
-    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M);
+    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], PLANNED_M);
     const circles = hull.map(c => ({ ...c, needed: half + c.reach + (isOpen ? FROM_PILOT_M : CORNER_M), atStart: isOpen ? nearest(ends[0], [c]) - 0.2 : Infinity }));
     return { o, isOpen, least, circles, needed: Math.max(...circles.map(c => c.needed)) };
   });

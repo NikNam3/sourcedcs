@@ -32,9 +32,10 @@ The recordings gave three causes:
 8. **Both stand in AIR PLAN's ALARM SUMMARY. They warn and block nothing.**
 9. **The ship's own tanker is not started while its catapult's area is not clear**, nor while a tow leads through it. DCS picks the catapult by the spot the aircraft begins on (`catapultOf` in the plan, from DCS's own file), whatever was chosen
    here. That holds back our aircraft only; a pilot is never stopped.
-10. **Two cold jets are compared by their true outlines** (`deck/outline.js`): wings folded, from the published sizes. The three circles used before were too wide in the middle and up to 1.2 m too narrow at the corners of the wings and the tail. A way
-    keeps 0.6 m, or a little less than the two are parked apart; a tow stops where it would come nearer than 0.1 m. A jet is not parked where its type would touch the one beside it (a Tomcat beside a Viking on BS4 and BS5 did). The Hawkeye's place
-    I2 is 1.8 m from where it was, or a Tomcat finds no way in to place 9. Pilots' aircraft keep the wide circle of their open wings, and no way is planned nearer to one than the 2 m at which a tow is held.
+10. **Two cold jets are compared by their true outlines** (`deck/outline.js`): wings folded, from the published sizes. The three circles used before were too wide in the middle and up to 1.2 m too narrow at the corners of the wings and the tail. Between
+    two there is always half a metre (`APART_M`): parked, on a way, where a tow stops, and between two tows. A way is planned with a metre, because it is looked at every two metres only. The places on the bow lay nearer than that for a Tomcat, a Viking or
+    a Hawkeye, so BS1 to BS7 and BP1, BP2, BP3, BP4, BP5, BP6 are up to 5 m from where they were, S2 and L2 half a metre; none is dropped. The Hawkeye's place I2 moved by 1.8 m, or a Tomcat finds no way in to place 9. Where two types would still be
+    nearer on two places, the second goes to another one. Pilots' aircraft keep the wide circle of their open wings, and no way is planned nearer to one than the 2 m at which a tow is held.
 11. **NO WAY stands until something changes** (`deck/no-way.js`): a pilot's aircraft counts as moved from 1 m or 5 degrees on. Before, a parked tanker measured a few centimetres elsewhere made it a new question each second, and the panel's line went on
     and off. It names the catapult that launches where the way exists without it (`CAT 1`), as it names jets.
 
@@ -43,8 +44,8 @@ The recordings gave three causes:
 - No change of the wire protocol: `late` is one more key inside a record of the picture, `missing` has more reasons. A client that does not know them shows what it did; the new client shows nothing of them from an older crc-sync.
 - The times are the estimate RESPOT uses, good to about two minutes in most of the tests and four in the worst, where jets have to wait for one another. A jet for which there is no way is not in it; the panel names it (`noWay`).
 - The tanker taxis by DCS's own rules. `NO_WAY` is our search for its size among the cold jets, pilots' aircraft left out: they move.
-- 24 stress runs of two respots each, with three tows broken off in each at random: all 48 ended, the slowest after 15 minutes, and no two aircraft came nearer than 0.10 m by the published outlines (1.3 m into each other before decision 10). DCS's own shapes, and how far its point of each aircraft is from the middle, are not measured.
-- Looking for a way still takes the server's time: up to half a second as a rule, one second at worst in those runs, six of which ran at once on one machine. That is for the next step, which also replaces the fixed lists of places.
+- 24 stress runs of two respots each, with three tows broken off in each at random: all 48 ended, the slowest after 14 minutes, and the nearest two aircraft came is 0.68 m by the published outlines (1.3 m into each other before decision 10). DCS's own shapes, and how far its point of each aircraft is from the middle, are not measured.
+- Looking for a way still takes the server's time: up to half a second as a rule, 0.8 seconds at worst in those runs, six of which ran at once on one machine. That is for the next step, which also replaces the fixed lists of places.
 
 ## Does this duplicate anything?
 
