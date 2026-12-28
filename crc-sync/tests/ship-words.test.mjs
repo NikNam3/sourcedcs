@@ -67,7 +67,7 @@ test('each Position is offered its own words on the ship', () => {
   const kit = shipKit({ now: T(14, 0) });
   kit.as('CV_BRIDGE', SHIP, 'airPlan', 'add', { kind: 'RECOVERY', startAt: T(14, 10) });
   assert.deepEqual(offered(kit, SHIP, 'CV_BRIDGE'), ['CHG W1 ', 'X WIN W1', 'WIN LAUNCH', 'WIN LAUNCH ', 'WIN RECOVERY', 'WIN RECOVERY ', 'WIN BOTH', 'WIN BOTH ']);
-  assert.deepEqual(offered(kit, SHIP, 'CV_PRIFLY'), ['PREP', 'MINWIND ', 'CASE 2', 'CASE 3', 'LCASE 2', 'DELTA ']);
+  assert.deepEqual(offered(kit, SHIP, 'CV_PRIFLY'), ['PREP', 'MINWIND ', 'CASE 2', 'CASE 3', 'LCASE 1', 'LCASE 2', 'DELTA ']);
   assert.deepEqual(offered(kit, SHIP, 'CV_MARSHAL'), ['MRAD ', 'DELTA ']);
   assert.deepEqual(offered(kit, SHIP, 'CV_DEP'), ['DRAD ']);
 });
