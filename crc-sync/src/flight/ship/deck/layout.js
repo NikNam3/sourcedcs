@@ -14,6 +14,7 @@
 const G = require('./geometry.js');
 const R = require('./room.js');
 const { TYPES } = require('./types.js');
+const { gapOf } = require('./outline.js');
 const { circlesOf, hullOf } = require('./way-room.js');
 const { roomToPark, BESIDE_M } = require('./keep-clear.js');
 
@@ -70,7 +71,7 @@ function isApart(p, type, others) {
   const near = others.filter(o => G.gap(o, p) < FAR_M);
   if (!near.length) return true;
   const mine = circlesOf(p), half = TYPES[type].halfWidthM;
-  return near.every(o => o.hull.every(b => mine.every(a => G.gap(a, b) >= half + b.reach + BESIDE_M)));
+  return near.every(o => (o.unit === undefined ? G.gap(o, p) >= R.APART_M && gapOf({ ...p, type }, o) >= BESIDE_M : o.hull.every(b => mine.every(a => G.gap(a, b) >= half + b.reach + BESIDE_M))));
 }
 const withHull = (o) => ({ ...o, hull: hullOf(o) });
 const unitsOf = (deck) => deck.units.map(u => withHull({ f: u.f, r: u.r, h: u.h ?? 0, type: u.type, unit: u.unit }));

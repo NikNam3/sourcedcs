@@ -37,7 +37,7 @@ function deckView(world, ship, lookups, now) {
   const deck = R.deckOf(world, ship, lookups), { plan } = handled, seen = lookups.deckUnits(ship).here;
   const all = deck ?? { plan, ...world.places[ship].facts.deckJets.values, units: seen };
   const byUnit = new Map(shipAircraftOf(world, ship).filter(a => a.unit !== null).map(a => [a.unit, a]));
-  const nameOf = ({ side, unit }) => side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? Object.keys(all.jets).find(s => all.jets[s].unit === unit) ?? 'JET';
+  const nameOf = ({ side, unit, catapult }) => (catapult ? `CAT ${catapult}` : null) ?? side ?? byUnit.get(unit)?.side ?? byUnit.get(unit)?.id ?? Object.keys(all.jets).find(s => all.jets[s].unit === unit) ?? 'JET';
   const use = deck && deckUse(world, ship, lookups), think = (question, args) => lookups.deckThought(ship, question, deck, args, { isOldGood: true });
   const isWaiting = deck !== null && Object.values(deck.jets).some(j => j.queue !== null);
   const [free] = R.landingRoom(all), waiting = Object.entries(all.jets).filter(([, j]) => j.queue !== null || j.state === 'TOWED').map(([side, j]) => ({ side, to: j.to }));

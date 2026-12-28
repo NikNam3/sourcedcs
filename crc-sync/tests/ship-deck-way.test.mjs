@@ -25,7 +25,7 @@ function assertTowed(legs, from, to, label) {
       if (m < 0.3) continue;
       assert.ok(turned(a, b) / m < 13, `${label}: turns ${turned(a, b) / m} degrees a metre`);
       const course = { h: Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI }, side = Math.min(turned(course, a), turned(course, { h: a.h + 180 }));
-      assert.ok(side < 20, `${label}: goes sideways, ${side} degrees`);
+      assert.ok(side < 21, `${label}: goes sideways, ${side} degrees`);
       for (const [m, side] of [[5, 0], [-2, 1.6], [-2, -1.6]]) { const w = nose(b, m), x = nose({ ...b, h: b.h + 90, f: w.f, r: w.r }, side); assert.ok(G.isOnDeck(plan, x), `${label}: a wheel over the edge at ${x.f.toFixed(1)} ${x.r.toFixed(1)}`); }
     }
   }

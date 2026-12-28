@@ -1,0 +1,47 @@
+'use strict';
+
+// The true outline of an aircraft seen from above, wings folded, and how near two of them are (docs/adr/0233). Pure.
+//   gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
+// The circles of way-room.js are quick and somewhat too wide in the middle, too narrow at the wings' corners and the tail. They say who may be near, this says whether.
+// Sizes as published, the corners between them drawn by eye; DCS's own shapes are not measured, nor how far its point of each is from the middle.
+
+/** Half an outline, from the nose back: [ahead of the middle, to the side]. */
+const HALF = Object.freeze({
+  E2: [[8.8, 0.5], [8, 1.2], [2.5, 1.2], [2.5, 4.47], [-4.5, 4.47], [-5.2, 1.2], [-6, 3.95], [-8.8, 3.95]],                 // 17.6 m long, 8.9 wide, tail 7.9
+  F14: [[9.55, 0.2], [6, 1], [2.5, 2.3], [-5.5, 5.08], [-7.5, 5.08], [-9.5, 3.5]],                                             // 19.1, wings swept back over the tail 10.2
+  S3: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [2.5, 4.5], [-2, 4.5], [-2.5, 1.1], [-5.5, 1], [-6, 4.1], [-8.1, 4.1]],              // 16.3, 9.0, tail 8.2
+  FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-4, 1.7], [-5.8, 3.3], [-8.5, 3.3]],                         // 17.1, 8.4, tail 6.6
+  H60: [[6.3, 1.2], [-6.3, 1.2], [-6.3, 1.7], [-8, 1.7]],                                                                       // its rotor folded back
+});
+const WHOLE = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type, [...half, ...half.map(([x, y]) => [x, -y])]]));
+/** One side of each, closed along its middle: what is on the other side is looked at as on this one. */
+const SIDE = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type, [[half[0][0], 0], ...half, [half.at(-1)[0], 0]]]));
+const BOX = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type, { fromX: Math.min(...half.map(([x]) => x)), toX: Math.max(...half.map(([x]) => x)), toY: Math.max(...half.map(([, y]) => y)) }]));
+const FAR_M = 2; // from there on the box round it is exact enough
+
+/** From a point beside an aircraft, in its own frame, to its outline; negative: in it. */
+function toOutline(x, y, side, { fromX, toX, toY }) {
+  const byBox = Math.hypot(Math.max(fromX - x, 0, x - toX), Math.max(0, y - toY));
+  if (byBox > FAR_M) return byBox;
+  let least = Infinity, isIn = false;
+  for (let i = 1; i < side.length; i += 1) {
+    const [a, b] = side[i - 1], [c, d] = side[i], u = c - a, v = d - b, t = Math.min(1, Math.max(0, ((x - a) * u + (y - b) * v) / (u * u + v * v)));
+    least = Math.min(least, (x - a - t * u) ** 2 + (y - b - t * v) ** 2);
+    if ((a > x) !== (c > x) && y < b + v * (x - a) / u) isIn = !isIn; // the edges over it
+  }
+  return isIn ? -Math.sqrt(least) : Math.sqrt(least);
+}
+
+/** The nearest of the corners of a to b. */
+function nearest(a, b) {
+  const turned = (a.h - b.h) * Math.PI / 180, c = Math.cos(turned), s = Math.sin(turned), at = b.h * Math.PI / 180;
+  const f = (a.f - b.f) * Math.cos(at) + (a.r - b.r) * Math.sin(at), r = (a.r - b.r) * Math.cos(at) - (a.f - b.f) * Math.sin(at);
+  const type = SIDE[b.type] ? b.type : 'F14', side = SIDE[type], box = BOX[type];
+  let least = Infinity;
+  for (const [x, y] of WHOLE[a.type] ?? WHOLE.F14) least = Math.min(least, toOutline(f + x * c - y * s, Math.abs(r + x * s + y * c), side, box));
+  return least;
+}
+
+const gapOf = (a, b) => Math.min(nearest(a, b), nearest(b, a));
+
+module.exports = { gapOf };

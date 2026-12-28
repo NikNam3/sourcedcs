@@ -9,7 +9,7 @@
 //   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Those HANDLER ordered go first and wait for no pause between two. Where one of a respot goes is settled here: the best place it gets to now
 //                                   One that stands where nobody parks (its tow was broken off) goes first, before those HANDLER ordered: the others cannot pass. Its tractor is with it, so it needs none of the four
 //   rerouteDue(deck, use, now)      { side, way } a tow under way that somebody now stands in the way of, and its way round him from where it is; null: none, or there is no way yet: it waits (rolling.js holds it)
-//   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: the names of those without whom there would be one, found one by one with each call
+//   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: those without whom there would be one, a jet or a catapult that launches (no-way.js)
 //                                   One that waits on an elevator to go below: who stays beside it
 //   use { isLandingAreaReady, isLandingAreaClosed, launching: [catapult numbers] }
 //   isOnLift(deck, p) · isGoingDown(deck, p, side)   it is on an elevator another one goes below with · stopAt(deck, side, now)   where a tow that is stopped leaves the jet
@@ -23,6 +23,7 @@ const { typeOf } = require('./types.js');
 const { isTouching } = require('./way-room.js');
 const { placeNow } = require('./layout.js');
 const { isInCatapultArea } = require('./catapult-area.js');
+const { findOnce, keyOf, whoIsIn } = require('./no-way.js');
 
 const TRACTORS = 4;
 const BETWEEN_MS = 12_000;    // between two of a respot
@@ -34,7 +35,6 @@ const BESIDE_S = 5;           // and one on which something moves
 const THOROUGH_S = 10;        // so often one that is stranded is searched a way for in full while others roll
 const AT_ONCE = 3;           // so many of those that wait are asked at a time
 const THOROUGH = 4;          // so many places are searched for a way in full
-const ASKED = 4;
 const LOOK_M = 2;             // so often along its way a tow is looked at
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 3 }); // of a tow not planned yet; so many are under way at once, as a rule
 const MINUTE_MS = 60_000;
@@ -107,7 +107,7 @@ function stopAt(deck, side, now) {
   const jet = deck.jets[side], way = W.wayOf(jet), long = W.lengthOf(way);
   for (let m = alongOf(deck, side, now); m < long; m += STEP_M) {
     const { f, r, h } = W.along(way, m);
-    if (R.isRoom(deck, { f, r }, side) && !R.standingAt(deck, { f, r, h }, side).length) return { f, r, h };
+    if (R.isRoom(deck, { f, r, h }, side) && !R.standingAt(deck, { f, r, h }, side).length) return { f, r, h };
   }
   return jet.to;
 }
@@ -150,25 +150,6 @@ function othersOf(deck, side, now) {
   };
 }
 
-const inVain = new Map(); // decks without a way, as text -> { by, left } who is in the way, and who is still to be asked: nothing is looked for twice while nothing has changed
-const keyOf = (q, shut) => JSON.stringify([q.from, q.to, q.type, q.isQuick, q.others, q.towed.length, shut]);
-
-/** The nearest ones, any of which may be in the way. */
-function nearestIn(q) {
-  const nearest = (p) => [...q.others].sort((a, b) => G.gap(a, p) - G.gap(b, p)).slice(0, ASKED);
-  return [...new Set([...nearest(q.from), ...nearest(q.to)])];
-}
-
-/** W.findWay, or null at once when it found none for just this. */
-function findOnce(q, shut) {
-  const key = keyOf(q, shut);
-  if (inVain.has(key)) return null;
-  const way = W.findWay(q);
-  if (inVain.size > 200) inVain.clear();
-  if (!way && !q.towed.length) inVain.set(key, { by: [], left: nearestIn(q) });
-  return way;
-}
-
 const reached = new Map(); // questions of liftReached, as text -> whether there is a way: it is asked again for each jet on the elevator
 function liftReached(deck, side, use) {
   const { at } = deck.jets[side], goalOf = ({ places }) => placeOf(deck, places[0]);
@@ -205,12 +186,8 @@ function blockersOf(deck, side, use) {
   if (queue === null || to === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
   const there = R.standingAt(deck, to, side);
   if (there.length) return there.map(({ side: other, unit }) => ({ side: other, unit }));
-  const { q, shut } = questionFor(deck, side, use, 0);
-  const found = inVain.get(keyOf({ ...q, to, isQuick: false }, shut));
-  if (!found) return null;
-  const next = found.left.shift(); // would the plain curves find a way without it? That may take a tenth of a second or two: one each time
-  if (next && W.findWay({ ...q, to, isQuick: true, others: q.others.filter(o => o.side !== next.side || o.unit !== next.unit) })) found.by.push({ side: next.side, unit: next.unit });
-  return found.by;
+  const { q, shut } = questionFor(deck, side, use, 0), { type } = deck.jets[side];
+  return whoIsIn({ ...q, to }, shut, (some) => shutFor(deck, { ...use, launching: use.launching.filter(no => !some.includes(no)) }, type), use.launching);
 }
 
 /** The ends of its way it may be parked at beside that one. */
