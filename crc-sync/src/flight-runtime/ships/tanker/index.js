@@ -19,6 +19,7 @@ const { allOf, isOnDeck } = require('../../../flight/ship-aircraft/reads.js');
 const { openTankings, endTankings } = require('../../../flight/ship/tankers.js');
 const { windowsOf } = require('../../../flight/ship/reads.js');
 const { endOf } = require('../../../flight/ship/windows.js');
+const { catapultTrouble } = require('../../../flight/ship/deck/to-catapult.js');
 const { framesOf } = require('../../../ship/flown/frames.js');
 const give = require('../../../ship/tanker/give.js');
 const { TANKER } = require('../../../ship/tanker/tuning.js');
@@ -94,7 +95,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   function workDeck(ship, crew) {
     const world = store.world();
     const now = { mission: clock.now(), wall: wallClock.now() };
-    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now });
+    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now, troubleOf: (unit, launch) => catapultTrouble(world, ship, lookupsFor(world), unit, launch) });
     missing.set(ship, plan.missing);
     for (const { member: { slot, aircraft }, window } of plan.serve) {
       if (aircraft.side === null) sender.send({ source: 'world', link: { subjectId: aircraft.id, side: slot.side } });

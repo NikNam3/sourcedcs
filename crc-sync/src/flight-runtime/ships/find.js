@@ -16,7 +16,7 @@ function measured(track, convergenceAt) {
   if (gamma === null) return null;
   const trueDeg = (deg) => (Number.isFinite(deg) ? norm(deg + gamma) : null);
   return { unit: Number(track.id), lat: track.lat, lon: track.lon, altM: track.alt, headingDeg: trueDeg(track.heading), courseDeg: trueDeg(track.course),
-    kt: knots(track.groundSpeed), climbMs: Number.isFinite(track.verticalSpeed) ? track.verticalSpeed : 0 };
+    kt: knots(track.groundSpeed), climbMs: Number.isFinite(track.verticalSpeed) ? track.verticalSpeed : 0, sampledAt: track.sampledAt ?? null };
 }
 
 function createFinder({ directory, log }) {

@@ -54,9 +54,16 @@ export function movedTo(look, asked) {
   return Math.abs(w.startAt - asked.at) >= MINUTE_MS ? w.startAt : false;
 }
 
+const NO_TANKER = { NO_LAUNCH: 'NO LAUNCH BEFORE IT', NO_CATAPULT: 'NO CATAPULT FREE', NO_WAY: 'NO WAY TO A CATAPULT', NONE_LEFT: 'NONE LEFT', NO_SPOT: 'NO SPOT ON DECK', LOST_ON_DECK: 'LOST ON DECK' };
+/** What crc-sync says a window will lack: a deck that is ready, a tanker that can take off. */
+function lacksOf(look, w) {
+  const late = look.picture.deck?.late?.find(l => l.window === w.id), missing = (look.tankers?.missing ?? []).filter(m => m.window === w.id);
+  return [...(late ? [`DECK READY ${hhmm(late.readyAt)}`] : []), ...missing.map(m => `TANKER: ${NO_TANKER[m.why] ?? 'NOT ON DECK'}`)];
+}
+
 export function planAlarms(look) {
   const isOut = look.running && look.picture.motion?.isWindAlarm;
-  const windows = look.windows.map(w => ({ v: w.id, text: `${NAMES[w.kind]} ${w.label} ${troubleOf(look, w)}`, is: troubleOf(look, w) !== '' })).filter(a => a.is);
+  const windows = look.windows.flatMap(w => [troubleOf(look, w), ...lacksOf(look, w)].filter(text => text !== '').map(text => ({ v: w.id, text: `${NAMES[w.kind]} ${w.label} ${text}` })));
   return [...(isOut ? [{ text: 'WIND OUT OF LIMITS', isRed: true }] : []), ...windows].slice(0, 5);
 }
 

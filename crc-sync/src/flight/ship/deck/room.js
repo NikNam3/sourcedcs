@@ -3,7 +3,7 @@
 // What stands where on a flight deck, and where there is room (state page P and X). Pure, worked out of
 //   Deck { plan, setFor, jets, lifts, units, towed, lost }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
-//   towed: { side: { alongM, isThere, isHeld, isBlocked } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: somebody has stood in its way for a minute; of one that is missing only the time says how far it is
+//   towed: { side: { alongM, isThere, isHeld, isBlocked, isStuck } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: long enough to look for another way, `isStuck`: for minutes; of one that is missing only the time says how far it is
 //   lost: [side]                      cold jets DCS had and has no more: destroyed
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
 //   goalOf(jet)                       where it stands, or will when its tow is over; null: it is off the deck, or it is not known where it goes
@@ -76,7 +76,8 @@ function inLandingArea({ plan, jets, units }) {
 
 function onCatapult({ plan, jets, units }, no) {
   const start = at(plan.catapults[no]), by = units.find(u => G.gap(u, start) < AT_CATAPULT_M)?.unit ?? null;
-  const cold = Object.keys(jets).filter(side => goalOf(jets[side]) && G.isOnCatapult(plan, goalOf(jets[side]), no)).map(side => ({ side }));
+  const isThere = (jet) => isCold(jet) && [jet.state === 'STANDING' ? jet.at : null, goalOf(jet)].some(p => p !== null && G.isOnCatapult(plan, p, no)); // one that waits for its tow still stands there
+  const cold = Object.keys(jets).filter(side => isThere(jets[side])).map(side => ({ side }));
   const parked = units.filter(u => u.unit !== by && G.isOnCatapult(plan, u, no) && !Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M)).map(({ unit }) => ({ unit }));
   return { blocked: [...cold, ...parked], by };
 }

@@ -63,6 +63,8 @@ class TrackStore {
       // the lowest number (flight-runtime/world-feed/bindings.js; end review R3a M4).
       group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
       numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
+      // When DCS looked at it, in seconds of the mission, null when it did not say (ship/measured/frame.js).
+      sampledAt:     Number.isFinite(unitData.sampledAt) ? unitData.sampledAt : null,
       // Only a simulated aircraft has these: that it is one, the code its transponder sends (null before it has one), what
       // it has flown over (flight/cleared-path.js), what its pilot is unable to do (traffic/limits.js) the field it is to land on
       // (null: none, or landed) the runway ends it is not landed on (traffic/landing-ends.js)

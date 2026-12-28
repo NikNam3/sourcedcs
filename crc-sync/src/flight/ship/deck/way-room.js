@@ -4,6 +4,7 @@
 //   roomFor(q)  p => whether it may be at p { f, r, h } · isPointFree(q)  the same roughly, for a point without a heading
 //   areWheelsOn(plan, p)  all three on the deck · inboard(plan, p)  p, or the nearest place farther in where they are; null: none is near
 //   hullOf(o)  circles [{ f, r, reach }] an aircraft fills: one with a pilot (it has a `unit`) always with its wings open, they may open at any time
+//   isTouching(p, o, ends)   a cold jet at p touches o { f, r, h, type }, nearer than it stands to it at either of its `ends`: it may be parked close beside it
 //   turn(from, to)  degrees, the short way round · ahead(p, metres)
 
 const G = require('./geometry.js');
@@ -12,6 +13,8 @@ const { TYPES } = require('./types.js');
 const CIRCLES_M = Object.freeze([-5, 0, 5]); // a jet is three circles on its length
 const WHEELS_M = Object.freeze([[5.5, 0], [-2, 2.8], [-2, -2.8]]); // ahead and right: they stay on the deck, a metre and more from its edge; its tail may hang over it
 const SPARE_M = 0.4;
+const CLOSE_M = 0.6;        // so much nearer is no touch yet: a way may lead past one as near as this
+const TOO_FAR_M = 21;       // from middle to middle, wings folded
 const NEAR_END_M = 2;
 const FROM_EDGE_M = 8;      // one that stands with a wheel over the edge gets away from it on so many metres
 const INBOARD_M = 5;
@@ -26,6 +29,11 @@ function hullOf(o) {
   return circlesOf(o).map(({ f, r }, i) => ({ f, r, reach: isManned(o) && CIRCLES_M[i] === 0 ? halfSpreadM : halfWidthM }));
 }
 const nearest = (as, bs) => Math.min(...as.flatMap(a => bs.map(b => G.gap(a, b))));
+function isTouching(p, o, ends = []) {
+  if (G.gap(p, o) >= TOO_FAR_M) return false;
+  const hull = hullOf(o), parked = Math.min(...ends.map(e => nearest(circlesOf(e), hull))) - CLOSE_M;
+  return hullOf(p).some(a => hull.some(b => G.gap(a, b) < Math.min(a.reach + b.reach - CLOSE_M, parked)));
+}
 
 const decks = new WeakMap(); // plan -> a cell of half a metre -> whether it is on the deck: asked too often to work it out each time
 function isOnDeck(plan, { f, r }) {
@@ -78,4 +86,4 @@ function isPointFree({ plan, from, to, type, others, isShut }) {
   return (p) => [from, to].some(e => isWithin(e, p, 9)) || (isOnDeck(plan, p) && !taken.some(c => isWithin(c, p, half + 3)) && !isShut(p));
 }
 
-module.exports = { hullOf, roomFor, isPointFree, areWheelsOn, inboard, turn, ahead };
+module.exports = { hullOf, isTouching, roomFor, isPointFree, areWheelsOn, inboard, turn, ahead };

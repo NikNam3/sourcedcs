@@ -7,7 +7,7 @@
 //     next       { FA18, F14 }   the spot DCS puts the next one on, null: none is free · landing  { f, r, h } where the next one that lands parks, or null
 //     wants      LAUNCH, RECOVERY, BOTH or null: what the next window needs
 //     minutes    { LAUNCH, RECOVERY, BOTH }   how long that respot takes from now
-//     minutesLeft   until the tows ordered are done
+//     minutesLeft   until the tows ordered are done · late  [{ window, readyAt }] the windows for which the deck is not set in time (deck-late.js)
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi, without those HANDLER put there
 //     catapults  { number: { blocked: [name], by: name|null } }
 //                a name is a side number (the rescue helicopter's too); of a pilot who has none yet the id of his ship aircraft; JET: no record of it
@@ -21,6 +21,7 @@ const T = require('./deck/tows.js');
 const W = require('./deck/way.js');
 const { typeOf } = require('./deck/types.js');
 const { deckUse } = require('./deck-use.js');
+const { deckLate } = require('./deck-late.js');
 const { deckWants } = require('./deck-wants.js');
 const { proposedCatapults } = require('./deck-launch.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
@@ -43,7 +44,7 @@ function deckView(world, ship, lookups, now) {
     units: seen.map(u => ({ id: byUnit.get(u.unit)?.id ?? null, side: byUnit.get(u.unit)?.side ?? null, type: typeOf(u.type), ...rounded(u) })),
     next: { FA18: R.nextSpot(all, 'FA18'), F14: R.nextSpot(all, 'F14') }, landing: free ? rounded(free) : null, wants: deckWants(world, ship),
     minutes: Object.fromEntries(SETS.map(s => [s, deck ? Math.ceil(T.minutesFor(deck, T.respotMoves(deck, s))) : 0])),
-    minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0,
+    minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0, late: deck ? deckLate(world, ship, deck, now) : [],
     area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => !all.jets[side].isByHand && R.isInWay(all, all.jets[side])),
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
     lifts: Object.fromEntries(Object.keys(deck?.lifts ?? {}).map((no) => { const { by, ...more } = T.liftUse(deck, use, no); return [no, { by: by.map(nameOf), ...more }]; })),

@@ -6,9 +6,10 @@
 //   players           one that appears has taken a jet of the wing: his own by its side number, else one from the hangar, a spare, one on deck. One that is gone
 //                     leaves it where he stood, or it is below again
 //   destroyed         a cold jet DCS has no more is off the deck for the rest of the mission
-//   tows, elevators   the next that may begin, and those that are over
+//   tows, elevators   the next that may begin, those that are over, and another way for one somebody stands in the way of; one that gets no farther for minutes
+//                     is broken off, and waits in line again where it stands
 //   the hangar        a jet has a place there, and rolls to its elevator and from it while that waits (deck/hangar.js)
-//   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a tow somebody stands in the way of is broken off; a spot for the next Hornet is kept free
+//   AUTO (deckCrew)   the deck is set for the window that comes; what stands in the way is towed; a spot for the next Hornet is kept free
 //                     What HANDLER said by hand stays: a jet he put somewhere (`isByHand`), and what he set the deck for (`insteadOf`) until another window comes
 
 const R = require('./deck/room.js');
@@ -66,8 +67,9 @@ function placeFor(deck, side, now) {
 
 function towInputs(deck, use, now) {
   const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now)).map(side => [side, placeFor(deck, side, now)]).filter(([, at]) => at !== undefined);
-  const next = T.startDue(deck, use, now);
-  return [...over.map(([side, at]) => ['arrive', { side, at }]), ...(next ? [['start', next]] : [])];
+  const round = T.rerouteDue(deck, use, now), next = round ? null : T.startDue(deck, use, now);
+  const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side).slice(0, 1).map(side => ['halt', { side }]);
+  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [['start', next]] : [])];
 }
 
 const RIDE_MS = Object.freeze({ GOING_DOWN: T.DOWN_MS, AT_HANGAR: 0, GOING_UP: T.UP_MS });
@@ -82,8 +84,6 @@ function liftInputs(deck, use, now) {
 }
 
 function autoInputs(world, ship, deck) {
-  const blocked = Object.keys(deck.jets).find(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isBlocked);
-  if (blocked) return [['stop', { side: blocked }]]; // and another way is found from there
   const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
   if (wanted !== deck.setFor || Object.values(deck.jets).some(j => !j.isByHand && R.isInWay(deck, j))) return [['respot', { setFor: wanted }]];
   const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;

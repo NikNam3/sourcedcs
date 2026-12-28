@@ -41,6 +41,19 @@ test('what keeps a window from being as asked', () => {
   assert.equal(troubleOf(look(), look().windows[0]), 'MANUAL STEERING');
 });
 
+test('what a window will lack, as the ship says it: a deck that is ready by its start, a tanker that can take off', () => {
+  load((f) => {
+    placeOf(f).steering.windows.W3.startAt = placeOf(f).facts.airPlan.values.windows.find(w => w.id === 'W3').startAt;
+    f.picture.windows = {};
+    f.picture.deck = { ...f.picture.deck, late: [{ window: 'W2', readyAt: f.now + 20 * MIN }] };
+    placeOf(f).tankers = { tankers: [], missing: [{ window: 'W2', why: 'NO_LAUNCH' }, { window: 'W2', why: 'SOMETHING_NEW' }] };
+  });
+  const said = planAlarms(look()).filter(a => a.v === 'W2').map(a => a.text);
+  assert.deepEqual(said, [`RECOVERY R1 DECK READY ${hhmm(look().now + 20 * MIN)}`, 'RECOVERY R1 TANKER: NO LAUNCH BEFORE IT', 'RECOVERY R1 TANKER: NOT ON DECK']);
+  load((f) => { delete f.picture.deck?.late; });
+  assert.ok(planAlarms(look()).every(a => !/DECK READY/.test(a.text)), 'an older crc-sync says nothing of it');
+});
+
 test('an open window: its start stands, it can be closed, and is no shorter than it has run', () => {
   load((f) => { Object.assign(windowsOf(f)[1], { state: 'OPEN', openedAt: f.now - 12 * MIN }); });
   const [w] = look().windows, line = slots().line;

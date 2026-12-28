@@ -8,22 +8,22 @@
 //   - none is put at its place before all that DCS has room for are there: DCS puts those that come late where nobody stands, which may be another's place. Then all
 //     move in one moment
 //   - one that DCS does not have any more was destroyed: `lostOf`, and no display object takes its place
-//   - a tow waits for a player whose aircraft, wings open, is on its next metres, and for one that moves near them, whichever way; and for a tow that began
-//     before it
+//   - a tow waits for a player whose aircraft, wings open, is on its next metres, and for one that moves near them, whichever way; for a tow that began before
+//     it, for one it would run into, and for a jet that stands on them: it never goes through one. Another way is found meanwhile (deck/tows.js rerouteDue)
 //   sees(d, answer)        what the look (dcs-deck-lua.js) found of them · asleep(d)  the sides still to be woken · woke(d, sides)
 //   isRolling(d, side)     it is such a jet, or was: no display object of it · isSettled(d)  no more of them come by themselves · lostOf(d)  the sides of those destroyed
-//   work(d, values, units) the orders of this second, `units` [{ unit, type, f, r, h }] the pilots' aircraft on deck · towedOf(d, jets)  { side: { alongM, isThere, isHeld, isBlocked } } of the tows DCS shows
+//   work(d, values, units) the orders of this second, `units` [{ unit, type, f, r, h }] the pilots' aircraft on deck · towedOf(d, jets)  { side: { alongM, isThere, isHeld, isBlocked, isStuck } } of the tows DCS shows
 
 const W = require('../../../flight/ship/deck/way.js');
 const G = require('../../../flight/ship/deck/geometry.js');
-const { hullOf } = require('../../../flight/ship/deck/way-room.js');
+const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
 
 const AWAKE_MS = 5_000;                       // after it was told to start
 const AHEAD_M = Object.freeze([2, 6, 10, 14, 18]);
 const NEAR_M = 10, BESIDE_M = 0.5;            // nearer than that, and nearer than where it is now
 const CLEAR_M = 2;                            // between a towed jet and a pilot's, wing to wing
-const MOVES_M = 0.3, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in a second is taxiing; from the next metres; until so long after it stopped
-const BLOCKED_MS = 60_000;
+const MOVES_M = 1, MOVES_IN_MS = 3_000, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in so long is taxiing; from the next metres; until so long after it stopped
+const BLOCKED_MS = 15_000, STUCK_MS = 120_000; // another way is looked for; its tow is broken off
 const MISSING_MS = 10_000;                    // the hook has said nothing of it for so long: it is looked for
 
 const wayKey = (jet) => `way ${jet.since}`;
@@ -73,12 +73,12 @@ function createRolling({ clock, wallClock }) {
     return jet.at && placed(jet.at, plan.hangar.upM);
   }
 
-  /** When each pilot's aircraft moved last. */
+  /** When each pilot's aircraft moved last, by where it was some seconds ago: what is measured of one that stands is not the same to the metre each time. */
   function watch(d, units) {
     const last = d.rolling.pilots ?? new Map(), now = wallClock.now();
     d.rolling.pilots = new Map(units.map((u) => {
-      const was = last.get(u.unit);
-      return [u.unit, { f: u.f, r: u.r, movedAt: was && G.gap(was, u) > MOVES_M ? now : was?.movedAt ?? -Infinity }];
+      const { seen = [], movedAt = -Infinity } = last.get(u.unit) ?? {}, kept = seen.filter(s => now - s.at <= MOVES_IN_MS);
+      return [u.unit, { seen: [...kept, { f: u.f, r: u.r, at: now }], movedAt: kept.length && G.gap(kept[0], u) > MOVES_M ? now : movedAt }];
     }));
   }
 
@@ -96,10 +96,13 @@ function createRolling({ clock, wallClock }) {
     const known = d.rolling.jets.get(side), seen = hook.onDeck(known.id);
     if (seen?.key !== wayKey(jet) || seen.isThere) { known.blockedAt = null; return false; }
     const end = W.lengthOf(way), here = W.along(way, seen.alongM), next = AHEAD_M.map(m => W.along(way, Math.min(end, seen.alongM + m)));
-    const isInWay = (p) => next.some(q => G.gap(p, q) < NEAR_M && G.gap(p, q) < G.gap(p, here) - BESIDE_M);
-    const before = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s) && (j.since < jet.since || (j.since === jet.since && s < side)))
-      .map(([s]) => hook.onDeck(d.rolling.jets.get(s).id)).filter(Boolean);
-    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay);
+    const isInWay = (o) => next.some(q => G.gap(o, q) < G.gap(o, here) - BESIDE_M && (G.gap(o, q) < NEAR_M || isTouching({ ...q, type: jet.type }, o, [jet.to])));
+    const isFirst = (o) => o.since < jet.since || (o.since === jet.since && o.side < side); // of two that meet the one that began later waits, wherever they are
+    const before = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s))
+      .map(([s, j]) => ({ ...hook.onDeck(d.rolling.jets.get(s).id), way: W.wayOf(j), type: j.type, since: j.since, side: s })).filter(o => Number.isFinite(o.alongM))
+      .flatMap(o => (isFirst(o) ? [0, ...AHEAD_M] : [0]).map(m => ({ ...W.along(o.way, Math.min(W.lengthOf(o.way), o.alongM + m)), type: o.type }))); // where it is; of one that goes first also where it will be in the next seconds
+    const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type }));
+    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isTouching({ ...p, type: jet.type }, o, [jet.at, jet.to]) && G.gap(p, o) < G.gap(here, o))));
     known.blockedAt = is ? known.blockedAt ?? wallClock.now() : null;
     return is;
   }
@@ -129,7 +132,7 @@ function createRolling({ clock, wallClock }) {
       return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt }]) => {
         const seen = hook.onDeck(id);
         return ['TOWED', 'HANGAR'].includes(jets[side]?.state) && jets[side].since !== null && seen?.key === wayKey(jets[side])
-          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS }]] : [];
+          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS, isStuck: blockedAt !== null && wallClock.now() - blockedAt >= STUCK_MS }]] : [];
       }));
     },
   };
