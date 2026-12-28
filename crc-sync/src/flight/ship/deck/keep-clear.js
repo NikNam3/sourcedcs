@@ -5,16 +5,16 @@
 //   roomToPark({ plan, setFor, landers, lift })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
 //     landers   pilots who will want one of DCS's places after landing · lift   the elevator jets go below and come up by, or null
 // Clear are: the areas of the catapults in use (catapult-area.js); the landing area, and beside it the way from the wires to the places after landing; those places,
-// as many as are needed; the spots kept for players and the ground before them; the elevator that works, and the ground before it; the rescue helicopter.
+// as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevator that works, and the ground before it; the rescue helicopter.
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { isLaunchArea } = require('./catapult-area.js');
 const { circlesOf, areWheelsOn, mayStandAt } = require('./way-room.js');
+const { keptWays, isOnWay, LANE_M } = require('./way-out.js');
 
 const BESIDE_M = 0.6;            // from what stands beside it
 const AREA_UNTIL_F = 98;         // where a wing over the landing area's edge has left the angled deck
-const LANE_M = 13;               // a jet that has landed taxis so far beside the landing area
 const RAMP_M = 70;               // behind that, from the area's middle, nobody stands on its other side either: jets come in over it
 const LANDINGS_MORE = 2;         // places after landing kept beside one for each pilot
 const FRONT_M = 24, FRONT_HALF_M = 6.5, JET_LONG_M = 9.4, OPEN_M = 5.6;
@@ -56,8 +56,8 @@ function distanceTo(outline) {
 }
 
 function roomToPark(q) {
-  const bands = [...bandsOf(q), distanceTo(q.plan.island)];
-  return (p, type) => mayStandAt(q.plan, p) && areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M));
+  const bands = [...bandsOf(q), distanceTo(q.plan.island)], ways = keptWays(q.plan, q.setFor);
+  return (p, type) => mayStandAt(q.plan, p) && areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
 }
 
 module.exports = { roomToPark, BESIDE_M };

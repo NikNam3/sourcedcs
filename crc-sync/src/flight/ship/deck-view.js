@@ -18,7 +18,6 @@
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
 const T = require('./deck/tows.js');
-const { isInWay } = require('./deck/layout.js');
 const W = require('./deck/way.js');
 const { typeOf } = require('./deck/types.js');
 const { deckUse } = require('./deck-use.js');
@@ -47,7 +46,7 @@ function deckView(world, ship, lookups, now) {
     next: { FA18: R.nextSpot(all, 'FA18'), F14: R.nextSpot(all, 'F14') }, landing: free ? rounded(free) : null, wants: deckWants(world, ship),
     minutes: (deck && think('minutes', {})) ?? NO_MINUTES,
     minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0, late: deck ? deckLate(world, ship, deck, now, kinds => think('series', { kinds })) : [],
-    area: R.inLandingArea(all).map(nameOf), inWay: Object.keys(all.jets).filter(side => !all.jets[side].isByHand && isInWay(all, all.jets[side])),
+    area: R.inLandingArea(all).map(nameOf), inWay: (deck && think('inWay', {})) ?? [],
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
     lifts: Object.fromEntries(Object.keys(deck?.lifts ?? {}).map((no) => { const { by, ...more } = T.liftUse(deck, use, no); return [no, { by: by.map(nameOf), ...more }]; })),
     tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, W.wayOf(j).flat().filter((_, i, all) => i % 4 === 0 || i === all.length - 1).map(p => [tenth(p.f), tenth(p.r)])])),

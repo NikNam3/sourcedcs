@@ -13,6 +13,7 @@ const TURN_M = 7;                     // the tightest curve of its middle
 const TURN_DEG = 15;
 const STEP_M = TURN_M * TURN_DEG * Math.PI / 180;
 const COST = Object.freeze({ pushed: 1.5, change: 9, curve: 0.12, steer: 0.4 });
+const NEAR = Object.freeze({ m: 1.1, deg: 7.9 }); // it has arrived
 const HASTE = 1.6;                    // more than 1: not always the shortest, found sooner
 const MOST = 12_000;                  // places looked at, then there is no way
 const CELL_M = 2;                     // of the rough map that says how far it still is
@@ -46,9 +47,8 @@ function createHeap() {
 }
 
 /** How far it is to `to` for a point, round what stands there: a function of a place, Infinity where none gets there. */
-function farFrom(q) {
+function farFrom(q, isFree = isPointFree(q), priceOf = () => 1) {
   const keyOf = (i, j) => i * 1000 + j, cellOf = (p) => [Math.round(p.f / CELL_M), Math.round(p.r / CELL_M)];
-  const isFree = isPointFree(q);
   const far = new Map(), open = createHeap(), [a, b] = cellOf(q.to);
   open.push({ rank: 0, i: a, j: b });
   while (open.size) {
@@ -56,7 +56,7 @@ function farFrom(q) {
     if (far.has(keyOf(i, j))) continue;
     far.set(keyOf(i, j), rank);
     for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      if (!far.has(keyOf(i + x, j + y)) && isFree({ f: (i + x) * CELL_M, r: (j + y) * CELL_M })) open.push({ rank: rank + CELL_M * Math.hypot(x, y), i: i + x, j: j + y });
+      if (!far.has(keyOf(i + x, j + y)) && isFree({ f: (i + x) * CELL_M, r: (j + y) * CELL_M })) open.push({ rank: rank + CELL_M * Math.hypot(x, y) * priceOf({ f: (i + x) * CELL_M, r: (j + y) * CELL_M }), i: i + x, j: j + y });
     }
   }
   return (p) => { // between the four round it, else it goes in zigzags
@@ -68,14 +68,15 @@ function farFrom(q) {
 }
 
 const ARCS = [1, -1].flatMap(way => [0, 1, -1].map(steer => ({ way, steer })));
-function moved(p, { way, steer }) {
+function moved(p, { way, steer }, stepM) {
   const by = way * steer * TURN_DEG, middle = rad(p.h + by / 2);
-  return { f: p.f + way * STEP_M * Math.cos(middle), r: p.r + way * STEP_M * Math.sin(middle), h: p.h + by };
+  return { f: p.f + way * stepM * Math.cos(middle), r: p.r + way * stepM * Math.sin(middle), h: p.h + by };
 }
 
-/** The steps from `from` to within a cell of `to`: [{ p, way }], or null. `isClear`: asked of each step too, [[from, to]]. */
-function search(q, isClear = () => true) {
-  const { from, to } = q, isRoom = roomFor(q), far = farFrom(q), open = createHeap(), done = new Set(), best = new Map();
+/** The steps from `from` to within a cell of `to`: [{ p, way }], or null. `isClear`: asked of each step too, [[from, to]]. For one that taxis (way-out.js) its own room,
+ *  curves and nearness, what a metre costs where, and forwards only. */
+function search(q, isClear = () => true, { isRoom = roomFor(q), isFree, turnM = TURN_M, isForward = false, near = NEAR, priceOf = () => 1 } = {}) {
+  const { from, to } = q, far = farFrom(q, isFree, priceOf), stepM = turnM * TURN_DEG * Math.PI / 180, arcs = isForward ? ARCS.filter(a => a.way > 0) : ARCS, open = createHeap(), done = new Set(), best = new Map();
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const left = (p) => far(p) + Math.abs(turn(p.h, to.h)) / TURN_DEG * 0.3;
   open.push({ rank: 0, cost: 0, p: from, way: 0, steer: 0, before: null });
@@ -83,16 +84,16 @@ function search(q, isClear = () => true) {
     const at = open.pop(), key = keyOf(at.p, at.way);
     if (done.has(key)) continue;
     done.add(key);
-    if (G.gap(at.p, to) < 1.1 && Math.abs(turn(at.p.h, to.h)) < 8) {
+    if (G.gap(at.p, to) < near.m && Math.abs(turn(at.p.h, to.h)) <= near.deg) {
       const steps = [];
       for (let n = at; n; n = n.before) steps.unshift({ p: n.p, way: n.way });
       return steps;
     }
-    for (const arc of ARCS) {
-      const p = moved(at.p, arc);
+    for (const arc of arcs) {
+      const p = moved(at.p, arc, stepM);
       const next = keyOf(p, arc.way);
       if (done.has(next) || !isRoom(p) || !isClear([[at.p, p]])) continue;
-      const cost = at.cost + STEP_M * (arc.way < 0 ? COST.pushed : 1) * (1 + COST.curve * Math.abs(arc.steer)) + (at.way !== 0 && at.way !== arc.way ? COST.change : 0) + COST.steer * Math.abs(arc.steer - at.steer);
+      const cost = at.cost + stepM * priceOf(p) * (arc.way < 0 ? COST.pushed : 1) * (1 + COST.curve * Math.abs(arc.steer)) + (at.way !== 0 && at.way !== arc.way ? COST.change : 0) + COST.steer * Math.abs(arc.steer - at.steer);
       const rank = cost + HASTE * left(p);
       if (rank === Infinity || (best.get(next) ?? Infinity) <= rank) continue;
       best.set(next, rank);

@@ -22,6 +22,10 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
    one in goes elsewhere. If none of it helps, the panel says NO WAY, now also for one ordered below.
 8. **The search runs in a thread of its own** (`flight-runtime/ships/deck/thinker.js`), one question of a kind for each ship at a time. An answer counts only for the deck it was asked for. If the thread ends, it is started again with the next question.
 9. **Ways are checked every half metre** before they are taken; every two metres let a tail come to 0.4 m of another in a turn. Parked jets are at least 0.6 m apart by their outlines.
+10. **A pilot always has a way out** (`ship/deck/way-out.js`). From every pilot's aircraft on deck, and from every spot kept for players, a way to each catapult in use stays free; while nobody is launched it leads to the open deck beside the
+    landing area. This is a condition, not a cost: no place on such a way is ever chosen. It is a searched way, not a box: forwards only, on a curve of 10 m of the aircraft's middle, a metre clear of everything, as wide as a Hornet with its wings
+    open. An F-14 with its wings swept back fits in that; with its wings spread it does not. The way keeps to ground that is clear anyway where it can. One that is not there on an empty deck either cannot be kept: from elevator 1 no such curve
+    leads to catapults 3 and 4. A jet that HANDLER parked on a way stays, and another way is looked for round it. A jet that already stands there when a pilot comes to stand behind it moves with the next respot, not by itself.
 
 ## Consequences
 

@@ -116,4 +116,4 @@ function isPointFree({ plan, from, to, type, others, isShut }) {
   return (p) => [from, to].some(e => isWithin(e, p, 9)) || (isOnDeck(plan, p) && !taken.some(c => isWithin(c, p, half + 3)) && !isShut(p));
 }
 
-module.exports = { circlesOf, hullOf, isTouching, roomFor, clearBetween, isPointFree, areWheelsOn, mayStandAt, inboard, turn, ahead };
+module.exports = { circlesOf, hullOf, isTouching, roomFor, clearBetween, onWheels, isPointFree, areWheelsOn, mayStandAt, inboard, turn, ahead };

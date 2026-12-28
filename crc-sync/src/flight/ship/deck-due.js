@@ -20,7 +20,6 @@ const G = require('./deck/geometry.js');
 const W = require('./deck/way.js');
 const { hangarInputs, isLiftDone } = require('./deck/hangar.js');
 const { typeOf } = require('./deck/types.js');
-const { isInWay } = require('./deck/layout.js');
 const { repaired } = require('./deck/stock.js');
 const { windowsOf, runningWindow } = require('./reads.js');
 const { isAhead } = require('./windows.js');
@@ -107,7 +106,7 @@ function isQuiet(world, ship, deck, use, now) {
 
 function autoInputs(world, ship, deck, use, now, think) {
   const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
-  if (wanted !== deck.setFor || (!deck.isRespotDue && Object.values(deck.jets).some(j => !j.isByHand && isInWay(deck, j)))) return [['respot', { setFor: wanted }]];
+  if (wanted !== deck.setFor || (!deck.isRespotDue && think('inWay', {})?.length > 0)) return [['respot', { setFor: wanted }]];
   const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;
   if (side) return [['open', { side }]];
   const move = isQuiet(world, ship, deck, use, now) ? think('stock', { use }) : null;
