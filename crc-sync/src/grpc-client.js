@@ -372,6 +372,8 @@ class GrpcClient extends EventEmitter {
           // runtime binds a formation by its lead (flight-runtime/world-feed/bindings.js; end review R3a M4).
           group:         u.group && u.group.id ? u.group.id : null,
           numberInGroup: u.number_in_group || null,
+          // The mission's second DCS looked at it. Two units are looked at up to seconds apart: a ship sails ten metres in one.
+          sampledAt:     res.time > 0 ? res.time : null,
         };
         this._lastUnits.set(payload.id, payload);
         this.emit('unit', payload);

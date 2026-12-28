@@ -4,33 +4,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { SHIP } from './helpers/ship-steer.mjs';
-import { deckKit } from './helpers/deck-kit.mjs';
+import { rollingKit } from './helpers/deck-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createGroundHook } = require('../src/ground/hook.js');
-const { createFakeDeckHook } = require('./helpers/fake-deck-hook.js');
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const { gap } = require('../src/flight/ship/deck/geometry.js');
 
 const HANDLER = 'CV_HANDLER';
-const SIDES = ['210', '403', '204', '314', '308', '103', '302', '321', '407', '316', '600', '602', '721', '405', '310', '100', '400', '410'];
+const SIDES = rollingKit().sides;
 const idOf = (side) => 1000 + Number(side);
-
-function kit({ sides = SIDES } = {}) {
-  const k = deckKit(), dcs = createFakeDeckHook();
-  for (const side of sides) k.deck.wing.set(side, idOf(side));
-  const seconds = k.onSecond;
-  let hook;
-  k.onSecond = () => { seconds(); dcs.step(); hook.tick(); };
-  const start = k.start;
-  k.start = () => {
-    start();
-    hook = createGroundHook({ evalHook: dcs.evalHook, linkUp: () => true, wallClock: { now: () => k.t.wall }, log: { info: () => {}, warn: (m, d) => k.logs.push(['warn', m, d]) } });
-    k.decks.useHook(hook);
-    return k;
-  };
-  return Object.assign(k, { dcsHook: dcs, at: (side) => dcs.at.get(idOf(side)), told: (side) => dcs.orders.filter(o => o.id === idOf(side)) });
-}
+const kit = rollingKit;
 
 test('they are told to start, then stand where the fact has them: on deck, or each at its own place in the hangar; only the rest are display objects', async () => {
   const k = kit().start();
@@ -131,9 +114,9 @@ test('it keeps clear of a pilot\'s open wings, and stands while he taxis near it
   const { way } = k.side('403'), p = W.along(way, (await seen(k, '403')).alongM + 16), across = (p.h + 90) * Math.PI / 180;
   const beside = (m) => [p.f + m * Math.cos(across), p.r + m * Math.sin(across), F14];
   k.pilots.set(71, beside(12)); // ten metres from middle to middle were enough before: a Tomcat's wing reaches 9.8
-  await k.sec(12);
+  await k.sec(8);
   const at = k.at('403');
-  await k.sec(5);
+  await k.sec(4);
   assert.ok(gap(at, k.at('403')) < 0.01, 'it stands');
   k.pilots.delete(71);
   k.gone(71);

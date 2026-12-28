@@ -10,6 +10,8 @@
 //   liftReached(deck, side, use)   { sides } the elevator it gets to once those on it are gone, or null: it is shut in
 //   liftToRaise(deck, use)               { lift, place } with nothing on it, or null
 //   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Those HANDLER ordered go first and wait for no pause between two. Looking for a way takes some milliseconds: one jet is asked a second
+//                                   One that stands where nobody parks (its tow was broken off) goes first, before those HANDLER ordered: the others cannot pass. Its tractor is with it, so it needs none of the four
+//   rerouteDue(deck, use, now)      { side, way } a tow under way that somebody now stands in the way of, and its way round him from where it is; null: none, or there is no way yet: it waits (rolling.js holds it)
 //   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: the names of those without whom there would be one, found one by one with each call
 //                                   One that waits on an elevator to go below: who stays beside it
 //   use { isLandingAreaReady, isLandingAreaClosed, launching: [catapult numbers] }
@@ -21,6 +23,7 @@ const G = require('./geometry.js');
 const R = require('./room.js');
 const W = require('./way.js');
 const { typeOf } = require('./types.js');
+const { isTouching } = require('./way-room.js');
 
 const TRACTORS = 4;
 const BETWEEN_MS = 12_000;    // between two of a respot
@@ -32,6 +35,7 @@ const THOROUGH_S = 10;        // so often a deck on which nothing moves is searc
 const BESIDE_S = 5;           // and one on which something moves
 const OTHER_PLACES = 6;
 const ASKED = 4;
+const LOOK_M = 2;             // so often along its way a tow is looked at
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 3 }); // of a tow not planned yet; so many are under way at once, as a rule
 const MINUTE_MS = 60_000;
 const OFF = Object.freeze({ f: Infinity, r: Infinity }); // below
@@ -84,7 +88,8 @@ function movesFor(deck, setFor, isAuto, clear = { places: [], sides: [] }) {
   const isWrong = ([, jet]) => ['STANDING', 'TOWED'].includes(jet.state) && !jet.isBelow && !(isAuto && jet.isByHand && setFor === deck.setFor) && !R.isFit(next, R.goalOf(jet));
   const first = setFor === 'LAUNCH' ? (a, b) => a.f - b.f : (a, b) => b.f - a.f; // the farthest from the way of the others
   const wrong = Object.entries(deck.jets).filter(isWrong).sort(([, a], [, b]) => (b.mark === 'DOWN') - (a.mark === 'DOWN') || first(R.goalOf(a), R.goalOf(b)));
-  const isFree = (side, p) => !isGoingDown(deck, p, side) && R.standing(deck, side).every(q => G.gap(moved.get(q.side) ?? q, p) >= R.APART_M);
+  const isFree = (side, p) => !isGoingDown(deck, p, side) && R.standing(deck, side).every(q => G.gap(moved.get(q.side) ?? q, p) >= R.APART_M)
+    && R.touchedAt(deck, p, deck.jets[side].type, side).every(q => moved.has(q.side) || deck.jets[q.side].queue !== null);
   for (const [side, jet] of wrong) {
     if (moved.has(side)) continue;
     const places = jet.type === 'E2' ? [...all].reverse() : all; // the wide Hawkeye where there is most room: last
@@ -127,7 +132,7 @@ function stopAt(deck, side, now) {
   const jet = deck.jets[side], way = W.wayOf(jet), long = W.lengthOf(way);
   for (let m = alongOf(deck, side, now); m < long; m += STEP_M) {
     const { f, r, h } = W.along(way, m);
-    if (R.isRoom(deck, { f, r }, side) && !R.standingAt(deck, { f, r }, side).length) return { f, r, h };
+    if (R.isRoom(deck, { f, r }, side) && !R.standingAt(deck, { f, r, h }, side).length) return { f, r, h };
   }
   return jet.to;
 }
@@ -137,7 +142,7 @@ function liftFor(deck, side, use) {
   for (const no of liftsOf(deck, use).sort((a, b) => (G.gap(at, middleOf(deck, b)) < ON_LIFT_M) - (G.gap(at, middleOf(deck, a)) < ON_LIFT_M))) {
     const { sides, isPlayer } = onLift(deck, no), others = sides.filter(s => s !== side);
     if (isPlayer || others.some(s => !deck.jets[s].isBelow) || isGoalOfOther(no)) continue;
-    if (sides.includes(side)) return at;
+    if (sides.includes(side) && deck.plan.elevators[no].places.includes(G.nameAt(deck.plan, at))) return at;
     const free = deck.plan.elevators[no].places.map(n => placeOf(deck, n)).find(p => R.isRoom(deck, p, side));
     if (free) return free;
   }
@@ -163,8 +168,10 @@ function shutFor(deck, use) {
 function othersOf(deck, side, now) {
   const all = Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j));
   return {
-    others: [...all.map(([s, j]) => ({ ...(j.state === 'TOWED' ? j.to : j.at), type: j.type, side: s })), ...deck.units.map(({ unit, f, r, h, type }) => ({ f, r, h: h ?? 0, type: typeOf(type), unit }))],
-    towed: all.filter(([, j]) => j.state === 'TOWED').map(([s, j]) => ({ legs: W.wayOf(j), alongM: alongOf(deck, s, now) })),
+    others: [...all.map(([s, j]) => ({ ...(j.state === 'TOWED' ? j.to : j.at), type: j.type, side: s, isLoose: R.isLoose(deck.plan, j) })),
+      ...all.filter(([s, j]) => j.state === 'TOWED' && deck.towed[s]?.isHeld).map(([s, j]) => ({ ...underWay(deck, s, now), type: j.type, side: s })), // it waits there, nobody knows how long
+      ...deck.units.map(({ unit, f, r, h, type }) => ({ f, r, h: h ?? 0, type: typeOf(type), unit }))],
+    towed: all.filter(([s, j]) => j.state === 'TOWED' && !deck.towed[s]?.isHeld).map(([s, j]) => ({ legs: W.wayOf(j), alongM: alongOf(deck, s, now) })),
   };
 }
 
@@ -203,7 +210,7 @@ function liftReached(deck, side, use) {
 }
 
 /** Other places for one that finds no way to its own. */
-const otherPlaces = (deck, side) => R.placesFor(deck).filter(p => G.gap(p, deck.jets[side].at) > 1 && R.isRoom(deck, p, side) && !isGoingDown(deck, p, side)).slice(0, OTHER_PLACES);
+const otherPlaces = (deck, side) => R.placesFor(deck).filter(p => G.gap(p, deck.jets[side].at) > 1 && R.isRoom(deck, p, side) && !R.standingAt(deck, p, side).length && !isGoingDown(deck, p, side)).slice(0, OTHER_PLACES);
 
 /** Jets of a respot take each other's places: the deepest is filled first, or the first ones there would shut the bow for the rest. */
 const isExchangeable = (j) => j.state === 'STANDING' && j.queue !== null && j.to !== null && !j.isBelow && !j.isByHand && j.type !== 'E2';
@@ -241,11 +248,36 @@ function blockersOf(deck, side, use) {
   return found.by;
 }
 
+/** The ends of its way it may be parked at beside that one. */
+const endsBeside = (jet, { isLoose }) => (isLoose ? [jet.at] : [jet.at, jet.to]);
+/** Who stands on what is left of its way: the side of a cold jet, or null. Pilots' aircraft move by themselves: rolling.js waits for them. */
+function standsInWay(deck, side, now) {
+  const jet = deck.jets[side], way = W.wayOf(jet), long = W.lengthOf(way), from = alongOf(deck, side, now);
+  const cold = Object.entries(deck.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([s, j]) => ({ ...j.at, type: j.type, side: s, isLoose: R.isLoose(deck.plan, j) }));
+  for (let m = from; m < long; m += LOOK_M) {
+    const p = { ...W.along(way, m), type: jet.type }, other = cold.find(o => isTouching(p, o, endsBeside(jet, o)));
+    if (other) return other.side;
+  }
+  return null;
+}
+
+function rerouteDue(deck, use, now) {
+  const all = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && !isTowOver(deck, s, now) && (standsInWay(deck, s, now) !== null || deck.towed[s]?.isBlocked));
+  if (!all.length) return null;
+  const side = all[Math.floor(now / 1000) % all.length], { f, r, h } = underWay(deck, side, now), { to } = deck.jets[side]; // one a second: looking for a way takes time
+  const at = { ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], at: { f, r, h } } } }, { q, shut } = questionFor(at, side, use, now);
+  const way = findOnce({ ...q, to, isQuick: true }, shut);
+  return way ? { side, way } : null;
+}
+
+/** It stands where nobody is parked and waits to get away: its tow was broken off. */
+const isStranded = (deck, side) => deck.jets[side].queue !== null && R.isLoose(deck.plan, deck.jets[side]);
+
 function startDue(deck, use, now) {
-  const towed = Object.values(deck.jets).filter(j => j.state === 'TOWED');
-  if (towed.length >= TRACTORS) return null;
+  const towed = Object.values(deck.jets).filter(j => j.state === 'TOWED'), stranded = Object.keys(deck.jets).filter(s => isStranded(deck, s));
+  if (towed.length >= TRACTORS + stranded.length) return null;
   const all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
-  const ordered = all.filter(s => deck.jets[s].isByHand), isOrdered = ordered.length > 0 && Math.floor(now / 1000) % BESIDE_S !== 0, waiting = isOrdered ? ordered : all; // a second in five for the rest
+  const ordered = stranded.length ? stranded : all.filter(s => deck.jets[s].isByHand), isOrdered = ordered.length > 0 && Math.floor(now / 1000) % BESIDE_S !== 0, waiting = isOrdered ? ordered : all; // a second in five for the rest
   if (!waiting.length || (!isOrdered && towed.some(j => now - j.since < BETWEEN_MS))) return null;
   const second = Math.floor(now / 1000), side = waiting[second % waiting.length], jet = deck.jets[side], goals = jet.isBelow ? [liftFor(deck, side, use)] : goalsFor(deck, side), [to] = goals;
   if (!to) return null;
@@ -262,4 +294,4 @@ function startDue(deck, use, now) {
   return null;
 }
 
-module.exports = { underWay, liftUse, DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, liftFor, hasLift, liftReached, isKept, liftToRaise, startDue, blockersOf, placeOf };
+module.exports = { underWay, liftUse, DOWN_MS, UP_MS, respotMoves, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, standsInWay, endsBeside, rerouteDue, liftFor, hasLift, liftReached, isKept, liftToRaise, startDue, blockersOf, placeOf };

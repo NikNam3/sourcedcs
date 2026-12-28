@@ -3,6 +3,7 @@
 //   k.sky                       the fake · k.tk(i) the i-th tanker in it · k.its(i) its record, null without one · k.flight(i)
 //   k.plan(kind, inMin, more)   BRIDGE plans a window, its id · k.launchOn() PRIFLY opens CAT1
 //   k.up({ inMin })             a window LAUNCH and a RECOVERY `inMin` after it; the tanker is up and SWEET
+//   `stands`    [ahead, right] where DCS puts them on deck
 //   `deckPlan`  replaces keys of her deck's (ship-kit.mjs deckFile); without it nobody works her deck · jet.stand = [ahead, right] puts it on deck
 //   k.jet(side)                 a jet of a flight in the picture: { unit, id, flight, at }; `isFar` keeps it 12 NM abeam, commence(jet, nm) puts it on her final, moving
 //   k.rel()                     the latest relation tanking · k.fromShip(i) { aheadNm, rightNm } of a tanker, on the course its pattern is laid on · k.asked(what) how many such orders
@@ -23,12 +24,12 @@ const { openTankings } = require('../../src/flight/ship/tankers.js');
 const RAD = Math.PI / 180;
 export { SHIP, TANKER, MIN };
 
-export function tankerKit({ tanker = {}, deckPlan = null, homeSec, wind = { fromDegTrue: 245, speedMps: 4.5 }, ...rest } = {}) {
+export function tankerKit({ tanker = {}, deckPlan = null, stands = [-100, 28], homeSec, wind = { fromDegTrue: 245, speedMps: 4.5 }, ...rest } = {}) {
   let k = null;
   const withDeck = (file) => (deckPlan ? deckFile(deckPlan, file) : file);
   const at = (s) => ({ ...s, courseDeg: s.headingDeg });
   const flow = { wind: { ...wind }, aloft: { at2000: wind, at8000: wind } };
-  const sky = createFakeTankers({ her: () => k.her(), wind: windAt(flow, 762), homeSec, onDeck: (s) => deckJet(at(s), -100, 28), onFinal: (s, nm) => finalJet(at(s), nm) });
+  const sky = createFakeTankers({ her: () => k.her(), wind: windAt(flow, 762), homeSec, onDeck: (s) => deckJet(at(s), ...stands), onFinal: (s, nm) => finalJet(at(s), nm) });
   const fly = ({ k: kit, directory, store, ships, steering, lookupsFor, orders, clock, wallClock, log }) => createTankers({ directory, store, ships, routeOf: steering.orderedRouteOf,
     trackStore: kit.trackStore, weather: () => kit.weather, convergenceAt: () => 0, lookupsFor, orders, clock, wallClock, log });
   k = steerKit({ ...rest, wind, sky, fly, files: [withDeck(tankerFile({ orders: true, ...tanker }, steeredFile({ orders: true })))] });

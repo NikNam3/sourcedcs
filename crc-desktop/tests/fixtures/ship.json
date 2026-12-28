@@ -246,6 +246,7 @@
     "BOTH": 5
    },
    "minutesLeft": 3,
+   "late": [],
    "area": [
     "316",
     "321"
@@ -1220,7 +1221,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7341",
+    "beacon": "4523",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1391,7 +1392,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3503",
+    "beacon": "5147",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1562,7 +1563,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3060",
+    "beacon": "3065",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1733,7 +1734,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "1571",
+    "beacon": "3237",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1904,7 +1905,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2536",
+    "beacon": "4065",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2075,7 +2076,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3133",
+    "beacon": "5123",
     "bindings": {},
     "planRef": null,
     "life": {
