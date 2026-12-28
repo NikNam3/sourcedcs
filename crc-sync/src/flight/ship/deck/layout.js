@@ -1,11 +1,11 @@
 'use strict';
 
-// Where cold jets are parked: looked for on the deck as it is now, there is no list of places (docs/adr/0234). Pure, and slow (some tenths of a second when many
+// Where cold jets are parked: looked for on the deck as it is now, there is no list of places (docs/adr/0235). Pure, and slow (some tenths of a second when many
 // move): it is asked beside the server's work (thoughts.js).
 //   layoutFor(deck, setFor, { isAnew })   [{ side, to }] those that move, in the order they are towed; `to` null: below. `isAnew`: none of them stands anywhere yet
 //     A jet that stands where it may stay is not moved. Of the rest one goes first and deepest, the next beside it or before it: for a launch the one needed last, else the
 //     one that gets out first. It is a plan: which place each gets is settled when its tow begins,
-//   placeNow(deck, side, find)   { to, way } the best place there is a way to now: `find(place, n)` looks for one, `n` places were tried before
+//   placeNow(deck, side, find, tries)   { to, way } the best place there is a way to now: `find(place, n)` looks for one, `n` places were tried before
 //   nextPlaces(deck, type, count, except)   the best places now for one more of that type
 //   isParking(deck, setFor, p, type)   · isInWay(deck, jet)   it has to leave where it stands, as the deck is set · mayStay(deck, setFor, jet)
 //     A broken one goes below, and a helicopter: the one that flies has a spot of its own (docs/adr/0230)
@@ -80,19 +80,19 @@ const withHull = (o) => ({ ...o, hull: hullOf(o) });
 const unitsOf = (deck) => deck.units.map(u => withHull({ f: u.f, r: u.r, h: u.h ?? 0, type: u.type, unit: u.unit }));
 
 /** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way. */
-function placeFor(deck, setFor, type, taken, find) {
+function placeFor(deck, setFor, type, taken, find, tries = TRIES) {
   const tried = [];
   for (const p of candidates(deck, setFor, type)) {
     if (tried.some(q => q.h === p.h && G.gap(q, p) < NEAR_M) || !isApart(p, type, taken)) continue;
     const way = find(p, tried.length);
     if (way) return { to: p, way };
     tried.push(p);
-    if (tried.length >= TRIES) return null;
+    if (tried.length >= tries) return null;
   }
   return null;
 }
-const placeNow = (deck, side, find) => placeFor(deck, deck.setFor, deck.jets[side].type, [...Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j) && !j.isBelow)
-  .map(([, j]) => withHull({ ...(j.state === 'TOWED' || (j.isByHand && j.to) ? j.to : j.at), type: j.type })), ...unitsOf(deck)], find);
+const placeNow = (deck, side, find, tries) => placeFor(deck, deck.setFor, deck.jets[side].type, [...Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j) && !j.isBelow)
+  .map(([, j]) => withHull({ ...(j.state === 'TOWED' || (j.isByHand && j.to) ? j.to : j.at), type: j.type })), ...unitsOf(deck)], find, tries);
 
 /** Of those that stay the ones that go too, for they shut in one that has to leave: the nearest first, until it gets out. */
 function shuttingIn(deck, setFor, goes, stays) {

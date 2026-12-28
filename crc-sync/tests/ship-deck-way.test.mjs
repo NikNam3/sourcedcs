@@ -73,3 +73,8 @@ test('so far along it, and how long it takes', () => {
   assert.deepEqual(W.along(legs, 99), { f: 4, r: 0, h: 10 });
   assert.equal(W.towedMs(legs), 8000 + 2 * 5000);
 });
+
+test('from the corner of the stern a Hawkeye gets out, though the first way found leads a wheel over the edge', () => {
+  const from = { f: -158, r: -14.2, h: -5, type: 'E2' };
+  for (const to of [{ f: -20, r: 4, h: 0 }, { f: 81, r: 12.8, h: 180 }]) assertTowed(find(from, to), from, to, `to ${to.f}`);
+});

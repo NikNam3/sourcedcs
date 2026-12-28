@@ -109,7 +109,12 @@ function crewsWay(q) {
 
 /** By the search; what is left at its end, less than a cell, is spread over the way. */
 function searchedWay(q) {
-  const steps = q.towed.length ? null : search(q);
+  if (q.towed.length) return null;
+  const isClear = clearBetween(q), steps = search(q);
+  return steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear)); // to look at every half metre of all ways takes a second: only where the first one comes too near
+}
+
+function smoothed(q, steps, isClear) {
   if (!steps || steps.length < 2) return steps && [[q.from, q.to]];
   const end = steps.at(-1).p, off = { f: q.to.f - end.f, r: q.to.r - end.r, h: turn(end.h, q.to.h) }, last = steps.length - 1;
   const at = steps.map(({ p }, i) => ({ f: p.f + off.f * i / last, r: p.r + off.r * i / last, h: p.h + off.h * i / last }));
@@ -119,7 +124,7 @@ function searchedWay(q) {
     legs.at(-1).places.push(at[i]);
   }
   const ways = [legs.map(({ isPushed, places }) => straighten(places, isPushed, isRoom)), legs.map(({ places }) => places)];
-  return ways.find(clearBetween(q)) ?? null;
+  return ways.find(isClear) ?? null;
 }
 
 function findWay(asked) {

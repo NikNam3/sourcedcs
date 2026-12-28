@@ -62,6 +62,12 @@ const areWheelsOn = (plan, p) => wheelsOff(plan, p) === 0;
 /** To the centimetre, for where one stays: on a way the cell is near enough. */
 const mayStandAt = (plan, p) => WHEELS_M.every(w => G.isOnDeck(plan, beside(p, w)));
 
+/** p => whether its wheels are on the deck there; one that stands with one over the edge gets away from it. */
+function onWheels({ plan, from, to }) {
+  const near = [from, to], over = near.map(e => wheelsOff(plan, e));
+  return (p) => { const off = wheelsOff(plan, p); return off === 0 || near.some((e, i) => over[i] >= off && G.gap(e, p) < FROM_EDGE_M); };
+}
+
 function inboard(plan, p) {
   for (let m = 0; m <= INBOARD_M; m += 0.5) {
     const near = [{ ...p, r: p.r - Math.sign(p.r) * m }, { ...p, f: p.f - Math.sign(p.f) * m }].find(q => areWheelsOn(plan, q));
@@ -74,7 +80,7 @@ const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 
 /** Whether a jet may be at p. Between cold ones the true outlines count; beside what it is parked next to, at either end, it may be as near on its way. Beside a pilot's, or one left between the places (`isLoose`), only where it starts. */
 function roomFor({ plan, from, to, type, others, isShut }) {
-  const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], over = near.map(e => wheelsOff(plan, e));
+  const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], isOn = onWheels({ plan, from, to });
   const all = others.map((o) => {
     const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], PLANNED_M);
     const circles = hull.map(c => ({ ...c, needed: half + c.reach + (isOpen ? FROM_PILOT_M : CORNER_M), atStart: isOpen ? nearest(ends[0], [c]) - 0.2 : Infinity }));
@@ -82,8 +88,7 @@ function roomFor({ plan, from, to, type, others, isShut }) {
   });
   const walls = wallsOf(plan), byWall = Math.min(half + SPARE_M, ...ends.map(e => nearest(e, walls) - 0.2));
   return (p) => {
-    const off = wheelsOff(plan, p);
-    if (off > 0 && !near.some((e, i) => over[i] >= off && G.gap(e, p) < FROM_EDGE_M)) return false;
+    if (!isOn(p)) return false;
     if (isShut(p) && !near.some(e => G.gap(e, p) < NEAR_END_M)) return false;
     if (walls.some(w => isWithin(w, p, 5 + byWall) && circlesOf(p).some(c => isWithin(w, c, byWall)))) return false;
     const close = all.filter(({ o, needed }) => isWithin(o, p, 2 * 5 + needed));
@@ -93,10 +98,11 @@ function roomFor({ plan, from, to, type, others, isShut }) {
   };
 }
 
-/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out: legs => looked at every half metre. */
-function clearBetween({ from, to, type, others }) {
+/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre. */
+function clearBetween({ plan, from, to, type, others }) {
+  const isOn = onWheels({ plan, from, to });
   const all = others.filter(o => !isManned(o)).map(o => ({ o, least: leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M) }));
-  const isClear = (p) => all.every(({ o, least }) => !isWithin(o, p, TOO_FAR_M) || gapOf({ ...p, type }, o) >= least(p));
+  const isClear = (p) => isOn(p) && all.every(({ o, least }) => !isWithin(o, p, TOO_FAR_M) || gapOf({ ...p, type }, o) >= least(p));
   return (legs) => legs.every(leg => leg.every((b, i) => {
     if (i === 0) return true;
     const a = leg[i - 1], n = Math.ceil(G.gap(a, b) / BETWEEN_M), by = turn(a.h, b.h);

@@ -98,7 +98,7 @@ test('a tow under way finds its way round a jet that has come to stand on it, an
   const met = new Set();
   await k.min(8, () => { for (const pair of touching(k)) met.add(pair); });
   assert.deepEqual([...met], []);
-  assert.deepEqual([k.side(goer).state, k.side(goer).at], ['STANDING', to]);
+  assert.deepEqual([k.side(goer).state, k.side(goer).queue], ['STANDING', null]); // parked; its first place, or the best one it could reach when it was fetched again
 });
 
 test('beside one left between the parking places nobody is parked into it, and no way leads through it; one HANDLER put there is where he wants it', () => {

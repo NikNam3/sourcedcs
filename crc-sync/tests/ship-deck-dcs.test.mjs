@@ -16,7 +16,7 @@ const kit = (more) => { const k = deckKit(more); return Object.assign(k, { jets:
 test('at first everything is there at once, and nothing is ordered while nothing changes', async () => {
   const k = kit().start();
   await k.sec(15);
-  assert.equal(k.names().length, 15);
+  assert.equal(k.names().length, 18);
   assert.deepEqual(k.names(), k.standing());
   assert.deepEqual(k.deck.orders, ['look', 'work']);
   assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-405`).shown, HORNET);

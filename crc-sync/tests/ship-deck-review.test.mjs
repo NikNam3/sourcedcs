@@ -66,6 +66,21 @@ test('AUTO leaves what HANDLER said: the deck set for something else, until the 
   assert.equal(m.cold('405').isByHand, false, 'the deck is set for something else');
 });
 
+test('AUTO sets the deck for something else round a jet HANDLER parked in the way; only his own RESPOT lets go of it', () => {
+  const k = deck();
+  k.say('TOW 405 100/4/90');
+  k.run(6);
+  const { at } = k.cold('405');
+  assert.deepEqual([k.cold('405').state, k.cold('405').isByHand], ['STANDING', true]);
+  k.say('WIN RECOVERY 0040', BRIDGE);
+  k.run(20);
+  assert.equal(k.values().setFor, 'RECOVERY');
+  assert.deepEqual([k.cold('405').at, k.cold('405').isByHand], [at, true]);
+  assert.deepEqual(inLandingArea(k.deck()), []);
+  k.say('RESPOT LAUNCH');
+  assert.equal(k.cold('405').isByHand, false);
+});
+
 test('a tow below that is turned away by a player on the elevator goes on when he has left', () => {
   const k = deck({ hand: true });
   k.clear('403');

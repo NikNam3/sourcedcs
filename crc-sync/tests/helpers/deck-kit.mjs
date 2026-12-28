@@ -31,8 +31,8 @@ export function deckKit(more = {}) {
 const SIDES = ['210', '403', '204', '314', '308', '103', '302', '321', '407', '316', '600', '602', '721', '405', '310', '100', '400', '410'];
 const idOf = (side) => 1000 + Number(side);
 
-export function rollingKit({ sides = SIDES } = {}) {
-  const k = deckKit(), dcs = createFakeDeckHook(), start = k.start, seconds = k.onSecond, { put } = k;
+export function rollingKit({ sides = SIDES, ...more } = {}) {
+  const k = deckKit(more), dcs = createFakeDeckHook(), start = k.start, seconds = k.onSecond, { put } = k;
   for (const side of sides) k.deck.wing.set(side, idOf(side));
   let hook;
   k.onSecond = () => { seconds(); k.onSecondMore?.(); dcs.step(); hook.tick(); };

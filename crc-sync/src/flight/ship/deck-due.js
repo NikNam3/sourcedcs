@@ -121,7 +121,7 @@ function deckInputs(world, ship, lookups, now) {
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
   const think = (question, args) => lookups.deckThought(ship, question, deck, args), begin = wingInputs(deck, handled, now, think);
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
-  const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
+  const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, (side, to) => think('hangar', { side, to })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
 }

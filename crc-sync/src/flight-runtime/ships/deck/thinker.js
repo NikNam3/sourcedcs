@@ -1,6 +1,6 @@
 'use strict';
 
-// Asks what takes long about a flight deck (flight/ship/deck/thoughts.js) in another thread, so that nobody else waits for it (docs/adr/0234).
+// Asks what takes long about a flight deck (flight/ship/deck/thoughts.js) in another thread, so that nobody else waits for it (docs/adr/0235).
 //   of(ship, question, deck, args, { isOldGood }) -> the answer, or null: there is none yet, or it is one for another deck than this. `isOldGood`: to be shown only, the
 //             last one will do. Asking is what starts the work: one of a kind for each ship at a time, a second later its answer is there
 //   reset()   another mission · close()  the thread ends

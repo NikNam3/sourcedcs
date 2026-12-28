@@ -36,6 +36,7 @@ const STEP_M = 4;
 const BESIDE_S = 5;           // and one on which something moves
 const THOROUGH_S = 10;        // so often one that is stranded is searched a way for in full while others roll
 const AT_ONCE = 3;           // so many of those that wait are asked at a time
+const A_LOOK = 8;           // so many places are tried while others roll: they are asked again in some seconds
 const THOROUGH = 4;          // so many places are searched for a way in full
 const LOOK_M = 2;             // so often along its way a tow is looked at
 const A_RIDE = 2, RIDE_MIN = 2.5; // jets on an elevator, and how long until it can take the next: down, both rolled off, up
@@ -241,7 +242,7 @@ function startDue(deck, use, now) {
 function startOf(deck, side, use, now, isStill) {
   const jet = deck.jets[side], { q, shut } = questionFor(deck, side, use, now), find = (to, isQuick) => (R.standingAt(deck, to, side).length ? null : findOnce({ ...q, to, isQuick }, shut));
   const isReached = reachFrom(q);
-  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || !isReached(to) ? null : find(to, !isStill || n >= THOROUGH)));
+  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || !isReached(to) ? null : find(to, !isStill || n >= THOROUGH)), isStill ? undefined : A_LOOK);
   const to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
   if (!to) return null;
   const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : find(to, !isStill);

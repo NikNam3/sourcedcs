@@ -1,6 +1,6 @@
 'use strict';
 
-// Where no cold jet may be parked while the deck is set for a launch, a recovery or both (docs/adr/0234). Pure, by outlines: worked out of the ship's
+// Where no cold jet may be parked while the deck is set for a launch, a recovery or both (docs/adr/0235). Pure, by outlines: worked out of the ship's
 // drawing (plans/*.js) and what is there, no list of places.
 //   roomToPark({ plan, setFor, landers, lift })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
 //     landers   pilots who will want one of DCS's places after landing · lift   the elevator jets go below and come up by, or null

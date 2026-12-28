@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { SHIP } from './helpers/ship-steer.mjs';
 import { rollingKit } from './helpers/deck-kit.mjs';
+import { WING } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
@@ -16,7 +17,7 @@ const idOf = (side) => 1000 + Number(side);
 const kit = rollingKit;
 
 test('they are told to start, then stand where the fact has them: on deck, or each at its own place in the hangar; only the rest are display objects', async () => {
-  const k = kit().start();
+  const k = kit({ airWing: WING.map(j => (['403', '308', '204'].includes(j.side) ? { ...j, downMin: 60 } : j)) }).start(); // broken: they begin below
   await k.sec(30);
   assert.deepEqual([...k.deck.started].sort(), [...SIDES].sort());
   assert.deepEqual(k.names(), k.standing().filter(s => !SIDES.includes(s)));
@@ -26,7 +27,7 @@ test('they are told to start, then stand where the fact has them: on deck, or ea
     if (state === 'STANDING') assert.ok(gap(seen, at) < 0.1, side);
   }
   const below = SIDES.filter(s => k.side(s).state === 'HANGAR').map(s => k.at(s));
-  assert.ok(below.length > 1 && below.every((a, i) => below.every((b, j) => i === j || gap(a, b) > 10)));
+  assert.ok(below.length === 3 && below.every((a, i) => below.every((b, j) => i === j || gap(a, b) > 10)));
   const orders = k.dcsHook.orders.length;
   await k.min(2);
   assert.equal(k.dcsHook.orders.length, orders, 'nothing is told twice');
@@ -213,7 +214,7 @@ test('what HANDLER orders begins at once, also right after another; until then i
   await k.sec(3);
   assert.deepEqual([k.side('405').state, k.view().waits], ['TOWED', []]);
   k.type(HANDLER, SHIP, 'TOW 407 F2');
-  await k.sec(3);
+  await k.sec(15); // 405 has to clear its front first
   assert.equal(k.side('407').state, 'TOWED');
 });
 

@@ -1,4 +1,4 @@
-/* Where cold jets are parked: the search (src/flight/ship/deck/layout.js, stuck.js; docs/adr/0234). */
+/* Where cold jets are parked: the search (src/flight/ship/deck/layout.js, stuck.js; docs/adr/0235). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -106,4 +106,14 @@ test('nothing rolls and none finds a way: asked every half minute, one that find
   const found = unstick(deck, USE, 29_000);
   assert.ok(found?.side === one.side || found?.moves?.length > 0, JSON.stringify(found));
   assert.equal(unstick({ ...deck, jets: { ...deck.jets, [one.side]: { ...deck.jets[one.side], state: 'TOWED' } } }, USE, 29_000), null, 'somebody rolls');
+});
+
+test('nothing rolls and one that is parked shuts all the others in: it makes way (seen in a run: eight waited for ever behind 321)', () => {
+  const at = (f, r, h = -5) => ({ f, r, h }), jet = (type, p, more = {}) => ({ ...STANDING, type, at: p, ...more }), waits = (queue) => ({ queue, isBelow: true });
+  const jets = { 101: jet('F14', at(10, 36, -90)), 102: jet('F14', at(-81, -35, 90)), 103: jet('F14', at(-157, 11), waits(5)), 104: jet('F14', at(-146, 18), waits(4)), 204: jet('F14', at(-144, 3), waits(3)), 210: jet('F14', at(-135, 25), waits(6)),
+    304: jet('FA18', at(-126, 17), waits(7)), 308: jet('FA18', at(-136, 10), waits(1)), 312: jet('FA18', at(-116, 24), waits(8)), 321: jet('FA18', at(-109, 32)), 600: jet('E2', at(47, 36, -90)), 602: jet('E2', at(-158, -3), waits(9)) };
+  const deck = { plan, setFor: 'BOTH', jets, units: [], landers: 0, lifts: LIFTS(), towed: {} }, found = unstick(deck, USE, 29_000);
+  assert.equal(found?.moves?.[0].side ?? found?.side, '321', JSON.stringify(found));
+  jets['321'].isByHand = true;
+  assert.equal(unstick(deck, USE, 29_000), null, 'HANDLER wants it there: NO WAY');
 });

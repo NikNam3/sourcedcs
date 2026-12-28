@@ -1,12 +1,13 @@
 'use strict';
 
-// What takes too long to work out between two seconds of the server: places and ways on a flight deck (docs/adr/0234). Pure: a question and a deck of plain
+// What takes too long to work out between two seconds of the server: places and ways on a flight deck (docs/adr/0235). Pure: a question and a deck of plain
 // data in, plain data out, so that it is asked in another thread (flight-runtime/ships/deck/thinker.js). A Deck is room.js's.
 //   answerTo(question, deck, args)
 //     wing { airWing }        { side: { f, r, h } or null } where the jets of the file stand when a mission begins
 //     layout {}               [{ side, to }] the moves that set the deck for `setFor` (layout.js)
 //     start { use, now }      the next tow, or { moves } where none finds a way (stuck.js), reroute { use, now } another way for one, or null (tows.js)
 //     end { side }            { side, at } where a tow whose place is taken puts the jet instead, `at` null: below
+//     hangar { side, to }     { way } of one that rolls there, `way` null: there is none (hangar.js)
 //     stock { use }           [kind, args] or null (stock.js)
 //     minutes {}              { LAUNCH, RECOVERY, BOTH } how long that respot would take from now
 //     series { kinds }        [minutes] to set the deck for each of them, one after the other
@@ -18,6 +19,7 @@ const T = require('./tows.js');
 const { layoutFor, nextPlaces } = require('./layout.js');
 const { stockMove } = require('./stock.js');
 const { unstick } = require('./stuck.js');
+const { wayTo } = require('./hangar.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
 const ROUGH_M = 5; // a player who taxis changes no estimate with each metre
@@ -60,6 +62,7 @@ const QUESTIONS = Object.freeze({
   start: { answer: (deck, { use, now }) => T.startDue(deck, use, now) ?? unstick(deck, use, now), key: byUse, isTimed: true },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
+  hangar: { answer: (deck, { side, to }) => ({ way: wayTo(deck, side, to) }), key: (deck, { side, to }) => [side, to, ...byJets(deck), byLifts(deck), Object.values(deck.jets).map(j => j.lift)] },
   stock: { answer: (deck, { use }) => stockMove(deck, use), key: (deck, args) => [...byUse(deck, args), byUnits(deck)] },
   minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, layoutFor(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
   series: { answer: series, key: (deck, { kinds }) => [kinds, ...byJets(deck), byUnits(deck)] },

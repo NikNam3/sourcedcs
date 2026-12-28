@@ -197,7 +197,7 @@ test('an elevator: down with the jet in 20 seconds, up again in 27; and up with 
   k.run(29 / 60);
   assert.deepEqual([k.jet('405').state, k.lifts()['1'].state], ['STANDING', 'AT_DECK']);
   ok(k.say('TOW 405 11'));
-  ok(k.say('TOW 407 9'));
+  ok(k.say('TOW 407 10'));
   assert.equal(k.say(`RAISE ${Object.keys(k.jets()).find(s => k.jet(s).state === 'HANGAR' && k.jet(s).lift === null)}`).refusal, 'NO_ELEVATOR', 'both are parked on');
 });
 
@@ -257,7 +257,7 @@ test('the landing area is not READY with a jet in it, and no tow crosses it whil
   const k = deck({ hand: true });
   ok(k.say('RESPOT RECOVERY'));
   k.run(20, () => isDone(k));
-  const [jet, other] = Object.keys(k.jets()).sort((a, b) => k.jet(a).at.f - k.jet(b).at.f); // nobody stands before them
+  const [jet, other] = Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING').sort((a, b) => k.jet(a).at.f - k.jet(b).at.f); // nobody stands before them
   ok(k.type(BRIDGE, SHIP, 'WIN RECOVERY'));
   k.at(k.now() + SEC);
   k.pass();
@@ -364,7 +364,7 @@ test('a full deck clears for a recovery and packs again for a launch: nobody shu
     if (setFor === 'LAUNCH') { ok(k.say('RESPOT RECOVERY')); k.run(20, () => isDone(k)); }
     ok(k.say(`RESPOT ${setFor}`));
     k.run(20, () => isDone(k));
-    assert.deepEqual([k.count('STANDING'), k.count('HANGAR'), Object.values(k.jets()).filter(j => isInWay(k.deck(), j)).length], [ON_DECK, 0, 0], setFor);
+    assert.deepEqual([k.count('STANDING'), k.count('HANGAR'), Object.values(k.jets()).filter(j => isInWay(k.deck(), j)).length], [ON_DECK, WING.length - ON_DECK, 0], setFor);
     apart(k);
   }
 });

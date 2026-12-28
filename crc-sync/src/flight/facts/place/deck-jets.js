@@ -10,8 +10,8 @@
 //     STANDING  on deck, `at`. With `queue` (a number, lowest first) it waits for its tow to `to`, or below. `isBelow`: it goes down with the elevator it stands on
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
 //     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below, `at` its place there, with `lift` on its way to that elevator or from it · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
-//     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it until the deck is
-//               set for something else · isLeft  its tow was broken off there
+//     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it, and one he
+//               sent below until the deck is set for something else; his own RESPOT lets go of both · isLeft  its tow was broken off there
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
 // Kinds: HANDLER, and the world while he lets it (deckCrew AUTO): `respot { setFor }`, `tow { side, to: { f, r, h } }`, `stop { side }`, `turn { side, h }`,
 // `lower { side }`, `raise { side }`, `mark { side, mark }`, `open { side }` (away at once: a player waits for the spot). The world alone:
@@ -81,7 +81,7 @@ function withdrawn(jets) {
 const respot = worked(['setFor'], ({ v, args: { setFor }, ctx }) => {
   if (!SETS.includes(setFor)) return badArgs(`set for ${SETS.join(', ')}`);
   const isSame = setFor === v.setFor, jets = isSame ? { ...v.jets } : withdrawn(v.jets);
-  const isKept = (j) => j.isBelow || (!isHand(ctx) && j.to !== null); // what HANDLER ordered and is not there yet
+  const isKept = (j) => j.isBelow || (!isHand(ctx) && j.state !== 'HANGAR'); // where HANDLER put or ordered it: only his own RESPOT lets go of it
   if (!isSame) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !isKept(jets[side]))) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
   const wants = deckWants(ctx.world, ctx.subjectId);
   return { setFor, insteadOf: isHand(ctx) && wants !== setFor ? wants : null, isRespotDue: true, jets };

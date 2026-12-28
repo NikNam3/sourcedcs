@@ -1,4 +1,4 @@
-/* The thread that looks for places and ways on a flight deck (src/flight-runtime/ships/deck/thinker.js; docs/adr/0234). */
+/* The thread that looks for places and ways on a flight deck (src/flight-runtime/ships/deck/thinker.js; docs/adr/0235). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

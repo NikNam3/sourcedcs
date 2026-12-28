@@ -9,7 +9,7 @@ import { cat } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { catapultTrouble, isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
-const { spots: SPOTS, catapultOf } = require('../src/flight/ship/deck/plans/nimitz.js');
+const { spots: SPOTS, keep } = require('../src/flight/ship/deck/plans/nimitz.js');
 const SETS = ['LAUNCH', 'BOTH']; // for a recovery the bow is full
 
 const LAUNCH = { kind: 'LAUNCH', state: 'PLANNED' };
@@ -50,7 +50,7 @@ test('time enough: no warning; the window after the next one is measured from th
   assert.ok(late.readyAt > launch.startAt + launch.minutes * MIN + 5 * MIN);
 });
 
-test('from every spot DCS may put it on it finds a way to a catapult, however the deck is set; shut in by cold jets it finds none', async () => {
+test('from every spot kept for players it finds a way to a catapult, however the deck is set; shut in by cold jets it finds none', async () => {
   const k = deckKit().start(), trouble = (more) => { const l = k.lookupsFor(), world = k.store.world(); return catapultTrouble(world, SHIP, { ...l, ...more }, 9001, { ...LAUNCH, kind: k.values().setFor }); };
   const settle = (more) => { let is; for (let n = 0; n < 6; n += 1) is = trouble(more); return is; };
   k.type(HANDLER, SHIP, 'DECK HAND');
@@ -58,8 +58,8 @@ test('from every spot DCS may put it on it finds a way to a catapult, however th
   for (const set of SETS) {
     if (set !== 'LAUNCH') { k.type(HANDLER, SHIP, `RESPOT ${set}`); await k.min(22); }
     const here = (no) => ({ deckUnits: (ship) => ({ ...k.lookupsFor().deckUnits(ship), here: [{ unit: 9001, type: 'S-3B Tanker', f: SPOTS[no][0], r: SPOTS[no][1], h: SPOTS[no][2] }] }) });
-    const free = Object.keys(SPOTS).filter(no => (set !== 'BOTH' || [1, 2].includes(catapultOf[no])) && Object.values(k.values().jets).every(j => j.state !== 'STANDING' || Math.hypot(j.at.f - SPOTS[no][0], j.at.r - SPOTS[no][1]) > 9));
-    assert.ok(free.length > 2);
+    const free = keep[set].map(String).filter(no => Object.values(k.values().jets).every(j => j.state !== 'STANDING' || Math.hypot(j.at.f - SPOTS[no][0], j.at.r - SPOTS[no][1]) > 9)); // DCS takes the lowest free one: those kept
+    assert.equal(free.length, keep[set].length);
     for (const no of free) assert.equal(settle(here(no)), null, `${set} spot ${no}`);
   }
   const now = { ...LAUNCH, kind: k.values().setFor };
