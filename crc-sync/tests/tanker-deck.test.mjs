@@ -35,6 +35,27 @@ test('from the air plan to the deck: 30 minutes before its launch, with its numb
   assert.ok(tanker(k).values.fuelLb > 14_000 && tanker(k).values.giveLb > 3000 && tanker(k).values.giveLb < tanker(k).values.fuelLb - 4000);
 });
 
+test('DCS leaves it at starting: after three minutes it is told to taxi, and not while PRIFLY holds it', async () => {
+  const k = tankerKit();
+  k.sky.needsHook = true;
+  k.start();
+  await k.min(1);
+  const launch = k.plan('LAUNCH', 25);
+  k.plan('RECOVERY', 85);
+  await k.until(() => k.window(launch).state === 'OPEN');
+  k.launchOn();
+  await k.until(() => k.asked('start') === 1, 3);
+  await k.sec(170);
+  assert.equal(k.asked('taxi'), 0, 'its engines still start');
+  k.as('CV_PRIFLY', k.its().id, 'launch', 'hold');
+  await k.min(1);
+  assert.equal(k.asked('taxi'), 0, 'held');
+  k.as('CV_PRIFLY', k.its().id, 'launch', 'release');
+  await k.sec(5);
+  assert.equal(k.asked('taxi'), 1);
+  await k.until(() => k.its().facts.launch.state === 'LAUNCHED', 5);
+});
+
 test('home, the last to land: nobody waits any more; it holds the ship until it is down, and is taken off the deck', async () => {
   const k = tankerKit().start();
   const { recovery } = await k.up({ inMin: 40, minutes: 40 });

@@ -41,8 +41,9 @@ local done,g=pcall(coalition.addGroup,s:getCountry(),Group.Category.${category},
 if not done or not g then return no(tostring(g)) end return net.lua2json({ok=true})`;
 }
 
-const startLua = ({ what, name }) => `-- ${what} start ${name}${COMMON}local g=find(${text(name)}) if not g then return no("NOT_THERE") end
-calm(g):setCommand({id="Start",params={}}) return net.lua2json({ok=true})`;
+/** @param {{ what, name, ship? }} d with the ship's unit name it also answers DCS's object ids: `id`, `shipId` */
+const startLua = ({ what, name, ship = null }) => `-- ${what} start ${name}${COMMON}local g=find(${text(name)}) if not g then return no("NOT_THERE") end
+calm(g):setCommand({id="Start",params={}}) ${ship === null ? '' : `local her=Unit.getByName(${text(ship)}) `}return net.lua2json({ok=true${ship === null ? '' : ',id=g:getUnit(1).id_,shipId=her and her.id_'}})`;
 
 /** @param {{ what, name, points: { lat, lon, altM, ms }[], tasks?, more? }} d `more` is Lua, run after it with the group `g` and its controller `c` */
 function routeLua({ what, name, points, tasks = 'nil', more = '' }) {

@@ -30,7 +30,7 @@ export function steerKit({ steering = {}, wind = { fromDegTrue: 245, speedMps: 4
   let orders;
   const steer = ({ k, env, directory, store, ships, lookupsFor }) => {
     const wallClock = { now: () => k.t.wall };
-    const log = { warn: (m, d) => k.logs.push(['warn', m, d]), error: (m, d) => k.logs.push(['error', m, d]) };
+    const log = { info: () => {}, warn: (m, d) => k.logs.push(['warn', m, d]), error: (m, d) => k.logs.push(['error', m, d]) };
     orders = createDcsOrders({ evalLua: async (lua) => (up.answers ? dcs.evalLua(lua) ?? sky?.evalLua(lua) : new Promise(() => {})), linkUp: () => up.link, wallClock, log });
     k.orders = orders;
     const clock = { now: () => k.t.now };

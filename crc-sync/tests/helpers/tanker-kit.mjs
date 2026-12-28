@@ -30,8 +30,8 @@ export function tankerKit({ tanker = {}, deckPlan = null, stands = [-100, 28], h
   const at = (s) => ({ ...s, courseDeg: s.headingDeg });
   const flow = { wind: { ...wind }, aloft: { at2000: wind, at8000: wind } };
   const sky = createFakeTankers({ her: () => k.her(), wind: windAt(flow, 762), homeSec, onDeck: (s) => deckJet(at(s), ...stands), onFinal: (s, nm) => finalJet(at(s), nm) });
-  const fly = ({ k: kit, directory, store, ships, steering, lookupsFor, orders, clock, wallClock, log }) => createTankers({ directory, store, ships, routeOf: steering.orderedRouteOf,
-    trackStore: kit.trackStore, weather: () => kit.weather, convergenceAt: () => 0, lookupsFor, orders, clock, wallClock, log });
+  const fly = ({ k: kit, directory, store, ships, steering, lookupsFor, orders, clock, wallClock, log }) => { const made = createTankers({ directory, store, ships, routeOf: steering.orderedRouteOf,
+    trackStore: kit.trackStore, weather: () => kit.weather, convergenceAt: () => 0, lookupsFor, orders, clock, wallClock, log }); made.useHook(sky.hook); return made; };
   k = steerKit({ ...rest, wind, sky, fly, files: [withDeck(tankerFile({ orders: true, ...tanker }, steeredFile({ orders: true })))] });
   const nameOf = (i) => `CRCTKR-${SHIP}-${TANKER.aircraft[i].side}`;
   Object.assign(k, {

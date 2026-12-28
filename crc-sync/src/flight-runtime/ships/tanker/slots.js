@@ -19,6 +19,7 @@ const nameOf = (ship, side) => `CRCTKR-${ship}-${side}`;
 const EMPTY = Object.freeze({
   ...BLANK,
   strangerAt: null, // since when it is there without a record
+  inDcs: null,      // { id, shipId, startedAt, askedAt }: DCS's object ids of it and of the ship, and since when its engines are on (taxi.js)
   speedKt: null, speedAt: -Infinity, pastHawk: null,
 });
 

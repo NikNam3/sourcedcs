@@ -32,12 +32,13 @@ test('the beacon is red until the landing area is ready; the gear shows the next
 
 test('the keys: the Cases, the ready time by its name, the window that runs', () => {
   load();
-  assert.match(text(prifly().keys), /CHARLIE \d{4} CATAPULTS LAUNCH 1 2 3 4 DELTA – MIN WIND 22/);
+  assert.match(text(prifly().keys), /^EVENT – ENDS – WINDOW CLOSE .*CHARLIE \d{4} LAUNCH CASE I II III RECOVERY CASE I II III DELTA – CATAPULTS LAUNCH 1 2 3 4 MIN WIND 22/);
   assert.ok(keysIn(prifly().keys).find(k => k.a === 'close').isOff);
   load((f) => { open(f); placeOf(f).facts.flyingCase.state = 'CASE_3'; });
   const keys = keysIn(prifly().keys);
   assert.ok(!keys.find(k => k.a === 'close').isOff && keys.find(k => k.a === 'ready').isOff);
   assert.deepEqual(keys.filter(k => k.a === 'recovery' && k.isOn).map(k => k.v), ['3']);
+  assert.match(text(prifly().keys), /^EVENT R1 ENDS \d{4} \d+:\d\d WINDOW/);
   assert.match(text(prifly().keys), /RAMP/);
   assert.equal(keysIn(prifly({ sure: '2 WAITING' }).keys).find(k => k.a === 'close').text, '2 WAITING');
   assert.ok(keysIn(prifly({ may: nobody }).keys).every(k => k.isOff));
@@ -61,7 +62,7 @@ test('the wind: its dot, red in an open window it does not fit; the turn is near
   load();
   assert.match(prifly().wind.text, /class="wdot gd"/);
   load((f) => { open(f); f.picture.overDeck.isRight = false; });
-  assert.match(prifly().wind.text, /class="wdot rd"[\s\S]*RECOVERY R1, \d+:\d\d LEFT/);
+  assert.match(prifly().wind.text, /class="wdot rd"/);
   load((f) => { open(f); placeOf(f).steering.legs.find(l => l.windows.includes('W2')).closeAt = f.now + 5 * MIN; });
   assert.ok(isTurnNear(look()) && comingDown(look()).length === 1);
   load((f) => { f.picture.at = null; f.picture.overDeck = null; });
