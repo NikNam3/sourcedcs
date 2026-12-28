@@ -16,7 +16,7 @@ test('the end DCS lands on stays open after one it broke off; the second in a ro
   const e = ends();
   e.lands('QQQQ/05');
   e.refuses('QQQQ/05');
-  assert.deepEqual(e.refused(), ['QQQQ/23'], 'six landed on 05, one did not: all were sent to 23, with the wind behind them (2026-12-28)');
+  assert.deepEqual(e.refused(), ['QQQQ/23'], 'ten landed on 05, one did not: all were sent to 23, with the wind behind them (2026-12-28)');
   e.lands('QQQQ/05');
   e.refuses('QQQQ/05');
   assert.deepEqual(e.refused(), ['QQQQ/23'], 'not in a row');
