@@ -10,11 +10,12 @@
 //     remove    [member]                it stands there and nobody needs it, a controller has dropped it, or it has landed
 //     missing   [{ window, why }]       a recovery gets fewer than BRIDGE planned: NO_LAUNCH (also when one stands on deck: no window is left it could take off in),
 //                                       NO_CATAPULT, NO_WAY, NONE_LEFT, or DCS's own reason
-//   mayStart(world, ship, aircraft, lookups)   a catapult launches in its window, it is on the list and nobody holds it
+//   mayStart(world, ship, aircraft, lookups)   a catapult launches in its window, nothing stands in the area of the one it gets, it is on the list and nobody holds it
 // One that has flown for a recovery is not replaced for it, landed or lost; one that never left the deck is. One on its way home is given to no other.
 
 const { tankersDue } = require('../../../flight/ship/tankers.js');
 const { openWindow, launchingCatapults } = require('../../../flight/ship/reads.js');
+const { isCatapultClear } = require('../../../flight/ship/deck/to-catapult.js');
 const { MINUTE_MS } = require('../../../flight/ship/limits.js');
 
 const PUT_MS = 30 * MINUTE_MS;
@@ -62,7 +63,7 @@ function mayStart(world, ship, aircraft, lookups) {
   const { launch, tanker } = aircraft.facts;
   const its = tankersDue(world, ship).find(d => d.window.id === tanker.values.window)?.launch ?? null;
   return ['LISTED', 'UP_AND_READY'].includes(launch.state) && !launch.values.hold && its !== null && openWindow(world, ship)?.id === its.id
-    && launchingCatapults(world, ship, lookups).length > 0;
+    && launchingCatapults(world, ship, lookups).length > 0 && isCatapultClear(world, ship, lookups, aircraft.unit);
 }
 
 module.exports = { deckPlan, mayStart };

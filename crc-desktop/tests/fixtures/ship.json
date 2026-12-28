@@ -156,7 +156,7 @@
     "headingDeg": 247.7
    },
    {
-    "id": "sa57",
+    "id": "sa55",
     "phase": "AIR",
     "rangeNm": 12.93,
     "bearingDeg": 80.7,
@@ -168,7 +168,7 @@
     "headingDeg": 260.7
    },
    {
-    "id": "sa59",
+    "id": "sa57",
     "phase": "AIR",
     "rangeNm": 11.88,
     "bearingDeg": 359.7,
@@ -182,7 +182,7 @@
   ],
   "cameBack": [
    {
-    "id": "sa77",
+    "id": "sa75",
     "side": "401",
     "type": "FA-18C_hornet",
     "callsign": null,
@@ -211,7 +211,7 @@
   "proposed": {
    "approachAt": {},
    "angels": {
-    "sa59": 20
+    "sa57": 20
    },
    "approach": {},
    "level": {},
@@ -222,7 +222,7 @@
    "isWorked": true,
    "units": [
     {
-     "id": "sa69",
+     "id": "sa67",
      "side": "400",
      "type": "FA18",
      "f": -11,
@@ -241,14 +241,13 @@
    },
    "wants": "RECOVERY",
    "minutes": {
-    "LAUNCH": 9,
+    "LAUNCH": 7,
     "RECOVERY": 2,
     "BOTH": 5
    },
-   "minutesLeft": 3,
+   "minutesLeft": 6,
    "late": [],
    "area": [
-    "316",
     "321"
    ],
    "inWay": [],
@@ -259,17 +258,22 @@
       "210",
       "308",
       "316",
-      "403"
+      "403",
+      "405",
+      "407",
+      "602"
      ],
      "by": null
     },
     "2": {
      "blocked": [
+      "204",
+      "210",
       "310",
       "314",
+      "316",
       "405",
       "407",
-      "602",
       "721"
      ],
      "by": null
@@ -300,188 +304,18 @@
     },
     "3": {
      "by": [
-      "308"
+      "314"
      ],
      "isShut": false,
      "isKept": false
     },
     "4": {
      "by": [],
-     "isShut": false,
+     "isShut": true,
      "isKept": false
     }
    },
    "tows": {
-    "316": [
-     [
-      -150,
-      -1
-     ],
-     [
-      -142.8,
-      -2.1
-     ],
-     [
-      -135.6,
-      -3.3
-     ],
-     [
-      -128.3,
-      -4.5
-     ],
-     [
-      -121.1,
-      -5.6
-     ],
-     [
-      -113.9,
-      -6.8
-     ],
-     [
-      -106.7,
-      -7.9
-     ],
-     [
-      -99.4,
-      -9.1
-     ],
-     [
-      -92.2,
-      -10.2
-     ],
-     [
-      -85,
-      -11.4
-     ],
-     [
-      -77.8,
-      -12.5
-     ],
-     [
-      -70.5,
-      -13.7
-     ],
-     [
-      -63.3,
-      -14.8
-     ],
-     [
-      -56.1,
-      -16
-     ],
-     [
-      -48.9,
-      -17.1
-     ],
-     [
-      -41.7,
-      -18.2
-     ],
-     [
-      -34.5,
-      -19.2
-     ],
-     [
-      -27.3,
-      -20.2
-     ],
-     [
-      -20.1,
-      -21.1
-     ],
-     [
-      -12.9,
-      -21.8
-     ],
-     [
-      -5.7,
-      -22.4
-     ],
-     [
-      1.4,
-      -22.8
-     ],
-     [
-      8.6,
-      -23
-     ],
-     [
-      15.7,
-      -23
-     ],
-     [
-      22.7,
-      -22.7
-     ],
-     [
-      29.8,
-      -22.2
-     ],
-     [
-      36.8,
-      -21.5
-     ],
-     [
-      43.8,
-      -20.6
-     ],
-     [
-      50.8,
-      -19.7
-     ],
-     [
-      57.8,
-      -18.2
-     ],
-     [
-      60.6,
-      -11.8
-     ],
-     [
-      58.4,
-      -4.8
-     ],
-     [
-      60.6,
-      2
-     ],
-     [
-      64.2,
-      8.3
-     ],
-     [
-      71.1,
-      8.9
-     ],
-     [
-      78.1,
-      6.9
-     ],
-     [
-      84.9,
-      9.5
-     ],
-     [
-      87.7,
-      15.9
-     ],
-     [
-      90.3,
-      11.2
-     ],
-     [
-      97.2,
-      10.1
-     ],
-     [
-      104.5,
-      10.9
-     ],
-     [
-      107.4,
-      13
-     ]
-    ],
     "321": [
      [
       35,
@@ -574,12 +408,6 @@
     ]
    },
    "moving": {
-    "316": {
-     "f": 24.3,
-     "r": -22.6,
-     "h": 3,
-     "done": 0.603
-    },
     "321": {
      "f": 34.2,
      "r": 29,
@@ -588,14 +416,16 @@
     }
    },
    "waits": [
-    "210",
-    "308"
+    "204",
+    "314",
+    "403",
+    "405"
    ],
    "noWay": {},
    "proposed": {
-    "sa69": "CVN72/CAT3",
-    "sa71": "CVN72/CAT4",
-    "sa74": "CVN72/CAT3"
+    "sa67": "CVN72/CAT3",
+    "sa69": "CVN72/CAT4",
+    "sa72": "CVN72/CAT3"
    }
   }
  },
@@ -792,6 +622,11 @@
     ],
     "F1": [
      66,
+     33,
+     -90
+    ],
+    "F3": [
+     46,
      33,
      -90
     ],
@@ -1221,7 +1056,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "4523",
+    "beacon": "0311",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1384,7 +1219,7 @@
    },
    {
     "kind": "flight",
-    "id": "f63",
+    "id": "f61",
     "callsign": "DAGGER405",
     "aircraft": {
      "type": null,
@@ -1392,7 +1227,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5147",
+    "beacon": "7062",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1555,7 +1390,7 @@
    },
    {
     "kind": "flight",
-    "id": "f65",
+    "id": "f63",
     "callsign": "DAGGER406",
     "aircraft": {
      "type": null,
@@ -1563,7 +1398,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3065",
+    "beacon": "7737",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1726,7 +1561,7 @@
    },
    {
     "kind": "flight",
-    "id": "f85",
+    "id": "f83",
     "callsign": "DAGGER400",
     "aircraft": {
      "type": null,
@@ -1734,7 +1569,178 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3237",
+    "beacon": "0164",
+    "bindings": {},
+    "planRef": null,
+    "life": {
+     "state": "ACTIVE"
+    },
+    "facts": {
+     "rules": {
+      "state": "VFR",
+      "values": {},
+      "version": 0
+     },
+     "plan": {
+      "state": "NONE",
+      "values": {
+       "planRef": null,
+       "arrivalAt": null
+      },
+      "version": 0
+     },
+     "vfrService": {
+      "state": "NONE",
+      "values": {
+       "remainOutside": false,
+       "code": null
+      },
+      "version": 0
+     },
+     "emergency": {
+      "state": "NORMAL",
+      "values": {
+       "cause": null,
+       "declaredBy": null
+      },
+      "version": 0
+     },
+     "clearance": {
+      "state": "NONE",
+      "values": {
+       "asFiled": false,
+       "route": null,
+       "limit": null,
+       "destination": null,
+       "depFreq": null,
+       "code": null,
+       "expectAlt": null,
+       "release": null,
+       "releaseAt": null,
+       "voidAt": null,
+       "expectedDelay": null,
+       "restrictions": null,
+       "runwayEnd": null,
+       "standing": false
+      },
+      "version": 0
+     },
+     "radarId": {
+      "state": "NONE",
+      "values": {
+       "identifiedBy": null
+      },
+      "version": 0
+     },
+     "frequency": {
+      "state": "NONE",
+      "values": {
+       "position": null,
+       "outside": null,
+       "mode": null,
+       "at": null
+      },
+      "version": 0
+     },
+     "control": {
+      "state": "HELD",
+      "values": {
+       "holder": "CV_DEP",
+       "receiving": null,
+       "route": null,
+       "trigger": null,
+       "restrictions": null,
+       "released": false,
+       "altAtAgree": null,
+       "movedVia": null,
+       "outside": null
+      },
+      "version": 0
+     },
+     "vertical": {
+      "state": "ASSIGNED",
+      "values": {
+       "alt": null,
+       "lo": null,
+       "hi": null,
+       "crossings": [],
+       "expectAlt": null,
+       "expectAt": null
+      },
+      "version": 0
+     },
+     "speed": {
+      "state": "NONE",
+      "values": {},
+      "version": 0
+     },
+     "lateral": {
+      "state": "ROUTE",
+      "values": {
+       "route": [],
+       "instruction": null,
+       "sid": null,
+       "heading": null,
+       "fix": null,
+       "hold": null,
+       "approach": null
+      },
+      "version": 0
+     },
+     "surface": {
+      "state": "PARKED",
+      "values": {
+       "runwayEnd": null,
+       "intersection": null,
+       "taxiRoute": null,
+       "holdShort": [],
+       "landingType": null,
+       "continue": false,
+       "restrictedLowApproach": false,
+       "before": null,
+       "afterLanding": false,
+       "departedFrom": null,
+       "crossing": [],
+       "held": false,
+       "stand": null
+      },
+      "version": 0
+     },
+     "pattern": {
+      "state": "NONE",
+      "values": {
+       "leg": null,
+       "seq": null,
+       "reports": []
+      },
+      "version": 0
+     },
+     "dueRegard": {
+      "state": "WITH_ATC",
+      "values": {
+       "since": null,
+       "isCoastKnown": null
+      },
+      "version": 0
+     }
+    },
+    "filed": null,
+    "planNote": null,
+    "altMark": null,
+    "probe": null,
+    "ahead": null
+   },
+   {
+    "kind": "flight",
+    "id": "f85",
+    "callsign": "407",
+    "aircraft": {
+     "type": "FA-18C_hornet",
+     "wake": null,
+     "equipment": null,
+     "military": true
+    },
+    "beacon": "2464",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1898,177 +1904,6 @@
    {
     "kind": "flight",
     "id": "f87",
-    "callsign": "407",
-    "aircraft": {
-     "type": "FA-18C_hornet",
-     "wake": null,
-     "equipment": null,
-     "military": true
-    },
-    "beacon": "4065",
-    "bindings": {},
-    "planRef": null,
-    "life": {
-     "state": "ACTIVE"
-    },
-    "facts": {
-     "rules": {
-      "state": "VFR",
-      "values": {},
-      "version": 0
-     },
-     "plan": {
-      "state": "NONE",
-      "values": {
-       "planRef": null,
-       "arrivalAt": null
-      },
-      "version": 0
-     },
-     "vfrService": {
-      "state": "NONE",
-      "values": {
-       "remainOutside": false,
-       "code": null
-      },
-      "version": 0
-     },
-     "emergency": {
-      "state": "NORMAL",
-      "values": {
-       "cause": null,
-       "declaredBy": null
-      },
-      "version": 0
-     },
-     "clearance": {
-      "state": "NONE",
-      "values": {
-       "asFiled": false,
-       "route": null,
-       "limit": null,
-       "destination": null,
-       "depFreq": null,
-       "code": null,
-       "expectAlt": null,
-       "release": null,
-       "releaseAt": null,
-       "voidAt": null,
-       "expectedDelay": null,
-       "restrictions": null,
-       "runwayEnd": null,
-       "standing": false
-      },
-      "version": 0
-     },
-     "radarId": {
-      "state": "NONE",
-      "values": {
-       "identifiedBy": null
-      },
-      "version": 0
-     },
-     "frequency": {
-      "state": "NONE",
-      "values": {
-       "position": null,
-       "outside": null,
-       "mode": null,
-       "at": null
-      },
-      "version": 0
-     },
-     "control": {
-      "state": "HELD",
-      "values": {
-       "holder": "CV_DEP",
-       "receiving": null,
-       "route": null,
-       "trigger": null,
-       "restrictions": null,
-       "released": false,
-       "altAtAgree": null,
-       "movedVia": null,
-       "outside": null
-      },
-      "version": 0
-     },
-     "vertical": {
-      "state": "ASSIGNED",
-      "values": {
-       "alt": null,
-       "lo": null,
-       "hi": null,
-       "crossings": [],
-       "expectAlt": null,
-       "expectAt": null
-      },
-      "version": 0
-     },
-     "speed": {
-      "state": "NONE",
-      "values": {},
-      "version": 0
-     },
-     "lateral": {
-      "state": "ROUTE",
-      "values": {
-       "route": [],
-       "instruction": null,
-       "sid": null,
-       "heading": null,
-       "fix": null,
-       "hold": null,
-       "approach": null
-      },
-      "version": 0
-     },
-     "surface": {
-      "state": "PARKED",
-      "values": {
-       "runwayEnd": null,
-       "intersection": null,
-       "taxiRoute": null,
-       "holdShort": [],
-       "landingType": null,
-       "continue": false,
-       "restrictedLowApproach": false,
-       "before": null,
-       "afterLanding": false,
-       "departedFrom": null,
-       "crossing": [],
-       "held": false,
-       "stand": null
-      },
-      "version": 0
-     },
-     "pattern": {
-      "state": "NONE",
-      "values": {
-       "leg": null,
-       "seq": null,
-       "reports": []
-      },
-      "version": 0
-     },
-     "dueRegard": {
-      "state": "WITH_ATC",
-      "values": {
-       "since": null,
-       "isCoastKnown": null
-      },
-      "version": 0
-     }
-    },
-    "filed": null,
-    "planNote": null,
-    "altMark": null,
-    "probe": null,
-    "ahead": null
-   },
-   {
-    "kind": "flight",
-    "id": "f89",
     "callsign": "410",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -2076,7 +1911,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5123",
+    "beacon": "1772",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2290,13 +2125,13 @@
       "version": 9
      },
      "landingArea": {
-      "state": "CLOSED",
+      "state": "FOUL",
       "values": {
-       "why": null,
+       "why": "PREPARED",
        "until": null,
        "minWindKt": 22
       },
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "state": "CASE_1",
@@ -2403,12 +2238,16 @@
         "204": {
          "mark": null,
          "at": {
-          "f": 132.4,
-          "r": 11,
-          "h": -131
+          "f": -118,
+          "r": 28,
+          "h": -65
          },
-         "to": null,
-         "queue": null,
+         "to": {
+          "f": 135.4,
+          "r": -7,
+          "h": 148
+         },
+         "queue": 5,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -2422,16 +2261,12 @@
         "210": {
          "mark": null,
          "at": {
-          "f": -141.2,
-          "r": 24.2,
-          "h": -35
-         },
-         "to": {
-          "f": 96.4,
-          "r": 14,
+          "f": 132.4,
+          "r": 11,
           "h": -131
          },
-         "queue": 8,
+         "to": null,
+         "queue": null,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -2464,16 +2299,12 @@
         "308": {
          "mark": null,
          "at": {
-          "f": -90,
-          "r": 34,
-          "h": -90
-         },
-         "to": {
-          "f": 86.4,
-          "r": 16,
+          "f": 96.4,
+          "r": 14,
           "h": -131
          },
-         "queue": 3,
+         "to": null,
+         "queue": null,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -2487,8 +2318,8 @@
         "310": {
          "mark": null,
          "at": {
-          "f": 119.4,
-          "r": -6,
+          "f": 73.4,
+          "r": -4,
           "h": 148
          },
          "to": null,
@@ -2506,12 +2337,16 @@
         "314": {
          "mark": null,
          "at": {
-          "f": 135.4,
-          "r": -7,
+          "f": -102.5,
+          "r": 34,
+          "h": -90
+         },
+         "to": {
+          "f": 119.4,
+          "r": -6,
           "h": 148
          },
-         "to": null,
-         "queue": null,
+         "queue": 4,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -2525,845 +2360,21 @@
         "316": {
          "mark": null,
          "at": {
-          "f": -150,
-          "r": -1,
-          "h": -9
-         },
-         "to": {
-          "f": 107.4,
-          "r": 13,
+          "f": 119.4,
+          "r": 12,
           "h": -131
          },
+         "to": null,
          "queue": null,
          "isBelow": false,
          "isLanded": false,
-         "since": 1591015880000,
+         "since": null,
          "lift": null,
          "unit": null,
          "isByHand": false,
-         "way": [
-          [
-           {
-            "f": -150,
-            "r": -1,
-            "h": 351
-           },
-           {
-            "f": -148.19,
-            "r": -1.29,
-            "h": 350.99
-           },
-           {
-            "f": -146.39,
-            "r": -1.58,
-            "h": 350.92
-           },
-           {
-            "f": -144.58,
-            "r": -1.87,
-            "h": 350.92
-           },
-           {
-            "f": -142.78,
-            "r": -2.15,
-            "h": 350.92
-           },
-           {
-            "f": -140.97,
-            "r": -2.44,
-            "h": 350.92
-           },
-           {
-            "f": -139.17,
-            "r": -2.73,
-            "h": 350.92
-           },
-           {
-            "f": -137.36,
-            "r": -3.02,
-            "h": 350.92
-           },
-           {
-            "f": -135.56,
-            "r": -3.31,
-            "h": 350.92
-           },
-           {
-            "f": -133.75,
-            "r": -3.6,
-            "h": 350.92
-           },
-           {
-            "f": -131.94,
-            "r": -3.89,
-            "h": 350.92
-           },
-           {
-            "f": -130.14,
-            "r": -4.17,
-            "h": 350.92
-           },
-           {
-            "f": -128.33,
-            "r": -4.46,
-            "h": 350.92
-           },
-           {
-            "f": -126.53,
-            "r": -4.75,
-            "h": 350.92
-           },
-           {
-            "f": -124.72,
-            "r": -5.04,
-            "h": 350.92
-           },
-           {
-            "f": -122.92,
-            "r": -5.33,
-            "h": 350.92
-           },
-           {
-            "f": -121.11,
-            "r": -5.62,
-            "h": 350.92
-           },
-           {
-            "f": -119.3,
-            "r": -5.91,
-            "h": 350.92
-           },
-           {
-            "f": -117.5,
-            "r": -6.19,
-            "h": 350.92
-           },
-           {
-            "f": -115.69,
-            "r": -6.48,
-            "h": 350.92
-           },
-           {
-            "f": -113.89,
-            "r": -6.77,
-            "h": 350.92
-           },
-           {
-            "f": -112.08,
-            "r": -7.06,
-            "h": 350.92
-           },
-           {
-            "f": -110.28,
-            "r": -7.35,
-            "h": 350.92
-           },
-           {
-            "f": -108.47,
-            "r": -7.64,
-            "h": 350.92
-           },
-           {
-            "f": -106.67,
-            "r": -7.93,
-            "h": 350.92
-           },
-           {
-            "f": -104.86,
-            "r": -8.21,
-            "h": 350.92
-           },
-           {
-            "f": -103.05,
-            "r": -8.5,
-            "h": 350.92
-           },
-           {
-            "f": -101.25,
-            "r": -8.79,
-            "h": 350.92
-           },
-           {
-            "f": -99.44,
-            "r": -9.08,
-            "h": 350.92
-           },
-           {
-            "f": -97.64,
-            "r": -9.37,
-            "h": 350.92
-           },
-           {
-            "f": -95.83,
-            "r": -9.66,
-            "h": 350.92
-           },
-           {
-            "f": -94.03,
-            "r": -9.95,
-            "h": 350.92
-           },
-           {
-            "f": -92.22,
-            "r": -10.23,
-            "h": 350.93
-           },
-           {
-            "f": -90.41,
-            "r": -10.52,
-            "h": 350.93
-           },
-           {
-            "f": -88.61,
-            "r": -10.81,
-            "h": 350.93
-           },
-           {
-            "f": -86.8,
-            "r": -11.1,
-            "h": 350.93
-           },
-           {
-            "f": -85,
-            "r": -11.39,
-            "h": 350.93
-           },
-           {
-            "f": -83.19,
-            "r": -11.67,
-            "h": 350.93
-           },
-           {
-            "f": -81.39,
-            "r": -11.96,
-            "h": 350.94
-           },
-           {
-            "f": -79.58,
-            "r": -12.25,
-            "h": 350.94
-           },
-           {
-            "f": -77.78,
-            "r": -12.54,
-            "h": 350.95
-           },
-           {
-            "f": -75.97,
-            "r": -12.83,
-            "h": 350.95
-           },
-           {
-            "f": -74.16,
-            "r": -13.11,
-            "h": 350.96
-           },
-           {
-            "f": -72.36,
-            "r": -13.4,
-            "h": 350.97
-           },
-           {
-            "f": -70.55,
-            "r": -13.69,
-            "h": 350.98
-           },
-           {
-            "f": -68.75,
-            "r": -13.97,
-            "h": 350.99
-           },
-           {
-            "f": -66.94,
-            "r": -14.26,
-            "h": 351
-           },
-           {
-            "f": -65.14,
-            "r": -14.54,
-            "h": 351.01
-           },
-           {
-            "f": -63.33,
-            "r": -14.83,
-            "h": 351.03
-           },
-           {
-            "f": -61.53,
-            "r": -15.11,
-            "h": 351.05
-           },
-           {
-            "f": -59.72,
-            "r": -15.4,
-            "h": 351.07
-           },
-           {
-            "f": -57.92,
-            "r": -15.68,
-            "h": 351.1
-           },
-           {
-            "f": -56.11,
-            "r": -15.96,
-            "h": 351.13
-           },
-           {
-            "f": -54.31,
-            "r": -16.24,
-            "h": 351.16
-           },
-           {
-            "f": -52.5,
-            "r": -16.52,
-            "h": 351.2
-           },
-           {
-            "f": -50.7,
-            "r": -16.8,
-            "h": 351.25
-           },
-           {
-            "f": -48.89,
-            "r": -17.08,
-            "h": 351.3
-           },
-           {
-            "f": -47.09,
-            "r": -17.35,
-            "h": 351.35
-           },
-           {
-            "f": -45.28,
-            "r": -17.62,
-            "h": 351.41
-           },
-           {
-            "f": -43.48,
-            "r": -17.89,
-            "h": 351.48
-           },
-           {
-            "f": -41.68,
-            "r": -18.16,
-            "h": 351.56
-           },
-           {
-            "f": -39.87,
-            "r": -18.43,
-            "h": 351.65
-           },
-           {
-            "f": -38.07,
-            "r": -18.69,
-            "h": 351.74
-           },
-           {
-            "f": -36.27,
-            "r": -18.95,
-            "h": 351.85
-           },
-           {
-            "f": -34.46,
-            "r": -19.2,
-            "h": 351.97
-           },
-           {
-            "f": -32.66,
-            "r": -19.45,
-            "h": 352.09
-           },
-           {
-            "f": -30.86,
-            "r": -19.7,
-            "h": 352.23
-           },
-           {
-            "f": -29.06,
-            "r": -19.94,
-            "h": 352.39
-           },
-           {
-            "f": -27.26,
-            "r": -20.18,
-            "h": 352.55
-           },
-           {
-            "f": -25.46,
-            "r": -20.41,
-            "h": 352.73
-           },
-           {
-            "f": -23.66,
-            "r": -20.63,
-            "h": 352.93
-           },
-           {
-            "f": -21.86,
-            "r": -20.85,
-            "h": 353.14
-           },
-           {
-            "f": -20.06,
-            "r": -21.06,
-            "h": 353.37
-           },
-           {
-            "f": -18.27,
-            "r": -21.26,
-            "h": 353.61
-           },
-           {
-            "f": -16.47,
-            "r": -21.45,
-            "h": 353.87
-           },
-           {
-            "f": -14.68,
-            "r": -21.64,
-            "h": 354.14
-           },
-           {
-            "f": -12.88,
-            "r": -21.81,
-            "h": 354.43
-           },
-           {
-            "f": -11.09,
-            "r": -21.98,
-            "h": 354.74
-           },
-           {
-            "f": -9.29,
-            "r": -22.13,
-            "h": 355.07
-           },
-           {
-            "f": -7.5,
-            "r": -22.28,
-            "h": 355.41
-           },
-           {
-            "f": -5.71,
-            "r": -22.41,
-            "h": 355.77
-           },
-           {
-            "f": -3.92,
-            "r": -22.53,
-            "h": 356.15
-           },
-           {
-            "f": -2.14,
-            "r": -22.64,
-            "h": 356.54
-           },
-           {
-            "f": -0.35,
-            "r": -22.74,
-            "h": 356.94
-           },
-           {
-            "f": 1.43,
-            "r": -22.82,
-            "h": 357.36
-           },
-           {
-            "f": 3.22,
-            "r": -22.89,
-            "h": 357.8
-           },
-           {
-            "f": 5,
-            "r": -22.95,
-            "h": 358.24
-           },
-           {
-            "f": 6.78,
-            "r": -22.99,
-            "h": 358.7
-           },
-           {
-            "f": 8.56,
-            "r": -23.02,
-            "h": 359.17
-           },
-           {
-            "f": 10.34,
-            "r": -23.03,
-            "h": 359.64
-           },
-           {
-            "f": 12.11,
-            "r": -23.03,
-            "h": 0.12
-           },
-           {
-            "f": 13.89,
-            "r": -23.01,
-            "h": 0.6
-           },
-           {
-            "f": 15.66,
-            "r": -22.98,
-            "h": 1.09
-           },
-           {
-            "f": 17.43,
-            "r": -22.93,
-            "h": 1.57
-           },
-           {
-            "f": 19.2,
-            "r": -22.87,
-            "h": 2.06
-           },
-           {
-            "f": 20.97,
-            "r": -22.79,
-            "h": 2.54
-           },
-           {
-            "f": 22.74,
-            "r": -22.7,
-            "h": 3.01
-           },
-           {
-            "f": 24.5,
-            "r": -22.6,
-            "h": 3.48
-           },
-           {
-            "f": 26.26,
-            "r": -22.48,
-            "h": 3.93
-           },
-           {
-            "f": 28.03,
-            "r": -22.34,
-            "h": 4.37
-           },
-           {
-            "f": 29.79,
-            "r": -22.2,
-            "h": 4.8
-           },
-           {
-            "f": 31.54,
-            "r": -22.04,
-            "h": 5.21
-           },
-           {
-            "f": 33.3,
-            "r": -21.86,
-            "h": 5.6
-           },
-           {
-            "f": 35.06,
-            "r": -21.68,
-            "h": 5.97
-           },
-           {
-            "f": 36.81,
-            "r": -21.49,
-            "h": 6.31
-           },
-           {
-            "f": 38.57,
-            "r": -21.29,
-            "h": 6.63
-           },
-           {
-            "f": 40.32,
-            "r": -21.07,
-            "h": 6.92
-           },
-           {
-            "f": 42.08,
-            "r": -20.85,
-            "h": 7.18
-           },
-           {
-            "f": 43.83,
-            "r": -20.63,
-            "h": 7.42
-           },
-           {
-            "f": 45.58,
-            "r": -20.39,
-            "h": 7.62
-           },
-           {
-            "f": 47.33,
-            "r": -20.15,
-            "h": 7.79
-           },
-           {
-            "f": 49.08,
-            "r": -19.91,
-            "h": 7.93
-           },
-           {
-            "f": 50.83,
-            "r": -19.66,
-            "h": 8.04
-           },
-           {
-            "f": 52.58,
-            "r": -19.41,
-            "h": 8.11
-           },
-           {
-            "f": 54.33,
-            "r": -19.16,
-            "h": 8.14
-           },
-           {
-            "f": 56.08,
-            "r": -18.91,
-            "h": 22.7
-           },
-           {
-            "f": 57.76,
-            "r": -18.21,
-            "h": 34.56
-           },
-           {
-            "f": 59.08,
-            "r": -16.95,
-            "h": 49.55
-           },
-           {
-            "f": 60.04,
-            "r": -15.39,
-            "h": 64.53
-           },
-           {
-            "f": 60.55,
-            "r": -13.63,
-            "h": 79.52
-           },
-           {
-            "f": 60.6,
-            "r": -11.8,
-            "h": 94.51
-           },
-           {
-            "f": 60.05,
-            "r": -10.06,
-            "h": 107.4
-           },
-           {
-            "f": 59.5,
-            "r": -8.31,
-            "h": 107.4
-           },
-           {
-            "f": 58.96,
-            "r": -6.57,
-            "h": 107.4
-           },
-           {
-            "f": 58.41,
-            "r": -4.83,
-            "h": 94.46
-           },
-           {
-            "f": 58.45,
-            "r": -3,
-            "h": 79.45
-           },
-           {
-            "f": 59.14,
-            "r": -1.3,
-            "h": 67.96
-           },
-           {
-            "f": 59.88,
-            "r": 0.36,
-            "h": 66.03
-           },
-           {
-            "f": 60.62,
-            "r": 2.03,
-            "h": 66.03
-           },
-           {
-            "f": 61.36,
-            "r": 3.7,
-            "h": 66.03
-           },
-           {
-            "f": 62.1,
-            "r": 5.36,
-            "h": 64.53
-           },
-           {
-            "f": 62.89,
-            "r": 7.01,
-            "h": 49.37
-           },
-           {
-            "f": 64.21,
-            "r": 8.27,
-            "h": 34.36
-           },
-           {
-            "f": 65.82,
-            "r": 9.14,
-            "h": 19.35
-           },
-           {
-            "f": 67.6,
-            "r": 9.57,
-            "h": 4.34
-           },
-           {
-            "f": 69.42,
-            "r": 9.52,
-            "h": 349.32
-           },
-           {
-            "f": 71.13,
-            "r": 8.88,
-            "h": 339.65
-           },
-           {
-            "f": 72.85,
-            "r": 8.25,
-            "h": 339.65
-           },
-           {
-            "f": 74.56,
-            "r": 7.61,
-            "h": 339.65
-           },
-           {
-            "f": 76.27,
-            "r": 6.98,
-            "h": 349.27
-           },
-           {
-            "f": 78.1,
-            "r": 6.93,
-            "h": 4.26
-           },
-           {
-            "f": 79.82,
-            "r": 7.52,
-            "h": 19.22
-           },
-           {
-            "f": 81.52,
-            "r": 8.18,
-            "h": 20.98
-           },
-           {
-            "f": 83.22,
-            "r": 8.83,
-            "h": 22.77
-           },
-           {
-            "f": 84.89,
-            "r": 9.54,
-            "h": 34.21
-           },
-           {
-            "f": 86.22,
-            "r": 10.8,
-            "h": 49.2
-           },
-           {
-            "f": 87.17,
-            "r": 12.36,
-            "h": 64.19
-           },
-           {
-            "f": 87.69,
-            "r": 14.11,
-            "h": 79.17
-           },
-           {
-            "f": 87.73,
-            "r": 15.94,
-            "h": 94.16
-           }
-          ],
-          [
-           {
-            "f": 87.73,
-            "r": 15.94,
-            "h": 94.16
-           },
-           {
-            "f": 88.15,
-            "r": 14.16,
-            "h": 109.15
-           },
-           {
-            "f": 89.02,
-            "r": 12.55,
-            "h": 124.14
-           },
-           {
-            "f": 90.28,
-            "r": 11.21,
-            "h": 139.12
-           },
-           {
-            "f": 91.84,
-            "r": 10.26,
-            "h": 154.11
-           },
-           {
-            "f": 93.59,
-            "r": 9.73,
-            "h": 169.1
-           },
-           {
-            "f": 95.41,
-            "r": 9.86,
-            "h": 184.09
-           },
-           {
-            "f": 97.22,
-            "r": 10.05,
-            "h": 185.91
-           },
-           {
-            "f": 99.04,
-            "r": 10.24,
-            "h": 185.91
-           },
-           {
-            "f": 100.85,
-            "r": 10.42,
-            "h": 185.91
-           },
-           {
-            "f": 102.66,
-            "r": 10.61,
-            "h": 187.98
-           },
-           {
-            "f": 104.47,
-            "r": 10.87,
-            "h": 199.02
-           },
-           {
-            "f": 106.08,
-            "r": 11.74,
-            "h": 214.01
-           },
-           {
-            "f": 107.4,
-            "r": 13,
-            "h": 229
-           }
-          ]
-         ],
+         "way": null,
          "type": "FA18",
-         "state": "TOWED"
+         "state": "STANDING"
         },
         "321": {
          "mark": null,
@@ -3830,12 +2841,16 @@
         "403": {
          "mark": null,
          "at": {
-          "f": 146.4,
-          "r": 10.5,
+          "f": -129.2,
+          "r": 26.2,
+          "h": -52
+         },
+         "to": {
+          "f": 86.4,
+          "r": 16,
           "h": -131
          },
-         "to": null,
-         "queue": null,
+         "queue": 7,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -3849,12 +2864,16 @@
         "405": {
          "mark": null,
          "at": {
-          "f": 105.4,
-          "r": -6,
+          "f": -127,
+          "r": -14.5,
+          "h": -9
+         },
+         "to": {
+          "f": 149.4,
+          "r": -8,
           "h": 148
          },
-         "to": null,
-         "queue": null,
+         "queue": 6,
          "isBelow": false,
          "isLanded": false,
          "since": null,
@@ -3868,9 +2887,9 @@
         "407": {
          "mark": null,
          "at": {
-          "f": 73.4,
-          "r": -4,
-          "h": 148
+          "f": 107.4,
+          "r": 13,
+          "h": -131
          },
          "to": null,
          "queue": null,
@@ -3906,7 +2925,7 @@
         "600": {
          "mark": null,
          "at": {
-          "f": 66,
+          "f": 46,
           "r": 33,
           "h": -90
          },
@@ -3925,9 +2944,9 @@
         "602": {
          "mark": null,
          "at": {
-          "f": 89.4,
-          "r": -6,
-          "h": 148
+          "f": 82,
+          "r": 26.5,
+          "h": -122
          },
          "to": null,
          "queue": null,
@@ -3963,8 +2982,8 @@
         "721": {
          "mark": null,
          "at": {
-          "f": 149.4,
-          "r": -8,
+          "f": 89.4,
+          "r": -6,
           "h": 148
          },
          "to": null,
@@ -3999,7 +3018,7 @@
         }
        }
       },
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "state": "AUTO",
@@ -4477,12 +3496,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa57",
+    "id": "sa55",
     "ship": "CVN72",
     "side": "405",
     "type": null,
     "unit": 405,
-    "flightId": "f63",
+    "flightId": "f61",
     "life": {
      "state": "ACTIVE"
     },
@@ -4538,12 +3557,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa59",
+    "id": "sa57",
     "ship": "CVN72",
     "side": "406",
     "type": null,
     "unit": 406,
-    "flightId": "f65",
+    "flightId": "f63",
     "life": {
      "state": "ACTIVE"
     },
@@ -4599,12 +3618,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa69",
+    "id": "sa67",
     "ship": "CVN72",
     "side": "400",
     "type": null,
     "unit": 400,
-    "flightId": "f85",
+    "flightId": "f83",
     "life": {
      "state": "ACTIVE"
     },
@@ -4660,12 +3679,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa71",
+    "id": "sa69",
     "ship": "CVN72",
     "side": "407",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f87",
+    "flightId": "f85",
     "life": {
      "state": "ACTIVE"
     },
@@ -4721,12 +3740,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa74",
+    "id": "sa72",
     "ship": "CVN72",
     "side": "410",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f89",
+    "flightId": "f87",
     "life": {
      "state": "ACTIVE"
     },
@@ -6639,7 +5658,7 @@
      "requests": []
     }
    },
-   "f63": {
+   "f61": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -8495,7 +7514,1862 @@
      "requests": []
     }
    },
-   "f65": {
+   "f63": {
+    "CV_BRIDGE": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_DEP": {
+     "rules": {
+      "fact": "rules",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": true,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": true,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_HANDLER": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_MARSHAL": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_PRIFLY": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_STRIKE": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_A": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_B": {
+     "rules": {
+      "fact": "rules",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "VFR",
+       "SVFR",
+       "IFR"
+      ],
+      "tokens": [
+       "^IFR$",
+       "^SVFR$",
+       "^X IFR$",
+       "^INIT$",
+       "^X SVFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "plan": {
+      "fact": "plan",
+      "writable": false,
+      "shape": "none",
+      "tokens": [],
+      "reason": "no typed word writes it",
+      "version": 0
+     },
+     "vfrService": {
+      "fact": "vfrService",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "NONE",
+       "FLIGHT_FOLLOWING"
+      ],
+      "tokens": [
+       "^FF$",
+       "^X FF$",
+       "^ROS$",
+       "^X ROS$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "emergency": {
+      "fact": "emergency",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "NORMAL",
+       "MINIMUM_FUEL",
+       "URGENCY",
+       "DISTRESS"
+      ],
+      "tokens": [
+       "^MINFUEL$",
+       "^PAN$",
+       "^MAYDAY$",
+       "^X (MINFUEL|PAN|MAYDAY)$"
+      ],
+      "version": 0
+     },
+     "clearance": {
+      "fact": "clearance",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^C$",
+       "^REL$",
+       "^VOID$",
+       "^HFR$"
+      ],
+      "reason": "CV_DEP issues the clearance",
+      "version": 0
+     },
+     "radarId": {
+      "fact": "radarId",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "IDENTIFIED",
+       "TERMINATED"
+      ],
+      "tokens": [
+       "^RC$",
+       "^X RC$"
+      ],
+      "version": 0
+     },
+     "frequency": {
+      "fact": "frequency",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FC$",
+       "^MON$",
+       "^CI$",
+       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "control": {
+      "fact": "control",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^HO$",
+       "^PU$"
+      ],
+      "version": 0
+     },
+     "vertical": {
+      "fact": "vertical",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       0,
+       600
+      ],
+      "tokens": [
+       "^\\d{3}[AB]?$",
+       "^\\d{1,2}[AB]?$",
+       "^\\d{3}B\\d{3}$",
+       "^CRZ$",
+       "^SID$",
+       "^STAR$",
+       "^OTP$",
+       "^VFRC$",
+       "^PD$",
+       "^E$",
+       "^X E$",
+       "^X ALT$",
+       "^BD$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "speed": {
+      "fact": "speed",
+      "writable": false,
+      "shape": "range",
+      "range": [
+       1,
+       999
+      ],
+      "tokens": [
+       "^S\\d{3}[+-]?$",
+       "^M\\d{2}[+-]?$",
+       "^X S$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "lateral": {
+      "fact": "lateral",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^DCT$",
+       "^VIA$",
+       "^[LRH]\\d{3}$",
+       "^RH$",
+       "^RON$",
+       "^H$",
+       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^(HI|LO)$",
+       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
+       "^MA$",
+       "^CO$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "surface": {
+      "fact": "surface",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^T$",
+       "^HS$",
+       "^CR$",
+       "^HP$",
+       "^X HP$",
+       "^W$",
+       "^TO$",
+       "^X TO$",
+       "^AB$",
+       "^(LD|TG|SG|LA|OPT)$",
+       "^CONT$",
+       "^LND$",
+       "^PRK$"
+      ],
+      "reason": "no field: the runway end or the field typed decides who may",
+      "version": 0
+     },
+     "pattern": {
+      "fact": "pattern",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "IN_PATTERN",
+       "GO_AROUND",
+       "CLOSED_TRAFFIC"
+      ],
+      "tokens": [
+       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
+       "^#\\d{1,2}$",
+       "^GA$",
+       "^CL$",
+       "^R$"
+      ],
+      "reason": "CV_PRIFLY owns the runway",
+      "version": 0
+     },
+     "dueRegard": {
+      "fact": "dueRegard",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "WITH_ATC",
+       "DUE_REGARD"
+      ],
+      "tokens": [
+       "^DUE$",
+       "^X DUE$"
+      ],
+      "reason": "CV_DEP holds control",
+      "version": 0
+     },
+     "requests": []
+    }
+   },
+   "f83": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -14060,1861 +14934,6 @@
      "requests": []
     }
    },
-   "f89": {
-    "CV_BRIDGE": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_DEP": {
-     "rules": {
-      "fact": "rules",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": true,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": true,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_HANDLER": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_MARSHAL": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_PRIFLY": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_STRIKE": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_A": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_B": {
-     "rules": {
-      "fact": "rules",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "VFR",
-       "SVFR",
-       "IFR"
-      ],
-      "tokens": [
-       "^IFR$",
-       "^SVFR$",
-       "^X IFR$",
-       "^INIT$",
-       "^X SVFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "plan": {
-      "fact": "plan",
-      "writable": false,
-      "shape": "none",
-      "tokens": [],
-      "reason": "no typed word writes it",
-      "version": 0
-     },
-     "vfrService": {
-      "fact": "vfrService",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "NONE",
-       "FLIGHT_FOLLOWING"
-      ],
-      "tokens": [
-       "^FF$",
-       "^X FF$",
-       "^ROS$",
-       "^X ROS$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "emergency": {
-      "fact": "emergency",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "NORMAL",
-       "MINIMUM_FUEL",
-       "URGENCY",
-       "DISTRESS"
-      ],
-      "tokens": [
-       "^MINFUEL$",
-       "^PAN$",
-       "^MAYDAY$",
-       "^X (MINFUEL|PAN|MAYDAY)$"
-      ],
-      "version": 0
-     },
-     "clearance": {
-      "fact": "clearance",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^C$",
-       "^REL$",
-       "^VOID$",
-       "^HFR$"
-      ],
-      "reason": "CV_DEP issues the clearance",
-      "version": 0
-     },
-     "radarId": {
-      "fact": "radarId",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "IDENTIFIED",
-       "TERMINATED"
-      ],
-      "tokens": [
-       "^RC$",
-       "^X RC$"
-      ],
-      "version": 0
-     },
-     "frequency": {
-      "fact": "frequency",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FC$",
-       "^MON$",
-       "^CI$",
-       "^(CV_MARSHAL|CV_PRIFLY|CV_APP_A|CV_APP_B|CV_DEP|CV_BRIDGE|CV_HANDLER|CV_STRIKE|ADV)$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "control": {
-      "fact": "control",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^HO$",
-       "^PU$"
-      ],
-      "version": 0
-     },
-     "vertical": {
-      "fact": "vertical",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       0,
-       600
-      ],
-      "tokens": [
-       "^\\d{3}[AB]?$",
-       "^\\d{1,2}[AB]?$",
-       "^\\d{3}B\\d{3}$",
-       "^CRZ$",
-       "^SID$",
-       "^STAR$",
-       "^OTP$",
-       "^VFRC$",
-       "^PD$",
-       "^E$",
-       "^X E$",
-       "^X ALT$",
-       "^BD$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "speed": {
-      "fact": "speed",
-      "writable": false,
-      "shape": "range",
-      "range": [
-       1,
-       999
-      ],
-      "tokens": [
-       "^S\\d{3}[+-]?$",
-       "^M\\d{2}[+-]?$",
-       "^X S$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "lateral": {
-      "fact": "lateral",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^DCT$",
-       "^VIA$",
-       "^[LRH]\\d{3}$",
-       "^RH$",
-       "^RON$",
-       "^H$",
-       "^(ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^(HI|LO)$",
-       "^X (ILS|LOC|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS)$",
-       "^MA$",
-       "^CO$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "surface": {
-      "fact": "surface",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^T$",
-       "^HS$",
-       "^CR$",
-       "^HP$",
-       "^X HP$",
-       "^W$",
-       "^TO$",
-       "^X TO$",
-       "^AB$",
-       "^(LD|TG|SG|LA|OPT)$",
-       "^CONT$",
-       "^LND$",
-       "^PRK$"
-      ],
-      "reason": "no field: the runway end or the field typed decides who may",
-      "version": 0
-     },
-     "pattern": {
-      "fact": "pattern",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "IN_PATTERN",
-       "GO_AROUND",
-       "CLOSED_TRAFFIC"
-      ],
-      "tokens": [
-       "^(UPWIND|CROSSWIND|DOWNWIND|BASE|FINAL|INITIAL|BREAK|HIGHKEY|LOWKEY)$",
-       "^#\\d{1,2}$",
-       "^GA$",
-       "^CL$",
-       "^R$"
-      ],
-      "reason": "CV_PRIFLY owns the runway",
-      "version": 0
-     },
-     "dueRegard": {
-      "fact": "dueRegard",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "WITH_ATC",
-       "DUE_REGARD"
-      ],
-      "tokens": [
-       "^DUE$",
-       "^X DUE$"
-      ],
-      "reason": "CV_DEP holds control",
-      "version": 0
-     },
-     "requests": []
-    }
-   },
    "CVN72": {
     "CV_BRIDGE": {
      "airPlan": {
@@ -15940,7 +14959,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16019,7 +15038,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16058,7 +15077,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16138,7 +15157,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16177,7 +15196,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16257,7 +15276,7 @@
        "^X (SPARE|DOWN)$",
        "^RESPOT$"
       ],
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16295,7 +15314,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16374,7 +15393,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16411,7 +15430,7 @@
        "^FOUL$",
        "^MINWIND$"
       ],
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16490,7 +15509,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16529,7 +15548,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16610,7 +15629,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16649,7 +15668,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16730,7 +15749,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -16769,7 +15788,7 @@
        "^MINWIND$"
       ],
       "reason": "CV_PRIFLY may",
-      "version": 0
+      "version": 1
      },
      "flyingCase": {
       "fact": "flyingCase",
@@ -16850,7 +15869,7 @@
        "^RESPOT$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 26
+      "version": 23
      },
      "deckCrew": {
       "fact": "deckCrew",
@@ -17926,7 +16945,7 @@
      "requests": []
     }
    },
-   "sa57": {
+   "sa55": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -18407,7 +17426,7 @@
      "requests": []
     }
    },
-   "sa59": {
+   "sa57": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -18871,6 +17890,487 @@
        "^X AGAIN$"
       ],
       "version": 1
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    }
+   },
+   "sa67": {
+    "CV_BRIDGE": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_DEP": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_HANDLER": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_MARSHAL": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_PRIFLY": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_STRIKE": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_A": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_B": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 1
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
      },
      "tanker": {
       "fact": "tanker",
@@ -18910,487 +18410,6 @@
        "^KILO$"
       ],
       "reason": "CV_HANDLER may",
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_DEP": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_HANDLER": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_MARSHAL": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_PRIFLY": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_STRIKE": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_A": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_B": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    }
-   },
-   "sa71": {
-    "CV_BRIDGE": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
       "version": 2
      },
      "recovery": {
@@ -19850,7 +18869,7 @@
      "requests": []
     }
    },
-   "sa74": {
+   "sa72": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
