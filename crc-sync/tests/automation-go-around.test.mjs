@@ -52,3 +52,16 @@ test('the start after a go-around: the outer one, or the lowest for one that hol
   assert.equal(startOf('HOLDING', 80, [[9000]]), 'HI');
   assert.equal(startOf('MISSED_APPROACH', 40, [[5000]]), 'HI');
 });
+
+test('gone around on one end and brought in to the other: it climbs to the altitude of the missed approach it flies', () => {
+  const at = { lat: 35.1, lon: 32, altFt: 3500, groundSpeedKt: 250, courseDeg: 0, landsAt: 'QQQQ', refusedEnds: ['QQQQ/23'] };
+  const start = { name: 'HI', fix: 'QAHII', minFt: 8000, lat: 35, lon: 32.1, hold: null };
+  const facts = { control: { state: 'HELD', values: { holder: 'CTR' } }, surface: { state: 'AIRBORNE', values: {} }, frequency: { state: 'ON_FREQUENCY', values: { position: 'CTR' } }, clearance: { values: {} },
+    lateral: { state: 'MISSED_APPROACH', values: { approach: { type: 'ILS', runwayEnd: 'QQQQ/23' } } }, vertical: { version: 1, values: { alt: 80 } } };
+  const flight = { id: 'f1', life: { state: 'ACTIVE' }, facts };
+  const directory = { endsOfField: () => ['QQQQ/05', 'QQQQ/23'], endGeometry: () => ({ threshold: { lat: 35.3, lon: 32 } }), runwayOwner: () => 'QLC', facilityOf: () => 'QQQ', positionsOf: () => [], roleOf: () => null };
+  const lookups = { aircraft: () => at, fieldOf: () => null, procedure: (_, end) => ({ starts: [start], missed: { climbFt: end === 'QQQQ/23' ? 3500 : 5000 } }), weather: () => null, places: {} };
+  const made = createArrivalPicture({ directory, whoWorks: () => 'AUTO', pointOf: () => start, groundFt: () => null })
+    .of({ flight, field: 'QQQQ', track: at, items: [], world: { flights: { f1: flight }, places: {} }, lookups, startName: 'HI', now: 0 });
+  assert.equal(arrivalDuty({ pos: 'CTR', now: 0, lostS: null, requests: [], offers: () => false, way: () => ({ next: null }), picture: made, flight })?.enter, 'QAHII HI ILS QQQQ/05');
+});
