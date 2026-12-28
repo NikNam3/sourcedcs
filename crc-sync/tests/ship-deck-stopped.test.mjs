@@ -101,3 +101,25 @@ test('a tow under way finds its way round a jet that has come to stand on it, an
   assert.deepEqual([...met], []);
   assert.deepEqual([k.side(goer).state, k.side(goer).at], ['STANDING', to]);
 });
+
+test('beside one left between the parking places nobody is parked into it, and no way leads through it; one HANDLER put there is where he wants it', () => {
+  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), R = require('../src/flight/ship/deck/room.js'), { startDue } = require('../src/flight/ship/deck/tows.js');
+  const jet = (at, more = {}) => ({ type: 'FA18', state: 'STANDING', at, to: null, queue: null, isBelow: false, isByHand: false, isLanded: false, mark: null, since: null, ...more });
+  const spot = (name) => { const [f, r, h] = plan.places[name] ?? plan.spots[name]; return { f, r, h }; };
+  const left = { f: 78.3, r: 6.7, h: 2 }, deck = (more) => ({ plan, setFor: 'RECOVERY', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])), jets: more });
+  const free = { isLandingAreaReady: false, isLandingAreaClosed: true, launching: [] };
+  const goer = jet(spot('5'), { to: spot('BS6'), queue: 1, isByHand: true });
+  assert.ok(gap(left, spot('BS6')) > R.APART_M, 'by their middles there is room');
+  const stuck = deck({ 310: goer, 314: jet(left, { queue: 9 }) });
+  assert.deepEqual(R.standingAt(stuck, spot('BS6'), '310').map(o => o.side), ['314']);
+  assert.ok(Array.from({ length: 20 }, (_, n) => startDue(stuck, free, n * 1000)).every(due => due?.side !== '310'));
+  assert.deepEqual(R.standingAt(deck({ 310: goer, 314: jet(left, { isByHand: true }) }), spot('BS6'), '310'), []);
+});
+
+test('one stopped askew on an elevator is not taken below from there: it is towed to its place on it first', () => {
+  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), { liftFor } = require('../src/flight/ship/deck/tows.js');
+  const use = { isLandingAreaReady: false, isLandingAreaClosed: true, launching: [] }, at = { f: -92.2, r: 26.4, h: 335 };
+  const deck = { plan, setFor: 'BOTH', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])),
+    jets: { 204: { type: 'FA18', state: 'STANDING', at, to: null, queue: 1, isBelow: true, isByHand: false, isLanded: false } } };
+  assert.ok(gap(liftFor(deck, '204', use), at) > 1);
+});

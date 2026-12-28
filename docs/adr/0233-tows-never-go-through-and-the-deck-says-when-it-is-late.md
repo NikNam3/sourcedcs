@@ -17,7 +17,7 @@ The recordings gave three causes:
 
 1. **Ship and aircraft are compared at one moment.** Each track keeps the mission time DCS looked at it (`sampledAt`); the ship is moved along her course to the aircraft's moment before its place on her is worked out. More than 10 s apart is not
    corrected. An aircraft counts as moving when it is 1 m from where it was 3 s ago.
-2. **A tow never goes through a jet.** It waits for a cold jet that stands on its next metres, for tows that began before it and for where any other tow is now, by the outlines of the two. Beside what it is parked next to it may be as near as there.
+2. **A tow never goes through a jet.** It waits for a cold jet that stands on its next metres, for tows that began before it and for where any other tow is now, by the outlines of the two. Beside what it is parked next to it may be as near as there. A jet left between the parking places is given no such nearness: no other is parked where the two would touch, and one left askew on an elevator is towed to its place on it before it goes below.
 3. **Another way first, then the line.** When somebody has come to stand on the rest of its way, or it has waited 15 s, a new way is looked for from where it is (`reroute`), whether AUTO or HANDLER runs the deck. After two minutes without one the
    tow is broken off (`halt`): the jet keeps where it is to go and waits in line.
 4. **A jet left in the open is fetched first**, before what HANDLER ordered and beyond the four tractors: the others cannot pass it.

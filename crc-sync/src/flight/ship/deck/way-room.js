@@ -59,12 +59,12 @@ function inboard(plan, p) {
 
 const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 
-/** Whether a jet may be at p. Beside what it is parked next to, at either end, it may be as near on its way; beside a pilot's only where it starts. */
+/** Whether a jet may be at p. Beside what it is parked next to, at either end, it may be as near on its way; beside a pilot's, or one left between the places (`isLoose`), only where it starts. */
 function roomFor({ plan, from, to, type, others, isShut }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], over = near.map(e => wheelsOff(plan, e));
   const all = others.map((o) => {
     const hull = hullOf(o), parked = Math.min(...ends.map(e => nearest(e, hull) - 0.2));
-    const circles = hull.map(c => ({ ...c, needed: Math.min(half + c.reach + SPARE_M, isManned(o) ? nearest(ends[0], [c]) - 0.2 : parked) }));
+    const circles = hull.map(c => ({ ...c, needed: Math.min(half + c.reach + SPARE_M, isManned(o) || o.isLoose ? nearest(ends[0], [c]) - 0.2 : parked) }));
     return { o, circles, needed: Math.max(...circles.map(c => c.needed)) };
   });
   const walls = wallsOf(plan), byWall = Math.min(half + SPARE_M, ...ends.map(e => nearest(e, walls) - 0.2));

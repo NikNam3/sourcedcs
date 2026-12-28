@@ -16,6 +16,8 @@
 
 const W = require('../../../flight/ship/deck/way.js');
 const G = require('../../../flight/ship/deck/geometry.js');
+const { endsBeside } = require('../../../flight/ship/deck/tows.js');
+const { isLoose } = require('../../../flight/ship/deck/room.js');
 const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
 
 const AWAKE_MS = 5_000;                       // after it was told to start
@@ -101,8 +103,8 @@ function createRolling({ clock, wallClock }) {
     const before = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s))
       .map(([s, j]) => ({ ...hook.onDeck(d.rolling.jets.get(s).id), way: W.wayOf(j), type: j.type, since: j.since, side: s })).filter(o => Number.isFinite(o.alongM))
       .flatMap(o => (isFirst(o) ? [0, ...AHEAD_M] : [0]).map(m => ({ ...W.along(o.way, Math.min(W.lengthOf(o.way), o.alongM + m)), type: o.type }))); // where it is; of one that goes first also where it will be in the next seconds
-    const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type }));
-    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isTouching({ ...p, type: jet.type }, o, [jet.at, jet.to]) && G.gap(p, o) < G.gap(here, o))));
+    const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(d.plan, j) }));
+    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isTouching({ ...p, type: jet.type }, o, endsBeside(jet, o)) && G.gap(p, o) < G.gap(here, o))));
     known.blockedAt = is ? known.blockedAt ?? wallClock.now() : null;
     return is;
   }
