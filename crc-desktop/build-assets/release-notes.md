@@ -5,6 +5,7 @@
 - **A launch or recovery you ask for as soon as possible is no longer shown as LATE.** For one with a time you set, LATE now also says that time.
 - **TAXI in FLIGHT DECK works with one press** when the catapult was only proposed.
 - **The deck no longer goes into the hangar after a plan you took back.** Jets sent below for it stay on deck, but for those on an elevator already.
+- FLIGHT DECK says **LOWER ONLY** for an elevator that takes jets down and brings none up. It said LOWER, as if it were down.
 
 ### Changed in 2.15.0
 
