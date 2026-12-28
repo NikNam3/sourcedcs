@@ -9,6 +9,7 @@
 //   CLOSING     its time is over and somebody is still on the way down; nobody new starts
 //   DONE        over · CANCELLED  taken out, or dropped by the world
 // LATE is no state: the start has passed and it is not OPEN. Where a window goes is ship/windows.js's.
+// `asap: true`: no start was asked for, so `startAt` is only when it was entered and it is never late; gone once it gets a start.
 // `tankers`: how many recovery tankers one that lands gets, one where the ship has any (ship/tankers.js; ADR 0225).
 // Kinds: BRIDGE `add { kind, startAt?, minutes?, event?, tankers? }` (no start: as soon as possible; no event: ship/events.js), `change { window, startAt?,
 // minutes?, tankers? }`, `cancel { window, confirmed? }`; BRIDGE or PRIFLY `close { window, confirmed? }` (early): with jets waiting for it
@@ -75,7 +76,7 @@ function add(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['kind'], optional: ['startAt', 'minutes', 'event', 'tankers'] }) ?? valueProblem(args);
   if (bad) return bad;
   const w = { id: `W${fact.values.next}`, kind: args.kind, event: args.event ?? eventFor(fact.values.windows, { kind: args.kind, startAt: args.startAt ?? ctx.now }), startAt: args.startAt ?? ctx.now,
-    minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED', tankers: args.tankers ?? usualTankers(args, ctx) };
+    minutes: args.minutes ?? LIMITS.usualMinutes[args.kind], openedAt: null, state: 'PLANNED', tankers: args.tankers ?? usualTankers(args, ctx), ...(args.startAt === undefined ? { asap: true } : {}) };
   return tankersProblem(w, ctx) ?? placed({ ...fact, values: { ...fact.values, next: fact.values.next + 1 } }, w, ctx.now);
 }
 
@@ -87,7 +88,8 @@ function change(fact, args, ctx) {
   if (isRefusal(w)) return w;
   if (isRunning(w) && args.startAt !== undefined) return badArgs(`${w.id} is ${w.state}: only its minutes change`);
   if (w.state === 'CLOSING') return refuse('BAD_TRANSITION', { detail: `${w.id} is CLOSING` });
-  const next = { ...w, startAt: args.startAt ?? w.startAt, minutes: args.minutes ?? w.minutes, tankers: args.tankers ?? w.tankers };
+  const { asap, ...timed } = w;
+  const next = { ...(args.startAt === undefined ? w : timed), startAt: args.startAt ?? w.startAt, minutes: args.minutes ?? w.minutes, tankers: args.tankers ?? w.tankers };
   const no = tankersProblem(next, ctx);
   if (no) return no;
   if (args.startAt === undefined && args.minutes === undefined) return swapped(fact, next);
@@ -124,7 +126,7 @@ const done = step(isRunning, to('DONE'));
 const close = asked(isOpen, (fact, w, ctx) => to(holdsShip(ctx.world, ctx.subjectId).length ? 'CLOSING' : 'DONE')(fact, w));
 
 function windowProblem(w, next) {
-  if (w === null || typeof w !== 'object' || Object.keys(w).sort().join() !== WINDOW_KEYS.join()) return `a window carries exactly { ${WINDOW_KEYS.join(', ')} }`;
+  if (w === null || typeof w !== 'object' || (Object.hasOwn(w, 'asap') && w.asap !== true) || Object.keys(w).filter(k => k !== 'asap').sort().join() !== WINDOW_KEYS.join()) return `a window carries exactly { ${WINDOW_KEYS.join(', ')} }, and asap: true or nothing`;
   if (!ID.test(w.id) || Number(w.id.slice(1)) >= next) return `window id ${w.id}`;
   if (!KINDS.includes(w.kind) || !WINDOW_STATES.includes(w.state)) return `${w.id}: ${w.kind} ${w.state}`;
   if (w.event !== null && !isEvent(w.event)) return `${w.id}: event ${w.event}`;

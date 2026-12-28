@@ -1,6 +1,9 @@
 ### Changed in 2.15.1
 
 - **The carrier's APPROACH map can be closed again.** It opens when you sign on as STRIKE, and you can close it.
+- **ADD EVENT in AIR PLAN adds the launch and its recovery.** Before, only the launch was added.
+- **A launch or recovery you ask for as soon as possible is no longer shown as LATE.** For one with a time you set, LATE now also says that time.
+- **TAXI in FLIGHT DECK works with one press** when the catapult was only proposed.
 
 ### Changed in 2.15.0
 

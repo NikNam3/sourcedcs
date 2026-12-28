@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
+import { hhmm } from '../app/public/js/panels/ship/values.js';
 import { chartOf, dragged, leastMinutes, nextEvent, planAlarms, readTime, shownWindow, troubleOf } from '../app/public/js/panels/ship/airplan/airplan-model.js';
 import { planSlots } from '../app/public/js/panels/ship/airplan/airplan-view.js';
 
@@ -33,8 +34,9 @@ test('what keeps a window from being as asked', () => {
   const f = load((x) => { Object.assign(placeOf(x).steering.windows.W3, { lateMin: 6.2 }); x.picture.windows.W2 = { ...x.picture.windows.W2, isRight: false }; });
   assert.ok(f);
   const [w2, w3] = look().windows;
-  assert.deepEqual([troubleOf(look(), w2), troubleOf(look(), w3)], ['WIND OUT OF LIMITS', 'LATE 7']);
-  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY R1 WIND OUT OF LIMITS', 'LAUNCH L2 LATE 7']);
+  assert.deepEqual([troubleOf(look(), w2), troubleOf(look(), w3)], ['WIND OUT OF LIMITS', `LATE 7, ASKED FOR ${hhmm(w3.startAt)}`]);
+  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY R1 WIND OUT OF LIMITS', `LAUNCH L2 LATE 7, ASKED FOR ${hhmm(w3.startAt)}`]);
+  assert.equal(troubleOf(look(), { ...w3, asap: true }), '', 'as soon as she can is never late');
   load((x) => { placeOf(x).facts.shipOrder.state = 'MANUAL'; });
   assert.equal(troubleOf(look(), look().windows[0]), 'MANUAL STEERING');
 });

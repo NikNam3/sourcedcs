@@ -113,6 +113,12 @@ test('Marshal takes a jet that comes back: checked in, fuel, established; the to
   expect((await recovery(boss)).values.fuelLb).toBe(5500);
 });
 
+test('ADD EVENT plans a launch and its recovery with one press', async ({ browser }) => {
+  const bridge = await sit(browser, ['CV_BRIDGE'], 'sp-event', ['airplan']);
+  await bridge.key('add').click();
+  await expect.poll(async () => (await factOf(bridge.page, 'airPlan')).values.windows.map(w => `${w.kind} ${w.event}`), SLOW).toEqual(['LAUNCH 1', 'RECOVERY 1']);
+});
+
 test('STRIKE alone covers the ship and gets every panel of her; FACSFAC gets AIR PLAN, Incirlik approach none', async ({ browser }) => {
   const strike = await sit(browser, ['CV_STRIKE'], 'sp-strike');
   const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac', [], 'FACSFAC');
@@ -194,6 +200,10 @@ test('the ship on the sign-on map: a click, a Position, and its own display open
   await page.locator('.sign-on-go').click();
   const spanNm = () => page.evaluate(() => { const v = crc.maps.lastUsedView() ?? crc.maps.readyViews()[0]; if (!v) return null; const b = v.map.getBounds(), c = v.map.getCenter(); return [Math.round((b.getNorth() - b.getSouth()) * 60), Math.abs(c.lat - 35) < 1 && Math.abs(c.lng - 34.5) < 1]; });
   await expect.poll(async () => { const s = await spanNm(); return !!s && s[0] >= 100 && s[0] < 260 && s[1]; }, SLOW).toBe(true);
+  const maps = () => page.evaluate(() => crc.dock.dock.api.panels.filter(p => p.id.startsWith('map-')).map(p => p.id));
+  const [map] = await maps();
+  await page.locator('.dv-tab', { hasText: 'APPROACH' }).filter({ hasText: 'CARRIER' }).locator('.dv-default-tab-action').click(); // her flights are on her panels: it need not stay
+  await expect.poll(maps).not.toContain(map);
 });
 
 test('FACSFAC sees the ship on its Center map, reads AIR PLAN and has no other panel of hers', async ({ browser }) => {
@@ -205,8 +215,4 @@ test('FACSFAC sees the ship on its Center map, reads AIR PLAN and has no other p
   const drawn = () => facsfac.page.evaluate(() => crc.maps.readyViews().flatMap(v => v.map.getSource('radar-ships')?._data?.features ?? v.map.getSource('radar-ships')?._data?.geojson?.features ?? []).filter(f => f.properties.is === 'ship').map(f => f.properties.text));
   await expect.poll(drawn, SLOW).toEqual([expect.stringContaining(SHIP)]);
   expect(await facsfac.page.evaluate(() => crc.flights.shipAircraft().length)).toBe(0);
-  const maps = () => page.evaluate(() => crc.dock.dock.api.panels.filter(p => p.id.startsWith('map-')).map(p => p.id));
-  const [map] = await maps();
-  await page.locator('.dv-tab', { hasText: 'APPROACH' }).filter({ hasText: 'CARRIER' }).locator('.dv-default-tab-action').click(); // her flights are on her panels: it need not stay
-  await expect.poll(maps).not.toContain(map);
 });

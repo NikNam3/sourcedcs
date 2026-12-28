@@ -25,6 +25,20 @@ test('windows are added, in time order, with the usual lengths', () => {
   assert.deepEqual(show(k), ['W3 BOTH 1300 25 PLANNED', 'W2 LAUNCH 1400 15 PLANNED', 'W1 RECOVERY 1500 20 PLANNED']);
 });
 
+test('as soon as possible is kept with the window until it is given a start', () => {
+  const k = shipKit({ now: T(13, 0) }), marks = () => k.fact(SHIP, 'airPlan').values.windows.map(w => w.asap);
+  plan(k, 'LAUNCH', null);
+  plan(k, 'RECOVERY', T(15, 0));
+  assert.deepEqual(marks(), [true, undefined]);
+  bridge(k, 'change', { window: 'W1', minutes: 20 });
+  assert.deepEqual(marks(), [true, undefined]);
+  const { check } = airPlan.persist, stored = k.fact(SHIP, 'airPlan');
+  assert.equal(check(stored), null);
+  assert.match(check({ ...stored, values: { ...stored.values, windows: stored.values.windows.map(w => ({ ...w, asap: false })) } }), /asap/);
+  bridge(k, 'change', { window: 'W1', startAt: T(13, 30) });
+  assert.deepEqual(marks(), [undefined, undefined]);
+});
+
 test('who may: BRIDGE plans, PRIFLY only closes', () => {
   const k = shipKit({ now: T(13, 0) });
   assert.equal(k.as('CV_PRIFLY', SHIP, 'airPlan', 'add', { kind: 'LAUNCH' }).refusal, 'NOT_WRITER');

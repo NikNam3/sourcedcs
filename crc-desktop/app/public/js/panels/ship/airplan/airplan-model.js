@@ -34,7 +34,7 @@ export function troubleOf(look, w) {
   if (!look.steering?.track.length) return '';
   const plan = planOf(look, w);
   if (!plan || plan.leg === null) return isRunning(w) ? '' : 'NO TRACK';
-  if (plan.lateMin >= LATE_MIN) return `LATE ${Math.ceil(plan.lateMin)}`;
+  if (plan.lateMin >= LATE_MIN && !w.asap) return `LATE ${Math.ceil(plan.lateMin)}, ASKED FOR ${hhmm(w.startAt)}`;
   if (plan.cutMin >= LATE_MIN) return `SHORT ${Math.ceil(plan.cutMin)}`;
   return look.picture.windows[w.id]?.isRight === false ? 'WIND OUT OF LIMITS' : '';
 }
