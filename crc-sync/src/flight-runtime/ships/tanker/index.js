@@ -9,6 +9,7 @@
 //   refuel(event)       DCS says a jet takes fuel or stops: { unit, isOn }
 //   minutesToDeck(ship, flightId)   the lookup: until this jet is at her deck, as it flies now
 //   viewOf(ship)        what her Positions are shown of them beside the records; null: she has none
+//   useHook(hook)       src/ground/hook.js, once it is there: it lets them taxi (taxi.js)
 //   reset()             another mission
 // Ways and records run on mission time, orders on wall time.
 
@@ -30,6 +31,7 @@ const { slotsOf, forget, seen, hasLanded, unitOf } = require('./slots.js');
 const { deckPlan, mayStart } = require('./on-deck.js');
 const { goesHome } = require('./going-home.js');
 const { createHose } = require('./hose.js');
+const { createTaxi } = require('./taxi.js');
 const { createTankerOrders } = require('./orders.js');
 const { nextOrder, planOf } = require('./pilot.js');
 const { noteArrival, createSettling } = require('../flown/slot.js');
@@ -51,7 +53,7 @@ const M_PER_NM = 1852;
  * @param {{ positionOf, unitNameOf, isFresh }} d.ships the measured ones @param {(ship) => Route|null} d.routeOf the way she is steered
  * @param {() => object|null} d.weather sim.weather's value @param {(lat, lon) => number|null} d.convergenceAt
  * @param {(world) => object} d.lookupsFor @param {{ canAsk, ask }} d.orders src/dcs-orders.js
- * @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock @param {{ warn }} d.log
+ * @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock @param {{ info, warn }} d.log
  */
 function createTankers({ directory, store, trackStore, ships, routeOf, weather, convergenceAt, lookupsFor, orders, clock, wallClock, log }) {
   const slots = slotsOf(directory);
@@ -59,6 +61,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   const sender = createWorldSend({ store, log });
   const hose = createHose({ sender, store });
   const dcs = createTankerOrders({ orders, clock, wallClock, windAt: (altM) => windAt(weather(), altM), log });
+  const taxi = createTaxi({ wallClock, log });
   const missing = new Map(); // ship -> on-deck.js's
   const spentIds = new Map(); // window id -> Set of the records that flew for it and are over
   const isSettled = createSettling({ trackStore, wallClock, onAnew: () => dcs.linkAnew(slots) });
@@ -109,9 +112,11 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
       if (isDue && now.wall - (slot.removedAt ?? -Infinity) >= REMOVE_AGAIN_MS) dcs.remove(slot);
     }
     for (const { slot, track, aircraft, isUp, isAboard } of crew) {
-      if (!track || !aircraft || isUp || isAboard || (slot.startedAt !== null && now.wall - slot.startedAt < START_AGAIN_MS)) continue;
-      const is = store.world().shipAircraft[aircraft.id];
-      if (mayStart(store.world(), ship, is, lookupsFor(store.world()))) dcs.start(slot);
+      if (!track || !aircraft || isUp || isAboard) continue;
+      const isStarted = slot.startedAt !== null && now.wall - slot.startedAt < START_AGAIN_MS;
+      if ((isStarted && !taxi.isDue(slot)) || !mayStart(store.world(), ship, store.world().shipAircraft[aircraft.id], lookupsFor(store.world()))) continue;
+      if (isStarted) taxi.ask(slot);
+      else dcs.start(slot, ships.unitNameOf(ship));
     }
   }
 
@@ -203,6 +208,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     },
     refuel: slots.length ? hose.refuel : () => {},
     minutesToDeck,
+    useHook: taxi.use,
     viewOf(ship) {
       if (!directory.tankerOf(ship)) return null;
       const [tracks, world] = [tracksNow(), store.world()];

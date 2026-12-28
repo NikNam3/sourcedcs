@@ -39,29 +39,33 @@ static Node *next(Node *n) {
   return p;
 }
 
-// the aircraft's entry at the tower that knows it, and that tower
+static Node *entryAt(char *tower, unsigned id) {
+  flight = GetModuleHandleA("Flight.dll");
+  Clients *(*clientsOf)(void *) = flight ? FUNCTION("?getClients@woATC@@QEBAAEBV?$map@IUClientData@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIUClientData@@@std@@@ed@@@std@@XZ") : 0;
+  Clients clients;
+  if (!tower || !clientsOf || !readAt(clientsOf(tower), &clients, sizeof clients) || !clients.count || clients.count > MOST_CLIENTS) return 0;
+  for (Node *c = clients.head->left; c != clients.head; c = next(c)) if (c->id == id) return c;
+  return 0;
+}
+
+// the aircraft's entry at the airfield's tower that knows it, and that tower
 static Node *entryOf(unsigned id, char **tower) {
   flight = GetModuleHandleA("Flight.dll");
   if (!flight) return 0;
   unsigned (*count)(void) = FUNCTION("?getAirdromeCount@wAirdrome@@SAIXZ");
   char *(*fieldAt)(unsigned) = FUNCTION("?getAirdrome@wAirdrome@@SAPEAV1@I@Z");
-  Clients *(*clientsOf)(void *) = FUNCTION("?getClients@woATC@@QEBAAEBV?$map@IUClientData@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIUClientData@@@std@@@ed@@@std@@XZ");
-  unsigned n = count && fieldAt && clientsOf ? count() : 0;
+  unsigned n = count && fieldAt ? count() : 0;
   for (unsigned i = 0; i < n && n <= MOST_FIELDS; i++) {
-    Clients clients;
     *tower = towerOfField(fieldAt(i));
-    if (!*tower || !readAt(clientsOf(*tower), &clients, sizeof clients) || !clients.count || clients.count > MOST_CLIENTS) continue;
-    for (Node *c = clients.head->left; c != clients.head; c = next(c)) if (c->id == id) return c;
+    Node *entry = entryAt(*tower, id);
+    if (entry) return entry;
   }
   return 0;
 }
 
-int towerStatus(unsigned id) {
-  char *tower;
-  Node *entry = entryOf(id, &tower);
-  int status;
-  return entry && readAt(entry->data + STATUS, &status, 4) ? status : -1;
-}
+static int statusOf(Node *entry) { int status; return entry && readAt(entry->data + STATUS, &status, 4) ? status : -1; }
+int towerStatus(unsigned id) { char *tower; return statusOf(entryOf(id, &tower)); }
+int towerStatusAt(char *tower, unsigned id) { return statusOf(entryAt(tower, id)); }
 
 int towerSetStatus(unsigned id, int status) {
   char *tower;

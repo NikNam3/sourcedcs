@@ -12,16 +12,26 @@ const MS_PER_KT = 0.514444;
 const NM = 1852;
 const LB = 2.20462;
 const FULL_KG = 6881;
+const OBJECT_IDS = 16_000_000, SHIP_OBJECT = 77;
 const norm = (deg) => ((deg % 360) + 360) % 360;
 
 /** @param {{ her: () => object, wind: { eastKt, northKt }, onDeck: (ship) => Place, onFinal: (ship, nm) => Place, homeSec? }} d */
 function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
   const planes = new Map(); // group name -> what stands or flies
   const asked = [];
-  const f = { planes, asked, spots: 4, appears: true, answers: true, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
+  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, hook: { canTaxi: () => true, letTaxi }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
   let units = 9000;
 
   const points = (lua) => [...lua.matchAll(/\{(-?[\d.]+),(-?[\d.]+),(-?\d+),([\d.]+)\}/g)].map(m => ({ lat: Number(m[1]), lon: Number(m[2]), altM: Number(m[3]), kt: Number(m[4]) / MS_PER_KT }));
+
+  /** src/ground/hook.js's: with `needsHook` DCS leaves one that has started where it is until it is told. */
+  function letTaxi(id, shipId, onAnswer) {
+    const p = [...planes.values()].find(x => x.unit + OBJECT_IDS === id);
+    asked.push({ what: 'taxi', name: p?.name, lua: null });
+    const isTold = shipId === SHIP_OBJECT && p?.phase === 'STARTING';
+    onAnswer({ status: isTold ? 6 : 9, isTold });
+    if (isTold) Object.assign(p, { phase: 'TAXI', sec: 0 });
+  }
 
   const does = {
     spawn(name, lua) {
@@ -31,7 +41,10 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
       planes.set(name, { name, unit: ++units, callsign: lua.match(/name="([A-Z][a-z]+\d\d)"/)[1], phase: 'DECK', sec: 0, way: [], kt: 0, altM: 0, headingDeg: 0, fuelKg: FULL_KG, hose: new Set() });
       return { ok: true };
     },
-    start(p) { if (p.phase === 'DECK') Object.assign(p, { phase: 'TAXI', sec: 0 }); },
+    start(p) {
+      if (p.phase === 'DECK') Object.assign(p, { phase: f.needsHook ? 'STARTING' : 'TAXI', sec: 0 });
+      return { ok: true, id: p.unit + OBJECT_IDS, shipId: SHIP_OBJECT };
+    },
     route(p, lua) { f.thrown += p.hose.size; Object.assign(p, { phase: 'AIR', way: points(lua), set: null }); },
     speed(p, lua) { p.set = Number(lua.match(/setSpeed\(([\d.]+),true\)/)[1]) / MS_PER_KT; },
     home(p) { f.thrown += p.hose.size; Object.assign(p, { phase: 'HOME', sec: 0, set: null }); },
@@ -47,8 +60,7 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
     if (what === 'spawn') return does.spawn(names, lua);
     const p = planes.get(names);
     if (!p) return { ok: false, why: 'NOT_THERE' };
-    does[what](p, lua);
-    return { ok: true };
+    return does[what](p, lua) ?? { ok: true };
   }
 
   function fly(p, to, kt) {
@@ -63,7 +75,7 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
     const ship = her();
     for (const p of planes.values()) {
       p.sec++;
-      if (p.phase === 'DECK' || p.phase === 'TAXI') Object.assign(p, onDeck(ship), { headingDeg: ship.headingDeg });
+      if (['DECK', 'STARTING', 'TAXI'].includes(p.phase)) Object.assign(p, onDeck(ship), { headingDeg: ship.headingDeg });
       if (p.phase === 'TAXI' && p.sec > 120) Object.assign(p, onDeck(ship), { phase: 'AIR', courseDeg: ship.headingDeg, way: [] });
       if (p.phase === 'AIR') {
         const off = (q) => Math.abs(norm(bearingDeg(p.lat, p.lon, q.lat, q.lon) - p.courseDeg + 180) - 180);
