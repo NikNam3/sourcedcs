@@ -130,7 +130,7 @@ function createShips({ directory, store, trackStore, terrainStore, weather, obse
   }
   const positionOf = (ship) => {
     const at = known.get(ship)?.at;
-    return at ? { lat: at.lat, lon: at.lon, headingDeg: at.headingDeg, courseDeg: at.courseDeg, kt: at.kt } : null;
+    return at ? { lat: at.lat, lon: at.lon, headingDeg: at.headingDeg, courseDeg: at.courseDeg, kt: at.kt, sampledAt: at.sampledAt } : null;
   };
   return {
     tick, escortsOf, jetsOf, positionOf, isMissing: presence.isMissing, coastNmAt: createCoast(terrainStore),

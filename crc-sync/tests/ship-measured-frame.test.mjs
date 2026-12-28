@@ -48,3 +48,15 @@ test('a jet with no course has no speed against her', () => {
   const p = frameOf(ship, DECK).placeOf(deckJet(ship, 0, 0, { courseDeg: null, kt: null }));
   assert.deepEqual([p.relKt, p.offDeg, p.isAtDeck], [null, null, true]);
 });
+
+test('one that stands on deck stands still, however far apart DCS looked at the two', () => {
+  const ship = { ...shipAt({ headingDeg: 34, kt: 19 }), sampledAt: 1000 }, sailedM = 19 * 0.514444;
+  for (const late of [-0.2, 0, 0.66, 1.1, 4]) {
+    const then = { ...ship, ...offset(ship, sailedM * late, 0) }; // where she was when it was looked at
+    const p = frameOf(ship, DECK).placeOf({ ...deckJet(then, -11, 33.5), sampledAt: 1000 + late });
+    near(p.aheadM, -11, 0.1, `ahead after ${late} s`);
+    near(p.rightM, 33.5, 0.1, `right after ${late} s`);
+  }
+  const after = { ...deckJet(ship, -11, 33.5), sampledAt: 90 }; // DCS was started again between
+  near(frameOf(ship, DECK).placeOf(after).aheadM, -11, 0.1, 'no guess');
+});

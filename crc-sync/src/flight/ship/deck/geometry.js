@@ -3,14 +3,13 @@
 // Questions about a point of a flight deck (plans/*.js: metres `f` ahead and `r` right of the ship's middle, `h` degrees from the bow). Pure.
 //   placeAt(plan, name)      a parking place as { f, r, h }, or null
 //   nameAt(plan, p)          the place within reach of p, or null · spotAt(plan, p) DCS's number there, or null
-//   isOnDeck · isInLandingArea (any part of a jet there) · isOnCatapult(plan, p, no) its track or behind its start
+//   isOnDeck · isInLandingArea (any part of a jet there)
 //   isAllowed(plan, setFor, p)   a display object may stand there while the deck is set for that
 //   gap(p, q)                metres between two · lengthOf(points)
 
 const rad = (deg) => deg * Math.PI / 180;
 const REACH_M = 5;
 const HALF_JET_M = 8;
-const CATAPULT = Object.freeze({ behindM: 12, halfWidthM: 7 });
 
 const at = ([f, r, h]) => ({ f, r, h });
 const gap = (p, q) => Math.hypot(p.f - q.f, p.r - q.r);
@@ -35,15 +34,10 @@ function isInLandingArea({ landingArea: a }, p) {
   return p.f < a.untilF && [-nose, 0, nose].some(n => Math.abs(p.r + n - middle) < a.halfWidth);
 }
 
-function isOnCatapult(plan, p, no) {
-  const [f, r, h] = plan.catapults[no], ahead = p.f - f;
-  return ahead > -CATAPULT.behindM && ahead < plan.catapultLength && Math.abs(p.r - r - ahead * Math.tan(rad(h))) < CATAPULT.halfWidthM;
-}
-
 /** Launching and landing at once is inside the zones of both. */
 const zonesFor = (plan, setFor) => (setFor === 'BOTH' ? ['LAUNCH', 'RECOVERY'] : [setFor]).map(k => plan.zones[k]);
 const isAllowed = (plan, setFor, p) => !plan.keep[setFor].includes(spotAt(plan, p)) && zonesFor(plan, setFor).every(zones => zones.some(z => isInside(z, p)));
 
 const lengthOf = (way) => way.slice(1).reduce((sum, q, i) => sum + gap(way[i], q), 0);
 
-module.exports = { placeAt, nameAt, spotAt, isInside, isOnDeck, isInLandingArea, isOnCatapult, isAllowed, gap, lengthOf };
+module.exports = { placeAt, nameAt, spotAt, isInside, isOnDeck, isInLandingArea, isAllowed, gap, lengthOf };

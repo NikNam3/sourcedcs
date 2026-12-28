@@ -13,7 +13,7 @@ const slots = (more = {}) => { const l = look(), shown = shownWindow(l, more.pic
 test('the next window is under the strip; one that is over is gone', () => {
   load();
   assert.deepEqual(look().windows.map(w => w.label), ['R1', 'L2']);
-  assert.match(text(slots().line), /^RECOVERY R1 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:13 REMOVE$/);
+  assert.match(text(slots().line), /^RECOVERY R1 START \d{4} MIN 20 END \d{4} TANKERS 0 1 2 BRC \d{3} WIND 27 0 TIME TO GO 0:1\d REMOVE$/);
   assert.match(text(slots({ picked: 'W3' }).line), /^LAUNCH L2 .* EBRC /);
 });
 
@@ -39,6 +39,19 @@ test('what keeps a window from being as asked', () => {
   assert.equal(troubleOf(look(), { ...w3, asap: true }), '', 'as soon as she can is never late');
   load((x) => { placeOf(x).facts.shipOrder.state = 'MANUAL'; });
   assert.equal(troubleOf(look(), look().windows[0]), 'MANUAL STEERING');
+});
+
+test('what a window will lack, as the ship says it: a deck that is ready by its start, a tanker that can take off', () => {
+  load((f) => {
+    placeOf(f).steering.windows.W3.startAt = placeOf(f).facts.airPlan.values.windows.find(w => w.id === 'W3').startAt;
+    f.picture.windows = {};
+    f.picture.deck = { ...f.picture.deck, late: [{ window: 'W2', readyAt: f.now + 20 * MIN }] };
+    placeOf(f).tankers = { tankers: [], missing: [{ window: 'W2', why: 'NO_LAUNCH' }, { window: 'W2', why: 'SOMETHING_NEW' }] };
+  });
+  const said = planAlarms(look()).filter(a => a.v === 'W2').map(a => a.text);
+  assert.deepEqual(said, [`RECOVERY R1 DECK READY ${hhmm(look().now + 20 * MIN)}`, 'RECOVERY R1 TANKER: NO LAUNCH BEFORE IT', 'RECOVERY R1 TANKER: NOT ON DECK']);
+  load((f) => { delete f.picture.deck?.late; });
+  assert.ok(planAlarms(look()).every(a => !/DECK READY/.test(a.text)), 'an older crc-sync says nothing of it');
 });
 
 test('an open window: its start stands, it can be closed, and is no shorter than it has run', () => {

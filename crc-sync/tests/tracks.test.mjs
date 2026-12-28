@@ -26,7 +26,7 @@ test('update stores the telemetry fields and nothing else', () => {
   const [track] = store.getAll();
   assert.deepEqual(Object.keys(track).sort(), [
     'alt', 'callsign', 'category', 'coalition', 'course', 'firstSeenAt', 'groundSpeed', 'group', 'heading', 'id', 'lat', 'lon',
-    'name', 'numberInGroup', 'player', 'type', 'verticalSpeed',
+    'name', 'numberInGroup', 'player', 'sampledAt', 'type', 'verticalSpeed',
   ]);
 });
 

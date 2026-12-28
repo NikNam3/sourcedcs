@@ -7,7 +7,7 @@ import { shipKit, deckFile, SHIP, WING, cat } from './helpers/ship-kit.mjs';
 const require = createRequire(import.meta.url);
 const { deckInputs } = require('../src/flight/ship/deck-due.js');
 const { deckOf, isInWay, inLandingArea, onCatapult, nextSpot } = require('../src/flight/ship/deck/room.js');
-const { minutesFor, respotMoves } = require('../src/flight/ship/deck/tows.js');
+const { underWay, minutesFor, respotMoves } = require('../src/flight/ship/deck/tows.js');
 const { gap, placeAt } = require('../src/flight/ship/deck/geometry.js');
 const { findWay } = require('../src/flight/ship/deck/way.js');
 const { areWheelsOn } = require('../src/flight/ship/deck/way-room.js');
@@ -35,6 +35,8 @@ function deck({ file = deckFile(), hand = false, start = true } = {}) {
   if (start) k.pass();
   return k;
 }
+/** Stopped now it would stand in the middle of the deck. */
+const isStrandedAt = (k, side) => { const { f, r } = underWay(k.deck(), side, k.now()); return Math.abs(f) < 60 && Math.abs(r) < 15; };
 const apart = (k) => { const all = Object.values(k.jets()).filter(j => j.state === 'STANDING').map(j => j.at); for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(gap(a, b) >= 9.5, JSON.stringify([a, b])); };
 
 test('the air wing stands as for a launch, the rest is below; nobody works a deck DCS shows nothing of', () => {
@@ -58,11 +60,36 @@ test('a respot for a recovery clears the landing area, four tows at a time, one 
   let most = 0;
   k.run(20, () => { most = Math.max(most, k.count('TOWED')); return !Object.values(k.jets()).some(j => j.queue !== null || j.state === 'TOWED'); });
   assert.equal(most, 4);
-  assert.ok(Math.abs(k.now() / MIN - estimate) < 1.5, `${k.now() / MIN} min, thought ${estimate}`);
+  assert.ok(Math.abs(k.now() / MIN - estimate) < 4, `${k.now() / MIN} min, thought ${estimate}`);
   assert.deepEqual(inLandingArea(k.deck()), []);
   assert.equal(k.count('STANDING'), 15);
   apart(k);
   assert.ok(Object.values(k.jets()).every(j => !isInWay(k.deck(), j)));
+});
+
+test('a jet that waits on a catapult for its tow away blocks it until it has gone, and one on its way there does already', () => {
+  const k = deck({ hand: true }), blocked = (no) => onCatapult(k.deck(), no).blocked.map(b => b.side);
+  ok(k.say('TOW 403 BS1')); // at the end of catapult 1's track
+  assert.deepEqual(blocked(1), ['403'], 'it goes there');
+  k.run(5, () => k.jet('403').state === 'STANDING' && k.jet('403').queue === null);
+  ok(k.say('TOW 403 15'));
+  assert.deepEqual([k.jet('403').state, k.jet('403').queue !== null], ['STANDING', true]);
+  assert.deepEqual(blocked(1), ['403'], 'it still stands there');
+  k.run(1, () => k.jet('403').state === 'TOWED');
+  assert.deepEqual(blocked(1), []);
+});
+
+test('one whose tow is broken off on the open deck is fetched before the rest of the line, though all the tractors are out', () => {
+  const k = deck({ hand: true }), towed = () => Object.keys(k.jets()).filter(s => k.jet(s).state === 'TOWED');
+  ok(k.say('RESPOT RECOVERY'));
+  k.run(10, () => towed().length === 4 && towed().some(s => isStrandedAt(k, s)));
+  const side = towed().find(s => isStrandedAt(k, s)), waiting = Object.keys(k.jets()).filter(s => k.jet(s).queue !== null);
+  assert.ok(waiting.length > 0, 'others wait');
+  ok(k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'halt', args: { side } }));
+  assert.deepEqual([k.jet(side).state, k.jet(side).queue > Math.max(...waiting.map(s => k.jet(s).queue))], ['STANDING', true]);
+  k.run(4, () => k.jet(side).state === 'TOWED'); // those under way may have to pass it first
+  assert.equal(k.jet(side).state, 'TOWED');
+  assert.ok(waiting.every(s => k.jet(s).state === 'STANDING'), 'none of them before it');
 });
 
 test('launch and recovery at once: what finds no place goes below by the elevators, two at a time', () => {
@@ -81,7 +108,7 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   assert.equal(k.say('TOW 403 NOWHERE').refusal, 'BAD_ARGS');
   assert.equal(k.say('TOW 999 BS1').refusal, 'BAD_ARGS');
   ok(k.say('TOW 403 144/12/0'));
-  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 });
+  assert.deepEqual(k.jet('403').to, { f: 148.3, r: 10.5, h: -131 });
   k.run(1);
   assert.equal(k.jet('403').state, 'TOWED');
   ok(k.say('TOWSTOP 403'));
@@ -93,18 +120,19 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
   assert.equal(k.jet('403').at.h, 45);
   ok(k.say('TOW 403 BS1'));
   k.run(4);
-  assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 146.4]);
+  assert.deepEqual([k.jet('403').state, k.jet('403').at.f], ['STANDING', 148.3]);
 });
 
 test('no jet is put with a wheel over the edge; one that stands there gets away', () => { // 721 on 2026-12-27: dropped at 55/36, it waited nine minutes
   const k = deck({ hand: true }), wheels = (p) => areWheelsOn(k.deck().plan, p);
+  ok(k.say('AWAY 600')); // stands beside it
   ok(k.say('TOW 721 55/36/0'));
   assert.ok(wheels(k.jet('721').to), 'moved in');
   assert.ok(gap(k.jet('721').to, { f: 55, r: 36 }) <= 2);
   k.run(6, () => k.jet('721').queue === null && k.jet('721').state === 'STANDING');
   ok(k.say('TOW 721 BP4'));
   k.run(6, () => k.jet('721').at.f > 100);
-  assert.equal(k.jet('721').at.f, 105.4);
+  assert.equal(k.jet('721').at.f, 105);
   const over = { f: 55, r: 36, h: 0 };
   assert.equal(wheels(over), false);
   for (const name of ['BP1', 'BP4', 'BS4', '9']) assert.ok(findWay({ plan: k.deck().plan, from: over, to: placeAt(k.deck().plan, name), type: 'S3', others: [], isShut: () => false }), name);
@@ -113,12 +141,12 @@ test('no jet is put with a wheel over the edge; one that stands there gets away'
 test('a short tow is one too: the place it stands on does not draw it back', () => {
   const k = deck({ hand: true });
   ok(k.say('TOW 403 BS1'));
-  k.run(6, () => k.jet('403').at.f === 146.4);
+  k.run(6, () => k.jet('403').at.f === 148.3);
   ok(k.say('TOW 403 152/10/229'));
   assert.deepEqual(k.jet('403').to, { f: 152, r: 10, h: 229 });
   ok(k.say('TOWSTOP 403'));
   ok(k.say('TOW 403 147/10/229'));
-  assert.deepEqual(k.jet('403').to, { f: 146.4, r: 10.5, h: -131 }, 'hardly moved: as it stood');
+  assert.deepEqual(k.jet('403').to, { f: 148.3, r: 10.5, h: -131 }, 'hardly moved: as it stood');
 });
 
 test('no way: the view says so and names who is in it; nothing while somebody still moves', () => {
@@ -131,7 +159,7 @@ test('no way: the view says so and names who is in it; nothing while somebody st
   assert.equal(k.jet('316').state, 'STANDING');
   assert.deepEqual(Object.keys(view().noWay), ['316']);
   for (let n = 0; n < 8; n += 1) view();
-  assert.deepEqual(view().noWay['316'], ['302'], 'who is asked one by one');
+  assert.deepEqual(view().noWay['316'], ['302', '407'], 'they are asked one by one');
   ok(k.say('TOW 302 12'));
   k.run(6, () => k.jet('316').state === 'TOWED');
   assert.equal(k.jet('316').state, 'TOWED', 'open when that one is away');

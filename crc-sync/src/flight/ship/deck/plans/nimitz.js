@@ -4,7 +4,8 @@
 // from the bow, clockwise. Data only; what is done with it is in geometry.js. Measured for the panel's approved mockup from DCS's ship and two
 // photos from above (docs/superpowers/specs/CARRIER-HANDOFF.md, "FLIGHT DECK").
 //   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
-//   catapults      where a jet stands to be launched, and how long the track is
+//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
+//                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
 //   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
 //   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
 //                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
@@ -12,6 +13,7 @@
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
 //   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players. 7 and 8 are in none: the rescue helicopter stands
 //                  there before a window (HANDLER may still tow a jet there)
+//                  F1 and F2 are in none, only names for HANDLER: a jet launched from catapult 1 with its wings open reaches them (a tanker hit a Hawkeye on F1 on 2026-12-28)
 //                  L1 and L2 are at the stern in the landing area, where jets are packed while nobody lands. A second row ahead of them would shut in all of 14 to 16.
 //                  Ours, not tried in DCS
 //   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
@@ -37,22 +39,22 @@ module.exports = {
   island: [[-64, 24.7], [-41.6, 23.6], [-35.5, 25.3], [-35, 38.5], [-44, 41.5], [-71, 42], [-76.6, 38], [-74, 31], [-66, 30]],
   landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75 },
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
-  catapultLength: 95,
+  catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
   elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
   spots: SPOTS,
   wide: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],
   beside: { 5: [6], 6: [5], 7: [8], 8: [7], 9: [10], 10: [9], 11: [12], 12: [11], 14: [15], 15: [14, 16], 16: [15] },
   places: {
     ...SPOTS,
-    BS1: [146.4, 10.5, -131], BS2: [132.4, 11, -131], BS3: [119.4, 12, -131], BS4: [107.4, 13, -131], BS5: [96.4, 14, -131], BS6: [86.4, 16, -131], BS7: [82, 26.5, -122],
-    BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
-    F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
-    L1: [-150, -1, -9], L2: [-150, 9.5, -9],
+    BS1: [148.3, 10.5, -131], BS2: [135, 11, -131], BS3: [122, 11.8, -131], BS4: [109.3, 12.8, -131], BS5: [96.6, 14, -131], BS6: [84, 15.5, -131], BS7: [77, 26.5, -122],
+    BP1: [150, -8, 148], BP2: [135, -7, 148], BP3: [120, -6, 148], BP4: [105, -6, 148], BP5: [90, -6, 148], BP6: [73.6, -4, 148],
+    F1: [66, 33, -90], F3: [46, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-79.3, 25.5, -90], S1: [-127, -14.5, -9], S2: [-149.5, -12, -9],
+    L1: [-150, -1, -9], L2: [-150, 10, -9],
   },
   order: {
-    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S2', 'L1', 'L2', 'S1', 'I1', 'I2', 'F1'],
-    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1'],
-    BOTH: ['13', '12', '11', 'F1'],
+    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S2', 'L1', 'L2', 'S1', 'I1', 'I2', 'F3'],
+    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F3'],
+    BOTH: ['13', '12', '11', 'F3'],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
   zones: {
