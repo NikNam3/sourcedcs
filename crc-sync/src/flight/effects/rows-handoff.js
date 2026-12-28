@@ -12,6 +12,9 @@
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
 //   26  the accept of an FC offer sends the frequency in the same item (H214), unless the change is restricted now (M15)
 //   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19); not the very entry that sends it
+//   59  one controller at several Positions who taxis a flight, lines it up or clears it for takeoff at another of them than holds it:
+//       control goes there along the routes, as if each handoff had been typed (7210.3 2-6-5, H199): they would forget one, and the
+//       next controller could tell the flight nothing
 //   21  handed off, the flight's approved point-outs end (M2; local)
 // The handoff request: `{ fact: 'control', transition: { kind: 'agree', args: { receiving: { position }, route, trigger,
 // released, frequency? } }, from: holder, to }` (authority.js and writer-control.js read open `control` requests from
@@ -102,6 +105,24 @@ function restrictionOf(c, world, ctx, args) {
   return got.refusal === 'FREQ_CHANGE_RESTRICTED' ? got : null;
 }
 
+/** The way from `from` to `to` over the Positions of one controller alone, as one route, or null; only over routes where control goes at once. */
+function ownWay(c, world, ctx, from, to) {
+  const flight = flightOf(world, c.subjectId);
+  const hats = c.input.sessionHats;
+  const ways = [{ at: from, last: null }];
+  const seen = new Set([from]);
+  for (const { at, last } of ways) {
+    if (at === to) return { ...last, from };
+    for (const next of hats.filter(h => !seen.has(h))) {
+      const { route } = pickRoute({ from: at, to: next, flight, world }, ctx);
+      if (!route || ![null, 'CHECK_IN'].includes(route.controlAt ?? null)) continue;
+      seen.add(next);
+      ways.push({ at: next, last: route });
+    }
+  }
+  return null;
+}
+
 /** The receiving Position of a control `agree`, or null (an outside agency). */
 const agreedTo = (c) => (factChange(c, 'control', ['agree']) ? c.args.receiving?.position ?? null : null);
 /** The receiver an offer names: `{ position }`, `{ outside }` or null. */
@@ -175,5 +196,16 @@ module.exports = [
     const args = { position, mode: f.mode, ...(f.at ? { at: f.at } : {}) };
     if (restrictedNow(c, world, ctx, args)) return [];
     return [input(c.subjectId, 'frequency', 'send', args)];
+  }),
+
+  row('59', '7210.3 2-6-5; H199 (combined Positions move at once)', (c, world, ctx) => {
+    const hat = controllerHat(c);
+    if (hat === null || !factChange(c, 'surface', ['taxi', 'luaw', 'takeoff'])) return [];
+    const { state, values: { holder } } = factOf(world, c.subjectId, 'control') ?? { values: {} };
+    const hats = c.input.sessionHats ?? [];
+    if (state !== 'HELD' || holder === hat || !hats.includes(holder)) return [];
+    const route = ownWay(c, world, ctx, holder, hat);
+    return route === null ? [] : [{ open: { subjectId: c.subjectId, fact: 'control', from: holder, to: hat,
+      transition: { kind: 'agree', args: { receiving: { position: hat }, route, trigger: null, released: true } } } }];
   }),
 ];

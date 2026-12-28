@@ -24,7 +24,8 @@
 // S12; questions.md Q3, Q8), 33 stage 3's (the cleared route, H195); 18 and 22 are gone, 34 and 35 the
 // airspace permission's (docs/wip/DES-AIRSPACE.md), 36 the VFR to IFR adoption's (H193; ADR 0191 §7), 37 the
 // climb-out's (4-8-12),
-// 39 and 40 a ship's deck, 41 to 48, 56 and 57 the aircraft at her, 49 to 51 due regard, 52 to 55 the recovery tanker.
+// 39 and 40 a ship's deck, 41 to 48, 56 and 57 the aircraft at her, 49 to 51 due regard, 52 to 55 the recovery tanker,
+// 59 a controller's own Positions'.
 
 const ROWS = Object.freeze([
   ...require('./rows-path.js'),

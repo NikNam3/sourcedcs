@@ -98,6 +98,8 @@ One call is one line. Type the actions one after the other, with a space between
 | `UN` | unable, to what you were asked |
 | `SB` | stand by, to what you were asked |
 
+Working several Positions of a field, you need no handoff to yourself on the ground: `T`, `W` and `TO` take the flight over from your other Position.
+
 ## Ground and runway
 
 | Command | What it does |
