@@ -25,6 +25,7 @@ const { TYPES } = require('../../ship/deck/types.js');
 const G = require('../../ship/deck/geometry.js');
 const R = require('../../ship/deck/room.js');
 const T = require('../../ship/deck/tows.js');
+const { isInCatapultArea } = require('../../ship/deck/catapult-area.js');
 const { areWheelsOn, inboard } = require('../../ship/deck/way-room.js');
 const { deckWants } = require('../../ship/deck-wants.js');
 const { deckUse } = require('../../ship/deck-use.js');
@@ -208,7 +209,7 @@ const take = worked(['side', 'unit'], ({ v, args: { side, unit }, jet }) => {
 const leave = worked(['side', 'at', 'isLanded'], ({ v, args: { side, at, isLanded }, deck, jet }) => {
   if ((at !== null && !isPlace(at)) || typeof isLanded !== 'boolean') return badArgs('a place on deck or null, and whether it has landed');
   if (jet.state !== 'OUT') return wrong(`${side} is ${jet.state}`);
-  const isOutOfWay = at !== null && !T.isGoingDown(deck, at, side) && !G.isInLandingArea(deck.plan, at) && !Object.keys(deck.plan.catapults).some(no => G.isOnCatapult(deck.plan, at, no)); // else it would wait there for a tow while jets land on it
+  const isOutOfWay = at !== null && !T.isGoingDown(deck, at, side) && !G.isInLandingArea(deck.plan, at) && !Object.keys(deck.plan.catapults).some(no => isInCatapultArea(deck.plan, at, no, jet.type)); // else it would wait there for a tow while jets land on it
   return put(v, side, isOutOfWay && R.isRoom(deck, at, side) ? { ...STILL, at: { ...at, h: compass(at.h) }, isLanded } : BELOW);
 });
 

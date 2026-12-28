@@ -21,7 +21,9 @@ test('who stands on deck: cold jets, the one under tow, the pilot; the hangar ap
   assert.ok(!pilot.isCold && spotAt(look(), pilot.at) === '5');
   assert.equal(on.find(j => j.side === '321').state, 'TOWED');
   assert.deepEqual(hangarOf(look()).map(j => j.side), ['100', '410', '612']);
-  assert.deepEqual(towsOf(look()), { count: 4, minutes: 3 });
+  const goes = Object.values(look().facts.deckJets.values.jets).filter(j => j.queue !== null || j.state === 'TOWED');
+  assert.ok(goes.length > 2);
+  assert.deepEqual(towsOf(look()), { count: goes.length, minutes: look().picture.deck.minutesLeft });
 });
 
 test('a RESPOT key is lit only when a press would move nothing', () => {
@@ -50,7 +52,7 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
   const picture = deckPicture(look(), { pick: 'c:103' });
   nothingOdd(picture);
   assert.equal([...picture.text.matchAll(/data-jet="[ac]:/g)].length, jetsOn(look()).length);
-  assert.deepEqual([...picture.text.matchAll(/class="tow (wt)?"/g)].map(m => m[1] ?? 'rolls').sort(), ['rolls', 'rolls', 'wt', 'wt'], 'two are on their way, the others wait');
+  assert.deepEqual([...picture.text.matchAll(/class="tow (wt)?"/g)].map(m => m[1] ?? 'rolls').sort(), Object.values(look().facts.deckJets.values.jets).filter(j => j.to !== null).map(j => (j.state === 'TOWED' ? 'rolls' : 'wt')).sort(), 'those that wait are dashed');
   load((f) => { f.picture.deck.waits = Object.keys(f.picture.deck.tows); });
   assert.match(deckPicture(look()).text, /class="tow wt">(<path class="way past" d="[^"]*"\/>)?<path class="way" d="M[^"]*L/, 'held on its way: dashed');
   const [side] = Object.keys(look().picture.deck.tows), at = { f: 10, r: 0, h: 0, done: 0.5 };

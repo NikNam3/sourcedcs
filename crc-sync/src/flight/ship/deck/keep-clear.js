@@ -4,15 +4,15 @@
 // drawing (plans/*.js) and what is there, no list of places.
 //   roomToPark({ plan, setFor, landers, lift })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
 //     landers   pilots who will want one of DCS's places after landing · lift   the elevator jets go below and come up by, or null
-// Clear are: the catapults in use with the ground behind them; the landing area, and beside it the way from the wires to the places after landing; those places,
+// Clear are: the areas of the catapults in use (catapult-area.js); the landing area, and beside it the way from the wires to the places after landing; those places,
 // as many as are needed; the spots kept for players and the ground before them; the elevator that works, and the ground before it; the rescue helicopter.
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
+const { isLaunchArea } = require('./catapult-area.js');
 const { circlesOf, areWheelsOn } = require('./way-room.js');
 
 const BESIDE_M = 0.6;            // from what stands beside it
-const TRACK = Object.freeze({ behindM: 17, aheadM: 125, halfM: 7.5 }); // of a jet at launch, its wings open
 const AREA_UNTIL_F = 98;         // where a wing over the landing area's edge has left the angled deck
 const LANE_M = 13;               // a jet that has landed taxis so far beside the landing area
 const RAMP_M = 70;               // behind that, from the area's middle, nobody stands on its other side either: jets come in over it
@@ -32,15 +32,8 @@ const bandOf = (a, h, from, to, left, right) => {
 };
 
 const at = ([f, r, h]) => ({ f, r, h });
-const inUse = (plan, setFor) => Object.keys(plan.catapults).filter(no => setFor === 'LAUNCH' || (setFor === 'BOTH' && isClear(plan, no)));
-/** Whether its track is clear of the landing area. */
-function isClear(plan, no) {
-  const { f, r, h } = at(plan.catapults[no]);
-  return Array.from({ length: 11 }, (_, i) => i * plan.catapultLength / 10).every(m => !G.isInLandingArea(plan, { f: f + m, r: r + m * Math.tan(rad(h)), h: 0 }));
-}
-
 function bandsOf({ plan, setFor, landers, lift }) {
-  const bands = inUse(plan, setFor).map(no => at(plan.catapults[no])).map(c => bandOf(c, c.h, -TRACK.behindM, TRACK.aheadM, TRACK.halfM, TRACK.halfM));
+  const bands = [];
   const standing = (p, isLeaving) => bandOf(p, p.h, -JET_LONG_M, isLeaving ? FRONT_M : JET_LONG_M, isLeaving ? FRONT_HALF_M : OPEN_M, isLeaving ? FRONT_HALF_M : OPEN_M);
   if (setFor !== 'LAUNCH') {
     const { f, r, deg, halfWidth } = plan.landingArea, long = (AREA_UNTIL_F - f) / Math.cos(rad(deg));
@@ -64,7 +57,7 @@ function distanceTo(outline) {
 
 function roomToPark(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island)];
-  return (p, type) => areWheelsOn(q.plan, p) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M));
+  return (p, type) => areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M));
 }
 
 module.exports = { roomToPark, BESIDE_M };

@@ -4,18 +4,18 @@
 // from the bow, clockwise. Data only; what is done with it is in geometry.js. Measured for the panel's approved mockup from DCS's ship and two
 // photos from above (docs/superpowers/specs/CARRIER-HANDOFF.md, "FLIGHT DECK").
 //   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
-//   catapults      where a jet stands to be launched, and how long the track is
+//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
+//                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
 //   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
 //   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
 //                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
 //   places         where cold jets are parked, by name; a spot's name is its number. The starboard bow row is 2.6 m aft and 3 m in of the photo's, where a
 //                  Hornet's wheels are on the deck (tried in DCS); the port one is moved the same way, not tried
-//   order          for each thing the deck can be set for, the places in the order they are filled; `keep`: the spots left free for players. 7 and 8 are in none: the rescue helicopter stands
-//                  there before a window (HANDLER may still tow a jet there)
-//                  L1 and L2 are at the stern in the landing area, where jets are packed while nobody lands. A second row ahead of them would shut in all of 14 to 16.
-//                  Ours, not tried in DCS
-//                  R1 to R6 are one row ahead of the island, wing to wing; P1 and P2 stand behind catapult 4, which nobody uses while BOTH goes on. Not tried in DCS
-//   zones          where display objects may stand so that players can taxi (DCS Supercarrier Operations Guide p. 105, good to about 2 m)
+//                  They are names for HANDLER, and draw a jet he drops near one; crc-sync looks for places itself (layout.js). A jet launched from catapult 1 with its wings open
+//                  reaches F1 and F2 (a tanker hit a Hawkeye on F1 on 2026-12-28)
+//   keep           the spots left free for players, for each thing the deck can be set for. 7 and 8 are in none for a recovery: the rescue helicopter stands there
+//   packs          how cold jets are packed for each: the parts of the deck they stand on (`within`), on which heading, and what a place costs by its metres ahead and right (`from`),
+//                  the cheapest first; `plus` puts one part after another. Not tried in DCS
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
 //                  the ship's drawings, not measured in DCS
@@ -41,7 +41,7 @@ module.exports = {
   island: [[-64, 24.7], [-41.6, 23.6], [-35.5, 25.3], [-35, 38.5], [-44, 41.5], [-71, 42], [-76.6, 38], [-74, 31], [-66, 30]],
   landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75 },
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
-  catapultLength: 95,
+  catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
   elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
   spots: SPOTS,
   wide: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],
@@ -50,29 +50,14 @@ module.exports = {
     ...SPOTS,
     BS1: [146.4, 10.5, -131], BS2: [132.4, 11, -131], BS3: [119.4, 12, -131], BS4: [107.4, 13, -131], BS5: [96.4, 14, -131], BS6: [86.4, 16, -131], BS7: [82, 26.5, -122],
     BP1: [149.4, -8, 148], BP2: [135.4, -7, 148], BP3: [119.4, -6, 148], BP4: [105.4, -6, 148], BP5: [89.4, -6, 148], BP6: [73.4, -4, 148],
-    F1: [66, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
+    F1: [66, 33, -90], F3: [46, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-81, 26, -90], S1: [-127, -14.5, -9], S2: [-149.5, -11.5, -9],
     L1: [-150, -1, -9], L2: [-150, 9.5, -9],
-    R1: [15.6, 33.5, -90], R2: [25.2, 33.5, -90], R3: [34.8, 33.5, -90], R4: [44.4, 33.5, -90], R5: [54, 33.5, -90], R6: [63.6, 33.5, -90], P1: [-82, -33, 90], P2: [-72.4, -33, 90],
-  },
-  order: {
-    LAUNCH: ['16', '15', '14', '10', '9', '13', '12', '11', 'S2', 'L1', 'L2', 'S1', 'I1', 'I2', 'F1'],
-    RECOVERY: ['BS1', 'BS2', 'BS3', 'BS4', 'BS5', 'BS6', 'BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6', 'BS7', '11', '12', '13', 'F2', 'F1'],
-    BOTH: ['13', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'P1', 'P2'],
   },
   keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
   packs: {
     LAUNCH: [{ h: -5, from: [1, 0.02], within: STERN }, { h: -90, from: [-0.2, -1], plus: 200, within: AHEAD }],
     RECOVERY: [{ h: 180, from: [-1, 0.02], plus: 170, within: BOW }, { h: -90, from: [-0.3, -1], plus: 170, within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 220, within: PORT }, { h: -90, from: [-0.3, -1], plus: 260, within: AFT }],
     BOTH: [{ h: -90, from: [-0.3, -1], within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 20, within: PORT }, { h: -90, from: [-0.3, -1], plus: 60, within: AFT }],
-  },
-  zones: {
-    LAUNCH: [[[-142, -8], [-142, 15], [-158, 17], [-158, -7]], [[-121, -37], [-118, -37], [-117, -20], [-117, -17], [-121, -13], [-163, -6], [-166, -7], [-166, -14], [-164, -17], [-126, -21]],
-      [[-46, 8], [-31, 16], [-31, 38], [-109, 38], [-116, 31], [-141, 29], [-145, 28], [-147, 25], [-147, 22], [-144, 21], [-114, 16], [-110, 16], [-107, 19], [-101, 19]],
-      [[-1, 11], [2, 11], [10, 20], [15, 18], [18, 14], [21, 14], [25, 19], [32, 18], [41, 26], [47, 27], [53, 33], [72, 31], [77, 31], [78, 33], [69, 38], [-2, 38], [-5, 33], [-5, 18], [-2, 16]]],
-    RECOVERY: [[[-120, -38], [-16, -38], [-14, -35], [-166, -12], [-164, -17], [-126, -21]],
-      [[102, -18], [170, -12], [171, 11], [169, 13], [95, 19], [72, 38], [-82, 38], [-87, 30], [-87, 28], [-84, 27], [-82, 34], [-74, 35], [-71, 25], [-61, 26], [-57, 22], [-49, 20], [-45, 20], [-43, 24], [-37, 24],
-        [-35, 18], [-17, 14], [16, 14], [26, 7], [31, -6]],
-      [[2, -2], [10, -2], [8, 2], [-13, 3], [-13, 1]]],
   },
   upM: 22,
   hangar: { upM: 10.7, places: HANGAR, hull: HANGAR_HULL, island: [] },

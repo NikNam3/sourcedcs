@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { deckKit } from './helpers/deck-kit.mjs';
 import { tankerKit, SHIP, MIN } from './helpers/tanker-kit.mjs';
+import { cat } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { catapultTrouble } = require('../src/flight/ship/deck/to-catapult.js');
+const { catapultTrouble, isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
 const SPOTS = require('../src/flight/ship/deck/plans/nimitz.js').spots;
-const SETS = ['LAUNCH', 'RECOVERY', 'BOTH'];
+const SETS = ['LAUNCH', 'BOTH']; // for a recovery the bow is full
 
 const LAUNCH = { kind: 'LAUNCH', state: 'PLANNED' };
 const HANDLER = 'CV_HANDLER';
@@ -50,7 +51,7 @@ test('time enough: no warning; the window after the next one is measured from th
 });
 
 test('from every spot DCS may put it on it finds a way to a catapult, however the deck is set; shut in by cold jets it finds none', async () => {
-  const k = deckKit().start(), trouble = (more) => { const l = k.lookupsFor(), world = k.store.world(); return catapultTrouble(world, SHIP, { ...l, ...more }, 9001, LAUNCH); };
+  const k = deckKit().start(), trouble = (more) => { const l = k.lookupsFor(), world = k.store.world(); return catapultTrouble(world, SHIP, { ...l, ...more }, 9001, { ...LAUNCH, kind: k.values().setFor }); };
   const settle = (more) => { let is; for (let n = 0; n < 6; n += 1) is = trouble(more); return is; };
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
@@ -61,17 +62,18 @@ test('from every spot DCS may put it on it finds a way to a catapult, however th
     assert.ok(free.length > 2);
     for (const no of free) assert.equal(settle(here(no)), null, `${set} spot ${no}`);
   }
+  const now = { ...LAUNCH, kind: k.values().setFor };
   const [f, r, h] = SPOTS[5], jets = Object.fromEntries([[f - 12, r], [f - 9, r - 14], [f, r - 17], [f + 9, r - 14], [f + 12, r]].map(([a, b], i) => [`9${i}`, { type: 'F14', state: 'STANDING', at: { f: a, r: b, h: 0 }, to: null, queue: null }]));
   const world = structuredClone(k.store.world());
   world.places[SHIP].facts.deckJets.values.jets = jets;
   const shut = { ...k.lookupsFor(), deckUnits: () => ({ here: [{ unit: 9001, type: 'S-3B Tanker', f, r, h }] }) };
-  const said = Array.from({ length: 5 }, () => catapultTrouble(world, SHIP, shut, 9001, LAUNCH));
-  assert.deepEqual(said, [null, null, null, null, 'NO_WAY'], 'one catapult is looked at with each call');
+  const said = Array.from({ length: 5 }, () => catapultTrouble(world, SHIP, shut, 9001, now));
+  assert.deepEqual(said, [null, 'NO_WAY', 'NO_WAY', 'NO_WAY', 'NO_WAY'], 'looked for with one call, said with the next');
   jets['95'] = { type: 'FA18', state: 'STANDING', at: { f: 100, r: 14, h: 0 }, to: null, queue: null };
   jets['96'] = { ...jets['95'], at: { f: 100, r: -4, h: 0 } };
   jets['97'] = { ...jets['95'], at: { f: 0, r: -23, h: 0 } };
   jets['98'] = { ...jets['95'], at: { f: 0, r: -33, h: 0 } };
-  assert.equal(catapultTrouble(world, SHIP, shut, 9001, LAUNCH), 'NO_CATAPULT');
+  assert.equal(catapultTrouble(world, SHIP, shut, 9001, now), 'NO_CATAPULT');
 });
 
 test('a tanker that stands on deck and has no launch left before its recovery is said to be missing, and is not while there is one', async () => {
@@ -90,22 +92,47 @@ test('a tanker that stands on deck and has no launch left before its recovery is
   assert.deepEqual(missing(), []);
 });
 
-test('jets are parked on both catapults that launch while others land: said while the window is planned and while it runs, and not when one of them has gone', async () => {
+test('jets are parked on both catapults that launch while others land: said while the window is planned and while it runs, and not when the one DCS sends it to is clear', async () => {
   const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start(), missing = () => k.tankers.viewOf(SHIP).missing;
   await k.min(1);
   k.type('CV_HANDLER', SHIP, 'DECK HAND');
+  k.type('CV_HANDLER', SHIP, 'RESPOT BOTH');
+  await k.min(22);
   const both = k.plan('BOTH', 25);
   await k.min(3);
   assert.deepEqual([k.its().facts.launch.state, missing()], ['LISTED', []]);
   const jets = Object.entries(k.fact('deckJets').values.jets).filter(([, j]) => j.state === 'STANDING').slice(0, 2).map(([side]) => side);
   k.type('CV_HANDLER', SHIP, `TOW ${jets[0]} BS1`); // on the track of catapult 1
-  k.type('CV_HANDLER', SHIP, `TOW ${jets[1]} BP2`); // and of 2
+  k.type('CV_HANDLER', SHIP, `TOW ${jets[1]} BP4`); // and of 2
   await k.min(12);
   assert.deepEqual(missing(), [{ window: both, why: 'NO_CATAPULT' }]);
   await k.until(() => k.window(both).state === 'OPEN');
   await k.sec(3);
   assert.deepEqual(missing(), [{ window: both, why: 'NO_CATAPULT' }]);
-  k.type('CV_HANDLER', SHIP, `AWAY ${jets[1]}`);
+  k.type('CV_HANDLER', SHIP, `AWAY ${jets[0]}`);
   await k.min(8);
   assert.deepEqual(missing(), []);
+});
+
+test('the tanker is not started while a jet stands in the area of the catapult DCS sends it to from its spot, whichever one PRIFLY opened', async () => {
+  const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start(), handler = (text) => k.type('CV_HANDLER', SHIP, text);
+  await k.min(1);
+  handler('DECK HAND');
+  const launch = k.plan('LAUNCH', 25), recovery = k.plan('RECOVERY', 80);
+  await k.min(3);
+  handler('TOW 600 F1'); // beside catapult 1, under the wing of what is launched there
+  await k.min(12);
+  assert.deepEqual([k.fact('deckJets').values.jets['600'].state, k.fact('deckJets').values.jets['600'].at.f], ['STANDING', 66]);
+  await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
+  k.as('CV_PRIFLY', cat(2), 'catapult', 'launch');
+  await k.min(2);
+  const world = () => k.store.world(), clear = (unit) => isCatapultClear(world(), SHIP, k.lookupsFor(), unit);
+  assert.equal(clear(k.its().unit), false);
+  assert.equal(k.asked('start'), 0);
+  assert.deepEqual(k.tankers.viewOf(SHIP).missing, [{ window: recovery, why: 'NO_CATAPULT' }]);
+  handler('AWAY 600');
+  await k.min(1);
+  assert.equal(clear(k.its().unit), true);
+  assert.equal(k.asked('start'), 1);
+  assert.deepEqual(k.tankers.viewOf(SHIP).missing, []);
 });

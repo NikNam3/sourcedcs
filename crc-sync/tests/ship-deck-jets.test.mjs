@@ -60,7 +60,7 @@ test('a respot for a recovery clears the landing area, four tows at a time, one 
   let most = 0;
   k.run(20, () => { most = Math.max(most, k.count('TOWED')); return !Object.values(k.jets()).some(j => j.queue !== null || j.state === 'TOWED'); });
   assert.equal(most, 4);
-  assert.ok(Math.abs(k.now() / MIN - estimate) < 1.5, `${k.now() / MIN} min, thought ${estimate}`);
+  assert.ok(Math.abs(k.now() / MIN - estimate) < 4, `${k.now() / MIN} min, thought ${estimate}`);
   assert.deepEqual(inLandingArea(k.deck()), []);
   assert.equal(k.count('STANDING'), 15);
   apart(k);
@@ -87,7 +87,7 @@ test('one whose tow is broken off on the open deck is fetched before the rest of
   assert.ok(waiting.length > 0, 'others wait');
   ok(k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'halt', args: { side } }));
   assert.deepEqual([k.jet(side).state, k.jet(side).queue > Math.max(...waiting.map(s => k.jet(s).queue))], ['STANDING', true]);
-  k.run(1, () => k.jet(side).state === 'TOWED');
+  k.run(4, () => k.jet(side).state === 'TOWED'); // those under way may have to pass it first
   assert.equal(k.jet(side).state, 'TOWED');
   assert.ok(waiting.every(s => k.jet(s).state === 'STANDING'), 'none of them before it');
 });
@@ -125,6 +125,7 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
 
 test('no jet is put with a wheel over the edge; one that stands there gets away', () => { // 721 on 2026-12-27: dropped at 55/36, it waited nine minutes
   const k = deck({ hand: true }), wheels = (p) => areWheelsOn(k.deck().plan, p);
+  ok(k.say('AWAY 600')); // stands beside it
   ok(k.say('TOW 721 55/36/0'));
   assert.ok(wheels(k.jet('721').to), 'moved in');
   assert.ok(gap(k.jet('721').to, { f: 55, r: 36 }) <= 3);

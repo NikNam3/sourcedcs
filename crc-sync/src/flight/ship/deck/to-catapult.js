@@ -1,8 +1,9 @@
 'use strict';
 
 // Whether crc-sync's own tanker, standing on deck, can get to a catapult as the cold jets stand (docs/adr/0233). It taxis by itself, so this only warns. Pure.
-//   catapultTrouble(world, ship, lookups, unit, launch)   null: it can, or it is not known yet; NO_CATAPULT: something stands on each that may launch in the
-//                                  window `launch`; NO_WAY: cold jets stand in every way to those that are free. While tows are under way or waiting before that window it is null
+//   isCatapultClear(world, ship, lookups, unit)   nothing stands in the area of the catapult DCS sends it to, or is towed through it: before that it is not started
+//   catapultTrouble(world, ship, lookups, unit, launch)   null: it can, or it is not known yet; NO_CATAPULT: something stands in the area of the one DCS sends it to from its spot, or of each that may launch in the
+//                                  window `launch`; NO_WAY: cold jets stand in every way to those that are free. Before that window it is null while the deck is not set for it yet (deck-late.js), or tows are under way or waiting
 // Looking for a way that is not there takes up to half a second: one catapult is asked with each call, and none twice while nothing has moved.
 
 const G = require('./geometry.js');
@@ -11,6 +12,7 @@ const W = require('./way.js');
 const { catapultNo } = require('../deck-use.js');
 const { isRunning, lands } = require('../windows.js');
 const { launchingCatapults } = require('../reads.js');
+const { isInCatapultArea } = require('./catapult-area.js');
 
 const TYPE = 'S3';
 const MOST = 100;
@@ -30,10 +32,20 @@ function catapultsFor(world, ship, lookups, launch) {
   return (now.length ? now : lookups.catapultsOf(ship).filter(id => !lands(launch) || lookups.isClearOfLandingArea(id) === true)).map(catapultNo);
 }
 
+/** DCS sends it from its spot to one catapult, whatever anybody chose; elsewhere on deck nobody knows. */
+const itsCatapults = (deck, unit, others) => { const at = deck.units.find(u => u.unit === unit), no = at && deck.plan.catapultOf[G.spotAt(deck.plan, at)]; return no === undefined ? others : [String(no)]; };
+const isFree = (deck, no, unit) => R.onCatapult(deck, no).blocked.every(b => b.unit === unit);
+const isCrossed = (deck, no) => Object.values(deck.jets).some(j => j.state === 'TOWED' && W.wayOf(j).flat().some(p => isInCatapultArea(deck.plan, p, no, j.type)));
+
+function isCatapultClear(world, ship, lookups, unit) {
+  const deck = R.deckOf(world, ship, lookups);
+  return !deck || itsCatapults(deck, unit, launchingCatapults(world, ship, lookups).map(catapultNo)).every(no => isFree(deck, no, unit) && !isCrossed(deck, no));
+}
+
 function catapultTrouble(world, ship, lookups, unit, launch) {
   const deck = R.deckOf(world, ship, lookups);
-  if (!deck || (!isRunning(launch) && Object.values(deck.jets).some(j => j.queue !== null || j.state === 'TOWED'))) return null;
-  const free = catapultsFor(world, ship, lookups, launch).filter(no => R.onCatapult(deck, no).blocked.every(b => b.unit === unit));
+  if (!deck || (!isRunning(launch) && (deck.setFor !== launch.kind || Object.values(deck.jets).some(j => j.queue !== null || j.state === 'TOWED')))) return null;
+  const free = itsCatapults(deck, unit, catapultsFor(world, ship, lookups, launch)).filter(no => isFree(deck, no, unit));
   if (!free.length) return 'NO_CATAPULT';
   const from = deck.units.find(u => u.unit === unit);
   if (!from || free.some(no => G.gap(from, { f: deck.plan.catapults[no][0], r: deck.plan.catapults[no][1] }) < 1)) return null;
@@ -46,4 +58,4 @@ function catapultTrouble(world, ship, lookups, unit, launch) {
   return null;
 }
 
-module.exports = { catapultTrouble };
+module.exports = { catapultTrouble, isCatapultClear };

@@ -4,6 +4,7 @@
 //   roomFor(q)  p => whether it may be at p { f, r, h } · isPointFree(q)  the same roughly, for a point without a heading
 //   areWheelsOn(plan, p)  all three on the deck · inboard(plan, p)  p, or the nearest place farther in where they are; null: none is near
 //   hullOf(o)  circles [{ f, r, reach }] an aircraft fills: one with a pilot (it has a `unit`) always with its wings open, they may open at any time
+//   circlesOf(p)  the middles of the three circles
 //   isTouching(p, o, ends)   a cold jet at p touches o { f, r, h, type }, nearer than it stands to it at either of its `ends`: it may be parked close beside it
 //   turn(from, to)  degrees, the short way round · ahead(p, metres)
 

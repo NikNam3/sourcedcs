@@ -14,13 +14,14 @@
 //   nextSpot(deck, type)              the spot DCS puts the next of that type on, or null · spotToOpen(deck, type) the side to take away for one, none that HANDLER put there
 //   landingRoom(deck)                 the places left for jets that land
 //   inLandingArea(deck)               the sides and units in it, tows across it with them
-//   onCatapult(deck, no)              { blocked: what stands in its way, by: the unit at its start or null }
+//   onCatapult(deck, no)              { blocked: what stands in its area (catapult-area.js) or is to, by: the unit at its start or null }
 
 const G = require('./geometry.js');
 const W = require('./way.js');
 const { TYPES, typeOf } = require('./types.js');
 const { shipAircraftOf } = require('../../ship-aircraft/reads.js');
 const { isTouching } = require('./way-room.js');
+const { isInCatapultArea } = require('./catapult-area.js');
 
 const APART_M = 9.5;        // two jets side by side, wings folded
 const SPOT_M = 9;           // DCS takes no spot with something so near
@@ -84,9 +85,9 @@ function inLandingArea({ plan, jets, units }) {
 
 function onCatapult({ plan, jets, units }, no) {
   const start = at(plan.catapults[no]), by = units.find(u => G.gap(u, start) < AT_CATAPULT_M)?.unit ?? null;
-  const isThere = (jet) => isCold(jet) && [jet.state === 'STANDING' ? jet.at : null, goalOf(jet)].some(p => p !== null && G.isOnCatapult(plan, p, no)); // one that waits for its tow still stands there
+  const isThere = (jet) => isCold(jet) && [jet.state === 'STANDING' ? jet.at : null, goalOf(jet)].some(p => p !== null && isInCatapultArea(plan, p, no, jet.type)); // one that waits for its tow still stands there
   const cold = Object.keys(jets).filter(side => isThere(jets[side])).map(side => ({ side }));
-  const parked = units.filter(u => u.unit !== by && G.isOnCatapult(plan, u, no) && !Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M)).map(({ unit }) => ({ unit }));
+  const parked = units.filter(u => u.unit !== by && isInCatapultArea(plan, u, no, typeOf(u.type)) && !Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M)).map(({ unit }) => ({ unit }));
   return { blocked: [...cold, ...parked], by };
 }
 
