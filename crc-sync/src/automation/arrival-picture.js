@@ -118,6 +118,12 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
     return exits.sort((a, b) => a.nm - b.nm || (a.name < b.name ? -1 : 1)).slice(0, 1).map(p => p.name);
   }
 
+  /** The procedure one that went around flies the missed approach of, whichever end is in use by now; null for any other. */
+  function flownOf({ facts: { lateral } }, lookups) {
+    const { approach } = lateral.values;
+    return lateral.state === 'MISSED_APPROACH' && approach ? lookups.procedure(approach.type, approach.runwayEnd) : null;
+  }
+
   /** Whether another is on an approach there, a player too. */
   const isBusy = (world, lookups, field, id) => Object.values(world.flights).some(({ id: other, life, facts: { lateral, surface } }) => other !== id
     && life.state === 'ACTIVE' && ON_IT.includes(lateral.state) && surface.state !== 'LANDED'
@@ -141,7 +147,7 @@ function createArrivalPicture({ directory, whoWorks, pointOf, groundFt, points =
       const line = start ? waiting(world, lookups, field, start) : [];
       const { alt = null } = flight.facts.vertical.values;
       return {
-        approach, start, missedFt: procedure?.missed.climbFt ?? null, nmToStart, nmToField: nmBetween(track, threshold),
+        approach, start, missedFt: (flownOf(flight, lookups) ?? procedure)?.missed.climbFt ?? null, nmToStart, nmToField: nmBetween(track, threshold),
         minutesToStart: start && track.groundSpeedKt > 0 ? nmToStart / track.groundSpeedKt * 60 : null,
         holdSide: start?.hold ? sideFor((start.hold.outboundTrue + 180) % 360) : start && sideFor(track.courseDeg ?? 0),
         before: Math.max(0, line.indexOf(flight.id)),
