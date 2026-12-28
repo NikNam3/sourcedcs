@@ -117,6 +117,9 @@
 .aplot .gh { pointer-events: none; }
 .aplot .gh rect { fill: none; stroke: #fff; }
 .aplot .gh text { fill: #fff; }
+.aplot .wait :is(.bx, rect:not(.ed)) { stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4; animation: airplan-wait .6s linear infinite; }
+@keyframes airplan-wait { to { stroke-dashoffset: -18; } }
+.bridge button.wait { outline: 2px dashed #fff; outline-offset: -3px; }
 .aplot .ss { stroke: #d6862c; }
 .bridge .aplot .sst { fill: #d6862c; font-size: 10px; }
 

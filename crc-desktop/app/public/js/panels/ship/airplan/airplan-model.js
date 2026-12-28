@@ -4,9 +4,11 @@
 //   shownWindow(look, picked)   the window under the strip: the picked one, else the next one
 //   tankersOf(w)                how many recovery tankers it gets
 //   troubleOf(look, w)          what keeps it from being as asked, or ''
+//   movedTo(look, asked)        the start a window got that was asked for another (asked: { id, at, minutes, was, isLength, isSeen }): a time; null: not said yet, false: as asked
 //   nextEvent(look) -> [text]   the two windows of another event: a launch, and the recovery of the same jets after the launch of the next; none when
 //                               they lie farther ahead than a time of day can say
-//   chartOf(look, drag) -> what the strip draws, in minutes from its left edge
+//   chartOf(look, { drag, asked }) -> what the strip draws, in minutes from its left edge; `asked` is where a window was let go, drawn there until the server
+//                               has said where it goes, and `isNew` one whose start the ship is still working out
 
 import { endOf, isRunning } from '../ship-reads.js';
 import { hhmm } from '../values.js';
@@ -26,7 +28,9 @@ export const LAUNCHES = ['LAUNCH', 'BOTH'];
 export const shownWindow = (look, picked) => look.windows.find(w => w.id === picked) ?? look.windows[0] ?? null;
 export const planOf = (look, w) => look.steering?.windows[w.id] ?? null;
 /** When it really begins and ends, as planned. */
-export const startOf = (look, w) => w.openedAt ?? planOf(look, w)?.startAt ?? w.startAt;
+/** It was just given its start and the ship works out whether she can be ready; one nobody steers never says. */
+export const isSettling = (look, w) => w.isNew === true && Boolean(look.steering);
+export const startOf = (look, w) => w.openedAt ?? (isSettling(look, w) ? null : planOf(look, w)?.startAt) ?? w.startAt;
 export const legOf = (look, w) => look.steering?.legs.find(l => l.windows.includes(w.id)) ?? null;
 
 export function troubleOf(look, w) {
@@ -34,9 +38,20 @@ export function troubleOf(look, w) {
   if (!look.steering?.track.length) return '';
   const plan = planOf(look, w);
   if (!plan || plan.leg === null) return isRunning(w) ? '' : 'NO TRACK';
-  if (plan.lateMin >= LATE_MIN && !w.asap) return `LATE ${Math.ceil(plan.lateMin)}, ASKED FOR ${hhmm(w.startAt)}`;
+  if (plan.lateMin >= LATE_MIN && !w.asap && !isSettling(look, w)) return `NOW ${hhmm(plan.startAt)}, PLANNED ${hhmm(w.startAt)}`;
   if (plan.cutMin >= LATE_MIN) return `SHORT ${Math.ceil(plan.cutMin)}`;
   return look.picture.windows[w.id]?.isRight === false ? 'WIND OUT OF LIMITS' : '';
+}
+
+export function movedTo(look, asked) {
+  const w = look.windows.find(x => x.id === asked.id);
+  if (!w) return false;
+  if (isSettling(look, w)) { asked.isSeen = true; return null; }
+  if (w.minutes !== asked.minutes) return null;
+  if (asked.isLength) return false;
+  if (!asked.isSeen && w.startAt === asked.was) return null;
+  if (Math.abs(startOf(look, w) - w.startAt) > MINUTE_MS) return null; // her route follows its start: not here yet
+  return Math.abs(w.startAt - asked.at) >= MINUTE_MS ? w.startAt : false;
 }
 
 export function planAlarms(look) {
@@ -76,16 +91,16 @@ export const leastMinutes = (look, w) => (isRunning(w) ? Math.max(MINUTES.least,
 
 export const CHART_MINUTES = SPAN;
 
-export function chartOf(look, { picked = null, drag = null } = {}) {
+export function chartOf(look, { picked = null, drag = null, asked = null } = {}) {
   const from = look.now - PAST * MINUTE_MS, minute = (ms) => (ms - from) / MINUTE_MS;
   const first = Math.ceil(from / (RULE * MINUTE_MS)) * RULE * MINUTE_MS;
   const hours = Array.from({ length: SPAN / RULE + 1 }, (_, i) => first + i * RULE * MINUTE_MS).filter(t => minute(t) < SPAN).map(t => ({ at: minute(t), text: hhmm(t) }));
   const inView = (s) => minute(s.toAt) > 0 && minute(s.fromAt) < SPAN;
   const way = (look.steering?.track ?? []).filter(inView).map(s => ({ from: Math.max(0, minute(s.fromAt)), to: Math.min(SPAN, minute(s.toAt)), isTurn: s.turn !== null, courseDeg: s.magneticDeg }));
   const windows = look.windows.map((w) => {
-    const start = startOf(look, w);
-    return { id: w.id, label: w.label, at: minute(start), minutes: (endOf({ ...w, startAt: start }) - start) / MINUTE_MS, text: hhmm(start), isRunning: isRunning(w), isBad: troubleOf(look, w) !== '',
-      isPicked: w.id === picked, isGone: drag?.id === w.id };
+    const mine = asked?.id === w.id ? asked : null, start = mine?.at ?? startOf(look, w);
+    return { id: w.id, label: w.label, at: minute(start), minutes: mine?.minutes ?? (endOf({ ...w, startAt: start }) - start) / MINUTE_MS, text: hhmm(start), isRunning: isRunning(w), isBad: troubleOf(look, w) !== '',
+      isPicked: w.id === picked, isGone: drag?.id === w.id, isNew: isSettling(look, w) || mine !== null };
   });
   const sunset = look.picture.sunsetAt === null ? null : minute(look.picture.sunsetAt);
   const ghost = drag && dragged(drag);

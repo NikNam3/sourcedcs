@@ -119,6 +119,31 @@ test('ADD EVENT plans a launch and its recovery with one press', async ({ browse
   await expect.poll(async () => (await factOf(bridge.page, 'airPlan')).values.windows.map(w => `${w.kind} ${w.event}`), SLOW).toEqual(['LAUNCH 1', 'RECOVERY 1']);
 });
 
+test('an event let go somewhere waits there and never goes back first', async ({ browser }) => {
+  const { page, key } = await sit(browser, ['CV_BRIDGE'], 'sp-drag', ['airplan']);
+  await key('add').click();
+  const first = async () => (await factOf(page, 'airPlan')).values.windows[0], box = page.locator('.aplot .wn .bx').first(), mark = page.locator('.aplot .wn').first();
+  await expect.poll(async () => (await factOf(page, 'airPlan')).values.windows.length && !(await first()).isNew, SLOW).toBe(true);
+  await expect(mark).not.toHaveClass(/wait/);
+  const at = async () => Number(await box.getAttribute('x'));
+  for (const by of [90, -400]) { // later, and right away; this ship has no wind for a route, so what is asked stands
+    const from = await at(), was = (await first()).startAt, r = await box.boundingBox();
+    await page.mouse.move(r.x + 8, r.y + r.height / 2);
+    await page.mouse.down();
+    const now = await page.locator('.aplot .nw').boundingBox(), to = by > 0 ? r.x + 8 + by : now.x + 14;
+    await page.mouse.move(to, r.y + r.height / 2, { steps: 5 });
+    await page.evaluate(() => { window.seen = []; const look = () => { const g = document.querySelector('.aplot .wn'); window.seen.push([Number(g.querySelector('.bx').getAttribute('x')), g.getAttribute('class')]); window.frames1 = requestAnimationFrame(look); }; document.addEventListener('pointerup', () => queueMicrotask(look), { once: true }); });
+    await page.mouse.up();
+    await expect(mark).toHaveClass(/wait/);
+    await expect.poll(async () => (await first()).startAt !== was && !(await first()).isNew, SLOW).toBe(true);
+    await expect(mark).not.toHaveClass(/wait/);
+    const seen = await page.evaluate(() => { cancelAnimationFrame(window.frames1); return window.seen; });
+    expect(seen.some(([, cls]) => /wait/.test(cls))).toBe(true);
+    expect(seen.filter(([x]) => Math.abs(x - from) < 1)).toEqual([]);
+    await expect(page.locator('.airplan .alarm')).not.toContainText('PLANNED');
+  }
+});
+
 test('STRIKE alone covers the ship and gets every panel of her; FACSFAC gets AIR PLAN, Incirlik approach none', async ({ browser }) => {
   const strike = await sit(browser, ['CV_STRIKE'], 'sp-strike');
   const facsfac = await sit(browser, ['FACSFAC'], 'sp-facsfac', [], 'FACSFAC');
