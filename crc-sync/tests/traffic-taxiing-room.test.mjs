@@ -144,6 +144,10 @@ test('one that has not moved for twenty minutes is taken away: not while a playe
   const { pointAt, toLatLon } = require('../src/ground/geometry.js');
   home.put('f2', toLatLon(networks.of('LTAG').origin, pointAt(out.points, 400)), { isIn: true, spot: 5 });
   home.look('f2'); home.look('f2');
+  const short = (m, groundKt = 0) => { Object.assign(home.all.get('f2'), toLatLon(networks.of('LTAG').origin, pointAt(out.points, m)), { groundKt }); return home.look('f2').isThere; };
+  assert.equal(short(25), false, 'too far from it');
+  assert.equal(short(6, 4), false, 'it still rolls');
+  assert.equal(short(6), true, 'DCS stopped it 6 m short');
   Object.assign(home.all.get('f2'), { lat: spot.lat, lon: spot.lon });
   let seen; for (let i = 0; i < 200; i += 1) { home.t.now += 10_000; seen = home.look('f2'); }
   assert.deepEqual([seen.isThere, seen.isStuck], [true, false]);

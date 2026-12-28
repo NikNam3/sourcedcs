@@ -84,7 +84,10 @@ Searched in the code:
 | Restarts of crc-sync with aircraft on the ground and on the approach | they went on |
 | Bank in DCS | up to 44 degrees in a turn we plan as a standard rate one: DCS's pilot chooses it. Points every 8 degrees of a gentler turn made 20 to 30 of most of a turn, not of its beginning; not in the product |
 
-**Not tried yet:** other types than the F-16 and the C-17, several at once, a takeoff after line up and wait (one that had stood lined up did not go), a way with too few of DCS's points (`NO_ROOM`: DCS's own way is kept and still stopped by our word),
+**Line up and wait** works (live server, 2026-12-28, F-16, runway 05): from the last chance and straight from the taxi, stood 60 and 110 seconds lined up, off within 15 seconds of
+the takeoff clearance. DCS sends a landing aircraft around while another is on its runway: one at 3.8 NM went around as the F-16 rolled on.
+
+**Not tried yet:** other types than the F-16 and the C-17, several at once, a way with too few of DCS's points (`NO_ROOM`: DCS's own way is kept and still stopped by our word),
 how it looks to other players.
 
 ## The parking place by word (added 2026-12-27, human)
