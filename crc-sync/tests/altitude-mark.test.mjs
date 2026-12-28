@@ -15,6 +15,13 @@ test('the tolerance and the trend are the scope\'s', () => {
   assert.ok(MARK_TREND_FPM > 0);
 });
 
+test('cleared for the approach: below the assigned altitude is where it is to be', () => {
+  const at = { facts: { ...flight({ alt: 60 }).facts, lateral: { state: 'APPROACH_CLEARED' } } };
+  assert.equal(altitudeMark(at, track(2500, -800)), '');
+  assert.equal(altitudeMark(at, track(6100)), 'C');
+  assert.equal(altitudeMark(at, track(9000, -1500)), '↓', 'not down to it yet');
+});
+
 test('every character', () => {
   const at = flight({ alt: 240 });
   assert.equal(altitudeMark(at, track(24100)), 'C');

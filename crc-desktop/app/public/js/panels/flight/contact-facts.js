@@ -31,7 +31,9 @@ export const hatOf = (record) => stripHat(record.id, flightHats(), selectedStrip
 export function contactFacts(record) {
   if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '', rulesMark: '', speedText: '', onFrequency: false };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
-  return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
+  // an empty mark: how it stands to the assigned altitude says nothing now (crc-sync wire/altitude-mark.js)
+  const assigned = { ...assignedOf(record.facts), noTrend: record.altMark === '' };
+  return { assigned, assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
     flightMark: scopeMarkOf(record.facts), rulesMark: rulesMarkOf(record.facts), speedText: factText('speed', record), onFrequency: isOnFrequencyOf(record, flightHats()) };
 }
 
