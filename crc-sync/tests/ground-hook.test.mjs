@@ -14,7 +14,8 @@ function kit() {
     const q = JSON.parse(JSON.parse(/call\((".*")\)$/.exec(lua)[1]));
     asked.push(q);
     if (!t.there) return { ok: false, why: 'no SourceGround hook' };
-    if (q.do === 'hello') return { ok: true, version: t.version, mission: t.mission };
+    if (q.do === 'hello') return { ok: true, version: t.version, mission: t.mission, ...(t.taxi ? { taxi: t.taxi } : {}) };
+    if (q.do === 'deckTaxi') return { ok: true, status: 6, isTold: true };
     if (q.do === 'look') return { ok: true, mission: t.mission, aircraft: (t.has ?? []).map(id => ({ id, alongM: 5, isSet: true })) };
     return { ok: true };
   };
@@ -113,4 +114,23 @@ test('one the hook still has from before a restart is let go only when nobody wa
   assert.equal(k.sent('forget').length, 0);
   await k.second(30);
   assert.deepEqual(k.sent('forget')[0].ids, [9]);
+});
+
+test('an aircraft on a ship is let taxi once for each time it is asked, only by a hook that knows how, and not in another mission', async () => {
+  const k = kit();
+  const said = [];
+  await k.second();
+  assert.equal(k.hook.canTaxi(), false, 'an older hook');
+  const now = kit();
+  now.t.taxi = 1;
+  await now.second();
+  assert.equal(now.hook.canTaxi(), true);
+  now.hook.letTaxi(9, 77, a => said.push(a));
+  await now.second(3);
+  assert.deepEqual(now.sent('deckTaxi'), [{ do: 'deckTaxi', mission: 1, shipId: 77, id: 9 }]);
+  assert.deepEqual(said, [{ status: 6, isTold: true }]);
+  now.hook.letTaxi(9, 77, a => said.push(a));
+  now.hook.missionLoaded();
+  await now.second(40);
+  assert.equal(now.sent('deckTaxi').length, 1);
 });

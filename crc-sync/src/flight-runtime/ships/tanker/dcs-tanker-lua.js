@@ -3,7 +3,7 @@
 // The Lua the recovery tanker is flown with in DCS (docs/adr/0225; tried in DCS on 2026-12-26, design §6): the common one (flown/dcs-flown-lua.js) with the tanker's
 // task and beacon. Pure text; who sends it is flown/orders.js.
 //   spawnLua   engines off, on her side: a tanker for players and a jet that lands on her are both on it. Without a free spot nothing is made
-//   startLua   engines on; it taxies to a catapult by itself
+//   startLua   engines on. It answers DCS's object ids of it and of the ship: with them it is let taxi (taxi.js)
 //   routeLua   a new way, the tanker's task on its first point. It throws a jet off the hose
 //   speedLua   only faster or slower; 15 kt more or less keep a jet on the hose
 //   homeLua    back to the ship: DCS flies its own marshal first, up to 38 NM out
@@ -26,7 +26,8 @@ const beacon = (tacan) => (tacan === null ? '' : `c:setCommand({id="ActivateBeac
 
 /** @param {{ name, ship, type, side, callsign, mhz }} d `ship` her DCS unit name */
 const spawnLua = (d) => flown.spawnLua({ ...d, what, tasks, how: HOW });
-const startLua = (name) => flown.startLua({ what, name });
+/** @param {{ name, ship }} d */
+const startLua = ({ name, ship }) => flown.startLua({ what, name, ship });
 /** @param {{ name, tacan, points: { lat, lon, altM, ms }[] }} d */
 const routeLua = ({ name, tacan, points }) => flown.routeLua({ what, name, points, tasks, more: beacon(tacan) });
 const speedLua = ({ name, ms }) => `-- ${what} speed ${name}${flown.COMMON}local g=find(${text(name)}) if not g then return no("NOT_THERE") end

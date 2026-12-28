@@ -9,12 +9,15 @@
 --   { do = "deck", mission, orders = { { id, shipId, tugId, ...deck.lua's }, ... } }  a display object or a cold jet on a ship's deck is moved (docs/adr/0229).
 --                                                   With `shipId` the ship keeps no spot for it any more: players may appear there
 --   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
---   `hello` says `deck` = 2 where this hook knows these two; `forget` leaves such an object where it stands
+--   { do = "deckTaxi", mission, shipId, id }        -> { ok, status, isTold }  an AI aircraft with its engines running may taxi to its catapult: DCS leaves one made
+--                                                   while the mission runs at "starting" for ever (docs/adr/0234). `status` the ship's tower's, before; nil: not known
+--   `hello` says `taxi` = 1 where this hook knows that, and `deck` = 2 where this hook knows these two; `forget` leaves such an object where it stands
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
 local VERSION = 4
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
 local MS_PER_KT = 0.514444
 local SPOT_S = 5
+local STARTED, READY = 6, 8 -- what a ship's tower has written down for an aircraft
 
 -- DCS gives every hook file globals of its own; what other files or Eval are to see goes into _G.
 _G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
@@ -98,7 +101,7 @@ local function leaveSpots()
 end
 
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, why = closed } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, taxi = 1, why = closed } end,
   drive = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do drive(order) end
@@ -118,6 +121,11 @@ local ANSWERS = {
       all[#all + 1] = { id = id, key = known.m.order.key, alongM = known.m.doneM + known.m.legM, isThere = known.m.isThere == true, f = f, r = r, h = h }
     end
     return { ok = true, mission = mission, objects = all }
+  end,
+  deckTaxi = function(q)
+    if q.mission ~= mission then return { ok = false, why = "another mission" } end
+    local status = native.deckStatus(q.shipId, q.id)
+    return { ok = true, status = status, isTold = status == STARTED and native.setDeckStatus(q.shipId, q.id, READY) }
   end,
   look = function()
     local all = {}

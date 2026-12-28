@@ -99,6 +99,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const ends = createLandingEnds(directory);
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
   if (hook) flight.decks.useHook(hook); // it also rolls the cold jets on a ship (docs/adr/0229)
+  if (hook) flight.tankers.useHook(hook); // and lets the tanker taxi to its catapult (docs/adr/0234)
   const taxiing = hook && createTaxiing({ networks, hook, parking: createParkingCheck({ networks, dcs: dcsAircraft, runwayAt: geometry.runwayAt, wallClock, log }), mover: createMover({ networks, hook, wallClock, log }), dcs: dcsAircraft, runway, directory, whoWorks,
     world: () => store.world(), spotsAt: (field) => fleet.spotsAt(field), sizeOf: (dcsType) => sizeOfType.get(dcsType) ?? null, isFighter: (dcsType) => fighters.has(dcsType), takeoffEnds: createLandingEnds(directory), wallClock, log });
   const arrival = dcs && createArrival({ geometry, runway, dcs, ends, taxiing, log });

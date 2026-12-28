@@ -4,6 +4,7 @@
 #include "deck.h"
 #include "aircraft.h"
 #include "memory.h"
+#include "tower.h"
 #include <math.h>
 #include <string.h>
 
@@ -85,6 +86,15 @@ static char *shipTower(unsigned shipId) {
   if (!ship || !readAt(ship, &table, sizeof table) || table != dcs.shipTable) return 0;
   char *tower = dcs.towerOf(ship);
   return isShipTower(tower) ? tower : 0;
+}
+
+int deckStatus(unsigned shipId, unsigned id) { return towerStatusAt(shipTower(shipId), id); }
+
+int deckSetStatus(unsigned shipId, unsigned id, int status) {
+  char *tower = shipTower(shipId);
+  if (!tower || towerStatusAt(tower, id) < 0) return 0;
+  dcs.setStatus(tower, id, status);
+  return 1;
 }
 
 int deckLeaveSpot(unsigned shipId, unsigned id) {

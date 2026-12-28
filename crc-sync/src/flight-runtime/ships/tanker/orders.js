@@ -10,6 +10,13 @@ function createTankerOrders(d) {
   const flown = createFlownOrders({ ...d, label: 'tanker', notOnDeck: 'the recovery tanker does not stand on deck', lua });
   return {
     ...flown,
+    /** @param {string} ship her DCS unit name */
+    start(slot, ship) {
+      flown.send(slot, 'start', lua.startLua({ name: slot.name, ship }), ({ id, shipId }) => {
+        slot.startedAt = d.wallClock.now();
+        if (Number.isInteger(id) && Number.isInteger(shipId) && slot.inDcs?.id !== id) slot.inDcs = { id, shipId, startedAt: slot.startedAt, askedAt: -Infinity };
+      });
+    },
     fly(slot, way, plan) {
       if (flown.fly(slot, way, plan)) slot.speedKt = null;
     },
