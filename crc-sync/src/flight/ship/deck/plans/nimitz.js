@@ -6,6 +6,8 @@
 //   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
 //   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
 //                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
+//   taxi           spot -> the way DCS's tanker took from there to its catapult, [ahead, right]: measured on the ship on 2026-12-28 (it launched and touched nothing). From a spot without one a
+//                  way is searched
 //   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
 //   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
 //                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
@@ -42,6 +44,7 @@ module.exports = {
   landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75 },
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
   catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
+  taxi: { 5: [[-11, 34], [-11, 30], [6, 9], [32, 8], [36, 11], [43, 19], [49, 19], [55, 19], [59, 18]] },
   elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
   spots: SPOTS,
   wide: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],

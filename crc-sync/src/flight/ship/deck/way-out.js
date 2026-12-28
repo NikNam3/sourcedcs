@@ -5,22 +5,26 @@
 //   pilotWays(deck, setFor, stays)      the same from every pilot's aircraft, and from a kept spot whose own way is shut: round `stays` [{ f, r, h, type }], the cold jets that stay, where one
 //                                       leads there; else as if they were not there, and those on it have to go
 //   waysOut(plan, setFor, from, others)   for each catapult in use the way there round all `others`, or null
+//   Among them is the way of crc-sync's own tanker, which taxis by itself: from the first of those spots that is free, where DCS puts it, to the catapult DCS sends it to (plan.catapultOf), while
+//   that is in use; from where it stands always. As DCS drives it where that was measured (plan.taxi), with its wings open all the way, by its true outline
 //   isOnWay(ways, p, type)              a cold jet parked at p would stand on one
 // It rolls forwards only, on real curves, as wide as a Hornet with its wings open; that is wider than an F-14 with its wings swept back, as it taxies. While nobody is launched the way leads
 // to the open deck beside the landing area.
 
 const G = require('./geometry.js');
 const { TYPES, typeOf } = require('./types.js');
-const { circlesOf, onWheels, isPointFree, ahead } = require('./way-room.js');
+const { circlesOf, onWheels, isPointFree, ahead, turn } = require('./way-room.js');
 const { search } = require('./way-search.js');
+const { gapOf } = require('./outline.js');
 const { catapultsUsed, isLaunchArea } = require('./catapult-area.js');
 
 const TURN_M = 10;                    // of its middle: DCS's jets turn badly on the spot
 const REACH_M = Object.freeze([5.1, 6.7, 5.1]); // of the circles of circlesOf: tail, wings, nose
 const CLEAR_M = 1;                    // from everything
-const AT_CATAPULT_M = 12, AT_SPOT_M = 3, BY_START_M = 10, FAR_M = 22;
+const AT_CATAPULT_M = 12, AT_SPOT_M = 3, NO_SPOT_M = 9, BY_START_M = 10, FAR_M = 22;
 const FRONT_M = 24;                   // where no way leads anywhere so much before it stays clear all the same
 const NEAR = Object.freeze({ m: 2, deg: 15 }), NEAR_OPEN = Object.freeze({ m: 8, deg: 180 });
+const TANKER = 'S3_OPEN', IS_TANKER = /^S-3B Tanker/, OFF_TRACK_M = 6; // so near its measured way it is on it
 const POINTS_M = 1.5, MOST = 200;
 const LANE_M = 13;                    // a jet that has landed taxis so far beside the landing area (keep-clear.js)
 const PARKING = 4;                    // a metre over ground jets could be parked on counts as so many: a way there costs places
@@ -78,27 +82,51 @@ function waysFrom(plan, setFor, from, fixed, stays = []) {
   return ways.length ? ways.flat() : frontOf(plan, from);
 }
 
+/** The measured way as points with a heading, the nose where it goes; at its end as the catapult lies. */
+function trackOf(plan, spot) {
+  const line = plan.taxi?.[spot];
+  if (!line) return null;
+  const last = plan.catapults[plan.catapultOf[spot]], out = [{ ...at(plan.spots[spot]), by: TANKER }];
+  line.slice(1).forEach(([f, r], i) => {
+    const [a, b] = line[i], long = Math.hypot(f - a, r - b), h = Math.atan2(r - b, f - a) * 180 / Math.PI, n = Math.ceil(long / POINTS_M), before = out.at(-1).h, by = turn(before, h);
+    for (let k = 1; k <= n; k += 1) out.push({ f: a + (f - a) * k / n, r: b + (r - b) * k / n, h: before + by * k / n, by: TANKER }); // it swings round on the way there
+  });
+  return [...out, { ...at(last), by: TANKER }];
+}
+/** From a spot, or where it stands, to the catapult DCS sends it to; [] where nobody knows. */
+function tankerWay(plan, setFor, from, others) {
+  const on = Object.keys(plan.taxi ?? {}).find(no => trackOf(plan, no).some(p => G.gap(p, from) < OFF_TRACK_M)), spot = on ?? G.spotAt(plan, from), no = plan.catapultOf[spot];
+  if (no === undefined) return [];
+  return trackOf(plan, spot) ?? (wayTo({ plan, setFor }, from, { to: at(plan.catapults[no]), near: NEAR }, others) ?? []).map(p => ({ ...p, by: TANKER }));
+}
+
 const kept = new WeakMap(); // plan -> setFor -> spot -> points
 function keptBySpot(plan, setFor) {
   if (!kept.has(plan)) kept.set(plan, {});
-  const spots = plan.keep[setFor].map(no => ({ no, ...at(plan.spots[no]), type: 'FA18' }));
-  return kept.get(plan)[setFor] ??= spots.map(s => ({ s, points: waysFrom(plan, setFor, at(plan.spots[s.no]), spots.filter(o => o !== s)) }));
+  const used = catapultsUsed(plan, setFor), spots = plan.keep[setFor].map(no => ({ no, ...at(plan.spots[no]), type: 'FA18' }));
+  return kept.get(plan)[setFor] ??= spots.map((s, i) => ({ s, points: waysFrom(plan, setFor, at(plan.spots[s.no]), spots.filter(o => o !== s)),
+    tanker: used.includes(String(plan.catapultOf[s.no])) && i === 0 ? tankerWay(plan, setFor, at(plan.spots[s.no]), spots.filter(o => o !== s)) : [] }));
 }
-const keptWays = (plan, setFor) => keptBySpot(plan, setFor).flatMap(({ points }) => points);
+const keptWays = (plan, setFor) => keptBySpot(plan, setFor).flatMap(({ points, tanker }) => [...points, ...tanker]);
 
 /** Whether a cold jet parked at p touches an aircraft on one of those points. */
 function isOnWay(points, p, type) {
   const half = TYPES[type].halfWidthM + CLEAR_M, mine = circlesOf(p);
-  return points.some(q => G.gap(q, p) < FAR_M && circlesOf(q).some((c, i) => mine.some(m => G.gap(c, m) < REACH_M[i] + half)));
+  return points.some(q => G.gap(q, p) < FAR_M && (q.by ? gapOf({ ...q, type: q.by }, { ...p, type }) < CLEAR_M : circlesOf(q).some((c, i) => mine.some(m => G.gap(c, m) < REACH_M[i] + half))));
 }
 
 function pilotWays(deck, setFor, stays) {
   const { plan, units } = deck, isGoing = (u) => Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M);
   const here = units.filter(u => !isGoing(u)).map(u => ({ f: Math.round(u.f), r: Math.round(u.r), h: Math.round((u.h ?? 0) / 5) * 5, type: u.type, unit: u.unit })), byHand = stays.filter(s => s.isByHand), rest = stays.filter(s => !s.isByHand);
   const spots = keptBySpot(plan, setFor), isShut = ({ s, points }) => byHand.some(o => isOnWay(points, o, o.type)) || here.some(u => G.gap(u, s) > AT_SPOT_M && isOnWay(points, u, typeOf(u.type) ?? 'F14'));
-  const isAtOpenSpot = (u) => spots.some(k => G.gap(k.s, u) < AT_SPOT_M && !isShut(k));
+  const isAtOpenSpot = (u) => !IS_TANKER.test(u.type) && spots.some(k => G.gap(k.s, u) < AT_SPOT_M && !isShut(k));
+  const next = spots.find(k => !here.some(u => G.gap(k.s, u) < NO_SPOT_M)), itsNext = next && next !== spots[0] && catapultsUsed(plan, setFor).includes(String(plan.catapultOf[next.s.no])) // the first one is in keptWays
+    ? tankerWay(plan, setFor, { f: next.s.f, r: next.s.r, h: next.s.h }, here) : [];
   const from = [...here.filter(u => !isAtOpenSpot(u)), ...spots.filter(k => isShut(k) && !here.some(u => G.gap(k.s, u) < AT_SPOT_M)).map(k => k.s)];
-  return from.flatMap(u => waysFrom(plan, setFor, { f: u.f, r: u.r, h: u.h }, [...here.filter(o => o !== u), ...byHand], rest));
+  return [...itsNext, ...from.flatMap((u) => {
+    const others = [...here.filter(o => o !== u), ...byHand], its = IS_TANKER.test(u.type) ? tankerWay(plan, setFor, { f: u.f, r: u.r, h: u.h }, others) : [];
+    return its.length ? its : waysFrom(plan, setFor, { f: u.f, r: u.r, h: u.h }, others, rest);
+  })];
 }
 
 module.exports = { LANE_M, waysOut, keptWays, pilotWays, isOnWay };

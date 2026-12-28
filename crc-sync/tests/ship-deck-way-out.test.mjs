@@ -8,7 +8,8 @@ const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const { gap } = require('../src/flight/ship/deck/geometry.js');
 const { gapOf } = require('../src/flight/ship/deck/outline.js');
 const { layoutFor, placeNow } = require('../src/flight/ship/deck/layout.js');
-const { waysOut, isOnWay } = require('../src/flight/ship/deck/way-out.js');
+const { landingRoom } = require('../src/flight/ship/deck/room.js');
+const { waysOut, isOnWay, keptWays, pilotWays } = require('../src/flight/ship/deck/way-out.js');
 
 const TYPES = ['E2', 'E2', 'S3', ...Array(7).fill('F14'), ...Array(13).fill('FA18')], SETS = ['LAUNCH', 'RECOVERY', 'BOTH'];
 const STANDING = { state: 'STANDING', at: { f: 0, r: 0, h: 0 }, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, isLeft: false, mark: null };
@@ -56,4 +57,27 @@ test('a jet whose tow begins gets no place on the way either', () => {
   const seen = [];
   placeNow(deck, side, (to) => { seen.push(to); return null; });
   assert.ok(seen.length > 0 && seen.every(p => !isOnWay(ways, p, deck.jets[side].type)));
+});
+
+test("the tanker's way from its spot to its catapult is free, as measured on the ship, its wings open; also when it stands on another spot, and while the deck is set for a recovery", () => {
+  const open = (p) => ({ ...p, type: 'S3_OPEN' }), track = [[-11, 30, -90], [6, 9, -30], [32, 8, 0], [36, 11, 37], [43, 19, 49], [49, 19, 0], [55, 19, 0], [59, 18, -5]].map(at); // ahead, right; headed as it went
+  const isClear = (deck, label) => { for (const p of track) for (const o of parked(deck)) assert.ok(gapOf(open(p), o) >= 0.5, `${label}: ${o.side} at ${o.f}/${o.r}, tanker at ${p.f}/${p.r}`); };
+  for (const setFor of ['LAUNCH', 'BOTH']) {
+    isClear(anew(setFor, []), setFor);
+    const deck = anew(setFor, []);
+    assert.equal(isOnWay(keptWays(plan, setFor), { f: 46, r: 33, h: -90 }, 'E2'), true, 'the Hawkeye on F3 that had to be towed off');
+    isClear(respot({ ...anew('RECOVERY', []), units: [] }, setFor), `${setFor} after a recovery`);
+    const onSix = { ...deck, units: [pilotOn(5), pilotOn(6, 'S-3B Tanker')] }, way = pilotWays(onSix, setFor, []);
+    assert.ok(way.some(p => p.by && gap(p, at(plan.catapults[2])) < 3), 'from 6 it goes to 2');
+  }
+  const late = respot({ ...anew('LAUNCH', []), units: [pilotOn(5, 'S-3B Tanker')] }, 'RECOVERY');
+  isClear(late, 'set for a recovery with the tanker still on deck');
+});
+
+test('a jet that lands is offered a place where it touches nobody, by true outlines', () => {
+  for (const setFor of SETS) {
+    const deck = { ...anew(setFor, []), landers: 2 }, places = landingRoom(deck);
+    if (setFor !== 'LAUNCH') assert.ok(places.length >= 4, `${setFor}: one for each pilot and two more, ${places.length}`);
+    for (const p of places) for (const o of parked(deck)) assert.ok(gapOf({ ...p, type: 'FA18' }, o) >= 0.5, `${setFor}: ${p.f}/${p.r} and ${o.side}`);
+  }
 });

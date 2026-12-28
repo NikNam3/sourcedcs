@@ -12,7 +12,7 @@
 //   standingAt(deck, p, except)      those that are so near p this second, or that `except` parked there would touch · touchedAt(deck, p, type, except)  the latter · isLoose(jet)  its tow was broken off there
 //   isRoom(deck, p, except)           nothing is so near that two would touch
 //   nextSpot(deck, type)              the spot DCS puts the next of that type on, or null · spotToOpen(deck, type) the side to take away for one, none that HANDLER put there
-//   landingRoom(deck)                 the places left for jets that land
+//   landingRoom(deck)                 the places left for jets that land, the first one is what the panel proposes: pilots taxi there themselves, DCS leads nobody. By true outlines too, for a Hornet
 //   inLandingArea(deck)               the sides and units in it, tows across it with them
 //   onCatapult(deck, no)              { blocked: what stands in its area (catapult-area.js) or is to, by: the unit at its start or null }
 
@@ -26,6 +26,7 @@ const { isInCatapultArea } = require('./catapult-area.js');
 const APART_M = 9.5;        // two jets side by side, wings folded
 const SPOT_M = 9;           // DCS takes no spot with something so near
 const AT_CATAPULT_M = 12;
+const MOST_LAND = 'FA18';
 
 const isCold = (jet) => ['STANDING', 'TOWED', 'RIDING'].includes(jet.state);
 const goalOf = (jet) => (isCold(jet) ? jet.to ?? jet.at : null);
@@ -79,7 +80,7 @@ function spotToOpen(deck, type) {
   return null;
 }
 
-const landingRoom = (deck) => deck.plan.landing.map(at).filter(p => standing(deck).every(q => G.gap(p, q) >= SPOT_M));
+const landingRoom = (deck) => deck.plan.landing.map(at).filter(p => standing(deck).every(q => G.gap(p, q) >= SPOT_M && !isTouched(p, MOST_LAND, { ...q, type: typeOf(q.type) ?? q.type })));
 
 const isAcross = (plan, jet) => jet.state === 'TOWED' && W.wayOf(jet).flat().some(p => G.isInLandingArea(plan, p));
 function inLandingArea({ plan, jets, units }) {

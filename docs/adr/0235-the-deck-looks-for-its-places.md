@@ -28,6 +28,10 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
     landing area. This is a condition, not a cost: no place on such a way is ever chosen. It is a searched way, not a box: forwards only, on a curve of 10 m of the aircraft's middle, a metre clear of everything, as wide as a Hornet with its wings
     open. An F-14 with its wings swept back fits in that; with its wings spread it does not. The way keeps to ground that is clear anyway where it can. One that is not there on an empty deck either cannot be kept: from elevator 1 no such curve
     leads to catapults 3 and 4. A jet that HANDLER parked on a way stays, and another way is looked for round it. A jet that already stands there when a pilot comes to stand behind it moves with the next respot, not by itself.
+11. **So has crc-sync's own tanker**, on the way DCS takes it: from the first free spot kept for players, where DCS puts it, to the catapult of that spot (`catapultOf`), and from where it stands. From spot 5 that is the way measured on the ship
+    on 2026-12-28 (`taxi` in the plan); from another spot it is a searched one, which DCS need not follow. By its true outline with the wings open all the way, a metre from every jet. DCS opens them only at the catapult (ADR 0234), so this is more than it
+    needs: with them folded until it swings in, a deck set for launch and recovery at once holds one jet more.
+12. **A place after landing is proposed only where a Hornet touches nobody**, by true outlines. It is a proposal in the panel; DCS leads no pilot there.
 
 ## Consequences
 
