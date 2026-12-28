@@ -47,3 +47,15 @@ A fresh review of the step (2026-12-27) found these; each has a test (`tests/tan
 Tested against a DCS that is made up (`tests/helpers/fake-dcs-tanker.js`), and the Lua run once in a plain Lua 5.1 with stand-ins, not in DCS. Not known: whether DCS's S-3B holds a circle of 2.5 NM, and how a player sees the hawk.
 Two crc-sync servers with `orders` for the same ship on one DCS would fight over one aircraft.
 The mission's own script (MOOSE, "INITIATE RECOVERY TANKER") must go before this is switched on.
+
+## Amended 2026-12-29: it lands light
+
+Tried on the live ship by day, clear, one tanker, nobody on. Told to land, DCS flies Case I by itself: overhead at 3,000 ft if it has to wait, 3 NM astern at 800 ft, the break
+past the bow, abeam at 600 ft and 0.7 NM, final; six minutes from the clearance to the deck. A jet told to land from 6 NM astern with a ready deck flies straight into the break.
+
+- **With 9,400 lb the S-3B floated over the wires ten times**; test ones took a wire with 4,400 lb and missed with 6,600. So it goes home with at most `trapLb` (4,400 lb).
+  DCS lets no aircraft dump fuel: as it is sent home it is made again in the air, with the same name, place, speed and heading and less fuel. crc-sync goes on with the same
+  unit and record. It then trapped, 3 wire.
+- **A parked jet that waits for a departure keeps it from being cleared**: ADR 0229, 7.
+- **DCS chooses the Case**, by its own guide: I by day with a ceiling over 3,000 ft and more than 5 NM, II by day over 1,000 ft, else and by night III.
+- While she turns DCS recovers nobody.
