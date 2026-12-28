@@ -19,7 +19,7 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
    than the one a mission begins with.
 5. **At most 25 aircraft and kept spots.** What finds no place goes below, and so does a helicopter.
 6. **What HANDLER parked stands**, through every respot of AUTO, also for something else, and the others are parked round it. His own RESPOT lets go of it. This changes ADR 0232, decision 3, for jets on deck.
-7. **There is always a next move** (`ship/deck/stuck.js`): when nothing rolls and nobody finds a way for half a minute, each is tried in full, then one that finds no place goes below, then a parked jet that alone shuts
+7. **There is always a next move** (`ship/deck/stuck.js`): when nothing rolls and nobody finds a way for half a minute, each is tried in full, then one that finds no place, with every place searched in full, goes below, then a parked jet that alone shuts
    one in goes elsewhere. If none of it helps, the panel says NO WAY, now also for one ordered below. Nobody is sent below for a
    catapult that launches or a landing area that is READY: that opens again, and until then places in it are left out.
 8. **The search runs in a thread of its own** (`flight-runtime/ships/deck/thinker.js`), one question of a kind for each ship at a time. An answer counts only for the deck it was asked for. If the thread ends, it is started again with the next question.

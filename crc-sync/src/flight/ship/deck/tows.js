@@ -8,7 +8,7 @@
 //   liftToRaise(deck, use)               { lift, place } with nothing on it, or null
 //   startDue(deck, use, now)        { side, to, way } the next tow that may begin, or null. Those HANDLER ordered go first and wait for no pause between two. Where one of a respot goes is settled here: the best place it gets to now
 //                                   One that stands where nobody parks (its tow was broken off) goes first, before those HANDLER ordered: the others cannot pass. Its tractor is with it, so it needs none of the four
-//   startOf(deck, side, use, now, isStill)   { to, way } for that one, or null; `isStill`: searched for in full · isFree(jet)   where it goes is settled when its tow begins
+//   startOf(deck, side, use, now, isStill, thorough)   { to, way } for that one, or null; `isStill`: searched for in full, to so many places · isFree(jet)   where it goes is settled when its tow begins
 //   rerouteDue(deck, use, now)      { side, way } a tow under way that somebody now stands in the way of, and its way round him from where it is; null: none, or there is no way yet: it waits (rolling.js holds it)
 //   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: those without whom there would be one, a jet or a catapult that launches (no-way.js)
 //                                   One that waits on an elevator to go below: who stays beside it
@@ -239,10 +239,10 @@ function startDue(deck, use, now) {
 }
 
 /** { to, way } of a tow that may begin now, or null. */
-function startOf(deck, side, use, now, isStill) {
+function startOf(deck, side, use, now, isStill, thorough = THOROUGH) {
   const jet = deck.jets[side], { q, shut } = questionFor(deck, side, use, now), find = (to, isQuick) => (R.standingAt(deck, to, side).length ? null : findOnce({ ...q, to, isQuick }, shut));
   const isReached = reachFrom(q);
-  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || q.isShut(to) ? false : isReached(to) ? find(to, !isStill || n >= THOROUGH) : null), isStill ? undefined : A_LOOK);
+  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || q.isShut(to) ? false : isReached(to) ? find(to, !isStill || n >= thorough) : null), isStill ? undefined : A_LOOK);
   const to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
   if (!to) return null;
   const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : find(to, !isStill);

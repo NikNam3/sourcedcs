@@ -40,7 +40,9 @@ function unstick(deck, use, now) {
   if ((use.isLandingAreaReady || use.launching.length) && waiting.some(side => T.startOf(deck, side, opened, now, true))) return null;
   for (const side of waiting.filter(s => T.isFree(deck.jets[s]))) {
     const below = { ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], isBelow: true, to: null } } };
-    if (T.startOf(below, side, use, now, true)) return { moves: [{ side, to: null }] };
+    if (!T.startOf(below, side, use, now, true)) continue;
+    const found = T.startOf(deck, side, use, now, true, Infinity); // before it goes below, every place in full: that takes seconds
+    return found ? { side, ...found } : { moves: [{ side, to: null }] };
   }
   return makeWay(deck, waiting, use, now);
 }

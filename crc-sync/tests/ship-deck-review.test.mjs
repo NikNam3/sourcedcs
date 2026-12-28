@@ -61,9 +61,11 @@ test('AUTO leaves what HANDLER said: the deck set for something else, until the 
   m.run(10);
   assert.deepEqual([m.cold('405').state, m.cold('405').at.f, m.cold('405').isByHand], ['STANDING', 148.3, true]);
   m.say('RESPOT RECOVERY');
-  m.say('TOWSTOP 210');
+  m.run(0.1);
+  const waits = Object.keys(m.values().jets).find(s => m.cold(s).queue !== null && m.cold(s).state === 'STANDING');
+  m.say(`TOWSTOP ${waits}`);
+  assert.deepEqual([m.cold(waits).state, m.cold(waits).queue], ['STANDING', null]);
   m.run(1);
-  assert.deepEqual([m.cold('210').state, m.cold('210').queue], ['STANDING', null]);
   assert.equal(m.cold('405').isByHand, false, 'the deck is set for something else');
 });
 
@@ -121,7 +123,7 @@ test('a tow never waits for ever for a place, and a jet that is stopped touches 
   assert.equal(stopped.size, 4);
   const waiting = () => Object.values(k.values().jets).filter(j => j.state === 'TOWED' || j.queue !== null);
   if (waiting().length) for (const side of stopped) k.say(`AWAY ${side}`); // the four across the deck may shut a way to the bow: then it goes on when they are gone
-  k.run(6);
+  k.run(12, () => !waiting().length);
   assert.deepEqual(waiting(), []);
 });
 
