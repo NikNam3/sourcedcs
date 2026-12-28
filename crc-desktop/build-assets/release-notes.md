@@ -1,3 +1,7 @@
+### Changed in 2.15.1
+
+- **The carrier's APPROACH map can be closed again.** It opens when you sign on as STRIKE, and you can close it.
+
 ### Changed in 2.15.0
 
 - **Four flight lists on the maps:** Sector Inbound and Sector Exit on the Center map, Arrivals and Departures on the Approach map. Sort by a column, choose the columns, drag them where you want.

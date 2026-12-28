@@ -205,4 +205,8 @@ test('FACSFAC sees the ship on its Center map, reads AIR PLAN and has no other p
   const drawn = () => facsfac.page.evaluate(() => crc.maps.readyViews().flatMap(v => v.map.getSource('radar-ships')?._data?.features ?? v.map.getSource('radar-ships')?._data?.geojson?.features ?? []).filter(f => f.properties.is === 'ship').map(f => f.properties.text));
   await expect.poll(drawn, SLOW).toEqual([expect.stringContaining(SHIP)]);
   expect(await facsfac.page.evaluate(() => crc.flights.shipAircraft().length)).toBe(0);
+  const maps = () => page.evaluate(() => crc.dock.dock.api.panels.filter(p => p.id.startsWith('map-')).map(p => p.id));
+  const [map] = await maps();
+  await page.locator('.dv-tab', { hasText: 'APPROACH' }).filter({ hasText: 'CARRIER' }).locator('.dv-default-tab-action').click(); // her flights are on her panels: it need not stay
+  await expect.poll(maps).not.toContain(map);
 });

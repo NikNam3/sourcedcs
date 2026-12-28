@@ -77,7 +77,7 @@ test('no Center stands in for a ship, and she is drawn on her own map and on the
   const own = { type: 'APPROACH', facility: 'SHIP' }, look = { id: 'CVN1', picture: { area: { within: ['SEA'] } } }, areas = [{ id: 'SEA', owners: ['M2'] }, { id: 'LAND', owners: ['M1'] }];
   assert.equal(on('ST', C), 'ASIDE');
   assert.deepEqual(takenOver(C, [C], ['ST', 'M1']), []);
-  assert.deepEqual(highestMaps(['ST', 'M1']).map(mapLabel), ['APPROACH SHIP', 'CENTER']);
+  assert.deepEqual([highestMaps(['ST', 'M1']).map(mapLabel), highestMaps(['ST'])], [['CENTER'], []], 'her map can be closed: her flights are on her panels');
   assert.deepEqual([own, A, C].map(m => isDrawnOn(m, look, areas, ['ST', 'M1'])), [true, false, false]);
   assert.equal(isDrawnOn(C, look, areas, ['ST', 'M2']), true);
 });
