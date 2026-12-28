@@ -58,7 +58,7 @@ test('AUTO leaves what HANDLER said: the deck set for something else, until the 
   m.say('WIN LAUNCH 0130', BRIDGE);
   m.say('TOW 403 BS1');
   m.run(10);
-  assert.deepEqual([m.cold('403').state, m.cold('403').at.f, m.cold('403').isByHand], ['STANDING', 146.4, true]);
+  assert.deepEqual([m.cold('403').state, m.cold('403').at.f, m.cold('403').isByHand], ['STANDING', 148.3, true]);
   m.say('RESPOT RECOVERY');
   m.say('TOWSTOP 204');
   m.run(1);

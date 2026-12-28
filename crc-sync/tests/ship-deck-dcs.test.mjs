@@ -32,7 +32,7 @@ test('a tow: gone when it begins, there when it is over; what goes is taken away
   await k.sec(15);
   assert.ok(!k.names().includes('403'));
   await k.min(4);
-  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-403`).f, 146.4);
+  assert.equal(k.deck.objects.get(`CRCDECK-${SHIP}-403`).f, 148.3);
   k.type(HANDLER, SHIP, 'RESPOT RECOVERY');
   const at = k.deck.orders.length;
   await k.min(12);

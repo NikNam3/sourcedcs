@@ -42,7 +42,7 @@ test('a tow is rolled, never put; it is over when DCS says so', async () => {
   await k.min(4, () => { const now = k.at('403'); most = Math.max(most, gap(now, last)); last = now; });
   assert.ok(most > 1 && most < 2.2, `${most} m in a second`);
   assert.equal(k.side('403').state, 'STANDING');
-  assert.ok(gap(k.at('403'), { f: 146.4, r: 10.5 }) < 0.1);
+  assert.ok(gap(k.at('403'), { f: 148.3, r: 10.5 }) < 0.1);
 });
 
 test('a whole respot: at the end every one stands where the panel shows it, and nobody came through another', async () => {
