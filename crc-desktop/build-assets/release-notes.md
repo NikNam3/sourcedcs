@@ -1,3 +1,12 @@
+### Changed in 2.15.1
+
+- **The carrier's APPROACH map can be closed again.** It opens when you sign on as STRIKE, and you can close it.
+- **ADD EVENT in AIR PLAN adds the launch and its recovery.** Before, only the launch was added.
+- **A launch or recovery you ask for as soon as possible is no longer shown as LATE.** For one with a time you set, LATE now also says that time.
+- **TAXI in FLIGHT DECK works with one press** when the catapult was only proposed.
+- **The deck no longer goes into the hangar after a plan you took back.** Jets sent below for it stay on deck, but for those on an elevator already.
+- **An elevator with a spot kept for players carries no jet, down or up.** FLIGHT DECK says PLAYERS there. In the launch setup these are 2 and 4.
+
 ### Changed in 2.15.0
 
 - **Four flight lists on the maps:** Sector Inbound and Sector Exit on the Center map, Arrivals and Departures on the Approach map. Sort by a column, choose the columns, drag them where you want.

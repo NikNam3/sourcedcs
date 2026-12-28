@@ -3,7 +3,7 @@
 // Which map a held flight is worked on (docs/adr/0210), top down: its Position's own map; while that one cannot be seen, the next higher
 // map that can: the airfield's Ground map, its approach control's Approach map, the Center map. Never a lower one. The map of the
 // highest Position held always stays open, so there is one for every flight. At a ship nothing is above her own maps: no Center covers her
-// Positions (docs/adr/0231). Pure.
+// Positions (docs/adr/0231), and none has to stay: her flights are on her panels too. Pure.
 
 import { facilityOfPosition, worksShips } from '../panels/efsp/facility-topology.js';
 import { isRadarType, rankOf } from './map-types.js';
@@ -19,8 +19,10 @@ function isAbove(map, positionId) {
   return !!home && !worksShips(facilityOfPosition(positionId)) && rankOf(home.type) > 0 && rankOf(map.type) > rankOf(home.type) && (!map.facility || map.facility === facilityOfPosition(positionId));
 }
 
-/** The maps that stay open: those of the held Positions no other held Position's map is above, but for a Position that works on panels. */
-export const highestMaps = (positions) => once(positions.filter(p => opensMap(p) && !positions.some(q => homeMaps(q).some(m => isAbove(m, p)))).flatMap(homeMaps));
+const worksOnPanels = (positionId) => !opensMap(positionId) || worksShips(facilityOfPosition(positionId));
+
+/** The maps that stay open: those of the held Positions no other held Position's map is above, but for a Position that works on panels, as all at a ship do. */
+export const highestMaps = (positions) => once(positions.filter(p => !worksOnPanels(p) && !positions.some(q => homeMaps(q).some(m => isAbove(m, p)))).flatMap(homeMaps));
 
 /**
  * What a map is to the flights of a Position this controller works.

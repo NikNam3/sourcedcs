@@ -45,7 +45,8 @@ function liftRow(look, no, { state }) {
   if (state !== 'AT_DECK') return row(name, GOES[state], '', 'It moves, or waits at the hangar');
   if (by.length) return row(name, by.slice(0, 3).map(side => nameOf(look, side)).join(' '), '', 'Not free: they stand on it or are towed to it');
   if (isShut) return row(name, 'LA', '', 'Not free: the landing area is in use');
-  return isKept ? row(name, 'LOWER', 'ok', 'Free to lower a jet; none is raised here, its spot is kept for players') : row(name, 'FREE', 'ok', 'Free to lower or raise a jet');
+  if (isKept) return row(name, 'PLAYERS', '', 'Not free: its spots are kept for players');
+  return row(name, 'FREE', 'ok', 'Free to lower or raise a jet');
 }
 
 function deckRows(look) {

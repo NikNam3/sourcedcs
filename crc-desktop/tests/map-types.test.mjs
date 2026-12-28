@@ -178,7 +178,7 @@ test('a Position at the ship opens its own panel in place of a map, which is off
   setFacilityTopology(topology);
   assert.deepEqual(mapsAfter([], ['CV_MARSHAL', 'CV_BRIDGE'], []).open, []);
   assert.deepEqual(types(mapsAfter([], ['CV_STRIKE'], []).open), ['APPROACH CARRIER']);
-  assert.deepEqual([types(offeredMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL', 'CV_STRIKE']))], [['APPROACH CARRIER'], [], ['APPROACH CARRIER']]);
+  assert.deepEqual([types(offeredMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL'])), types(highestMaps(['CV_MARSHAL', 'CV_STRIKE']))], [['APPROACH CARRIER'], [], []]);
   assert.deepEqual(panelsAfter([], ['CV_MARSHAL', 'CV_APP_A', 'CV_APP_B']), { open: ['marshalmap', 'approachmap'], close: [] });
   assert.deepEqual(panelsAfter(['CV_MARSHAL', 'CV_APP_A'], ['CV_APP_A', 'LC']), { open: [], close: ['marshalmap'] });
   assert.deepEqual(panelsAfter(['CV_MARSHAL'], []), { open: [], close: [] }, 'a lost link closes nothing');

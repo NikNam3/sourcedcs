@@ -31,6 +31,7 @@ The outline and the paint of the deck are in crc-desktop, the places and zones c
 - A tow takes a minute and more by its way; two crews. Pilots appear 28 minutes before a launch.
 - The launch layout keeps the landing area free of jets, as DCS's zones for taxiing players want it; a real ship parks there.
 - BOTH leaves room for few jets on deck, so most go below, and AUTO does not bring them up again by itself.
+- A respot for something else takes back what the one before ordered and has not begun (2.15.1). Before, a BOTH planned and cancelled within seconds sent the deck below all the same. What HANDLER lowered, and a broken jet, still go.
 - The port places on the bow were moved as the starboard ones were in the trial, and not tried in DCS. The word for "take it off at once" is `AWAY`; the key reads OPEN.
 
 ## After the review
@@ -41,6 +42,7 @@ A fresh review (2026-12-27) found these; each has a test (`tests/ship-deck-revie
 - AUTO took back HANDLER's words within a second, and sent a broken jet to taxi.
 - An elevator stayed down in DCS when the link was lost during its ride. It is called up until DCS says yes.
 - Jets waited for ever: one below turned away from its elevator, one beside another that goes below, a tow whose place was taken. A tow waits three minutes, then takes another place.
+- An elevator with a spot the setup keeps for players carries nobody, down or up (the human, 2.15.1): a player could appear over the open shaft. In LAUNCH that leaves 1 and 3, both parked on: when some must go below, a respot sends those on one of them below too, and LOWER says `NO_ELEVATOR` when no elevator can come free.
 - Cold jets were put on players when the wing began or an elevator came up.
 - The deck turned back and forth during a launch. It is set for the recovery once.
 - A pilot without a side number stood on a catapult that read CLEAR. A catapult the plan does not know stopped the clock of every Facility: now the file is refused.
