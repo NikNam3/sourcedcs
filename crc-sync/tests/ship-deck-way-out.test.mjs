@@ -59,9 +59,9 @@ test('a jet whose tow begins gets no place on the way either', () => {
   assert.ok(seen.length > 0 && seen.every(p => !isOnWay(ways, p, deck.jets[side].type)));
 });
 
-test("the tanker's way from its spot to its catapult is free, as measured on the ship, its wings open; also when it stands on another spot, and while the deck is set for a recovery", () => {
-  const open = (p) => ({ ...p, type: 'S3_OPEN' }), track = [[-11, 30, -90], [6, 9, -30], [32, 8, 0], [36, 11, 37], [43, 19, 49], [49, 19, 0], [55, 19, 0], [59, 18, -5]].map(at); // ahead, right; headed as it went
-  const isClear = (deck, label) => { for (const p of track) for (const o of parked(deck)) assert.ok(gapOf(open(p), o) >= 0.5, `${label}: ${o.side} at ${o.f}/${o.r}, tanker at ${p.f}/${p.r}`); };
+test("the tanker's way from its spot to its catapult is free, as measured on the ship, its wings open from where it swings in; also when it stands on another spot, and while the deck is set for a recovery", () => {
+  const as = (p) => ({ ...p, type: p.f < 32 ? 'S3' : 'S3_OPEN' }), track = [[-11, 30, -90], [6, 9, -30], [32, 8, 0], [36, 11, 37], [43, 19, 49], [49, 19, 0], [55, 19, 0], [59, 18, -5]].map(at); // ahead, right; headed as it went
+  const isClear = (deck, label) => { for (const p of track) for (const o of parked(deck)) assert.ok(gapOf(as(p), o) >= 0.9, `${label}: ${o.side} at ${o.f}/${o.r}, tanker at ${p.f}/${p.r}`); };
   for (const setFor of ['LAUNCH', 'BOTH']) {
     isClear(anew(setFor, []), setFor);
     const deck = anew(setFor, []);
