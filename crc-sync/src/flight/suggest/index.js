@@ -66,7 +66,17 @@ function judge(candidate, run, options) {
   if (open && sample === undefined) return options[by]?.writable && !swallowed(`${text}?`, run) ? { text, open, fact } : null;
   const tried = sample ?? text;
   const got = run(tried);
-  return got.refusal || !got.changes || got.last !== tried ? null : { text, open, fact: got.fact, ...(got.note ? { note: got.note } : {}) };
+  return got.refusal || got.last !== tried ? null
+    : { text, open, fact: got.fact, ...(got.note ? { note: got.note } : {}), ...(got.changes ? {} : { stands: true }) };
+}
+
+const headOf = (text) => text.split(' ')[0];
+const isClosed = (w) => !w.open && w.text.includes(' ');
+
+/** The words without those that stand already, but for one whose kind has one other word left (see the head). */
+function offered(words) {
+  const isAlone = (head) => words.filter(w => !w.stands && isClosed(w) && headOf(w.text) === head).length === 1;
+  return words.filter(w => !w.stands || (isClosed(w) && isAlone(headOf(w.text)))).map(({ stands: _stands, ...w }) => w);
 }
 
 /** The words for the subject as it is in `at`, each tried by `run`. */
@@ -79,7 +89,7 @@ function wordsAt(at, subjectId, hat, sessionHats, ctx, run) {
     const word = judge(c, run, options) ?? (c.whole ? judge({ ...c, text: c.whole }, run, options) : null);
     if (word && !out.some(w => w.text === word.text)) out.push(word);
   }
-  return out;
+  return offered(out);
 }
 
 /** See the head of this file. */
