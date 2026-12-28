@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keysIn, load, look, placeOf, text, MIN } from './helpers/ship-kit.mjs';
 import { hhmm } from '../app/public/js/panels/ship/values.js';
-import { chartOf, dragged, leastMinutes, nextEvent, planAlarms, readTime, shownWindow, troubleOf } from '../app/public/js/panels/ship/airplan/airplan-model.js';
+import { chartOf, dragged, leastMinutes, movedTo, nextEvent, planAlarms, readTime, shownWindow, troubleOf } from '../app/public/js/panels/ship/airplan/airplan-model.js';
 import { planSlots } from '../app/public/js/panels/ship/airplan/airplan-view.js';
 
 const windowsOf = (f) => placeOf(f).facts.airPlan.values.windows;
@@ -34,8 +34,8 @@ test('what keeps a window from being as asked', () => {
   const f = load((x) => { Object.assign(placeOf(x).steering.windows.W3, { lateMin: 6.2 }); x.picture.windows.W2 = { ...x.picture.windows.W2, isRight: false }; });
   assert.ok(f);
   const [w2, w3] = look().windows;
-  assert.deepEqual([troubleOf(look(), w2), troubleOf(look(), w3)], ['WIND OUT OF LIMITS', `LATE 7, ASKED FOR ${hhmm(w3.startAt)}`]);
-  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY R1 WIND OUT OF LIMITS', `LAUNCH L2 LATE 7, ASKED FOR ${hhmm(w3.startAt)}`]);
+  assert.deepEqual([troubleOf(look(), w2), troubleOf(look(), w3)], ['WIND OUT OF LIMITS', `NOW ${hhmm(placeOf(f).steering.windows.W3.startAt)}, PLANNED ${hhmm(w3.startAt)}`]);
+  assert.deepEqual(planAlarms(look()).map(a => a.text), ['RECOVERY R1 WIND OUT OF LIMITS', `LAUNCH L2 NOW ${hhmm(placeOf(f).steering.windows.W3.startAt)}, PLANNED ${hhmm(w3.startAt)}`]);
   assert.equal(troubleOf(look(), { ...w3, asap: true }), '', 'as soon as she can is never late');
   load((x) => { placeOf(x).facts.shipOrder.state = 'MANUAL'; });
   assert.equal(troubleOf(look(), look().windows[0]), 'MANUAL STEERING');
@@ -73,4 +73,22 @@ test('a typed time is the nearest one to come, over midnight too', () => {
   assert.equal(readTime('0010', now), now + 20 * MIN);
   assert.equal(readTime('2340', now), null, 'over, and the server would read it as ten minutes ago');
   assert.deepEqual([readTime('2460', now), readTime('12', now)], [null, null]);
+});
+
+test('a window let go somewhere waits there, then stands where the ship can be ready, and that is no alarm', () => {
+  const f = load(), w = look().windows[1], at = w.startAt - 30 * MIN, asked = { id: w.id, at, minutes: w.minutes, was: w.startAt, isSeen: false };
+  assert.equal(movedTo(look(), asked), null, 'not said yet');
+  const c = chartOf(look(), { asked });
+  assert.deepEqual([c.windows[1].at, c.windows[1].isNew, c.ghost], [(at - look().now) / MIN + 15, true, null], 'where it was let go, not where it was');
+  assert.match(slots({ picks: { picked: w.id, asked }, shown: w }).line.text, /class="wait"/);
+  load((x) => { Object.assign(windowsOf(x).find(o => o.id === w.id), { startAt: at, isNew: true }); placeOf(x).steering.windows[w.id].lateMin = 12; });
+  assert.equal(movedTo(look(), asked), null);
+  assert.equal(troubleOf(look(), look().windows.find(o => o.id === w.id)), '', 'her route is still being made');
+  load((x) => { windowsOf(x).find(o => o.id === w.id).startAt = at + 12 * MIN; });
+  assert.equal(movedTo(look(), asked), null, 'her route is not here yet: no jump to the old place');
+  load((x) => { windowsOf(x).find(o => o.id === w.id).startAt = at + 12 * MIN; placeOf(x).steering.windows[w.id].startAt = at + 12 * MIN; });
+  assert.equal(movedTo(look(), asked), at + 12 * MIN);
+  load((x) => { windowsOf(x).find(o => o.id === w.id).startAt = at; placeOf(x).steering.windows[w.id].startAt = at; });
+  assert.equal(movedTo(look(), asked), false, 'as asked: nothing to say');
+  assert.ok(f);
 });

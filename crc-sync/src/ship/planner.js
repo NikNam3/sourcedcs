@@ -47,6 +47,15 @@ function createTrack(pose, now, plane) {
   return track;
 }
 
+/** The leg a locked window was promised: the same course, and the same start too where that costs no time. She has sailed on since: with that point a little
+ *  too near she would sail a whole circle to it. */
+function legKept(q, start) {
+  const same = chooseLeg({ ...q, mayCut: false, start });
+  if (same && wholeLate(same.lateMin) === 0) return same;
+  const near = chooseLeg(q);
+  return same && (!near || same.lateMin <= near.lateMin) ? same : near;
+}
+
 /**
  * @param {object} q
  * @param {number} q.now mission time, ms
@@ -124,7 +133,7 @@ function planRoute({ now, ship, windows, wind, minWindKt, deckDeg, chart, isHeld
         backMin: queue.length ? Math.max(BACK_MIN.least, queue[0].at - first - mins) : BACK_MIN.unknown,
       };
       const onCourse = fixed && { ...q, courses: [{ courseDeg: fixed.courseDeg, kt: fixed.kt, cost: 0 }] };
-      leg = fixed ? chooseLeg({ ...onCourse, mayCut: false, start: chart.plane.toXY(fixed.start) }) ?? chooseLeg(onCourse) : chooseLeg(q);
+      leg = fixed ? legKept(onCourse, chart.plane.toXY(fixed.start)) : chooseLeg(q);
       if (leg || group.length === 1) break;
       queue.unshift(group.pop());
     }

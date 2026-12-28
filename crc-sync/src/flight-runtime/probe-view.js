@@ -32,7 +32,9 @@ function createProbeView({ areas, pointIndex, lookupsFor, clock, config }) {
     const lookups = lookupsFor(world);
     const t = f && lookups.track(flightId);
     if (!t) return null;
-    const altFt = assignedAltFt(f.facts) ?? t.modeCFt;
+    const assigned = assignedAltFt(f.facts);
+    const isDescending = f.facts.lateral.state === 'APPROACH_CLEARED' && t.modeCFt < assigned; // on the approach it comes down as published (4-8-1)
+    const altFt = (isDescending ? null : assigned) ?? t.modeCFt;
     const fix = fixAt(pointIndex(), directFix(f.facts));
     const courseTrue = fix ? bearingDeg(t, fix) : t.courseDeg;
     const known = areas.all().map(a => lookups.airspace(a.airspaceId)).filter(Boolean);

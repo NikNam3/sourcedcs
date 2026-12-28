@@ -22,6 +22,7 @@ const LINES_UP_M = 300;    // on the runway without taxiing back along it; that 
 const BACK_MS = 9;        // back along the runway and round, 1,100 m in 110 s in DCS (2026-12-27)
 const FINAL_NM_PER_S = 0.05; // what comes in meanwhile, at 180 kt
 const THERE_M = 4;
+const SHORT_M = 12;        // DCS stops a large one so much before the end of its way: a C-17 6 m (2026-12-28)
 const IN_PLACE_M = 15;
 const STANDS_KT = 1;
 const FACING_MS = 60_000;  // two that wait for each other so long do so for ever
@@ -216,7 +217,7 @@ function createTaxiing({ networks, parking, hook, mover, dcs, runway, directory,
         takeoffEnds.refuses(word.end);
         log.warn('DCS does not take off from that runway end', { end: word.end });
       }
-      const isThere = seen.leftM !== null && seen.leftM < THERE_M;
+      const isThere = seen.leftM !== null && (seen.leftM < THERE_M || (seen.leftM < SHORT_M && seen.why === null && ac.groundKt < STANDS_KT));
       const isStuck = [isFacing(ac), isStanding(ac, isThere)].some(Boolean);
       if (isStuck) log.warn('an aircraft that does not get on is taken away', { id: ac.id, type: ac.dcsType, field, spot, at: `${ac.lat.toFixed(5)} ${ac.lon.toFixed(5)}` });
       return { isThere, takesOff: word.mayTakeOff && seen.why === null && seen.isFree, shortOf: toldShort(facts, seen), isStuck };

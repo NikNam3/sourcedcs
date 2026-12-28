@@ -9,9 +9,10 @@
 // from where it comes into the Center's own airspace (`isOwn`, lookups.js ownAreas); only one that never does (OWN_NM) counts from the flight.
 // `back`: the way comes through that airspace also before it comes into the Center's own: a route that cuts a corner of the Center's.
 // An arrival's way ends at its field (`endAt`): nobody behind it is asked.
-// Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only for where that one begins. An airspace
-// flown through for less than LOOK_NM is nobody's next: its own Center, asked the same way, would not find it on the way either and gave the
-// flight straight back (S15L and S15U, to and fro for a minute, 2026-12-27).
+// Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only for where one begins and how far it
+// goes. An airspace flown through for less than LOOK_NM is nobody's next: its Center would have the flight for a corner and give it
+// straight back (S15L and S15U 2026-12-27, S14U and S16U 2026-12-28). Nor has a Center had it after such a corner of its own; only with
+// nothing longer ahead does the corner count, looked for by the mile.
 
 const { legsOver, pointsAlong } = require('../flight/along.js');
 const { heightAhead } = require('../flight/height-ahead.js');
@@ -33,14 +34,21 @@ const sideFor = (course) => DIRECTIONS[Math.round((((course + 180) % 360) / 360)
 function nextOn(legs, heightAt, isOwn, areas) {
   const at = (p) => ({ ...p, altFt: heightAt(p.nm) });
   const isIn = (holds) => (p) => (areas.areaAt(at(p)) ?? []).some(holds);
-  const first = (points, holds) => { for (const p of points) if (isIn(holds)(p)) return p; return null; };
-  const ownNm = first(pointsAlong(legs, LOOK_NM, OWN_NM), isOwn)?.nm ?? 0;
-  const met = first(pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm), (a) => !isOwn(a));
-  if (!met) return null;
-  const owners = nextOwners([at(met)], isOwn, areas);
-  const theirs = (a) => !isOwn(a) && a.ownerPositionIds.some(p => owners.some(o => o.to === p));
-  const back = first(pointsAlong(legs, LOOK_NM, ownNm - LOOK_NM), theirs) !== null;
-  return { owners, back, nm: (first(pointsAlong(legs, STEP_NM, met.nm, Math.max(ownNm, met.nm - LOOK_NM)), theirs) ?? met).nm };
+  const first = (points, holds, also = () => true) => { for (const p of points) if (isIn(holds)(p) && also(p)) return p; return null; };
+  const beginsAt = (met, holds, fromNm) => (first(pointsAlong(legs, STEP_NM, met.nm, Math.max(fromNm, met.nm - LOOK_NM)), holds) ?? met).nm;
+  const isLong = (nm, holds) => [...pointsAlong(legs, STEP_NM, nm + LOOK_NM, nm)].every(isIn(holds));
+  const own = first(pointsAlong(legs, LOOK_NM, 0), isOwn)
+    ?? first(pointsAlong(legs, LOOK_NM, OWN_NM), isOwn, (p) => isLong(beginsAt(p, isOwn, 0), isOwn)) ?? first(pointsAlong(legs, STEP_NM, OWN_NM), isOwn);
+  const ownNm = own?.nm ?? 0;
+  for (const met of pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm)) {
+    const owners = nextOwners([at(met)], isOwn, areas);
+    if (!owners.length) continue;
+    const theirs = (a) => !isOwn(a) && a.ownerPositionIds.some(p => owners.some(o => o.to === p));
+    const nm = beginsAt(met, theirs, ownNm);
+    if (!isLong(nm, theirs)) continue;
+    return { owners, nm, back: first(pointsAlong(legs, LOOK_NM, ownNm - LOOK_NM), theirs) !== null };
+  }
+  return null;
 }
 
 /** The legs over `fixes`, up to `endAt` with one, and how high the flight is along them. */

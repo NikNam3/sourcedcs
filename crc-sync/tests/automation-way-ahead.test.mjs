@@ -112,3 +112,17 @@ test('a sector whose airspace the way comes through before and after my own is n
   assert.equal(nextOf('MINE', all), null);
   assert.equal(nextOf('MINE', all, { lon: at(23) }), 'ROUND');
 });
+
+test('a corner of less than 5 NM is nobody\'s next, wherever the 5 NM looks fall, and who has the flight for one does not give it straight back', () => {
+  const at = (nm) => 29 + nm / NM_PER_DEG;
+  for (let from = 0; from < 10; from += 0.7) {
+    const over = { lon: at(from) };
+    const corner = stripes([20, at(50), 0, 'MINE'], [at(50), at(54), 0, 'CORNER'], [at(54), 40, 0, 'MINE']);
+    assert.equal(nextOf('MINE', corner, over), null, `past the corner, from ${from}`);
+    const through = stripes([20, at(40), 0, 'MINE'], [at(40), at(44), 0, 'CORNER'], [at(44), 40, 0, 'NEXT']);
+    assert.equal(nextOf('MINE', through, over), 'NEXT', `the one behind it, from ${from}`);
+    assert.equal(nextOf('CORNER', through, over), 'NEXT', `taken for the corner: on, not back, from ${from}`);
+    const sliver = stripes([20, at(20), 0, 'BEFORE'], [at(20), at(21), 0, 'LAST'], [at(21), at(55), 0, 'MIDDLE'], [at(55), 40, 0, 'LAST']);
+    assert.notEqual(nextOf('LAST', sliver, over), 'MIDDLE', `a mile of my own is not my turn, from ${from}`);
+  }
+});

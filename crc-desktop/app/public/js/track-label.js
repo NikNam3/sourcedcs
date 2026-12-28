@@ -248,11 +248,12 @@ export function atcSpeed(speedKt) {
  * current altitude toward it (STARS trend arrow; `docs/parallel/research/stars.md` [65 §5-14-4d]), and its assigned heading.
  * The heading is what the controller typed, already magnetic; nothing here
  * converts a bearing. '' when nothing is assigned.
- * @param {{altFt:number|null, hdg:number|null}} assigned
- * @param {number|null} currentFt
+ * @param {{altFt:number|null, hdg:number|null, noTrend?:boolean}} assigned
+ * @param {number|null} reportedFt
  */
-export function atcAssignedText(assigned, currentFt) {
+export function atcAssignedText(assigned, reportedFt) {
   if (!assigned) return '';
+  const currentFt = assigned.noTrend ? null : reportedFt;
   const parts = [];
   // docs/adr/0164: an Alt+wheel preview, not sent yet: marked `?`, no trend arrow (nothing was issued).
   if (assigned.altPreview) parts.push(assignedPreviewText(assigned));

@@ -30,3 +30,10 @@ test('the assigned altitude, not the Mode C, is probed; an entry silences it; on
   assert.equal(view.probeOf(world(150, entry), 'f1'), null, 'permission given');
   assert.ok(calls >= 3);
 });
+
+test('on the approach it is probed at the height it has come down to', () => {
+  const view = createProbeView({ areas, pointIndex: () => null, lookupsFor, clock: { now: () => 0 }, config: { lookAheadMin: 5 } });
+  const w = world(150);
+  w.flights.f1.facts.lateral = { state: 'APPROACH_CLEARED', values: {} };
+  assert.equal(view.probeOf(w, 'f1'), null, 'at 9,000 ft, below the block');
+});

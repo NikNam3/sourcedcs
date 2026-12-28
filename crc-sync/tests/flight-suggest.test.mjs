@@ -89,6 +89,14 @@ test('what is offered is what is typed: the approach it is cleared for behind X,
   assert.ok(t.includes('DCT MARSA') && !t.includes('MARSA'));
 });
 
+test('the runway it has stands beside the other one: a bare ILS or LD never is the opposite end', () => {
+  const approach = { type: 'ILS', start: null, joins: null, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+  const inbound = texts(ask(runway(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach, route: [] }] } })), 'AP', { lookups: TRACKED }));
+  assert.deepEqual(inbound.filter(x => x.startsWith('ILS ')), ['ILS 05', 'ILS 23']);
+  const landing = texts(ask(runway(engineWorld({ f1: { ...held('LC'), surface: ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }] } })), 'LC', { lookups: TRACKED }));
+  assert.notDeepEqual(landing.filter(x => x.startsWith('LD ')), ['LD 23']);
+});
+
 test('X ALT for a VFR flight that has an altitude', () => {
   const at = (rules, alt) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], rules: [rules], vertical: ['ASSIGNED', { alt }] } }), 'AP'));
   assert.deepEqual([['VFR', 70], ['VFR', null], ['IFR', 70]].map(a => at(...a).includes('X ALT')), [true, false, false]);

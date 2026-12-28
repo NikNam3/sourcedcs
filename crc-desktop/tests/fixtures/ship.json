@@ -144,7 +144,7 @@
   ],
   "jets": [
    {
-    "id": "sa8",
+    "id": "sa10",
     "phase": "AIR",
     "rangeNm": 1.12,
     "bearingDeg": 256.6,
@@ -156,7 +156,7 @@
     "headingDeg": 247.7
    },
    {
-    "id": "sa54",
+    "id": "sa57",
     "phase": "AIR",
     "rangeNm": 12.93,
     "bearingDeg": 80.7,
@@ -168,7 +168,7 @@
     "headingDeg": 260.7
    },
    {
-    "id": "sa56",
+    "id": "sa59",
     "phase": "AIR",
     "rangeNm": 11.88,
     "bearingDeg": 359.7,
@@ -182,7 +182,7 @@
   ],
   "cameBack": [
    {
-    "id": "sa74",
+    "id": "sa77",
     "side": "401",
     "type": "FA-18C_hornet",
     "callsign": null,
@@ -211,7 +211,7 @@
   "proposed": {
    "approachAt": {},
    "angels": {
-    "sa56": 20
+    "sa59": 20
    },
    "approach": {},
    "level": {},
@@ -222,7 +222,7 @@
    "isWorked": true,
    "units": [
     {
-     "id": "sa66",
+     "id": "sa69",
      "side": "400",
      "type": "FA18",
      "f": -11,
@@ -592,9 +592,9 @@
    ],
    "noWay": {},
    "proposed": {
-    "sa66": "CVN72/CAT3",
-    "sa68": "CVN72/CAT4",
-    "sa71": "CVN72/CAT3"
+    "sa69": "CVN72/CAT3",
+    "sa71": "CVN72/CAT4",
+    "sa74": "CVN72/CAT3"
    }
   }
  },
@@ -1212,7 +1212,7 @@
   "records": [
    {
     "kind": "flight",
-    "id": "f12",
+    "id": "f14",
     "callsign": "MAULER61",
     "aircraft": {
      "type": "S-3B Tanker",
@@ -1220,7 +1220,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "1641",
+    "beacon": "7341",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1383,7 +1383,7 @@
    },
    {
     "kind": "flight",
-    "id": "f60",
+    "id": "f63",
     "callsign": "DAGGER405",
     "aircraft": {
      "type": null,
@@ -1391,7 +1391,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2343",
+    "beacon": "3503",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1554,7 +1554,7 @@
    },
    {
     "kind": "flight",
-    "id": "f62",
+    "id": "f65",
     "callsign": "DAGGER406",
     "aircraft": {
      "type": null,
@@ -1562,7 +1562,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0260",
+    "beacon": "3060",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1725,7 +1725,7 @@
    },
    {
     "kind": "flight",
-    "id": "f82",
+    "id": "f85",
     "callsign": "DAGGER400",
     "aircraft": {
      "type": null,
@@ -1733,7 +1733,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0410",
+    "beacon": "1571",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1896,7 +1896,7 @@
    },
    {
     "kind": "flight",
-    "id": "f84",
+    "id": "f87",
     "callsign": "407",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -1904,7 +1904,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7233",
+    "beacon": "2536",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2067,7 +2067,7 @@
    },
    {
     "kind": "flight",
-    "id": "f86",
+    "id": "f89",
     "callsign": "410",
     "aircraft": {
      "type": "FA-18C_hornet",
@@ -2075,7 +2075,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2742",
+    "beacon": "3133",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2286,7 +2286,7 @@
         }
        ]
       },
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "state": "CLOSED",
@@ -4323,7 +4323,7 @@
         "band": "X",
         "ident": "TKR"
        },
-       "aircraft": "sa8",
+       "aircraft": "sa10",
        "phase": "CIRCLE",
        "besideAt": null
       },
@@ -4415,12 +4415,12 @@
   "shipAircraft": [
    {
     "kind": "shipAircraft",
-    "id": "sa8",
+    "id": "sa10",
     "ship": "CVN72",
     "side": "727",
     "type": "S-3B Tanker",
     "unit": 9001,
-    "flightId": "f12",
+    "flightId": "f14",
     "life": {
      "state": "ACTIVE"
     },
@@ -4476,12 +4476,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa54",
+    "id": "sa57",
     "ship": "CVN72",
     "side": "405",
     "type": null,
     "unit": 405,
-    "flightId": "f60",
+    "flightId": "f63",
     "life": {
      "state": "ACTIVE"
     },
@@ -4537,12 +4537,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa56",
+    "id": "sa59",
     "ship": "CVN72",
     "side": "406",
     "type": null,
     "unit": 406,
-    "flightId": "f62",
+    "flightId": "f65",
     "life": {
      "state": "ACTIVE"
     },
@@ -4598,12 +4598,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa66",
+    "id": "sa69",
     "ship": "CVN72",
     "side": "400",
     "type": null,
     "unit": 400,
-    "flightId": "f82",
+    "flightId": "f85",
     "life": {
      "state": "ACTIVE"
     },
@@ -4659,12 +4659,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa68",
+    "id": "sa71",
     "ship": "CVN72",
     "side": "407",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f84",
+    "flightId": "f87",
     "life": {
      "state": "ACTIVE"
     },
@@ -4720,12 +4720,12 @@
    },
    {
     "kind": "shipAircraft",
-    "id": "sa71",
+    "id": "sa74",
     "ship": "CVN72",
     "side": "410",
     "type": "FA-18C_hornet",
     "unit": null,
-    "flightId": "f86",
+    "flightId": "f89",
     "life": {
      "state": "ACTIVE"
     },
@@ -4783,7 +4783,7 @@
   "views": {},
   "sections": {},
   "options": {
-   "f12": {
+   "f14": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -6638,7 +6638,7 @@
      "requests": []
     }
    },
-   "f60": {
+   "f63": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -8494,7 +8494,7 @@
      "requests": []
     }
    },
-   "f62": {
+   "f65": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -10349,7 +10349,7 @@
      "requests": []
     }
    },
-   "f82": {
+   "f85": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -12204,7 +12204,7 @@
      "requests": []
     }
    },
-   "f84": {
+   "f87": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -14059,7 +14059,7 @@
      "requests": []
     }
    },
-   "f86": {
+   "f89": {
     "CV_BRIDGE": {
      "rules": {
       "fact": "rules",
@@ -15926,7 +15926,7 @@
        "^CLOSE$",
        "^X WIN$"
       ],
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16044,7 +16044,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16163,7 +16163,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16281,7 +16281,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16398,7 +16398,7 @@
        "^CLOSE$",
        "^X WIN$"
       ],
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16515,7 +16515,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16635,7 +16635,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -16755,7 +16755,7 @@
        "^X WIN$"
       ],
       "reason": "CV_BRIDGE may",
-      "version": 6
+      "version": 9
      },
      "landingArea": {
       "fact": "landingArea",
@@ -17444,7 +17444,7 @@
      "requests": []
     }
    },
-   "sa8": {
+   "sa10": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -17925,7 +17925,7 @@
      "requests": []
     }
    },
-   "sa54": {
+   "sa57": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -18406,7 +18406,7 @@
      "requests": []
     }
    },
-   "sa56": {
+   "sa59": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -18887,7 +18887,7 @@
      "requests": []
     }
    },
-   "sa66": {
+   "sa69": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",
@@ -19329,487 +19329,6 @@
       ],
       "reason": "CV_HANDLER may",
       "version": 1
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    }
-   },
-   "sa68": {
-    "CV_BRIDGE": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_DEP": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": true,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_HANDLER": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "reason": "CV_STRIKE may",
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_MARSHAL": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_PRIFLY": {
-     "launch": {
-      "fact": "launch",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_STRIKE": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_A": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 2
-     },
-     "recovery": {
-      "fact": "recovery",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^SWEET$",
-       "^CKIN$",
-       "^FUEL$",
-       "^EAT$",
-       "^ESTB$",
-       "^COMM$",
-       "^X COMM$",
-       "^WO$",
-       "^SPIN$",
-       "^ZONE$",
-       "^HOOKUP$",
-       "^HOOKDN$",
-       "^AGAIN$",
-       "^X AGAIN$"
-      ],
-      "version": 0
-     },
-     "tanker": {
-      "fact": "tanker",
-      "writable": false,
-      "shape": "choice",
-      "choices": [
-       "SOUR"
-      ],
-      "tokens": [
-       "^SOUR$"
-      ],
-      "reason": "CV_DEP may",
-      "version": 0
-     },
-     "requests": []
-    },
-    "CV_APP_B": {
-     "launch": {
-      "fact": "launch",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^LIST$",
-       "^X LIST$",
-       "^EVT$",
-       "^ORD$",
-       "^CAT$",
-       "^HOLD$",
-       "^X HOLD$",
-       "^UP$",
-       "^DOWN$",
-       "^TAXI$",
-       "^POPEYE$",
-       "^ONTOP$",
-       "^KILO$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 2
      },
      "recovery": {
       "fact": "recovery",
@@ -19850,6 +19369,487 @@
     }
    },
    "sa71": {
+    "CV_BRIDGE": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_DEP": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": true,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_HANDLER": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "reason": "CV_STRIKE may",
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_MARSHAL": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_PRIFLY": {
+     "launch": {
+      "fact": "launch",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_STRIKE": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_A": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    },
+    "CV_APP_B": {
+     "launch": {
+      "fact": "launch",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIST$",
+       "^X LIST$",
+       "^EVT$",
+       "^ORD$",
+       "^CAT$",
+       "^HOLD$",
+       "^X HOLD$",
+       "^UP$",
+       "^DOWN$",
+       "^TAXI$",
+       "^POPEYE$",
+       "^ONTOP$",
+       "^KILO$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 2
+     },
+     "recovery": {
+      "fact": "recovery",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^SWEET$",
+       "^CKIN$",
+       "^FUEL$",
+       "^EAT$",
+       "^ESTB$",
+       "^COMM$",
+       "^X COMM$",
+       "^WO$",
+       "^SPIN$",
+       "^ZONE$",
+       "^HOOKUP$",
+       "^HOOKDN$",
+       "^AGAIN$",
+       "^X AGAIN$"
+      ],
+      "version": 0
+     },
+     "tanker": {
+      "fact": "tanker",
+      "writable": false,
+      "shape": "choice",
+      "choices": [
+       "SOUR"
+      ],
+      "tokens": [
+       "^SOUR$"
+      ],
+      "reason": "CV_DEP may",
+      "version": 0
+     },
+     "requests": []
+    }
+   },
+   "sa74": {
     "CV_BRIDGE": {
      "launch": {
       "fact": "launch",

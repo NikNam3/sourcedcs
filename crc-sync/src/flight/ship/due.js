@@ -20,13 +20,16 @@ const { windowsOf, runningWindow, landingAreaOf, launchingCatapults, holdsShip, 
 
 const world = (subjectId, fact, kind, args = {}) => ({ source: 'world', subjectId, fact, kind, args });
 
+/** A recovery so near is locked: the world does it within the second. */
+const isToLock = (w, now) => w.state === 'PLANNED' && lands(w) && w.startAt - now <= LIMITS.lockMin * MINUTE_MS;
+
 function windowInputs(w, { ship, motion, now, isHeld, running }) {
   const to = (kind) => [world(ship, 'airPlan', kind, { window: w.id })];
   if (isOver(w)) return [];
   if (motion === 'LOST') return to('drop');
   if (isAhead(w)) {
     if (now - w.startAt >= LIMITS.lateMaxMin * MINUTE_MS) return to('drop');
-    if (w.state === 'PLANNED' && lands(w) && w.startAt - now <= LIMITS.lockMin * MINUTE_MS) return to('lock');
+    if (isToLock(w, now)) return to('lock');
     return now >= w.startAt && motion === 'STEADY' && !running ? to('open') : [];
   }
   if (now < endOf(w)) return w.state === 'CLOSING' && !isHeld ? to('done') : [];
@@ -62,4 +65,4 @@ function shipInputs(w, lookups, now) {
   });
 }
 
-module.exports = { shipInputs };
+module.exports = { shipInputs, isToLock };

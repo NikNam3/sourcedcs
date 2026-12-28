@@ -67,7 +67,9 @@ Low approaches, touch-and-go, circling, visual and radar approaches are refused.
 
 DCS lands its aircraft on one end of a runway at a time (seen at Incirlik, Hatay and Konya). It is not always the end into the wind (Hatay: 8 kt of tailwind), and no
 script function we know tells which. So crc-sync remembers what it saw (`traffic/landing-ends.js`; human, 2026-12-26): an end DCS took a landing for and did not land on is
-refused, and where it landed the other end is. The newest counts, so one end is always open. Nothing is learned while a player or a moving aircraft is near the field,
+refused, and where it landed the other end is. The newest counts, so one end is always open. An end DCS has been
+landing on is refused only after two landings in a row it does not make (2026-12-28: after ten landings on 05 one was broken off, and everybody was sent to 23 with the wind
+behind them). Nothing is learned while a player or a moving aircraft is near the field,
 with something on the runway, from an order DCS did not take, or from a go-around the strip or the pilot asked for.
 
 An approach clearance to a refused end is `UNABLE_RUNWAY`: the strip does not take it, and the pilot says "unable runway two three, request I L S runway zero five

@@ -56,6 +56,7 @@ test('the assigned line carries a trend toward the assigned altitude, and the ty
   assert.equal(L.atcAssignedText({ altFt: 6000, hdg: 250 }, 12000), 'A060↓ H250');
   assert.equal(L.atcAssignedText({ altFt: 18000, hdg: null }, 12000), 'A180↑');
   assert.equal(L.atcAssignedText({ altFt: 6000, hdg: null }, 6100), 'A060', 'level at it: no arrow');
+  assert.equal(L.atcAssignedText({ altFt: 6000, hdg: null, noTrend: true }, 2500), 'A060', 'on the approach: no arrow back up');
   assert.equal(L.atcAssignedText({ altFt: null, hdg: 5 }, null), 'H005');
   assert.equal(L.atcAssignedText(null, 1000), '');
 });
