@@ -12,14 +12,16 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 1. **There is no list of places.** `ship/deck/layout.js` looks over the deck metre by metre. The ship's plan says only on which parts jets are packed for each setting, on which headings and from which end (`packs`). The names (`BS1`, `F3`) stay for
    HANDLER's words and for the drag in the panel.
 2. **What is used stays clear** (`ship/deck/keep-clear.js`), worked out from the drawing: the catapults in use, the landing area with a lane beside it from the wires, the places after landing for each pilot and two more, the spots kept for players and
-   one working elevator, both with the ground before them, and the rescue helicopter's spot. An elevator with a kept spot, or somebody on it, is not the working one.
+   one working elevator, both with the ground before them, and the rescue helicopter's spot. An elevator with a kept spot, or somebody on it, is not the working one. Which one works changes with
+   everybody who taxis over it, so no parked jet is moved for the ground before it; it only gets no new one.
 3. **A jet that stands where it may stay is not moved.** One goes when it is in the way, or when it shuts in one that is. A broken jet moves nobody; it goes below when it has to move anyway, or in quiet time when it gets out (ADR 0232).
 4. **For a launch those needed last go deepest**: Hawkeyes, the Viking, Tomcats, Hornets. The plan orders the tows; which place each gets is settled when its tow begins, the best one it can reach then. So a deck set after another is less neatly sorted
    than the one a mission begins with.
 5. **At most 25 aircraft and kept spots.** What finds no place goes below, and so does a helicopter.
 6. **What HANDLER parked stands**, through every respot of AUTO, also for something else, and the others are parked round it. His own RESPOT lets go of it. This changes ADR 0232, decision 3, for jets on deck.
 7. **There is always a next move** (`ship/deck/stuck.js`): when nothing rolls and nobody finds a way for half a minute, each is tried in full, then one that finds no place goes below, then a parked jet that alone shuts
-   one in goes elsewhere. If none of it helps, the panel says NO WAY, now also for one ordered below.
+   one in goes elsewhere. If none of it helps, the panel says NO WAY, now also for one ordered below. Nobody is sent below for a
+   catapult that launches or a landing area that is READY: that opens again, and until then places in it are left out.
 8. **The search runs in a thread of its own** (`flight-runtime/ships/deck/thinker.js`), one question of a kind for each ship at a time. An answer counts only for the deck it was asked for. If the thread ends, it is started again with the next question.
 9. **Ways are checked every half metre** before they are taken; every two metres let a tail come to 0.4 m of another in a turn. Parked jets are at least 0.6 m apart by their outlines.
 10. **A pilot always has a way out** (`ship/deck/way-out.js`). From every pilot's aircraft on deck, and from every spot kept for players, a way to each catapult in use stays free; while nobody is launched it leads to the open deck beside the

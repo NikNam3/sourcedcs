@@ -2,7 +2,7 @@
 
 // What is done when jets wait, nothing rolls and none of them finds a way (docs/adr/0235): there is always a next move, or the panel says NO WAY for good. Pure, and slow.
 //   unstick(deck, use, now)   { side, to, way } a tow that can begin after all · { moves } other goals for some, for `park` · null: nothing helps, or it is not the time to ask
-// First every one that waits is tried in full. Then one that finds no place on deck goes below. Then one that is parked goes elsewhere, where without it alone one gets out.
+// First every one that waits is tried in full. If one would get away but for a catapult that launches or a landing area that is READY, all wait: that opens again. Then one that finds no place on deck goes below. Then one that is parked goes elsewhere, where without it alone one gets out.
 
 const T = require('./tows.js');
 const G = require('./geometry.js');
@@ -36,6 +36,8 @@ function unstick(deck, use, now) {
     const found = T.startOf(deck, side, use, now, true);
     if (found) return { side, ...found };
   }
+  const opened = { ...use, isLandingAreaReady: false, launching: [] };
+  if ((use.isLandingAreaReady || use.launching.length) && waiting.some(side => T.startOf(deck, side, opened, now, true))) return null;
   for (const side of waiting.filter(s => T.isFree(deck.jets[s]))) {
     const below = { ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], isBelow: true, to: null } } };
     if (T.startOf(below, side, use, now, true)) return { moves: [{ side, to: null }] };

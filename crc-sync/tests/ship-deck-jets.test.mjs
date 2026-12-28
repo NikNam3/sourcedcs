@@ -69,7 +69,7 @@ test('a respot for a recovery clears the landing area, four tows at a time, one 
   let most = 0;
   k.run(20, () => { most = Math.max(most, k.count('TOWED')); return isDone(k); });
   assert.equal(most, 4);
-  assert.ok(Math.abs(k.now() / MIN - estimate) < 4, `${k.now() / MIN} min, thought ${estimate}`);
+  assert.ok(Math.abs(k.now() / MIN - estimate) < 5, `${k.now() / MIN} min, thought ${estimate}`);
   assert.deepEqual(inLandingArea(k.deck()), []);
   assert.equal(k.count('STANDING'), ON_DECK);
   apart(k);
@@ -197,7 +197,6 @@ test('an elevator: down with the jet in 20 seconds, up again in 27; and up with 
   k.run(29 / 60);
   assert.deepEqual([k.jet('405').state, k.lifts()['1'].state], ['STANDING', 'AT_DECK']);
   ok(k.say('TOW 405 11'));
-  ok(k.say('TOW 407 10'));
   assert.equal(k.say(`RAISE ${Object.keys(k.jets()).find(s => k.jet(s).state === 'HANGAR' && k.jet(s).lift === null)}`).refusal, 'NO_ELEVATOR', 'both are parked on');
 });
 

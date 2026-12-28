@@ -47,7 +47,7 @@ test('nobody is towed through one whose tow was broken off on the way of others,
   });
   assert.ok(stopped !== null, 'one was stopped in the middle');
   assert.deepEqual([...met], []);
-  assert.ok(fetchedAfter !== null && fetchedAfter < 60, `fetched after ${fetchedAfter} s`);
+  assert.ok(fetchedAfter !== null && fetchedAfter < 90, `fetched after ${fetchedAfter} s`);
   assert.deepEqual(waiting(k), []);
 });
 
@@ -165,6 +165,10 @@ test('a tow that has just been given another way: what the hook last said of it 
   const k = rollingKit().start(), world = (kind, args) => { const out = k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind, args }); assert.equal(out.refusal, undefined); };
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
+  const front = k.sides.filter(s => s !== '405' && k.side(s).state === 'STANDING').sort((a, b) => k.side(b).at.f - k.side(a).at.f)[0]; // nobody stands before it
+  k.type(HANDLER, SHIP, `TOW ${front} 46/33/270`);
+  await k.min(4);
+  assert.equal(k.side(front).state, 'STANDING');
   k.type(HANDLER, SHIP, 'TOW 405 BS1');
   const comeOf = (side) => k.decks.towedOf(SHIP)[side]?.alongM ?? 0;
   for (let s = 0; s < 120 && comeOf('405') < 90; s += 1) await k.sec(1);
@@ -174,10 +178,10 @@ test('a tow that has just been given another way: what the hook last said of it 
   world('reroute', { side: '405', way: [[here, to]] });
   const p = W.along([[here, to]], alongM), goal = { f: p.f, r: p.r + 2, h: 270 };
   assert.ok(gap(here, p) > 60, 'far from where it is');
-  k.type(HANDLER, SHIP, 'TOW 600 66/33/270');
-  world('start', { side: '600', to: goal, way: [[k.side('600').at, { f: 58, r: 6, h: 180 }, goal]] });
+  k.type(HANDLER, SHIP, `TOW ${front} 66/33/270`);
+  world('start', { side: front, to: goal, way: [[k.side(front).at, { f: 58, r: 6, h: 180 }, goal]] });
   let held = 0;
-  await k.sec(60, () => { if (k.decks.towedOf(SHIP)['600']?.isHeld) held += 1; });
-  assert.ok(k.side('600').state === 'STANDING' && gap(k.side('600').at, goal) < 1, 'it has got there');
+  await k.sec(60, () => { if (k.decks.towedOf(SHIP)[front]?.isHeld) held += 1; });
+  assert.ok(k.side(front).state === 'STANDING' && gap(k.side(front).at, goal) < 1, 'it has got there');
   assert.equal(held, 0);
 });

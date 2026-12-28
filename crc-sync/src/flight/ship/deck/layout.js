@@ -42,8 +42,8 @@ function liftToWork(deck, setFor) {
 }
 
 const known = new WeakMap(); // plan -> question -> { may, places: type -> where one may stand, the best first }
-function groundFor(deck, setFor) {
-  const { plan, landers = 0 } = deck, lift = liftToWork(deck, setFor), key = `${setFor} ${landers} ${lift}`;
+function groundFor(deck, setFor, lift = liftToWork(deck, setFor)) {
+  const { plan, landers = 0 } = deck, key = `${setFor} ${landers} ${lift}`;
   if (!known.has(plan)) known.set(plan, new Map());
   const all = known.get(plan);
   if (!all.has(key)) all.set(key, { may: roomToPark({ plan, setFor, landers, lift }), places: new Map() });
@@ -67,9 +67,10 @@ function candidates(deck, setFor, type) {
 }
 
 /** Whether one may be parked there: on one of the parts of the deck jets are packed on, and clear of all that is used. */
-const isParking = (deck, setFor, p, type) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor).may(p, type);
+const isParking = (deck, setFor, p, type, lift) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor, lift).may(p, type);
 const mayStay = (deck, setFor, jet) => jet.isByHand || isParking(deck, setFor, R.goalOf(jet), jet.type);
-const isInWay = (deck, jet) => R.isIdle(jet) && !isParking(deck, deck.setFor, jet.at, jet.type) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
+/** The ground before the elevator does not count: which one works changes with everybody who taxis over it, and nobody is moved for that. */
+const isInWay = (deck, jet) => R.isIdle(jet) && !isParking(deck, deck.setFor, jet.at, jet.type, null) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
 
 /** Whether a jet at p is clear of all those. */
 function isApart(p, type, others) {
@@ -81,13 +82,14 @@ function isApart(p, type, others) {
 const withHull = (o) => ({ ...o, hull: hullOf(o) });
 const unitsOf = (deck) => deck.units.map(u => withHull({ f: u.f, r: u.r, h: u.h ?? 0, type: u.type, unit: u.unit }));
 
-/** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way. */
+/** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way, false nobody gets there now, which is no try. */
 function placeFor(deck, setFor, type, { taken, ways }, find, tries = TRIES) {
   const tried = [];
   for (const p of candidates(deck, setFor, type)) {
     if (tried.some(q => q.h === p.h && G.gap(q, p) < NEAR_M) || !isApart(p, type, taken) || isOnWay(ways, p, type)) continue;
     const way = find(p, tried.length);
     if (way) return { to: p, way };
+    if (way === false) continue;
     tried.push(p);
     if (tried.length >= tries) return null;
   }

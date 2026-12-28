@@ -242,7 +242,7 @@ function startDue(deck, use, now) {
 function startOf(deck, side, use, now, isStill) {
   const jet = deck.jets[side], { q, shut } = questionFor(deck, side, use, now), find = (to, isQuick) => (R.standingAt(deck, to, side).length ? null : findOnce({ ...q, to, isQuick }, shut));
   const isReached = reachFrom(q);
-  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || !isReached(to) ? null : find(to, !isStill || n >= THOROUGH)), isStill ? undefined : A_LOOK);
+  if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || q.isShut(to) ? false : isReached(to) ? find(to, !isStill || n >= THOROUGH) : null), isStill ? undefined : A_LOOK);
   const to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
   if (!to) return null;
   const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : find(to, !isStill);

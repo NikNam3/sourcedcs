@@ -10,6 +10,7 @@ const { gapOf } = require('../src/flight/ship/deck/outline.js');
 const { layoutFor, isInWay, liftToWork } = require('../src/flight/ship/deck/layout.js');
 const { blockersOf, startOf } = require('../src/flight/ship/deck/tows.js');
 const { unstick } = require('../src/flight/ship/deck/stuck.js');
+const { isInCatapultArea } = require('../src/flight/ship/deck/catapult-area.js');
 
 const TYPES = ['E2', 'E2', 'S3', 'F14', 'F14', 'F14', 'F14', ...Array(12).fill('FA18')];
 const STANDING = { state: 'STANDING', at: null, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, isLeft: false, mark: null };
@@ -116,4 +117,22 @@ test('nothing rolls and one that is parked shuts all the others in: it makes way
   assert.equal(found?.moves?.[0].side ?? found?.side, '321', JSON.stringify(found));
   jets['321'].isByHand = true;
   assert.equal(unstick(deck, USE, 29_000), null, 'HANDLER wants it there: NO WAY');
+});
+
+test('somebody who taxis over the working elevator moves no jet that is parked before another one', () => {
+  const deck = packed('LAUNCH'), over = { ...deck, units: [{ unit: 9001, type: 'S-3B Tanker', f: 19.3, r: 28, h: 0 }] };
+  assert.equal(liftToWork(deck, 'LAUNCH'), '1');
+  assert.notEqual(liftToWork(over, 'LAUNCH'), '1');
+  assert.deepEqual(Object.keys(over.jets).filter(s => isInWay(over, over.jets[s])), []);
+});
+
+test('while a catapult launches the deck is set all the same, clear of it; and nobody goes below for what opens again', () => {
+  const deck = packed('LAUNCH'), use = { ...USE, launching: ['1'] };
+  deck.setFor = 'RECOVERY';
+  const first = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'STANDING').sort((a, b) => deck.jets[b].at.f - deck.jets[a].at.f)[0];
+  deck.jets[first].queue = 1;
+  const found = startOf(deck, first, use, 0, true);
+  assert.ok(found && !isInCatapultArea(plan, found.to, '1', deck.jets[first].type));
+  // the bow is full but for the launching catapult, and landings go on: it waits
+  assert.equal(unstick(deck, { isLandingAreaClosed: false, isLandingAreaReady: true, launching: ['1', '2'] }, 29_000)?.moves, undefined);
 });
