@@ -56,6 +56,7 @@ static int l_setRoute(lua_State *s) { // the same table
   for (int i = 0; i < n; i++) { lua.rawgeti(s, 2, i + 1); route[i] = lua.tonumber(s, -1); lua.settop(s, 2); }
   return yesNo(s, aircraftSetRoute(idOf(s), route, n / 3));
 }
+static int l_nudge(lua_State *s) { double by[3] = { lua.tonumber(s, 2), lua.tonumber(s, 3), lua.tonumber(s, 4) }; return yesNo(s, aircraftNudge(idOf(s), by)); } // id, x, y, z in metres
 static int l_status(lua_State *s) { int v = towerStatus(idOf(s)); return v < 0 ? 0 : number(s, v); }
 static int l_setStatus(lua_State *s) { return yesNo(s, towerSetStatus(idOf(s), (int)lua.tonumber(s, 2))); }
 static int l_mayLand(lua_State *s) { int v = towerMayLand(idOf(s)); return v < 0 ? 0 : yesNo(s, v); }
@@ -77,7 +78,7 @@ static int l_setDeckApproach(lua_State *s) { // the same two, minute of the miss
 __declspec(dllexport) int luaopen_source_ground(lua_State *s) {
   static const struct { const char *name; Function f; } functions[] = {
     { "open", l_open }, { "pose", l_pose }, { "aim", l_aim }, { "setAim", l_setAim }, { "setPace", l_setPace }, { "wanted", l_wanted }, { "setWanted", l_setWanted }, { "route", l_route },
-    { "setRoute", l_setRoute }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand },
+    { "setRoute", l_setRoute }, { "nudge", l_nudge }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand },
     { "deckPlace", l_deckPlace }, { "setDeckPlace", l_setDeckPlace }, { "leaveSpot", l_leaveSpot },
     { "deckStatus", l_deckStatus }, { "setDeckStatus", l_setDeckStatus }, { "setDeckApproach", l_setDeckApproach }, { "deckCase", l_deckCase } };
   HMODULE dll = GetModuleHandleA("lua.dll");

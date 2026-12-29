@@ -8,6 +8,7 @@ it likes, and there are no simulated departures.
 | `SourceGround.lua` | The DCS hook: takes crc-sync's questions (described in its head) |
 | `movement.lua` | One aircraft: its way, where it stops, what DCS's tower is told. Pure |
 | `deck.lua` | One cold jet or display object on a ship's deck, moved in the ship's own frame (`docs/adr/0229`). Pure |
+| `final.lua` | One aircraft's last mile to a ship's wires: held on the line DCS's pilot misses by a few metres (`docs/adr/0225`). Pure |
 | `pace.lua` | How fast it may taxi at each place of its way. Pure |
 | `way.lua` | Turns a way into the curve DCS drives along. Pure |
 | `native/` | `source_ground.dll`: reads and writes the aircraft's own taxi route, where an object on a deck stands, which spot a ship keeps for an aircraft, what her tower has written down for it and when its approach to her begins. Decides nothing |

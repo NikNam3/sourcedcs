@@ -297,5 +297,42 @@ test("deck: a heading over the bow is turned the short way; one that is gone is 
   assert(deck.step(m, body, nil, 0.02) == false)
 end)
 
+local final, fakeFinal = require("final"), require("fake-final")
+local ORDER = { line = { f = 0, r = 10, deg = 9 }, touchF = -88, upM = 22, slope = 0.0625 }
+local function flyDown(o, seconds, held)
+  local b, m, isOn = fakeFinal(o), final.new(ORDER), true
+  for _ = 1, seconds * 30 do
+    if held and isOn then isOn = final.step(m, b, 1 / 30) end
+    b.fly(1 / 30)
+  end
+  return b, m, isOn
+end
+
+test("one that comes down beside and above the line is on it at the touchdown and takes a wire", function()
+  for _, heading in ipairs({ 0, 2.1, -1 }) do
+    local o = { f = -1400, right = 40, y = 112, shipHeading = heading }
+    local alone = flyDown(o, 70, false)
+    assert(alone.ms > 20, "without it, it floats over")
+    local b, _, isOn = flyDown(o, 70, true)
+    near(b.right, 0, 0.5)
+    assert(b.ms == 0 and not isOn, "aboard, and it is let go")
+    assert(b.most < 0.2, "never thrown")
+  end
+end)
+
+test("one that is not on this final is left alone", function()
+  for _, o in ipairs({ { f = -3000, right = 0, y = 210 }, { f = -900, right = 400, y = 73 }, { f = -900, right = 0, y = 180 }, { f = 60, right = 0, y = 60 } }) do
+    local b, m = fakeFinal(o), final.new(ORDER)
+    for _ = 1, 10 do assert(final.step(m, b, 1 / 30)) b.f = b.f + 1 end
+    assert(b.nudged == 0)
+  end
+end)
+
+test("one that is gone is over", function()
+  local b, m = fakeFinal({ f = -900, right = 0, y = 73 }), final.new(ORDER)
+  b.isGone = true
+  assert(not final.step(m, b, 1 / 30))
+end)
+
 print(ran .. " tests, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

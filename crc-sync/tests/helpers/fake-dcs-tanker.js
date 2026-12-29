@@ -19,7 +19,7 @@ const norm = (deg) => ((deg % 360) + 360) % 360;
 function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
   const planes = new Map(); // group name -> what stands or flies
   const asked = [];
-  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, recoveryCase: 1, knowsApproach: true, hook: { canTaxi: () => true, letTaxi, canSetApproach: () => f.knowsApproach, askCase, setApproach }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
+  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, recoveryCase: 1, knowsApproach: true, knowsFinal: true, hook: { canTaxi: () => true, letTaxi, canSetApproach: () => f.knowsApproach, askCase, setApproach, canHoldFinal: () => f.knowsFinal, holdFinal }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
   let units = 9000;
 
   const points = (lua) => [...lua.matchAll(/\{(-?[\d.]+),(-?[\d.]+),(-?\d+),([\d.]+)\}/g)].map(m => ({ lat: Number(m[1]), lon: Number(m[2]), altM: Number(m[3]), kt: Number(m[4]) / MS_PER_KT }));
@@ -41,6 +41,12 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
     const isSet = shipId === SHIP_OBJECT && p?.phase === 'HOME';
     if (isSet) p.sec = homeSec - 60; // measured: some four minutes to the deck
     onAnswer(isSet);
+  }
+
+  /** It is held on the line to the wires. */
+  function holdFinal(order, onAnswer) {
+    asked.push({ what: 'final', name: [...planes.values()].find(x => x.unit + OBJECT_IDS === order.id)?.name, lua: null, order });
+    onAnswer(order.shipId === SHIP_OBJECT);
   }
 
   /** How many spots it is told not to be put on. */

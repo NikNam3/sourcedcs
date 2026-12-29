@@ -10,6 +10,10 @@
 #define PLAN 0x1390      // -> +0x10 -> the taxi route
 #define FAR_M 3000.0     // no AI drives to a place farther away than this: then AIM is not what it was
 #define SLOTS 220
+#define MODEL 0xf00      // -> its flight model, DCS's woAIPlane
+#define MODEL_PLACE 0x1d0 // there three doubles, and the same as floats at MODEL_SAME: where its physics starts the next step from. The height only stays with both
+#define MODEL_SAME 0x1ac
+#define MOST_M 0.5
 
 #define FIND 2           // DCS's register of objects: the function that finds one by its id has no name, only its place in the table
 #define FUNCTIONS 11     // of that table from FIND on
@@ -182,5 +186,31 @@ int aircraftSetRoute(unsigned id, const double *xyz, int count) {
     for (int s = 0; s < PARTS; s++) total += speedAt(k, (s + 0.5) / PARTS) / PARTS;
   }
   lengths[count - 3] = stretches[2 * (count - 3)] = total;
+  return 1;
+}
+
+// An AI aircraft's flight model works out its speed by itself and takes none from outside, but the place it starts from is kept as it is written: moved a
+// little each frame it flies on, and its attitude, engines and autopilot stay DCS's (found in DCS 2.9.34, 2026-12-29, docs/adr/0225).
+static char *modelOf(char *o) {
+  char *model, *table, *type, name[17];
+  unsigned h[4];
+  HMODULE of = 0;
+  if (!o || !readAt(o + MODEL, &model, sizeof model) || !isPointer(model) || !readAt(model, &table, sizeof table) || !readAt(table - 8, &type, sizeof type) || !readAt(type, h, sizeof h)) return 0;
+  if (h[0] != 1 || !GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, table, &of)) return 0;
+  return readAt((char *)of + h[3] + 16, name, sizeof name) && !memcmp(name, ".?AVwoAIPlane@@", 16) ? model : 0;
+}
+
+int aircraftNudge(unsigned id, const double by[3]) {
+  char *o = movingObject(id);
+  char *model = modelOf(o);
+  double at[3];
+  float same[3];
+  if (!model || !readAt(model + MODEL_PLACE, at, sizeof at) || !readAt(model + MODEL_SAME, same, sizeof same)) return 0;
+  const float *seen = lastPosition(o) + 12;
+  for (int i = 0; i < 3; i++) if (!(fabs(by[i]) <= MOST_M) || !(fabs(at[i] - seen[i]) < 10) || !(fabs(same[i] - seen[i]) < 10)) return 0; // not its place: DCS is not as it was
+  for (int i = 0; i < 3; i++) {
+    ((double *)(model + MODEL_PLACE))[i] = at[i] + by[i];
+    ((float *)(model + MODEL_SAME))[i] = same[i] + (float)by[i];
+  }
   return 1;
 }

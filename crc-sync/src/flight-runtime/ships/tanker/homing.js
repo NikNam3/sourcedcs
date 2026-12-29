@@ -6,7 +6,8 @@
 //   use(hook)               src/ground/hook.js, once it is there; without it DCS brings it home its own way
 //   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg` and `flyingCase`, the controllers'; `way` is flown at TANKER.final.ft
 //   again(slot, s) -> boolean                            it did not trap: round again. In Case I DCS flies the pattern itself
-//   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; on the final in Case II and III the approach is set, again until it is
+//   landed(slot, ids, deck) it was told to land: { id, shipId } as DCS answered. In every Case the hook holds it on the line to the wires (deck: the facility
+//                           file's, `landingAreaDeg` and `shape`); on the final in Case II and III the approach is set, again until it is
 // slot.homing { recoveryCase: undefined while it is asked for, askedAt, since, isInLine: told to land on the final }; null before it goes home
 
 const { homeWay, isOnFinal, hasPassed } = require('../../../ship/tanker/home.js');
@@ -43,6 +44,16 @@ function createHoming({ wallClock, log }) {
     });
   }
 
+  /** DCS's own last mile ends a few metres off, and an S-3B floats over the wires (ADR 0225). */
+  function hold(slot, ids, { landingAreaDeg, shape: { restM, landingArea } }, left) {
+    if (!hook?.canHoldFinal()) return;
+    const order = { ...ids, line: { f: landingArea.aheadM, r: landingArea.rightM, deg: landingAreaDeg }, touchF: landingArea.aheadM - TANKER.touch.asternM, upM: restM, slope: TANKER.touch.slope };
+    hook.holdFinal(order, (isHeld) => {
+      if (!isHeld && left > 1) hold(slot, ids, { landingAreaDeg, shape: { restM, landingArea } }, left - 1);
+      else if (!isHeld) log.warn('nobody holds the recovery tanker on its final', { ship: slot.ship, side: slot.side });
+    });
+  }
+
   return {
     use(groundHook) { hook = groundHook; },
     next(slot, s) {
@@ -66,9 +77,11 @@ function createHoming({ wallClock, log }) {
       Object.assign(slot, { homeAt: null, homing: null, way: null });
       return true;
     },
-    landed(slot, { id, shipId } = {}) {
+    landed(slot, { id, shipId } = {}, deck) {
       const { homing } = slot;
-      if (!homing?.isInLine || !Number.isInteger(id) || !Number.isInteger(shipId) || !hook?.canSetApproach()) return; // set for one that is not, it would fly out past it first
+      if (!Number.isInteger(id) || !Number.isInteger(shipId)) return;
+      hold(slot, { id, shipId }, deck, TRIES);
+      if (!homing?.isInLine || !hook?.canSetApproach()) return; // set for one that is not, it would fly out past it first
       const begin = (is) => { if (is > 1) approach(slot, { id, shipId }, TRIES); };
       if (homing.recoveryCase !== null) begin(homing.recoveryCase);
       else hook.askCase(shipId, (is) => { homing.recoveryCase = is; begin(is); }); // it is flown on after a restart: only now her id is known

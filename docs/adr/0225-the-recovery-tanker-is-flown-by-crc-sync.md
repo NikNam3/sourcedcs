@@ -89,5 +89,13 @@ feet more for each after it, and never gives a place back. So crc-sync flies the
 
 A hook that does not know this, or no hook: DCS brings it home its own way, as before.
 
+4. **The last mile the hook holds it on the line to the wires** (`tools/dcs-ground/final.lua`, `holdFinal` of `src/ground/hook.js`), in every Case and on every pass. DCS flies on:
+   attitude, engines, flaps and hook are its own. Each frame the hook moves the jet by the few centimetres that bring it onto the middle of the landing area and onto the path of
+   those that took a wire (3.6 degrees over the sea, down 43 m behind the landing area's middle). In the last 47 m it is pressed onto the deck: DCS's pilot flares half a metre
+   above it, adds power and floats over the wires.
+   - What does it is the place its flight model starts the next step from (`aircraftNudge`, `native/aircraft.c`). A speed written there is thrown away, or read by its autopilot as
+     its own and flown against. The height is kept only when it is written as double and as float.
+   - The line and the deck's height are the facility file's (`shape`, `landingAreaDeg`), so any ship has it.
+
 **Does this duplicate any system?** The way onto a place that sails on is the pattern's (`pattern.js` `meeting`), whether it still holds is `flown/keep-way.js`, the order is
 `flown/orders.js`, the road into DCS is the ground hook's. The final of the arrivals (`traffic/`) is a runway's, which does not move; the two do not know each other.

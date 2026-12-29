@@ -74,6 +74,23 @@ for (const recoveryCase of [2, 3]) {
   });
 }
 
+test('in every Case the hook holds it on the line to her wires, on the numbers of the facility file', async () => {
+  for (const recoveryCase of [1, 3]) {
+    const k = await sentHome(recoveryCase);
+    await k.until(() => k.asked('home') === 1, 12);
+    await k.sec(10);
+    const orders = k.sky.asked.filter(a => a.what === 'final').map(({ order: { line, touchF, upM, slope } }) => ({ line, touchF, upM, slope }));
+    assert.deepEqual(orders, [{ line: { f: -45, r: -10.5, deg: 9 }, touchF: -88, upM: 22, slope: 0.0625 }], `Case ${recoveryCase}`);
+  }
+});
+
+test('an older hook does not know the line: it lands as DCS does', async () => {
+  const k = await sentHome(1, { knowsFinal: false });
+  await k.sec(10);
+  assert.equal(k.asked('home'), 1);
+  assert.equal(k.asked('final'), 0);
+});
+
 test('after a restart: her DCS id is known only from the answer to the order, and the approach is set all the same', async () => {
   const k = tankerKit().start();
   k.sky.recoveryCase = 3;

@@ -155,7 +155,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
 
   function goHome({ slot, aircraft }, shipUnit, s) {
     const step = homing.next(slot, s);
-    if (step?.land) dcs.home(slot, shipUnit, (answer) => { commence(aircraft); homing.landed(slot, answer); });
+    if (step?.land) dcs.home(slot, shipUnit, (answer) => { commence(aircraft); homing.landed(slot, answer, directory.deckOf(slot.ship)); });
     else if (step?.way) { dcs.fly(slot, step.way, planOf(s)); commence(aircraft); }
   }
 

@@ -15,6 +15,7 @@ const { createOnDeck } = require('./on-deck.js');
 const VERSION = 4;
 const TAXI_VERSION = 1; // one that lets an AI aircraft taxi to its catapult
 const APPROACH_VERSION = 1; // one that says a ship's Case and lets an aircraft begin its approach to her where we want
+const FINAL_VERSION = 1; // one that holds an aircraft on the line to a ship's wires
 const DECK_VERSION = 2; // one that also gives a jet's spot back and puts it in the hangar
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
@@ -35,6 +36,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   let knowsDecks = false;
   let knowsTaxi = false;
   let knowsApproach = false;
+  let knowsFinal = false;
   const taxis = new Map();  // object id -> { shipId, onAnswer }: those that may taxi to a catapult, each asked for once
   const onceEach = [];      // { question, onAnswer }: asked once, in this mission
   let seenAt = -Infinity;
@@ -80,7 +82,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     helloAt = wallClock.now();
     const answer = await ask({ do: 'hello' });
     if (answer?.ok && answer.version !== VERSION) lost(`the hook is version ${answer.version}, not ${VERSION}`);
-    else if (answer?.ok) { inMission(answer.mission); up = true; knowsDecks = answer.deck === DECK_VERSION; knowsTaxi = answer.taxi === TAXI_VERSION; knowsApproach = answer.approach === APPROACH_VERSION; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
+    else if (answer?.ok) { inMission(answer.mission); up = true; knowsDecks = answer.deck === DECK_VERSION; knowsTaxi = answer.taxi === TAXI_VERSION; knowsApproach = answer.approach === APPROACH_VERSION; knowsFinal = answer.final === FINAL_VERSION; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
   }
 
   /** What differs from what the hook has, sent; the ones it is to let go of too. */
@@ -156,6 +158,9 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     onDeck: (id) => (isUp() ? deck.of(id) : null),
     canTaxi: () => isUp() && knowsTaxi,
     canSetApproach: () => isUp() && knowsApproach,
+    canHoldFinal: () => isUp() && knowsFinal,
+    /** One that is told to land on a ship is held on the line to her wires. @param {{ id, shipId, line: { f, r, deg }, touchF, upM, slope }} order final.lua's @param {(isHeld: boolean) => void} onAnswer */
+    holdFinal(order, onAnswer) { onceEach.push({ question: { do: 'final', ...order }, onAnswer: (a) => onAnswer(a?.ok === true) }); },
     /** The recovery Case DCS lets a ship's aircraft fly. @param {(recoveryCase: 1|2|3|null) => void} onAnswer null: not known */
     askCase(shipId, onAnswer) { onceEach.push({ question: { do: 'deckCase', shipId }, onAnswer: (a) => onAnswer(a?.ok ? a.case ?? null : null) }); },
     /** One that is told to land on a ship begins now, `nm` astern at `angels` thousand feet. @param {(isSet: boolean) => void} onAnswer false: she has no place for it yet */
