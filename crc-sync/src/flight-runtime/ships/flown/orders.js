@@ -52,9 +52,9 @@ function createFlownOrders({ label, notOnDeck, lua, orders, clock, wallClock, wi
 
   return {
     canSend, send, wait, inAir,
-    spawn(slot, window, ship) {
+    spawn(slot, window, ship, more = {}) {
       const asked = { at: wallClock.now(), window };
-      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship }), () => {}, (answer) => { if (answer) wait(slot, answer.why ?? 'NO_ANSWER'); })) // without an answer it may still appear: slot.js looks
+      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship, ...more }), () => {}, (answer) => { if (answer) wait(slot, answer.why ?? 'NO_ANSWER'); })) // without an answer it may still appear: slot.js looks
         slot.asked = asked;
     },
     start: (slot) => send(slot, 'start', lua.startLua(slot.name), () => { slot.startedAt = wallClock.now(); }),

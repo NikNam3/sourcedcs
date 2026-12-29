@@ -20,7 +20,7 @@ const { allOf, isOnDeck } = require('../../../flight/ship-aircraft/reads.js');
 const { openTankings, endTankings } = require('../../../flight/ship/tankers.js');
 const { windowsOf, caseOf } = require('../../../flight/ship/reads.js');
 const { endOf } = require('../../../flight/ship/windows.js');
-const { catapultTrouble } = require('../../../flight/ship/deck/to-catapult.js');
+const { spotFor, catapultTrouble } = require('../../../flight/ship/deck/to-catapult.js');
 const { framesOf } = require('../../../ship/flown/frames.js');
 const give = require('../../../ship/tanker/give.js');
 const { TANKER } = require('../../../ship/tanker/tuning.js');
@@ -28,7 +28,7 @@ const { windAt } = require('../../../wind.js');
 const { createWorldSend } = require('../../world-feed/world-send.js');
 const { measured } = require('../find.js');
 const { slotsOf, forget, seen, hasLanded, unitOf } = require('./slots.js');
-const { deckPlan, mayStart } = require('./on-deck.js');
+const { deckPlan, mayStart, spotAnew } = require('./on-deck.js');
 const { goesHome } = require('./going-home.js');
 const { createHose } = require('./hose.js');
 const { createTaxi } = require('./taxi.js');
@@ -100,13 +100,16 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   function workDeck(ship, crew) {
     const world = store.world();
     const now = { mission: clock.now(), wall: wallClock.now() };
-    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now, troubleOf: (unit, launch) => catapultTrouble(world, ship, lookupsFor(world), unit, launch, taxi.canChoose()) });
+    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now, troubleOf: (unit, launch) => catapultTrouble(world, ship, lookupsFor(world), unit, launch) });
     missing.set(ship, plan.missing);
     for (const { member: { slot, aircraft }, window } of plan.serve) {
       if (aircraft.side === null) sender.send({ source: 'world', link: { subjectId: aircraft.id, side: slot.side } });
       if (tell(aircraft.id, 'tanker', aircraft.facts.tanker.state === 'NONE' ? 'assign' : 'serve', { window })) slot.asked = null;
     }
-    for (const { slot, window } of plan.put) if (ships.isFresh(ship)) dcs.spawn(slot, window, ships.unitNameOf(ship));
+    for (const { slot, window, launch } of plan.put) {
+      const spot = ships.isFresh(ship) ? spotFor(world, ship, lookupsFor(world), launch) : undefined;
+      if (spot !== undefined) dcs.spawn(slot, window, ships.unitNameOf(ship), spot ?? {});
+    }
     for (const { slot, isAboard } of plan.remove) {
       slot.asked = null;
       if (isAboard) slot.landedAt ??= now.wall;
@@ -116,10 +119,12 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     for (const { slot, track, aircraft, isUp, isAboard } of crew) {
       if (!track || !aircraft || isUp || isAboard) continue;
       const isStarted = slot.startedAt !== null && now.wall - slot.startedAt < START_AGAIN_MS;
-      if (isStarted && !taxi.isDue(slot)) continue;
-      const catapult = mayStart(store.world(), ship, store.world().shipAircraft[aircraft.id], lookupsFor(store.world()), taxi.canChoose());
-      if (!catapult) continue;
-      if (isStarted) taxi.ask(slot, catapult.no);
+      const its = [store.world(), ship, store.world().shipAircraft[aircraft.id], lookupsFor(store.world())];
+      const spot = slot.startedAt === null ? spotAnew(...its) : null;
+      if (spot && now.wall - (slot.removedAt ?? -Infinity) >= REMOVE_AGAIN_MS) dcs.remove(slot);
+      if (spot !== null) continue;
+      if ((isStarted && !taxi.isDue(slot)) || !mayStart(...its)) continue;
+      if (isStarted) taxi.ask(slot);
       else dcs.start(slot, ships.unitNameOf(ship));
     }
   }

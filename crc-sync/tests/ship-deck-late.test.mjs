@@ -8,7 +8,7 @@ import { tankerKit, SHIP, MIN } from './helpers/tanker-kit.mjs';
 import { cat } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { catapultTrouble, catapultFor } = require('../src/flight/ship/deck/to-catapult.js');
+const { catapultTrouble, isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
 const SPOTS = require('../src/flight/ship/deck/plans/nimitz.js').spots;
 const SETS = ['LAUNCH', 'BOTH']; // for a recovery the bow is full
 
@@ -114,10 +114,8 @@ test('jets are parked on both catapults that launch while others land: said whil
   assert.deepEqual(missing(), []);
 });
 
-for (const choosesCatapult of [false, true]) test(`a jet stands in the area of the catapult DCS sends the tanker to from its spot, PRIFLY opened another: ${choosesCatapult ? 'it goes to that one' : 'an older hook cannot choose, and it is not started'}`, async () => {
-  const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start();
-  Object.assign(k.sky, { choosesCatapult, needsHook: true });
-  const handler = (text) => k.type('CV_HANDLER', SHIP, text);
+test('the tanker is not started while a jet stands in the area of the catapult DCS sends it to from its spot', async () => {
+  const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start(), handler = (text) => k.type('CV_HANDLER', SHIP, text);
   await k.min(1);
   handler('DECK HAND');
   const launch = k.plan('LAUNCH', 25), recovery = k.plan('RECOVERY', 80);
@@ -126,24 +124,35 @@ for (const choosesCatapult of [false, true]) test(`a jet stands in the area of t
   await k.min(12);
   assert.deepEqual([k.fact('deckJets').values.jets['600'].state, k.fact('deckJets').values.jets['600'].at.f], ['STANDING', 66]);
   await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
-  k.as('CV_PRIFLY', cat(2), 'catapult', 'launch');
+  k.launchOn();
   await k.min(2);
-  const world = () => k.store.world(), goes = (canChoose) => catapultFor(world(), SHIP, k.lookupsFor(), k.its().unit, canChoose);
-  assert.equal(goes(false), null);
-  assert.deepEqual(goes(true), { no: '2' }, 'where we choose: the one PRIFLY opened');
-  if (choosesCatapult) {
-    assert.equal(k.asked('start'), 1);
-    assert.deepEqual(k.tankers.viewOf(SHIP).missing, []);
-    await k.min(3);
-    assert.deepEqual([...new Set(k.sky.asked.filter(a => a.what === 'taxi').map(a => a.catapult))], [2]);
-    return;
-  }
+  const world = () => k.store.world(), clear = (unit) => isCatapultClear(world(), SHIP, k.lookupsFor(), unit);
+  assert.equal(clear(k.its().unit), false);
   assert.equal(k.asked('start'), 0);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, [{ window: recovery, why: 'NO_CATAPULT' }]);
   handler('AWAY 600');
   await k.min(1);
-  assert.deepEqual(goes(false), { no: null });
-  assert.deepEqual(goes(true), { no: '2' });
+  assert.equal(clear(k.its().unit), true);
   assert.equal(k.asked('start'), 1);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, []);
+});
+
+test('it is put on a spot from which DCS sends it to a catapult that is free; PRIFLY opens another: it is put on one for that, engines off, and goes', async () => {
+  const k = tankerKit({ deckPlan: {}, stands: [5, 6, 7, 8].map(no => SPOTS[no].slice(0, 2)) }).start(), handler = (text) => k.type('CV_HANDLER', SHIP, text);
+  const spot = () => { const at = k.lookupsFor().deckUnits(SHIP).here.find(u => u.unit === k.its()?.unit); return at ? Number(Object.keys(SPOTS).find(no => Math.hypot(SPOTS[no][0] - at.f, SPOTS[no][1] - at.r) < 5)) : null; };
+  await k.min(1);
+  handler('DECK HAND');
+  const launch = k.plan('LAUNCH', 25);
+  k.plan('RECOVERY', 80);
+  await k.min(20);
+  assert.equal(spot(), 5);
+  await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
+  assert.equal(k.asked('spawn'), 1);
+  k.as('CV_PRIFLY', cat(2), 'catapult', 'launch');
+  await k.min(1);
+  assert.deepEqual([spot(), k.asked('spawn'), k.asked('start')], [6, 2, 1]);
+  k.as('CV_PRIFLY', cat(2), 'catapult', 'secure');
+  k.launchOn();
+  await k.min(1);
+  assert.equal(k.asked('spawn'), 2, 'one with its engines on stays');
 });

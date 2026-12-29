@@ -5,11 +5,10 @@
 // start (on-deck.js `mayStart`), so also while its catapult's area is clear: from here on nobody stops it.
 //   use(hook)      src/ground/hook.js, once it is there
 //   isDue(slot)    its engines have run long enough, and it was not asked for just now
-//   canChoose()    the hook can send it to the catapult we name; else DCS chooses by its spot
-//   ask(slot, no)  `no` of the catapult, or null
+//   ask(slot)
 
 const SEC = 1000;
-const ENGINES_MS = 180 * SEC; // how long an S-3's start takes in DCS is not measured: long enough, and short beside a launch
+const ENGINES_MS = 180 * SEC; // an S-3's start takes 171 s in DCS
 const AGAIN_MS = 10 * SEC;
 
 function createTaxi({ wallClock, log }) {
@@ -20,12 +19,9 @@ function createTaxi({ wallClock, log }) {
       const now = wallClock.now();
       return inDcs !== null && hook !== null && hook.canTaxi() && now - inDcs.startedAt >= ENGINES_MS && now - inDcs.askedAt >= AGAIN_MS;
     },
-    canChoose: () => hook !== null && hook.canTaxi() && hook.canChooseCatapult(),
-    ask({ ship, side, inDcs }, no) {
+    ask({ ship, side, inDcs }) {
       inDcs.askedAt = wallClock.now();
-      hook.letTaxi(inDcs.id, inDcs.shipId, ({ status, isTold, isChosen }) => {
-        if (isTold) log.info('the recovery tanker may taxi to its catapult', { ship, side, status, catapult: isChosen ? no : 'as DCS chooses' });
-      }, no === null || !this.canChoose() ? null : Number(no));
+      hook.letTaxi(inDcs.id, inDcs.shipId, ({ status, isTold }) => { if (isTold) log.info('the recovery tanker may taxi to its catapult', { ship, side, status }); });
     },
   };
 }

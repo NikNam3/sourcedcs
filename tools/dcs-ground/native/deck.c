@@ -100,14 +100,6 @@ int deckSetStatus(unsigned shipId, unsigned id, int status) {
 
 int deckSetApproach(unsigned shipId, unsigned id, int minute, double angels, double nm) { return towerSetApproach(shipTower(shipId), id, minute, angels, nm); }
 
-int deckSetCatapult(unsigned shipId, unsigned id, int no) {
-  char *tower = shipTower(shipId);
-  void (*set)(void *, unsigned, int) = tower ? (void *)GetProcAddress(GetModuleHandleA("Flight.dll"), "?setRunwayNumberToClient" PRE "QEAAXIH@Z") : 0;
-  if (!set || no < 1 || no > 4 || towerCatapultAt(tower, id) < 0) return 0;
-  set(tower, id, no - 1);
-  return towerCatapultAt(tower, id) == no - 1;
-}
-
 int deckCase(unsigned shipId) {
   char *tower = shipTower(shipId);
   int (*of)(void *) = tower ? (void *)GetProcAddress(GetModuleHandleA("Flight.dll"), "?getRecoveryCASE" PRE "QEAA?AW4RecoveryCASE@@XZ") : 0;
