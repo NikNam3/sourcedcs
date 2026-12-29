@@ -43,13 +43,13 @@ function event({ running, now }) {
 function keys(look, { may, sure }) {
   const { isGreen, isFoul } = deckOf(look), { running } = look;
   const deck = may('RDY'), cases = may('CASE'), delta = may('DELTA'), close = may('CLOSE'), ready = nextRecovery(look), readyAt = deckReadyAt(look), n = recoveryCase(look);
-  const caseKeys = (a, now) => CASES.map(([v, text]) => keyButton({ a, v, text, on: now === v, off: !cases.hat }));
+  const caseKeys = (a, now, ai = null) => CASES.map(([v, text]) => keyButton({ a, v, text, on: now === v, off: !cases.hat, ...(ai === v && { cls: 'ai', tip: 'AI aircraft fly this one' }) }));
   const lamp = (v, on, tip) => keyButton({ a: 'beacon', v, text: '', tip: deck.reason || tip, on, off: !deck.hat, cls: `lamp ${v}` });
   const window = group('WINDOW', keyButton({ a: 'close', text: sure ?? 'CLOSE', off: !close.hat || !running || running.state === 'CLOSING', cls: sure ? 'wide ask' : 'wide' }), 'Ends it now and gives the ship back to the bridge');
   return html`${event(look)}${window}${group('BEACON', html`${lamp('r', !isGreen, 'Nobody lands')}${lamp('g', isGreen, 'Jets may land')}`)}
     ${group('DECK STATUS', html`<span class="stat ${isFoul ? 'r' : isGreen ? 'g' : ''}">${isFoul ? 'FOUL' : isGreen ? 'CLEAR' : ''}</span>`, 'The light at the landing area: foul by itself while a jet is in it')}
     ${group(READY_NAME[n], keyButton({ a: 'ready', text: hhmm(readyAt), off: !ready || ready.openedAt !== null || !close.hat }), 'The deck is ready for the first jet')}
-    ${group('LAUNCH CASE', caseKeys('launch', launchCase(look)))}${group('RECOVERY CASE', caseKeys('recovery', n))}
+    ${group('LAUNCH CASE', caseKeys('launch', launchCase(look)))}${group('RECOVERY CASE', caseKeys('recovery', n, look.picture.aiCase))}
     ${group('DELTA', keyButton({ a: 'delta', text: look.facts.delta.values.minutes ?? DASH, off: !delta.hat, cls: look.facts.delta.values.minutes ? 'ask' : '' }), 'Minutes')}
     ${group('CATAPULTS', html`${launchAll(look, may)}${look.catapults.map(c => keyButton({ a: 'cat', v: c.id, text: c.no, on: c.state === 'LAUNCHING', off: !may('LCH', c.id).hat, tip: c.state }))}`, '', 'two')}
     ${group('MIN WIND', keyButton({ a: 'least', text: look.facts.landingArea.values.minWindKt, off: !may('MINWIND').hat }), 'Knots down the landing area, asked of the bridge')}`;

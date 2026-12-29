@@ -44,6 +44,12 @@ test('the keys: the Cases, the ready time by its name, the window that runs', ()
   assert.ok(keysIn(prifly({ may: nobody }).keys).every(k => k.isOff));
 });
 
+test("the recovery's Case AI aircraft fly is marked where it is not the one that is set", () => {
+  const marked = (aiCase) => { load((f) => { f.picture.aiCase = aiCase; }); return [...prifly().keys.text.matchAll(/data-a="(\w+)" data-v="(\d)"[^>]*class="[^"]*\bai\b/g)].map(m => [m[1], m[2]]); };
+  assert.deepEqual(marked(3), [['recovery', '3']]);
+  assert.deepEqual(marked(null), []);
+});
+
 test('LAUNCH: lit only while every catapult that may launch does, and then it takes no press', () => {
   const key = (can, launching, more) => {
     load((f) => { f.picture.canLaunch = can.map(n => `CVN72/CAT${n}`); for (const n of launching) placeOf(f, `CVN72/CAT${n}`).facts.catapult.state = 'LAUNCHING'; });

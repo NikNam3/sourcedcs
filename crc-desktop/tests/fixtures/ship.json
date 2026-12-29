@@ -192,6 +192,7 @@
     "at": 1591015962000
    }
   ],
+  "aiCase": null,
   "marshalDme": {},
   "late": {},
   "rejoin": {},
@@ -1206,7 +1207,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3174",
+    "beacon": "7213",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1377,7 +1378,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7107",
+    "beacon": "4544",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1548,7 +1549,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7472",
+    "beacon": "1410",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1719,7 +1720,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0501",
+    "beacon": "5314",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1890,7 +1891,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0514",
+    "beacon": "7031",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2061,7 +2062,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7023",
+    "beacon": "5134",
     "bindings": {},
     "planRef": null,
     "life": {

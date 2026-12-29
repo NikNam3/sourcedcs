@@ -32,6 +32,8 @@
 .pbar button.on, .pbar button.on:hover:not(:disabled) { background: #f1f2f2; color: #000; }
 .pbar button:disabled { color: #767c80; opacity: 1; }
 .pbar button.on:disabled { background: #9da2a4; color: #23272a; }
+.pbar button.ai { position: relative; }
+.pbar button.ai::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ye); }
 .pbar button.wide { width: 104px; padding: 0; }
 .pbar button.ask, .pbar button.ask:hover:not(:disabled) { background: var(--ye); color: #000; }
 .pbar .grp > div:has(> :nth-child(4)) button { min-width: 0; width: 24px; padding: 0; }

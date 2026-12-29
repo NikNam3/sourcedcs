@@ -99,5 +99,9 @@ A hook that does not know this, or no hook: DCS brings it home its own way, as b
    - Counted on 2026-12-29, Case III by night on a carrier of our own in open sea: 9 of 9 took a wire (1 to 3), at 80 to 95 kt true at the ramp, with 28 and with 14 kt of wind over
      the deck. One of them flew the whole way home by crc-sync, from overhead over the hand-over at 9 NM. Case I and II with it are not flown yet.
 
+5. **PRIFLY sees which recovery Case AI aircraft fly**, where it is not the one that is set (`ships/dcs-case.js`, `aiCase` of the ship picture): a dot on that key. No key is shut: pilots who are
+   people fly the Case they are told, Case III by day too. Where DCS has Case I and II or III is set, crc-sync brings them in as in Case III and DCS flies the pattern: that is Case II.
+   `tanker/homing.js` asks the hook the same question by itself, at the moment it needs the answer and for the ship its tanker is told to land on; this one asks once a minute, for show.
+
 **Does this duplicate any system?** The way onto a place that sails on is the pattern's (`pattern.js` `meeting`), whether it still holds is `flown/keep-way.js`, the order is
 `flown/orders.js`, the road into DCS is the ground hook's. The final of the arrivals (`traffic/`) is a runway's, which does not move; the two do not know each other.
