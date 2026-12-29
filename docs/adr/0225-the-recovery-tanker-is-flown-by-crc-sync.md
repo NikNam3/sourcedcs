@@ -59,3 +59,8 @@ past the bow, abeam at 600 ft and 0.7 NM, final; six minutes from the clearance 
 - **A parked jet that waits for a departure keeps it from being cleared**: ADR 0229, 7.
 - **DCS chooses the Case**, by its own guide: I by day with a ceiling over 3,000 ft and more than 5 NM, II by day over 1,000 ft, else and by night III.
 - While she turns DCS recovers nobody.
+- **Case III works by itself too** (fog of 4 km, ship steady): marshal, commence at 21 NM astern, 1,200 ft by 10 NM, gear down at 6 NM, down the slope from 3 NM. A Hornet took
+  the 1 wire 16 minutes after its order, an S-3B with 4,400 lb the 2 wire after 15; from the commence to the deck it is six to eight minutes.
+- **The tower's clearance cannot be forced to shorten it**: told by hand that they were cleared before the marshal, two S-3Bs broke off at 4 to 5 NM and one climbed to
+  15,000 ft. The tower's own order is waiting (17), cleared (19), final (20), aboard (21).
+- In fog, with the ship turning, a Hornet flew into the sea.
