@@ -10,7 +10,7 @@
 //   isParking(deck, setFor, p, type)   · isInWay(deck, jet)   it has to leave where it stands, as the deck is set · mayStay(deck, setFor, jet)
 //     A broken one goes below, and a helicopter: the one that flies has a spot of its own (docs/adr/0230)
 //     None is chosen on a pilot's way to the catapults, or that from a spot kept for players (way-out.js)
-//   liftToWork(deck, setFor)   the elevator jets go below and come up by, or null: on each stands somebody who stays, or a spot on it is kept for players
+//   liftsToWork(deck, setFor)   those in use now, two while many are to come up · liftToWork(deck, setFor)   the first elevator jets go below and come up by, or null: on each stands somebody who stays, or a spot on it is kept for players
 // The plan says how jets are packed (`packs`): on which headings, and from where on: the end of the deck, or its edge.
 
 const G = require('./geometry.js');
@@ -24,6 +24,8 @@ const { pilotWays, isOnWay } = require('./way-out.js');
 
 const STEP_M = 1;
 const FULL = 25;        // aircraft and spots kept: beyond that a deck works worse (ADR 0232)
+const MANY = 4;         // jets to come up: from so many on two elevators work
+const MOST = 400;       // places of jets remembered
 const TRIES = 25, NEAR_M = 4; // so many places are tried before a jet waits; none near one there was no way to
 const ON_LIFT_M = 9, FAR_M = 24, SHUT_IN_M = 22;
 const asPlace = ([f, r, h]) => ({ f, r, h });
@@ -32,21 +34,28 @@ const leavesAt = (jet) => LEAVES[jet.type] + (jet.mark === 'SPARE' ? 10 : 0);
 
 const isMovable = (jet) => ['STANDING', 'TOWED'].includes(jet.state) && !jet.isBelow;
 
-function liftToWork(deck, setFor) {
+function freeLifts(deck, setFor) {
   const { elevators, keep } = deck.plan;
   const isFree = (no) => {
     const { places, isInLandingArea } = elevators[no], near = (p) => p !== null && places.some(n => G.gap(G.placeAt(deck.plan, n), p) < ON_LIFT_M);
     return !isInLandingArea && !places.some(n => keep[setFor].includes(Number(n))) && !deck.units.some(near) && !Object.values(deck.jets).some(j => j.isByHand && !j.isBelow && near(R.goalOf(j)));
   };
-  return Object.keys(elevators).find(isFree) ?? null;
+  return Object.keys(elevators).filter(isFree);
+}
+const liftToWork = (deck, setFor) => freeLifts(deck, setFor)[0] ?? null;
+const isFlying = (j) => j.state === 'HANGAR' && !j.isBelow && j.mark === null && !j.isByHand && TYPES[j.type].isFlown;
+/** With many to come up for a launch a second one works too, and is cleared for that: not for the last ones, which are parked there. */
+function liftsToWork(deck, setFor) {
+  const all = freeLifts(deck, setFor), here = deck.plan.keep[setFor].length + R.standing(deck).length, more = Object.values(deck.jets).filter(isFlying).length;
+  return all.slice(0, setFor === 'LAUNCH' && Math.min(more, FULL - here) >= MANY ? 2 : 1);
 }
 
 const known = new WeakMap(); // plan -> question -> { may, places: type -> where one may stand, the best first }
-function groundFor(deck, setFor, lift = liftToWork(deck, setFor)) {
-  const { plan, landers = 0 } = deck, key = `${setFor} ${landers} ${lift}`;
+function groundFor(deck, setFor, lifts = liftsToWork(deck, setFor)) {
+  const { plan, landers = 0 } = deck, key = `${setFor} ${landers} ${lifts}`;
   if (!known.has(plan)) known.set(plan, new Map());
   const all = known.get(plan);
-  if (!all.has(key)) all.set(key, { may: roomToPark({ plan, setFor, landers, lift }), places: new Map() });
+  if (!all.has(key)) all.set(key, { may: roomToPark({ plan, setFor, landers, lifts }), places: new Map() });
   return all.get(key);
 }
 
@@ -67,10 +76,12 @@ function candidates(deck, setFor, type) {
 }
 
 /** Whether one may be parked there: on one of the parts of the deck jets are packed on, and clear of all that is used. */
-const isParking = (deck, setFor, p, type, lift) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor, lift).may(p, type);
+const isParking = (deck, setFor, p, type, lifts) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor, lifts).may(p, type);
 const mayStay = (deck, setFor, jet) => jet.isByHand || isParking(deck, setFor, R.goalOf(jet), jet.type);
+/** On an elevator that is to bring up more. */
+const isOnBusyLift = (deck, p) => { const lifts = liftsToWork(deck, deck.setFor); return lifts.length > 1 && lifts.some(no => deck.plan.elevators[no].places.some(n => G.gap(G.placeAt(deck.plan, n), p) < ON_LIFT_M)); };
 /** The ground before the elevator does not count: which one works changes with everybody who taxis over it, and nobody is moved for that. */
-const isInWay = (deck, jet) => R.isIdle(jet) && !isParking(deck, deck.setFor, jet.at, jet.type, null) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
+const isInWay = (deck, jet) => R.isIdle(jet) && (!isParking(deck, deck.setFor, jet.at, jet.type, []) || isOnBusyLift(deck, jet.at)) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
 
 /** Whether a jet at p is clear of all those. */
 function isApart(p, type, others) {
@@ -83,10 +94,22 @@ const withHull = (o) => ({ ...o, hull: hullOf(o) });
 const unitsOf = (deck) => deck.units.map(u => withHull({ f: u.f, r: u.r, h: u.h ?? 0, type: u.type, unit: u.unit }));
 
 /** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way, false nobody gets there now, which is no try, undefined there is no time to look on. */
+const beside = new WeakMap(); // candidates -> one that stands there, as text -> for each candidate: not looked at, apart or not
+/** i => whether that candidate is clear of all of them: what two places are to each other is looked at once. */
+function apartFrom(places, type, others) {
+  if (!beside.has(places)) beside.set(places, new Map());
+  const all = beside.get(places), known = others.map((o) => {
+    const key = JSON.stringify([o.f, o.r, o.h, o.type, o.unit]);
+    if (!all.has(key)) { if (all.size >= MOST) all.delete(all.keys().next().value); all.set(key, new Uint8Array(places.length)); }
+    return all.get(key);
+  });
+  return (i) => others.every((o, n) => { known[n][i] ||= isApart(places[i], type, [o]) ? 1 : 2; return known[n][i] === 1; });
+}
+
 function placeFor(deck, setFor, type, { taken, ways }, find, tries = TRIES) {
-  const tried = [];
-  for (const p of candidates(deck, setFor, type)) {
-    if (tried.some(q => q.h === p.h && G.gap(q, p) < NEAR_M) || !isApart(p, type, taken) || isOnWay(ways, p, type)) continue;
+  const tried = [], places = candidates(deck, setFor, type), isFree = apartFrom(places, type, taken);
+  for (const [i, p] of places.entries()) {
+    if (tried.some(q => q.h === p.h && G.gap(q, p) < NEAR_M) || !isFree(i) || isOnWay(ways, p, type)) continue;
     const way = find(p, tried.length);
     if (way) return { to: p, way };
     if (way === false) continue;

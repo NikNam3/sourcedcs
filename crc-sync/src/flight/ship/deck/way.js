@@ -83,10 +83,15 @@ function looks(legs, fromM = 0, waitsAtM = Infinity) {
   return waitsAtM === Infinity ? out : [...out, ...Array(WAITS_MS / EVERY_MS).fill(along(legs, Math.max(fromM, waitsAtM)))];
 }
 
-const under = new WeakMap(); // the tows under way, one array for all questions about one jet -> where each is at each look
+const under = new WeakMap(); // the way of a tow under way -> how far it is and where it is at each look: the same for all that are asked about in one second
 function looksOf(towed) {
-  if (!under.has(towed)) under.set(towed, towed.map(t => looks(t.legs, t.alongM, t.waitsAtM)));
-  return under.get(towed);
+  return towed.map(({ legs, alongM, waitsAtM }) => {
+    const last = under.get(legs);
+    if (last?.alongM === alongM && last.waitsAtM === waitsAtM) return last.its;
+    const its = looks(legs, alongM, waitsAtM);
+    under.set(legs, { alongM, waitsAtM, its });
+    return its;
+  });
 }
 /** Whether it comes near one that is under way; what has arrived stands with `others`. */
 function isMeeting(legs, towed, waitsAtM) {
@@ -154,11 +159,20 @@ function plainWay(q) {
   const asked = { towed: [], ...q, isMet: false }, legs = crewsWay(asked);
   return { legs: rounded(legs), isMet: legs === null && asked.isMet };
 }
+const halfWays = new WeakMap(); // others, one array for all places asked about in one question -> { of, way, by } to the open deck
+function halfWay(q, open) {
+  const of = JSON.stringify([q.from, q.type]), last = halfWays.get(q.others);
+  const its = last?.of === of && last.isShut === q.isShut ? last : { of, isShut: q.isShut, by: new Set() };
+  if (its !== last) { its.way = searchedWay({ ...q, to: open, by: its.by }); if (!(q.effort?.left <= 0)) halfWays.set(q.others, its); }
+  for (const o of its.by) q.by?.add(o);
+  return its.way;
+}
 /** By way of the open deck, where the search for all of it in one was given up. */
 function openWay(q) {
+  if (!q.plan.open) return null; // the hangar has no such place
   const [f, r, h] = q.plan.open, open = { f, r, h };
   if (q.isShut(open) || isTaken({ ...q, to: open })) return null;
-  const out = searchedWay({ ...q, to: open }), on = out && searchedWay({ ...q, from: open });
+  const out = halfWay(q, open), on = out && searchedWay({ ...q, from: open });
   return on && [...out, ...on];
 }
 function fullWay(q) {

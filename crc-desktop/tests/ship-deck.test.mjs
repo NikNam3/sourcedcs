@@ -122,11 +122,11 @@ test('the keys: each says what it can do to the jet that is picked', () => {
   const pilot = keys(`a:${idOf('400')}`);
   assert.ok(isLive(pilot, 'cat', 2) && isLive(pilot, 'taxi') && isLive(pilot, 'mark', 'DOWN') && !isLive(pilot, 'mark', 'SPARE') && !isLive(pilot, 'lower') && !isLive(pilot, 'turn'));
   assert.ok(!isLive(keys(`a:${idOf('407')}`), 'taxi'), 'nobody sits in it yet');
-  const cold = keys('c:103');
+  const idle = Object.entries(look().facts.deckJets.values.jets).find(([, j]) => j.state === 'STANDING' && j.queue === null && !j.isBelow)[0], cold = keys(`c:${idle}`);
   assert.ok(isLive(cold, 'lower') && isLive(cold, 'turn', 15) && isLive(cold, 'away') && isLive(cold, 'mark', 'SPARE') && !isLive(cold, 'raise') && !isLive(cold, 'cat') && !isLive(cold, 'stop'));
   assert.ok(isLive(keys(`c:${underTow()}`), 'stop') && !isLive(keys(`c:${underTow()}`), 'lower'));
   assert.ok(isLive(keys('c:612'), 'raise') && !isLive(keys('c:612'), 'away'));
-  assert.ok(keys('c:103', nobody).every(k => k.isOff), 'one who may say nothing has no key');
+  assert.ok(keys(`c:${idle}`, nobody).every(k => k.isOff), 'one who may say nothing has no key');
 });
 
 test('the respot must begin in time: yellow five minutes before, red after', () => {

@@ -33,12 +33,28 @@ test('with the elevator down it rolls onto its middle, or off to a free place, f
   }
 });
 
-test('nobody rolls before the elevator is down; one at a time; the elevator waits for all of them', () => {
+test('nobody rolls before the elevator is down; none near another that rolls; the elevator waits for all of them', () => {
   const its = { at: place(0), lift: '2' };
   assert.deepEqual(hangarInputs(deckOf({ 100: jet(its) }, '2', 'GOING_DOWN'), 0), []);
   const way = [[place(0), liftAt('2')]], both = deckOf({ 100: jet({ ...its, to: liftAt('2'), since: 0, way }), 101: jet({ at: place(1), lift: '2' }) });
   assert.deepEqual(hangarInputs(both, 1000), []);
   assert.deepEqual(hangarInputs(both, 600_000), [['rolled', { side: '100' }]]);
-  assert.deepEqual(hangarInputs({ ...both, towed: { 100: { isThere: false } } }, 600_000), [], 'what DCS says counts');
+  assert.deepEqual(hangarInputs({ ...both, towed: { 100: { isThere: false, alongM: 0 } } }, 600_000), [], 'what DCS says counts');
   assert.deepEqual([isLiftDone(both, '2'), isLiftDone(both, '1')], [false, true]);
+});
+
+test('two roll at once for two elevators, far from each other', () => {
+  const at = (no, i) => ({ at: place(i), lift: no }), way = [[place(0), liftAt('1')]];
+  const deck = deckOf({ 100: jet({ ...at('1', 0), to: liftAt('1'), since: 0, way }), 101: jet(at('3', 13)) }, '1');
+  deck.lifts['3'] = { state: 'AT_HANGAR', since: 0 };
+  const [[kind, args]] = hangarInputs(deck, 1000);
+  assert.deepEqual([kind, args.side, args.to], ['roll', '101', liftAt('3')]);
+  assert.ok(args.way);
+});
+
+test('one that comes up waits below until the one that goes down has rolled off', () => {
+  const deck = deckOf({ 100: jet({ at: place(3), lift: '1' }), 200: jet({ at: liftAt('1'), lift: '1', isBelow: true }) }, '1'), [[kind, { side, to, way }]] = hangarInputs(deck, 0);
+  assert.deepEqual([kind, side], ['roll', '200']);
+  const rolls = { ...deck, jets: { ...deck.jets, 200: { ...deck.jets['200'], to, way, since: 0 } } };
+  assert.deepEqual(hangarInputs(rolls, 1000), []);
 });

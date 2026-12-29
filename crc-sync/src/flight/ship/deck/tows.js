@@ -9,6 +9,7 @@
 //   blockersOf(deck, side, use)     null, or its tow was looked for with nobody moving and there is no way: those without whom there would be one, a jet or a catapult that launches, or those round it (no-way.js)
 //                                   One that waits on an elevator to go below: who stays beside it
 //   liftReached(deck, side, use)    { sides } the elevator it gets to once those on it are gone, or null: it is shut in
+//   isCrossed(deck, no, now)        a tow is on that elevator, or still to roll over it
 //   underWay(deck, side, now) · waitsAt(deck, way, fromM)   where it waits before an elevator that is not up · stopAt(deck, side, now)   where a tow that is stopped leaves the jet
 //   use { isLandingAreaReady, isLandingAreaClosed, launching: [catapult numbers] }
 // Numbers are ours.
@@ -58,6 +59,15 @@ function underWay(deck, side, now) {
   return { ...W.along(way, m), done: long > 0 ? Math.min(1, m / long) : 1 };
 }
 const isTowOver = (deck, side, now) => deck.towed[side]?.isThere ?? (now >= deck.jets[side].since + W.towedMs(W.wayOf(deck.jets[side])) && !L.isOverHole(deck, deck.jets[side].to));
+
+/** Whether a tow under way is on that elevator or has still to roll over it: lowered now it would hold it up. */
+function isCrossed(deck, no, now) {
+  return Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED').some((side) => {
+    const way = W.wayOf(deck.jets[side]), long = W.lengthOf(way);
+    for (let m = alongOf(deck, side, now); m < long + LOOK_M; m += LOOK_M) if (G.gap(W.along(way, Math.min(long, m)), L.middleOf(deck, no)) < L.ON_LIFT_M + BEFORE_HOLE_M) return true;
+    return false;
+  });
+}
 
 function minutesFor(deck, moves) {
   const busy = Array(ABOUT.together).fill(0), below = moves.filter(m => m.to === null).length;
@@ -178,6 +188,12 @@ function startDue(deck, use, now, effort = { left: EFFORT }) {
   return null;
 }
 
+/** Whether it does not even get to the open deck, whoever rolls: then no place has to be tried. Not known while somebody is there. */
+function isShutIn(deck, side, { q, shut }, effort) {
+  const [f, r, h] = deck.plan.open, to = { f, r, h };
+  return !q.isShut(to) && !R.standingAt(deck, to, side).length && findOnce({ ...q, to, towed: [], effort }, shut) === null;
+}
+
 /** { to, way } of a tow that may begin now, or null: there is none, or `effort` is used up. To so many places as `thorough` it is searched for in full. */
 function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {}) {
   const jet = deck.jets[side], met = { times: 0 };
@@ -187,7 +203,9 @@ function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {
     return R.standingAt(deck, to, side).length || isKnownShut(asked, shut) || !isReached(to) ? null : findOnce(asked, shut);
   };
   if (isFree(jet)) {
-    const asked = questionFor(deck, side, use, now), find = findIn(asked, reachFrom({ ...asked.q, effort }));
+    const asked = questionFor(deck, side, use, now);
+    if (isShutIn(deck, side, asked, effort)) return null;
+    const find = findIn(asked, reachFrom({ ...asked.q, effort }));
     return placeNow(deck, side, (to, n) => (effort?.left <= 0 || met.times >= MET ? undefined : L.isGoingDown(deck, to, side) || asked.q.isShut(to) ? false : find(to, n >= thorough)), { ways });
   }
   for (const to of jet.isBelow ? L.liftPlaces(deck, side, use) : [jet.to]) {
@@ -197,4 +215,4 @@ function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {
   return null;
 }
 
-module.exports = { waitsAt, underWay, minutesFor, isTowOver, stopAt, standsInWay, endsBeside, rerouteDue, liftReached, startDue, startOf, isFree, blockersOf };
+module.exports = { isCrossed, waitsAt, underWay, minutesFor, isTowOver, stopAt, standsInWay, endsBeside, rerouteDue, liftReached, startDue, startOf, isFree, blockersOf };

@@ -128,8 +128,10 @@ const lower = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
   if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);
-  const free = L.liftToRaise(deck, use);
-  return free ? { ...put(v, side, { lift: free.lift, isBelow: false, isByHand: isHand(ctx) }), ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : refuse('NO_ELEVATOR');
+  const free = L.liftToRaise(deck, use, no => T.isCrossed(deck, no, ctx.now));
+  if (!free) return refuse('NO_ELEVATOR');
+  const goes = put(v, side, { lift: free.lift, isBelow: false, isByHand: isHand(ctx) });
+  return v.lifts[free.lift].state === 'AT_DECK' ? { ...goes, ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : goes;
 });
 
 const mark = worked(['side', 'mark'], ({ v, args, jet }) => {

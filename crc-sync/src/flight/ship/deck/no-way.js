@@ -1,7 +1,7 @@
 'use strict';
 
 // What is remembered of the ways that were not found, so that nothing is searched for twice (docs/adr/0233, 0235). Pure but for that memory.
-//   findOnce(q, shut)            W.findWay(q), or null at once while it is known that there are none: those that were in the way still stand there, whoever else came or went.
+//   findOnce(q, shut)            W.findWay(q), or null at once while it is known that there are none: those that were in the way still stand there, whoever else came or went; a way found before is given again while it is open.
 //                                q as way.js has it, `shut` what q.isShut is made of. One that only met another tow is asked for again, and `q.met.times` counts it
 //   isKnownShut(q, shut)         whether that is known
 //   whoIsIn(q, shut, without, catapults)   null: not known to have no way. Else [{ side, unit } or { catapult }] without which alone there would be one, found one by one with each call; where
@@ -48,24 +48,33 @@ const isKnownShut = (q, shut) => whyNot(q, shut) !== null;
 
 function findOnce(q, shut) {
   if (whyNot(q, shut)) return null;
+  const before = foundBefore(q, shut);
+  if (before && !W.isMeeting(before, q.towed ?? [], q.waitsAt?.(before))) return before;
   const quick = { ...q, isQuick: true }, by = new Set(), known = whyNot(quick, shut), { legs, isMet } = known ? { legs: null, isMet: false } : W.plainWay({ ...q, by });
   if (isMet && q.met) q.met.times += 1;
+  if (legs) keep(q, shut, legs);
   if (legs || isMet) return legs;
   if (!known) failed.add(textOf(quick, shut), reasonOf(by));
   return q.isQuick ? null : searchOnce(q, shut, known ?? reasonOf(by));
 }
 
+const wayKey = (q, shut) => textOf({ ...q, isQuick: false }, shut);
+const keep = (q, shut, way) => found.add(wayKey(q, shut), { way, ...toldOf(q.others) });
+/** A way found before that is still open: nobody stands there who did not then, or nobody on it. */
+function foundBefore(q, shut) {
+  const { texts, units } = toldOf(q.others);
+  return found.of(wayKey(q, shut)).find(last => ([...texts].every(t => last.texts.has(t)) && units.every(u => isAmong(u, last.units))) || W.isOpen(q, last.way))?.way ?? null;
+}
+
 /** A way the search found is kept: it often waits for a tow that passes. */
 function searchOnce(q, shut, plain) {
-  const key = textOf(q, shut), { texts, units } = toldOf(q.others), by = new Set();
-  const isStill = (last) => ([...texts].every(t => last.texts.has(t)) && units.every(u => isAmong(u, last.units))) || W.isOpen(q, last.way);
-  const before = found.of(key).find(isStill)?.way, way = before ?? W.fullWay({ ...q, by });
+  const key = wayKey(q, shut), by = new Set(), before = foundBefore(q, shut), way = before ?? W.fullWay({ ...q, by });
   if (!way) {
     const why = reasonOf(by);
     failed.add(key, { by: [...plain.by, ...why.by], units: [...plain.units, ...why.units] });
     return null;
   }
-  if (!before) found.add(key, { way, texts, units });
+  if (!before) keep(q, shut, way);
   const isMet = W.isMeeting(way, q.towed, q.waitsAt?.(way));
   if (isMet && q.met) q.met.times += 1;
   return isMet ? null : way;

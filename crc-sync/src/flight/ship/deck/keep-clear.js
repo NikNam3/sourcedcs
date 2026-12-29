@@ -2,10 +2,10 @@
 
 // Where no cold jet may be parked while the deck is set for a launch, a recovery or both (docs/adr/0235). Pure, by outlines: worked out of the ship's
 // drawing (plans/*.js) and what is there, no list of places.
-//   roomToPark({ plan, setFor, landers, lift })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
-//     landers   pilots who will want one of DCS's places after landing · lift   the elevator jets go below and come up by, or null
+//   roomToPark({ plan, setFor, landers, lifts })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
+//     landers   pilots who will want one of DCS's places after landing · lifts   the elevators jets go below and come up by
 // Clear are: the areas of the catapults in use (catapult-area.js); the landing area, and beside it the way from the wires to the places after landing; those places,
-// as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevator that works, and the ground before it; the rescue helicopter.
+// as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevators that work, and the ground before them; the rescue helicopter.
 
 const G = require('./geometry.js');
 const C = require('./cells.js');
@@ -33,7 +33,7 @@ const bandOf = (a, h, from, to, left, right) => {
 };
 
 const at = ([f, r, h]) => ({ f, r, h });
-function bandsOf({ plan, setFor, landers, lift }) {
+function bandsOf({ plan, setFor, landers, lifts }) {
   const bands = [];
   const standing = (p, isLeaving) => bandOf(p, p.h, -JET_LONG_M, isLeaving ? FRONT_M : JET_LONG_M, isLeaving ? FRONT_HALF_M : OPEN_M, isLeaving ? FRONT_HALF_M : OPEN_M);
   if (setFor !== 'LAUNCH') {
@@ -43,7 +43,7 @@ function bandsOf({ plan, setFor, landers, lift }) {
     for (const p of plan.landing.slice(0, landers + LANDINGS_MORE).map(at)) bands.push(standing(p, false));
   }
   for (const no of plan.keep[setFor]) bands.push(standing(at(plan.spots[no]), true));
-  if (lift !== null) for (const name of plan.elevators[lift].places) bands.push(standing(G.placeAt(plan, name), true));
+  for (const name of lifts.flatMap(no => plan.elevators[no].places)) bands.push(standing(G.placeAt(plan, name), true));
   const [f, r] = plan.helicopters.spots[plan.helicopters.rescueSpot];
   bands.push((p) => Math.max(0, G.gap(p, { f, r }) - HELI_M));
   return bands;

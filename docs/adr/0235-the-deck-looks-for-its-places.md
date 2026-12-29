@@ -42,14 +42,18 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
     stand there, whoever else comes or goes; so the next question gets farther. Where the search
     gives up, a way over the open deck in the middle is tried. A way the search found that would meet a tow is kept and tried again. The deck and what stands on it are worked out once for each cell of two metres (`cells.js`).
 16. **A place after landing is proposed only where a Hornet touches nobody**, by true outlines. It is a proposal in the panel; DCS leads no pilot there.
+17. **Jets come up while others roll** (human, 2026-12-29). An elevator takes two at a time and goes down again as soon as no tow is on it or has still to roll over it, whether or not those it brought have reached their places; the ones nearest
+    to it in the hangar come first, and several roll there at once when they keep clear of each other. While four or more are to come up for a launch a second elevator works too, and its ground is kept clear like the first one's; for the last
+    ones it is parked on. An elevator with a spot kept for players carries nothing. A broken jet still goes below only when nothing rolls. Nothing comes up shortly before a window, in one, or while a respot is being worked out.
 
 ## Consequences
 
 - No change of the wire protocol: `zones` in the ship's plan are drawn from `packs`.
-- A respot is quicker (a recovery took 12 minutes in the same replay with four tows at once), the time the search needs for its answers counted in (production's air wing of 27, in a replay, not yet in DCS): for a recovery 7.7 minutes, for a launch after it 9.4, for launch and
-  recovery at once 14.9, up to eleven tows at once. For both at once the elevators set the time: nine go below, two at a time, and the view's estimate counts them so.
-- For launch and recovery at once 11 jets of that wing stay on deck and 16 are below.
-- One question for the next tow takes 0.02 to 0.5 seconds as a rule and 1 to 3 at the most, in the other thread. The 25 orders HANDLER gave on 2026-12-28, which had ended with nothing moving, were given again: every jet got away, the longest wait was four
+- A respot is quicker, the time the search needs for its answers counted in (production's air wing of 27, in a replay, not yet in DCS): for a recovery 7.7 minutes, for a launch after it 7.3, for launch and recovery at once 13.1. For both at
+  once the elevators set the time: those that find no place go below, two at a time, and the view's estimate counts them so.
+- AUTO fills the deck for a launch after both at once in 9 minutes; with one elevator that waited for each jet to reach its place it took 30.
+- For launch and recovery at once 10 jets of that wing stay on deck and 17 are below. It depends on the order they get away in: that each goes to the place planned for it was tried, and over three wings no more stayed on deck.
+- One question for the next tow takes less than 0.25 seconds as a rule and 1 to 2.5 at the most, in the other thread. What was found is remembered as well as what was not, and which places are clear of whom. The 25 orders HANDLER gave on 2026-12-28, which had ended with nothing moving, were given again: every jet got away, the longest wait was four
   minutes, and a RESPOT and AUTO filled the deck to 21 again.
 - When HANDLER orders a jet out of the stack, one that shuts it in may be sent below, because nobody else is to park on the bow or the angle while the deck is set for a launch. AUTO brings it up again, HANDLER by RAISE.
 - The numbers (lane 13 m, ground before a spot 24 m, 0.6 m, 25 aircraft) are ours. Nothing of it was tried in DCS; its shapes are not measured.

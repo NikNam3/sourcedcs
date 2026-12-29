@@ -3,7 +3,8 @@
 // The elevators of a flight deck: which one a jet goes below from and comes up with, and what is on it (state page J, B, E). Pure; a Deck is room.js's, `use` deck-use.js's.
 //   liftPlaces(deck, side, use)   the places on elevators it goes below from now, the best first; its own when it stands on one. liftFor(…)  the first, or null: none is free now
 //   hasLift(deck, side)        whether it could ever go below as the others stand: on one it may stand on already it waits for the one beside it · isKept(deck, no, setFor)   a spot on it is kept for players: it carries nobody, down or up
-//   liftToRaise(deck, use)     { lift, at } with nothing on it, or null · liftsToClear(deck, setFor)   [{ places, sides }] those on it have to go first
+//   liftToRaise(deck, use, isCrossed)   { lift, at } the one the next jet comes up with, or null: one that is down or goes there and has room, else one with nothing on it; `isCrossed(no)`: a tow is still to roll over it (tows.js)
+//   · liftsToClear(deck, setFor)   [{ places, sides }] those on it have to go first
 //   onLift(deck, no)           { sides, isPlayer, isAwaited } · liftUse(deck, use, no)
 //   isOnLift(deck, p) · isNearLift(deck, p, no) · isGoingDown(deck, p, side)   it is on an elevator another one goes below with
 //   isOverHole(deck, p) · shutLifts(deck, to)
@@ -15,12 +16,13 @@ const R = require('./room.js');
 const DOWN_MS = 20_000;       // measured in DCS, from the order until it stands
 const UP_MS = 27_000;
 const ON_LIFT_M = 12;
+const HOLE_M = 14;            // towards its corners it reaches farther than that: a wheel must not come over the edge
 
 const placeOf = (deck, name) => G.placeAt(deck.plan, name);
 const middleOf = (deck, no) => { const [a, b] = deck.plan.elevators[no].places.map(n => placeOf(deck, n)); return { f: (a.f + b.f) / 2, r: (a.r + b.r) / 2 }; };
 const isNearLift = (deck, p, no) => G.gap(p, middleOf(deck, no)) < ON_LIFT_M;
 /** Whether that point is over an elevator that is not up. */
-const isOverHole = (deck, p) => Object.keys(deck.lifts).some(no => deck.lifts[no].state !== 'AT_DECK' && isNearLift(deck, p, no));
+const isOverHole = (deck, p) => Object.keys(deck.lifts).some(no => deck.lifts[no].state !== 'AT_DECK' && G.gap(p, middleOf(deck, no)) < HOLE_M);
 
 /** Whether that point is on an elevator. */
 const isOnLift = (deck, p) => Object.keys(deck.plan.elevators).some(no => isNearLift(deck, p, no));
@@ -85,8 +87,14 @@ function liftPlaces(deck, side, use) {
 }
 const liftFor = (deck, side, use) => liftPlaces(deck, side, use)[0] ?? null;
 
-function liftToRaise(deck, use) {
-  for (const no of liftsOf(deck, use)) {
+/** One that is on its way down, or down, with room for one more. Those it takes below roll off first. */
+const liftToJoin = (deck, use) => Object.keys(deck.lifts).find(no => ['GOING_DOWN', 'AT_HANGAR'].includes(deck.lifts[no].state) && !isKept(deck, no) && (use.isLandingAreaClosed || !deck.plan.elevators[no].isInLandingArea)
+  && Object.values(deck.jets).filter(j => j.lift === no && !j.isBelow).length < deck.plan.elevators[no].places.length);
+
+function liftToRaise(deck, use, isCrossed = () => false) {
+  const join = liftToJoin(deck, use);
+  if (join !== undefined) return { lift: join, at: placeOf(deck, deck.plan.elevators[join].places[0]) };
+  for (const no of liftsOf(deck, use).filter(n => !isCrossed(n))) {
     const { sides, isPlayer, isAwaited } = onLift(deck, no);
     const place = deck.plan.elevators[no].places[0];
     if (!sides.length && !isPlayer && !isAwaited && R.isRoom(deck, placeOf(deck, place))) return { lift: no, at: placeOf(deck, place) };

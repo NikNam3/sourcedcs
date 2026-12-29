@@ -99,18 +99,17 @@ function liftInputs(deck, use, now) {
   });
 }
 
-/** Nothing flies soon, nobody lands, no tow is under way or waits, but of those that go below: two on one elevator go together. */
-function isQuiet(world, ship, deck, use, now) {
-  return !runningWindow(world, ship) && !use.isLandingAreaReady && windowsOf(world, ship).every(w => !isAhead(w) || w.startAt - now >= QUIET_MS)
-    && Object.values(deck.jets).every(j => (j.queue === null || j.isBelow) && j.state !== 'TOWED');
-}
+/** Nothing flies soon and nobody lands. */
+const isQuiet = (world, ship, use, now) => !runningWindow(world, ship) && !use.isLandingAreaReady && windowsOf(world, ship).every(w => !isAhead(w) || w.startAt - now >= QUIET_MS);
+/** No tow is under way or waits, but of those that go below: two on one elevator go together. */
+const isStill = (deck) => Object.values(deck.jets).every(j => (j.queue === null || j.isBelow) && j.state !== 'TOWED');
 
 function autoInputs(world, ship, deck, use, now, think) {
   const wants = deckWants(world, ship), wanted = wants === null || wants === deck.insteadOf ? deck.setFor : wants;
   if (wanted !== deck.setFor || (!deck.isRespotDue && think('inWay', {})?.length > 0)) return [['respot', { setFor: wanted }]];
   const side = R.nextSpot(deck, MOST_USED) === null ? R.spotToOpen(deck, MOST_USED) : null;
   if (side) return [['open', { side }]];
-  const move = isQuiet(world, ship, deck, use, now) ? think('stock', { use }) : null;
+  const move = !deck.isRespotDue && isQuiet(world, ship, use, now) ? think('stock', { use, now, isStill: isStill(deck) }) : null;
   return move ? [move] : [];
 }
 
@@ -121,7 +120,7 @@ function deckInputs(world, ship, lookups, now) {
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
   const think = (question, args) => lookups.deckThought(ship, question, deck, args), begin = wingInputs(deck, handled, now, think);
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
-  const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, (side, to) => think('hangar', { side, to })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
+  const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, () => think('hangar', { now })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
 }
