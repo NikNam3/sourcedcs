@@ -14,7 +14,13 @@ return function(o)
     b.right = b.right + dz * math.cos(b.h) - dx * math.sin(b.h)
     return true
   end
-  function b.fly(dt) -- DCS: down its own slope, which ends a little above the deck
+  local owed = 0
+  function b.fly(sec) -- in every second frame, as DCS does
+    owed, b.isOdd = owed + sec, not b.isOdd
+    if b.isOdd then return end
+    local dt = owed
+    owed = 0
+    -- down its own slope, which ends a little above the deck
     b.x, b.z = b.x + 7 * math.cos(b.h) * dt, b.z + 7 * math.sin(b.h) * dt
     b.f = b.f + b.ms * dt
     b.y = math.max(22, b.y + (b.f < -90 and -1.8 or -0.2) * dt)

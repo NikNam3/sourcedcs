@@ -14,6 +14,7 @@ local UP, UP_MS = 2, 4         -- DCS pushes against it: with half of it, it sta
 local FIRM_M, DOWN, DOWN_MS = 47, 8, 6 -- so near the touchdown it is pressed onto the deck: its pilot flares half a metre above it, adds power and floats over the wires
 local LEAVES_M = 75            -- so far over the touchdown it is down or going round
 local ROLLS_MS = 22            -- slower than this over the deck, it is in the wires
+local SPEED_S = 0.25           -- DCS moves it in some frames and not in others: over less than this its speed is no speed
 local LONGEST_S = 0.1          -- after a stutter it is not thrown
 
 local function within(v, most) return math.max(-most, math.min(most, v)) end
@@ -35,7 +36,9 @@ function final.step(m, body, dt)
   local at, ship = body.at(), body.ship()
   if not at or not ship then return false end
   local f, right = placeOf(m.order, at, ship)
-  if m.f and dt > 0 then m.speed = (m.speed or (f - m.f) / dt) * 0.8 + (f - m.f) / dt * 0.2 end
+  m.sinceS = (m.sinceS or 0) + dt
+  if not m.fromF then m.fromF, m.sinceS = f, 0
+  elseif m.sinceS >= SPEED_S then m.speed, m.fromF, m.sinceS = (f - m.fromF) / m.sinceS, f, 0 end
   m.f, m.right = f, right
   local above = at.y - final.upAt(m.order, f)
   local isOver = f > m.order.touchF
