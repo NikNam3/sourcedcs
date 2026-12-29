@@ -6,8 +6,8 @@
 //   use(hook)               src/ground/hook.js, once it is there; without it DCS brings it home its own way
 //   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg` and `flyingCase`, the controllers'; `way` is flown at TANKER.final.ft
 //   again(slot, s) -> boolean                            it did not trap: round again. In Case I DCS flies the pattern itself
-//   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; in Case II and III the approach is set, again until it is
-// slot.homing { recoveryCase: undefined while it is asked for, askedAt, since }; null before it goes home
+//   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; on the final in Case II and III the approach is set, again until it is
+// slot.homing { recoveryCase: undefined while it is asked for, askedAt, since, isInLine: told to land on the final }; null before it goes home
 
 const { homeWay, isOnFinal, hasPassed } = require('../../../ship/tanker/home.js');
 const { TANKER } = require('../../../ship/tanker/tuning.js');
@@ -46,12 +46,13 @@ function createHoming({ wallClock, log }) {
   return {
     use(groundHook) { hook = groundHook; },
     next(slot, s) {
-      slot.homing ??= { recoveryCase: undefined, askedAt: null, since: s.now };
+      slot.homing ??= { recoveryCase: undefined, askedAt: null, since: s.now, isInLine: false };
       const is = caseOf(slot);
       if (is === undefined) return null;
       const frame = s.frameAt(s.now);
       if ((is ?? 1) === 1 && s.flyingCase === 1) return { land: true };
-      if (frame === null || s.now - slot.homing.since > MOST_MS || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
+      slot.homing.isInLine = frame !== null && isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg });
+      if (slot.homing.isInLine || frame === null || s.now - slot.homing.since > MOST_MS) return { land: true };
       const its = slot.way?.kind === 'HOME' ? slot.way : null;
       if (its && s.now >= its.points[its.goal].at - ROLLOUT_MS && s.now <= its.points.at(-1).at) return null;
       if (its && holds(slot, s, WAY)) return null;
@@ -66,7 +67,11 @@ function createHoming({ wallClock, log }) {
       return true;
     },
     landed(slot, { id, shipId } = {}) {
-      if (slot.homing?.recoveryCase > 1 && Number.isInteger(id) && Number.isInteger(shipId) && hook?.canSetApproach()) approach(slot, { id, shipId }, TRIES);
+      const { homing } = slot;
+      if (!homing?.isInLine || !Number.isInteger(id) || !Number.isInteger(shipId) || !hook?.canSetApproach()) return; // set for one that is not, it would fly out past it first
+      const begin = (is) => { if (is > 1) approach(slot, { id, shipId }, TRIES); };
+      if (homing.recoveryCase !== null) begin(homing.recoveryCase);
+      else hook.askCase(shipId, (is) => { homing.recoveryCase = is; begin(is); }); // it is flown on after a restart: only now her id is known
     },
   };
 }

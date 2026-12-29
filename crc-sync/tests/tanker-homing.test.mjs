@@ -74,6 +74,19 @@ for (const recoveryCase of [2, 3]) {
   });
 }
 
+test('after a restart: her DCS id is known only from the answer to the order, and the approach is set all the same', async () => {
+  const k = tankerKit().start();
+  k.sky.recoveryCase = 3;
+  await k.up({ inMin: 40 });
+  k.as('CV_PRIFLY', SHIP, 'flyingCase', 'recovery', { case: 3 });
+  k.start();
+  await k.min(1);
+  k.tk().fuelKg = 1700;
+  await k.until(() => k.asked('home') === 1, 15);
+  await k.sec(10);
+  assert.equal(k.asked('approach'), 1);
+});
+
 test('two of them: the second stays in its pattern until DCS has the first', async () => {
   const k = tankerKit().start();
   k.sky.recoveryCase = 3;
