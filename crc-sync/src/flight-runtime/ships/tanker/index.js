@@ -165,15 +165,13 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     const [her, unit] = [ships.positionOf(ship), ships.unitNameOf(ship)];
     if (!her || !unit || !ships.isFresh(ship)) return;
     if (isGoing && slot.homing === null) slot.homeAt ??= wall; // told before a restart
-    if (slot.homeAt !== null && wall - slot.homeAt < HOME_AGAIN_MS) return;
     const at = measured(track, convergenceAt);
     if (!at || at.courseDeg === null || at.kt === null) return;
     const place = { lat: at.lat, lon: at.lon, courseDeg: at.courseDeg, kt: at.kt };
     const frameAt = framesOf({ route: routeOf(ship), her, now });
-    if (isGoing || slot.homing !== null || goesHome({ world, ship, aircraft, fuelLb: fuelOf(slot), now })) {
-      goHome({ slot, aircraft }, unit, { place, frameAt, altFt: TANKER.final.ft, deckDeg: directory.deckOf(ship).landingAreaDeg, flyingCase: caseOf(world, ship), now });
-      return;
-    }
+    const home = { place, frameAt, altFt: TANKER.final.ft, deckDeg: directory.deckOf(ship).landingAreaDeg, flyingCase: caseOf(world, ship), now };
+    if (slot.homeAt !== null && wall - slot.homeAt < HOME_AGAIN_MS && !homing.again(slot, home)) return;
+    if (isGoing || slot.homing !== null || goesHome({ world, ship, aircraft, fuelLb: fuelOf(slot), now })) { goHome({ slot, aircraft }, unit, home); return; }
     const s = { place, frameAt, altFt: altOf(world, aircraft),
       tankings: aircraft?.flightId ? openTankings(world, aircraft.flightId) : [], now, deckAt: (id) => { const min = minutesToDeck(ship, id); return min === null ? null : now + min * MINUTE_MS; } };
     const order = nextOrder(slot, s);

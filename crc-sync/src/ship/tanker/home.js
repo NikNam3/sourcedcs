@@ -5,6 +5,7 @@
 //   homeWay({ from, now, frameAt, deckDeg, kt? }) -> Way | null    `frameAt` flown/frames.js's, `deckDeg` how far her landing area points left of her bow;
 //                                                                  `goal` the place on the final from which it may be handed over
 //   isOnFinal({ place, frame, deckDeg }) -> boolean                it is there, whatever way brought it
+//   hasPassed({ place, frame, deckDeg }) -> boolean                it was to land and is ahead of her: a bolter or a wave-off
 
 const { angleDiff } = require('../../flight-runtime/nav.js');
 const { planeAt } = require('../plane.js');
@@ -12,7 +13,7 @@ const { placing, stepOn } = require('../flown/round-ship.js');
 const { meeting } = require('./pattern.js');
 const { TANKER } = require('./tuning.js');
 
-const { fromNm, toNm, handNm, offNm, offDeg } = TANKER.final;
+const { fromNm, toNm, handNm, offNm, offDeg, passedNm } = TANKER.final;
 const TURNS = TANKER.joinTurnsNm;
 const LEGS = 2;
 const LEG_SEC = (fromNm - toNm) / LEGS / TANKER.kt * 3600;
@@ -37,11 +38,23 @@ function homeWay({ from, now, frameAt, deckDeg, kt = TANKER.kt }) {
   return { kind: 'HOME', points: [{ lat: from.lat, lon: from.lon, at: now, kt }, ...placed], goal: met.points.length };
 }
 
-function isOnFinal({ place, frame, deckDeg }) {
+/** From her, along the final and across it: { asternNm, rightNm, turnedDeg }. */
+function onFinal({ place, frame, deckDeg }) {
   const { x, y } = planeAt(frame).toXY(place);
   const final = (frame.courseDeg - deckDeg) * RAD;
-  const [astern, right] = [-(x * Math.sin(final) + y * Math.cos(final)), x * Math.cos(final) - y * Math.sin(final)];
-  return astern <= handNm && astern >= toNm && Math.abs(right) <= offNm && angleDiff(place.courseDeg, frame.courseDeg - deckDeg) <= offDeg;
+  return {
+    asternNm: -(x * Math.sin(final) + y * Math.cos(final)), rightNm: x * Math.cos(final) - y * Math.sin(final), turnedDeg: angleDiff(place.courseDeg, frame.courseDeg - deckDeg),
+  };
 }
 
-module.exports = { homeWay, isOnFinal };
+function isOnFinal(q) {
+  const { asternNm, rightNm, turnedDeg } = onFinal(q);
+  return asternNm <= handNm && asternNm >= toNm && Math.abs(rightNm) <= offNm && turnedDeg <= offDeg;
+}
+
+function hasPassed(q) {
+  const { asternNm, rightNm } = onFinal(q);
+  return -asternNm >= passedNm && -asternNm <= handNm && Math.abs(rightNm) <= handNm;
+}
+
+module.exports = { homeWay, isOnFinal, hasPassed };

@@ -74,6 +74,20 @@ for (const recoveryCase of [2, 3]) {
   });
 }
 
+test('a bolter in Case III is flown round again, and handed over a second time; in Case I DCS keeps it', async () => {
+  for (const [recoveryCase, homes] of [[3, 2], [1, 1]]) {
+    const k = await sentHome(recoveryCase);
+    await k.until(() => k.asked('home') === 1, 12);
+    await k.min(1);
+    const f = k.her().headingDeg * RAD;
+    const place = planeAt(k.her()).toLatLon({ x: 1.6 * Math.sin(f), y: 1.6 * Math.cos(f) });
+    Object.assign(k.tk(), place, { phase: 'AIR', way: [], courseDeg: k.her().headingDeg, altM: 200 });
+    await k.min(recoveryCase === 3 ? 9 : 2);
+    assert.equal(k.asked('home'), homes, `Case ${recoveryCase}`);
+    assert.equal(k.asked('approach'), recoveryCase === 3 ? 2 : 0);
+  }
+});
+
 test('the controllers fly Case III while DCS has Case I: onto the final all the same, and no approach to set', async () => {
   const k = tankerKit().start();
   await k.up({ inMin: 40 });

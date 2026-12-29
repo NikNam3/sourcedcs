@@ -38,7 +38,9 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
   function setApproach({ id, shipId, angels, nm }, onAnswer) {
     const p = [...planes.values()].find(x => x.unit + OBJECT_IDS === id);
     asked.push({ what: 'approach', name: p?.name, lua: null, angels, nm });
-    onAnswer(shipId === SHIP_OBJECT && p?.phase === 'HOME');
+    const isSet = shipId === SHIP_OBJECT && p?.phase === 'HOME';
+    if (isSet) p.sec = homeSec - 60; // measured: some four minutes to the deck
+    onAnswer(isSet);
   }
 
   const does = {

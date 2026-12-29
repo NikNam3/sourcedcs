@@ -5,10 +5,11 @@
 // the break, in II and III it would fly to a marshal 21 miles out first, unless its approach is begun at once.
 //   use(hook)               src/ground/hook.js, once it is there; without it DCS brings it home its own way
 //   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg` and `flyingCase`, the controllers'; `way` is flown at TANKER.final.ft
+//   again(slot, s) -> boolean                            it did not trap: round again. In Case I DCS flies the pattern itself
 //   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; in Case II and III the approach is set, again until it is
 // slot.homing { recoveryCase: undefined while it is asked for, askedAt }; null before it goes home
 
-const { homeWay, isOnFinal } = require('../../../ship/tanker/home.js');
+const { homeWay, isOnFinal, hasPassed } = require('../../../ship/tanker/home.js');
 const { TANKER } = require('../../../ship/tanker/tuning.js');
 const { holds } = require('../flown/keep-way.js');
 
@@ -55,6 +56,13 @@ function createHoming({ wallClock, log }) {
       if (its && holds(slot, s, WAY)) return null;
       const way = homeWay({ from: s.place, now: s.now, frameAt: s.frameAt, deckDeg: s.deckDeg });
       return way ? { way } : { land: true };
+    },
+    again(slot, s) {
+      const frame = slot.homing?.recoveryCase > 1 ? s.frameAt(s.now) : null;
+      if (frame === null || !hasPassed({ place: s.place, frame, deckDeg: s.deckDeg })) return false;
+      log.info('the recovery tanker did not trap and goes round again', { ship: slot.ship, side: slot.side });
+      Object.assign(slot, { homeAt: null, homing: null, way: null });
+      return true;
     },
     landed(slot, { id, shipId } = {}) {
       if (slot.homing?.recoveryCase > 1 && Number.isInteger(id) && Number.isInteger(shipId) && hook?.canSetApproach()) approach(slot, { id, shipId }, TRIES);
