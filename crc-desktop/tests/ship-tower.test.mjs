@@ -12,6 +12,8 @@ import { racetrackSlots } from '../app/public/js/panels/ship/racetrack/racetrack
 const may = () => ({ hat: 'H', reason: '' });
 const nobody = () => ({ hat: null, reason: 'PRIFLY' });
 const prifly = (more = {}) => priflySlots({ look: look(), may, sure: null, ...more });
+/** The lit type of NEXT. */
+const nextLit = () => /class="pnext">.*?class="on">(\w+)</s.exec(prifly().keys.text.split('plights')[0])?.[1] ?? null;
 const bySide = (side) => look().aircraft.find(a => a.side === side);
 const jetOf = (f, side) => f.snapshot.shipAircraft.find(a => a.side === side);
 const seenOf = (f, side) => f.picture.jets.find(j => j.id === jetOf(f, side).id);
@@ -21,27 +23,35 @@ test('the beacon is red until the landing area is ready; the gear shows the next
   load((f) => { jetOf(f, '405').type = 'FA-18C_hornet'; });
   assert.equal(nextDown(look()).side, '405');
   assert.deepEqual(keysIn(prifly().keys).filter(k => k.a === 'beacon').map(k => [k.v, k.isOn]), [['r', true], ['g', false]]);
-  assert.doesNotMatch(prifly().next.text, /class="on"/);
+  assert.equal(nextLit(), null);
   load((f) => { jetOf(f, '405').type = 'FA-18C_hornet'; placeOf(f).facts.landingArea.state = 'READY'; });
   assert.ok(deckOf(look()).isGreen);
-  assert.match(prifly().next.text, /class="on">FA18</);
-  assert.match(text(prifly().keys), /DECK STATUS CLEAR/);
+  assert.equal(nextLit(), 'FA18');
+  assert.match(text(prifly().keys), /DECK CLEAR/);
   load((f) => { placeOf(f).facts.landingArea.state = 'FOUL'; });
-  assert.match(text(prifly().keys), /DECK STATUS FOUL/);
+  assert.match(text(prifly().keys), /DECK FOUL/);
 });
 
 test('the keys: the Cases, the ready time by its name, the window that runs', () => {
   load();
-  assert.match(text(prifly().keys), /^EVENT – ENDS – WINDOW CLOSE .*CHARLIE \d{4} LAUNCH CASE I II III RECOVERY CASE I II III DELTA – CATAPULTS LAUNCH 1 2 3 4 MIN WIND 22/);
+  assert.match(text(prifly().keys), /^WINDOW EVENT – ENDS – CLOSE LAUNCH CASE I II III CATAPULTS LAUNCH 1 2 3 4 RECOVERY CASE I II III BEACON DECK .*CHARLIE \d{4} DELTA – NEXT .*LIGHTS OFF NAV LAUNCH RECOVERY AUTO$/);
+  assert.match(text(prifly().least), /MIN WIND 22/);
   assert.ok(keysIn(prifly().keys).find(k => k.a === 'close').isOff);
   load((f) => { open(f); placeOf(f).facts.flyingCase.state = 'CASE_3'; });
   const keys = keysIn(prifly().keys);
   assert.ok(!keys.find(k => k.a === 'close').isOff && keys.find(k => k.a === 'ready').isOff);
   assert.deepEqual(keys.filter(k => k.a === 'recovery' && k.isOn).map(k => k.v), ['3']);
-  assert.match(text(prifly().keys), /^EVENT R1 ENDS \d{4} \d+:\d\d WINDOW/);
+  assert.match(text(prifly().keys), /^WINDOW EVENT R1 ENDS \d{4} \d+:\d\d CLOSE/);
   assert.match(text(prifly().keys), /RAMP/);
   assert.equal(keysIn(prifly({ sure: '2 WAITING' }).keys).find(k => k.a === 'close').text, '2 WAITING');
   assert.ok(keysIn(prifly({ may: nobody }).keys).every(k => k.isOff));
+});
+
+test('the deck lights: what is set is lit and takes no press, the others only by the Air Boss', () => {
+  const lights = (more) => keysIn(prifly(more).keys).filter(k => k.a === 'lights');
+  load((f) => { placeOf(f).facts.deckLights.state = 'LAUNCH'; });
+  assert.deepEqual(lights().map(k => [k.v, k.isOn, k.isOff]), [['OFF', false, false], ['NAV', false, false], ['LAUNCH', true, true], ['RECOVERY', false, false], ['AUTO', false, false]]);
+  assert.ok(lights({ may: nobody }).every(k => k.isOff));
 });
 
 test("the recovery's Case AI aircraft fly is marked where it is not the one that is set", () => {
