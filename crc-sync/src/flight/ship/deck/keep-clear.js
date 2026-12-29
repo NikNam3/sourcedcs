@@ -3,6 +3,7 @@
 // Where no cold jet may be parked while the deck is set for a launch, a recovery or both (docs/adr/0235). Pure, by outlines: worked out of the ship's
 // drawing (plans/*.js) and what is there, no list of places.
 //   roomToPark({ plan, setFor, landers, lifts })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
+//   clearOf(q)   the same without the question whether it stands wholly on the deck: for one that is there already
 //     landers   pilots who will want one of DCS's places after landing · lifts   the elevators jets go below and come up by
 // Clear are: the areas of the catapults in use (catapult-area.js); the landing area, and beside it the way from the wires to the places after landing; those places,
 // as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevators that work, and the ground before them; the rescue helicopter.
@@ -51,9 +52,15 @@ function bandsOf({ plan, setFor, landers, lifts }) {
 
 const distanceTo = (outline) => (p) => (G.isInside(outline, p) ? 0 : G.toEdge(outline, p));
 
-function roomToPark(q) {
+/** (p, type) => whether one that stands at p keeps nothing of all that from its use, however near the deck's edge it is. */
+function clearOf(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island), ...q.lifts.map(no => distanceTo(q.plan.elevators[no].opening))], ways = keptWays(q.plan, q.setFor);
-  return (p, type) => (C.isInner(q.plan, C.cellsOf(q.plan).of(p)) || (mayStandAt(q.plan, p) && areWheelsOn(q.plan, p))) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
+  return (p, type) => !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
 }
 
-module.exports = { roomToPark, BESIDE_M };
+const isOnDeck = (plan, p) => C.isInner(plan, C.cellsOf(plan).of(p)) || (mayStandAt(plan, p) && areWheelsOn(plan, p));
+function roomToPark(q, isClear = clearOf(q)) {
+  return (p, type) => isOnDeck(q.plan, p) && isClear(p, type);
+}
+
+module.exports = { roomToPark, clearOf, BESIDE_M };

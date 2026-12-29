@@ -19,6 +19,7 @@ const G = require('./geometry.js');
 const R = require('./room.js');
 const W = require('./way.js');
 const L = require('./lifts.js');
+const O = require('./lift-open.js');
 const P = require('./opening.js');
 const { TYPES, typeOf } = require('./types.js');
 const { isTouching } = require('./way-room.js');
@@ -151,12 +152,16 @@ function besideOnLift(deck, side, at) {
   return by.length ? by : null;
 }
 
+/** No elevator can be cleared: who stands over them, and those with the next player's spot. */
+const whyNoLift = (deck) => Object.keys(deck.lifts).flatMap((no) => { const over = L.besideOn(deck, no); return over.length ? over : L.isKept(deck, no) ? [{ lift: no }] : []; });
+
 function blockersOf(deck, side, use) {
   const { queue, isBelow, at } = deck.jets[side], isLowered = isBelow && queue !== null;
   if (isLowered && Object.keys(deck.plan.elevators).some(no => !L.isKept(deck, no) && L.isNearLift(deck, at, no))) return besideOnLift(deck, side, at);
   const all = isLowered ? L.liftPlaces(deck, side, use) : [deck.jets[side].to], [to = null] = all;
-  if (isLowered && to === null && !Object.values(deck.jets).some(j => j.state === 'TOWED')) return L.liftsToClear(deck, use)[0]?.sides.map(s => ({ side: s, unit: undefined })) ?? null; // they stand on it
-  if (queue === null || to === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
+  if (isLowered && to === null && !Object.values(deck.jets).some(j => j.state === 'TOWED')) return L.liftsToClear(deck, use)[0]?.sides.map(s => ({ side: s, unit: undefined })) ?? (O.carries(deck, use).length ? null : whyNoLift(deck)); // they stand on it
+  if (queue === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
+  if (to === null) return []; // no place was found for it
   const there = R.standingAt(deck, to, side);
   if (there.length) return there.map(({ side: other, unit }) => ({ side: other, unit }));
   const by = all.map((goal) => {
@@ -210,8 +215,8 @@ function isShutIn(deck, side, { q, shut }, effort) {
   return !q.isShut(to) && !R.standingAt(deck, to, side).length && findOnce({ ...q, to, towed: [], effort }, shut) === null;
 }
 
-/** { to, way } of a tow that may begin now, or null: there is none, or `effort` is used up. To so many places as `thorough` it is searched for in full. */
-function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {}) {
+/** { to, way } of a tow that may begin now, or null: there is none, or `effort` is used up. To so many places as `thorough` it is searched for in full; to none that `isBarred`: as a rule those that shut the last elevator for others. */
+function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways, isBarred = to => O.shutsLast(deck, side, to, use) } = {}) {
   const jet = deck.jets[side], met = { times: 0 };
   if (W.isPassed(jet.at, othersOf(deck, side, now).towed)) return null;
   const findIn = ({ q, shut }, isReached = () => true) => (to, isQuick) => {
@@ -222,7 +227,7 @@ function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {
     const asked = questionFor(deck, side, use, now);
     const isIn = isShutIn(deck, side, asked, effort), isTooFar = (to) => isIn && G.gap(jet.at, to) > BESIDE_IT_M;
     const find = findIn(asked, reachFrom({ ...asked.q, effort }));
-    return placeNow(deck, side, (to, n) => (effort?.left <= 0 || met.times >= MET ? undefined : isTooFar(to) || L.isGoingDown(deck, to, side) || asked.q.isShut(to) ? false : find(to, n >= thorough)), { ways });
+    return placeNow(deck, side, (to, n) => (effort?.left <= 0 || met.times >= MET ? undefined : isTooFar(to) || L.isGoingDown(deck, to, side) || asked.q.isShut(to) || isBarred(to) ? false : find(to, n >= thorough)), { ways });
   }
   for (const to of jet.isBelow ? L.liftPlaces(deck, side, use) : [jet.to]) {
     const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : findIn(questionFor(deck, side, use, now, to))(to, false);

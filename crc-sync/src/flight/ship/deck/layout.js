@@ -19,7 +19,7 @@ const { TYPES } = require('./types.js');
 const { isNearer } = require('./outline.js');
 const { findWay } = require('./way.js');
 const { circlesOf, hullOf } = require('./way-room.js');
-const { roomToPark, BESIDE_M } = require('./keep-clear.js');
+const { roomToPark, clearOf, BESIDE_M } = require('./keep-clear.js');
 const { isOver, isOverAny } = require('./opening.js');
 const { pilotWays, isOnWay } = require('./way-out.js');
 
@@ -51,12 +51,15 @@ function liftsToWork(deck, setFor) {
   return all.slice(0, setFor === 'LAUNCH' && Math.min(more, FULL - here) >= MANY ? 2 : 1);
 }
 
-const known = new WeakMap(); // plan -> question -> { may, places: type -> where one may stand, the best first }
+const known = new WeakMap(); // plan -> question -> { may, isClear, places: type -> where one may stand, the best first }
 function groundFor(deck, setFor, lifts = liftsToWork(deck, setFor)) {
   const { plan, landers = 0 } = deck, key = `${setFor} ${landers} ${lifts}`;
   if (!known.has(plan)) known.set(plan, new Map());
   const all = known.get(plan);
-  if (!all.has(key)) all.set(key, { may: roomToPark({ plan, setFor, landers, lifts }), places: new Map() });
+  if (!all.has(key)) {
+    const q = { plan, setFor, landers, lifts }, isClear = clearOf(q);
+    all.set(key, { may: roomToPark(q, isClear), isClear, places: new Map() });
+  }
   return all.get(key);
 }
 
@@ -77,14 +80,17 @@ function candidates(deck, setFor, type) {
 }
 
 /** Whether one may be parked there: on one of the parts of the deck jets are packed on, and clear of all that is used. */
-const isParking = (deck, setFor, p, type, lifts) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor, lifts).may(p, type);
+const isParking = (deck, setFor, p, type, lifts) => isPacked(deck, setFor, p) && groundFor(deck, setFor, lifts).may(p, type);
+const isPacked = ({ plan }, setFor, p) => plan.packs[setFor].some(({ within }) => G.isInside(within, p));
+/** Where it stands now it keeps nothing from its use. One an older layout put nearer to the edge than any is parked now is in nobody's way. */
+const isBeside = (deck, { at, type }) => isPacked(deck, deck.setFor, at) && groundFor(deck, deck.setFor, []).isClear(at, type);
 /** It stands over an elevator that is not up: that one cannot come back. */
 const isOverAway = (deck, { type, ...jet }) => isOverAny(deck, { ...R.goalOf(jet), type });
 const mayStay = (deck, setFor, jet) => jet.isByHand || (!isOverAway(deck, jet) && isParking(deck, setFor, R.goalOf(jet), jet.type));
 /** On an elevator that is to bring up more. */
 const isOnBusyLift = (deck, { at, type }) => { const lifts = liftsToWork(deck, deck.setFor); return lifts.length > 1 && lifts.some(no => isOver(deck, no, { ...at, type })); };
 /** The ground before the elevator does not count: which one works changes with everybody who taxis over it, and nobody is moved for that. */
-const isInWay = (deck, jet) => R.isIdle(jet) && (isOverAway(deck, jet) || ((!isParking(deck, deck.setFor, jet.at, jet.type, []) || isOnBusyLift(deck, jet)) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at))));
+const isInWay = (deck, jet) => R.isIdle(jet) && (isOverAway(deck, jet) || ((!isBeside(deck, jet) || isOnBusyLift(deck, jet)) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at))));
 
 /** Whether a jet at p is clear of all those. */
 function isApart(p, type, others) {

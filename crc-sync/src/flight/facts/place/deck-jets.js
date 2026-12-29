@@ -153,7 +153,7 @@ const open = worked(['side'], ({ v, args: { side }, ctx, jet }) => (jet.state ==
 
 const start = worked(['side', 'to', 'way'], ({ v, args: { side, to, way }, ctx, jet }) => {
   if (!isPlace(to) || !isWay(way)) return badArgs('a place on deck and the way there');
-  if (jet.state !== 'STANDING' || jet.queue === null) return wrong(`${side} waits for no tow`);
+  if (jet.state !== 'STANDING' || (jet.queue === null && jet.isByHand)) return wrong(`${side} waits for no tow`); // one that is parked goes too when it stands over the elevator others need (ship/deck/stuck.js)
   const isThere = G.gap(jet.at, to) < 1;
   const other = Object.keys(v.jets).find(s => s !== side && v.jets[s].queue !== null && v.jets[s].to !== null && G.gap(v.jets[s].to, to) < 1); // they change places (ship/deck/tows.js)
   const rest = other === undefined ? v : { ...v, ...put(v, other, { to: jet.to }) };
@@ -170,10 +170,12 @@ const reroute = worked(['side', 'way'], ({ v, args: { side, way }, ctx, jet }) =
   return jet.state === 'TOWED' ? put(v, side, { at: way[0][0], way, since: Math.max(ctx.now, jet.since + 1) }) : wrong(`${side} is ${jet.state}`);
 });
 
+/** Nobody is parked there as the deck is set: it was only to get out of the way. */
+const isAside = ({ plan, setFor }, at) => !plan.packs[setFor].some(({ within }) => G.isInside(within, at));
 const arrive = worked(['side', 'at'], ({ v, args: { side, at }, deck, jet }) => {
   if (at !== null && !isPlace(at)) return badArgs('a place on deck, or null');
   if (jet.state !== 'TOWED') return wrong(`${side} is ${jet.state}`);
-  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: jet.isBelow && !L.isOnLift(deck, at) ? lastInLine(v) : null });
+  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: (jet.isBelow ? !L.isOnLift(deck, at) : !jet.isByHand && isAside(deck, at)) ? lastInLine(v) : null });
 });
 
 const ride = worked(['lift'], ({ v, args: { lift }, ctx, deck }) => {

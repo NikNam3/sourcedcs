@@ -33,12 +33,14 @@ function isGoingDown(deck, p, side) {
 }
 
 const FLOWN = Object.keys(TYPES).filter(type => TYPES[type].isFlown); // nobody knows what the next player takes, and a wide one gets another spot
+/** By where each really is: a spot that somebody is only planned for, or towed to, is free when a player comes. */
+const asDcsSees = (deck) => ({ ...deck, jets: Object.fromEntries(Object.entries(deck.jets).filter(([, j]) => ['STANDING', 'RIDING'].includes(j.state)).map(([s, j]) => [s, { ...j, to: null }])) });
 const nextSpots = (deck) => FLOWN.map(type => R.nextSpot(deck, type)).filter(no => no !== null);
 /** The spot DCS gives the next player, whatever he flies, is on it: it carries nothing. Nor where that spot would be on it once those that stand there have gone below: he would appear over the hole.
  *  With every spot taken nobody can appear, and any may carry: else nobody would ever get off a full deck. */
 function isKept(deck, no) {
-  const its = deck.plan.elevators[no].places.map(Number), next = nextSpots(deck), jets = Object.fromEntries(Object.entries(deck.jets).filter(([, j]) => !(R.goalOf(j) && isNearLift(deck, R.goalOf(j), no))));
-  return next.length > 0 && [...next, ...nextSpots({ ...deck, jets })].some(n => its.includes(n));
+  const now = asDcsSees(deck), its = deck.plan.elevators[no].places.map(Number), next = nextSpots(now), jets = Object.fromEntries(Object.entries(now.jets).filter(([, j]) => !isNearLift(deck, j.at, no)));
+  return next.length > 0 && [...next, ...nextSpots({ ...now, jets })].some(n => its.includes(n));
 }
 
 function hasLift(deck, side) {

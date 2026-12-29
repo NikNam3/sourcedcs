@@ -53,7 +53,14 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
     without those that are taken or blocked (`nextSpot`), for a Hornet and for a Tomcat, which needs the spot beside it too: nobody knows what the next player flies. Until tested: nobody knows whether DCS looks for a lowered elevator when it puts a player there. An elevator one of those spots is on takes no new job, down or up; what it has begun it finishes. Nor does one take jets below if the next
     player would then get the spot they leave, over the hole. With every spot taken any elevator may work. The rescue helicopter's spot is on elevator 4 of this ship: while it stands there that one stays up. One that goes below takes the elevator
     nearest to it. Keeping an elevator clear of parked jets while others still go below by it was tried and took longer.
-20. **One that can go nowhere stays**, if it is in nobody's way: before, it would have waited for ever.
+20. **One that can go nowhere stays**, if it is in nobody's way: before, it would have waited for ever. In the way is who keeps a catapult, the landing area, a player's way or an elevator from its use, or stands where nobody is parked as the deck
+    is set; not who only stands nearer to the edge than any is parked now, as jets of the old layouts do.
+21. **A respot always ends.** With the next player's spots counted for two types, one elevator may be all that is left, and jets were parked over it while others waited to go below: two of 24 random decks never ended. So
+    (`ship/deck/lift-open.js`): none is parked over the last elevator that can carry while others wait to go below; where none can carry, one that waits gets a place on deck after all, or else those over an elevator leave it, for a
+    place that keeps it open, if need be aside for a while where the deck is parked on for the other use; and one that finds no place on deck goes below by an elevator that can be opened that way. What moves least is tried first. Those over an
+    elevator only leave it when every one of them has somewhere to go, and one that waits to go below takes no place on deck while another waits for one: otherwise two took turns for ever. No safety rule
+    is given up for it: nothing moves under an aircraft, and the elevator with the next player's spot stays up. Where nothing helps, the panel says NO WAY and why: who stands over the elevators (`316`), and which wait for the next player (`EL 1`).
+    The next player's spot is worked out from where each jet stands: a spot somebody is only planned for or towed to is free when a player comes, and DCS would give it out.
 
 ## Consequences
 
@@ -74,6 +81,8 @@ Searched in `crc-sync/src`:
 - **Places**: the lists `order`, `zones`, `R1`-`R6` and `P1`, `P2` are gone; `layout.js` is the only code that chooses a place, for AUTO, for a tow whose place is taken and for one that comes up.
 - **Who is over an elevator**: `opening.js` asks `outline.js` for the shapes. It replaces the circle of 14 m round an elevator's middle (`isOverHole`), which was too small at the corners and looked at an aircraft's middle only; the circle of
   12 m in `lifts.js` stays for another question, who rides on it. crc-desktop draws the same outlines; a test there keeps the two equal.
+- **Which elevator could be cleared**: `liftsToClear` in `lifts.js` answers it for RAISE and for the panel, as the deck stands. `overOne` in `lift-open.js` asks more: whether some elevator carries once those have gone, for the next
+  player's spot can move with them. Both ask `standingOver` and `isKept`.
 - **What stays clear**: `catapult-area.js` (ADR 0233) is used, not repeated. `isAllowed` in `geometry.js` is gone.
 - **Ways, tows, elevators, hangar, outlines**: `way.js`, `tows.js`, `hangar.js` and `outline.js` do it as before. `lifts.js` is the elevators' part of `tows.js`, moved out of it.
 - **What is remembered**: `no-way.js` (ADR 0233) had it for one deck as a whole; it now keeps who was in the way, and the ways found. There is no second memory. `cells.js` replaces the table of deck cells in `way-room.js`.
