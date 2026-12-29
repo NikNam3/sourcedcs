@@ -35,7 +35,13 @@ function toldOf(others) {
   return told.get(others);
 }
 
-const textOf = (q, shut) => JSON.stringify([q.from, q.to, q.type, q.isQuick === true, shut]);
+const numbers = new WeakMap(); // the drawings asked about, of ships and of hangars: what holds in one says nothing about another
+let drawings = 0;
+function numberOf(plan) {
+  if (!numbers.has(plan)) numbers.set(plan, drawings += 1);
+  return numbers.get(plan);
+}
+const textOf = (q, shut) => JSON.stringify([numberOf(q.plan), q.from, q.to, q.type, q.isQuick === true, shut]);
 /** Why there is none, known from before, or null. What was not found in full is not found quickly either. */
 function whyNot(q, shut) {
   const { texts, units } = toldOf(q.others), stands = (last) => last.by.every(t => texts.has(t)) && last.units.every(u => isAmong(u, units));

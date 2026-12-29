@@ -27,8 +27,8 @@ function lowerBroken(deck, use) {
 
 function raiseReady(deck, use, now) {
   if (deck.setFor !== 'LAUNCH' || Object.values(deck.jets).some(j => j.state === 'STANDING' && j.isBelow)) return null; // those that land need the room, one that goes below the elevator
-  const all = Object.entries(deck.jets), isComing = ([, j]) => j.state === 'HANGAR' && j.lift !== null && !j.isBelow;
-  const count = deck.plan.keep.LAUNCH.length + R.standing(deck).length + all.filter(isComing).length;
+  const all = Object.entries(deck.jets), isComing = ([, j]) => ['HANGAR', 'RIDING'].includes(j.state) && j.lift !== null && !j.isBelow; // each still needs a place, those on the elevator too
+  const count = deck.plan.keep.LAUNCH.length + R.standing(deck).length + all.filter(j => isComing(j) && j[1].state === 'HANGAR').length; // one on the elevator stands already
   const ready = all.filter(([, j]) => j.state === 'HANGAR' && j.lift === null && j.mark === null && !j.isByHand && TYPES[j.type].isFlown), coming = all.filter(isComing).length; // a Hawkeye takes the room of two and nobody flies it
   const lift = ready.length && count < FULL ? L.liftToRaise(deck, use, no => T.isCrossed(deck, no, now)) : null;
   if (!lift) return null;

@@ -152,6 +152,12 @@ test('one that is shut in where it may stay is not kept waiting for ever: it sta
   assert.ok(found && gap(found.to, at) < 25, JSON.stringify(found));
 });
 
+test('a way found on one ship is not given on another with another deck', () => {
+  const q = { from: { f: 0, r: 0, h: 0 }, to: { f: 60, r: 0, h: 0 }, type: 'FA18', towed: [], isShut: () => false }, short = { ...plan, hull: plan.hull.map(([f, r]) => [Math.min(f, 30), r]) };
+  assert.ok(findOnce({ ...q, plan, others: [] }, 'two ships'));
+  assert.equal(findOnce({ ...q, plan: short, others: [] }, 'two ships'), null);
+});
+
 test('to an elevator that comes back empty one sets off; not to one that brings a jet up, goes down, or has a spot kept for players', () => {
   const jets = { 100: jet('FA18', 60, 0, 180, { isBelow: true, queue: 1 }) }, place = (l, more = {}, setFor = 'BOTH') => L.liftFor(deckWith({ ...jets, ...more }, { lifts: lifts(l), setFor }), '100', { ...USE, isLandingAreaClosed: false });
   const no1 = placeAt(plan, plan.elevators['1'].places[0]), isOne = (p) => p !== null && gap(p, middleOf('1')) < 12;

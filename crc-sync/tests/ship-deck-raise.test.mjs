@@ -49,6 +49,12 @@ test('one comes up while another is towed; none while a broken one waits to go b
   assert.equal(stockMove(deckWith(SIX, {}, { setFor: 'RECOVERY' }), USE, 0, false), null);
 });
 
+test('one on an elevator that comes up counts as on deck, once: with it the deck is full', () => {
+  const [at] = plan.elevators['1'].places.map(n => placeAt(plan, n)), full = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(200 + i), { ...JET, state: 'TOWED', at: { f: 0, r: 0, h: 0 }, to: { f: 0, r: 0, h: 0 } }]));
+  const rides = { ...JET, state: 'RIDING', at, lift: '1' };
+  assert.equal(stockMove(deckWith({ ...SIX, ...full, 300: rides }, { 1: 'GOING_UP' }), USE, 0, false), null, '20, the four spots kept and the one that comes: full');
+});
+
 test('an answer about who comes up holds no longer once one was sent to an elevator', () => {
   const key = (jets) => keyOf('stock', deckWith(jets, { 1: 'GOING_DOWN' }), { use: USE, now: 0, isStill: true });
   assert.notEqual(key(SIX), key({ ...SIX, 400: below(0, { lift: '1' }) }));
