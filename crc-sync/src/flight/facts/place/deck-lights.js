@@ -1,6 +1,6 @@
 'use strict';
 
-// deckLights, a place fact of a ship: what her flight deck lighting is set for (docs/adr/0235). The Air Boss has it (CV NATOPS 6.5). AUTO, the usual:
+// deckLights, a place fact of a ship: what her flight deck lighting is set for (docs/adr/0236). The Air Boss has it (CV NATOPS 6.5). AUTO, the usual:
 // DCS lights her for the hour and what she does. DCS is told by flight-runtime/ships/deck-lights.js.
 // Kinds: PRIFLY `auto`, `off`, `nav`, `launch`, `recovery`.
 

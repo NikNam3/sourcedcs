@@ -98,7 +98,7 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
   const runway = createRunwayWatch({ directory, trackStore, missionData, convergenceAt: geometry.convergenceAt, config: loadAlertingConfig().runwaySafety });
   const ends = createLandingEnds(directory);
   const hook = dcs && createGroundHook({ evalHook: (lua) => grpcClient.evalHook(lua), linkUp, wallClock, log });
-  if (settings.dcsGroups) flight.deckLights.useEval((lua) => grpcClient.evalHook(lua)); // her deck lights (docs/adr/0235)
+  if (settings.dcsGroups) flight.deckLights.useEval((lua) => grpcClient.evalHook(lua)); // her deck lights (docs/adr/0236)
   if (hook) flight.decks.useHook(hook); // it also rolls the cold jets on a ship (docs/adr/0229)
   if (hook) flight.tankers.useHook(hook); // and lets the tanker taxi to its catapult (docs/adr/0234)
   if (hook) flight.dcsCase.useHook(hook); // and says which Case DCS's pilots fly (docs/adr/0225)

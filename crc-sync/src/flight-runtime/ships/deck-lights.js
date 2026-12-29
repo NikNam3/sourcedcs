@@ -1,6 +1,6 @@
 'use strict';
 
-// Her deck lights in DCS as the Air Boss set them (the fact `deckLights`, docs/adr/0235), by DCS's own command for a ship's lighting. It is one of the
+// Her deck lights in DCS as the Air Boss set them (the fact `deckLights`, docs/adr/0236), by DCS's own command for a ship's lighting. It is one of the
 // mission's trigger commands, so it goes through DCS-gRPC's hook service and needs no SourceGround. Said once, and again when it was not taken, when
 // she is another unit, and after a mission load.
 //   tick()          the ticker `ships`
