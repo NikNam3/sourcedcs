@@ -20,7 +20,7 @@ Why DCS does not go from 6 to 8 by itself is not known. The jets parked around i
 ## Amendment 2026-12-29: which catapult
 
 DCS sends an aircraft from each of a ship's spots to one catapult (`USS_Nimitz_RunwaysAndRoutes.lua`, `TaxiForTORoutes`; `catapultOf` in the deck plan). Tried in DCS on
-2026-12-29 with an S-3B: from spot 5 it went to catapult 1, from 6 to 2, from 7 to 3. Another number written into the tower's record changes nothing, the way is the spot's.
+2026-12-29 with an S-3B: from spot 5 it went to catapult 1, from 6 to 2, from 7 to 3, from 8 to 4. Another number written into the tower's record changes nothing, the way is the spot's.
 
 - **The catapult is chosen with the spot** (`spotFor`): the first free one from which DCS sends it to a catapult that launches, or may launch in that window, with nothing in its
   area and a way there past the cold jets.
@@ -37,4 +37,4 @@ which knows airfield towers only; reading the status is now one function for bot
 
 ## Not known
 
-An S-3's engines take 171 s in DCS until the tower has it at 6. Launches seen on 2026-12-29: catapults 1, 2 and 3, with the hook's `deckTaxi`. Not tried: a spot other than 5, 6 and 7.
+An S-3's engines take 171 s in DCS until the tower has it at 6. Launches seen on 2026-12-29: catapults 1 to 4, with the hook's `deckTaxi`. Not tried: a spot other than 5 to 8.

@@ -63,8 +63,10 @@ past the bow, abeam at 600 ft and 0.7 NM, final; six minutes from the clearance 
 - **In Case I DCS's S-3B took a wire in 2 of some 20 passes** (4,400 lb and less): it comes out of the last turn at 0.8 NM, still 20 to 50 m beside the
   middle and banked, and is waved off as not set up at the start (`WO NSU X`), waves itself off, or floats over the wires. The wind over the deck changes that little: seen with
   2, 8, 24 to 30 kt, straight ahead and down the angled deck, from the ship's speed and from the wind; with 8 kt or less it broke off sooner. With the LSO switched to hand
-  (`setLSOManualControlOverride`) nobody waves it off, and it floated all the same. It goes round by itself, three and a half minutes each time. On the long final of Case III six of
-  seven took a wire.
+  (`setLSOManualControlOverride`) nobody waves it off, and it floated all the same. It goes round by itself, three and a half minutes each time. In Case III most took one
+  on the first pass, a metre or two from the middle; those that did not came in two metres low, touched before the wires and bounced over them.
+- **In clear weather by day, with fog of 6 km and a top of 100 m** (330 ft) DCS flies Case III. Told to land at 4.9 NM, slowed to 155 kt, its place in the marshal set at 4 NM, it
+  was on deck 5 min 15 s later. The fog has to stay until it is down. Everybody on the server has that weather, so crc-sync does not do this; it would be the maintainer's to decide.
 - **The ship sails as crc-sync says and nobody else**: its order goes out every ten seconds. While jets are on their way down it holds her where she is.
 - While she turns DCS recovers nobody.
 - **Case III works by itself too** (fog of 4 km, ship steady): marshal, commence at 21 NM astern, 1,200 ft by 10 NM, gear down at 6 NM, down the slope from 3 NM. A Hornet took
