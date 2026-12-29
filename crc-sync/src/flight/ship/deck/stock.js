@@ -8,6 +8,7 @@
 
 const R = require('./room.js');
 const T = require('./tows.js');
+const L = require('./lifts.js');
 const { nextPlaces, FULL } = require('./layout.js');
 const { TYPES } = require('./types.js');
 
@@ -30,7 +31,7 @@ function raiseReady(deck, use) {
     ([, j]) => j.state === 'HANGAR' && j.lift === null && j.mark === null && !j.isByHand && TYPES[j.type].isFlown) ?? [];
   const coming = all.filter(isComing).length;
   if (side === undefined || count >= FULL || nextPlaces(deck, deck.jets[side].type, coming + 1).length <= coming) return null;
-  return T.liftToRaise(deck, use) ? ['raise', { side }] : null;
+  return L.liftToRaise(deck, use) ? ['raise', { side }] : null;
 }
 
 const stockMove = (deck, use) => lowerBroken(deck, use) ?? raiseReady(deck, use);

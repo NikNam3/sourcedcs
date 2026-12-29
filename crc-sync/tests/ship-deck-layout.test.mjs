@@ -86,24 +86,24 @@ test('one ordered below that cannot get to an elevator: who stands before it is 
   const deck = packed('LAUNCH'), [deep] = standing(deck).filter(p => p.type === 'F14').sort((a, b) => a.f - b.f);
   Object.assign(deck.jets[deep.side], { isBelow: true, queue: 1 });
   assert.equal(blockersOf(deck, deep.side, USE), null, 'nobody has looked for a way yet');
-  assert.equal(startOf(deck, deep.side, USE, 0, true), null);
+  assert.equal(startOf(deck, deep.side, USE, 0), null);
   assert.ok(Array.isArray(blockersOf(deck, deep.side, USE)), 'no way');
   const free = structuredClone({ ...deck, plan: null });
   free.plan = plan;
   const front = standing(deck).filter(p => p.side !== deep.side).sort((a, b) => b.f - a.f)[0];
   for (const p of standing(deck)) if (![deep.side, front.side].includes(p.side)) Object.assign(free.jets[p.side], { state: 'HANGAR', at: null });
-  assert.ok(startOf(free, deep.side, USE, 0, true), 'with the others gone it goes');
+  assert.ok(startOf(free, deep.side, USE, 0), 'with the others gone it goes');
   for (const [n, side] of [front.side, '110', '111'].filter((s, i, all) => all.indexOf(s) === i).slice(0, 2).entries()) Object.assign(free.jets[side], { state: 'STANDING', at: placeAt(plan, ['11', '9'][n]) });
   assert.equal(blockersOf(free, deep.side, USE).length, 1, 'both elevators are stood on: the one on it is named');
 });
 
-test('nothing rolls and none finds a way: asked every half minute, one that finds no place goes below', () => {
+test('nothing rolls and none finds a way: asked after some seconds, one that finds no place goes below', () => {
   const deck = packed('BOTH');
   const [one] = standing(deck).filter(p => p.f > 0);
   for (const j of Object.values(deck.jets)) if (j.state === 'STANDING') j.isByHand = true;
   Object.assign(deck.jets[one.side], { isByHand: false, at: { f: -20, r: 4, h: 0 }, to: { ...one }, queue: 1 });
   deck.units = [];
-  assert.equal(unstick(deck, USE, 10_000), null, 'not yet');
+  assert.equal(unstick(deck, USE, 5000), null, 'not yet');
   const found = unstick(deck, USE, 29_000);
   assert.ok(found?.side === one.side || found?.moves?.length > 0, JSON.stringify(found));
   assert.equal(unstick({ ...deck, jets: { ...deck.jets, [one.side]: { ...deck.jets[one.side], state: 'TOWED' } } }, USE, 29_000), null, 'somebody rolls');
@@ -131,7 +131,7 @@ test('while a catapult launches the deck is set all the same, clear of it; and n
   deck.setFor = 'RECOVERY';
   const first = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'STANDING').sort((a, b) => deck.jets[b].at.f - deck.jets[a].at.f)[0];
   deck.jets[first].queue = 1;
-  const found = startOf(deck, first, use, 0, true);
+  const found = startOf(deck, first, use, 0);
   assert.ok(found && !isInCatapultArea(plan, found.to, '1', deck.jets[first].type));
   // the bow is full but for the launching catapult, and landings go on: it waits
   assert.equal(unstick(deck, { isLandingAreaClosed: false, isLandingAreaReady: true, launching: ['1', '2'] }, 29_000)?.moves, undefined);

@@ -73,8 +73,10 @@ test('it waits for a player on its next metres, and goes on when he has gone', a
   k.pilots.set(71, [p.f, p.r]);
   await k.sec(10);
   const at = k.at('405');
-  await k.sec(10);
+  await k.sec(3); // after 15 seconds a way round him is looked for
   assert.ok(gap(at, k.at('405')) < 0.01 && gap(k.at('405'), p) > 8, 'it stands');
+  await k.sec(10);
+  assert.ok(gap(k.at('405'), p) > 8, 'nor does it come nearer');
   assert.equal(k.side('405').state, 'TOWED');
   k.pilots.delete(71);
   k.gone(71);

@@ -16,6 +16,7 @@
 
 const R = require('./deck/room.js');
 const T = require('./deck/tows.js');
+const L = require('./deck/lifts.js');
 const G = require('./deck/geometry.js');
 const W = require('./deck/way.js');
 const { hangarInputs, isLiftDone } = require('./deck/hangar.js');
@@ -87,13 +88,13 @@ function towInputs(deck, use, now, think) {
   return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
 }
 
-const RIDE_MS = Object.freeze({ GOING_DOWN: T.DOWN_MS, AT_HANGAR: 0, GOING_UP: T.UP_MS });
+const RIDE_MS = Object.freeze({ GOING_DOWN: L.DOWN_MS, AT_HANGAR: 0, GOING_UP: L.UP_MS });
 function liftInputs(deck, use, now) {
   return Object.keys(deck.lifts).flatMap((lift) => {
     const { state, since } = deck.lifts[lift];
     if (state === 'AT_HANGAR' && !isLiftDone(deck, lift)) return [];
     if (state !== 'AT_DECK') return now >= since + RIDE_MS[state] ? [['lifted', { lift }]] : [];
-    const { sides, isPlayer, isAwaited } = T.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
+    const { sides, isPlayer, isAwaited } = L.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
     return isReady && !isPlayer && !isAwaited && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
   });
 }

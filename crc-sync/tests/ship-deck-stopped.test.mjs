@@ -116,7 +116,7 @@ test('beside one left between the parking places nobody is parked into it, and n
 });
 
 test('one stopped askew on an elevator is not taken below from there: it is towed to its place on it first', () => {
-  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), { liftFor } = require('../src/flight/ship/deck/tows.js');
+  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), { liftFor } = require('../src/flight/ship/deck/lifts.js');
   const use = { isLandingAreaReady: false, isLandingAreaClosed: true, launching: [] }, at = { f: -92.2, r: 26.4, h: 335 };
   const deck = { plan, setFor: 'BOTH', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])),
     jets: { 204: { type: 'FA18', state: 'STANDING', at, to: null, queue: 1, isBelow: true, isByHand: false, isLanded: false } } };

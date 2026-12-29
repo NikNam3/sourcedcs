@@ -8,6 +8,7 @@
 // as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevator that works, and the ground before it; the rescue helicopter.
 
 const G = require('./geometry.js');
+const C = require('./cells.js');
 const { TYPES } = require('./types.js');
 const { isLaunchArea } = require('./catapult-area.js');
 const { circlesOf, areWheelsOn, mayStandAt } = require('./way-room.js');
@@ -48,16 +49,11 @@ function bandsOf({ plan, setFor, landers, lift }) {
   return bands;
 }
 
-function distanceTo(outline) {
-  return (p) => (G.isInside(outline, p) ? 0 : Math.min(...outline.map(([f, r], i) => {
-    const [x, y] = outline[(i + 1) % outline.length], t = Math.min(1, Math.max(0, ((p.f - f) * (x - f) + (p.r - r) * (y - r)) / ((x - f) ** 2 + (y - r) ** 2)));
-    return Math.hypot(p.f - f - t * (x - f), p.r - r - t * (y - r));
-  })));
-}
+const distanceTo = (outline) => (p) => (G.isInside(outline, p) ? 0 : G.toEdge(outline, p));
 
 function roomToPark(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island)], ways = keptWays(q.plan, q.setFor);
-  return (p, type) => mayStandAt(q.plan, p) && areWheelsOn(q.plan, p) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
+  return (p, type) => (C.isInner(q.plan, C.cellsOf(q.plan).of(p)) || (mayStandAt(q.plan, p) && areWheelsOn(q.plan, p))) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
 }
 
 module.exports = { roomToPark, BESIDE_M };

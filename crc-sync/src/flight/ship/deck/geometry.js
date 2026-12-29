@@ -4,7 +4,7 @@
 //   placeAt(plan, name)      a parking place as { f, r, h }, or null
 //   nameAt(plan, p)          the place within reach of p, or null · spotAt(plan, p) DCS's number there, or null
 //   isOnDeck · isInLandingArea (any part of a jet there)
-//   gap(p, q)                metres between two · lengthOf(points)
+//   toEdge(outline, p)       metres to it · gap(p, q)  metres between two · lengthOf(points)
 
 const rad = (deg) => deg * Math.PI / 180;
 const REACH_M = 5;
@@ -26,6 +26,12 @@ function isInside(outline, { f, r }) {
   return is;
 }
 
+/** To the nearest point of an outline, from inside too; Infinity: it has none. */
+const toEdge = (outline, p) => outline.reduce((least, [f, r], i) => {
+  const [x, y] = outline[(i + 1) % outline.length], t = Math.min(1, Math.max(0, ((p.f - f) * (x - f) + (p.r - r) * (y - r)) / ((x - f) ** 2 + (y - r) ** 2)));
+  return Math.min(least, Math.hypot(p.f - f - t * (x - f), p.r - r - t * (y - r)));
+}, Infinity);
+
 const isOnDeck = (plan, p) => isInside(plan.hull, p) && !isInside(plan.island, p);
 
 function isInLandingArea({ landingArea: a }, p) {
@@ -35,4 +41,4 @@ function isInLandingArea({ landingArea: a }, p) {
 
 const lengthOf = (way) => way.slice(1).reduce((sum, q, i) => sum + gap(way[i], q), 0);
 
-module.exports = { placeAt, nameAt, spotAt, isInside, isOnDeck, isInLandingArea, gap, lengthOf };
+module.exports = { placeAt, nameAt, spotAt, isInside, toEdge, isOnDeck, isInLandingArea, gap, lengthOf };

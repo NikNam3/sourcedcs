@@ -18,9 +18,10 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 4. **For a launch those needed last go deepest**: Hawkeyes, the Viking, Tomcats, Hornets. The plan orders the tows; which place each gets is settled when its tow begins, the best one it can reach then. So a deck set after another is less neatly sorted
    than the one a mission begins with.
 5. **At most 25 aircraft and kept spots.** What finds no place goes below, and so does a helicopter.
-6. **What HANDLER parked stands**, through every respot of AUTO, also for something else, and the others are parked round it. His own RESPOT lets go of it. This changes ADR 0232, decision 3, for jets on deck.
-7. **There is always a next move** (`ship/deck/stuck.js`): when nothing rolls and nobody finds a way for half a minute, each is tried in full, then one that finds no place, with every place searched in full, goes below, then a parked jet that alone shuts
-   one in goes elsewhere. If none of it helps, the panel says NO WAY, now also for one ordered below. Nobody is sent below for a
+6. **What HANDLER parked stands**, through every respot of AUTO, also for something else, and the others are parked round it. His own RESPOT lets go of it, also
+   for what the deck is set for already, and takes back the tows he ordered that have not begun. This changes ADR 0232, decision 3, for jets on deck.
+7. **There is always a next move** (`ship/deck/stuck.js`): when nothing rolls and nobody finds a way for some seconds, each is tried in full, then one that finds no place, with every place searched in full, goes below, then a parked jet goes elsewhere
+   that shuts one in, alone or with others: the fewest of them, one after the other, and whoever shuts those in before them. If none of it helps, the panel says NO WAY and names who is in the way, or those round it where nobody alone is. Nobody is sent below for a
    catapult that launches or a landing area that is READY: that opens again, and until then places in it are left out.
 8. **The search runs in a thread of its own** (`flight-runtime/ships/deck/thinker.js`), one question of a kind for each ship at a time. An answer counts only for the deck it was asked for. If the thread ends, it is started again with the next question.
 9. **Ways are checked every half metre** before they are taken; every two metres let a tail come to 0.4 m of another in a turn. Parked jets are at least 0.6 m apart by their outlines.
@@ -31,12 +32,26 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 11. **So has crc-sync's own tanker**, on the way DCS takes it: from the first free spot kept for players, where DCS puts it, to the catapult of that spot (`catapultOf`), and from where it stands. From spot 5 that is the way measured on the ship
     on 2026-12-28 (`taxi` in the plan); from another spot it is a searched one, which DCS need not follow. By its true outline, a metre from every jet: the wings folded while it taxies, and open for the last 30 m, where it swings in. DCS opens them
     at the catapult (ADR 0234). Open all the way they would cost a deck set for launch and recovery at once one more jet.
-12. **A place after landing is proposed only where a Hornet touches nobody**, by true outlines. It is a proposal in the panel; DCS leads no pilot there.
+12. **Every jet that has a clear way rolls** (human, 2026-12-28: the deck is not limited by tugs). There is no limit of four and no pause between two starts. Neither was needed for safety: a way is only taken when it keeps 22 m from every tow
+    under way at every moment, each tow counted on to roll at 2 m/s, and what differs from that is caught by the hold of ADR 0233. That hold now asks where the other tow will be when this one gets
+    there, not where it is now: with many under way they held each other for nothing, and seven tows were broken off in one respot. One tow begins with each answer of the search. Ways are searched in full also while others roll.
+13. **Jets set off for an elevator before it is up**, when it comes back empty, and wait before the hole. A tow is held 10 m before it would come over an elevator that is not up, wherever it goes. One that waits for its own elevator does not count
+    as blocked: no other way is looked for and its tow is not broken off. If a player gets there first, or HANDLER stops it, the rules for any other tow apply.
+14. **Nobody is towed round in a circle**: no curve over 200 degrees, and no more than 300 one way round in all.
+15. **One question to the search has an upper limit** (150,000 places looked at, some tenths of a second), because a tow begins only when its answer is there. What was not found is remembered with those that were in the way, and stands while they
+    stand there, whoever else comes or goes; so the next question gets farther. Where the search
+    gives up, a way over the open deck in the middle is tried. A way the search found that would meet a tow is kept and tried again. The deck and what stands on it are worked out once for each cell of two metres (`cells.js`).
+16. **A place after landing is proposed only where a Hornet touches nobody**, by true outlines. It is a proposal in the panel; DCS leads no pilot there.
 
 ## Consequences
 
 - No change of the wire protocol: `zones` in the ship's plan are drawn from `packs`.
-- A respot takes about as long as before, 12 to 15 minutes with 21 jets on deck; BOTH is slower when many go below, by the elevator's rides.
+- A respot is quicker (a recovery took 12 minutes in the same replay with four tows at once), the time the search needs for its answers counted in (production's air wing of 27, in a replay, not yet in DCS): for a recovery 7.7 minutes, for a launch after it 9.4, for launch and
+  recovery at once 14.9, up to eleven tows at once. For both at once the elevators set the time: nine go below, two at a time, and the view's estimate counts them so.
+- For launch and recovery at once 11 jets of that wing stay on deck and 16 are below.
+- One question for the next tow takes 0.02 to 0.5 seconds as a rule and 1 to 3 at the most, in the other thread. The 25 orders HANDLER gave on 2026-12-28, which had ended with nothing moving, were given again: every jet got away, the longest wait was four
+  minutes, and a RESPOT and AUTO filled the deck to 21 again.
+- When HANDLER orders a jet out of the stack, one that shuts it in may be sent below, because nobody else is to park on the bow or the angle while the deck is set for a launch. AUTO brings it up again, HANDLER by RAISE.
 - The numbers (lane 13 m, ground before a spot 24 m, 0.6 m, 25 aircraft) are ours. Nothing of it was tried in DCS; its shapes are not measured.
 
 ## Does this duplicate anything?
@@ -45,6 +60,7 @@ Searched in `crc-sync/src`:
 
 - **Places**: the lists `order`, `zones`, `R1`-`R6` and `P1`, `P2` are gone; `layout.js` is the only code that chooses a place, for AUTO, for a tow whose place is taken and for one that comes up.
 - **What stays clear**: `catapult-area.js` (ADR 0233) is used, not repeated. `isAllowed` in `geometry.js` is gone.
-- **Ways, tows, elevators, hangar, outlines**: `way.js`, `tows.js`, `hangar.js` and `outline.js` do it as before.
+- **Ways, tows, elevators, hangar, outlines**: `way.js`, `tows.js`, `hangar.js` and `outline.js` do it as before. `lifts.js` is the elevators' part of `tows.js`, moved out of it.
+- **What is remembered**: `no-way.js` (ADR 0233) had it for one deck as a whole; it now keeps who was in the way, and the ways found. There is no second memory. `cells.js` replaces the table of deck cells in `way-room.js`.
 - **Quiet time**: `stock.js` still says what is worth its place; `stuck.js` acts only when jets wait and none can go.
 - **A thread**: there was none in crc-sync (`worker_threads` is used nowhere else in `src/`).

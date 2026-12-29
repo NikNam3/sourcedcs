@@ -17,6 +17,7 @@
 
 const R = require('./room.js');
 const T = require('./tows.js');
+const L = require('./lifts.js');
 const { layoutFor, nextPlaces, isInWay } = require('./layout.js');
 const { stockMove } = require('./stock.js');
 const { unstick } = require('./stuck.js');
@@ -48,7 +49,7 @@ function series(deck, { kinds }) {
   });
 }
 
-const end = (deck, { side }) => ({ side, at: nextPlaces(deck, deck.jets[side].type, 12, side).find(p => !R.standingAt(deck, p, side).length && !T.isGoingDown(deck, p, side)) ?? null });
+const end = (deck, { side }) => ({ side, at: nextPlaces(deck, deck.jets[side].type, 12, side).find(p => !R.standingAt(deck, p, side).length && !L.isGoingDown(deck, p, side)) ?? null });
 const blockers = (deck, { use }) => Object.fromEntries(Object.keys(deck.jets).map(side => [side, T.blockersOf(deck, side, use)]).filter(([, by]) => by));
 
 const where = (j) => [j.type, j.state, j.mark, j.at, j.to, j.queue, j.isBelow, j.isByHand, j.isLanded, j.isLeft];

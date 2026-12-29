@@ -1,7 +1,7 @@
 'use strict';
 
 // The true outline of an aircraft seen from above, wings folded, and how near two of them are (docs/adr/0233). Pure.
-//   gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
+//   isNearer(a, b, m)  · gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
 // The circles of way-room.js are quick and somewhat too wide in the middle, too narrow at the wings' corners and the tail. They say who may be near, this says whether.
 // Sizes as published, the corners between them drawn by eye; DCS's own shapes are not measured, nor how far its point of each is from the middle.
 
@@ -33,16 +33,24 @@ function toOutline(x, y, side, { fromX, toX, toY }) {
   return isIn ? -Math.sqrt(least) : Math.sqrt(least);
 }
 
-/** The nearest of the corners of a to b. */
-function nearest(a, b) {
+/** The nearest of the corners of a to b; below `enough` the first one will do, and those that are farther are not looked at closely. */
+function nearest(a, b, enough = -Infinity) {
   const turned = (a.h - b.h) * Math.PI / 180, c = Math.cos(turned), s = Math.sin(turned), at = b.h * Math.PI / 180;
   const f = (a.f - b.f) * Math.cos(at) + (a.r - b.r) * Math.sin(at), r = (a.r - b.r) * Math.cos(at) - (a.f - b.f) * Math.sin(at);
   const type = SIDE[b.type] ? b.type : 'F14', side = SIDE[type], box = BOX[type];
   let least = Infinity;
-  for (const [x, y] of WHOLE[a.type] ?? WHOLE.F14) least = Math.min(least, toOutline(f + x * c - y * s, Math.abs(r + x * s + y * c), side, box));
+  for (const [x, y] of WHOLE[a.type] ?? WHOLE.F14) {
+    const u = f + x * c - y * s, v = Math.abs(r + x * s + y * c);
+    if (enough !== -Infinity && (box.fromX - u >= enough || u - box.toX >= enough || v - box.toY >= enough)) continue;
+    least = Math.min(least, toOutline(u, v, side, box));
+    if (least < enough) return least;
+  }
   return least;
 }
 
 const gapOf = (a, b) => Math.min(nearest(a, b), nearest(b, a));
 
-module.exports = { gapOf };
+/** Whether they are nearer than m metres, 2 at the most: quicker than gapOf. */
+const isNearer = (a, b, m) => nearest(a, b, m) < m || nearest(b, a, m) < m;
+
+module.exports = { gapOf, isNearer };

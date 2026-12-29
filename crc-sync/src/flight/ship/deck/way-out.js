@@ -12,10 +12,11 @@
 // to the open deck beside the landing area.
 
 const G = require('./geometry.js');
+const C = require('./cells.js');
 const { TYPES, typeOf } = require('./types.js');
-const { circlesOf, onWheels, isPointFree, ahead, turn } = require('./way-room.js');
+const { circlesOf, isWithin, onWheels, isPointFree, ahead, turn } = require('./way-room.js');
 const { search } = require('./way-search.js');
-const { gapOf } = require('./outline.js');
+const { isNearer } = require('./outline.js');
 const { catapultsUsed, isLaunchArea } = require('./catapult-area.js');
 
 const TURN_M = 10;                    // of its middle: DCS's jets turn badly on the spot
@@ -41,20 +42,24 @@ function taxiRoom({ plan, from, to, others }) {
     const now = Math.min(...start.flatMap(s => circles.map(c => G.gap(s, c)))) - 0.1;
     return circles.map(c => ({ ...c, now: REACH_M.map(m => Math.min(m + c.reach + CLEAR_M, now)) }));
   });
+  const { of } = C.cellsOf(plan), circle = () => FAR_M;
   return (p) => {
-    if (!isOn(p)) return false;
-    const isStart = G.gap(from, p) < BY_START_M, near = all.filter(c => G.gap(c, p) < FAR_M);
-    return !near.length || circlesOf(p).every((a, i) => near.every(c => G.gap(a, c) >= (isStart ? c.now[i] : REACH_M[i] + c.reach + CLEAR_M)));
+    const cell = of(p);
+    if (cell < 0 || (!C.isInner(plan, cell) && !isOn(p))) return false;
+    const near = C.nearOf(all, plan, cell, circle);
+    if (!near.length) return true;
+    const isStart = G.gap(from, p) < BY_START_M, mine = circlesOf(p);
+    return near.every((n) => { const c = all[n]; return !isWithin(c, p, FAR_M) || mine.every((a, i) => !isWithin(a, c, isStart ? c.now[i] : REACH_M[i] + c.reach + CLEAR_M)); });
   };
 }
 
 const known = new Map(); // question as text -> points: a deck is asked about again and again while tows roll
-const parking = new WeakMap(); // plan -> setFor and a cell of two metres -> whether jets could be parked there
+const parking = new WeakMap(); // plan -> setFor -> cell -> whether jets could be parked there
 function isParkingGround(plan, setFor, p) {
-  if (!parking.has(plan)) parking.set(plan, new Map());
-  const all = parking.get(plan), f = Math.round(p.f / 2) * 2, r = Math.round(p.r / 2) * 2, key = `${setFor} ${f} ${r}`, { landingArea: a } = plan;
+  if (!parking.has(plan)) parking.set(plan, {});
+  const all = parking.get(plan)[setFor] ??= new Map(), { of, middleOf } = C.cellsOf(plan), key = of(p);
   if (!all.has(key)) {
-    const aside = r - a.r + (f - a.f) * Math.tan(a.deg * Math.PI / 180), isKeptClear = setFor !== 'LAUNCH' && aside > -a.halfWidth && aside < a.halfWidth + LANE_M;
+    const { f, r } = middleOf(key), { landingArea: a } = plan, aside = r - a.r + (f - a.f) * Math.tan(a.deg * Math.PI / 180), isKeptClear = setFor !== 'LAUNCH' && aside > -a.halfWidth && aside < a.halfWidth + LANE_M;
     all.set(key, !isKeptClear && plan.packs[setFor].some(({ within }) => G.isInside(within, { f, r })) && !isLaunchArea(plan, setFor, { f, r }, 'FA18'));
   }
   return all.get(key);
@@ -114,7 +119,7 @@ const keptWays = (plan, setFor) => keptBySpot(plan, setFor).flatMap(({ points, t
 /** Whether a cold jet parked at p touches an aircraft on one of those points. */
 function isOnWay(points, p, type) {
   const half = TYPES[type].halfWidthM + CLEAR_M, mine = circlesOf(p);
-  return points.some(q => G.gap(q, p) < FAR_M && (q.by ? gapOf({ ...q, type: q.by }, { ...p, type }) < CLEAR_M : circlesOf(q).some((c, i) => mine.some(m => G.gap(c, m) < REACH_M[i] + half))));
+  return points.some(q => G.gap(q, p) < FAR_M && (q.by ? isNearer({ ...q, type: q.by }, { ...p, type }, CLEAR_M) : circlesOf(q).some((c, i) => mine.some(m => G.gap(c, m) < REACH_M[i] + half))));
 }
 
 function pilotWays(deck, setFor, stays) {

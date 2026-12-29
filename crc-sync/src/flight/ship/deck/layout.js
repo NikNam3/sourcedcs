@@ -5,7 +5,7 @@
 //   layoutFor(deck, setFor, { isAnew })   [{ side, to }] those that move, in the order they are towed; `to` null: below. `isAnew`: none of them stands anywhere yet
 //     A jet that stands where it may stay is not moved. Of the rest one goes first and deepest, the next beside it or before it: for a launch the one needed last, else the
 //     one that gets out first. It is a plan: which place each gets is settled when its tow begins,
-//   placeNow(deck, side, find, tries)   { to, way } the best place there is a way to now: `find(place, n)` looks for one, `n` places were tried before
+//   placeNow(deck, side, find, { tries, ways })   { to, way } the best place there is a way to now: `find(place, n)` looks for one, `n` places were tried before; `ways` those pilots taxi, waysNow(deck, side) when not given
 //   nextPlaces(deck, type, count, except)   the best places now for one more of that type
 //   isParking(deck, setFor, p, type)   · isInWay(deck, jet)   it has to leave where it stands, as the deck is set · mayStay(deck, setFor, jet)
 //     A broken one goes below, and a helicopter: the one that flies has a spot of its own (docs/adr/0230)
@@ -16,7 +16,7 @@
 const G = require('./geometry.js');
 const R = require('./room.js');
 const { TYPES } = require('./types.js');
-const { gapOf } = require('./outline.js');
+const { isNearer } = require('./outline.js');
 const { findWay } = require('./way.js');
 const { circlesOf, hullOf } = require('./way-room.js');
 const { roomToPark, BESIDE_M } = require('./keep-clear.js');
@@ -77,12 +77,12 @@ function isApart(p, type, others) {
   const near = others.filter(o => G.gap(o, p) < FAR_M);
   if (!near.length) return true;
   const mine = circlesOf(p), half = TYPES[type].halfWidthM;
-  return near.every(o => (o.unit === undefined ? G.gap(o, p) >= R.APART_M && gapOf({ ...p, type }, o) >= BESIDE_M : o.hull.every(b => mine.every(a => G.gap(a, b) >= half + b.reach + BESIDE_M))));
+  return near.every(o => (o.unit === undefined ? G.gap(o, p) >= R.APART_M && !isNearer({ ...p, type }, o, BESIDE_M) : o.hull.every(b => mine.every(a => G.gap(a, b) >= half + b.reach + BESIDE_M))));
 }
 const withHull = (o) => ({ ...o, hull: hullOf(o) });
 const unitsOf = (deck) => deck.units.map(u => withHull({ f: u.f, r: u.r, h: u.h ?? 0, type: u.type, unit: u.unit }));
 
-/** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way, false nobody gets there now, which is no try. */
+/** The best place for one more, and what `find(place, how many were tried)` has for it: null there is no way, false nobody gets there now, which is no try, undefined there is no time to look on. */
 function placeFor(deck, setFor, type, { taken, ways }, find, tries = TRIES) {
   const tried = [];
   for (const p of candidates(deck, setFor, type)) {
@@ -90,12 +90,14 @@ function placeFor(deck, setFor, type, { taken, ways }, find, tries = TRIES) {
     const way = find(p, tried.length);
     if (way) return { to: p, way };
     if (way === false) continue;
+    if (way === undefined) return null;
     tried.push(p);
     if (tried.length >= tries) return null;
   }
   return null;
 }
-const placeNow = (deck, side, find, tries) => placeFor(deck, deck.setFor, deck.jets[side].type, { ways: pilotWays(deck, deck.setFor, staying(deck, side)), taken: [...Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j) && !j.isBelow)
+const waysNow = (deck, side = null) => pilotWays(deck, deck.setFor, staying(deck, side));
+const placeNow = (deck, side, find, { tries, ways = waysNow(deck, side) } = {}) => placeFor(deck, deck.setFor, deck.jets[side].type, { ways, taken: [...Object.entries(deck.jets).filter(([s, j]) => s !== side && R.isCold(j) && !j.isBelow)
   .map(([, j]) => withHull({ ...(j.state === 'TOWED' || (j.isByHand && j.to) ? j.to : j.at), type: j.type })), ...unitsOf(deck)] }, find, tries);
 /** The others that stand where they stay, or are towed there. */
 const staying = ({ jets }, except) => Object.entries(jets).filter(([s, j]) => s !== except && R.isCold(j) && !j.isBelow && (j.queue === null || (j.isByHand && j.to))).map(([, j]) => ({ ...R.goalOf(j), type: j.type, isByHand: j.isByHand }));
@@ -139,4 +141,4 @@ function nextPlaces(deck, type, count, except = null) {
   return out;
 }
 
-module.exports = { layoutFor, placeNow, nextPlaces, isInWay, mayStay, liftToWork, candidates, FULL };
+module.exports = { layoutFor, placeNow, waysNow, nextPlaces, isInWay, mayStay, liftToWork, candidates, FULL };

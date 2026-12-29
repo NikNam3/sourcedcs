@@ -25,6 +25,7 @@ const { TYPES } = require('../../ship/deck/types.js');
 const G = require('../../ship/deck/geometry.js');
 const R = require('../../ship/deck/room.js');
 const T = require('../../ship/deck/tows.js');
+const L = require('../../ship/deck/lifts.js');
 const { isInCatapultArea } = require('../../ship/deck/catapult-area.js');
 const { areWheelsOn, inboard } = require('../../ship/deck/way-room.js');
 const { deckWants } = require('../../ship/deck-wants.js');
@@ -65,7 +66,7 @@ function snapped(plan, p, from) {
 }
 
 function noRoom(deck, p, side) {
-  if (T.isGoingDown(deck, p, side)) return refuse('NO_ROOM_ON_DECK', { detail: 'the elevator goes down' });
+  if (L.isGoingDown(deck, p, side)) return refuse('NO_ROOM_ON_DECK', { detail: 'the elevator goes down' });
   if (R.isRoom(deck, p, side)) return null;
   const other = G.isOnDeck(deck.plan, p) ? R.whoIsNear(deck, p, side) : null;
   return refuse('NO_ROOM_ON_DECK', { detail: other?.side ?? (other ? 'a jet' : 'off the deck') });
@@ -80,11 +81,11 @@ function withdrawn(jets) {
 /** Where each goes is found by itself (ship/deck/layout.js) and comes with `park`. */
 const respot = worked(['setFor'], ({ v, args: { setFor }, ctx }) => {
   if (!SETS.includes(setFor)) return badArgs(`set for ${SETS.join(', ')}`);
-  const isSame = setFor === v.setFor, jets = isSame ? { ...v.jets } : withdrawn(v.jets);
-  const isKept = (j) => j.isBelow || (!isHand(ctx) && j.state !== 'HANGAR'); // where HANDLER put or ordered it: only his own RESPOT lets go of it
-  if (!isSame) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !isKept(jets[side]))) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
+  const isHis = isHand(ctx), isKept = (j) => j.isBelow || (!isHis && j.state !== 'HANGAR'); // where HANDLER put or ordered it: only his own RESPOT lets go of it, also for what the deck is set for already
+  const freed = Object.fromEntries(Object.entries(v.jets).map(([side, j]) => [side, { ...j, isLanded: false, isByHand: j.isByHand && isKept(j) }]));
+  const jets = isHis || setFor !== v.setFor ? withdrawn(freed) : { ...v.jets };
   const wants = deckWants(ctx.world, ctx.subjectId);
-  return { setFor, insteadOf: isHand(ctx) && wants !== setFor ? wants : null, isRespotDue: true, jets };
+  return { setFor, insteadOf: isHis && wants !== setFor ? wants : null, isRespotDue: true, jets };
 });
 
 const isMove = (v, m) => m !== null && typeof m === 'object' && Object.hasOwn(v.jets, String(m.side)) && (m.to === null || isPlace(m.to));
@@ -122,12 +123,12 @@ const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) =>
 
 const lower = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
   if (jet.state !== 'STANDING' || jet.isBelow) return wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`);
-  return T.hasLift(deck, side) ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : refuse('NO_ELEVATOR');
+  return L.hasLift(deck, side) ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : refuse('NO_ELEVATOR');
 });
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
   if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);
-  const free = T.liftToRaise(deck, use);
+  const free = L.liftToRaise(deck, use);
   return free ? { ...put(v, side, { lift: free.lift, isBelow: false, isByHand: isHand(ctx) }), ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : refuse('NO_ELEVATOR');
 });
 
@@ -162,12 +163,12 @@ const reroute = worked(['side', 'way'], ({ v, args: { side, way }, ctx, jet }) =
 const arrive = worked(['side', 'at'], ({ v, args: { side, at }, deck, jet }) => {
   if (at !== null && !isPlace(at)) return badArgs('a place on deck, or null');
   if (jet.state !== 'TOWED') return wrong(`${side} is ${jet.state}`);
-  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: jet.isBelow && !T.isOnLift(deck, at) ? lastInLine(v) : null });
+  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: jet.isBelow && !L.isOnLift(deck, at) ? lastInLine(v) : null });
 });
 
 const ride = worked(['lift'], ({ v, args: { lift }, ctx, deck }) => {
   if (!isLift(v, lift) || v.lifts[lift].state !== 'AT_DECK') return wrong(`elevator ${lift} is not at the deck`);
-  const { sides } = T.onLift(deck, lift);
+  const { sides } = L.onLift(deck, lift);
   if (!sides.length || sides.some(s => !v.jets[s].isBelow)) return wrong(`nothing to lower on elevator ${lift}`);
   const jets = { ...v.jets };
   for (const side of sides) jets[side] = { ...jets[side], state: 'RIDING', queue: null, to: null, lift: String(lift) };
@@ -210,7 +211,7 @@ const take = worked(['side', 'unit'], ({ v, args: { side, unit }, jet }) => {
 const leave = worked(['side', 'at', 'isLanded'], ({ v, args: { side, at, isLanded }, deck, jet }) => {
   if ((at !== null && !isPlace(at)) || typeof isLanded !== 'boolean') return badArgs('a place on deck or null, and whether it has landed');
   if (jet.state !== 'OUT') return wrong(`${side} is ${jet.state}`);
-  const isOutOfWay = at !== null && !T.isGoingDown(deck, at, side) && !G.isInLandingArea(deck.plan, at) && !Object.keys(deck.plan.catapults).some(no => isInCatapultArea(deck.plan, at, no, jet.type)); // else it would wait there for a tow while jets land on it
+  const isOutOfWay = at !== null && !L.isGoingDown(deck, at, side) && !G.isInLandingArea(deck.plan, at) && !Object.keys(deck.plan.catapults).some(no => isInCatapultArea(deck.plan, at, no, jet.type)); // else it would wait there for a tow while jets land on it
   return put(v, side, isOutOfWay && R.isRoom(deck, at, side) ? { ...STILL, at: { ...at, h: compass(at.h) }, isLanded } : BELOW);
 });
 

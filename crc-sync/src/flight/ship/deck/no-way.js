@@ -1,30 +1,74 @@
 'use strict';
 
-// What is remembered of the ways that were not found, so that nothing is searched for twice and the answer stands while nothing has changed (docs/adr/0233). Pure but for that memory.
-//   findOnce(q, shut)            W.findWay(q), or null at once when it found none for just this. q as way.js has it, `shut` what q.isShut is made of
-//   keyOf(q, shut)               the question as text, the pilots' aircraft to the nearest 2 m
+// What is remembered of the ways that were not found, so that nothing is searched for twice (docs/adr/0233, 0235). Pure but for that memory.
+//   findOnce(q, shut)            W.findWay(q), or null at once while it is known that there are none: those that were in the way still stand there, whoever else came or went.
+//                                q as way.js has it, `shut` what q.isShut is made of. One that only met another tow is asked for again, and `q.met.times` counts it
+//   isKnownShut(q, shut)         whether that is known
 //   whoIsIn(q, shut, without, catapults)   null: not known to have no way. Else [{ side, unit } or { catapult }] without which alone there would be one, found one by one with each call; where
-//                                no catapult alone is enough, all of them. `catapults` those in use, `without(some)` is q.isShut as if those launched nobody
+//                                no catapult alone is enough, all of them; where nobody alone is, those round it. `catapults` those in use, `without(some)` is q.isShut as if those launched nobody
 // What is measured of a pilot's aircraft that stands is not the same each time: it counts as moved from a metre on.
 
 const G = require('./geometry.js');
 const W = require('./way.js');
 
 const ASKED = 4;
-const MOST = 200;
+const KEPT = 6, MOST = 2000, MOST_ASKED = 200;
 const MOVED_M = 1, TURNED_DEG = 5;
+const ROUND_M = 22;
 
-const known = new Map(); // a question without the pilots' aircraft, as text -> { units, by, left }
+/** A Map of the last few of each key, the newest first, that loses the oldest key: the same is asked with this one gone, then with that one. */
+function forgetful() {
+  const all = new Map();
+  return { of: k => all.get(k) ?? [], add: (k, v) => { const last = all.get(k) ?? []; all.delete(k); if (all.size >= MOST) all.delete(all.keys().next().value); all.set(k, [v, ...last].slice(0, KEPT)); } };
+}
+const found = forgetful(); // from, to and what is shut, as text -> { way, texts, units } the search found among those
+const failed = forgetful(); // the same from, to and what is shut, as text -> { by: [text], units: [pilots' aircraft] } that were in the way
+const asked = new Map();  // the same with all that stands there -> { units, by, left }
 
 const isPilot = (o) => o.unit !== undefined && o.unit !== null;
-const textOf = (q, shut) => JSON.stringify([q.from, q.to, q.type, q.isQuick, q.others.filter(o => !isPilot(o)), q.towed.length, shut]);
-const keyOf = (q, shut) => `${textOf(q, shut)} ${q.others.filter(isPilot).map(u => [u.unit, Math.round(u.f / 2), Math.round(u.r / 2)])}`;
 const isSame = (a, b) => a.type === b.type && G.gap(a, b) < MOVED_M && Math.abs(((a.h - b.h) % 360 + 540) % 360 - 180) < TURNED_DEG;
-const areSame = (before, units) => before.length === units.length && units.every(u => before.some(b => b.unit === u.unit && isSame(b, u)));
+const isAmong = (u, units) => units.some(b => b.unit === u.unit && isSame(b, u));
 
-function lastOf(q, shut) {
-  const last = known.get(textOf(q, shut));
-  return last && areSame(last.units, q.others.filter(isPilot)) ? last : null;
+const told = new WeakMap(); // others, one array for all questions about one jet -> { texts, units }
+function toldOf(others) {
+  if (!told.has(others)) told.set(others, { texts: new Set(others.filter(o => !isPilot(o)).map(o => JSON.stringify(o))), units: others.filter(isPilot) });
+  return told.get(others);
+}
+
+const textOf = (q, shut) => JSON.stringify([q.from, q.to, q.type, q.isQuick === true, shut]);
+/** Why there is none, known from before, or null. What was not found in full is not found quickly either. */
+function whyNot(q, shut) {
+  const { texts, units } = toldOf(q.others), stands = (last) => last.by.every(t => texts.has(t)) && last.units.every(u => isAmong(u, units));
+  return failed.of(textOf({ ...q, isQuick: false }, shut)).find(stands) ?? (q.isQuick ? failed.of(textOf(q, shut)).find(stands) : null) ?? null;
+}
+
+const reasonOf = (by) => ({ by: [...by].filter(o => !isPilot(o)).map(o => JSON.stringify(o)), units: [...by].filter(isPilot) });
+
+const isKnownShut = (q, shut) => whyNot(q, shut) !== null;
+
+function findOnce(q, shut) {
+  if (whyNot(q, shut)) return null;
+  const quick = { ...q, isQuick: true }, by = new Set(), known = whyNot(quick, shut), { legs, isMet } = known ? { legs: null, isMet: false } : W.plainWay({ ...q, by });
+  if (isMet && q.met) q.met.times += 1;
+  if (legs || isMet) return legs;
+  if (!known) failed.add(textOf(quick, shut), reasonOf(by));
+  return q.isQuick ? null : searchOnce(q, shut, known ?? reasonOf(by));
+}
+
+/** A way the search found is kept: it often waits for a tow that passes. */
+function searchOnce(q, shut, plain) {
+  const key = textOf(q, shut), { texts, units } = toldOf(q.others), by = new Set();
+  const isStill = (last) => ([...texts].every(t => last.texts.has(t)) && units.every(u => isAmong(u, last.units))) || W.isOpen(q, last.way);
+  const before = found.of(key).find(isStill)?.way, way = before ?? W.fullWay({ ...q, by });
+  if (!way) {
+    const why = reasonOf(by);
+    failed.add(key, { by: [...plain.by, ...why.by], units: [...plain.units, ...why.units] });
+    return null;
+  }
+  if (!before) found.add(key, { way, texts, units });
+  const isMet = W.isMeeting(way, q.towed, q.waitsAt?.(way));
+  if (isMet && q.met) q.met.times += 1;
+  return isMet ? null : way;
 }
 
 /** The nearest ones, any of which may be in the way, and the catapults in use. */
@@ -34,20 +78,27 @@ function askedOf(q, catapults) {
     ...new Set([...nearest(q.from), ...nearest(q.to)])];
 }
 
-function findOnce(q, shut) {
-  if (lastOf(q, shut)) return null;
-  const way = W.findWay(q);
-  if (known.size > MOST) known.clear();
-  if (!way && !q.towed.length) known.set(textOf(q, shut), { units: q.others.filter(isPilot), by: [], left: null });
-  return way;
+/** Those round one that is shut in, or round where it is to go. */
+function roundIt(q, why) {
+  const wasIn = q.others.filter(o => (isPilot(o) ? isAmong(o, why.units) : why.by.includes(JSON.stringify(o))));
+  return [q.from, q.to].map(p => wasIn.filter(o => G.gap(o, p) < ROUND_M)).find(some => some.length)?.map(({ side, unit }) => ({ side, unit })) ?? [];
+}
+
+function lastOf(q, shut) {
+  const { texts, units } = toldOf(q.others), key = `${textOf(q, shut)} ${[...texts]}`, last = asked.get(key);
+  if (last && last.units.length === units.length && units.every(u => isAmong(u, last.units))) return last;
+  if (asked.size >= MOST_ASKED) asked.clear();
+  asked.set(key, { units, by: [], left: null });
+  return asked.get(key);
 }
 
 function whoIsIn(q, shut, without, catapults) {
-  const last = lastOf({ ...q, isQuick: false }, shut);
-  if (!last) return null;
+  const why = whyNot({ ...q, isQuick: false }, shut);
+  if (!why) return null;
+  const last = lastOf(q, shut);
   last.left ??= askedOf(q, catapults);
-  const next = last.left.shift(); // would the plain curves find a way without it? That may take a tenth of a second or two: one each time
-  if (!next) return last.by;
+  const next = last.left.shift(); // would the plain curves find a way without it? One each time
+  if (!next) return last.by.length ? last.by : roundIt(q, why);
   if (next.catapults) {
     if (next.catapults.length > 1 && last.by.length) return last.by;
     if (W.findWay({ ...q, isQuick: true, isShut: without(next.catapults) })) last.by.push(...next.catapults.map(catapult => ({ catapult })));
@@ -55,4 +106,4 @@ function whoIsIn(q, shut, without, catapults) {
   return last.by;
 }
 
-module.exports = { findOnce, keyOf, whoIsIn };
+module.exports = { findOnce, isKnownShut, whoIsIn };

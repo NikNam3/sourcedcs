@@ -1,6 +1,6 @@
 # ADR 0229: Cold jets roll on the deck
 
-Date: 2026-12-27 · Status: accepted (in production since 2026-12-27; 10 to 12 added the same day) · builds on ADR 0221 (the hook in DCS) and 0227 (the flight deck); replaces decision 2 of 0227 for the jets named here
+Date: 2026-12-27 · Status: accepted (in production since 2026-12-27; 10 to 12 added the same day) · builds on ADR 0221 (the hook in DCS) and 0227 (the flight deck); replaces decision 2 of 0227 for the jets named here; the pause of decision 12 is gone with ADR 0235
 
 ## Context
 
