@@ -14,8 +14,10 @@ function kit() {
     const q = JSON.parse(JSON.parse(/call\((".*")\)$/.exec(lua)[1]));
     asked.push(q);
     if (!t.there) return { ok: false, why: 'no SourceGround hook' };
-    if (q.do === 'hello') return { ok: true, version: t.version, mission: t.mission, ...(t.taxi ? { taxi: t.taxi } : {}) };
-    if (q.do === 'deckTaxi') return { ok: true, status: 6, isTold: true };
+    if (q.do === 'hello') return { ok: true, version: t.version, mission: t.mission, ...(t.taxi ? { taxi: t.taxi } : {}), ...(t.catapult ? { catapult: t.catapult, approach: t.approach } : {}) };
+    if (q.do === 'deckCase') return { ok: true, case: 3 };
+    if (q.do === 'deckApproach') return { ok: true, isSet: true };
+    if (q.do === 'deckTaxi') return { ok: true, status: 6, isTold: true, ...(q.catapult ? { isChosen: true } : {}) };
     if (q.do === 'look') return { ok: true, mission: t.mission, aircraft: (t.has ?? []).map(id => ({ id, alongM: 5, isSet: true })) };
     return { ok: true };
   };
@@ -128,9 +130,28 @@ test('an aircraft on a ship is let taxi once for each time it is asked, only by 
   now.hook.letTaxi(9, 77, a => said.push(a));
   await now.second(3);
   assert.deepEqual(now.sent('deckTaxi'), [{ do: 'deckTaxi', mission: 1, shipId: 77, id: 9 }]);
-  assert.deepEqual(said, [{ status: 6, isTold: true }]);
+  assert.deepEqual(said, [{ status: 6, isTold: true, isChosen: false }]);
   now.hook.letTaxi(9, 77, a => said.push(a));
   now.hook.missionLoaded();
   await now.second(40);
   assert.equal(now.sent('deckTaxi').length, 1);
+});
+
+test('the catapult it is to go to, the Case and the approach: asked once each, only of a hook that knows them', async () => {
+  const old = kit();
+  await old.second();
+  assert.deepEqual([old.hook.canChooseCatapult(), old.hook.canSetApproach()], [false, false]);
+  const k = kit();
+  Object.assign(k.t, { taxi: 1, catapult: 1, approach: 1 });
+  await k.second();
+  assert.deepEqual([k.hook.canChooseCatapult(), k.hook.canSetApproach()], [true, true]);
+  const said = [];
+  k.hook.letTaxi(9, 77, a => said.push(a), 2);
+  k.hook.askCase(77, a => said.push(a));
+  k.hook.setApproach({ id: 9, shipId: 77, angels: 1.2, nm: 6 }, a => said.push(a));
+  await k.second(5);
+  assert.deepEqual(k.sent('deckTaxi'), [{ do: 'deckTaxi', mission: 1, shipId: 77, id: 9, catapult: 2 }]);
+  assert.deepEqual(k.sent('deckCase'), [{ do: 'deckCase', mission: 1, shipId: 77 }]);
+  assert.deepEqual(k.sent('deckApproach'), [{ do: 'deckApproach', mission: 1, shipId: 77, id: 9, inMin: 0, angels: 1.2, nm: 6 }]);
+  assert.deepEqual(said, [{ status: 6, isTold: true, isChosen: true }, 3, true]);
 });

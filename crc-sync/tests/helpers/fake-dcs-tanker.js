@@ -19,17 +19,17 @@ const norm = (deg) => ((deg % 360) + 360) % 360;
 function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
   const planes = new Map(); // group name -> what stands or flies
   const asked = [];
-  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, recoveryCase: 1, knowsApproach: true, hook: { canTaxi: () => true, letTaxi, canSetApproach: () => f.knowsApproach, askCase, setApproach }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
+  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, recoveryCase: 1, knowsApproach: true, choosesCatapult: true, hook: { canTaxi: () => true, canChooseCatapult: () => f.choosesCatapult, letTaxi, canSetApproach: () => f.knowsApproach, askCase, setApproach }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
   let units = 9000;
 
   const points = (lua) => [...lua.matchAll(/\{(-?[\d.]+),(-?[\d.]+),(-?\d+),([\d.]+)\}/g)].map(m => ({ lat: Number(m[1]), lon: Number(m[2]), altM: Number(m[3]), kt: Number(m[4]) / MS_PER_KT }));
 
   /** src/ground/hook.js's: with `needsHook` DCS leaves one that has started where it is until it is told. */
-  function letTaxi(id, shipId, onAnswer) {
+  function letTaxi(id, shipId, onAnswer, catapult = null) {
     const p = [...planes.values()].find(x => x.unit + OBJECT_IDS === id);
-    asked.push({ what: 'taxi', name: p?.name, lua: null });
+    asked.push({ what: 'taxi', name: p?.name, lua: null, catapult });
     const isTold = shipId === SHIP_OBJECT && p?.phase === 'STARTING';
-    onAnswer({ status: isTold ? 6 : 9, isTold });
+    onAnswer({ status: isTold ? 6 : 9, isTold, isChosen: isTold && catapult !== null });
     if (isTold) Object.assign(p, { phase: 'TAXI', sec: 0 });
   }
 

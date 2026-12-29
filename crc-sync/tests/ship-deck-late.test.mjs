@@ -8,7 +8,7 @@ import { tankerKit, SHIP, MIN } from './helpers/tanker-kit.mjs';
 import { cat } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { catapultTrouble, isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
+const { catapultTrouble, catapultFor } = require('../src/flight/ship/deck/to-catapult.js');
 const SPOTS = require('../src/flight/ship/deck/plans/nimitz.js').spots;
 const SETS = ['LAUNCH', 'BOTH']; // for a recovery the bow is full
 
@@ -114,8 +114,10 @@ test('jets are parked on both catapults that launch while others land: said whil
   assert.deepEqual(missing(), []);
 });
 
-test('the tanker is not started while a jet stands in the area of the catapult DCS sends it to from its spot, whichever one PRIFLY opened', async () => {
-  const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start(), handler = (text) => k.type('CV_HANDLER', SHIP, text);
+for (const choosesCatapult of [false, true]) test(`a jet stands in the area of the catapult DCS sends the tanker to from its spot, PRIFLY opened another: ${choosesCatapult ? 'it goes to that one' : 'an older hook cannot choose, and it is not started'}`, async () => {
+  const k = tankerKit({ deckPlan: {}, stands: SPOTS[5].slice(0, 2) }).start();
+  Object.assign(k.sky, { choosesCatapult, needsHook: true });
+  const handler = (text) => k.type('CV_HANDLER', SHIP, text);
   await k.min(1);
   handler('DECK HAND');
   const launch = k.plan('LAUNCH', 25), recovery = k.plan('RECOVERY', 80);
@@ -126,13 +128,22 @@ test('the tanker is not started while a jet stands in the area of the catapult D
   await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
   k.as('CV_PRIFLY', cat(2), 'catapult', 'launch');
   await k.min(2);
-  const world = () => k.store.world(), clear = (unit) => isCatapultClear(world(), SHIP, k.lookupsFor(), unit);
-  assert.equal(clear(k.its().unit), false);
+  const world = () => k.store.world(), goes = (canChoose) => catapultFor(world(), SHIP, k.lookupsFor(), k.its().unit, canChoose);
+  assert.equal(goes(false), null);
+  assert.deepEqual(goes(true), { no: '2' }, 'where we choose: the one PRIFLY opened');
+  if (choosesCatapult) {
+    assert.equal(k.asked('start'), 1);
+    assert.deepEqual(k.tankers.viewOf(SHIP).missing, []);
+    await k.min(3);
+    assert.deepEqual([...new Set(k.sky.asked.filter(a => a.what === 'taxi').map(a => a.catapult))], [2]);
+    return;
+  }
   assert.equal(k.asked('start'), 0);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, [{ window: recovery, why: 'NO_CATAPULT' }]);
   handler('AWAY 600');
   await k.min(1);
-  assert.equal(clear(k.its().unit), true);
+  assert.deepEqual(goes(false), { no: null });
+  assert.deepEqual(goes(true), { no: '2' });
   assert.equal(k.asked('start'), 1);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, []);
 });

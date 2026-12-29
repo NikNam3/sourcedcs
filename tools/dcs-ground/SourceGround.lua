@@ -9,7 +9,7 @@
 --   { do = "deck", mission, orders = { { id, shipId, tugId, ...deck.lua's }, ... } }  a display object or a cold jet on a ship's deck is moved (docs/adr/0229).
 --                                                   With `shipId` the ship keeps no spot for it any more: players may appear there
 --   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
---   { do = "deckTaxi", mission, shipId, id }        -> { ok, status, isTold }  an AI aircraft with its engines running may taxi to its catapult: DCS leaves one made
+--   { do = "deckTaxi", mission, shipId, id, catapult? } -> { ok, status, isTold, isChosen }  an AI aircraft with its engines running may taxi to its catapult: DCS leaves one made
 --                                                   while the mission runs at "starting" for ever (docs/adr/0234). `status` the ship's tower's, before; nil: not known
 --   { do = "deckApproach", mission, shipId, id, inMin, angels, nm }  -> { ok, isSet }  one told to land on a ship in Case II or III leaves its marshal in so many
 --                                                   minutes, at `angels` thousand feet and `nm` miles astern: DCS's own is 21 miles out and farther (docs/adr/0225)
@@ -104,7 +104,7 @@ local function leaveSpots()
 end
 
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, taxi = 1, approach = 1, why = closed } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, taxi = 1, catapult = 1, approach = 1, why = closed } end,
   drive = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do drive(order) end
@@ -128,7 +128,8 @@ local ANSWERS = {
   deckTaxi = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     local status = native.deckStatus(q.shipId, q.id)
-    return { ok = true, status = status, isTold = status == STARTED and native.setDeckStatus(q.shipId, q.id, READY) }
+    local isTold = status == STARTED and native.setDeckStatus(q.shipId, q.id, READY)
+    return { ok = true, status = status, isTold = isTold, isChosen = isTold and q.catapult and native.setDeckCatapult(q.shipId, q.id, q.catapult) or nil }
   end,
   deckCase = function(q) return { ok = q.mission == mission, case = q.mission == mission and native.deckCase(q.shipId) or nil } end,
   deckApproach = function(q)

@@ -100,7 +100,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
   function workDeck(ship, crew) {
     const world = store.world();
     const now = { mission: clock.now(), wall: wallClock.now() };
-    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now, troubleOf: (unit, launch) => catapultTrouble(world, ship, lookupsFor(world), unit, launch) });
+    const plan = deckPlan({ world, ship, crew, spentFor: (window) => spentIds.get(window)?.size ?? 0, now, troubleOf: (unit, launch) => catapultTrouble(world, ship, lookupsFor(world), unit, launch, taxi.canChoose()) });
     missing.set(ship, plan.missing);
     for (const { member: { slot, aircraft }, window } of plan.serve) {
       if (aircraft.side === null) sender.send({ source: 'world', link: { subjectId: aircraft.id, side: slot.side } });
@@ -116,8 +116,10 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     for (const { slot, track, aircraft, isUp, isAboard } of crew) {
       if (!track || !aircraft || isUp || isAboard) continue;
       const isStarted = slot.startedAt !== null && now.wall - slot.startedAt < START_AGAIN_MS;
-      if ((isStarted && !taxi.isDue(slot)) || !mayStart(store.world(), ship, store.world().shipAircraft[aircraft.id], lookupsFor(store.world()))) continue;
-      if (isStarted) taxi.ask(slot);
+      if (isStarted && !taxi.isDue(slot)) continue;
+      const catapult = mayStart(store.world(), ship, store.world().shipAircraft[aircraft.id], lookupsFor(store.world()), taxi.canChoose());
+      if (!catapult) continue;
+      if (isStarted) taxi.ask(slot, catapult.no);
       else dcs.start(slot, ships.unitNameOf(ship));
     }
   }

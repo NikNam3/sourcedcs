@@ -4,6 +4,7 @@
 #include "memory.h"
 
 #define STATUS 0x20        // in what the tower keeps of an aircraft
+#define CATAPULT 0x14      // there too
 #define FIELD_BYTES 0x3000 // where in an airfield its tower is looked for
 #define MOST_FIELDS 400
 #define MOST_CLIENTS 500
@@ -71,6 +72,7 @@ static Node *entryOf(unsigned id, char **tower) {
 static int statusOf(Node *entry) { int status; return entry && readAt(entry->data + STATUS, &status, 4) ? status : -1; }
 int towerStatus(unsigned id) { char *tower; return statusOf(entryOf(id, &tower)); }
 int towerStatusAt(char *tower, unsigned id) { return statusOf(entryAt(tower, id)); }
+int towerCatapultAt(char *tower, unsigned id) { int no; Node *entry = entryAt(tower, id); return entry && readAt(entry->data + CATAPULT, &no, 4) ? no : -1; }
 
 int towerSetStatus(unsigned id, int status) {
   char *tower;

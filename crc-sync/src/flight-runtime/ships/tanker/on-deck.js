@@ -15,7 +15,7 @@
 
 const { tankersDue } = require('../../../flight/ship/tankers.js');
 const { openWindow, launchingCatapults } = require('../../../flight/ship/reads.js');
-const { isCatapultClear } = require('../../../flight/ship/deck/to-catapult.js');
+const { catapultFor } = require('../../../flight/ship/deck/to-catapult.js');
 const { MINUTE_MS } = require('../../../flight/ship/limits.js');
 
 const PUT_MS = 30 * MINUTE_MS;
@@ -59,11 +59,13 @@ function deckPlan({ world, ship, crew, spentFor, now, troubleOf = () => null }) 
   return plan;
 }
 
-function mayStart(world, ship, aircraft, lookups) {
+/** @returns {{ no: string|null }|null} it may start, and go to that catapult; null: it may not */
+function mayStart(world, ship, aircraft, lookups, canChoose) {
   const { launch, tanker } = aircraft.facts;
   const its = tankersDue(world, ship).find(d => d.window.id === tanker.values.window)?.launch ?? null;
-  return ['LISTED', 'UP_AND_READY'].includes(launch.state) && !launch.values.hold && its !== null && openWindow(world, ship)?.id === its.id
-    && launchingCatapults(world, ship, lookups).length > 0 && isCatapultClear(world, ship, lookups, aircraft.unit);
+  const isIn = ['LISTED', 'UP_AND_READY'].includes(launch.state) && !launch.values.hold && its !== null && openWindow(world, ship)?.id === its.id
+    && launchingCatapults(world, ship, lookups).length > 0;
+  return isIn ? catapultFor(world, ship, lookups, aircraft.unit, canChoose) : null;
 }
 
 module.exports = { deckPlan, mayStart };
