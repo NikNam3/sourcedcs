@@ -171,7 +171,8 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     const frameAt = framesOf({ route: routeOf(ship), her, now });
     const home = { place, frameAt, altFt: TANKER.final.ft, deckDeg: directory.deckOf(ship).landingAreaDeg, flyingCase: caseOf(world, ship), now };
     if (slot.homeAt !== null && wall - slot.homeAt < HOME_AGAIN_MS && !homing.again(slot, home)) return;
-    if (isGoing || slot.homing !== null || goesHome({ world, ship, aircraft, fuelLb: fuelOf(slot), now })) { goHome({ slot, aircraft }, unit, home); return; }
+    const isAnotherComing = slots.some(o => o !== slot && o.ship === ship && o.homing !== null && o.homeAt === null); // one way, one height: one after the other
+    if (isGoing || slot.homing !== null || (!isAnotherComing && goesHome({ world, ship, aircraft, fuelLb: fuelOf(slot), now }))) { goHome({ slot, aircraft }, unit, home); return; }
     const s = { place, frameAt, altFt: altOf(world, aircraft),
       tankings: aircraft?.flightId ? openTankings(world, aircraft.flightId) : [], now, deckAt: (id) => { const min = minutesToDeck(ship, id); return min === null ? null : now + min * MINUTE_MS; } };
     const order = nextOrder(slot, s);

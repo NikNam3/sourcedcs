@@ -7,7 +7,7 @@
 //   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg` and `flyingCase`, the controllers'; `way` is flown at TANKER.final.ft
 //   again(slot, s) -> boolean                            it did not trap: round again. In Case I DCS flies the pattern itself
 //   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; in Case II and III the approach is set, again until it is
-// slot.homing { recoveryCase: undefined while it is asked for, askedAt }; null before it goes home
+// slot.homing { recoveryCase: undefined while it is asked for, askedAt, since }; null before it goes home
 
 const { homeWay, isOnFinal, hasPassed } = require('../../../ship/tanker/home.js');
 const { TANKER } = require('../../../ship/tanker/tuning.js');
@@ -16,6 +16,7 @@ const { holds } = require('../flown/keep-way.js');
 const SEC = 1000;
 const ANSWER_MS = 10 * SEC;
 const TRIES = 5;
+const MOST_MS = 25 * 60 * SEC; // she turns and turns, and it never gets behind her: DCS may try
 const ROLLOUT_MS = 60 * SEC; // so near the final there is no other way onto it: it flies the one it has
 const WAY = Object.freeze({ offNm: 0.5, lateSec: 60, againMs: 30 * SEC, endsMs: 0, movedNm: 0.3, movedDeg: 5 });
 
@@ -45,14 +46,14 @@ function createHoming({ wallClock, log }) {
   return {
     use(groundHook) { hook = groundHook; },
     next(slot, s) {
-      slot.homing ??= { recoveryCase: undefined, askedAt: null };
+      slot.homing ??= { recoveryCase: undefined, askedAt: null, since: s.now };
       const is = caseOf(slot);
       if (is === undefined) return null;
       const frame = s.frameAt(s.now);
       if ((is ?? 1) === 1 && s.flyingCase === 1) return { land: true };
-      if (frame === null || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
+      if (frame === null || s.now - slot.homing.since > MOST_MS || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
       const its = slot.way?.kind === 'HOME' ? slot.way : null;
-      if (its && s.now >= its.points[its.goal].at - ROLLOUT_MS) return s.now > its.points.at(-1).at ? { land: true } : null;
+      if (its && s.now >= its.points[its.goal].at - ROLLOUT_MS && s.now <= its.points.at(-1).at) return null;
       if (its && holds(slot, s, WAY)) return null;
       const way = homeWay({ from: s.place, now: s.now, frameAt: s.frameAt, deckDeg: s.deckDeg });
       return way ? { way } : { land: true };

@@ -74,6 +74,24 @@ for (const recoveryCase of [2, 3]) {
   });
 }
 
+test('two of them: the second stays in its pattern until DCS has the first', async () => {
+  const k = tankerKit().start();
+  k.sky.recoveryCase = 3;
+  await k.up({ inMin: 40, tankers: 2 });
+  await k.until(() => k.its(1)?.facts.tanker.state === 'SWEET', 20);
+  const [lat, lon] = projectPos(k.tk(1).lat, k.tk(1).lon, 90, 3 * 1852); // both left from one place: on each other's hose
+  Object.assign(k.tk(1), { lat, lon });
+  for (const i of [0, 1]) k.tk(i).fuelKg = 1700;
+  const isComing = (i) => k.its(i)?.facts.recovery.state === 'COMMENCED';
+  await k.until(() => isComing(0) || isComing(1), 5);
+  await k.sec(30);
+  assert.equal([0, 1].filter(isComing).length, 1);
+  await k.until(() => k.asked('home') === 1, 14);
+  await k.until(() => k.asked('home') === 2, 14);
+  const [first, second] = k.sky.asked.filter(a => a.what === 'home').map(a => a.name);
+  assert.notEqual(first, second);
+});
+
 test('a bolter in Case III is flown round again, and handed over a second time; in Case I DCS keeps it', async () => {
   for (const [recoveryCase, homes] of [[3, 2], [1, 1]]) {
     const k = await sentHome(recoveryCase);
