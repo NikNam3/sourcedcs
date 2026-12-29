@@ -144,6 +144,14 @@ test('those that wait have nowhere to go where the respot meant them to, for oth
   assert.ok(found === 'free' || found?.moves?.length === 1 || found?.way, JSON.stringify(found));
 });
 
+test('one that is shut in where it may stay is not kept waiting for ever: it stays, or goes to a place beside it', () => {
+  const at = { f: 151, r: -11, h: 180 }, stand = '210 134,-5 403 118,11 204 170,5 314 107,5 308 143,4 103 89,10 302 96,-1 407 154,10 316 158,-1 600 125,-13 602 136,13 721 87,20 405 169,-7 310 105,16 100 76,3 400 114,-4 410 125,2'.match(/\d+ -?\d+,-?\d+/g);
+  const types = Object.fromEntries(['600', '602'].map(s => [s, 'E2']).concat(['210', '204', '103', '100'].map(s => [s, 'F14'])));
+  const others = Object.fromEntries(stand.map((t) => { const [side, f, r] = t.split(/[ ,]/); return [side, jet(types[side] ?? 'FA18', Number(f), Number(r), 180)]; }));
+  const found = T.startOf(deckWith({ ...others, 321: { ...jet('FA18', at.f, at.r, at.h), queue: 1, to: at } }, { setFor: 'RECOVERY' }), '321', USE, 0);
+  assert.ok(found && gap(found.to, at) < 25, JSON.stringify(found));
+});
+
 test('to an elevator that comes back empty one sets off; not to one that brings a jet up, goes down, or has a spot kept for players', () => {
   const jets = { 100: jet('FA18', 60, 0, 180, { isBelow: true, queue: 1 }) }, place = (l, more = {}, setFor = 'BOTH') => L.liftFor(deckWith({ ...jets, ...more }, { lifts: lifts(l), setFor }), '100', { ...USE, isLandingAreaClosed: false });
   const no1 = placeAt(plan, plan.elevators['1'].places[0]), isOne = (p) => p !== null && gap(p, middleOf('1')) < 12;

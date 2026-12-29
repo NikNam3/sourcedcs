@@ -31,6 +31,7 @@ const EFFORT = 150_000;      // places looked at in one question: some tenths of
 const THOROUGH = 4;          // so many places are searched for a way in full
 const MET = 3;                // to so many places a tow under way was met: a moment later it has passed
 const LOOK_M = 2;             // so often along its way a tow is looked at
+const BESIDE_IT_M = 25;
 const BEFORE_HOLE_M = 10;     // so far before an elevator that is not up a tow waits: its nose is half its length ahead
 const A_RIDE = 2, RIDE_MIN = 2.5; // jets on an elevator, and how long until it can take the next: down, both rolled off, up
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 6 }); // of a tow not planned yet; so many are under way at once, as a rule
@@ -188,7 +189,7 @@ function startDue(deck, use, now, effort = { left: EFFORT }) {
   return null;
 }
 
-/** Whether it does not even get to the open deck, whoever rolls: then no place has to be tried. Not known while somebody is there. */
+/** Whether it does not even get to the open deck, whoever rolls: then only the places round it have to be tried, its own among them. Not known while somebody is there. */
 function isShutIn(deck, side, { q, shut }, effort) {
   const [f, r, h] = deck.plan.open, to = { f, r, h };
   return !q.isShut(to) && !R.standingAt(deck, to, side).length && findOnce({ ...q, to, towed: [], effort }, shut) === null;
@@ -204,9 +205,9 @@ function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways } = {
   };
   if (isFree(jet)) {
     const asked = questionFor(deck, side, use, now);
-    if (isShutIn(deck, side, asked, effort)) return null;
+    const isIn = isShutIn(deck, side, asked, effort), isTooFar = (to) => isIn && G.gap(jet.at, to) > BESIDE_IT_M;
     const find = findIn(asked, reachFrom({ ...asked.q, effort }));
-    return placeNow(deck, side, (to, n) => (effort?.left <= 0 || met.times >= MET ? undefined : L.isGoingDown(deck, to, side) || asked.q.isShut(to) ? false : find(to, n >= thorough)), { ways });
+    return placeNow(deck, side, (to, n) => (effort?.left <= 0 || met.times >= MET ? undefined : isTooFar(to) || L.isGoingDown(deck, to, side) || asked.q.isShut(to) ? false : find(to, n >= thorough)), { ways });
   }
   for (const to of jet.isBelow ? L.liftPlaces(deck, side, use) : [jet.to]) {
     const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : findIn(questionFor(deck, side, use, now, to))(to, false);
