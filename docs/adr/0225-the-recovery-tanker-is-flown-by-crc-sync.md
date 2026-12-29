@@ -96,6 +96,8 @@ A hook that does not know this, or no hook: DCS brings it home its own way, as b
    - What does it is the place its flight model starts the next step from (`aircraftNudge`, `native/aircraft.c`). A speed written there is thrown away, or read by its autopilot as
      its own and flown against. The height is kept only when it is written as double and as float.
    - The line and the deck's height are the facility file's (`shape`, `landingAreaDeg`), so any ship has it.
+   - Counted on 2026-12-29, Case III by night on a carrier of our own in open sea: 9 of 9 took a wire (1 to 3), at 80 to 95 kt true at the ramp, with 28 and with 14 kt of wind over
+     the deck. One of them flew the whole way home by crc-sync, from overhead over the hand-over at 9 NM. Case I and II with it are not flown yet.
 
 **Does this duplicate any system?** The way onto a place that sails on is the pattern's (`pattern.js` `meeting`), whether it still holds is `flown/keep-way.js`, the order is
 `flown/orders.js`, the road into DCS is the ground hook's. The final of the arrivals (`traffic/`) is a runway's, which does not move; the two do not know each other.
