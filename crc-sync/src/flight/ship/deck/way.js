@@ -2,14 +2,16 @@
 
 // The way of a jet on a tow bar over a flight deck: pulled ahead or pushed back, in curves it can take, clear of what stands there (docs/adr/0229). Pure.
 //   findWay({ plan, from, to, type, others, isShut, towed, isQuick })  [[{ f, r, h }, …], …]: legs, it stands still between two; null: there is none now
-//     others    [{ f, r, h, type }] all that stands there, or will · towed  [{ legs, alongM }] those on their way: it meets none of them · isShut(p)  its middle may not come there (a landing area in use, an elevator that is down)
+//     others    [{ f, r, h, type }] all that stands there, or will · towed  [{ legs, alongM, waitsAtM }] those on their way: it meets none of them; `waitsAtM`: they wait there, and it too, `waitsAt(legs)` · isShut(p)  its middle may not come there (a landing area in use, an elevator that is down)
 //     isQuick   not searched: that may take half a second
+//   plainWay(q)   { legs, isMet } without the search, `isMet`: it only met a tow under way · fullWay(q)   by the search alone, whatever is under way · isOpen(q, legs)   that one can still be gone
+//   isMeeting(legs, towed) · isPassed(from, towed)   none can set off from there this moment   (what no-way.js puts together; `by` and `effort` of q are way-room.js's)
 //   wayOf(jet) · lengthOf(legs) · towedMs(legs)  how long it takes · alongAfter(legs, ms)  how far it is by then · along(legs, metres)  { f, r, h } so far along
 // What a crew would do is tried first, the shortest first: straight out of its place, a curve, straight over the deck, a curve, and pushed back into the
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
 const G = require('./geometry.js');
-const { roomFor, turn, ahead } = require('./way-room.js');
+const { roomFor, clearBetween, turn, ahead } = require('./way-room.js');
 const { TURN_M, search, straighten } = require('./way-search.js');
 
 const STEP_M = 1.5, ROUGH_M = 7;
@@ -20,8 +22,9 @@ const BACK_M = Object.freeze([6, 11, 17]);                   // pushed straight 
 const BACK_DEG = Object.freeze([0, 40, -40, 75, -75]);       // and before that round a curve
 const LANE_M = Object.freeze([15, 35, 55, 75, 95]);          // or a long way up a narrow deck, turned round where it is wide
 const PUSHED = 1.6, LEG_M = 8, TIGHT_M = 3;                  // what counts as longer: pushed instead of pulled; a stop; the tightest curves
-const EVERY_MS = 2000, APART_M = 22, MEETINGS = 10;          // two tows under way are looked at so often, and never nearer; so many ways are tried for that
+const EVERY_MS = 2000, APART_M = 22, MEETINGS = 5;          // two tows under way are looked at so often, and never nearer; so many ways are tried for that
 const TAKEN_M = 9;
+const WAITS_MS = 180_000; // for so long one that waits before an elevator is counted on to stand there
 const FAST_MS = 2, STOP_MS = 5000;    // metres a second; for every leg, to start and to stop
 
 const rad = (deg) => deg * Math.PI / 180;
@@ -33,6 +36,9 @@ function round(p, deg, radius) {
   return { f: p.f + by * Math.cos(way), r: p.r + by * Math.sin(way), h: p.h + deg };
 }
 
+const MOST_DEG = 200, MOST_ROUND_DEG = 300; // one curve, and all of them one way round: no crew tows a jet round in a circle, not even to let another one pass
+const whole = (deg) => (deg > 359.5 ? 0 : deg);
+
 /** The four ways from p to q by a curve, a straight and a curve: [{ first, straight, last, radius }], degrees and metres. */
 function curvesTo(p, q, radius) {
   return [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([a, b]) => {
@@ -40,7 +46,9 @@ function curvesTo(p, q, radius) {
     const [m, n] = [middle(p, a), middle(q, b)], apart = G.gap(m, n), across = a === b ? 0 : 2 * radius;
     if (apart < across || apart < 0.01) return [];
     const course = Math.atan2(n.r - m.r, n.f - m.f) * 180 / Math.PI + a * Math.asin(across / apart) * 180 / Math.PI;
-    return [{ first: a * mod(a * (course - p.h)), straight: Math.sqrt(apart ** 2 - across ** 2), last: b * mod(b * (q.h - course)), radius }];
+    const first = whole(mod(a * (course - p.h))), last = whole(mod(b * (q.h - course)));
+    if (Math.max(first, last) > MOST_DEG || (a === b && first + last > MOST_ROUND_DEG)) return [];
+    return [{ first: a * first, straight: Math.sqrt(apart ** 2 - across ** 2), last: b * last, radius }];
   });
 }
 
@@ -68,28 +76,42 @@ function endsAt(to) {
   return [{ at: to, back: [], metres: 0 }, ...pushed.map(({ all, metres }) => ({ at: all.at(-1), back: all.slice(0, -1).reverse(), metres }))];
 }
 
-/** Where one is at each look, from so far along. */
-function looks(legs, fromM = 0) {
+/** Where one is at each look, from so far along; one that waits somewhere on its way stays there. */
+function looks(legs, fromM = 0, waitsAtM = Infinity) {
   const long = lengthOf(legs), perLook = long * EVERY_MS / Math.max(1, towedMs(legs)), out = [];
-  for (let m = fromM; m < long; m += perLook) out.push(along(legs, m));
-  return out;
+  for (let m = fromM; m < Math.min(long, waitsAtM); m += perLook) out.push(along(legs, m));
+  return waitsAtM === Infinity ? out : [...out, ...Array(WAITS_MS / EVERY_MS).fill(along(legs, Math.max(fromM, waitsAtM)))];
 }
 
-/** Whether it comes near one that is under way; what has arrived stands with `others`. */
-function isMeeting(legs, towed) {
-  if (!towed.length) return false;
-  const mine = looks(legs);
-  return towed.some(t => looks(t.legs, t.alongM).some((p, i) => G.gap(p, mine[i] ?? legs.at(-1).at(-1)) < APART_M));
+const under = new WeakMap(); // the way of a tow under way -> how far it is and where it is at each look: the same for all that are asked about in one second
+function looksOf(towed) {
+  return towed.map(({ legs, alongM, waitsAtM }) => {
+    const last = under.get(legs);
+    if (last?.alongM === alongM && last.waitsAtM === waitsAtM) return last.its;
+    const its = looks(legs, alongM, waitsAtM);
+    under.set(legs, { alongM, waitsAtM, its });
+    return its;
+  });
 }
+/** Whether it comes near one that is under way; what has arrived stands with `others`. */
+function isMeeting(legs, towed, waitsAtM) {
+  if (!towed.length) return false;
+  const mine = looks(legs, 0, waitsAtM), end = legs.at(-1).at(-1);
+  return looksOf(towed).some(its => its.some((p, i) => G.gap(p, mine[i] ?? end) < APART_M));
+}
+
+/** Whether one that passes is so near that it would be met whatever the way: one cannot get far in so short a time. */
+const isPassed = (from, towed) => looksOf(towed).some(its => its.some((p, i) => G.gap(p, from) + i * FAST_MS * EVERY_MS / 1000 < APART_M));
 
 /** By plain curves, or null. */
 function crewsWay(q) {
-  const isRoom = roomFor(q), tries = [];
+  const isRoom = roomFor(q), isClear = clearBetween(q), tries = [];
   let met = 0;
-  const outs = [...OUT_M.map(m => ({ m, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom)), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
-  for (const { m, places } of outs) for (const end of ends) for (const radius of RADII_M) {
+  const outs = [...OUT_M.map(m => ({ m, by: 0, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, by: deg, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom)), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
+  for (const { m, by, places } of outs) for (const end of ends) for (const radius of RADII_M) {
     const start = places.at(-1) ?? q.from;
     for (const c of curvesTo(start, end.at, radius)) {
+      if (Math.abs(by + c.first + c.last) > MOST_ROUND_DEG) continue;
       const pulled = c.straight + rad(Math.abs(c.first) + Math.abs(c.last)) * radius;
       tries.push({ places, m, start, end, c, cost: pulled + (m < 0 ? -m * PUSHED + LEG_M : m) + end.metres * PUSHED + (end.metres > 0 ? LEG_M : 0) + (radius === TURN_M ? TIGHT_M : 0) });
     }
@@ -99,15 +121,22 @@ function crewsWay(q) {
     if (!over) continue;
     const pulled = [...(m < 0 ? [start] : [q.from, ...places]), ...over];
     const legs = [...(m < 0 ? [[q.from, ...places]] : []), pulled, ...(end.back.length ? [[pulled.at(-1), ...end.back]] : [])].filter(leg => leg.length > 1);
-    if (!isMeeting(legs, q.towed)) return legs;
+    if (!legs.length) return [[q.from, q.to]]; // it stands there
+    if (!isClear(legs)) continue;
+    if (!isMeeting(legs, q.towed, q.waitsAt?.(legs))) return legs;
+    q.isMet = true;
     if ((met += 1) >= MEETINGS) return null;
   }
   return null;
 }
 
-/** By the search; what is left at its end, less than a cell, is spread over the way. */
+/** By the search; what is left at its end, less than a cell, is spread over the way. The tows under way are not looked at. */
 function searchedWay(q) {
-  const steps = q.towed.length ? null : search(q);
+  const isClear = clearBetween(q), steps = search(q); // to look at every half metre of all ways takes long: only where the first one comes too near
+  return steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear));
+}
+
+function smoothed(q, steps, isClear) {
   if (!steps || steps.length < 2) return steps && [[q.from, q.to]];
   const end = steps.at(-1).p, off = { f: q.to.f - end.f, r: q.to.r - end.r, h: turn(end.h, q.to.h) }, last = steps.length - 1;
   const at = steps.map(({ p }, i) => ({ f: p.f + off.f * i / last, r: p.r + off.r * i / last, h: p.h + off.h * i / last }));
@@ -116,14 +145,49 @@ function searchedWay(q) {
     if (i === 1 || steps[i].way !== steps[i - 1].way) legs.push({ isPushed: steps[i].way < 0, places: [at[i - 1]] });
     legs.at(-1).places.push(at[i]);
   }
-  return legs.map(({ isPushed, places }) => straighten(places, isPushed, isRoom));
+  const ways = [legs.map(({ isPushed, places }) => straighten(places, isPushed, isRoom)), legs.map(({ places }) => places)];
+  return ways.find(isClear) ?? null;
 }
 
-function findWay(asked) {
-  const q = { towed: [], ...asked };
-  if (q.others.some(o => G.gap(o, q.to) < TAKEN_M)) return null; // somebody stands there
-  const legs = crewsWay(q) ?? (q.isQuick ? null : searchedWay(q)), cm = (v) => Math.round(v * 100) / 100;
-  return legs && legs.map(leg => leg.map(p => ({ f: cm(p.f), r: cm(p.r), h: cm(mod(p.h)) })));
+const cm = (v) => Math.round(v * 100) / 100;
+const rounded = (legs) => legs && legs.map(leg => leg.map(p => ({ f: cm(p.f), r: cm(p.r), h: cm(mod(p.h)) })));
+const isTaken = (q) => { const there = q.others.find(o => G.gap(o, q.to) < TAKEN_M); if (there) q.by?.add(there); return there !== undefined; };
+
+/** What a crew would do. */
+function plainWay(q) {
+  if (isTaken(q)) return { legs: null, isMet: false };
+  const asked = { towed: [], ...q, isMet: false }, legs = crewsWay(asked);
+  return { legs: rounded(legs), isMet: legs === null && asked.isMet };
+}
+const halfWays = new WeakMap(); // others, one array for all places asked about in one question -> { of, way, by } to the open deck
+function halfWay(q, open) {
+  const of = JSON.stringify([q.from, q.type]), last = halfWays.get(q.others);
+  const its = last?.of === of && last.isShut === q.isShut ? last : { of, isShut: q.isShut, by: new Set() };
+  if (its !== last) { its.way = searchedWay({ ...q, to: open, by: its.by }); if (!(q.effort?.left <= 0)) halfWays.set(q.others, its); }
+  for (const o of its.by) q.by?.add(o);
+  return its.way;
+}
+/** By way of the open deck, where the search for all of it in one was given up. */
+function openWay(q) {
+  if (!q.plan.open) return null; // the hangar has no such place
+  const [f, r, h] = q.plan.open, open = { f, r, h };
+  if (q.isShut(open) || isTaken({ ...q, to: open })) return null;
+  const out = halfWay(q, open), on = out && searchedWay({ ...q, from: open });
+  return on && [...out, ...on];
+}
+function fullWay(q) {
+  if (isTaken(q)) return null;
+  const asked = { ...q, isGivenUp: false };
+  return rounded(searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null));
+}
+/** Whether a way found before can still be gone. */
+const isOpen = (q, legs) => legs.every(leg => leg.every(roomFor(q))) && clearBetween(q)(legs);
+
+function findWay(q) {
+  const { legs, isMet } = plainWay(q);
+  if (legs || isMet || q.isQuick) return legs;
+  const full = fullWay(q);
+  return full && isMeeting(full, q.towed ?? [], q.waitsAt?.(full)) ? null : full;
 }
 
 const lengthOf = (legs) => legs.reduce((sum, leg) => sum + G.lengthOf(leg), 0);
@@ -144,4 +208,4 @@ function along(legs, metres) {
   return { ...legs.at(-1).at(-1) };
 }
 
-module.exports = { FAST_MS, findWay, wayOf, lengthOf, towedMs, alongAfter, along };
+module.exports = { FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };

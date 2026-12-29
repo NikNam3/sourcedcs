@@ -9,20 +9,23 @@
 //     move in one moment
 //   - one that DCS does not have any more was destroyed: `lostOf`, and no display object takes its place
 //   - a tow waits for a player whose aircraft, wings open, is on its next metres, and for one that moves near them, whichever way; for a tow that began before
-//     it, for one it would run into, and for a jet that stands on them: it never goes through one. Another way is found meanwhile (deck/tows.js rerouteDue)
+//     it, for one it would run into, for a jet that stands on them, and before an elevator that is not up: it never goes through one. Another way is found
+//     meanwhile (deck/tows.js rerouteDue), but not for one that only waits for its own elevator
 //   sees(d, answer)        what the look (dcs-deck-lua.js) found of them · asleep(d)  the sides still to be woken · woke(d, sides)
 //   isRolling(d, side)     it is such a jet, or was: no display object of it · isSettled(d)  no more of them come by themselves · lostOf(d)  the sides of those destroyed
 //   work(d, values, units) the orders of this second, `units` [{ unit, type, f, r, h }] the pilots' aircraft on deck · towedOf(d, jets)  { side: { alongM, isThere, isHeld, isBlocked, isStuck } } of the tows DCS shows
 
 const W = require('../../../flight/ship/deck/way.js');
 const G = require('../../../flight/ship/deck/geometry.js');
-const { endsBeside } = require('../../../flight/ship/deck/tows.js');
+const { endsBeside, waitsAt } = require('../../../flight/ship/deck/tows.js');
+const { isOverAny } = require('../../../flight/ship/deck/opening.js');
 const { isLoose } = require('../../../flight/ship/deck/room.js');
 const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
 const { gapOf } = require('../../../flight/ship/deck/outline.js');
 
 const AWAKE_MS = 5_000;                       // after it was told to start
 const AHEAD_M = Object.freeze([2, 4, 6, 8, 10, 12, 14, 16, 18]);
+const AROUND_M = Object.freeze([-4, 0, 4]), NEXT_FEW = 3; // so exactly it is known where another tow will be; the metres next to it, of AHEAD_M
 const NEAR_M = 10, BESIDE_M = 0.5, LESS_M = 0.05;            // nearer than that, and nearer than where it is now
 const CLEAR_M = 2;                            // between a towed jet and a pilot's, wing to wing
 const MOVES_M = 1, MOVES_IN_MS = 3_000, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in so long is taxiing; from the next metres; until so long after it stopped
@@ -41,7 +44,7 @@ function createRolling({ clock, wallClock }) {
     const mission = hook?.mission() ?? null, last = d.rolling?.mission === mission ? d.rolling : null, before = last?.jets, jets = new Map(), lost = new Set(last?.lost);
     for (const [side, { id }] of before ?? []) if (id !== 0 && !wing[side]) { lost.add(side); hook?.dropOnDeck(id); }
     for (const [side, id] of Object.entries(wing)) {
-      if (d.airWing.some(j => j.side === side) && !lost.has(side)) jets.set(side, before?.get(side)?.id === id ? before.get(side) : { id, wokenAt: null, blockedAt: null, missingAt: null });
+      if (d.airWing.some(j => j.side === side) && !lost.has(side)) jets.set(side, before?.get(side)?.id === id ? before.get(side) : { id, wokenAt: null, blockedAt: null, isWaiting: false, missingAt: null });
     }
     const isNew = [...jets].some(([side, { id }]) => id !== 0 && before?.get(side)?.id !== id);
     d.rolling = { shipId, jets, lost, mission, isSettled: last?.isSettled || !isMoreToCome || !isNew, isPlaced: last?.isPlaced ?? false, pilots: last?.pilots };
@@ -103,18 +106,23 @@ function createRolling({ clock, wallClock }) {
 
   function isBlocked(d, side, jet, way) {
     const known = d.rolling.jets.get(side), seen = hook.onDeck(known.id);
-    if (seen?.key !== wayKey(jet) || seen.isThere) { known.blockedAt = null; return false; }
+    if (seen?.key !== wayKey(jet) || seen.isThere) { known.blockedAt = null; known.isWaiting = false; return false; }
     const end = W.lengthOf(way), here = W.along(way, seen.alongM), next = AHEAD_M.map(m => W.along(way, Math.min(end, seen.alongM + m)));
     /** Whether it comes nearer to that one there than it may; one that is as near already gets away from it. */
     const isInto = (q, o, ends) => isTouching({ ...q, type: jet.type }, o, ends) && gapOf({ ...q, type: jet.type }, o) < gapOf({ ...here, type: jet.type }, o) - LESS_M;
-    const isInWay = (o) => next.some(q => (G.gap(o, q) < NEAR_M && G.gap(o, q) < G.gap(o, here) - BESIDE_M) || isInto(q, o, [jet.to]));
-    const isFirst = (o) => o.since < jet.since || (o.since === jet.since && o.side < side); // of two that meet the one that began later waits, wherever they are
-    const before = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s))
-      .map(([s, j]) => ({ alongM: comeAlong(d, s, j), way: W.wayOf(j), type: j.type, since: j.since, side: s }))
-      .flatMap(o => (isFirst(o) ? [0, ...AHEAD_M] : [0]).map(m => ({ ...W.along(o.way, Math.min(W.lengthOf(o.way), o.alongM + m)), type: o.type }))); // where it is; of one that goes first also where it will be in the next seconds
-    const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(d.plan, j) }));
-    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
-    known.blockedAt = is ? known.blockedAt ?? wallClock.now() : null;
+    const isInWay = (q, o) => (G.gap(o, q) < NEAR_M && G.gap(o, q) < G.gap(o, here) - BESIDE_M) || isInto(q, o, []);
+    /** Whether it would run into that tow: where it stands, held itself, or where it will be when this one gets there, some metres more or less. The one that began earlier trusts the other to stop, but for the nearest metres. */
+    const isMet = ([s, j]) => {
+      const { isWaiting, blockedAt } = d.rolling.jets.get(s), its = W.wayOf(j), from = comeAlong(d, s, j), until = W.lengthOf(its), isOlder = j.since < jet.since || (j.since === jet.since && s < side);
+      const at = (m) => ({ ...W.along(its, Math.min(until, Math.max(from, from + m))), type: j.type });
+      if (isWaiting || blockedAt !== null) return next.some(q => isInWay(q, at(0)));
+      return next.slice(0, isOlder ? next.length : NEXT_FEW).some((q, i) => AROUND_M.some(by => isInWay(q, at(AHEAD_M[i] + by))));
+    };
+    const towed = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s));
+    const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(j) }));
+    const isBeforeHole = waitsAt(d, way, seen.alongM, jet.type) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
+    known.isWaiting = isBeforeHole && isOverAny(d, { ...jet.to, type: jet.type }); // the elevator it goes to comes: no other way helps, and it is not stuck
+    known.blockedAt = is && !known.isWaiting ? known.blockedAt ?? wallClock.now() : null;
     return is;
   }
 
@@ -140,10 +148,10 @@ function createRolling({ clock, wallClock }) {
     },
     towedOf(d, jets) {
       if (!isUp(d)) return {};
-      return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt }]) => {
+      return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt, isWaiting }]) => {
         const seen = hook.onDeck(id);
         return ['TOWED', 'HANGAR'].includes(jets[side]?.state) && jets[side].since !== null && seen?.key === wayKey(jets[side])
-          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS, isStuck: blockedAt !== null && wallClock.now() - blockedAt >= STUCK_MS }]] : [];
+          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: isWaiting || blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS, isStuck: blockedAt !== null && wallClock.now() - blockedAt >= STUCK_MS }]] : [];
       }));
     },
   };

@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { ROLES } = require('../../src/facility/roles.js');
+const { createThinker } = require('../../src/flight-runtime/ships/deck/thinker.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 const { isSharedCode, neverAssignedWhy } = require('../../src/codes/us-special-codes.js');
 
@@ -92,6 +93,7 @@ export function fixtureLookups(over = {}) {
     shipTankers: () => null,
     deckPlanOf: () => null,
     deckUnits: () => ({ here: [], left: [] }),
+    deckThought: createThinker().of,
     tankerCallsign: () => null,
     procedure: () => null,                                 // no published approach
     aircraft: () => null,                                  // nobody is simulated (pilot-word.js)

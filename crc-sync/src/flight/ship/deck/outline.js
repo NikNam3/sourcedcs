@@ -1,9 +1,12 @@
 'use strict';
 
 // The true outline of an aircraft seen from above, wings folded, and how near two of them are (docs/adr/0233). Pure.
-//   gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
+//   isOver(a, opening, m)      any part of it is over that opening in the deck, [[f, r], …], or nearer than m metres to its edge
+//   isNearer(a, b, m)  · gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
 // The circles of way-room.js are quick and somewhat too wide in the middle, too narrow at the wings' corners and the tail. They say who may be near, this says whether.
 // Sizes as published, the corners between them drawn by eye; DCS's own shapes are not measured, nor how far its point of each is from the middle.
+
+const { isInside, toEdge } = require('./geometry.js');
 
 /** Half an outline, from the nose back: [ahead of the middle, to the side]. */
 const HALF = Object.freeze({
@@ -11,6 +14,7 @@ const HALF = Object.freeze({
   F14: [[9.55, 0.2], [6, 1], [2.5, 2.3], [-5.5, 5.08], [-7.5, 5.08], [-9.5, 3.5]],                                             // 19.1, wings swept back over the tail 10.2
   S3: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [2.5, 4.5], [-2, 4.5], [-2.5, 1.1], [-5.5, 1], [-6, 4.1], [-8.1, 4.1]],              // 16.3, 9.0, tail 8.2
   FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-4, 1.7], [-5.8, 3.3], [-8.5, 3.3]],                         // 17.1, 8.4, tail 6.6
+  S3_OPEN: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [1.5, 10.45], [-1.5, 10.45], [-2.5, 1.1], [-5.5, 1], [-6, 4.1], [-8.1, 4.1]],    // crc-sync's tanker on its way to a catapult: 20.9 with its wings open
   H60: [[6.3, 1.2], [-6.3, 1.2], [-6.3, 1.7], [-8, 1.7]],                                                                       // its rotor folded back
 });
 const WHOLE = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type, [...half, ...half.map(([x, y]) => [x, -y])]]));
@@ -32,16 +36,34 @@ function toOutline(x, y, side, { fromX, toX, toY }) {
   return isIn ? -Math.sqrt(least) : Math.sqrt(least);
 }
 
-/** The nearest of the corners of a to b. */
-function nearest(a, b) {
+/** The nearest of the corners of a to b; below `enough` the first one will do, and those that are farther are not looked at closely. */
+function nearest(a, b, enough = -Infinity) {
   const turned = (a.h - b.h) * Math.PI / 180, c = Math.cos(turned), s = Math.sin(turned), at = b.h * Math.PI / 180;
   const f = (a.f - b.f) * Math.cos(at) + (a.r - b.r) * Math.sin(at), r = (a.r - b.r) * Math.cos(at) - (a.f - b.f) * Math.sin(at);
   const type = SIDE[b.type] ? b.type : 'F14', side = SIDE[type], box = BOX[type];
   let least = Infinity;
-  for (const [x, y] of WHOLE[a.type] ?? WHOLE.F14) least = Math.min(least, toOutline(f + x * c - y * s, Math.abs(r + x * s + y * c), side, box));
+  for (const [x, y] of WHOLE[a.type] ?? WHOLE.F14) {
+    const u = f + x * c - y * s, v = Math.abs(r + x * s + y * c);
+    if (enough !== -Infinity && (box.fromX - u >= enough || u - box.toX >= enough || v - box.toY >= enough)) continue;
+    least = Math.min(least, toOutline(u, v, side, box));
+    if (least < enough) return least;
+  }
   return least;
 }
 
 const gapOf = (a, b) => Math.min(nearest(a, b), nearest(b, a));
 
-module.exports = { gapOf };
+/** Whether they are nearer than m metres, 2 at the most: quicker than gapOf. */
+const isNearer = (a, b, m) => nearest(a, b, m) < m || nearest(b, a, m) < m;
+
+const LONG_M = 10; // no part of any is farther from its middle
+
+function isOver(a, opening, m) {
+  const isIn = isInside(opening, a);
+  if (!isIn && toEdge(opening, a) > LONG_M + m) return false;
+  const c = Math.cos(a.h * Math.PI / 180), s = Math.sin(a.h * Math.PI / 180), type = SIDE[a.type] ? a.type : 'F14';
+  return isIn || WHOLE[type].some(([x, y]) => { const p = { f: a.f + x * c - y * s, r: a.r + x * s + y * c }; return isInside(opening, p) || toEdge(opening, p) < m; })
+    || opening.some(([f, r]) => toOutline((f - a.f) * c + (r - a.r) * s, Math.abs((r - a.r) * c - (f - a.f) * s), SIDE[type], BOX[type]) < m);
+}
+
+module.exports = { gapOf, isNearer, isOver };

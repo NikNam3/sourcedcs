@@ -37,9 +37,10 @@ test('a pilot who quits in the landing area or on a catapult leaves no jet there
     const k = deck({ units: [hornet(71, at.f, at.r)] });
     const [side] = Object.entries(k.values().jets).find(([, j]) => j.unit === 71);
     k.units = { here: [], left: [{ unit: 71, at, isLanded: true }] };
+    const before = inLandingArea(k.deck());
     k.pass();
     assert.equal(k.cold(side).state, 'HANGAR');
-    assert.deepEqual(inLandingArea(k.deck()), [{ side: '316' }, { side: '721' }], 'only those packed at the stern');
+    assert.deepEqual(inLandingArea(k.deck()), before, 'only those packed at the stern');
     assert.deepEqual([1, 2, 3, 4].flatMap(n => onCatapult(k.deck(), n).blocked), []);
   }
 });
@@ -56,14 +57,31 @@ test('AUTO leaves what HANDLER said: the deck set for something else, until the 
 
   const m = deck();
   m.say('WIN LAUNCH 0130', BRIDGE);
-  m.say('TOW 403 BS1');
+  m.say('TOW 405 BS1');
   m.run(10);
-  assert.deepEqual([m.cold('403').state, m.cold('403').at.f, m.cold('403').isByHand], ['STANDING', 148.3, true]);
+  assert.deepEqual([m.cold('405').state, m.cold('405').at.f, m.cold('405').isByHand], ['STANDING', 148.3, true]);
   m.say('RESPOT RECOVERY');
-  m.say('TOWSTOP 204');
+  m.run(0.1);
+  const waits = Object.keys(m.values().jets).find(s => m.cold(s).queue !== null && m.cold(s).state === 'STANDING');
+  m.say(`TOWSTOP ${waits}`);
+  assert.deepEqual([m.cold(waits).state, m.cold(waits).queue], ['STANDING', null]);
   m.run(1);
-  assert.deepEqual([m.cold('204').state, m.cold('204').queue], ['STANDING', null]);
-  assert.equal(m.cold('403').isByHand, false, 'the deck is set for something else');
+  assert.equal(m.cold('405').isByHand, false, 'the deck is set for something else');
+});
+
+test('AUTO sets the deck for something else round a jet HANDLER parked in the way; only his own RESPOT lets go of it', () => {
+  const k = deck();
+  k.say('TOW 405 100/4/90');
+  k.run(6);
+  const { at } = k.cold('405');
+  assert.deepEqual([k.cold('405').state, k.cold('405').isByHand], ['STANDING', true]);
+  k.say('WIN RECOVERY 0040', BRIDGE);
+  k.run(20);
+  assert.equal(k.values().setFor, 'RECOVERY');
+  assert.deepEqual([k.cold('405').at, k.cold('405').isByHand], [at, true]);
+  assert.deepEqual(inLandingArea(k.deck()), []);
+  k.say('RESPOT LAUNCH');
+  assert.equal(k.cold('405').isByHand, false);
 });
 
 test('a tow below that is turned away by a player on the elevator goes on when he has left', () => {
@@ -105,25 +123,25 @@ test('a tow never waits for ever for a place, and a jet that is stopped touches 
   assert.equal(stopped.size, 4);
   const waiting = () => Object.values(k.values().jets).filter(j => j.state === 'TOWED' || j.queue !== null);
   if (waiting().length) for (const side of stopped) k.say(`AWAY ${side}`); // the four across the deck may shut a way to the bow: then it goes on when they are gone
-  k.run(6);
+  k.run(12, () => !waiting().length);
   assert.deepEqual(waiting(), []);
 });
 
 test('a jet stopped where another is towed to: the other takes another place', () => {
   const k = deck({ hand: true });
-  k.say('TOW 204 BS1');
+  k.say('TOW 405 BS1');
   k.run(0.3);
-  k.say('TOW 403 60/0/0');
+  k.say('TOW 407 60/0/0');
   let isStopped = false;
   k.run(10, () => {
-    const j = k.cold('204');
+    const j = k.cold('405');
     if (isStopped || j.state !== 'TOWED') return;
     const { f } = W.along(j.way, W.alongAfter(j.way, k.now() - j.since));
-    if (f > 55 && f < 65) { k.apply({ source: 'controller', hat: HANDLER, subjectId: SHIP, fact: 'deckJets', kind: 'stop', args: { side: '204' } }); isStopped = true; }
+    if (f > 55 && f < 65) { k.apply({ source: 'controller', hat: HANDLER, subjectId: SHIP, fact: 'deckJets', kind: 'stop', args: { side: '405' } }); isStopped = true; }
   });
   assert.ok(isStopped);
-  assert.equal(k.cold('403').state, 'STANDING');
-  assert.ok(gap(k.cold('403').at, k.cold('204').at) >= 9.5);
+  assert.equal(k.cold('407').state, 'STANDING');
+  assert.ok(gap(k.cold('407').at, k.cold('405').at) >= 9.5);
 });
 
 test('no cold jet is put on a player: when the wing begins, and when an elevator comes up', () => {

@@ -110,7 +110,7 @@ export function towsOf(look) {
 
 export function respotBy(look) {
   const { wants = null, minutes = {} } = look.picture.deck ?? {}, w = comingOf(look);
-  if (wants === null || wants === look.facts.deckJets.values.setFor || w === null || w.openedAt !== null) return null;
+  if (wants === null || wants === look.facts.deckJets.values.setFor || w === null || w.openedAt !== null || !Number.isFinite(minutes[wants])) return null; // not worked out yet
   return { wants, minutes: minutes[wants], at: startOf(look, w) - (wants === 'LAUNCH' ? PILOTS_BEFORE_MS : 0) - minutes[wants] * MINUTE_MS };
 }
 

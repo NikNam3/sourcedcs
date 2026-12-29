@@ -4,6 +4,7 @@
 //   isInCatapultArea(plan, p, no, type)   a jet of that type, its wings folded, is in it at p { f, r, h }; without `h` only its middle is looked at. A type nobody knows is as
 //                                         wide as an F-14
 //   isLaunchArea(plan, setFor, p, type)   it is in that of a catapult in use while the deck is set for that: all for LAUNCH, those clear of the landing area for BOTH
+//   catapultsUsed(plan, setFor)           their numbers
 //   clearCatapults(plan)                  the numbers of the latter
 // The area runs from behind the jet's place to the edge of the deck its track leads over, as wide as the widest that is launched there with its wings open.
 
@@ -47,7 +48,7 @@ function clearCatapults(plan) {
   }
   return clear.get(plan);
 }
-const usedFor = (plan, setFor) => ({ LAUNCH: () => Object.keys(plan.catapults), BOTH: () => clearCatapults(plan), RECOVERY: () => [] })[setFor]();
-const isLaunchArea = (plan, setFor, p, type) => usedFor(plan, setFor).some(no => isInCatapultArea(plan, p, no, type));
+const catapultsUsed = (plan, setFor) => ({ LAUNCH: () => Object.keys(plan.catapults), BOTH: () => clearCatapults(plan), RECOVERY: () => [] })[setFor]();
+const isLaunchArea = (plan, setFor, p, type) => catapultsUsed(plan, setFor).some(no => isInCatapultArea(plan, p, no, type));
 
-module.exports = { isInCatapultArea, isLaunchArea, clearCatapults };
+module.exports = { isInCatapultArea, isLaunchArea, catapultsUsed, clearCatapults };

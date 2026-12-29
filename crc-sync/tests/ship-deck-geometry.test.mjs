@@ -6,35 +6,34 @@ const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const g = require('../src/flight/ship/deck/geometry.js');
 const { isInCatapultArea, isLaunchArea, clearCatapults } = require('../src/flight/ship/deck/catapult-area.js');
+const { candidates } = require('../src/flight/ship/deck/layout.js');
+const { gapOf } = require('../src/flight/ship/deck/outline.js');
 const { TYPES } = require('../src/flight/ship/deck/types.js');
 const at = ([f, r, h]) => ({ f, r, h });
 
-test('every place is on deck, no two of one setting are in each other\'s way, and all are allowed for it', () => {
+const SETS = { LAUNCH: ['1', '2', '3', '4'], RECOVERY: [], BOTH: ['1', '2'] };
+const empty = (setFor) => ({ plan, setFor, jets: {}, units: [], landers: 0, lifts: {} });
+
+test('the names are places on deck; the spots kept and those jets taxi to after landing are clear of every catapult in use', () => {
   for (const name of Object.keys(plan.places)) assert.ok(g.isOnDeck(plan, g.placeAt(plan, name)), name);
-  for (const [setFor, names] of Object.entries(plan.order)) {
-    for (const [i, a] of names.entries()) {
-      const p = g.placeAt(plan, a);
-      assert.ok(g.isAllowed(plan, setFor, p), `${setFor} ${a}`);
-      for (const b of names.slice(i + 1)) assert.ok(g.gap(p, g.placeAt(plan, b)) >= 9.5, `${setFor} ${a} ${b}`);
-      for (const no of plan.keep[setFor]) assert.ok(g.gap(p, g.placeAt(plan, String(no))) >= 9.5, `${setFor} ${a} spot ${no}`);
-    }
-  }
-});
-
-test('set for a recovery nobody stands in the landing area; for a launch the bow catapults are free; for both, both', () => {
-  for (const a of [...plan.order.RECOVERY.filter(n => !['7', '8'].includes(n)), ...plan.order.BOTH, ...plan.landing.keys()]) {
-    const p = typeof a === 'number' ? { f: plan.landing[a][0], r: plan.landing[a][1], h: plan.landing[a][2] } : g.placeAt(plan, a);
-    assert.equal(g.isInLandingArea(plan, p), false, String(a));
-  }
-});
-
-test('no place where a jet is parked, kept or taxis to after landing is in the area of a catapult in use then, whatever type stands there', () => {
   assert.deepEqual(clearCatapults(plan), ['1', '2']);
-  for (const [setFor, catapults] of [['LAUNCH', ['1', '2', '3', '4']], ['BOTH', ['1', '2']]]) {
-    const places = { ...Object.fromEntries([...plan.order[setFor], ...plan.keep[setFor]].map(n => [n, g.placeAt(plan, String(n))])), ...(setFor === 'BOTH' ? Object.fromEntries(plan.landing.map((p, i) => [`after landing ${i + 1}`, at(p)])) : {}) };
-    for (const [name, p] of Object.entries(places)) for (const type of Object.keys(TYPES)) {
-      for (const no of catapults) assert.equal(isInCatapultArea(plan, p, no, type), false, `${setFor} ${type} on ${name}, catapult ${no}`);
-      assert.equal(isLaunchArea(plan, setFor, p, type), false);
+  for (const p of plan.landing.map(at)) assert.equal(g.isInLandingArea(plan, p), false, JSON.stringify(p));
+  for (const [setFor, catapults] of Object.entries(SETS)) {
+    const places = [...plan.keep[setFor].map(n => g.placeAt(plan, String(n))), ...(setFor === 'BOTH' ? plan.landing.map(at) : [])];
+    for (const p of places) for (const type of Object.keys(TYPES)) for (const no of catapults) assert.equal(isInCatapultArea(plan, p, no, type), false, `${setFor} ${type} ${JSON.stringify(p)} catapult ${no}`);
+  }
+});
+
+test('wherever the search may park a jet it is on deck, clear of the catapults in use, of the landing area then and of the spots kept', () => {
+  for (const [setFor, catapults] of Object.entries(SETS)) for (const type of ['FA18', 'F14', 'E2']) {
+    const all = candidates(empty(setFor), setFor, type);
+    assert.ok(all.length > 50, `${setFor} ${type}: ${all.length}`);
+    for (const p of all) {
+      const text = `${setFor} ${type} ${JSON.stringify(p)}`;
+      assert.ok(g.isOnDeck(plan, p), text);
+      for (const no of catapults) assert.equal(isInCatapultArea(plan, p, no, type), false, text);
+      if (setFor !== 'LAUNCH') assert.equal(g.isInLandingArea(plan, p), false, text);
+      for (const no of plan.keep[setFor]) assert.ok(gapOf({ ...p, type }, { ...g.placeAt(plan, String(no)), type: 'FA18' }) > 0.5, `${text} spot ${no}`);
     }
   }
 });

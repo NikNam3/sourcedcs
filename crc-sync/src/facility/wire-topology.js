@@ -23,7 +23,8 @@ const { mapsAt, panelsAt } = require('./position-maps');
 
 const nameOf = (entry) => (typeof entry === 'string' ? entry : Object.keys(entry)[0]);
 
-const deckOf = ({ name, plan: { spots, places, keep, zones } }) => ({ name, spots, places, keep, zones });
+const zonesOf = (packs) => Object.fromEntries(Object.entries(packs).map(([setFor, all]) => [setFor, all.map(p => p.within)]));
+const deckOf = ({ name, plan: { spots, places, keep, packs } }) => ({ name, spots, places, keep, zones: zonesOf(packs) });
 
 /** What the strip client needs to know of a Position (see the head). */
 function stripsAt(positionId, directory) {

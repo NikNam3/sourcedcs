@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const G = require('../src/flight/ship/deck/geometry.js');
 const W = require('../src/flight/ship/deck/way.js');
+const { layoutFor, placeNow } = require('../src/flight/ship/deck/layout.js');
 
 const at = (name, type = 'FA18') => ({ ...G.placeAt(plan, name), type });
 const turned = (a, b) => Math.abs(((b.h - a.h) % 360 + 540) % 360 - 180);
@@ -33,13 +34,20 @@ function assertTowed(legs, from, to, label) {
 
 test('a whole respot, there and back: every jet gets a way clear of the others, and it ends parked as the place says', () => {
   const types = ['F14', 'FA18', 'F14', 'FA18', 'FA18', 'F14', 'FA18', 'FA18', 'FA18', 'FA18', 'S3', 'FA18', 'E2'];
-  for (const [before, after] of [['LAUNCH', 'RECOVERY'], ['RECOVERY', 'LAUNCH']]) {
-    const deck = types.map((type, i) => at(plan.order[before][i], type)), goals = plan.order[after].slice(0, types.length);
-    const next = types.map((_, i) => i).sort((a, b) => (after === 'LAUNCH' ? deck[a].f - deck[b].f : deck[b].f - deck[a].f));
-    for (const [n, i] of next.entries()) {
-      const to = at(goals[n]), others = deck.filter((_, j) => j !== i), legs = find(deck[i], to, others);
-      assertTowed(legs, deck[i], to, `${before} ${plan.order[before][i]} to ${goals[n]}`);
-      deck[i] = { ...to, type: types[i] };
+  const jets = Object.fromEntries(types.map((type, i) => [String(100 + i), { type, state: 'STANDING', at: { f: 0, r: 0, h: 0 }, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, mark: null }]));
+  const deck = { plan, setFor: 'LAUNCH', jets, units: [], landers: 0, lifts: {} };
+  for (const { side, to } of layoutFor(deck, 'LAUNCH', { isAnew: true })) jets[side].at = to;
+  for (const after of ['RECOVERY', 'LAUNCH']) {
+    deck.setFor = after;
+    const waiting = layoutFor(deck, after).map(m => m.side);
+    assert.ok(waiting.length > 5, `${after}: ${waiting.length} move`);
+    while (waiting.length) {
+      let found = null;
+      const side = waiting.find((s) => { found = placeNow(deck, s, to => find({ ...jets[s].at, type: jets[s].type }, to, Object.keys(jets).filter(o => o !== s).map(o => ({ ...jets[o].at, type: jets[o].type })))); return found; });
+      assert.ok(side, `${after}: ${waiting} are shut in`);
+      assertTowed(found.way, jets[side].at, found.to, `${after}: ${side}`);
+      jets[side].at = found.to;
+      waiting.splice(waiting.indexOf(side), 1);
     }
   }
 });
@@ -64,4 +72,9 @@ test('so far along it, and how long it takes', () => {
   assert.deepEqual(W.along(legs, 12), { f: 8, r: 0, h: 10 });
   assert.deepEqual(W.along(legs, 99), { f: 4, r: 0, h: 10 });
   assert.equal(W.towedMs(legs), 8000 + 2 * 5000);
+});
+
+test('from the corner of the stern a Hawkeye gets out, though the first way found leads a wheel over the edge', () => {
+  const from = { f: -158, r: -14.2, h: -5, type: 'E2' };
+  for (const to of [{ f: -20, r: 4, h: 0 }, { f: 81, r: 12.8, h: 180 }]) assertTowed(find(from, to), from, to, `to ${to.f}`);
 });

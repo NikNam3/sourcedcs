@@ -31,6 +31,7 @@ const WsHub           = require('./ws-hub');
 const { createEfsp }  = require('./efsp');
 const { loadFacilities } = require('./facility/load');
 const { createFlightRuntime } = require('./flight-runtime');
+const { createThread } = require('./flight-runtime/ships/deck/thinker.js');
 const { checkNoOldBoard } = require('./flight-runtime/old-state-guard');
 const { createSot } = require('./sot');
 const { loadSessionConfig } = require('./session-config');
@@ -192,7 +193,9 @@ function createApp(deps = {}) {
   const pressureAltFt = (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt());
 
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────
+  const deckThread = createThread(require('./log').logger('deck'));
   const flight = createFlightRuntime({
+    deckThread,
     env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, radar: radarPicture.returns, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
     toMagnetic: (deg, lat, lon) => theaterContext.trueToMagnetic(deg, lat, lon), pressureAltFt, terrainStore: radarPicture.terrainStore,
@@ -314,6 +317,7 @@ function createApp(deps = {}) {
     relayService.stop();
     voices.stop();
     atis.stop();
+    deckThread.close();
     traffic.stop();
   }
 

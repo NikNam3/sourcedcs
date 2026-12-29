@@ -8,7 +8,7 @@ const { keysProblem } = require('../values-check.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
 const MARKS = Object.freeze(['SPARE', 'DOWN']);
-const JET_KEYS = Object.freeze(['type', 'state', 'mark', 'at', 'to', 'queue', 'isBelow', 'isLanded', 'since', 'lift', 'unit', 'isByHand', 'way']);
+const JET_KEYS = Object.freeze(['type', 'state', 'mark', 'at', 'to', 'queue', 'isBelow', 'isLanded', 'since', 'lift', 'unit', 'isByHand', 'way', 'fixedAt', 'isLeft']);
 const LIFT_STATES = Object.freeze(['AT_DECK', 'GOING_DOWN', 'AT_HANGAR', 'GOING_UP']);
 const SIDE = /^\d{3}$/;
 
@@ -23,20 +23,23 @@ const MAY = Object.freeze({ STANDING: ['to', 'queue'], HANGAR: ['at', 'to', 'sin
 
 function jetProblem(j) {
   if (!isPlain(j)) return 'is no jet';
-  const odd = keysProblem({ way: null, ...j }, JET_KEYS); // stored before there were ways: none
+  const odd = keysProblem({ way: null, fixedAt: null, isLeft: false, ...j }, JET_KEYS); // stored before there were these: none
   if (odd) return odd;
   if (!Object.hasOwn(TYPES, j.type) || !Object.hasOwn(HAS, j.state) || !(j.mark === null || MARKS.includes(j.mark))) return 'type, state or mark';
   if (typeof j.isBelow !== 'boolean' || typeof j.isLanded !== 'boolean' || typeof j.isByHand !== 'boolean') return 'isBelow, isLanded or isByHand';
   const wrong = ['at', 'to', 'queue', 'since', 'lift', 'unit'].find(k => (j[k] === null ? HAS[j.state].includes(k) : ![...HAS[j.state], ...(MAY[j.state] ?? [])].includes(k)));
+  if (![undefined, true, false].includes(j.isLeft)) return 'isLeft';
   if (wrong) return `${j.state} with ${wrong} ${JSON.stringify(j[wrong])}`;
+  if (!(j.fixedAt === undefined || j.fixedAt === null || Number.isFinite(j.fixedAt))) return 'fixedAt';
   if (j.way !== undefined && j.way !== null && (!(j.state === 'TOWED' || (j.state === 'HANGAR' && j.since !== null)) || !isWay(j.way))) return 'way';
   if (['at', 'to'].some(k => j[k] !== null && !isPlace(j[k]))) return 'at or to';
   return j.to !== null && j.queue === null && j.state === 'STANDING' ? 'STANDING with to and no queue' : null;
 }
 
 function checkDeckJets(values) {
-  const odd = keysProblem(values, ['setFor', 'insteadOf', 'jets', 'lifts']);
+  const odd = keysProblem({ isRespotDue: false, ...values }, ['setFor', 'insteadOf', 'isRespotDue', 'jets', 'lifts']); // stored before there was that: false
   if (odd) return odd;
+  if (![undefined, true, false].includes(values.isRespotDue)) return 'isRespotDue';
   if (!SETS.includes(values.setFor) || !(values.insteadOf === null || SETS.includes(values.insteadOf)) || !isPlain(values.jets) || !isPlain(values.lifts)) return 'setFor, insteadOf, jets or lifts';
   for (const [side, j] of Object.entries(values.jets)) { const p = SIDE.test(side) ? jetProblem(j) : 'side number'; if (p) return `${side} ${p}`; }
   const lift = Object.entries(values.lifts).find(([, l]) => !isPlain(l) || !LIFT_STATES.includes(l.state) || !(l.since === null || Number.isFinite(l.since)));

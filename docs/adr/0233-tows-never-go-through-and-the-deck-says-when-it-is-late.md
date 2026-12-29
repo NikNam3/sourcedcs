@@ -1,6 +1,6 @@
 # ADR 0233: Tows never go through a jet, and the deck says when it is late
 
-Date: 2026-12-28 · Status: proposed · builds on ADR 0225 (recovery tankers), 0227 (the flight deck) and 0229 (cold jets roll); replaces decision 4 of 0229. The number 0232 belongs to the branch `deck-weighs`.
+Date: 2026-12-28 · Status: proposed · builds on ADR 0225 (recovery tankers), 0227 (the flight deck) and 0229 (cold jets roll); replaces decision 4 of 0229. The number 0232 belongs to the branch `deck-weighs`. ADR 0235 ends the limit of four tractors (decision 4).
 
 ## Context
 

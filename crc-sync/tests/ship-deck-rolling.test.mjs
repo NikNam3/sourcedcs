@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { SHIP } from './helpers/ship-steer.mjs';
 import { rollingKit } from './helpers/deck-kit.mjs';
+import { WING } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
@@ -16,7 +17,7 @@ const idOf = (side) => 1000 + Number(side);
 const kit = rollingKit;
 
 test('they are told to start, then stand where the fact has them: on deck, or each at its own place in the hangar; only the rest are display objects', async () => {
-  const k = kit().start();
+  const k = kit({ airWing: WING.map(j => (['403', '308', '204'].includes(j.side) ? { ...j, downMin: 60 } : j)) }).start(); // broken: they begin below
   await k.sec(30);
   assert.deepEqual([...k.deck.started].sort(), [...SIDES].sort());
   assert.deepEqual(k.names(), k.standing().filter(s => !SIDES.includes(s)));
@@ -26,7 +27,7 @@ test('they are told to start, then stand where the fact has them: on deck, or ea
     if (state === 'STANDING') assert.ok(gap(seen, at) < 0.1, side);
   }
   const below = SIDES.filter(s => k.side(s).state === 'HANGAR').map(s => k.at(s));
-  assert.ok(below.length > 1 && below.every((a, i) => below.every((b, j) => i === j || gap(a, b) > 10)));
+  assert.ok(below.length === 3 && below.every((a, i) => below.every((b, j) => i === j || gap(a, b) > 10)));
   const orders = k.dcsHook.orders.length;
   await k.min(2);
   assert.equal(k.dcsHook.orders.length, orders, 'nothing is told twice');
@@ -36,13 +37,13 @@ test('a tow is rolled, never put; it is over when DCS says so', async () => {
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
-  const from = k.at('403');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
+  const from = k.at('405');
   let last = from, most = 0;
-  await k.min(4, () => { const now = k.at('403'); most = Math.max(most, gap(now, last)); last = now; });
+  await k.min(4, () => { const now = k.at('405'); most = Math.max(most, gap(now, last)); last = now; });
   assert.ok(most > 1 && most < 2.2, `${most} m in a second`);
-  assert.equal(k.side('403').state, 'STANDING');
-  assert.ok(gap(k.at('403'), { f: 148.3, r: 10.5 }) < 0.1);
+  assert.equal(k.side('405').state, 'STANDING');
+  assert.ok(gap(k.at('405'), { f: 148.3, r: 10.5 }) < 0.1);
 });
 
 test('a whole respot: at the end every one stands where the panel shows it, and nobody came through another', async () => {
@@ -64,33 +65,35 @@ test('it waits for a player on its next metres, and goes on when he has gone', a
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(20);
-  const { state, way } = k.side('403');
+  const { state, way } = k.side('405');
   assert.equal(state, 'TOWED');
-  const { alongM } = await seen(k, '403'), W = require('../src/flight/ship/deck/way.js'), p = W.along(way, alongM + 16);
+  const { alongM } = await seen(k, '405'), W = require('../src/flight/ship/deck/way.js'), p = W.along(way, alongM + 16);
   k.pilots.set(71, [p.f, p.r]);
   await k.sec(10);
-  const at = k.at('403');
+  const at = k.at('405');
+  await k.sec(3); // after 15 seconds a way round him is looked for
+  assert.ok(gap(at, k.at('405')) < 0.01 && gap(k.at('405'), p) > 8, 'it stands');
   await k.sec(10);
-  assert.ok(gap(at, k.at('403')) < 0.01 && gap(k.at('403'), p) > 8, 'it stands');
-  assert.equal(k.side('403').state, 'TOWED');
+  assert.ok(gap(k.at('405'), p) > 8, 'nor does it come nearer');
+  assert.equal(k.side('405').state, 'TOWED');
   k.pilots.delete(71);
   k.gone(71);
   await k.min(4);
-  assert.equal(k.side('403').state, 'STANDING');
+  assert.equal(k.side('405').state, 'STANDING');
 });
 
 test('FLIGHT DECK is told where a towed jet is on its way', async () => {
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(20);
-  const { moving } = k.view(), first = moving['403'];
-  assert.ok(gap(first, k.at('403')) < 3 && first.done > 0 && first.done < 1, JSON.stringify(first));
+  const { moving } = k.view(), first = moving['405'];
+  assert.ok(gap(first, k.at('405')) < 3 && first.done > 0 && first.done < 1, JSON.stringify(first));
   await k.sec(5);
-  assert.ok(k.view().moving['403'].done > first.done);
+  assert.ok(k.view().moving['405'].done > first.done);
 });
 
 test('an elevator is free until a jet is towed to it, and while nobody stands on it', async () => {
@@ -99,36 +102,35 @@ test('an elevator is free until a jet is towed to it, and while nobody stands on
   await k.sec(30);
   const free = Object.keys(k.view().lifts).filter(no => !k.view().lifts[no].by.length);
   assert.ok(free.length > 0 && Object.keys(k.view().lifts).length === 4);
-  for (const side of ['308', '314']) k.type(HANDLER, SHIP, `AWAY ${side}`); // they stand on elevator 3; 2 and 4 are the players'
-  k.type(HANDLER, SHIP, 'LOWER 403');
-  for (let i = 0; i < 60 && k.side('403').to === null; i++) await k.sec(1);
-  assert.ok(Object.values(k.view().lifts).some(l => l.by.includes('403')), JSON.stringify(k.view().lifts));
+  k.type(HANDLER, SHIP, 'LOWER 405');
+  for (let i = 0; i < 60 && k.side('405').to === null; i++) await k.sec(1);
+  assert.ok(Object.values(k.view().lifts).some(l => l.by.includes('405')), JSON.stringify(k.view().lifts));
 });
 
 test('it keeps clear of a pilot\'s open wings, and stands while he taxis near its way', async () => {
   const k = kit().start(), W = require('../src/flight/ship/deck/way.js'), F14 = { type: 'F-14BU' };
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(20);
-  const { way } = k.side('403'), p = W.along(way, (await seen(k, '403')).alongM + 16), across = (p.h + 90) * Math.PI / 180;
+  const { way } = k.side('405'), p = W.along(way, (await seen(k, '405')).alongM + 16), across = (p.h + 90) * Math.PI / 180;
   const beside = (m) => [p.f + m * Math.cos(across), p.r + m * Math.sin(across), F14];
   k.pilots.set(71, beside(12)); // ten metres from middle to middle were enough before: a Tomcat's wing reaches 9.8
   await k.sec(8);
-  const at = k.at('403');
+  const at = k.at('405');
   await k.sec(4);
-  assert.ok(gap(at, k.at('403')) < 0.01, 'it stands');
+  assert.ok(gap(at, k.at('405')) < 0.01, 'it stands');
   k.pilots.delete(71);
   k.gone(71);
   await k.sec(12);
-  assert.ok(gap(at, k.at('403')) > 1, 'and goes on');
-  const from = k.at('403'), far = 30;
+  assert.ok(gap(at, k.at('405')) > 1, 'and goes on');
+  const from = k.at('405'), far = 30;
   let m = far;
   k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -far : far), F14]);
   await k.sec(8, () => { m -= 0.6; k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -m : m), F14]); });
-  const stopped = k.at('403');
+  const stopped = k.at('405');
   await k.sec(2, () => { m -= 0.6; k.pilots.set(72, [from.f, from.r + (from.r > 0 ? -m : m), F14]); });
-  assert.ok(gap(stopped, k.at('403')) < 0.01, 'he moves: it stands');
+  assert.ok(gap(stopped, k.at('405')) < 0.01, 'he moves: it stands');
 });
 const seen = async (k, side) => { const { objects } = await k.dcsHook.evalHook(`call(${JSON.stringify(JSON.stringify({ do: 'deckLook' }))})`); return objects.find(o => o.id === idOf(side)); };
 
@@ -140,24 +142,23 @@ test('a player takes one: it is out of sight; one below comes up with the elevat
   await k.sec(5);
   const out = SIDES.find(s => k.side(s).state === 'OUT');
   assert.equal(k.at(out).up, plan.hangar.upM);
-  k.type(HANDLER, SHIP, 'AWAY 314'); // beside it on elevator 3
-  k.type(HANDLER, SHIP, 'LOWER 308');
+  k.type(HANDLER, SHIP, 'LOWER 405');
   await k.min(8);
-  assert.equal(k.at('308').up, plan.hangar.upM);
-  assert.ok(gap(k.at('308'), k.side('308').at) < 0.1, 'at its place there');
+  assert.equal(k.at('405').up, plan.hangar.upM);
+  assert.ok(gap(k.at('405'), k.side('405').at) < 0.1, 'at its place there');
   for (const side of k.standing()) k.type(HANDLER, SHIP, `AWAY ${side}`); // the elevators are free
-  k.type(HANDLER, SHIP, 'RAISE 308');
-  let last = k.at('308'), most = 0;
-  for (let i = 0; i < 200 && k.side('308').state !== 'RIDING'; i += 1) {
+  k.type(HANDLER, SHIP, 'RAISE 405');
+  let last = k.at('405'), most = 0;
+  for (let i = 0; i < 200 && k.side('405').state !== 'RIDING'; i += 1) {
     await k.sec(1);
-    most = Math.max(most, gap(last, k.at('308')));
-    last = k.at('308');
+    most = Math.max(most, gap(last, k.at('405')));
+    last = k.at('405');
   }
   assert.ok(most > 1 && most < 2.2, `${most} m in a second: it rolls`);
-  assert.equal(k.side('308').state, 'RIDING');
-  assert.deepEqual([k.at('308').up, gap(k.at('308'), k.side('308').at) < 0.1], [plan.hangar.upM, true], 'on the elevator, below');
+  assert.equal(k.side('405').state, 'RIDING');
+  assert.deepEqual([k.at('405').up, gap(k.at('405'), k.side('405').at) < 0.1], [plan.hangar.upM, true], 'on the elevator, below');
   await k.min(1);
-  assert.deepEqual([k.side('308').state, k.at('308').up], ['STANDING', plan.upM]);
+  assert.deepEqual([k.side('405').state, k.at('405').up], ['STANDING', plan.upM]);
 });
 
 test('one DCS has no room for yet is no display object meanwhile, and is told when it comes', async () => {
@@ -214,20 +215,20 @@ test('what HANDLER orders begins at once, also right after another; until then i
   assert.deepEqual(k.view().waits, ['405']);
   await k.sec(3);
   assert.deepEqual([k.side('405').state, k.view().waits], ['TOWED', []]);
-  k.type(HANDLER, SHIP, 'TOW 600 F2');
-  await k.sec(3);
-  assert.equal(k.side('600').state, 'TOWED');
+  k.type(HANDLER, SHIP, 'TOW 407 F2');
+  await k.sec(15); // 405 has to clear its front first
+  assert.equal(k.side('407').state, 'TOWED');
 });
 
 test('after a restart of crc-sync a tow goes on where it is; after one of DCS all are told again', async () => {
   const k = kit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(30);
-  let last = k.at('403');
+  let last = k.at('405');
   k.start();
-  await k.sec(40, () => { const now = k.at('403'); assert.ok(gap(now, last) < 2.2, 'no jump'); last = now; });
+  await k.sec(40, () => { const now = k.at('405'); assert.ok(gap(now, last) < 2.2, 'no jump'); last = now; });
   k.dcsHook.restart();
   await k.min(2);
   assert.ok(SIDES.every(s => k.at(s)));

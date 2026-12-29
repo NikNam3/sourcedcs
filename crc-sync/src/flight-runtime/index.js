@@ -44,6 +44,7 @@ const { createTankers } = require('./ships/tanker/index.js');
 const { createRescue } = require('./ships/rescue/index.js');
 const { createDecks } = require('./ships/deck/index.js');
 const { createDeckUnits } = require('./ships/deck/units.js');
+const { createThinker } = require('./ships/deck/thinker.js');
 const { createShipAircraftFeed } = require('./world-feed/ship-aircraft.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
@@ -149,6 +150,7 @@ function createFlightRuntime(d) {
   let ships = null;    // bound below: it reads and tells the store
   let steering = null; // bound below: it reads them and steers them
   let tankers = null;  // bound below: it flies round them
+  const thinker = createThinker(d.deckThread); // the slow part of a deck
   let deckUnits = null; // bound below: who stands on their decks
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const noseNumbers = createNoseNumbers({ orders: d.dcsOrders ?? NO_DCS, wallClock, hasShips: d.dcsOrders !== undefined && directory.shipIds().length > 0 });
@@ -157,7 +159,7 @@ function createFlightRuntime(d) {
     canTaxiOf: canTaxiOver(networks), freeCode: () => codes.free({ now: wallClock.now() }),
     shipMotionOf: (ship) => ships?.motionOf(ship) ?? null, shipPositionOf: (ship) => ships?.positionOf(ship) ?? null, shipSteeringOf: (ship) => steering?.viewOf(ship) ?? null,
     shipTankersOf: (ship) => tankers?.viewOf(ship) ?? null, minutesToDeckOf: (ship, id) => tankers?.minutesToDeck(ship, id) ?? null,
-    deckUnitsOf: (ship) => deckUnits?.deckUnitsOf(ship) ?? NO_UNITS,
+    deckUnitsOf: (ship) => deckUnits?.deckUnitsOf(ship) ?? NO_UNITS, deckThoughtOf: thinker.of,
     noseOf: (name) => noseNumbers.of(name), finalBearingOf: (ship) => ships?.finalBearingOf(ship) ?? null, coastNmAt: (lat, lon) => ships?.coastNmAt(lat, lon) ?? null,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
@@ -175,7 +177,7 @@ function createFlightRuntime(d) {
   const decks = createDecks({ directory, store, ships, trackStore, orders: d.dcsOrders ?? NO_DCS, clock, wallClock, helicoptersOn: rescue.onDeck });
   deckUnits = createDeckUnits({ ships, store, directory, towedOf: decks.towedOf, lostOf: decks.lostOf, helicoptersOn: rescue.onDeck });
   const cameBack = createCameBack({ store, clock });
-  store.onReset(() => { noseNumbers.reset(); steering.reset(); tankers.reset(); rescue.reset(); deckUnits.clear(); decks.reset(); cameBack.reset(); });
+  store.onReset(() => { noseNumbers.reset(); steering.reset(); tankers.reset(); rescue.reset(); deckUnits.clear(); decks.reset(); thinker.reset(); cameBack.reset(); });
   const shipPicture = createShipPicture({ ships, store, directory, toMagnetic: d.toMagnetic ?? (() => null), windNow: () => deckAir((d.weather ?? (() => null))()), orderedNow: steering.orderedNow, windowsNow: steering.windowsNow, layoutNow: steering.layoutNow, cameBackTo: cameBack.of,
     lookupsFor, fieldAt: (icao) => pointIndex()?.airports.get(icao) ?? null, clock });
   const feed = createWorldFeed({ store, trackStore, trackView, tracker, lookupsFor, airspaces, clock, wallClock, log });

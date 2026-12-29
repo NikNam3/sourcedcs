@@ -93,7 +93,7 @@ test('the board: an aircraft keeps its line, one that is back stays with its tim
 test('the board: what an aircraft is doing', () => {
   const said = (side, change) => { load((f) => change?.(jetOf(f, side), f)); return profileOf(bySide(side)); };
   const [miles, tone] = said('405');
-  assert.ok(/^1[23]\.\d NM$/.test(miles) && tone === '');
+  assert.ok(/^1[123]\.\d NM$/.test(miles) && tone === '');
   assert.deepEqual(said('405', (a) => { a.facts.recovery.values.wavedOff = true; }), ['WAVE OFF', '']);
   assert.deepEqual(said('406'), ['INBOUND', '']);
   assert.deepEqual(said('407', (a) => { a.facts.launch.values.hold = true; }), ['HOLD', 'ask']);

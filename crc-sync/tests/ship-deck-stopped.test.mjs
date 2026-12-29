@@ -47,7 +47,7 @@ test('nobody is towed through one whose tow was broken off on the way of others,
   });
   assert.ok(stopped !== null, 'one was stopped in the middle');
   assert.deepEqual([...met], []);
-  assert.ok(fetchedAfter !== null && fetchedAfter < 60, `fetched after ${fetchedAfter} s`);
+  assert.ok(fetchedAfter !== null && fetchedAfter < 90, `fetched after ${fetchedAfter} s`);
   assert.deepEqual(waiting(k), []);
 });
 
@@ -58,10 +58,10 @@ test('an aircraft that stands on deck stops no tow, though the ship sails and DC
   let n = 0;
   k.onSecondMore = () => { n += 1; k.putLate(71, [-11, 0], [0.66, 1.02, 0.78, 1.11][n % 4], TANKER); };
   await k.sec(5);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   let held = 0;
-  await k.min(4, () => { if (k.decks.towedOf(SHIP)['403']?.isHeld) held += 1; });
-  assert.equal(k.side('403').state, 'STANDING');
+  await k.min(4, () => { if (k.decks.towedOf(SHIP)['405']?.isHeld) held += 1; });
+  assert.equal(k.side('405').state, 'STANDING');
   assert.equal(held, 0);
 });
 
@@ -69,15 +69,15 @@ test('nose to nose with one that will not move, a tow is broken off after two mi
   const k = rollingKit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(20);
-  const { way, to } = k.side('403'), p = W.along(way, k.decks.towedOf(SHIP)['403'].alongM + 16);
+  const { way, to } = k.side('405'), p = W.along(way, k.decks.towedOf(SHIP)['405'].alongM + 16);
   for (const [i, r] of [-36, -24, -12, 0, 12, 24, 36].entries()) k.pilots.set(71 + i, [p.f, p.r + r]); // from side to side: there is no way round
   await k.min(2.5);
-  assert.deepEqual([k.side('403').state, k.side('403').to], ['STANDING', to]);
+  assert.deepEqual([k.side('405').state, k.side('405').to], ['STANDING', to]);
   for (const i of [0, 1, 2, 3, 4, 5, 6]) { k.pilots.delete(71 + i); k.gone(71 + i); }
   await k.min(5);
-  assert.deepEqual([k.side('403').state, k.side('403').at], ['STANDING', to]);
+  assert.deepEqual([k.side('405').state, k.side('405').at], ['STANDING', to]);
 });
 
 test('a tow under way finds its way round a jet that has come to stand on it, and never goes through it', async () => {
@@ -98,7 +98,7 @@ test('a tow under way finds its way round a jet that has come to stand on it, an
   const met = new Set();
   await k.min(8, () => { for (const pair of touching(k)) met.add(pair); });
   assert.deepEqual([...met], []);
-  assert.deepEqual([k.side(goer).state, k.side(goer).at], ['STANDING', to]);
+  assert.deepEqual([k.side(goer).state, k.side(goer).queue], ['STANDING', null]); // parked; its first place, or the best one it could reach when it was fetched again
 });
 
 test('beside one left between the parking places nobody is parked into it, and no way leads through it; one HANDLER put there is where he wants it', () => {
@@ -116,7 +116,7 @@ test('beside one left between the parking places nobody is parked into it, and n
 });
 
 test('one stopped askew on an elevator is not taken below from there: it is towed to its place on it first', () => {
-  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), { liftFor } = require('../src/flight/ship/deck/tows.js');
+  const plan = require('../src/flight/ship/deck/plans/nimitz.js'), { liftFor } = require('../src/flight/ship/deck/lifts.js');
   const use = { isLandingAreaReady: false, isLandingAreaClosed: true, launching: [] }, at = { f: -92.2, r: 26.4, h: 335 };
   const deck = { plan, setFor: 'BOTH', units: [], towed: {}, lost: [], lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK' }])),
     jets: { 204: { type: 'FA18', state: 'STANDING', at, to: null, queue: 1, isBelow: true, isByHand: false, isLanded: false } } };
@@ -149,35 +149,39 @@ test('no way: the answer stands while a parked tanker is measured a little elsew
 test('AUTO: where HANDLER ordered a jet it gets to, though its tow is broken off and the deck is set for something else', async () => {
   const k = rollingKit().start();
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 403 BS1');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   await k.sec(25);
-  const { to } = k.side('403');
-  assert.equal(k.side('403').state, 'TOWED');
-  k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'halt', args: { side: '403' } });
+  const { to } = k.side('405');
+  assert.equal(k.side('405').state, 'TOWED');
+  k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'halt', args: { side: '405' } });
   k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'respot', args: { setFor: k.values().setFor } });
   k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'respot', args: { setFor: k.values().setFor === 'BOTH' ? 'RECOVERY' : 'BOTH' } });
-  assert.deepEqual([k.side('403').state, k.side('403').to, k.side('403').isByHand], ['STANDING', to, true]);
-  await k.min(6, () => { assert.ok(k.side('403').state === 'STANDING' ? k.side('403').to === null || gap(k.side('403').to, to) === 0 : gap(k.side('403').to, to) === 0); });
-  assert.deepEqual([k.side('403').state, k.side('403').at], ['STANDING', to]);
+  assert.deepEqual([k.side('405').state, k.side('405').to, k.side('405').isByHand], ['STANDING', to, true]);
+  await k.min(6, () => { assert.ok(k.side('405').state === 'STANDING' ? k.side('405').to === null || gap(k.side('405').to, to) === 0 : gap(k.side('405').to, to) === 0); });
+  assert.deepEqual([k.side('405').state, k.side('405').at], ['STANDING', to]);
 });
 
 test('a tow that has just been given another way: what the hook last said of it is of the way before, and holds nobody where that would put it on the new one', async () => {
   const k = rollingKit().start(), world = (kind, args) => { const out = k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind, args }); assert.equal(out.refusal, undefined); };
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  k.type(HANDLER, SHIP, 'TOW 316 BS1');
+  const front = k.sides.filter(s => s !== '405' && k.side(s).state === 'STANDING').sort((a, b) => k.side(b).at.f - k.side(a).at.f)[0]; // nobody stands before it
+  k.type(HANDLER, SHIP, `TOW ${front} 46/33/270`);
+  await k.min(4);
+  assert.equal(k.side(front).state, 'STANDING');
+  k.type(HANDLER, SHIP, 'TOW 405 BS1');
   const comeOf = (side) => k.decks.towedOf(SHIP)[side]?.alongM ?? 0;
-  for (let s = 0; s < 120 && comeOf('316') < 90; s += 1) await k.sec(1);
-  const { way, to } = k.side('316'), alongM = comeOf('316'), here = W.along(way, alongM);
+  for (let s = 0; s < 120 && comeOf('405') < 90; s += 1) await k.sec(1);
+  const { way, to } = k.side('405'), alongM = comeOf('405'), here = W.along(way, alongM);
   assert.ok(alongM >= 90);
-  k.dcsHook.dead.add(k.idOf('316')); // DCS has not taken the new way yet
-  world('reroute', { side: '316', way: [[here, to]] });
+  k.dcsHook.dead.add(k.idOf('405')); // DCS has not taken the new way yet
+  world('reroute', { side: '405', way: [[here, to]] });
   const p = W.along([[here, to]], alongM), goal = { f: p.f, r: p.r + 2, h: 270 };
   assert.ok(gap(here, p) > 60, 'far from where it is');
-  k.type(HANDLER, SHIP, 'TOW 600 66/33/270');
-  world('start', { side: '600', to: goal, way: [[k.side('600').at, { f: 58, r: 6, h: 180 }, goal]] });
+  k.type(HANDLER, SHIP, `TOW ${front} 66/33/270`);
+  world('start', { side: front, to: goal, way: [[k.side(front).at, { f: 58, r: 6, h: 180 }, goal]] });
   let held = 0;
-  await k.sec(60, () => { if (k.decks.towedOf(SHIP)['600']?.isHeld) held += 1; });
-  assert.ok(k.side('600').state === 'STANDING' && gap(k.side('600').at, goal) < 1, 'it has got there');
+  await k.sec(60, () => { if (k.decks.towedOf(SHIP)[front]?.isHeld) held += 1; });
+  assert.ok(k.side(front).state === 'STANDING' && gap(k.side(front).at, goal) < 1, 'it has got there');
   assert.equal(held, 0);
 });

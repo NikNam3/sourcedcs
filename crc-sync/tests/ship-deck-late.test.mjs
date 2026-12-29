@@ -9,7 +9,7 @@ import { cat } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { catapultTrouble, isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
-const SPOTS = require('../src/flight/ship/deck/plans/nimitz.js').spots;
+const { spots: SPOTS, keep } = require('../src/flight/ship/deck/plans/nimitz.js');
 const SETS = ['LAUNCH', 'BOTH']; // for a recovery the bow is full
 
 const LAUNCH = { kind: 'LAUNCH', state: 'PLANNED' };
@@ -22,7 +22,7 @@ test('a recovery sooner than the deck can be cleared: said at once with the time
   await k.sec(30);
   assert.deepEqual(k.view().late, []);
   const window = plan(k, 'RECOVERY', 3), { minutes, late } = k.view();
-  assert.equal(k.standing().length, 15, 'nothing has begun to move');
+  assert.equal(k.standing().length, 18, 'nothing has begun to move');
   assert.equal(late.length, 1);
   assert.equal(late[0].window, window);
   assert.ok(late[0].readyAt - k.t.now >= (minutes.RECOVERY - 1) * MIN && late[0].readyAt - k.t.now <= (minutes.RECOVERY + 1) * MIN);
@@ -50,7 +50,7 @@ test('time enough: no warning; the window after the next one is measured from th
   assert.ok(late.readyAt > launch.startAt + launch.minutes * MIN + 5 * MIN);
 });
 
-test('from every spot DCS may put it on it finds a way to a catapult, however the deck is set; shut in by cold jets it finds none', async () => {
+test('from every spot kept for players it finds a way to a catapult, however the deck is set; shut in by cold jets it finds none', async () => {
   const k = deckKit().start(), trouble = (more) => { const l = k.lookupsFor(), world = k.store.world(); return catapultTrouble(world, SHIP, { ...l, ...more }, 9001, { ...LAUNCH, kind: k.values().setFor }); };
   const settle = (more) => { let is; for (let n = 0; n < 6; n += 1) is = trouble(more); return is; };
   k.type(HANDLER, SHIP, 'DECK HAND');
@@ -58,8 +58,8 @@ test('from every spot DCS may put it on it finds a way to a catapult, however th
   for (const set of SETS) {
     if (set !== 'LAUNCH') { k.type(HANDLER, SHIP, `RESPOT ${set}`); await k.min(22); }
     const here = (no) => ({ deckUnits: (ship) => ({ ...k.lookupsFor().deckUnits(ship), here: [{ unit: 9001, type: 'S-3B Tanker', f: SPOTS[no][0], r: SPOTS[no][1], h: SPOTS[no][2] }] }) });
-    const free = Object.keys(SPOTS).filter(no => Object.values(k.values().jets).every(j => j.state !== 'STANDING' || Math.hypot(j.at.f - SPOTS[no][0], j.at.r - SPOTS[no][1]) > 9));
-    assert.ok(free.length > 2);
+    const free = keep[set].map(String).filter(no => Object.values(k.values().jets).every(j => j.state !== 'STANDING' || Math.hypot(j.at.f - SPOTS[no][0], j.at.r - SPOTS[no][1]) > 9)); // DCS takes the lowest free one: those kept
+    assert.equal(free.length, keep[set].length);
     for (const no of free) assert.equal(settle(here(no)), null, `${set} spot ${no}`);
   }
   const now = { ...LAUNCH, kind: k.values().setFor };
@@ -120,9 +120,9 @@ test('the tanker is not started while a jet stands in the area of the catapult D
   handler('DECK HAND');
   const launch = k.plan('LAUNCH', 25), recovery = k.plan('RECOVERY', 80);
   await k.min(3);
-  handler('TOW 600 F1'); // beside catapult 1, under the wing of what is launched there
+  handler('TOW 405 F1'); // beside catapult 1, under the wing of what is launched there
   await k.min(12);
-  assert.deepEqual([k.fact('deckJets').values.jets['600'].state, k.fact('deckJets').values.jets['600'].at.f], ['STANDING', 66]);
+  assert.deepEqual([k.fact('deckJets').values.jets['405'].state, k.fact('deckJets').values.jets['405'].at.f], ['STANDING', 66]);
   await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
   k.as('CV_PRIFLY', cat(2), 'catapult', 'launch');
   await k.min(2);
@@ -130,7 +130,7 @@ test('the tanker is not started while a jet stands in the area of the catapult D
   assert.equal(clear(k.its().unit), false);
   assert.equal(k.asked('start'), 0);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, [{ window: recovery, why: 'NO_CATAPULT' }]);
-  handler('AWAY 600');
+  handler('AWAY 405');
   await k.min(1);
   assert.equal(clear(k.its().unit), true);
   assert.equal(k.asked('start'), 1);
