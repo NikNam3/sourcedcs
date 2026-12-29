@@ -74,6 +74,18 @@ for (const recoveryCase of [2, 3]) {
   });
 }
 
+test('the controllers fly Case III while DCS has Case I: onto the final all the same, and no approach to set', async () => {
+  const k = tankerKit().start();
+  await k.up({ inMin: 40 });
+  k.as('CV_PRIFLY', SHIP, 'flyingCase', 'recovery', { case: 3 });
+  k.tk().fuelKg = 1700;
+  await k.until(() => k.asked('route') >= 2 && k.its().facts.recovery.state === 'COMMENCED', 5);
+  assert.equal(k.asked('home'), 0);
+  await k.until(() => k.asked('home') === 1, 12);
+  await k.min(1);
+  assert.equal(k.asked('approach'), 0);
+});
+
 test('a hook that cannot do it: DCS brings it home its own way', async () => {
   const k = await sentHome(3, { knowsApproach: false });
   assert.equal(k.asked('home'), 1);

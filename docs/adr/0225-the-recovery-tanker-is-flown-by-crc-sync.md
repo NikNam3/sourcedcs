@@ -57,10 +57,27 @@ past the bow, abeam at 600 ft and 0.7 NM, final; six minutes from the clearance 
   DCS lets no aircraft dump fuel: as it is sent home it is made again in the air, with the same name, place, speed and heading and less fuel. crc-sync goes on with the same
   unit and record. It then trapped, 3 wire.
 - **A parked jet that waits for a departure keeps it from being cleared**: ADR 0229, 7.
-- **DCS chooses the Case**, by its own guide: I by day with a ceiling over 3,000 ft and more than 5 NM, II by day over 1,000 ft, else and by night III.
+- **DCS chooses the Case**, by its own weather, and it cannot be set. Seen: I by day under a cloud base of 2,100 ft, where the ship flies Case II; III in fog of 4 km and by night. It
+  may change while a jet is on its approach: one in the pattern broke off as the fog came.
 - While she turns DCS recovers nobody.
 - **Case III works by itself too** (fog of 4 km, ship steady): marshal, commence at 21 NM astern, 1,200 ft by 10 NM, gear down at 6 NM, down the slope from 3 NM. A Hornet took
   the 1 wire 16 minutes after its order, an S-3B with 4,400 lb the 2 wire after 15; from the commence to the deck it is six to eight minutes.
-- **The tower's clearance cannot be forced to shorten it**: told by hand that they were cleared before the marshal, two S-3Bs broke off at 4 to 5 NM and one climbed to
-  15,000 ft. The tower's own order is waiting (17), cleared (19), final (20), aboard (21).
+- **A clearance set by hand does not land anybody**: told so before the marshal, two S-3Bs broke off at 4 to 5 NM and one climbed to 15,000 ft. The tower's own order is waiting (17),
+  cleared (19), final (20), aboard (21). What does it is the place in the marshal the tower keeps for each jet, next section.
 - In fog, with the ship turning, a Hornet flew into the sea.
+
+## Amended 2026-12-29: crc-sync brings it to the final, DCS lands it
+
+In Case III DCS alone took 15 to 18 minutes from the order to the wire. Its tower gives each jet a place in a marshal, 22 miles astern at 7,000 ft for the first, a mile and a thousand
+feet more for each after it, and never gives a place back. So crc-sync flies the way itself and DCS only lands the jet:
+
+1. **Downwind, a left turn and onto the final, level at 1,200 ft** (`ship/tanker/home.js`; CV NATOPS 5.10.4), whenever the ship flies Case II or III, or DCS does.
+2. **At 9 NM on the final it is told to land** (`flight-runtime/ships/tanker/homing.js`), light enough for the wires.
+3. **Where DCS has Case II or III its place in the marshal is set at once**: now, 1,200 ft, 6 NM (`setApproach` of `src/ground/hook.js`, `deckApproach` of the hook in DCS). It is
+   then cleared the next second and never sees a marshal. The jet has to be outside that place and inbound: ordered abeam or outbound it flew out past it first, to 24 NM.
+   Where DCS has Case I it goes on by itself to the initial at 800 ft, the break and the downwind at 600 ft, which is how Case II ends.
+
+A hook that does not know this, or no hook: DCS brings it home its own way, as before.
+
+**Does this duplicate any system?** The way onto a place that sails on is the pattern's (`pattern.js` `meeting`), whether it still holds is `flown/keep-way.js`, the order is
+`flown/orders.js`, the road into DCS is the ground hook's. The final of the arrivals (`traffic/`) is a runway's, which does not move; the two do not know each other.

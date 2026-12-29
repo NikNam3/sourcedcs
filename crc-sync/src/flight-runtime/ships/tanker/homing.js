@@ -1,9 +1,10 @@
 'use strict';
 
-// The tanker on its way home (docs/adr/0225), from the moment it is to go until DCS has the order to land it. DCS's ship flies Case I well by itself. In Case II and
-// III it would first send it to a marshal 21 miles out: so it is flown onto the final (ship/tanker/home.js), told to land there, and its approach begun at once.
+// The tanker on its way home (docs/adr/0225), from the moment it is to go until DCS has the order to land it. Case I DCS flies well by itself. In Case II
+// and III it is flown onto the final (ship/tanker/home.js) and told to land there. DCS has a Case of its own, by its weather: in I it goes on to the initial and
+// the break, in II and III it would fly to a marshal 21 miles out first, unless its approach is begun at once.
 //   use(hook)               src/ground/hook.js, once it is there; without it DCS brings it home its own way
-//   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg`; `way` is flown at TANKER.final.ft
+//   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg` and `flyingCase`, the controllers'; `way` is flown at TANKER.final.ft
 //   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; in Case II and III the approach is set, again until it is
 // slot.homing { recoveryCase: undefined while it is asked for, askedAt }; null before it goes home
 
@@ -47,7 +48,8 @@ function createHoming({ wallClock, log }) {
       const is = caseOf(slot);
       if (is === undefined) return null;
       const frame = s.frameAt(s.now);
-      if (is === null || is === 1 || frame === null || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
+      if ((is ?? 1) === 1 && s.flyingCase === 1) return { land: true };
+      if (frame === null || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
       const its = slot.way?.kind === 'HOME' ? slot.way : null;
       if (its && s.now >= its.points[its.goal].at - ROLLOUT_MS) return s.now > its.points.at(-1).at ? { land: true } : null;
       if (its && holds(slot, s, WAY)) return null;

@@ -7,7 +7,7 @@
 //   routeLua   a new way, the tanker's task on its first point. It throws a jet off the hose
 //   speedLua   only faster or slower; 15 kt more or less keep a jet on the hose
 //   homeLua    back to the ship, light enough for the wires: DCS lets no aircraft dump fuel, so one with more is made again where it flies, with the same
-//              name and less fuel. By day and in good weather it flies Case I, else DCS's own Case III, up to 38 NM out
+//              name and less fuel. From where, and what comes after it: homing.js
 //   fuelLua    what they have, kilograms
 
 const { number, text } = require('../../../traffic/dcs-lua.js');

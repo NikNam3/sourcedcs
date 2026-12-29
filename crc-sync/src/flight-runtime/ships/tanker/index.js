@@ -18,7 +18,7 @@ const { MINUTE_MS } = require('../../../flight/ship/limits.js');
 const { assignedLevel } = require('../../../flight/read-subject.js');
 const { allOf, isOnDeck } = require('../../../flight/ship-aircraft/reads.js');
 const { openTankings, endTankings } = require('../../../flight/ship/tankers.js');
-const { windowsOf } = require('../../../flight/ship/reads.js');
+const { windowsOf, caseOf } = require('../../../flight/ship/reads.js');
 const { endOf } = require('../../../flight/ship/windows.js');
 const { catapultTrouble } = require('../../../flight/ship/deck/to-catapult.js');
 const { framesOf } = require('../../../ship/flown/frames.js');
@@ -171,7 +171,7 @@ function createTankers({ directory, store, trackStore, ships, routeOf, weather, 
     const place = { lat: at.lat, lon: at.lon, courseDeg: at.courseDeg, kt: at.kt };
     const frameAt = framesOf({ route: routeOf(ship), her, now });
     if (isGoing || slot.homing !== null || goesHome({ world, ship, aircraft, fuelLb: fuelOf(slot), now })) {
-      goHome({ slot, aircraft }, unit, { place, frameAt, altFt: TANKER.final.ft, deckDeg: directory.deckOf(ship).landingAreaDeg, now });
+      goHome({ slot, aircraft }, unit, { place, frameAt, altFt: TANKER.final.ft, deckDeg: directory.deckOf(ship).landingAreaDeg, flyingCase: caseOf(world, ship), now });
       return;
     }
     const s = { place, frameAt, altFt: altOf(world, aircraft),
