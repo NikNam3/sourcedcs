@@ -14,6 +14,7 @@ const { createOnDeck } = require('./on-deck.js');
 
 const VERSION = 4;
 const TAXI_VERSION = 1; // one that lets an AI aircraft taxi to its catapult
+const APPROACH_VERSION = 1; // one that says a ship's Case and lets an aircraft begin its approach to her where we want
 const DECK_VERSION = 2; // one that also gives a jet's spot back and puts it in the hangar
 const STALE_MS = 5_000;
 const HELLO_MS = 30_000;
@@ -33,7 +34,9 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
   let up = false;
   let knowsDecks = false;
   let knowsTaxi = false;
+  let knowsApproach = false;
   const taxis = new Map();  // object id -> { shipId, onAnswer }: those that may taxi to a catapult, each asked for once
+  const onceEach = [];      // { question, onAnswer }: asked once, in this mission
   let seenAt = -Infinity;
   let askedAt = null;       // of the question on its way
   let helloAt = -Infinity;
@@ -51,6 +54,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     for (const known of [taken, seen]) known.clear();
     deck.lost();
     taxis.clear();
+    onceEach.length = 0;
     tell(why);
   }
 
@@ -76,7 +80,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     helloAt = wallClock.now();
     const answer = await ask({ do: 'hello' });
     if (answer?.ok && answer.version !== VERSION) lost(`the hook is version ${answer.version}, not ${VERSION}`);
-    else if (answer?.ok) { inMission(answer.mission); up = true; knowsDecks = answer.deck === DECK_VERSION; knowsTaxi = answer.taxi === TAXI_VERSION; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
+    else if (answer?.ok) { inMission(answer.mission); up = true; knowsDecks = answer.deck === DECK_VERSION; knowsTaxi = answer.taxi === TAXI_VERSION; knowsApproach = answer.approach === APPROACH_VERSION; seenAt = wallClock.now(); tell(null); } else lost(answer?.why ?? 'no answer');
   }
 
   /** What differs from what the hook has, sent; the ones it is to let go of too. */
@@ -129,6 +133,10 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     }
   }
 
+  async function workOnce() {
+    for (const { question, onAnswer } of onceEach.splice(0)) onAnswer(await ask({ ...question, mission }));
+  }
+
   const isUp = () => up && linkUp() && wallClock.now() - seenAt < STALE_MS;
 
   return {
@@ -147,6 +155,11 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
     dropOnDeck(id) { deck.drop(id); },
     onDeck: (id) => (isUp() ? deck.of(id) : null),
     canTaxi: () => isUp() && knowsTaxi,
+    canSetApproach: () => isUp() && knowsApproach,
+    /** The recovery Case DCS lets a ship's aircraft fly. @param {(recoveryCase: 1|2|3|null) => void} onAnswer null: not known */
+    askCase(shipId, onAnswer) { onceEach.push({ question: { do: 'deckCase', shipId }, onAnswer: (a) => onAnswer(a?.ok ? a.case ?? null : null) }); },
+    /** One that is told to land on a ship begins now, `nm` astern at `angels` thousand feet. @param {(isSet: boolean) => void} onAnswer false: she has no place for it yet */
+    setApproach({ id, shipId, angels, nm }, onAnswer) { onceEach.push({ question: { do: 'deckApproach', shipId, id, inMin: 0, angels, nm }, onAnswer: (a) => onAnswer(a?.isSet === true) }); },
     /** An AI aircraft on a ship may taxi to its catapult, should DCS still have it as starting. @param {(a: { status, isTold }) => void} onAnswer */
     letTaxi(id, shipId, onAnswer) { taxis.set(id, { shipId, onAnswer }); },
     missionLoaded() { inMission(null); lost('a mission was loaded'); helloAt = -Infinity; },
@@ -160,6 +173,7 @@ function createGroundHook({ evalHook, linkUp, wallClock, log }) {
       if (up) await look();
       if (up && knowsDecks) await workDecks();
       if (up && knowsTaxi) await workTaxis();
+      if (up) await workOnce();
     },
   };
 }

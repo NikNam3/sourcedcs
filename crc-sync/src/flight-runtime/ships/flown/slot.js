@@ -17,7 +17,7 @@ const BLANK = Object.freeze({
   tries: 0, notBefore: -Infinity, why: null, // how often it did not, when again, and DCS's reason
   isOpen: false,    // one of its orders has no answer yet
   hasStood: false,  // it has been seen on deck and has not flown since
-  startedAt: null, landedAt: null, leftAt: null, removedAt: null, homeAt: null,
+  startedAt: null, landedAt: null, leftAt: null, removedAt: null, homeAt: null, homing: null, // homing: the tanker's homing.js
   way: null, plan: null, wayAt: -Infinity, retryAt: -Infinity,
   fuel: null, fuelAskedAt: -Infinity, // { lb, at }
 });
@@ -30,7 +30,7 @@ function noteArrival({ slot, isThere, isUp, isAboard, wall, dcs }) {
   if (!isThere && slot.hasStood && slot.removedAt === null) dcs.wait(slot, 'LOST_ON_DECK');
   slot.hasStood = isThere && !isUp && !isAboard;
   if (!isThere && slot.asked && !slot.isOpen && wall - slot.asked.at >= APPEAR_MS) dcs.remove(slot, () => dcs.wait(slot, 'NOT_SEEN'));
-  if (!isThere) Object.assign(slot, { startedAt: null, landedAt: null, leftAt: null, homeAt: null, way: null, fuel: null });
+  if (!isThere) Object.assign(slot, { startedAt: null, landedAt: null, leftAt: null, homeAt: null, homing: null, way: null, fuel: null });
 }
 
 function createSettling({ trackStore, wallClock, onAnew }) {

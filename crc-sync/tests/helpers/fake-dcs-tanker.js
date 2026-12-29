@@ -19,7 +19,7 @@ const norm = (deg) => ((deg % 360) + 360) % 360;
 function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
   const planes = new Map(); // group name -> what stands or flies
   const asked = [];
-  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, hook: { canTaxi: () => true, letTaxi }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
+  const f = { planes, asked, spots: 4, appears: true, answers: true, needsHook: false, recoveryCase: 1, knowsApproach: true, hook: { canTaxi: () => true, letTaxi, canSetApproach: () => f.knowsApproach, askCase, setApproach }, thrown: 0, evalLua, step, plane: (name) => planes.get(name) ?? null };
   let units = 9000;
 
   const points = (lua) => [...lua.matchAll(/\{(-?[\d.]+),(-?[\d.]+),(-?\d+),([\d.]+)\}/g)].map(m => ({ lat: Number(m[1]), lon: Number(m[2]), altM: Number(m[3]), kt: Number(m[4]) / MS_PER_KT }));
@@ -31,6 +31,14 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
     const isTold = shipId === SHIP_OBJECT && p?.phase === 'STARTING';
     onAnswer({ status: isTold ? 6 : 9, isTold });
     if (isTold) Object.assign(p, { phase: 'TAXI', sec: 0 });
+  }
+
+  /** Case II and III: one told to land goes to a marshal of its own, unless its approach is set. */
+  function askCase(shipId, onAnswer) { onAnswer(shipId === SHIP_OBJECT ? f.recoveryCase : null); }
+  function setApproach({ id, shipId, angels, nm }, onAnswer) {
+    const p = [...planes.values()].find(x => x.unit + OBJECT_IDS === id);
+    asked.push({ what: 'approach', name: p?.name, lua: null, angels, nm });
+    onAnswer(shipId === SHIP_OBJECT && p?.phase === 'HOME');
   }
 
   const does = {
@@ -47,7 +55,7 @@ function createFakeTankers({ her, wind, onDeck, onFinal, homeSec = 600 }) {
     },
     route(p, lua) { f.thrown += p.hose.size; Object.assign(p, { phase: 'AIR', way: points(lua), set: null }); },
     speed(p, lua) { p.set = Number(lua.match(/setSpeed\(([\d.]+),true\)/)[1]) / MS_PER_KT; },
-    home(p) { f.thrown += p.hose.size; Object.assign(p, { phase: 'HOME', sec: 0, set: null }); },
+    home(p) { f.thrown += p.hose.size; Object.assign(p, { phase: 'HOME', sec: 0, set: null }); return { ok: true, id: p.unit + OBJECT_IDS, shipId: SHIP_OBJECT }; },
   };
 
   function evalLua(lua) {

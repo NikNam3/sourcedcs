@@ -1,0 +1,63 @@
+'use strict';
+
+// The tanker on its way home (docs/adr/0225), from the moment it is to go until DCS has the order to land it. DCS's ship flies Case I well by itself. In Case II and
+// III it would first send it to a marshal 21 miles out: so it is flown onto the final (ship/tanker/home.js), told to land there, and its approach begun at once.
+//   use(hook)               src/ground/hook.js, once it is there; without it DCS brings it home its own way
+//   next(slot, s) -> { land: true } | { way } | null     s: pilot.js's, with `deckDeg`; `way` is flown at TANKER.final.ft
+//   landed(slot, ids)       it was told to land: { id, shipId } as DCS answered; in Case II and III the approach is set, again until it is
+// slot.homing { recoveryCase: undefined while it is asked for, askedAt }; null before it goes home
+
+const { homeWay, isOnFinal } = require('../../../ship/tanker/home.js');
+const { TANKER } = require('../../../ship/tanker/tuning.js');
+const { holds } = require('../flown/keep-way.js');
+
+const SEC = 1000;
+const ANSWER_MS = 10 * SEC;
+const TRIES = 5;
+const ROLLOUT_MS = 60 * SEC; // so near the final there is no other way onto it: it flies the one it has
+const WAY = Object.freeze({ offNm: 0.5, lateSec: 60, againMs: 30 * SEC, endsMs: 0, movedNm: 0.3, movedDeg: 5 });
+
+function createHoming({ wallClock, log }) {
+  let hook = null;
+
+  function caseOf(slot) {
+    const { homing, inDcs } = slot;
+    if (homing.recoveryCase !== undefined) return homing.recoveryCase;
+    if (inDcs === null || !hook?.canSetApproach()) return (homing.recoveryCase = null);
+    if (homing.askedAt === null) {
+      homing.askedAt = wallClock.now();
+      hook.askCase(inDcs.shipId, (is) => { if (slot.homing === homing) homing.recoveryCase = is; });
+    }
+    if (homing.recoveryCase === undefined && wallClock.now() - homing.askedAt >= ANSWER_MS) homing.recoveryCase = null;
+    return homing.recoveryCase;
+  }
+
+  function approach(slot, ids, left) {
+    hook.setApproach({ ...ids, angels: TANKER.final.ft / 1000, nm: TANKER.final.gateNm }, (isSet) => {
+      if (isSet) log.info('the recovery tanker is on its approach', { ship: slot.ship, side: slot.side });
+      else if (left > 1) approach(slot, ids, left - 1);
+      else log.warn('DCS flies the recovery tanker to its own marshal', { ship: slot.ship, side: slot.side });
+    });
+  }
+
+  return {
+    use(groundHook) { hook = groundHook; },
+    next(slot, s) {
+      slot.homing ??= { recoveryCase: undefined, askedAt: null };
+      const is = caseOf(slot);
+      if (is === undefined) return null;
+      const frame = s.frameAt(s.now);
+      if (is === null || is === 1 || frame === null || isOnFinal({ place: s.place, frame, deckDeg: s.deckDeg })) return { land: true };
+      const its = slot.way?.kind === 'HOME' ? slot.way : null;
+      if (its && s.now >= its.points[its.goal].at - ROLLOUT_MS) return s.now > its.points.at(-1).at ? { land: true } : null;
+      if (its && holds(slot, s, WAY)) return null;
+      const way = homeWay({ from: s.place, now: s.now, frameAt: s.frameAt, deckDeg: s.deckDeg });
+      return way ? { way } : { land: true };
+    },
+    landed(slot, { id, shipId } = {}) {
+      if (slot.homing?.recoveryCase > 1 && Number.isInteger(id) && Number.isInteger(shipId) && hook?.canSetApproach()) approach(slot, { id, shipId }, TRIES);
+    },
+  };
+}
+
+module.exports = { createHoming };

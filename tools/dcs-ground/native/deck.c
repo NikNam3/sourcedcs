@@ -98,6 +98,15 @@ int deckSetStatus(unsigned shipId, unsigned id, int status) {
   return 1;
 }
 
+int deckSetApproach(unsigned shipId, unsigned id, int minute, double angels, double nm) { return towerSetApproach(shipTower(shipId), id, minute, angels, nm); }
+
+int deckCase(unsigned shipId) {
+  char *tower = shipTower(shipId);
+  int (*of)(void *) = tower ? (void *)GetProcAddress(GetModuleHandleA("Flight.dll"), "?getRecoveryCASE" PRE "QEAA?AW4RecoveryCASE@@XZ") : 0;
+  int v = of ? of(tower) : -1;
+  return v >= 0 && v <= 2 ? v + 1 : 0;
+}
+
 int deckLeaveSpot(unsigned shipId, unsigned id) {
   char *tower = shipTower(shipId);
   if (!tower) return 0;

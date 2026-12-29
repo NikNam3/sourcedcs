@@ -69,13 +69,17 @@ static int l_setDeckPlace(lua_State *s) { return yesNo(s, deckSetPlace(idOf(s), 
 static int l_leaveSpot(lua_State *s) { return yesNo(s, deckLeaveSpot(idOf(s), (unsigned)lua.tonumber(s, 2))); } // a ship's id, an aircraft's
 static int l_deckStatus(lua_State *s) { int v = deckStatus(idOf(s), (unsigned)lua.tonumber(s, 2)); return v < 0 ? 0 : number(s, v); } // the same two
 static int l_setDeckStatus(lua_State *s) { return yesNo(s, deckSetStatus(idOf(s), (unsigned)lua.tonumber(s, 2), (int)lua.tonumber(s, 3))); }
+static int l_deckCase(lua_State *s) { int v = deckCase(idOf(s)); return v ? number(s, v) : 0; } // a ship's id
+static int l_setDeckApproach(lua_State *s) { // the same two, minute of the mission's local day, thousands of feet, miles astern
+  return yesNo(s, deckSetApproach(idOf(s), (unsigned)lua.tonumber(s, 2), (int)lua.tonumber(s, 3), lua.tonumber(s, 4), lua.tonumber(s, 5)));
+}
 
 __declspec(dllexport) int luaopen_source_ground(lua_State *s) {
   static const struct { const char *name; Function f; } functions[] = {
     { "open", l_open }, { "pose", l_pose }, { "aim", l_aim }, { "setAim", l_setAim }, { "setPace", l_setPace }, { "wanted", l_wanted }, { "setWanted", l_setWanted }, { "route", l_route },
     { "setRoute", l_setRoute }, { "status", l_status }, { "setStatus", l_setStatus }, { "mayLand", l_mayLand },
     { "deckPlace", l_deckPlace }, { "setDeckPlace", l_setDeckPlace }, { "leaveSpot", l_leaveSpot },
-    { "deckStatus", l_deckStatus }, { "setDeckStatus", l_setDeckStatus } };
+    { "deckStatus", l_deckStatus }, { "setDeckStatus", l_setDeckStatus }, { "setDeckApproach", l_setDeckApproach }, { "deckCase", l_deckCase } };
   HMODULE dll = GetModuleHandleA("lua.dll");
   void **slots = (void **)&lua;
   for (size_t i = 0; i < sizeof luaNames / sizeof *luaNames; i++) if (!dll || !(slots[i] = (void *)GetProcAddress(dll, luaNames[i]))) return 0;

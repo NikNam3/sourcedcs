@@ -28,6 +28,8 @@ const TANKER = Object.freeze({
   burnLbPerH: 3360,          // measured
   trapLb: 4400,              // measured (2026-12-29): an S-3B with 4,400 lb takes a wire, with 6,600 it floats over all four. What is more is dumped as it goes home
   homeLb: 4000,              // local: with it, it goes home: 20 minutes of approach, and two more passes
+  // home in Case II and III: onto the final `fromNm` astern, level at `ft`; DCS lands it from `handNm` (measured 2026-12-29: from 7.5 and from 14 it flew straight in)
+  final: Object.freeze({ ft: 1200, fromNm: 10, handNm: 9, toNm: 6.8, offNm: 1.5, offDeg: 20, gateNm: 6 }), // `gateNm`: DCS's own marshal is put there, inside where it is
   // how long a jet still needs to the deck
   approach: Object.freeze({ slowNm: 10, slowKt: 150, farKt: Object.freeze([200, 300]) }), // CV NATOPS 6.4: 250 kt to 10 NM; measured speed counts out there
 });

@@ -64,7 +64,7 @@ function createFlownOrders({ label, notOnDeck, lua, orders, clock, wallClock, wi
       if (isSent) Object.assign(slot, { way, plan, wayAt: clock.now() });
       return isSent;
     },
-    home: (slot, ship, done = () => {}) => send(slot, 'home', lua.homeLua({ ...slot, ship }), () => { Object.assign(slot, { homeAt: wallClock.now(), way: null }); done(); }),
+    home: (slot, ship, done = () => {}) => send(slot, 'home', lua.homeLua({ ...slot, ship }), (answer) => { Object.assign(slot, { homeAt: wallClock.now(), way: null }); done(answer); }),
     remove(slot, done = () => {}) {
       if (send(slot, 'off the deck', removeLua([slot.name]), done)) slot.removedAt = wallClock.now();
     },
