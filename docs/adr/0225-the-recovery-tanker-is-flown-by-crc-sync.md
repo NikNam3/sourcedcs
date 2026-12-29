@@ -57,8 +57,15 @@ past the bow, abeam at 600 ft and 0.7 NM, final; six minutes from the clearance 
   DCS lets no aircraft dump fuel: as it is sent home it is made again in the air, with the same name, place, speed and heading and less fuel. crc-sync goes on with the same
   unit and record. It then trapped, 3 wire.
 - **A parked jet that waits for a departure keeps it from being cleared**: ADR 0229, 7.
-- **DCS chooses the Case**, by its own weather, and it cannot be set. Seen: I by day under a cloud base of 2,100 ft, where the ship flies Case II; III in fog of 4 km and by night. It
-  may change while a jet is on its approach: one in the pattern broke off as the fog came.
+- **DCS chooses the Case**, by its own weather, and works it out anew each time: no value of the tower holds it, so it cannot be set. Seen: I by day under a cloud base of 2,100 ft,
+  where the ship flies Case II; never II; III by night and in fog in which one sees less than about 7.8 km (6 km when its top is 100 m). It counts all the way down: a jet
+  cleared in fog that was gone ten seconds later sank to the 800 ft of the initial.
+- **In Case I DCS's S-3B took a wire in 2 of some 20 passes** (4,400 lb and less): it comes out of the last turn at 0.8 NM, still 20 to 50 m beside the
+  middle and banked, and is waved off as not set up at the start (`WO NSU X`), waves itself off, or floats over the wires. The wind over the deck changes that little: seen with
+  2, 8, 24 to 30 kt, straight ahead and down the angled deck, from the ship's speed and from the wind; with 8 kt or less it broke off sooner. With the LSO switched to hand
+  (`setLSOManualControlOverride`) nobody waves it off, and it floated all the same. It goes round by itself, three and a half minutes each time. On the long final of Case III six of
+  seven took a wire.
+- **The ship sails as crc-sync says and nobody else**: its order goes out every ten seconds. While jets are on their way down it holds her where she is.
 - While she turns DCS recovers nobody.
 - **Case III works by itself too** (fog of 4 km, ship steady): marshal, commence at 21 NM astern, 1,200 ft by 10 NM, gear down at 6 NM, down the slope from 3 NM. A Hornet took
   the 1 wire 16 minutes after its order, an S-3B with 4,400 lb the 2 wire after 15; from the commence to the deck it is six to eight minutes.
