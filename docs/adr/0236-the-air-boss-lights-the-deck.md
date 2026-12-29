@@ -12,14 +12,7 @@ Status: accepted (human, 2026-12-29, on a mockup). Step 1 built; steps 2 and 3 b
 ## To come, as approved
 
 - A panel DECK LIGHTS with the 17 single lights (`airbossLightControl` in DCS's ship file). Their names are not in the server's files.
-- FLIGHT DECK: a click on a blast deflector or an empty elevator moves it. The elevators go through the record the deck algorithm keeps and the elevator mod's lock: DCS's own tower raises a lowered elevator after two seconds.
-
-Rules for the deflectors (human, 2026-12-29):
-
-- **Drawn as they are in DCS, never as they were asked for**: each one's position is read back from the ship, so one DCS moves by itself shows too. While it moves, or while nothing is known, the picture says so.
-- **One that a launch needs stays up**: while a jet launches from its catapult, lowering it is refused with the reason. None is raised under a jet.
-- **One that is up in the landing area fouls it** (3 and 4 on this ship; from the drawing, not by number): the beacon cannot go green, and turns red if one comes up. Raising one by hand while the beacon is green is refused.
-- A tow or a taxi way across one that is up waits.
+- FLIGHT DECK: a click on a blast deflector or an empty elevator moves it. The picture shows them as they really are in DCS, and what a press would get in the way of. The elevators go through the record the deck algorithm keeps and the elevator mod's lock: DCS's own tower raises a lowered elevator after two seconds.
 
 ## Does this duplicate any existing or new system?
 
