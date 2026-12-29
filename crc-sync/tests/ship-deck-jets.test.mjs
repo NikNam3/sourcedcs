@@ -177,6 +177,8 @@ test('no way: the view says so and names who is in it; nothing while somebody st
 test('an elevator: down with the jet in 20 seconds, up again in 27; and up with one from below', () => {
   const k = deck({ hand: true });
   for (const side of Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING' && !['405', '407', '410'].includes(s))) ok(k.say(`AWAY ${side}`)); // the hangar holds 17
+  ok(k.say('TOW 405 60/-6/180')); // the nearest elevator is 1 then
+  k.run(5, () => k.jet('405').state === 'STANDING' && k.jet('405').queue === null);
   ok(k.say('LOWER 405'));
   assert.equal(k.say('LOWER 405').refusal, 'BAD_TRANSITION');
   k.run(5, () => k.jet('405').state === 'RIDING');
@@ -196,7 +198,9 @@ test('an elevator: down with the jet in 20 seconds, up again in 27; and up with 
   k.run(29 / 60);
   assert.deepEqual([k.jet('405').state, k.lifts()['1'].state], ['STANDING', 'AT_DECK']);
   ok(k.say('TOW 405 11'));
-  assert.equal(k.say(`RAISE ${Object.keys(k.jets()).find(s => k.jet(s).state === 'HANGAR' && k.jet(s).lift === null)}`).refusal, 'NO_ELEVATOR', 'both are parked on');
+  const next = Object.keys(k.jets()).find(s => k.jet(s).state === 'HANGAR' && k.jet(s).lift === null);
+  ok(k.say(`RAISE ${next}`));
+  assert.equal(k.jet(next).lift, '4', '1 and 3 are parked on');
 });
 
 test('a plan made and taken back at once sends nobody below but who is on an elevator; what HANDLER lowers still goes', () => {
@@ -216,8 +220,9 @@ test('a plan made and taken back at once sends nobody below but who is on an ele
   isAllClear(k);
 });
 
-test('an elevator with a spot kept for players carries nobody; who must go below for a launch gets another one cleared', () => {
-  const k = deck({ hand: true }), used = new Set(), idle = () => isDone(k) && !Object.values(k.jets()).some(j => j.isBelow);
+test('an elevator with a spot kept for players carries nobody once one of them could appear on it; who must go below for a launch gets another one cleared', () => {
+  const k = deck({ hand: true }), used = new Set(), idle = () => isDone(k) && !Object.values(k.jets()).some(j => j.isBelow), [f, r, h] = k.lookups.deckPlanOf(SHIP).plan.spots[5];
+  k.units = { here: [{ unit: 71, type: 'F-14B', f, r, h }], left: [] }; // the next ones but one come to 7 and 8, on elevator 4
   for (const t of ['405 11', '407 12', '410 9']) ok(k.say(`TOW ${t}`));
   k.run(8, idle);
   assert.equal(k.say('LOWER 403').refusal, 'NO_ELEVATOR', '1 and 3 are parked on, 2 and 4 are the players\'');
@@ -227,6 +232,7 @@ test('an elevator with a spot kept for players carries nobody; who must go below
   ok(k.say('LOWER 407'));
   k.run(8, idle);
   assert.deepEqual(['405', '407'].map(s => k.jet(s).state), ['HANGAR', 'HANGAR']);
+  k.units = { here: [], left: [] };
   ok(k.say('RAISE 405'));
   k.run(8, idle);
   ok(k.say('RESPOT RECOVERY'));
@@ -238,7 +244,7 @@ test('an elevator with a spot kept for players carries nobody; who must go below
   assert.ok(idle(), JSON.stringify(Object.entries(k.jets()).filter(([, j]) => j.queue !== null)));
   assert.equal(k.jet(front).state, 'HANGAR');
   assert.ok(k.count('STANDING') >= 12, `${k.count('STANDING')} on deck`);
-  assert.ok(used.size > 0 && !used.has('2') && !used.has('4'), [...used].join());
+  assert.ok(used.size > 0 && !used.has('2'), [...used].join());
 });
 
 test('marks; a broken jet goes below first', () => {

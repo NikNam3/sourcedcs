@@ -20,6 +20,7 @@ const { isNearer } = require('./outline.js');
 const { findWay } = require('./way.js');
 const { circlesOf, hullOf } = require('./way-room.js');
 const { roomToPark, BESIDE_M } = require('./keep-clear.js');
+const { isOver, isOverAny } = require('./opening.js');
 const { pilotWays, isOnWay } = require('./way-out.js');
 
 const STEP_M = 1;
@@ -38,7 +39,7 @@ function freeLifts(deck, setFor) {
   const { elevators, keep } = deck.plan;
   const isFree = (no) => {
     const { places, isInLandingArea } = elevators[no], near = (p) => p !== null && places.some(n => G.gap(G.placeAt(deck.plan, n), p) < ON_LIFT_M);
-    return !isInLandingArea && !places.some(n => keep[setFor].includes(Number(n))) && !deck.units.some(near) && !Object.values(deck.jets).some(j => j.isByHand && !j.isBelow && near(R.goalOf(j)));
+    return !isInLandingArea && !places.some(n => keep[setFor].includes(Number(n))) && !deck.units.some(near) && !Object.values(deck.jets).some(j => j.isByHand && !j.isBelow && R.goalOf(j) && (near(R.goalOf(j)) || isOver(deck, no, { ...R.goalOf(j), type: j.type })));
   };
   return Object.keys(elevators).filter(isFree);
 }
@@ -77,11 +78,13 @@ function candidates(deck, setFor, type) {
 
 /** Whether one may be parked there: on one of the parts of the deck jets are packed on, and clear of all that is used. */
 const isParking = (deck, setFor, p, type, lifts) => deck.plan.packs[setFor].some(({ within }) => G.isInside(within, p)) && groundFor(deck, setFor, lifts).may(p, type);
-const mayStay = (deck, setFor, jet) => jet.isByHand || isParking(deck, setFor, R.goalOf(jet), jet.type);
+/** It stands over an elevator that is not up: that one cannot come back. */
+const isOverAway = (deck, { type, ...jet }) => isOverAny(deck, { ...R.goalOf(jet), type });
+const mayStay = (deck, setFor, jet) => jet.isByHand || (!isOverAway(deck, jet) && isParking(deck, setFor, R.goalOf(jet), jet.type));
 /** On an elevator that is to bring up more. */
-const isOnBusyLift = (deck, p) => { const lifts = liftsToWork(deck, deck.setFor); return lifts.length > 1 && lifts.some(no => deck.plan.elevators[no].places.some(n => G.gap(G.placeAt(deck.plan, n), p) < ON_LIFT_M)); };
+const isOnBusyLift = (deck, { at, type }) => { const lifts = liftsToWork(deck, deck.setFor); return lifts.length > 1 && lifts.some(no => isOver(deck, no, { ...at, type })); };
 /** The ground before the elevator does not count: which one works changes with everybody who taxis over it, and nobody is moved for that. */
-const isInWay = (deck, jet) => R.isIdle(jet) && (!isParking(deck, deck.setFor, jet.at, jet.type, []) || isOnBusyLift(deck, jet.at)) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at));
+const isInWay = (deck, jet) => R.isIdle(jet) && (isOverAway(deck, jet) || ((!isParking(deck, deck.setFor, jet.at, jet.type, []) || isOnBusyLift(deck, jet)) && (!jet.isLanded || G.isInLandingArea(deck.plan, jet.at))));
 
 /** Whether a jet at p is clear of all those. */
 function isApart(p, type, others) {
@@ -164,4 +167,4 @@ function nextPlaces(deck, type, count, except = null) {
   return out;
 }
 
-module.exports = { layoutFor, placeNow, waysNow, nextPlaces, isInWay, mayStay, liftToWork, candidates, FULL };
+module.exports = { layoutFor, placeNow, waysNow, nextPlaces, isInWay, isOverAway, mayStay, liftToWork, candidates, FULL };

@@ -11,7 +11,7 @@
 //     area       [name]   who stands in the landing area · inWay  [side] of the jets where players taxi, without those HANDLER put there
 //     catapults  { number: { blocked: [name], by: name|null } }
 //                a name is a side number (the rescue helicopter's too); of a pilot who has none yet the id of his ship aircraft; JET: no record of it
-//     lifts      { number: { by: [name], isShut, isKept } }   who stands on an elevator or is towed to it, and what else keeps it (deck/tows.js liftUse)
+//     lifts      { number: { by: [name], over: [name], isShut, isKept } }   who stands on an elevator or over its opening or is towed to it, who keeps it from moving now, and what else keeps it (deck/lifts.js liftUse, tows.js keepsLift)
 //     tows       { side: [[f, r], …] } the way of each tow · moving  { side: { f, r, h, done } } where each is on it, `done` 0 to 1 · waits  [side] of the tows that do not move: not begun, or held on their way
 //     noWay      { side: [name] } of those that wait, the ones for which there is no way, and who is in it ([]: nobody alone) · proposed  { aircraft id: catapult id } (deck-launch.js)
 
@@ -49,7 +49,7 @@ function deckView(world, ship, lookups, now) {
     minutesLeft: deck ? Math.ceil(T.minutesFor(deck, waiting)) : 0, late: deck ? deckLate(world, ship, deck, now, kinds => think('series', { kinds })) : [],
     area: R.inLandingArea(all).map(nameOf), inWay: (deck && think('inWay', {})) ?? [],
     catapults: Object.fromEntries(Object.keys(plan.catapults).map((no) => { const { blocked, by } = R.onCatapult(all, no); return [no, { blocked: blocked.map(nameOf), by: by === null ? null : nameOf({ unit: by }) }]; })),
-    lifts: Object.fromEntries(Object.keys(deck?.lifts ?? {}).map((no) => { const { by, ...more } = L.liftUse(deck, use, no); return [no, { by: by.map(nameOf), ...more }]; })),
+    lifts: Object.fromEntries(Object.keys(deck?.lifts ?? {}).map((no) => { const { by, ...more } = L.liftUse(deck, use, no); return [no, { by: by.map(nameOf), over: T.keepsLift(deck, no, now).map(nameOf), ...more }]; })),
     tows: Object.fromEntries(Object.entries(all.jets).filter(([, j]) => j.state === 'TOWED').map(([side, j]) => [side, W.wayOf(j).flat().filter((_, i, all) => i % 4 === 0 || i === all.length - 1).map(p => [tenth(p.f), tenth(p.r)])])),
     moving: Object.fromEntries(Object.keys(deck?.jets ?? {}).filter(side => deck.jets[side].state === 'TOWED').map((side) => { const at = T.underWay(deck, side, now); return [side, { ...rounded(at), done: Number(at.done.toFixed(3)) }]; })),
     waits: Object.keys(all.jets).filter(side => all.jets[side].queue !== null || all.towed?.[side]?.isHeld),

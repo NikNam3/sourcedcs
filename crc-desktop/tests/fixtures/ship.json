@@ -293,6 +293,7 @@
    "lifts": {
     "1": {
      "by": [],
+     "over": [],
      "isShut": false,
      "isKept": false
     },
@@ -300,16 +301,30 @@
      "by": [
       "400"
      ],
+     "over": [
+      "400"
+     ],
      "isShut": false,
      "isKept": true
     },
     "3": {
-     "by": [],
+     "by": [
+      "103"
+     ],
+     "over": [
+      "103",
+      "100"
+     ],
      "isShut": false,
-     "isKept": false
+     "isKept": true
     },
     "4": {
-     "by": [],
+     "by": [
+      "310"
+     ],
+     "over": [
+      "310"
+     ],
      "isShut": true,
      "isKept": false
     }
@@ -1191,7 +1206,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "1747",
+    "beacon": "4037",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1362,7 +1377,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "4061",
+    "beacon": "2207",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1533,7 +1548,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7611",
+    "beacon": "0741",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1704,7 +1719,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3416",
+    "beacon": "1507",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1875,7 +1890,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "4560",
+    "beacon": "7404",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2046,7 +2061,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "2565",
+    "beacon": "4366",
     "bindings": {},
     "planRef": null,
     "life": {

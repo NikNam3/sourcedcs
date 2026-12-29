@@ -18,7 +18,7 @@
 const W = require('../../../flight/ship/deck/way.js');
 const G = require('../../../flight/ship/deck/geometry.js');
 const { endsBeside, waitsAt } = require('../../../flight/ship/deck/tows.js');
-const { isOverHole } = require('../../../flight/ship/deck/lifts.js');
+const { isOverAny } = require('../../../flight/ship/deck/opening.js');
 const { isLoose } = require('../../../flight/ship/deck/room.js');
 const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
 const { gapOf } = require('../../../flight/ship/deck/outline.js');
@@ -120,8 +120,8 @@ function createRolling({ clock, wallClock }) {
     };
     const towed = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s));
     const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(j) }));
-    const isBeforeHole = waitsAt(d, way, seen.alongM) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
-    known.isWaiting = isBeforeHole && isOverHole(d, jet.to); // the elevator it goes to comes: no other way helps, and it is not stuck
+    const isBeforeHole = waitsAt(d, way, seen.alongM, jet.type) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
+    known.isWaiting = isBeforeHole && isOverAny(d, { ...jet.to, type: jet.type }); // the elevator it goes to comes: no other way helps, and it is not stuck
     known.blockedAt = is && !known.isWaiting ? known.blockedAt ?? wallClock.now() : null;
     return is;
   }

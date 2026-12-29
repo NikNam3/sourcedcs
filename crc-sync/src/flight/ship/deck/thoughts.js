@@ -18,7 +18,7 @@
 const R = require('./room.js');
 const T = require('./tows.js');
 const L = require('./lifts.js');
-const { layoutFor, nextPlaces, isInWay } = require('./layout.js');
+const { layoutFor, nextPlaces, isInWay, isOverAway } = require('./layout.js');
 const { stockMove } = require('./stock.js');
 const { unstick } = require('./stuck.js');
 const { nextRoll } = require('./hangar.js');
@@ -56,16 +56,18 @@ const where = (j) => [j.type, j.state, j.mark, j.at, j.to, j.queue, j.isBelow, j
 const byJets = (deck) => [deck.setFor, deck.isRespotDue, deck.landers, Object.entries(deck.jets).map(([side, j]) => [side, ...where(j)])];
 const byUnits = (deck) => deck.units.map(u => [u.unit, u.type, ...[u.f, u.r].map(x => Math.round(x / ROUGH_M))]);
 const byLifts = (deck) => Object.values(deck.lifts).map(l => l.state);
-const byUse = (deck, { use }) => [...byJets(deck), byLifts(deck), use];
+/** Where all stand, and who of them is over an elevator that is away; the elevators themselves come and go all the time. */
+const byStanding = (deck) => [...byJets(deck), Object.keys(deck.jets).filter(s => R.isIdle(deck.jets[s]) && isOverAway(deck, deck.jets[s]))];
+const byUse = (deck, { use }) => [...byJets(deck), byLifts(deck), Object.keys(deck.lifts).filter(no => L.isKept(deck, no)), use];
 
 const QUESTIONS = Object.freeze({
   wing: { answer: wing, key: (_, { airWing }) => airWing, isTimed: true },
-  layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byJets, isTimed: true },
+  layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byStanding, isTimed: true },
   start: { answer: (deck, { use, now }) => T.startDue(deck, use, now) ?? unstick(deck, use, now), key: byUse, isTimed: true },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
   hangar: { answer: (deck, { now }) => nextRoll(deck, now), key: (deck) => [...byJets(deck), byLifts(deck), Object.values(deck.jets).map(j => [j.lift, j.since])], isTimed: true },
-  inWay: { answer: (deck) => Object.keys(deck.jets).filter(side => !deck.jets[side].isByHand && isInWay(deck, deck.jets[side])), key: byJets },
+  inWay: { answer: (deck) => Object.keys(deck.jets).filter(side => !deck.jets[side].isByHand && isInWay(deck, deck.jets[side])), key: byStanding },
   stock: { answer: (deck, { use, now, isStill }) => stockMove(deck, use, now, isStill), key: (deck, args) => [args.isStill, ...byUse(deck, args), byUnits(deck), Object.values(deck.jets).map(j => j.lift)], isTimed: true },
   minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, layoutFor(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
   series: { answer: series, key: (deck, { kinds }) => [kinds, ...byJets(deck), byUnits(deck)] },

@@ -5,10 +5,11 @@
 //                             again a second later and gets farther, for what was not found is remembered (no-way.js)
 // First every one that waits is tried in full. If one would get away but for a catapult that launches or a landing area that is READY, all wait: that opens again. Then one that finds no
 // place on deck goes below. Then one that is parked goes elsewhere: one of those without whom one that waits gets out, the fewest there are, or one that shuts those in.
+// Where not even that helps, one that is in nobody's way stays where it is.
 
 const T = require('./tows.js');
 const G = require('./geometry.js');
-const { waysNow } = require('./layout.js');
+const { waysNow, isInWay } = require('./layout.js');
 const { findOnce } = require('./no-way.js');
 
 const NEAR_M = 22; // who is farther away shuts nobody in
@@ -62,7 +63,10 @@ function unstick(deck, use, now, effort = { left: EFFORT }) {
     if (effort.left <= 0) return null;
     if (isDown) return { moves: [{ side, to: null }] };
   }
-  return makeWay(deck, waiting, use, now, effort);
+  const made = makeWay(deck, waiting, use, now, effort);
+  if (made || effort.left <= 0) return made;
+  const side = waiting.find(s => T.isFree(deck.jets[s]) && !isInWay(deck, { ...deck.jets[s], queue: null })), at = side && deck.jets[side].at;
+  return side ? { side, to: at, way: [[at, at]] } : null;
 }
 
 module.exports = { unstick };

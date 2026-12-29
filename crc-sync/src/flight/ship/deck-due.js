@@ -92,10 +92,10 @@ const RIDE_MS = Object.freeze({ GOING_DOWN: L.DOWN_MS, AT_HANGAR: 0, GOING_UP: L
 function liftInputs(deck, use, now) {
   return Object.keys(deck.lifts).flatMap((lift) => {
     const { state, since } = deck.lifts[lift];
-    if (state === 'AT_HANGAR' && !isLiftDone(deck, lift)) return [];
+    if (state === 'AT_HANGAR' && (!isLiftDone(deck, lift) || T.keepsLift(deck, lift, now).length)) return [];
     if (state !== 'AT_DECK') return now >= since + RIDE_MS[state] ? [['lifted', { lift }]] : [];
-    const { sides, isPlayer, isAwaited } = L.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
-    return isReady && !isPlayer && !isAwaited && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
+    const { sides, isAwaited } = L.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
+    return isReady && !isAwaited && !T.keepsLift(deck, lift, now).length && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
   });
 }
 

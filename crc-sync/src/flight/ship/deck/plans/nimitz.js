@@ -8,7 +8,7 @@
 //                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
 //   taxi           spot -> the way DCS's tanker took from there to its catapult, [ahead, right]: measured on the ship on 2026-12-28 (it launched and touched nothing). From a spot without one a
 //                  way is searched
-//   elevators      number -> the two places on it, and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
+//   elevators      number -> the two places on it, its `opening` in the deck (as FLIGHT DECK draws it), and `isInLandingArea`: lowered it leaves a hole at the landing area's edge
 //   spots          where DCS puts players, by its numbers: it takes the lowest one with nothing on it (1 to 4 are off on a server). `wide`: those an
 //                  F-14 can use: on an elevator either (DCS put one on 6 on 2026-12-27). `beside`: what stands so near that an F-14 shuts it
 //   places         where cold jets are parked, by name; a spot's name is its number. The starboard bow row is 2.6 m aft and 3 m in of the photo's, where a
@@ -45,7 +45,12 @@ module.exports = {
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
   catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
   taxi: { 5: [[-11, 34], [-11, 30], [6, 9], [32, 8], [36, 11], [43, 19], [49, 19], [55, 19], [59, 18]] },
-  elevators: { 1: { places: ['11', '12'] }, 2: { places: ['5', '6'] }, 3: { places: ['9', '10'] }, 4: { places: ['7', '8'], isInLandingArea: true } },
+  elevators: {
+    1: { places: ['11', '12'], opening: [[16.8, 38], [16.8, 20.7], [39, 20.7], [39.3, 29.5], [44.6, 38]] },
+    2: { places: ['5', '6'], opening: [[-31.2, 38], [-31, 20.7], [-9, 20.7], [-8.6, 29.5], [-3.4, 38]] },
+    3: { places: ['9', '10'], opening: [[-111.5, 32], [-109.6, 25], [-109.8, 20], [-88.2, 20], [-86.6, 30], [-84, 38], [-111.5, 38]] },
+    4: { places: ['7', '8'], opening: [[-114.2, -38.4], [-114.4, -22.4], [-93.4, -22.2], [-88.2, -38.2]], isInLandingArea: true },
+  },
   spots: SPOTS,
   wide: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],
   beside: { 5: [6], 6: [5], 7: [8], 8: [7], 9: [10], 10: [9], 11: [12], 12: [11], 14: [15], 15: [14, 16], 16: [15] },

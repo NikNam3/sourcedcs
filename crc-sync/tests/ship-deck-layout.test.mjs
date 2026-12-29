@@ -93,8 +93,8 @@ test('one ordered below that cannot get to an elevator: who stands before it is 
   const front = standing(deck).filter(p => p.side !== deep.side).sort((a, b) => b.f - a.f)[0];
   for (const p of standing(deck)) if (![deep.side, front.side].includes(p.side)) Object.assign(free.jets[p.side], { state: 'HANGAR', at: null });
   assert.ok(startOf(free, deep.side, USE, 0), 'with the others gone it goes');
-  for (const [n, side] of [front.side, '110', '111'].filter((s, i, all) => all.indexOf(s) === i).slice(0, 2).entries()) Object.assign(free.jets[side], { state: 'STANDING', at: placeAt(plan, ['11', '9'][n]) });
-  assert.equal(blockersOf(free, deep.side, USE).length, 1, 'both elevators are stood on: the one on it is named');
+  for (const [n, side] of [front.side, '110', '111', '112', '100', '101'].filter((s, i, all) => free.jets[s] && s !== deep.side && all.indexOf(s) === i).slice(0, 3).entries()) Object.assign(free.jets[side], { state: 'STANDING', at: placeAt(plan, ['11', '9', '7'][n]) });
+  assert.equal(blockersOf(free, deep.side, USE).length, 1, 'all are stood on: the one on it is named');
 });
 
 test('nothing rolls and none finds a way: asked after some seconds, one that finds no place goes below', () => {

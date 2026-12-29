@@ -87,7 +87,7 @@ const WORDS = {
   CATAPULT_NOT_CLEAR: always('that catapult crosses the landing area'),
   DECK_NOT_WORKED: always('nobody works that deck here'),
   NO_ROOM_ON_DECK: (r) => (r.detail === 'off the deck' ? 'that is off the deck' : `no room there${r.detail ? `, ${r.detail} is too near` : ''}`),
-  NO_ELEVATOR: always('no elevator is free'),
+  NO_ELEVATOR: naming('no elevator is free'),
   LANDING_AREA_FOUL: naming('in the landing area'),
   NO_MARSHAL_ALTITUDE: always('no holding altitude yet'),
   NO_APPROACH_TIME: always('no approach time yet'),

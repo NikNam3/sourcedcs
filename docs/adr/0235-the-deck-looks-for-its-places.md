@@ -35,7 +35,7 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 12. **Every jet that has a clear way rolls** (human, 2026-12-28: the deck is not limited by tugs). There is no limit of four and no pause between two starts. Neither was needed for safety: a way is only taken when it keeps 22 m from every tow
     under way at every moment, each tow counted on to roll at 2 m/s, and what differs from that is caught by the hold of ADR 0233. That hold now asks where the other tow will be when this one gets
     there, not where it is now: with many under way they held each other for nothing, and seven tows were broken off in one respot. One tow begins with each answer of the search. Ways are searched in full also while others roll.
-13. **Jets set off for an elevator before it is up**, when it comes back empty, and wait before the hole. A tow is held 10 m before it would come over an elevator that is not up, wherever it goes. One that waits for its own elevator does not count
+13. **Jets set off for an elevator before it is up**, when it comes back empty, and wait before the hole. A tow is held 4 m before any part of it, its nose too, would come over an elevator that is not up, wherever it goes. One that waits for its own elevator does not count
     as blocked: no other way is looked for and its tow is not broken off. If a player gets there first, or HANDLER stops it, the rules for any other tow apply.
 14. **Nobody is towed round in a circle**: no curve over 200 degrees, and no more than 300 one way round in all.
 15. **One question to the search has an upper limit** (150,000 places looked at, some tenths of a second), because a tow begins only when its answer is there. What was not found is remembered with those that were in the way, and stands while they
@@ -44,15 +44,24 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 16. **A place after landing is proposed only where a Hornet touches nobody**, by true outlines. It is a proposal in the panel; DCS leads no pilot there.
 17. **Jets come up while others roll** (human, 2026-12-29). An elevator takes two at a time and goes down again as soon as no tow is on it or has still to roll over it, whether or not those it brought have reached their places; the ones nearest
     to it in the hangar come first, and several roll there at once when they keep clear of each other. While four or more are to come up for a launch a second elevator works too, and its ground is kept clear like the first one's; for the last
-    ones it is parked on. An elevator with a spot kept for players carries nothing. A broken jet still goes below only when nothing rolls. Nothing comes up shortly before a window, in one, or while a respot is being worked out.
+    ones it is parked on. The elevator with the next player's spot carries nothing (19). A broken jet still goes below only when nothing rolls. Nothing comes up shortly before a window, in one, or while a respot is being worked out.
+18. **Nothing is over an elevator's opening when it moves** (human, 2026-12-29). Its `opening` is in the ship's plan, and `ship/deck/opening.js` says who reaches over it by the true outlines, with 0.6 m to spare: cold jets, players, the rescue
+    helicopter. It goes down, and comes up from the hangar, loaded or empty, only when nobody stands there but those that ride, and no tow is over it or could no longer stop before it; the panel names them while it waits below. A tow that is held
+    counts only when it is truly over it, so the two never wait for each other. No jet is sent up or down by an elevator that is blocked: another one is taken, or those on it are moved first. AUTO moves a jet it finds over an elevator that is
+    away; one HANDLER put there stays. An elevator already on its way up is not stopped: nobody is towed over it, but a player may taxi there.
+19. **Every elevator that is free works, but the one with the next player's spot** (human, 2026-12-29); one at the landing area's edge only while that area is closed. Which spot DCS gives the next player is worked out each second, in its order,
+    without those that are taken or blocked (`nextSpot`), for a Hornet and for a Tomcat, which needs the spot beside it too: nobody knows what the next player flies. Until tested: nobody knows whether DCS looks for a lowered elevator when it puts a player there. An elevator one of those spots is on takes no new job, down or up; what it has begun it finishes. Nor does one take jets below if the next
+    player would then get the spot they leave, over the hole. With every spot taken any elevator may work. The rescue helicopter's spot is on elevator 4 of this ship: while it stands there that one stays up. One that goes below takes the elevator
+    nearest to it. Keeping an elevator clear of parked jets while others still go below by it was tried and took longer.
+20. **One that can go nowhere stays**, if it is in nobody's way: before, it would have waited for ever.
 
 ## Consequences
 
 - No change of the wire protocol: `zones` in the ship's plan are drawn from `packs`.
-- A respot is quicker, the time the search needs for its answers counted in (production's air wing of 27, in a replay, not yet in DCS): for a recovery 7.7 minutes, for a launch after it 7.3, for launch and recovery at once 13.1. For both at
+- A respot is quicker, the time the search needs for its answers counted in (production's air wing of 27, in a replay, not yet in DCS): for a recovery 7.7 minutes, for a launch after it 7.3, for launch and recovery at once 11.5. For both at
   once the elevators set the time: those that find no place go below, two at a time, and the view's estimate counts them so.
-- AUTO fills the deck for a launch after both at once in 9 minutes; with one elevator that waited for each jet to reach its place it took 30.
-- For launch and recovery at once 10 jets of that wing stay on deck and 17 are below. It depends on the order they get away in: that each goes to the place planned for it was tried, and over three wings no more stayed on deck.
+- AUTO fills the deck for a launch after both at once in 6 minutes with elevator 4, in 9 to 10 while the rescue helicopter stands on it; with one elevator that waited for each jet to reach its place it took 30.
+- For launch and recovery at once 11 jets of that wing stay on deck and 16 are below. It depends on the order they get away in: that each goes to the place planned for it was tried, and over three wings no more stayed on deck.
 - One question for the next tow takes less than 0.25 seconds as a rule and 1 to 2.5 at the most, in the other thread. What was found is remembered as well as what was not, and which places are clear of whom. The 25 orders HANDLER gave on 2026-12-28, which had ended with nothing moving, were given again: every jet got away, the longest wait was four
   minutes, and a RESPOT and AUTO filled the deck to 21 again.
 - When HANDLER orders a jet out of the stack, one that shuts it in may be sent below, because nobody else is to park on the bow or the angle while the deck is set for a launch. AUTO brings it up again, HANDLER by RAISE.
@@ -63,6 +72,8 @@ wants no saved layouts and no fixed "never" rules: the deck is to work out what 
 Searched in `crc-sync/src`:
 
 - **Places**: the lists `order`, `zones`, `R1`-`R6` and `P1`, `P2` are gone; `layout.js` is the only code that chooses a place, for AUTO, for a tow whose place is taken and for one that comes up.
+- **Who is over an elevator**: `opening.js` asks `outline.js` for the shapes. It replaces the circle of 14 m round an elevator's middle (`isOverHole`), which was too small at the corners and looked at an aircraft's middle only; the circle of
+  12 m in `lifts.js` stays for another question, who rides on it. crc-desktop draws the same outlines; a test there keeps the two equal.
 - **What stays clear**: `catapult-area.js` (ADR 0233) is used, not repeated. `isAllowed` in `geometry.js` is gone.
 - **Ways, tows, elevators, hangar, outlines**: `way.js`, `tows.js`, `hangar.js` and `outline.js` do it as before. `lifts.js` is the elevators' part of `tows.js`, moved out of it.
 - **What is remembered**: `no-way.js` (ADR 0233) had it for one deck as a whole; it now keeps who was in the way, and the ways found. There is no second memory. `cells.js` replaces the table of deck cells in `way-room.js`.

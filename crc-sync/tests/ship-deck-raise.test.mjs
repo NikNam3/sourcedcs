@@ -60,7 +60,7 @@ test('an answer about who comes up holds no longer once one was sent to an eleva
   assert.notEqual(key(SIX), key({ ...SIX, 400: below(0, { lift: '1' }) }));
 });
 
-test('AUTO fills the deck for a launch: two elevators at once, two jets a ride, while others are towed; nobody over a hole or near another', async () => {
+test('AUTO fills the deck for a launch: several elevators at once, two jets a ride, while others are towed; nobody over a hole or near another', async () => {
   const k = rollingKit({ sides: BIG.map(j => j.side), airWing: BIG }).start(), seen = { lifts: 0, ride: 0, both: false, over: new Set(), near: Infinity };
   const isDone = () => { const { jets, lifts, isRespotDue } = k.values(); return !isRespotDue && Object.values(jets).every(j => j.queue === null && !['TOWED', 'RIDING'].includes(j.state) && j.lift === null) && Object.values(lifts).every(l => l.state === 'AT_DECK'); };
   const run = async (minutes, look = () => {}) => { let s = 0, still = 0; for (; s < minutes * 60 && still < 45; s += 1) { await k.sec(1); look(); still = isDone() ? still + 1 : 0; } return (s - still) / 60; };
@@ -83,7 +83,7 @@ test('AUTO fills the deck for a launch: two elevators at once, two jets a ride, 
     }
   });
   assert.ok(count() > before, `${before} -> ${count()}`);
-  assert.deepEqual([seen.lifts, seen.ride, seen.both, [...seen.over]], [2, 2, true, []]);
+  assert.deepEqual([seen.lifts, seen.ride, seen.both, [...seen.over]], [3, 2, true, []]);
   assert.ok(seen.near > 0.5, `${seen.near} m`);
   assert.ok(took < 13, `${took} minutes`);
   assert.equal(isDone(), true);

@@ -52,7 +52,7 @@ function bandsOf({ plan, setFor, landers, lifts }) {
 const distanceTo = (outline) => (p) => (G.isInside(outline, p) ? 0 : G.toEdge(outline, p));
 
 function roomToPark(q) {
-  const bands = [...bandsOf(q), distanceTo(q.plan.island)], ways = keptWays(q.plan, q.setFor);
+  const bands = [...bandsOf(q), distanceTo(q.plan.island), ...q.lifts.map(no => distanceTo(q.plan.elevators[no].opening))], ways = keptWays(q.plan, q.setFor);
   return (p, type) => (C.isInner(q.plan, C.cellsOf(q.plan).of(p)) || (mayStandAt(q.plan, p) && areWheelsOn(q.plan, p))) && !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
 }
 

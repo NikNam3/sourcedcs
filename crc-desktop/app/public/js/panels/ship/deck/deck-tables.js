@@ -41,11 +41,13 @@ function launchRow(look, pick) {
 const GOES = { GOING_DOWN: 'DOWN', AT_HANGAR: 'HANGAR', GOING_UP: 'UP' };
 /** An elevator: where it goes, else who or what keeps it, else free. */
 function liftRow(look, no, { state }) {
-  const { by, isShut, isKept } = look.picture.deck.lifts?.[no] ?? { by: [] }, name = `EL ${no}`;
+  const { by, over = [], isShut, isKept } = look.picture.deck.lifts?.[no] ?? { by: [] }, name = `EL ${no}`;
+  const names = (all) => all.slice(0, 3).map(side => nameOf(look, side)).join(' ');
+  if (state === 'AT_HANGAR' && over.length) return row(name, `${GOES[state]} ${names(over)}`, '', 'It waits below: they are over its opening');
   if (state !== 'AT_DECK') return row(name, GOES[state], '', 'It moves, or waits at the hangar');
-  if (by.length) return row(name, by.slice(0, 3).map(side => nameOf(look, side)).join(' '), '', 'Not free: they stand on it or are towed to it');
+  if (by.length) return row(name, names(by), '', 'Not free: they stand on it or over its opening, or are towed to it');
   if (isShut) return row(name, 'LA', '', 'Not free: the landing area is in use');
-  if (isKept) return row(name, 'PLAYERS', '', 'Not free: its spots are kept for players');
+  if (isKept) return row(name, 'PLAYERS', '', 'Not free: the next player comes to a spot on it');
   return row(name, 'FREE', 'ok', 'Free to lower or raise a jet');
 }
 

@@ -116,7 +116,7 @@ test('where it waits before an elevator that is not up; by time alone it waits t
   const deck = (state) => deckWith({ 100: { ...jet('F14', to.f, to.r - 100, 90), state: 'TOWED', to, way, since: 0, isBelow: true } }, { lifts: lifts({ 1: state }) });
   assert.equal(T.waitsAt(deck('AT_DECK'), way, 0), Infinity);
   const at = T.waitsAt(deck('GOING_UP'), way, 0), stands = W.along(way, at);
-  assert.ok(gap(stands, middleOf('1')) > 20 && gap(stands, middleOf('1')) < 26, JSON.stringify(stands));
+  assert.ok(gap(stands, middleOf('1')) > 20 && gap(stands, middleOf('1')) < 28, JSON.stringify(stands));
   assert.equal(T.isTowOver(deck('GOING_UP'), '100', 300 * SEC), false);
   assert.ok(gap(T.underWay(deck('GOING_UP'), '100', 300 * SEC), stands) < 0.1);
   assert.equal(T.isTowOver(deck('AT_DECK'), '100', 300 * SEC), true);

@@ -26,6 +26,7 @@ const G = require('../../ship/deck/geometry.js');
 const R = require('../../ship/deck/room.js');
 const T = require('../../ship/deck/tows.js');
 const L = require('../../ship/deck/lifts.js');
+const { standingOver } = require('../../ship/deck/opening.js');
 const { isInCatapultArea } = require('../../ship/deck/catapult-area.js');
 const { areWheelsOn, inboard } = require('../../ship/deck/way-room.js');
 const { deckWants } = require('../../ship/deck-wants.js');
@@ -78,6 +79,13 @@ function withdrawn(jets) {
   return Object.fromEntries(Object.entries(jets).map(([side, j]) => [side, isOff(j) ? { ...j, isBelow: false, queue: null, to: j.state === 'TOWED' ? j.to : null } : j]));
 }
 
+/** No elevator for it: who stands over those that are at the deck. */
+function noLift(deck) {
+  const over = Object.keys(deck.lifts).filter(no => deck.lifts[no].state === 'AT_DECK').flatMap(no => standingOver(deck, no));
+  const names = [...new Set(over.map(({ side, unit }) => side ?? Object.keys(deck.jets).find(s => deck.jets[s].unit === unit) ?? 'a jet'))];
+  return refuse('NO_ELEVATOR', names.length ? { detail: names.join(' ') } : {});
+}
+
 /** Where each goes is found by itself (ship/deck/layout.js) and comes with `park`. */
 const respot = worked(['setFor'], ({ v, args: { setFor }, ctx }) => {
   if (!SETS.includes(setFor)) return badArgs(`set for ${SETS.join(', ')}`);
@@ -123,13 +131,13 @@ const turn = worked(['side', 'h'], ({ v, args: { side, h }, ctx, deck, jet }) =>
 
 const lower = worked(['side'], ({ v, args: { side }, ctx, deck, jet }) => {
   if (jet.state !== 'STANDING' || jet.isBelow) return wrong(`${side} is ${jet.isBelow ? 'going below' : jet.state}`);
-  return L.hasLift(deck, side) ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : refuse('NO_ELEVATOR');
+  return L.hasLift(deck, side) ? put(v, side, { to: null, isBelow: true, queue: lastInLine(v), isByHand: isHand(ctx) }) : noLift(deck);
 });
 
 const raise = worked(['side'], ({ v, args: { side }, ctx, deck, use, jet }) => {
   if (jet.state !== 'HANGAR' || jet.lift !== null) return wrong(`${side} is ${jet.lift === null ? jet.state : `at elevator ${jet.lift}`}`);
   const free = L.liftToRaise(deck, use, no => T.isCrossed(deck, no, ctx.now));
-  if (!free) return refuse('NO_ELEVATOR');
+  if (!free) return noLift(deck);
   const goes = put(v, side, { lift: free.lift, isBelow: false, isByHand: isHand(ctx) });
   return v.lifts[free.lift].state === 'AT_DECK' ? { ...goes, ...liftTo(v, free.lift, 'GOING_DOWN', ctx.now) } : goes;
 });
