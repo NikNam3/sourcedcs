@@ -89,3 +89,14 @@ test('one that landed gets fuel, then weapons from a cart that is brought and ta
   assert.deepEqual(seen, ['FUEL CALLED', 'FUEL FUELLING', 'ARM CALLED', 'ARM BRINGING', 'ARM LOADING', 'ARM RETURNING']);
   for (const cart of Object.values(s.teams().carts)) assert.ok(cart.side === null && G.gap(cart.way?.at(-1) ?? cart.at, cart.home) < 1);
 });
+
+test('while the landing area is not closed some stand at the foul line and the LSOs on their platform; nobody stands in it when it is READY', () => {
+  const s = kit(), { landing } = require('../src/flight/ship/deck/plans/nimitz.js').teams;
+  const area = (state) => { const w = s.k.world(), p = w.places[SHIP], f = p.facts.landingArea; s.k.setWorld({ ...w, places: { ...w.places, [SHIP]: { ...p, facts: { ...p.facts, landingArea: { ...f, state, version: f.version + 1 } } } } }); };
+  area('FOUL');
+  until(s, () => Object.entries(landing).every(([id, [f, r]]) => G.gap(teamPlaces(s.deck(), s.k.now())[id], { f, r }) < 1.5), 240);
+  area('READY');
+  for (let i = 0; i < 30; i += 1) { s.second(); for (const [id, p] of Object.entries(teamPlaces(s.deck(), s.k.now()))) assert.ok(!G.isInLandingArea(s.deck().plan, p), id); }
+  area('CLOSED');
+  until(s, () => Object.keys(landing).every(id => { const m = s.teams().people[id]; return G.gap(teamPlaces(s.deck(), s.k.now())[id], m.home) < 2.5; }), 240);
+});

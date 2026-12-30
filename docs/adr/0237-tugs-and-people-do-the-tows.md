@@ -21,6 +21,7 @@ Jets of the air wing rolled by themselves, as many at once as had a way. On a ca
 8. **One that landed gets fuel, then weapons** (`needs` of the fact), where it stands, once no jet waits for a tow: two people beside it for the fuel; for the weapons two who push one of two carts to it and back. Never both at once. The times are
    ours. DCS arms and fuels a player's jet itself: this is what is seen on deck, and no jet waits for it.
 9. **The deck never stops for want of a team**: where nobody gets to a jet for two minutes and nothing else moves, it is pushed by hand.
+10. **While the landing area is not CLOSED** a yellow shirt and two hook runners stand outside the foul line and two LSOs on their platform. They go when it is prepared (FOUL): once it is READY nobody crosses it.
 
 ## Does this duplicate any existing or new system?
 
@@ -34,5 +35,5 @@ alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DC
 - Teams, directors and those who fuel or arm are looked for in the thinker's thread (questions `team`, `guide`, `service`): in the server's own thread a respot takes some 10 ms a second (mean), seldom over 100. It had been 57, and the server relays the radio.
 - A respot with five tugs takes about 35 to 50 minutes on the ship; with tows alone it was 7 to 8.
 - Before it goes on a server: how often the world file is written while people walk.
-- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, a player's jet fuelled with its engines on. Directors for players are ADR 0238.
+- Not in it yet: people on the ground in DCS (nothing is shown there), a player's jet fuelled with its engines on. Directors for players are ADR 0238.
 - The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

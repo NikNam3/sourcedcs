@@ -85,7 +85,7 @@ function jobInputs(deck, now) {
 }
 
 const TURNS = 6, turnOf = (id) => [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TURNS;
-/** Whoever stands where a tow comes by, or a pilot taxis, steps aside; free ones go to the catapult that launches, off an elevator, and to their shelter when nothing was to be done for a while. One goes with each call. */
+/** Whoever stands where a tow comes by, or a pilot taxis, steps aside; free ones go to the catapult that launches, or the foul line while the landing area is not CLOSED (before it is READY: nobody crosses it then), off an elevator, and to their shelter when nothing was to be done for a while. One goes with each call. */
 function walkInputs(deck, use, now) {
   const { teams, plan, jets } = deck, openings = Object.values(plan.elevators).map(e => e.opening), standing = standingOn(deck), comesBy = C.sweeper(deck, now);
   const isTaken = (p) => Object.values(jets).some(j => j.at && ['STANDING', 'TOWED'].includes(j.state) && G.gap(j.to ?? j.at, p) < HOME_M + 5);
@@ -102,9 +102,9 @@ function walkInputs(deck, use, now) {
       continue;
     }
     if (M.isMoving(m, now) || (job && job.state !== 'READY')) continue;
-    const at = M.placeOf(m, now), isTug = m.role === 'TUG', need = needOf(m), isAtWork = m.side === null && m.cat !== null && use.launching.includes(m.cat);
-    const isAside = isInWay(at, need) && !isAtWork, isOn = !isAtWork && ((!job && standing.some(o => awayFrom(o, at) < need - 0.2)) || openings.some(o => G.isInside(o, at)) || isShut(deck, use, at));
-    const goal = isAtWork ? pointOf(plan.teams.stations[m.cat][Number(id.at(-1)) - 1]) : isTug ? [m.home, ...[...plan.teams.tugs, ...plan.teams.aside].map(pointOf)].find(p => !isTaken(p) && !isInWay(p, need) && !(p !== m.home && Object.entries(teams.tugs).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < HOME_M - 1))) : [m.home, ...homes].find(p => isClear(p, need) && !(p !== m.home && M.allOf(teams).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < THERE_M)));
+    const at = M.placeOf(m, now), isTug = m.role === 'TUG', need = needOf(m), isAtCatapult = m.side === null && m.cat !== null && use.launching.includes(m.cat), post = m.side === null && !isAtCatapult && !use.isLandingAreaClosed ? plan.teams.landing[id] ?? null : null, isAtWork = isAtCatapult || post !== null;
+    const isAside = isInWay(at, need) && !isAtCatapult, isOn = !isAtWork && ((!job && standing.some(o => awayFrom(o, at) < need - 0.2)) || openings.some(o => G.isInside(o, at)) || isShut(deck, use, at));
+    const goal = post ? pointOf(post) : isAtWork ? pointOf(plan.teams.stations[m.cat][Number(id.at(-1)) - 1]) : isTug ? [m.home, ...[...plan.teams.tugs, ...plan.teams.aside].map(pointOf)].find(p => !isTaken(p) && !isInWay(p, need) && !(p !== m.home && Object.entries(teams.tugs).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < HOME_M - 1))) : [m.home, ...homes].find(p => isClear(p, need) && !(p !== m.home && M.allOf(teams).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < THERE_M)));
     const isIdle = m.side === null && now - (m.way ? M.arrivesAt(m) : m.since ?? -Infinity) >= IDLE_MS;
     if (job ? !isAside : !(isAside || isOn || isAtWork || (isIdle && Math.floor(now / 1000) % TURNS === turnOf(id)))) continue; // those who only go back do it a few at a time
     const isAway = goal && G.gap(goal, at) >= THERE_M, room = isAtWork ? { ...use, launching: use.launching.filter(no => no !== m.cat) } : use;
