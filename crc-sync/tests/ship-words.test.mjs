@@ -80,3 +80,11 @@ test('who may write is said with each field', () => {
   assert.deepEqual(may(SHIP, 'CV_DEP'), ['shipNumbers']);
   assert.deepEqual(may(cat(1), 'CV_PRIFLY'), ['catapult']);
 });
+
+test('the Delta is PRIFLY\'s to write in Case I only', () => {
+  const k = shipKit();
+  const isWritable = () => optionsFor(k.world(), SHIP, 'CV_PRIFLY', ['CV_PRIFLY'], k.ctx()).delta.writable;
+  assert.equal(isWritable(), true);
+  assert.equal(k.type('CV_PRIFLY', SHIP, 'CASE 3').refusal, undefined);
+  assert.equal(isWritable(), false);
+});
