@@ -14,7 +14,7 @@ DCS has directors for players, but they are faulty in multiplayer and off on the
 2. His way is the one `way-out.js` finds, looked for beside the server's work (question `guide`).
 3. **One director for each stretch of the way**, some 38 m. Each stands still: beyond the end of his stretch, where the pilot sees him, clear of the aircraft all along. When the stretch is passed the next one has the pilot and the first is free. A director on foot is slower than a jet that taxies, so nobody walks along.
 4. What is shown is worked out each second from where the aircraft is: AHEAD, LEFT, RIGHT, STOP. STOP too while a tow comes across.
-5. At the catapult the last one holds him at STOP until he is launched; at a place to park for eight seconds.
+5. At the catapult the last one holds him at STOP until he is launched, and shows him first to unfold the wings (not a Tomcat), then to lower the launch bar; at a place to park for eight seconds.
 6. **Nobody crosses before a led pilot** where he could be by then, and whoever stands on his way steps aside.
 7. A pilot who goes elsewhere is let go, and led anew from there. Nothing depends on him following.
 
@@ -30,4 +30,4 @@ The job is `GUIDE` in the fact `deckTeams`, with the way and the stretches in it
 ## Consequences
 
 - Tested with a pilot who sees nothing but the signals (`tests/ship-deck-directors.test.mjs`), and in the deck simulator.
-- Open: the gestures in DCS; a mark over the director's head for that pilot; wings and launch bar signals at the catapult; steering a player who taxies much faster than 3 m/s.
+- Open: the gestures in DCS; a mark over the director's head for that pilot; one who lands while the deck is still packed for a launch may be led into the passage by the island (-63/18, -78/26), and no jet gets past while he sits there; steering a player who taxies much faster than 3 m/s.

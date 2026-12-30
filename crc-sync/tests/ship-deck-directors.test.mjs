@@ -14,7 +14,7 @@ function kit(u) {
   k.lookups.deckUnits = () => ({ here: [pilot], left: [], towed: {}, lost: [] });
   const deck = () => R.deckOf(k.world(), SHIP, k.lookups), jobs = () => k.fact(SHIP, 'deckTeams').values.jobs, side = () => Object.keys(jobs()).find(s => jobs()[s].kind === 'GUIDE') ?? null;
   function fly({ signal }) {
-    const by = { AHEAD: 0, RIGHT: 1, LEFT: -1, STOP: null }[signal];
+    const by = { AHEAD: 0, RIGHT: 1, LEFT: -1 }[signal] ?? null; // any other: he stands
     if (by === null) return;
     for (let i = 0; i < 4; i += 1) { pilot.h = ((pilot.h + by * 2.5) % 360 + 540) % 360 - 180; const a = pilot.h * Math.PI / 180, m = (by ? 1.6 : 2.5) / 4; pilot.f += Math.cos(a) * m; pilot.r += Math.sin(a) * m; }
   }
@@ -42,6 +42,7 @@ test('told to taxi he is led onto his catapult, and held there', () => {
   assert.ok(G.gap(s.pilot, end) < 3.5, `${G.gap(s.pilot, end).toFixed(1)} m off`);
   for (let i = 0; i < 30; i += 1) s.second();
   assert.equal(s.seen.at(-1).signal, 'STOP'); assert.equal(s.jobs()[s.side()].state, 'STOPPED');
+  assert.deepEqual(s.seen.slice(-5).map(x => x.signal).filter(x => x !== 'STOP'), ['UNFOLD', 'BAR_DOWN']);
 });
 
 test('from the wires one director after the other leads him to a place to park, then they are free', () => {
