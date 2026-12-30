@@ -26,6 +26,7 @@ const { windowsOf, runningWindow } = require('./reads.js');
 const { isAhead } = require('./windows.js');
 const { MINUTE_MS } = require('./limits.js');
 const { deckUse } = require('./deck-use.js');
+const { beginInput, teamInputs, towsDue, followInput, isLetGo, isSecured } = require('./deck/teams.js');
 const { deckWants } = require('./deck-wants.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
@@ -81,11 +82,11 @@ function placeFor(deck, side, now, think) {
 }
 
 function towInputs(deck, use, now, think) {
-  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now)).map(side => [side, placeFor(deck, side, now, think)]).filter(([, at]) => at !== undefined);
+  const over = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && T.isTowOver(deck, s, now) && isLetGo(deck, s)).map(side => [side, placeFor(deck, side, now, think)]).filter(([, at]) => at !== undefined);
   const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
-  const round = isRolling ? think('reroute', { use, now }) : null, next = round || !isWaiting ? null : think('start', { use, now });
-  const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side).slice(0, 1).map(side => ['halt', { side }]);
-  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
+  const round = isRolling ? think('reroute', { use, now }) : null, next = round || !isWaiting || deck.teams ? null : think('start', { use, now });
+  const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side && isLetGo(deck, s)).slice(0, 1).map(side => ['halt', { side }]);
+  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round && !followInput(deck, round.side, now) ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
 }
 
 const RIDE_MS = Object.freeze({ GOING_DOWN: L.DOWN_MS, AT_HANGAR: 0, GOING_UP: L.UP_MS });
@@ -95,7 +96,7 @@ function liftInputs(deck, use, now) {
     if (state === 'AT_HANGAR' && (!isLiftDone(deck, lift) || T.keepsLift(deck, lift, now).length)) return [];
     if (state !== 'AT_DECK') return now >= since + RIDE_MS[state] ? [['lifted', { lift }]] : [];
     const { sides, isAwaited } = L.onLift(deck, lift), isReady = sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null);
-    return isReady && !isAwaited && !T.keepsLift(deck, lift, now).length && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
+    return isReady && !isAwaited && isSecured(deck, sides) && !T.keepsLift(deck, lift, now).length && (use.isLandingAreaClosed || !deck.plan.elevators[lift].isInLandingArea) ? [['ride', { lift }]] : [];
   });
 }
 
@@ -113,6 +114,16 @@ function autoInputs(world, ship, deck, use, now, think) {
   return move ? [move] : [];
 }
 
+/** Tugs and people, where her file has them: the tows wait for them (docs/adr/0237). */
+function crewInputs(deck, tugs, use, now, think, as) {
+  const begin = beginInput(deck, tugs), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
+  if (begin) return as('deckTeams', [begin]);
+  const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followInput(deck, round.side, now) : null;
+  if (follow) return as('deckTeams', [follow]);
+  const own = teamInputs(deck, use, now), tows = own.length || !isWaiting ? { jets: [], teams: [] } : towsDue(deck, use, now, think);
+  return [...as('deckTeams', [...own, ...tows.teams]), ...as('deckJets', tows.jets)];
+}
+
 /** @returns {object[]} Inputs, source `world`; only the first is certain to fit once another was applied */
 function deckInputs(world, ship, lookups, now) {
   const handled = lookups.deckPlanOf(ship), deck = R.deckOf(world, ship, lookups);
@@ -122,7 +133,8 @@ function deckInputs(world, ship, lookups, now) {
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
   const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, () => think('hangar', { now })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
-  return due.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact: 'deckJets', kind, args }));
+  const as = (fact, inputs) => inputs.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact, kind, args }));
+  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as) : [])];
 }
 
 module.exports = { deckInputs };

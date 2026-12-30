@@ -1,0 +1,69 @@
+// Tugs and people do the tows of a flight deck (docs/adr/0237).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { shipKit, deckFile, SHIP, WING } from './helpers/ship-kit.mjs';
+const require = createRequire(import.meta.url);
+const { deckInputs } = require('../src/flight/ship/deck-due.js'), R = require('../src/flight/ship/deck/room.js');
+const { placesOf: teamPlaces } = require('../src/flight/ship/deck/crew-room.js'), G = require('../src/flight/ship/deck/geometry.js');
+const { checkDeckPlan } = require('../src/facility/schema-ship-deck.js');
+
+const FEW = WING.slice(0, 8);
+function kit(more = { teams: { tugs: 5 } }) {
+  const k = shipKit({ files: [deckFile({ airWing: FEW, ...more })] });
+  const jets = () => k.fact(SHIP, 'deckJets').values.jets, teams = () => k.fact(SHIP, 'deckTeams').values, deck = () => R.deckOf(k.world(), SHIP, k.lookups);
+  function second(n = 1) {
+    for (let i = 0; i < n; i += 1) {
+      k.at(k.now() + 1000);
+      for (let m = 0; m < 60; m += 1) { const [due] = deckInputs(k.world(), SHIP, k.lookups, k.now()); if (!due) break; const r = k.apply(due); assert.equal(r.refusal, undefined, `${due.kind}: ${r.refusal} ${r.detail}`); }
+    }
+  }
+  second();
+  return { k, jets, teams, deck, second };
+}
+const until = (s, is, most = 900) => { for (let i = 0; i < most; i += 1) { if (is()) return i; s.second(); } assert.fail('not within the time'); };
+const free = (s) => Object.values(s.teams().tugs).filter(t => t.side === null).length;
+
+test('a file without teams: nobody is there, and a jet rolls by itself', () => {
+  const s = kit({});
+  assert.deepEqual(s.teams(), { tugs: {}, people: {}, jobs: {} });
+});
+
+test('the file names two tugs or more, and no more than the ship has room for', () => {
+  const plan = { orders: true, plan: 'NIMITZ', airWing: [] };
+  assert.equal(checkDeckPlan('x', { ...plan, teams: { tugs: 5 } }), null);
+  for (const teams of [{ tugs: 1 }, { tugs: 6 }, { tugs: 5, people: 3 }, null]) assert.match(checkDeckPlan('x', { ...plan, teams }), /teams/);
+});
+
+test('a tow: the team comes, takes the jet, brings it, chains it and is free again', () => {
+  const s = kit(), side = '308', seen = []; // the one nobody shuts in
+  assert.equal(Object.keys(s.teams().tugs).length, 5); assert.equal(Object.keys(s.teams().people).length, 24);
+  assert.equal(s.k.type('CV_HANDLER', SHIP, `TOW ${side} -20/5/0`).refusal, undefined);
+  until(s, () => { const j = s.teams().jobs[side]; if (j && seen.at(-1) !== j.state) { seen.push(j.state); if (['CALLED', 'ATTACHING', 'UNCHAINING', 'READY'].includes(j.state)) assert.equal(s.jets()[side].state, 'STANDING'); } return seen.length && !j; });
+  assert.deepEqual(seen.filter(x => x !== 'READY'), ['CALLED', 'ATTACHING', 'UNCHAINING', 'TOWING', 'SECURING']);
+  assert.equal(free(s), 5);
+});
+
+test('one tug always stands by, and no one is at two jets', () => {
+  const s = kit();
+  s.k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'respot', args: { setFor: 'RECOVERY' } });
+  let most = 0;
+  until(s, () => {
+    const { jobs } = s.teams(), ids = Object.values(jobs).flatMap(j => [j.tug, ...j.people]);
+    assert.ok(free(s) >= 1); assert.equal(new Set(ids).size, ids.length); most = Math.max(most, Object.keys(jobs).length);
+    for (const [side, j] of Object.entries(s.jets())) if (j.state === 'TOWED') assert.ok(jobs[side], side);
+    return !s.k.fact(SHIP, 'deckJets').values.isRespotDue && Object.values(s.jets()).every(j => j.queue === null && !['TOWED', 'RIDING'].includes(j.state)) && !Object.keys(jobs).length;
+  }, 3600);
+  assert.ok(most >= 2 && most <= 4, `${most} at once`);
+});
+
+test('no elevator moves with somebody on it', () => {
+  const s = kit(), side = '308';
+  s.k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'lower', args: { side } });
+  let wasBelow = false; // the automatic crew brings it up again: there is room
+  until(s, () => {
+    const d = s.deck(); wasBelow ||= s.jets()[side].state === 'HANGAR';
+    for (const [no, l] of Object.entries(d.lifts)) if (l.state !== 'AT_DECK') for (const [id, p] of Object.entries(teamPlaces(d, s.k.now()))) assert.ok(!G.isInside(d.plan.elevators[no].opening, p), `${id} at elevator ${no}`);
+    return wasBelow && Object.values(d.lifts).every(l => l.state === 'AT_DECK');
+  });
+});

@@ -8,7 +8,7 @@
 //   - none is put at its place before all that DCS has room for are there: DCS puts those that come late where nobody stands, which may be another's place. Then all
 //     move in one moment
 //   - one that DCS does not have any more was destroyed: `lostOf`, and no display object takes its place
-//   - a tow waits for a player whose aircraft, wings open, is on its next metres, and for one that moves near them, whichever way; for a tow that began before
+//   - a tow waits for a person or a tug on its next metres (docs/adr/0237), for a player whose aircraft, wings open, is on its next metres, and for one that moves near them, whichever way; for a tow that began before
 //     it, for one it would run into, for a jet that stands on them, and before an elevator that is not up: it never goes through one. Another way is found
 //     meanwhile (deck/tows.js rerouteDue), but not for one that only waits for its own elevator
 //   sees(d, answer)        what the look (dcs-deck-lua.js) found of them · asleep(d)  the sides still to be woken · woke(d, sides)
@@ -22,6 +22,8 @@ const { isOverAny } = require('../../../flight/ship/deck/opening.js');
 const { isLoose } = require('../../../flight/ship/deck/room.js');
 const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
 const { gapOf } = require('../../../flight/ship/deck/outline.js');
+const C = require('../../../flight/ship/deck/crew-room.js');
+const { needOf, awayFrom } = require('../../../flight/ship/deck/crew-near.js');
 
 const AWAKE_MS = 5_000;                       // after it was told to start
 const AHEAD_M = Object.freeze([2, 4, 6, 8, 10, 12, 14, 16, 18]);
@@ -30,6 +32,7 @@ const NEAR_M = 10, BESIDE_M = 0.5, LESS_M = 0.05;            // nearer than that
 const CLEAR_M = 2;                            // between a towed jet and a pilot's, wing to wing
 const MOVES_M = 1, MOVES_IN_MS = 3_000, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in so long is taxiing; from the next metres; until so long after it stopped
 const BLOCKED_MS = 15_000, STUCK_MS = 120_000; // another way is looked for; its tow is broken off
+const WALKER_M = 20, WALKERS_NEXT = 4;          // people and tugs so near are looked at, on so many of the next places
 const MISSING_MS = 10_000;                    // the hook has said nothing of it for so long: it is looked for
 
 const wayKey = (jet) => `way ${jet.since}`;
@@ -98,6 +101,16 @@ function createRolling({ clock, wallClock }) {
     });
   }
 
+  /** Tugs and people but for those who go with a tow: { p, need, side }. */
+  function walkersOf(deck) {
+    const at = C.placesOf(deck, clock.now()), { tugs, people, jobs } = deck.teams, all = { ...tugs, ...people };
+    deck.teamsOf = Object.fromEntries(Object.entries(jobs).filter(([, j]) => j.state === 'TOWING').map(([side, j]) => [side, [j.tug, ...j.people].map(id => ({ p: at[id], need: needOf(all[id]) }))]));
+    return Object.entries(all).filter(([, m]) => jobs[m.side]?.state !== 'TOWING').map(([id, m]) => ({ p: at[id], need: needOf(m) }));
+  }
+  /** Whether somebody is under it, or before its tug, on the next metres, nearer than now. */
+  const isOnSomebody = (d, type, here, next) => d.walkers.some(({ p, need }) => next.some(q => G.gap(q, p) < WALKER_M && ((awayFrom({ ...q, type }, p) < need && awayFrom({ ...q, type }, p) < awayFrom({ ...here, type }, p) - LESS_M)
+    || (C.isAtTug({ ...q, type }, p, need) && !C.isAtTug({ ...here, type }, p, need)))));
+
   /** How far it has come on its way. What the hook last said may be of the way before: then it is still at the start of this one. */
   function comeAlong(d, side, jet) {
     const known = d.rolling.jets.get(side), seen = known ? hook.onDeck(known.id) : null;
@@ -113,6 +126,7 @@ function createRolling({ clock, wallClock }) {
     const isInWay = (q, o) => (G.gap(o, q) < NEAR_M && G.gap(o, q) < G.gap(o, here) - BESIDE_M) || isInto(q, o, []);
     /** Whether it would run into that tow: where it stands, held itself, or where it will be when this one gets there, some metres more or less. The one that began earlier trusts the other to stop, but for the nearest metres. */
     const isMet = ([s, j]) => {
+      if (j.since < jet.since && isOnSomebody({ walkers: d.teamsOf?.[s] ?? [] }, jet.type, here, next.slice(0, WALKERS_NEXT))) return true;
       const { isWaiting, blockedAt } = d.rolling.jets.get(s), its = W.wayOf(j), from = comeAlong(d, s, j), until = W.lengthOf(its), isOlder = j.since < jet.since || (j.since === jet.since && s < side);
       const at = (m) => ({ ...W.along(its, Math.min(until, Math.max(from, from + m))), type: j.type });
       if (isWaiting || blockedAt !== null) return next.some(q => isInWay(q, at(0)));
@@ -120,7 +134,7 @@ function createRolling({ clock, wallClock }) {
     };
     const towed = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'TOWED' && isRolling(d, s));
     const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(j) }));
-    const isBeforeHole = waitsAt(d, way, seen.alongM, jet.type) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
+    const isBeforeHole = waitsAt(d, way, seen.alongM, jet.type) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || isOnSomebody(d, jet.type, here, next.slice(0, WALKERS_NEXT)) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
     known.isWaiting = isBeforeHole && isOverAny(d, { ...jet.to, type: jet.type }); // the elevator it goes to comes: no other way helps, and it is not stuck
     known.blockedAt = is && !known.isWaiting ? known.blockedAt ?? wallClock.now() : null;
     return is;
@@ -133,12 +147,13 @@ function createRolling({ clock, wallClock }) {
     use(groundHook) { hook = groundHook; },
     /** Whether it has to be looked at which jets there are: another mission, or the hook has just come. */
     isStale: (d) => hook !== null && hook.isDeckUp() && d.rolling?.mission !== hook.mission(),
-    work(d, { jets, lifts }, units) {
+    work(d, { jets, lifts, teams = null }, units) {
       if (!isUp(d)) return;
       watch(d, units);
-      const deck = { ...d, jets, lifts, units }, there = [...d.rolling.jets].filter(([, { id }]) => id !== 0);
+      const deck = { ...d, jets, lifts, units, teams, towed: teams ? this.towedOf(d, jets) : {} }, there = [...d.rolling.jets].filter(([, { id }]) => id !== 0);
       d.rolling.isPlaced ||= d.rolling.isSettled && there.every(([, known]) => isAwake(known));
       if (!d.rolling.isPlaced) return;
+      deck.walkers = teams ? walkersOf(deck) : [];
       for (const [side, known] of there) {
         if (!jets[side] || !isAwake(known)) continue;
         const order = orderFor(deck, side);

@@ -2,7 +2,7 @@
 
 // Tows on a flight deck: what may begin, what goes where, how long it takes (state page J, B, E). Pure but for what no-way.js remembers; a Deck is room.js's. The elevators are lifts.js's.
 //   minutesFor(deck, moves)         until they are all done · isTowOver(deck, side, now)
-//   startDue(deck, use, now, effort)   { side, to, way } the next tow that may begin, or null. All that have a clear way roll at once, one begins with each call. Those HANDLER ordered go first.
+//   startDue(deck, use, now, effort, { only, not })   among those sides: { side, to, way } the next tow that may begin, or null. All that have a clear way roll at once, one begins with each call. Those HANDLER ordered go first.
 //                                   Where one of a respot goes is settled here: the best place it gets to now. One that stands where nobody parks (its tow was broken off) goes before all: the others cannot pass
 //   startOf(deck, side, use, now, { effort, thorough, ways })   { to, way } for that one, or null; `ways` those of the pilots, where they are known (layout.js waysNow) · isFree(jet)   where it goes is settled when its tow begins
 //   rerouteDue(deck, use, now)      { side, way } a tow under way that somebody now stands in the way of, and its way round him from where it is; null: none, or there is no way yet: it waits (rolling.js holds it)
@@ -27,6 +27,7 @@ const { placeNow } = require('./layout.js');
 const { reachFrom } = require('./way-search.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 const { findOnce, isKnownShut, whoIsIn } = require('./no-way.js');
+const M = require('./movers.js');
 
 const STEP_M = 4;
 const AT_ONCE = 3;           // so many of those that wait a second later another one is asked first
@@ -38,7 +39,7 @@ const BESIDE_IT_M = 25;
 const BEFORE_HOLE_M = 4;      // so far before any part of it comes over an elevator that is not up a tow waits: it rolls on for a second when it is told
 const STOPS_M = 4;            // and so far ahead one is counted on to roll before it stands
 const A_RIDE = 2, RIDE_MIN = 2.5; // jets on an elevator, and how long until it can take the next: down, both rolled off, up
-const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 6 }); // of a tow not planned yet; so many are under way at once, as a rule
+const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 6, teamMin: 1.8 }); // of a tow not planned yet; so many are under way at once, as a rule
 const MINUTE_MS = 60_000;
 
 /** How far along its way, from `fromM` on, a tow waits before an elevator that is not up; Infinity: there is none on it. */
@@ -73,7 +74,8 @@ function comesOver(deck, no, side, now, aheadM, apart) {
 }
 const towsOf = (deck) => Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED');
 /** Whether a tow under way is on that elevator or has still to roll over it: lowered now it would hold it up. */
-const isCrossed = (deck, no, now) => towsOf(deck).some(side => comesOver(deck, no, side, now, Infinity));
+const isCrossed = (deck, no, now) => towsOf(deck).some(side => comesOver(deck, no, side, now, Infinity)) || crewOn(deck, no, now).length > 0;
+const crewOn = (deck, no, now) => M.whoCrosses(deck, deck.plan.elevators[no].opening, now);
 /** Who keeps an elevator from moving, up or down: those that stand over its opening and do not ride with it, and the tows that are over it or cannot stop before it.
  *  One that is held stands before it, perhaps for this very elevator: only what is truly over it counts, or each would wait for the other. One that only the clock moves is not held: its whole way counts while the elevator is up. */
 function keepsLift(deck, no, now) {
@@ -82,15 +84,15 @@ function keepsLift(deck, no, now) {
     if (its?.isHeld ?? alongOf(deck, side, now) >= waitsAt(deck, W.wayOf(jet), 0, jet.type)) return comesOver(deck, no, side, now, 0, 0);
     return comesOver(deck, no, side, now, its || deck.lifts[no].state !== 'AT_DECK' ? STOPS_M : Infinity);
   };
-  return [...L.besideOn(deck, no), ...towsOf(deck).filter(isKeeping).map(side => ({ side }))];
+  return [...L.besideOn(deck, no), ...towsOf(deck).filter(isKeeping).map(side => ({ side })), ...crewOn(deck, no, now).map(id => ({ side: id }))];
 }
 
 function minutesFor(deck, moves) {
-  const busy = Array(ABOUT.together).fill(0), below = moves.filter(m => m.to === null).length;
+  const tugs = Object.keys(deck.teams?.tugs ?? {}).length - M.SPARE_TUGS, busy = Array(deck.teams ? Math.max(1, tugs) : ABOUT.together).fill(0), below = moves.filter(m => m.to === null).length;
   for (const { side, to } of moves) {
     const jet = deck.jets[side], goal = to ?? L.placeOf(deck, deck.plan.elevators[1].places[0]);
     busy.sort((a, b) => a - b);
-    busy[0] += W.towedMs([[jet.at, goal]]) * ABOUT.longer / MINUTE_MS + ABOUT.moreM / W.FAST_MS / 60;
+    busy[0] += W.towedMs([[jet.at, goal]]) * ABOUT.longer / MINUTE_MS + ABOUT.moreM / W.FAST_MS / 60 + (deck.teams ? ABOUT.teamMin : 0);
   }
   return Math.max(...busy, below ? Math.ceil(below / A_RIDE) * RIDE_MIN + busy.reduce((sum, m) => sum + m, 0) / busy.length : 0); // the elevator's rides come on top
 }
@@ -197,8 +199,8 @@ function rerouteDue(deck, use, now, effort = { left: EFFORT }) {
 const isStranded = (deck, side) => deck.jets[side].queue !== null && R.isLoose(deck.jets[side]);
 
 /** `effort` the places looked at in one question, at the most: what was not found is remembered, so that the next one gets farther. */
-function startDue(deck, use, now, effort = { left: EFFORT }) {
-  const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
+function startDue(deck, use, now, effort = { left: EFFORT }, { only = null, not = [] } = {}) {
+  const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null && !not.includes(s) && (only?.includes(s) ?? true)).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
   const stranded = all.filter(s => isStranded(deck, s)), byHand = all.filter(s => deck.jets[s].isByHand), first = stranded.length ? stranded : byHand;
   const rest = stranded.length && isRolling ? [] : all.filter(s => !first.includes(s)), from = Math.floor(now / 1000) * AT_ONCE % Math.max(1, rest.length); // none rolls past one that is stranded; of the others each is the first to be asked in its turn
   for (const side of [...first, ...rest.slice(from), ...rest.slice(0, from)]) {

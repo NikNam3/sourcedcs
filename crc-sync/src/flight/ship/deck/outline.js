@@ -2,6 +2,7 @@
 
 // The true outline of an aircraft seen from above, wings folded, and how near two of them are (docs/adr/0233). Pure.
 //   isOver(a, opening, m)      any part of it is over that opening in the deck, [[f, r], …], or nearer than m metres to its edge
+//   fromOutline(a, p)          metres from it to a point, negative: the point is under it
 //   isNearer(a, b, m)  · gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
 // The circles of way-room.js are quick and somewhat too wide in the middle, too narrow at the wings' corners and the tail. They say who may be near, this says whether.
 // Sizes as published, the corners between them drawn by eye; DCS's own shapes are not measured, nor how far its point of each is from the middle.
@@ -56,6 +57,12 @@ const gapOf = (a, b) => Math.min(nearest(a, b), nearest(b, a));
 /** Whether they are nearer than m metres, 2 at the most: quicker than gapOf. */
 const isNearer = (a, b, m) => nearest(a, b, m) < m || nearest(b, a, m) < m;
 
+/** From an aircraft { f, r, h, type } to a point; negative: it is under it. */
+function fromOutline(a, p) {
+  const c = Math.cos(a.h * Math.PI / 180), s = Math.sin(a.h * Math.PI / 180), type = SIDE[a.type] ? a.type : 'F14', f = p.f - a.f, r = p.r - a.r;
+  return toOutline(f * c + r * s, Math.abs(r * c - f * s), SIDE[type], BOX[type]);
+}
+
 const LONG_M = 10; // no part of any is farther from its middle
 
 function isOver(a, opening, m) {
@@ -66,4 +73,4 @@ function isOver(a, opening, m) {
     || opening.some(([f, r]) => toOutline((f - a.f) * c + (r - a.r) * s, Math.abs((r - a.r) * c - (f - a.f) * s), SIDE[type], BOX[type]) < m);
 }
 
-module.exports = { gapOf, isNearer, isOver };
+module.exports = { gapOf, isNearer, isOver, fromOutline };

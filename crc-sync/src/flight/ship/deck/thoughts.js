@@ -5,7 +5,7 @@
 //   answerTo(question, deck, args)
 //     wing { airWing }        { side: { f, r, h } or null } where the jets of the file stand when a mission begins
 //     layout {}               [{ side, to }] the moves that set the deck for `setFor` (layout.js)
-//     start { use, now }      the next tow, or { moves } where none finds a way (stuck.js), reroute { use, now } another way for one, or null (tows.js)
+//     start { use, now, only, not }   the next tow, among those sides only or without those, or { moves } where none finds a way (stuck.js), reroute { use, now } another way for one, or null (tows.js)
 //     end { side }            { side, at } where a tow whose place is taken puts the jet instead, `at` null: below
 //     hangar { now }          { side, to, way } the next that rolls below, `side` null: none now, `way` null: there is none, it is put there (hangar.js)
 //     inWay {}                [side] those that stand where the deck, as it is set, has to be clear (layout.js)
@@ -63,7 +63,7 @@ const byUse = (deck, { use }) => [...byJets(deck), byLifts(deck), Object.keys(de
 const QUESTIONS = Object.freeze({
   wing: { answer: wing, key: (_, { airWing }) => airWing, isTimed: true },
   layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byStanding, isTimed: true },
-  start: { answer: (deck, { use, now }) => T.startDue(deck, use, now) ?? unstick(deck, use, now), key: byUse, isTimed: true },
+  start: { answer: (deck, { use, now, only, not }) => T.startDue(deck, use, now, undefined, { only, not }) ?? (only || not ? null : unstick(deck, use, now)), key: (deck, args) => [args.only, args.not, ...byUse(deck, args)], isTimed: true },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
   hangar: { answer: (deck, { now }) => nextRoll(deck, now), key: (deck) => [...byJets(deck), byLifts(deck), Object.values(deck.jets).map(j => [j.lift, j.since])], isTimed: true },

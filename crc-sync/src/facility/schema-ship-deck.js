@@ -10,6 +10,8 @@
 //                                           in the hangar. `code` (optional): the squawk of that side number, always the same (docs/adr/0231).
 //                                           `downMin` (optional): it begins broken in the hangar and is ready so many minutes later (docs/adr/0232)
 
+//     "teams": { "tugs": 5 }                optional (docs/adr/0237): so many tugs, one of them always standing by, and the people of her catapults do the tows. Without it a jet rolls by itself
+
 const PLANS = require('../flight/ship/deck/plans/index.js');
 const { TYPES } = require('../flight/ship/deck/types.js');
 const { isUsSpecialCode } = require('../codes/us-special-codes.js');
@@ -29,10 +31,14 @@ const isTwice = (list) => new Set(list).size !== list.length;
 /** @returns {string|null} the first problem of `deckPlan`, or null (also without one) */
 function checkDeckPlan(at, deckPlan, catapults = []) {
   if (deckPlan === undefined) return null;
-  if (!isExactly(deckPlan, KEYS)) return `${at}: carries exactly { ${KEYS.join(', ')} }`;
-  const { orders, plan, airWing } = deckPlan;
+  if (!isPlainObject(deckPlan) || !isExactly(deckPlan, [...KEYS, ...('teams' in deckPlan ? ['teams'] : [])])) return `${at}: carries exactly { ${KEYS.join(', ')} }, and teams if tugs and people do the tows`;
+  const { orders, plan, airWing, teams } = deckPlan;
   if (typeof orders !== 'boolean') return `${at}.orders: must be true or false`;
   if (!Object.hasOwn(PLANS, plan)) return `${at}.plan: must be one of ${Object.keys(PLANS).join(', ')}`;
+  if (teams !== undefined) {
+    const most = PLANS[plan].teams?.tugs.length ?? 0;
+    if (!isExactly(teams, ['tugs']) || !Number.isInteger(teams.tugs) || teams.tugs < 2 || teams.tugs > most) return `${at}.teams: must be { tugs: 2 to ${most} }`;
+  }
   const stray = catapults.find(no => !Object.hasOwn(PLANS[plan].catapults, no));
   if (stray !== undefined) return `${at}.plan: ${plan} has no catapult ${stray}, the ship's "deck" names one`;
   if (!Array.isArray(airWing) || airWing.length > MOST) return `${at}.airWing: must be a list of at most ${MOST}`;

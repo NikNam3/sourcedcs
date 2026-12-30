@@ -1,0 +1,112 @@
+'use strict';
+
+// Where tugs and people get along on a flight deck (docs/adr/0237): the quickest way on a grid, with the time in it. Pure.
+//   roadFor(deck, mover, goal, use, now, { except })   { way: [{ f, r }, …], since, long } or null: no way. `goal` a point, or a function p => whether it will do. `since`: when it sets out, later where
+//                                                      somebody comes by first. `except`: the ids nobody has to keep clear of
+//   isCaught(deck, mover, now)   a tow comes upon him on his way in the next seconds: he needs another
+//   isShut(deck, use, p)       nobody goes there: off the deck, a landing area that is READY, a catapult that launches, an elevator that is away
+// Everyone keeps clear of every aircraft by its true outline (crew-room.js), of a tow where it will be when he gets there, and of the others.
+
+const G = require('./geometry.js');
+const M = require('./movers.js');
+const C = require('./crew-near.js');
+const { towsAhead, isAtTug } = require('./crew-room.js');
+const { CELL_M, N, N_F, N_R, STEPS, at, edgeAt, eachNear, joined, openFor } = require('./foot-grid.js');
+const { isInCatapultArea } = require('./catapult-area.js');
+
+const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
+const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
+const EDGE_M = Object.freeze({ person: 0.5, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7;
+
+function isShut(deck, use, p) {
+  const { plan, lifts } = deck;
+  return !G.isOnDeck(plan, p) || (use.isLandingAreaReady && G.isInLandingArea(plan, p)) || use.launching.some(no => isInCatapultArea(plan, { h: 0, ...p }, no, 'FA18'))
+    || Object.keys(lifts).some(no => lifts[no].state !== 'AT_DECK' && G.isInside(plan.elevators[no].opening, p));
+}
+
+/** What one of that size meets: `blocked` cells, and `isMet(p, ms)` who is there so long from now. */
+function roomFor(deck, mover, use, now, except) {
+  const isTug = mover.role === 'TUG', need = C.needOf(mover), least = isTug ? EDGE_M.tug : EDGE_M.person, blocked = openFor(deck, need, least);
+  const isSpecial = use.isLandingAreaReady || use.launching.length || Object.values(deck.lifts).some(l => l.state !== 'AT_DECK');
+  for (let i = 0; isSpecial && i < N; i += 1) if (!blocked[i] && isShut(deck, use, at(i))) blocked[i] = 1;
+  const standing = C.standingOn(deck), tows = towsAhead(deck, now, AHEAD_S * 1000), all = M.allOf(deck.teams).filter(([id, m]) => m !== mover && !except.includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING');
+  const still = all.filter(([, m]) => !M.isMoving(m, now)).map(([, m]) => ({ p: M.placeOf(m, now), m: C.apart(mover.role, m.role) })), walking = all.filter(([, m]) => M.isMoving(m, now)).map(([, m]) => ({ of: m, m: C.apart(mover.role, m.role) + 0.3 }));
+  for (const s of still) eachNear(s.p, s.m, (i) => { if (G.gap(at(i), s.p) < s.m) blocked[i] = 1; });
+  const perSec = Array.from({ length: AHEAD_S + 1 }), far = REACH_M + 6;
+  /** Who is about at that second, but for those far from everything. */
+  const aboutAt = (s) => perSec[s] ??= { walkers: walking.map(w => ({ ...M.placeOf(w.of, now + s * 1000), m: w.m + 0.6 })), tows: tows.flatMap(({ at: its }) => [0, 3].map(more => its[Math.min(its.length - 1, s + more)])) };
+  const isMet = (p, ms) => {
+    const { walkers, tows: its } = aboutAt(Math.min(AHEAD_S, Math.max(0, Math.round(ms / 1000))));
+    for (const w of walkers) if ((w.f - p.f) ** 2 + (w.r - p.r) ** 2 < w.m ** 2) return true;
+    for (const o of its) if (Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && (C.awayFrom(o, p) < need + MOVING_MORE_M || isAtTug(o, p, need))) return true;
+    return false;
+  };
+  const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.3);
+  const ends = walking.map(w => ({ p: w.of.way.at(-1), m: w.m - 0.3 })), isOpenEnd = (p) => ends.every(e => G.gap(e.p, p) >= e.m); // nobody stops where another is going to
+  return { blocked, isMet, isFree, isOpenEnd };
+}
+
+/** The nearest cell that is not blocked. */
+function openCell(blocked, p, within = NEAREST * CELL_M) {
+  let best = null;
+  eachNear(p, within, (i) => { const m = G.gap(at(i), p); if (!blocked[i] && (!best || m < best.m)) best = { i, m }; });
+  return best?.i ?? null;
+}
+
+/** Soonest first. */
+function search({ blocked, isMet }, start, isEnd, goal, msPerM, firstMs) {
+  const cost = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), rows = [[start]], toGo = (i) => (goal ? G.gap(at(i), goal) : 0), first = toGo(start);
+  cost[start] = 0;
+  for (let k = 0; k < rows.length; k += 1) for (let n = 0; n < (rows[k]?.length ?? 0); n += 1) {
+    const i = rows[k][n];
+    if (done[i]) continue;
+    done[i] = 1;
+    if (isEnd(i)) { const cells = []; for (let j = i; j !== -1; j = from[j]) cells.unshift(j); return cells.map(at); }
+    const a = Math.floor(i / N_R), b = i % N_R;
+    for (const [da, db, by] of STEPS) {
+      const x = a + da, y = b + db, j = x * N_R + y, c = cost[i] + by * CELL_M;
+      if (x < 0 || y < 0 || x >= N_F || y >= N_R || blocked[j] || done[j] || c >= cost[j] - 0.001 || isMet(at(j), firstMs + c * msPerM)) continue;
+      cost[j] = c; from[j] = i; (rows[Math.max(k, Math.floor((c + toGo(j) - first) / CELL_M))] ??= []).push(j);
+    }
+  }
+  return null;
+}
+
+/** Without the corners a straight line can cut: it is there sooner then, so who comes by is looked at again. */
+function straightened(way, { isFree, isMet }, msPerM, firstMs) {
+  const out = [way[0]];
+  let gone = 0;
+  const isClear = (p, q) => { const long = G.gap(p, q), n = Math.ceil(long / 0.8); for (let k = 1; k <= n; k += 1) { const x = { f: p.f + (q.f - p.f) * k / n, r: p.r + (q.r - p.r) * k / n }; if (!isFree(x) || isMet(x, firstMs + (gone + long * k / n) * msPerM)) return false; } return true; };
+  for (let i = 0; i < way.length - 1;) {
+    let j = Math.min(way.length - 1, i + 40);
+    while (j > i + 1 && !isClear(way[i], way[j])) j = i + Math.max(1, Math.floor((j - i) * 0.7));
+    gone += G.gap(way[i], way[j]); out.push(way[j]); i = j;
+  }
+  return out;
+}
+
+function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
+  const from = M.placeOf(mover, now), room = roomFor(deck, mover, use, now, except), start = openCell(room.blocked, from) ?? openCell(room.blocked, from, OUT_M), msPerM = 1000 / M.FAST[mover.role], isPoint = typeof goal !== 'function';
+  const end = isPoint ? openCell(room.blocked, goal) : null;
+  if (start === null || (isPoint && (end === null || G.gap(at(end), goal) > 2.5))) return null;
+  if (isPoint && !room.isOpenEnd(goal)) return null;
+  if (isPoint && joined(room.blocked, start)[end] !== 2) return null;
+  const isEnd = isPoint ? i => i === end : i => goal(at(i)) && room.isOpenEnd(at(i));
+  for (const s of LATER_S) {
+    if (Array.from({ length: s }, (_, i) => i).some(i => room.isMet(from, i * 1000))) break; // he cannot wait here
+    const cells = search(room, start, isEnd, isPoint ? at(end) : null, msPerM, s * 1000);
+    if (!cells) continue;
+    const way = straightened([{ f: from.f, r: from.r }, ...cells, ...(isPoint ? [{ f: goal.f, r: goal.r }] : [])], room, msPerM, s * 1000).filter((p, i, a) => i === 0 || G.gap(p, a[i - 1]) > 0.05);
+    return { way: way.length > 1 ? way : [way[0], way[0]], since: now + s * 1000, long: G.lengthOf(way) + s / msPerM * 1000 };
+  }
+  return null;
+}
+
+/** Whether one under way is met by a tow in the next seconds: it was slower or faster than thought, or began later. */
+function isCaught(deck, mover, now) {
+  const need = C.needOf(mover), tows = towsAhead(deck, now, SOON_S * 1000);
+  for (let s = 0; s <= SOON_S; s += 1) { const p = M.placeOf(mover, now + s * 1000); if (tows.some(({ at: its }) => G.gap(its[s], p) < REACH_M + 6 && (C.awayFrom(its[s], p) < need + 0.3 || isAtTug(its[s], p, need - 0.5)))) return true; }
+  return false;
+}
+
+module.exports = { roadFor, isShut, isCaught };
