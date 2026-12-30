@@ -54,6 +54,6 @@ until the mission restarts; within 8 m of a place the wheel's turn is replaced b
 ## Amendment 2026-12-30 (live event)
 
 - Handing the deck to AUTO releases what HANDLER held by hand (`deckJets` `release`, effect row 41). Under AUTO his later tows stay, as before. At the event AUTO moved one jet of a deck full of hand-placed ones.
-- The landing area is what lies inside the painted foul lines, wingtips counted (wings folded), with 1.5 m for the tracing of the lines. Before it was the white edge lines, and LA read clear with a jet inside the foul lines.
+- The landing area is what lies inside the painted foul lines, and nothing may cross one: a nose, a tail corner or a wingtip (wings folded) over it fouls, with no margin (human). Before it was the white edge lines, and LA read clear with a jet inside the foul lines. It costs deck room: with a launch and a recovery at once 7 jets stay on deck instead of 11, 5 with six pilots to land, and the rest goes below. DCS's first and seventh places after landing lie across the starboard line: a jet there fouls and is moved (human).
 - A catapult does not open while something stands in its area (`CATAPULT_BLOCKED`), asked when it is opened only: pilots taxi into it afterwards.
 - The RESPOT key is lit only when, for a recovery, the landing area is clear too.

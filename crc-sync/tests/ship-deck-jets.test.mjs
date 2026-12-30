@@ -105,7 +105,7 @@ test('launch and recovery at once: what finds no place goes below by the elevato
   ok(k.say('RESPOT BOTH'));
   k.run(25, () => isDone(k));
   assert.ok(isDone(k));
-  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 11, `${k.count('STANDING')} on deck`);
+  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 7, `${k.count('STANDING')} on deck`);
   apart(k);
   isAllClear(k);
 });
@@ -320,7 +320,7 @@ test('AUTO: the deck is set for what comes, a spot is always free, and a jet lef
 
 test('both at once: with more pilots to land, fewer cold jets stay where they will park', () => {
   const stay = (landers) => { const d = { ...deck().deck(), landers }; return ON_DECK - layoutFor(d, 'BOTH').filter(m => m.to === null).length; };
-  assert.deepEqual([stay(0) > stay(6), stay(6) >= 7], [true, true], `${stay(0)} ${stay(6)}`);
+  assert.deepEqual([stay(0) > stay(6), stay(6) >= 5], [true, true], `${stay(0)} ${stay(6)}`);
 });
 
 test('AUTO in quiet time: a broken jet goes below and a ready one comes up; nothing of it shortly before a window, nor against HANDLER', () => {
