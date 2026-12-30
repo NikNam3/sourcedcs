@@ -31,7 +31,7 @@ const AROUND_M = Object.freeze([-4, 0, 4]), NEXT_FEW = 3; // so exactly it is kn
 const NEAR_M = 10, BESIDE_M = 0.5, LESS_M = 0.05;            // nearer than that, and nearer than where it is now
 const CLEAR_M = 2;                            // between a towed jet and a pilot's, wing to wing
 const MOVES_M = 1, MOVES_IN_MS = 3_000, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in so long is taxiing; from the next metres; until so long after it stopped
-const BLOCKED_MS = 15_000, STUCK_MS = 120_000; // another way is looked for; its tow is broken off
+const BLOCKED_MS = 15_000, STUCK_MS = 120_000, STANDS_MS = 200_000; // another way is looked for; its tow is broken off, and after so long at one place whatever other ways it was given
 const WALKER_M = 20, WALKERS_NEXT = 4;          // people and tugs so near are looked at, on so many of the next places
 const FRESH_MS = 3_000;
 const MISSING_MS = 10_000;                    // the hook has said nothing of it for so long: it is looked for
@@ -144,6 +144,7 @@ function createRolling({ clock, wallClock }) {
     const isBeforeHole = waitsAt(d, way, seen.alongM, jet.type) <= seen.alongM, is = isBeforeHole || isPilotInWay(d, jet.type, here, next) || isOnSomebody(d, jet.type, here, next.slice(0, WALKERS_NEXT)) || towed.some(isMet) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
     known.isWaiting = isBeforeHole && isOverAny(d, { ...jet.to, type: jet.type }); // the elevator it goes to comes: no other way helps, and it is not stuck
     known.blockedAt = is && !known.isWaiting ? known.blockedAt ?? wallClock.now() : null;
+    if (!is || known.isWaiting || !known.stood || G.gap(known.stood, here) > MOVES_M) known.stood = { f: here.f, r: here.r, at: wallClock.now() };
     return is;
   }
 
@@ -170,10 +171,10 @@ function createRolling({ clock, wallClock }) {
     },
     towedOf(d, jets) {
       if (!isUp(d)) return {};
-      return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt, isWaiting }]) => {
+      return Object.fromEntries([...d.rolling.jets].flatMap(([side, { id, blockedAt, isWaiting, stood }]) => {
         const seen = hook.onDeck(id);
         return ['TOWED', 'HANGAR'].includes(jets[side]?.state) && jets[side].since !== null && seen?.key === wayKey(jets[side])
-          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: isWaiting || blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS, isStuck: blockedAt !== null && wallClock.now() - blockedAt >= STUCK_MS }]] : [];
+          ? [[side, { alongM: seen.alongM, isThere: seen.isThere, isHeld: isWaiting || blockedAt !== null, isBlocked: blockedAt !== null && wallClock.now() - blockedAt >= BLOCKED_MS, isStuck: blockedAt !== null && (wallClock.now() - blockedAt >= STUCK_MS || wallClock.now() - stood.at >= STANDS_MS) }]] : [];
       }));
     },
   };

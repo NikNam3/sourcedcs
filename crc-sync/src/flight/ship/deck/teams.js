@@ -15,6 +15,7 @@ const { NEED_M, needOf, awayFrom, standingOn } = require('./crew-near.js');
 const C = require('./crew-room.js');
 const T = require('./tows.js');
 const { serviceInputs } = require('./services.js');
+const { guideInputs } = require('./directing.js');
 const W = require('./way.js');
 const { roadFor, isShut, isCaught } = require('./foot-way.js');
 
@@ -112,7 +113,7 @@ function walkInputs(deck, use, now) {
   return [];
 }
 
-const teamInputs = (deck, use, now) => { for (const its of [() => jobInputs(deck, now), () => serviceInputs(deck, use, now), () => walkInputs(deck, use, now)]) { const due = its(); if (due.length) return due; } return []; };
+const teamInputs = (deck, use, now, going, think) => { for (const its of [() => jobInputs(deck, now), () => guideInputs(deck, use, now, going, think), () => serviceInputs(deck, use, now), () => walkInputs(deck, use, now)]) { const due = its(); if (due.length) return due; } return []; };
 
 /** Whether that tow would run onto somebody at work beside another jet: they are done in a moment. Those who wait step aside. */
 function isOverWorkers(deck, { side, to, way }, now) {

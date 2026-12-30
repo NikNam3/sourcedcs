@@ -13,6 +13,7 @@
 //     minutes {}              { LAUNCH, RECOVERY, BOTH } how long that respot would take from now
 //     series { kinds }        [minutes] to set the deck for each of them, one after the other
 //     blockers { use }        { side: [{ side } or { unit }] } who is in the way of those that find none (tows.js)
+//     guide { unit, places, isAnyHeading }   { way: [{ f, r, h }] or null } how a pilot gets from where he is to the first of those places he can get to (directing.js)
 //   keyOf(question, deck, args)   as long as it is the same an answer still holds · isTimed(question)   it may be another one a second later all the same
 
 const R = require('./room.js');
@@ -22,6 +23,8 @@ const { layoutFor, nextPlaces, isInWay, isOverAway } = require('./layout.js');
 const { stockMove } = require('./stock.js');
 const { unstick } = require('./stuck.js');
 const { nextRoll } = require('./hangar.js');
+const { wayOver } = require('./way-out.js');
+const { typeOf } = require('./types.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
 const ROUGH_M = 5; // a player who taxis changes no estimate with each metre
@@ -52,6 +55,14 @@ function series(deck, { kinds }) {
 const end = (deck, { side }) => ({ side, at: nextPlaces(deck, deck.jets[side].type, 12, side).find(p => !R.standingAt(deck, p, side).length && !L.isGoingDown(deck, p, side)) ?? null });
 const blockers = (deck, { use }) => Object.fromEntries(Object.keys(deck.jets).map(side => [side, T.blockersOf(deck, side, use)]).filter(([, by]) => by));
 
+/** Round what stands there; jets that wait for a tow are where they are. */
+function guide(deck, { unit, places, isAnyHeading }) {
+  const u = deck.units.find(x => x.unit === unit), cold = Object.entries(deck.jets).filter(([, j]) => j.at && j.state === 'STANDING').map(([side, j]) => ({ ...j.at, type: j.type, side }));
+  const others = [...cold, ...deck.units.filter(x => x !== u).map(x => ({ ...x, type: typeOf(x.type) ?? 'F14' }))], from = u && { f: u.f, r: u.r, h: u.h ?? 0 };
+  for (const to of u ? places : []) { const way = wayOver(deck.plan, deck.setFor, from, to, others, isAnyHeading); if (way) return { way }; }
+  return { way: null };
+}
+
 const where = (j) => [j.type, j.state, j.mark, j.at, j.to, j.queue, j.isBelow, j.isByHand, j.isLanded, j.isLeft];
 const byJets = (deck) => [deck.setFor, deck.isRespotDue, deck.landers, Object.entries(deck.jets).map(([side, j]) => [side, ...where(j)])];
 const byUnits = (deck) => deck.units.map(u => [u.unit, u.type, ...[u.f, u.r].map(x => Math.round(x / ROUGH_M))]);
@@ -71,6 +82,7 @@ const QUESTIONS = Object.freeze({
   stock: { answer: (deck, { use, now, isStill }) => stockMove(deck, use, now, isStill), key: (deck, args) => [args.isStill, ...byUse(deck, args), byUnits(deck), Object.values(deck.jets).map(j => j.lift)], isTimed: true },
   minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, layoutFor(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
   series: { answer: series, key: (deck, { kinds }) => [kinds, ...byJets(deck), byUnits(deck)] },
+  guide: { answer: guide, key: (deck, { unit, places }) => [unit, places, ...byJets(deck), byUnits(deck)] },
   blockers: { answer: blockers, key: byUse, isTimed: true },
 });
 

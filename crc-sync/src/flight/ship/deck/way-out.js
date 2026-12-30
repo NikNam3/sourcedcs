@@ -5,6 +5,7 @@
 //   pilotWays(deck, setFor, stays)      the same from every pilot's aircraft, and from a kept spot whose own way is shut: round `stays` [{ f, r, h, type }], the cold jets that stay, where one
 //                                       leads there; else as if they were not there, and those on it have to go
 //   waysOut(plan, setFor, from, others)   for each catapult in use the way there round all `others`, or null
+//   wayOver(plan, setFor, from, to, others, isAnyHeading)   the way to one place, or null
 //   Among them is the way of crc-sync's own tanker, which taxis by itself: from the first of those spots that is free, where DCS puts it, to the catapult DCS sends it to (plan.catapultOf), while
 //   that is in use; from where it stands always. As DCS drives it where that was measured (plan.taxi), by its true outline: its wings folded, and open from where it swings in at the catapult
 //   isOnWay(ways, p, type)              a cold jet parked at p would stand on one
@@ -24,7 +25,7 @@ const REACH_M = Object.freeze([5.1, 6.7, 5.1]); // of the circles of circlesOf: 
 const CLEAR_M = 1;                    // from everything
 const AT_CATAPULT_M = 12, AT_SPOT_M = 3, NO_SPOT_M = 9, BY_START_M = 10, FAR_M = 22;
 const FRONT_M = 24;                   // where no way leads anywhere so much before it stays clear all the same
-const NEAR = Object.freeze({ m: 2, deg: 15 }), NEAR_OPEN = Object.freeze({ m: 8, deg: 180 });
+const NEAR = Object.freeze({ m: 2, deg: 15 }), NEAR_OPEN = Object.freeze({ m: 8, deg: 180 }), NEAR_ANY = Object.freeze({ m: 2, deg: 180 });
 const OPENS_M = 30; // so far from its catapult the tanker swings in; it opens its wings there at the earliest (docs/adr/0234)
 const IS_TANKER = /^S-3B Tanker/, OFF_TRACK_M = 6; // so near its measured way it is on it
 const POINTS_M = 1.5, MOST = 200;
@@ -66,7 +67,7 @@ function isParkingGround(plan, setFor, p) {
 }
 
 function wayTo({ plan, setFor }, from, { to, near }, others) {
-  const key = JSON.stringify([setFor, from, to, near.m, others.map(o => [o.f, o.r, o.h, o.type])]);
+  const key = JSON.stringify([setFor, from, to, near.m, near.deg, others.map(o => [o.f, o.r, o.h, o.type])]);
   if (known.has(key)) return known.get(key);
   if (known.size >= MOST) known.delete(known.keys().next().value);
   const q = { plan, from, to, type: 'FA18', others, isShut: () => false };
@@ -81,6 +82,9 @@ const frontOf = (plan, from) => Array.from({ length: Math.ceil(FRONT_M / POINTS_
 
 /** One entry for each goal: the way there round `others`, or null. */
 const waysOut = (plan, setFor, from, others) => goalsOf(plan, setFor).map(goal => wayTo({ plan, setFor }, from, goal, others));
+
+/** The way from there to one place, round `others`, or null. */
+const wayOver = (plan, setFor, from, to, others, isAnyHeading = false) => wayTo({ plan, setFor }, from, { to, near: isAnyHeading ? NEAR_ANY : NEAR }, others);
 
 /** From one place to all goals it can get to: round `fixed` always, round `stays` too where that is possible. */
 function waysFrom(plan, setFor, from, fixed, stays = []) {
@@ -136,4 +140,4 @@ function pilotWays(deck, setFor, stays) {
   })];
 }
 
-module.exports = { LANE_M, waysOut, keptWays, pilotWays, isOnWay };
+module.exports = { LANE_M, waysOut, wayOver, keptWays, pilotWays, isOnWay };

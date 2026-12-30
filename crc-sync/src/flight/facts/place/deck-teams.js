@@ -4,7 +4,7 @@
 // is taken, is worked out in ship/deck/teams.js. Without `teams` in her file it stays empty.
 // Kinds, the world alone: `begin { tugs, people }`, `call { kind, side, tug, cart, people, ways }` a team for a jet, `ways` { id: { way, since } }, `next { side, state, places }` its job goes on (`places` where its people and tug are then,
 // or null: as they are), `follow { side, places }` where a tow's team is when
-// it takes another way, `release { side, places, isDone }` they are free where they stand, `need { side, what }`, `forget { side }`, `push { side, way, since }` the cart goes with them, `send { id, way, since }` a free one, or one who waits with
+// it takes another way, `release { side, places, isDone }` they are free where they stand, `need { side, what }`, `forget { side }`, `push { side, way, since }` the cart goes with them, `guide { side, people, ways, way, untilM, isToCatapult }` directors for a pilot (ship/deck/directing.js), `hand { side }` the next of them has him, `send { id, way, since }` a free one, or one who waits with
 // his jet, walks or drives somewhere, from then on.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -15,6 +15,8 @@ const WORLD = Object.freeze({ by: 'world' });
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isPoint = (p) => isPlain(p) && Object.keys(p).sort().join() === 'f,r' && Object.values(p).every(Number.isFinite);
 const isRoad = (w) => Array.isArray(w) && w.length > 0 && w.every(isPoint);
+const isGuide = (j) => isPlain(j.guide) && Object.keys(j.guide).sort().join() === 'isToCatapult,untilM,way' && typeof j.guide.isToCatapult === 'boolean' && Array.isArray(j.guide.way) && j.guide.way.length > 0
+  && j.guide.way.every(p => isPlain(p) && [p.f, p.r, p.h].every(Number.isFinite)) && Array.isArray(j.guide.untilM) && j.guide.untilM.length === j.people.length && j.guide.untilM.every(Number.isFinite);
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
 const wrong = (detail) => refuse('BAD_TRANSITION', { detail });
 
@@ -40,13 +42,29 @@ const begin = kind(['tugs', 'carts', 'people'], (_, { tugs, carts, people }) => 
 });
 
 const call = kind(['kind', 'side', 'tug', 'cart', 'people', 'ways'], (v, { kind: what, side, tug, cart, people, ways }, ctx) => {
-  if (!Object.hasOwn(M.ORDERS, what) || !Array.isArray(people) || !isPlain(ways) || (tug !== null) !== (what === 'TOW') || (cart !== null) !== (what === 'ARM')) return badArgs('a kind of job, who does it and their ways');
+  if (!Object.hasOwn(M.ORDERS, what) || what === 'GUIDE' || !Array.isArray(people) || !isPlain(ways) || (tug !== null) !== (what === 'TOW') || (cart !== null) !== (what === 'ARM')) return badArgs('a kind of job, who does it and their ways');
   const job = { kind: what, state: 'CALLED', since: ctx.now, tug, cart, people }, ids = membersOf(job), all = allIn(v), walking = ids.filter(id => id !== cart);
   if (Object.hasOwn(v.jobs, side)) return wrong(`${side} has a team`);
   if ((tug !== null && groupOf(v, tug) !== 'tugs') || (cart !== null && groupOf(v, cart) !== 'carts') || people.some(id => groupOf(v, id) !== 'people')
     || !walking.every(id => isPlain(ways[id]) && isRoad(ways[id].way) && Number.isFinite(ways[id].since))) return badArgs('a kind of job, who does it and their ways');
   if (ids.some(id => all[id].side !== null)) return wrong('one of them is at work');
   return { ...moved(v, Object.fromEntries(ids.map(id => [id, { ...(id === cart ? {} : { way: ways[id].way, since: ways[id].since }), side }]))), jobs: { ...v.jobs, [side]: job } };
+});
+
+/** Directors along a pilot's way, `untilM` metres of it the stretch of each. */
+const guide = kind(['side', 'people', 'ways', 'way', 'untilM', 'isToCatapult'], (v, { side, people, ways, way, untilM, isToCatapult }, ctx) => {
+  const job = { kind: 'GUIDE', state: 'CALLED', since: ctx.now, tug: null, cart: null, people, guide: { way, untilM, isToCatapult } }, isKnown = Array.isArray(people) && people.length > 0 && isPlain(ways) && people.every(id => groupOf(v, id) === 'people' && isPlain(ways[id]) && isRoad(ways[id].way) && Number.isFinite(ways[id].since));
+  if (Object.hasOwn(v.jobs, side)) return wrong(`${side} has a team`);
+  if (!isKnown || !isGuide(job)) return badArgs('directors, their ways, the way of the aircraft and the stretch of each');
+  if (people.some(id => v.people[id].side !== null)) return wrong('one of them is at work');
+  return { ...moved(v, Object.fromEntries(people.map(id => [id, { ...ways[id], side }]))), jobs: { ...v.jobs, [side]: job } };
+});
+/** The next one has him; the first is free. */
+const hand = kind(['side'], (v, { side }, ctx) => {
+  const job = v.jobs[side];
+  if (job?.kind !== 'GUIDE' || job.people.length < 2) return wrong(`${side} has no next director`);
+  const [id, ...people] = job.people;
+  return { ...moved(v, { [id]: { at: M.placeOf(v.people[id], ctx.now), way: null, since: ctx.now, side: null } }), jobs: { ...v.jobs, [side]: { ...job, people, guide: { ...job.guide, untilM: job.guide.untilM.slice(1) } } } };
 });
 
 /** What a jet that landed has to get: fuel, then weapons. */
@@ -99,7 +117,7 @@ function checkDeckTeams(v) {
   if (!isPlain(v) || Object.keys(v).sort().join() !== KEYS.join() || !KEYS.every(k => isPlain(v[k]))) return `carries exactly { ${KEYS.join(', ')} }`;
   const all = allIn(v), odd = Object.keys(all).find(id => !isMover(all[id]));
   if (odd) return `${odd} is no tug or person`;
-  const job = Object.entries(v.jobs).find(([side, j]) => !isPlain(j) || Object.keys(j).sort().join() !== JOB_KEYS || !M.ORDERS[j.kind]?.includes(j.state) || !Number.isFinite(j.since) || !Array.isArray(j.people) || membersOf(j).some(id => all[id]?.side !== side));
+  const job = Object.entries(v.jobs).find(([side, j]) => !isPlain(j) || Object.keys(j).filter(k => k !== 'guide').sort().join() !== JOB_KEYS || (j.kind === 'GUIDE') !== Object.hasOwn(j, 'guide') || (j.kind === 'GUIDE' && !isGuide(j)) || !M.ORDERS[j.kind]?.includes(j.state) || !Number.isFinite(j.since) || !Array.isArray(j.people) || membersOf(j).some(id => all[id]?.side !== side));
   if (job) return `the team of ${job[0]}`;
   const what = Object.entries(v.needs).find(([, w]) => !Array.isArray(w) || !w.every(x => ['FUEL', 'ARM'].includes(x)));
   return what ? `what ${what[0]} needs` : null;
@@ -110,8 +128,8 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { tugs: {}, carts: {}, people: {}, jobs: {}, needs: {} } }),
-  transitions: { begin, call, need, forget, push, next, follow, release, send },
-  writers: { begin: WORLD, call: WORLD, need: WORLD, forget: WORLD, push: WORLD, next: WORLD, follow: WORLD, release: WORLD, send: WORLD },
-  cites: { begin: 'local', call: 'CV NATOPS 7.4.3', need: 'local', forget: 'local', push: 'local', next: 'CV NATOPS 7.4.3', follow: 'local', release: 'CV NATOPS 7.4.3', send: 'local' },
+  transitions: { begin, call, guide, hand, need, forget, push, next, follow, release, send },
+  writers: { begin: WORLD, call: WORLD, guide: WORLD, hand: WORLD, need: WORLD, forget: WORLD, push: WORLD, next: WORLD, follow: WORLD, release: WORLD, send: WORLD },
+  cites: { begin: 'local', call: 'CV NATOPS 7.4.3', guide: 'CV NATOPS 7.4.4', hand: 'CV NATOPS 7.4.4', need: 'local', forget: 'local', push: 'local', next: 'CV NATOPS 7.4.3', follow: 'local', release: 'CV NATOPS 7.4.3', send: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckTeams(values); return problem ? `deckTeams ${problem}` : null; } },
 });

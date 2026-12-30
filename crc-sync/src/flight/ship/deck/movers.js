@@ -14,7 +14,7 @@ const G = require('./geometry.js');
 
 const FAST = Object.freeze({ TUG: 2.5, CART: 1.3, DIRECTOR: 1.6, HANDLER: 1.6 }); // metres a second
 const STEP_MS = Object.freeze({ ATTACHING: 15_000, UNCHAINING: 15_000, SECURING: 25_000, FUELLING: 180_000, LOADING: 120_000 });
-const ORDERS = Object.freeze({ TOW: Object.freeze(['CALLED', 'ATTACHING', 'UNCHAINING', 'READY', 'TOWING', 'SECURING']), FUEL: Object.freeze(['CALLED', 'FUELLING']), ARM: Object.freeze(['CALLED', 'BRINGING', 'LOADING', 'RETURNING']) });
+const ORDERS = Object.freeze({ TOW: Object.freeze(['CALLED', 'ATTACHING', 'UNCHAINING', 'READY', 'TOWING', 'SECURING']), FUEL: Object.freeze(['CALLED', 'FUELLING']), ARM: Object.freeze(['CALLED', 'BRINGING', 'LOADING', 'RETURNING']), GUIDE: Object.freeze(['CALLED', 'STOPPED']) });
 const nextOf = ({ kind, state }) => ORDERS[kind][ORDERS[kind].indexOf(state) + 1] ?? null;
 const membersOf = (job) => [job.tug, job.cart, ...job.people].filter(id => id !== null);
 /** They go with something: a jet on its bar, or the cart they push. */

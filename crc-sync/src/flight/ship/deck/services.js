@@ -87,7 +87,7 @@ function goOn(deck, use, now, side, job) {
 }
 
 function serviceInputs(deck, use, now) {
-  for (const [side, job] of Object.entries(deck.teams.jobs)) { const due = job.kind === 'TOW' ? [] : goOn(deck, use, now, side, job); if (due.length) return due; }
+  for (const [side, job] of Object.entries(deck.teams.jobs)) { const due = ['TOW', 'GUIDE'].includes(job.kind) ? [] : goOn(deck, use, now, side, job); if (due.length) return due; }
   const needs = needInputs(deck);
   return needs.length ? needs : callInputs(deck, use, now);
 }

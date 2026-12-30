@@ -1,7 +1,7 @@
 'use strict';
 
 // The aircraft with a pilot on the ships' decks, as DCS shows them: the lookup `deckUnits` (docs/adr/0227).
-//   deckUnitsOf(ship) -> { here: [{ unit, type, f, r, h }], left: [{ unit, at, isLanded }], towed, lost }
+//   deckUnitsOf(ship) -> { here: [{ unit, type, f, r, h, isLanded }], left: [{ unit, at, isLanded }], towed, lost }
 //     here   with the rescue helicopter, `helicoptersOn` (rescue/index.js); metres ahead and right of her middle, heading from her bow · left  of those that had a jet of the wing (deckJets OUT) the ones DCS
 //            does not show any more; `at` where it stood last, null when it flew or nobody saw it
 //     towed  how far the tows are that DCS shows (rolling.js)
@@ -10,7 +10,7 @@
 /** @param {{ ships: { jetsOf, isMissing }, store: { world() }, directory: { shipIds() }, towedOf(ship): object, lostOf(ship): string[], helicoptersOn?(ship): object[] }} d */
 function createDeckUnits({ ships, store, directory, towedOf, lostOf, helicoptersOn = () => [] }) {
   const stood = new Map(); // unit -> { at, isLanded }, `at` null in the air
-  const placed = ({ unit, type, place, h }) => ({ unit, type, f: place.aheadM, r: place.rightM, h });
+  const placed = ({ unit, type, place, h, hasLanded = false }) => ({ unit, type, f: place.aheadM, r: place.rightM, h, isLanded: hasLanded });
   const onDeck = (ship) => ships.jetsOf(ship).filter(j => j.phase === 'DECK' && j.h !== null);
   const outOf = (ship) => Object.values(store.world().places[ship]?.facts.deckJets.values.jets ?? {}).filter(j => j.state === 'OUT').map(j => j.unit);
 

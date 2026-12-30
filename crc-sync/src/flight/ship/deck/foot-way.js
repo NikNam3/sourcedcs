@@ -13,10 +13,11 @@ const C = require('./crew-near.js');
 const { towsAhead, isAtTug } = require('./crew-room.js');
 const { CELL_M, N, N_F, N_R, STEPS, at, edgeAt, eachNear, joined, openFor } = require('./foot-grid.js');
 const { isInCatapultArea } = require('./catapult-area.js');
+const P = require('./pilot-way.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5, TOW_STAYS_S = 12;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -35,10 +36,17 @@ function roomFor(deck, mover, use, now, except) {
   const perSec = Array.from({ length: AHEAD_S + 1 }), far = REACH_M + 6;
   /** Who is about at that second, but for those far from everything. */
   const aboutAt = (s) => perSec[s] ??= { walkers: walking.map(w => ({ ...M.placeOf(w.of, now + s * 1000), m: M.isMoving(w.of, now + s * 1000) ? w.m + 0.6 : w.m - 0.4 })), tows: tows.flatMap(({ at: its }) => [0, 3].map(more => its[Math.min(its.length - 1, s + more)])) };
+  /** One who stands at a tow already gets away from it: else he waits for it, and it for him. */
+  const led = P.aheadOf(deck), start = M.placeOf(mover, now), isLeaving = (o, p) => {
+    const m = G.gap(p, start);
+    if (m > LEAVES_M || !(C.awayFrom(o, start) < need + MOVING_MORE_M || isAtTug(o, start, need))) return false;
+    return C.awayFrom(o, p) >= Math.min(need, C.awayFrom(o, start)) - 0.05 && (!o.crew || o.crew.every(c => G.gap(c, p) >= Math.min(need, G.gap(c, start)) - 0.05));
+  };
   const isMet = (p, ms) => {
     const { walkers, tows: its } = aboutAt(Math.min(AHEAD_S, Math.max(0, Math.round(ms / 1000))));
     for (const w of walkers) if ((w.f - p.f) ** 2 + (w.r - p.r) ** 2 < w.m ** 2) return true;
-    for (const o of its) if (Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && (C.awayFrom(o, p) < need + MOVING_MORE_M || isAtTug(o, p, need))) return true;
+    for (const o of its) if (Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && (C.awayFrom(o, p) < need + MOVING_MORE_M || isAtTug(o, p, need)) && !isLeaving(o, p)) return true;
+    for (const { at: its } of led) for (const o of its) if (P.mayBeAt(o.m, ms / 1000) && Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && C.awayFrom(o, p) < need + MOVING_MORE_M && !isLeaving(o, p)) return true;
     return false;
   };
   const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.15);
@@ -125,8 +133,8 @@ function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
 
 /** Whether one under way is met by a tow in the next seconds: it was slower or faster than thought, or began later. */
 function isCaught(deck, mover, now) {
-  const need = C.needOf(mover), tows = towsAhead(deck, now, SOON_S * 1000);
-  for (let s = 0; s <= SOON_S; s += 1) { const p = M.placeOf(mover, now + s * 1000); if (tows.some(({ at: its }) => G.gap(its[s], p) < REACH_M + 6 && (C.awayFrom(its[s], p) < need + 0.3 || isAtTug(its[s], p, need - 0.5)))) return true; }
+  const need = C.needOf(mover), tows = towsAhead(deck, now, SOON_S * 1000), led = P.aheadOf(deck);
+  for (let s = 0; s <= SOON_S; s += 1) { const p = M.placeOf(mover, now + s * 1000); if (led.some(({ at: its }) => its.some(o => o.m <= s * 3 + 3 && G.gap(o, p) < REACH_M + 6 && C.awayFrom(o, p) < need + 0.3)) || tows.some(({ at: its }) => G.gap(its[s], p) < REACH_M + 6 && (C.awayFrom(its[s], p) < need + 0.3 || isAtTug(its[s], p, need - 0.5)))) return true; }
   return false;
 }
 

@@ -13,6 +13,7 @@ const W = require('./way.js');
 const { TYPES } = require('./types.js');
 const { NEED_M, BAR_M, SIDEWAYS, noseOf, apart, awayFrom, standingOn, roomOnDeck, beside, onBar } = require('./crew-near.js');
 const { crewAt } = require('./tow-track.js');
+const P = require('./pilot-way.js');
 
 const NEAR_M = 24, SWEPT_M = 40, SWEPT_STEP_M = 2, DODGE_M = 5, PUSH_M = 1.7;
 
@@ -36,8 +37,8 @@ function sweptBy(deck, side, now, ahead) {
   return out;
 }
 function sweeper(deck, now, but = null, ahead = SWEPT_M) {
-  const all = towedOn(deck).filter(s => s !== but).flatMap(side => sweptBy(deck, side, now, ahead));
-  return (p, need) => all.some(o => G.gap(o, p) < NEAR_M && (awayFrom(o, p) < need || isAtTug(o, p, need)));
+  const all = towedOn(deck).filter(s => s !== but).flatMap(side => sweptBy(deck, side, now, ahead)), led = P.aheadOf(deck).filter(p => p.side !== but).flatMap(p => p.at.filter(q => q.m <= ahead)); // a pilot who is led has no tug
+  return (p, need) => led.some(o => G.gap(o, p) < NEAR_M && awayFrom(o, p) < need) || all.some(o => G.gap(o, p) < NEAR_M && (awayFrom(o, p) < need || isAtTug(o, p, need)));
 }
 
 /** Where the tug of a tow is, more or less. */

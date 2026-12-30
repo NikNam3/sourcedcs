@@ -30,5 +30,5 @@ alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DC
 ## Consequences
 
 - A respot takes longer than with unlimited tows. The time a respot is thought to take counts the tugs.
-- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, a player's jet fuelled with its engines on, directors for players.
+- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, a player's jet fuelled with its engines on. Directors for players are ADR 0238.
 - The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

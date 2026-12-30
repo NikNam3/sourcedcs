@@ -25,11 +25,13 @@ const { repaired } = require('./deck/stock.js');
 const { windowsOf, runningWindow } = require('./reads.js');
 const { isAhead } = require('./windows.js');
 const { MINUTE_MS } = require('./limits.js');
-const { deckUse } = require('./deck-use.js');
+const { deckUse, catapultNo } = require('./deck-use.js');
 const { beginInput, teamInputs, towsDue, followInput, isLetGo, isSecured } = require('./deck/teams.js');
 const { deckWants } = require('./deck-wants.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
+const PARKED_M = 3;
+const placeOf = ([f, r, h]) => ({ f, r, h });
 const MOST_USED = 'FA18';
 const QUIET_MS = 8 * MINUTE_MS; // so long before a window no jet is taken up or down any more: a ride with both tows takes some five
 const WAIT_MS = 3 * 60_000; // so long a tow that has come to its place waits for the jet that is to leave it
@@ -115,12 +117,20 @@ function autoInputs(world, ship, deck, use, now, think) {
 }
 
 /** Tugs and people, where her file has them: the tows wait for them (docs/adr/0237). */
-function crewInputs(deck, tugs, use, now, think, as) {
+/** The pilots who are led: to the catapult they were told, and from the wires to a place to park. */
+function goingOn(world, ship, deck) {
+  const sideOf = (unit) => Object.keys(deck.jets).find(s => deck.jets[s].state === 'OUT' && deck.jets[s].unit === unit) ?? null, spare = R.landingRoom(deck);
+  const told = shipAircraftOf(world, ship).filter(a => a.facts.launch.values.told).map(a => ({ unit: a.unit, side: sideOf(a.unit), places: [placeOf(deck.plan.catapults[catapultNo(a.facts.launch.values.catapult)])], isToCatapult: true }));
+  const landed = deck.units.filter(u => u.isLanded && !told.some(t => t.unit === u.unit) && (deck.teams?.jobs[sideOf(u.unit)]?.kind === 'GUIDE' || !deck.plan.landing.some(p => G.gap(placeOf(p), u) < PARKED_M))).map((u, i) => ({ unit: u.unit, side: sideOf(u.unit), places: spare.slice(i), isToCatapult: false }));
+  return [...told, ...landed].filter(g => g.side && (g.places.length || deck.teams?.jobs[g.side]));
+}
+
+function crewInputs(deck, tugs, use, now, think, as, going) {
   const begin = beginInput(deck, tugs), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
   if (begin) return as('deckTeams', [begin]);
   const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followInput(deck, round.side, now) : null;
   if (follow) return as('deckTeams', [follow]);
-  const own = teamInputs(deck, use, now), tows = own.length || !isWaiting ? { jets: [], teams: [] } : towsDue(deck, use, now, think);
+  const own = teamInputs(deck, use, now, going, think), tows = own.length || !isWaiting ? { jets: [], teams: [] } : towsDue(deck, use, now, think);
   return [...as('deckTeams', [...own, ...tows.teams]), ...as('deckJets', tows.jets)];
 }
 
@@ -134,7 +144,7 @@ function deckInputs(world, ship, lookups, now) {
   const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, () => think('hangar', { now })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   const as = (fact, inputs) => inputs.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact, kind, args }));
-  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as) : [])];
+  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as, goingOn(world, ship, deck)) : [])];
 }
 
 module.exports = { deckInputs };
