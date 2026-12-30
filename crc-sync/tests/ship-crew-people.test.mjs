@@ -88,3 +88,13 @@ test('one at a time: what is urgent breaks in, what is old is dropped, the same 
   assert.equal(C.ask(got.line, [{ id: 'FOUL' }], 5000).waiting.some(w => w.id === 'FOUL'), false);
   assert.equal(C.next(got.line, 11_000).say, null, 'PUMP is too old by now');
 });
+
+test('one who sleeps while we make him wait again and again is removed all the same, only later', () => {
+  let pilot = P.follow(null, jet(), 0), removedAt = null;
+  for (let now = 1000; removedAt === null && now <= 60 * MIN; now += 1000) {
+    pilot = P.follow(pilot, jet(), now, now % (3 * MIN) < MIN); // a minute of every three a director is still on his way
+    const due = P.dueOf(pilot, where({ isTold: true, isHeld: now % (3 * MIN) < MIN }), now);
+    if (due?.what === 'WARN') pilot = P.warn(pilot, due.leftMin, now); else if (due?.what === 'GIVE_UP') pilot = P.giveUp(pilot); else if (due) removedAt = now;
+  }
+  assert.ok(removedAt > 20 * MIN && removedAt < 25 * MIN, `${removedAt / MIN}`);
+});

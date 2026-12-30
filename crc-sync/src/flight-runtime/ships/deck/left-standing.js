@@ -44,8 +44,8 @@ function createLeftStanding({ directory, store, ships, trackStore, lookupsFor, s
     for (const u of deck.units) {
       if (!hers.some(j => j.unit === u.unit)) continue; // no pilot's
       const its = pilots.get(u.unit) ?? { pilot: null, askedAt: -Infinity }, where = waitsFor(world, ship, deck, use, u, clock.now()); // the deck goes by mission time, his limits by real time
-      its.pilot = P.follow(its.pilot, { f: u.f, r: u.r, kt: 0, isAirborne: false, isInWires: false, catapult: null }, at);
-      if (where.isHeld || !(where.isTold || where.isInWay)) its.pilot = P.held(its.pilot, at);
+      its.pilot = P.follow(its.pilot, { f: u.f, r: u.r, kt: 0, isAirborne: false, isInWires: false, catapult: null }, at, where.isHeld);
+      if (!(where.isTold || where.isInWay)) its.pilot = P.rests(its.pilot, at);
       next.set(u.unit, its);
       const due = P.dueOf(its.pilot, { ...where, hasHandler }, at);
       if (due && due.what !== 'GIVE_UP') tell(ship, u.unit, its, due, at); // given up he is by his guide's own limit (flows.json)
