@@ -36,7 +36,7 @@ module.exports = [
     ];
   }),
 
-  row('41', 'local', (c, world, ctx) => (factChange(c, 'deckCrew', ['auto']) && deckOf(world, c.subjectId, ctx.lookups)
+  row('60', 'local', (c, world, ctx) => (factChange(c, 'deckCrew', ['auto']) && deckOf(world, c.subjectId, ctx.lookups)
     ? [input(c.subjectId, 'deckJets', 'release')] : [])),
 ];
 module.exports.endedBy = endedBy;
