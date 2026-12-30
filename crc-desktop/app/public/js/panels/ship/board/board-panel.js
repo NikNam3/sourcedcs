@@ -8,7 +8,7 @@ import { askValue } from '../ask-value.js';
 import { readFuel } from '../board-parts.js';
 import { eventsAhead } from '../deck/deck-keys.js';
 import { isUnderWay, take } from '../hand-over.js';
-import { TOWER_MENU, openAircraftMenu } from '../aircraft-menu.js';
+import { BOARD_MENU, openAircraftMenu } from '../aircraft-menu.js';
 import { BOARD_FRAME, boardSlots } from './board-view.js';
 
 const readBy = (re) => (t) => (re.test(t) ? t : null);
@@ -28,7 +28,7 @@ export const boardPanels = createShipPanel('statusboard', {
     if (!aircraft) return;
     if (a === 'take') { take(aircraft.offer, isUnderWay(aircraft), sayAck); return; }
     if (a === 'up') { order('UP', v); return; }
-    if (!cell) { openAircraftMenu(button, aircraft, TOWER_MENU, order, sayAck); return; }
+    if (!cell) { openAircraftMenu(button, aircraft, BOARD_MENU, order, sayAck); return; }
     const send = (t) => order(`${cell.word} ${t}`, v), now = cell.now(aircraft);
     askValue(button, { label: cell.label, read: cell.read, typed: String(now ?? ''), pick: send, choices: a === 'event' ? eventsAhead(look).map(e => ({ text: e, value: e, on: e === now })) : [] });
   },
