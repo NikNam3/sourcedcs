@@ -324,6 +324,7 @@
         "proposed",
         "rejoin",
         "sunsetAt",
+        "toCheckIn",
         "weather",
         "wind",
         "windows"
