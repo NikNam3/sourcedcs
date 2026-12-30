@@ -3,7 +3,7 @@ Sources: N CV NATOPS (NAVAIR 00-80T-105), H the human's rulings of 2026-12-30, B
 
 MACHINES = [
  dict(id='M', name='Movement', sub='one for each person, tractor and cart', kind='stored', owner='its own job, or nobody', where='<code>deckTeams</code>, each mover: way, since', new=False,
-  about='This is what carries out <b>go to</b>. Nobody moves without a route. A <b>static route</b> leads to a place: once set it is never changed, only followed to its end or given up. A <b>dynamic route</b> leads to something that can move, such as a tractor or a jet: it is worked out anew every second, from where that is now. What hangs on him comes along: a bar, a jet, a hose, weapons.',
+  about='This is what carries out <b>go to</b>. Nobody moves without a route. A <b>static route</b> leads to a place: once set it is never changed, only followed to its end or given up. A <b>dynamic route</b> leads to something that can move, such as a tractor or a jet: it is worked out anew every second, from where that is now. What hangs on him comes along: its driver, a bar, a jet, a hose, weapons.',
   states=['THERE', 'FINDING A ROUTE', 'ON ROUTE', 'GIVING WAY', 'NO ROUTE'], start='THERE', end=[], values='place, route, static or dynamic, when he set out, room he needs with all that hangs on him (person 0.6 m, cart 1.2 m, tractor 1.9 m, a jet its wings)',
   rows=[
   ('M1', '', 'THERE', 'S', 'the crew is put on deck', '', 'at his place of rest', '', 'B'),
@@ -19,8 +19,8 @@ MACHINES = [
   ('M11', 'ON ROUTE', 'ON ROUTE', 'S', 'every second, while his route is dynamic', '', 'a new route to the nearest free place beside the thing, from where it is now and not where it will be', '', 'H'),
   ]),
  dict(id='P', name='Crewman', sub='one for each', kind='stored', owner='the job that has him', where='<code>deckTeams</code>, people', new=False,
-  about='The same machine for every jacket. He carries out <b>work on</b>. Whether he walks or stands, his movement knows.',
-  states=['OFF', 'CALLED', 'AT POST', 'BUSY', 'ON VEHICLE', 'STEPPING ASIDE', 'RELEASED'], start='OFF', end=[], values='jacket, catapult he belongs to, job, post in it, what he carries',
+  about='The same machine for every jacket. He carries out <b>work on</b>. Whether he walks or stands, his movement knows. A driver\u2019s post is the seat: there he is AT POST and rides along; who drives, the vehicle knows.',
+  states=['OFF', 'CALLED', 'AT POST', 'BUSY', 'STEPPING ASIDE', 'RELEASED'], start='OFF', end=[], values='jacket, catapult he belongs to, job, post in it, what he carries',
   rows=[
   ('P1', '', 'OFF', 'S', 'the crew is put on deck', '', 'he waits in the shelter', '', 'B'),
   ('P2', 'OFF', 'CALLED', 'S', 'a job takes him (Q2)', 'his jacket may do it, he is the nearest who gets there, his catapult is not LAUNCHING', 'he goes to his post (M2)', '', 'B, N 7.4.3'),
@@ -28,9 +28,7 @@ MACHINES = [
   ('P4', 'AT POST', 'BUSY', 'S', 'work on: he stands at the thing (M9)', 'the thing allows it now (its own table)', 'the thing changes with him: tow bar H2 H4 H6 H8, chocks C2 C4, hose O2 O4 O6 O8, weapons W2. For a signal, his sign I2', 'his gesture', 'B, H'),
   ('P5', 'BUSY', 'AT POST', 'S', 'the time that thing takes is over', '', 'the thing is done: H3 H5 H7 H9, C3 C5, O3 O5 O7 O9, W3', '', 'B, H'),
   ('P6', 'AT POST', 'AT POST', 'S', 'work on: a thing he does not stand at (Q12)', '', 'he goes to it (M2)', '', 'H'),
-  ('P8', 'AT POST', 'ON VEHICLE', 'S', 'he is its driver, and it is to go somewhere (Q12)', '', 'the vehicle is MANNED (K2)', '', 'H'),
-  ('P9', 'ON VEHICLE', 'AT POST', 'S', 'the vehicle is PARKED (K3), or the job is over (Q7)', '', 'he gets off beside it', '', 'H'),
-  ('P10', 'AT POST', 'STEPPING ASIDE', 'S', 'a jet, tow or pilot comes by his post', '', 'he goes to a free place (M2)', '', 'B'),
+  ('P10', 'AT POST', 'STEPPING ASIDE', 'S', 'a jet, tow or pilot comes by his post', 'he does not sit on a vehicle: that gives way itself (M6)', 'he goes to a free place (M2)', '', 'B'),
   ('P11', 'STEPPING ASIDE', 'AT POST', 'S', 'it has passed and he is back', '', '', '', 'B'),
   ('P12', 'AT POST', 'RELEASED', 'S', 'his job is done or broken off (Q7, Q9)', '', 'he waits by for 20 s: the next job may be here', '', 'B'),
   ('P13', 'RELEASED', 'CALLED', 'S', 'another job takes him', 'as P2', '', '', 'B'),
@@ -58,9 +56,9 @@ MACHINES = [
   states=['PARKED', 'MANNED'], start='PARKED', end=[], values='kind, who drives or pushes it, job, its place of rest',
   rows=[
   ('K1', '', 'PARKED', 'S', 'the crew is put on deck', '', 'at its place of rest: tractors beside the island, carts at the starboard edge', '', 'B'),
-  ('K2', 'PARKED', 'MANNED', 'S', 'its driver is on it (P8), or its people are at it (P3)', '', 'now it can be told to go somewhere (M2)', '', 'H'),
+  ('K2', 'PARKED', 'MANNED', 'S', 'its driver, or those who push it, are AT POST (P3)', '', 'now it can be told to go somewhere (M2)', '', 'H'),
   ('K4', 'MANNED', 'MANNED', 'S', 'its job is DONE or BROKEN OFF (Q7, Q10) and no other wants it', '', 'it goes home (M2)', '', 'B'),
-  ('K3', 'MANNED', 'PARKED', 'S', 'it is home (M9) and nobody needs it', '', 'its driver gets off (P9), its people are free (P12)', '', 'H, B'),
+  ('K3', 'MANNED', 'PARKED', 'S', 'it is home (M9) and nobody needs it', '', 'its driver gets off, its people are free (P12)', '', 'H, B'),
   ]),
  dict(id='H', name='Tow bar', sub='one for each aircraft type, two for the common ones', kind='stored', owner='the crewman at it', where='new, in <code>deckTeams</code>', new=True,
   about='It has two ends, one for a tractor and one for a jet. It is not carried: it hangs behind the tractor and rolls along. It stays there as long as the next jet is of the same type.',
