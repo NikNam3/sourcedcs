@@ -1,6 +1,11 @@
 'use strict';
 
-// Whether crc-sync's own tanker, standing on deck, can get to a catapult as the cold jets stand (docs/adr/0233). It taxis by itself, so this only warns. Pure.
+// From which spot crc-sync's own tanker gets to a catapult, and whether it can from where it stands, as the cold jets stand (docs/adr/0233, 0234). It taxis by itself, and
+// DCS sends it from each spot to one catapult: which one is chosen with the spot. Pure.
+//   spotFor(world, ship, lookups, launch)   { hold }: the free spots before the one it is to be put on, which DCS must not take; null: none is right, DCS takes its own; undefined: not
+//                                  known yet, ask again
+//   toMove(world, ship, lookups, unit, launch)   as spotFor, for one that stands where DCS sends it to a catapult that does not launch while another does; null: it stays, and goes
+//                                  where DCS sends it
 //   isCatapultClear(world, ship, lookups, unit)   nothing stands in the area of the catapult DCS sends it to, or is towed through it: before that it is not started
 //   catapultTrouble(world, ship, lookups, unit, launch)   null: it can, or it is not known yet; NO_CATAPULT: something stands in the area of the one DCS sends it to from its spot, or of each that may launch in the
 //                                  window `launch`; NO_WAY: cold jets stand in every way to those that are free. Before that window it is null while the deck is not set for it yet (deck-late.js), or tows are under way or waiting
@@ -37,6 +42,31 @@ const itsCatapults = (deck, unit, others) => { const at = deck.units.find(u => u
 const isFree = (deck, no, unit) => R.onCatapult(deck, no).blocked.every(b => b.unit === unit);
 const isCrossed = (deck, no) => Object.values(deck.jets).some(j => j.state === 'TOWED' && W.wayOf(j).flat().some(p => isInCatapultArea(deck.plan, p, no, j.type)));
 
+function look(way) {
+  if (known.size >= MOST) known.clear();
+  known.set(way.key, way.look());
+}
+
+function spotFor(world, ship, lookups, launch) {
+  const deck = R.deckOf(world, ship, lookups);
+  if (!deck) return null;
+  const may = catapultsFor(world, ship, lookups, launch), free = R.freeSpots(deck), poseOf = ([f, r, h]) => ({ f, r, h });
+  for (const spot of free) {
+    const no = String(deck.plan.catapultOf[spot]);
+    if (!may.includes(no) || !isFree(deck, no, null)) continue;
+    const way = hasWay(deck, poseOf(deck.plan.spots[spot]), no);
+    if (way.is) return { hold: free.slice(0, free.indexOf(spot)).map(s => poseOf(deck.plan.spots[s])) };
+    if (way.is === undefined) { look(way); return undefined; }
+  }
+  return null;
+}
+
+function toMove(world, ship, lookups, unit, launch) {
+  const deck = R.deckOf(world, ship, lookups), launching = launchingCatapults(world, ship, lookups).map(catapultNo);
+  if (!deck || !launching.length || itsCatapults(deck, unit, launching).some(no => launching.includes(no))) return null;
+  return spotFor(world, ship, lookups, launch);
+}
+
 function isCatapultClear(world, ship, lookups, unit) {
   const deck = R.deckOf(world, ship, lookups);
   return !deck || itsCatapults(deck, unit, launchingCatapults(world, ship, lookups).map(catapultNo)).every(no => isFree(deck, no, unit) && !isCrossed(deck, no));
@@ -53,9 +83,8 @@ function catapultTrouble(world, ship, lookups, unit, launch) {
   if (ways.some(w => w.is)) return null;
   const next = ways.find(w => w.is === undefined);
   if (!next) return 'NO_WAY';
-  if (known.size >= MOST) known.clear();
-  known.set(next.key, next.look());
+  look(next);
   return null;
 }
 
-module.exports = { catapultTrouble, isCatapultClear };
+module.exports = { spotFor, toMove, catapultTrouble, isCatapultClear };

@@ -13,16 +13,17 @@
 // the picture and nothing else.
 
 export const FT_PER_NM = 6076.12;
-export const PHI = 0.618;                  // the golden-ratio point the autoscale keeps the track at (H115)
-export const AUTOSCALE_FLOOR_NM = 10;      // autoscale shrinks the window down to 10 NM and stops there
 export const NO_PLOT_MS = 3000;            // amber at 3 s without a plot (H115)
 /** The controller's settings' first values (Settings -> PAR): elevation +1° / -0.5° (the lower safe limit, ADR 0123), azimuth ±1°. */
-export const PAR_DEFAULTS = Object.freeze({ tolElHighDeg: 1, tolElLowDeg: 0.5, tolAzDeg: 1, autoscale: true });
-// azMaxDeg: the azimuth window is fixed at ±3° (H164 FT-Q7 c, ADR 0139) until the controller zooms it with Shift+wheel
-export const DEFAULT_VIEW = Object.freeze({ rMax: 10, hMax: 3500, azMaxDeg: 3 });
+export const PAR_DEFAULTS = Object.freeze({ tolElHighDeg: 1, tolElLowDeg: 0.5, tolAzDeg: 1 });
+/** The elevation window's height per mile of range, the same at every zoom: a glidepath always has the same slope on the screen (ADR 0215). */
+export const FT_SHOWN_PER_NM = 350;
+// The window never changes by itself (ADR 0215), only by the controller's wheel. azMaxDeg: ±2°, twice the tolerance (ADR 0215)
+export const DEFAULT_VIEW = Object.freeze({ rMax: 10, hMax: 10 * FT_SHOWN_PER_NM, azMaxDeg: 2 });
 export const ZOOM_STEP = 1.15;
+export const TRAIL_STEP_NM = 0.2;          // a trail dot per 0.2 NM: closer, and five of them say nothing about the trend
 // azMaxDeg: the PAR's coverage is ±15° of the course (crc-sync config/par.json), so the window never opens wider
-export const LIMITS = Object.freeze({ rMin: 0.5, rMax: 40, hMin: 150, azMinDeg: 0.25, azMaxDeg: 15 });
+export const LIMITS = Object.freeze({ rMin: 0.5, rMax: 40, azMinDeg: 0.25, azMaxDeg: 15 });
 
 const RAD = Math.PI / 180;
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -110,32 +111,15 @@ export function noPlotState(flight, sensor, { receivedAtMs, nowMs, firstSeenMs }
   return fin(firstSeenMs) && fin(nowMs) && nowMs - firstSeenMs >= NO_PLOT_MS ? { amber: true, seconds: null } : none;
 }
 
-/** The window that keeps the track at the golden-ratio point, never under 10 NM (H115); the azimuth window is not autoscaled. */
-export function autoscaleView(plot, { gpaDeg, tchFt, azMaxDeg = DEFAULT_VIEW.azMaxDeg } = {}) {
-  const r = plot && fin(plot.rangeNm) ? Math.max(0, plot.rangeNm) : 0;
-  const rMax = Math.max(AUTOSCALE_FLOOR_NM, r / PHI);
-  const gpa = fin(gpaDeg) ? gpaDeg : 0;
-  const hTrack = plot && fin(plot.heightFt) ? plot.heightFt : gpHeightFt(r, gpa, tchFt);
-  const hMax = Math.max(gpHeightFt(rMax, gpa, tchFt) * 1.08, hTrack / PHI, LIMITS.hMin);
-  return { rMax, hMax, azMaxDeg: fin(azMaxDeg) ? azMaxDeg : DEFAULT_VIEW.azMaxDeg };
-}
-
-/** A Shift+wheel on the azimuth scope zooms only the azimuth window, which autoscale leaves alone: it does not pause it (ADR 0139). */
-export function zoomPausesAutoscale(scope, vertical) {
-  return !(scope === 'az' && vertical);
-}
-
-/** One wheel step, anchored at touchdown. `vertical` (Shift) zooms this scope's height or angle, else the range of both. */
-export function zoomView(view, scope, vertical, deltaY) {
-  const z = deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
-  const v = { ...view };
-  if (vertical) {
-    if (scope === 'el') v.hMax = Math.max(LIMITS.hMin, v.hMax * z);
-    else v.azMaxDeg = Math.min(LIMITS.azMaxDeg, Math.max(LIMITS.azMinDeg, v.azMaxDeg * z));
-  } else {
-    v.rMax = Math.min(LIMITS.rMax, Math.max(LIMITS.rMin, v.rMax * z));
-  }
-  return v;
+/**
+ * One wheel step, anchored at touchdown: range and height together, so the picture keeps its geometry (ADR 0215).
+ * `vertical` (Shift) on the azimuth scope zooms its angle instead.
+ */
+export function zoomView(view, scope, vertical, delta) {
+  const z = delta > 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+  if (scope === 'az' && vertical) return { ...view, azMaxDeg: clampTo(view.azMaxDeg * z, LIMITS.azMinDeg, LIMITS.azMaxDeg) };
+  const rMax = clampTo(view.rMax * z, LIMITS.rMin, LIMITS.rMax);
+  return { ...view, rMax, hMax: rMax * FT_SHOWN_PER_NM };
 }
 
 const hdg = (d) => (fin(d) ? String(Math.round(d) % 360 || 360).padStart(3, '0') : '');
@@ -160,6 +144,15 @@ export function azAxisLabel(deg) {
   return `${+Math.abs(deg).toFixed(2)}°${deg < 0 ? 'L' : 'R'}`;
 }
 
+/**
+ * The plots of a trail that become dots: the first in each TRAIL_STEP_NM of range, so a dot stays where it was drawn. The
+ * oldest plot is left out: whether it was the first there is not known any more.
+ */
+export function trailDots(trail) {
+  const cell = (p) => Math.floor(p.rangeNm / TRAIL_STEP_NM);
+  return (trail ?? []).filter((p, i, all) => i > 0 && cell(p) !== cell(all[i - 1]));
+}
+
 /** Where a value is drawn on a scope: clamped to the window's edge (a plot past it stays at the edge, never vanishes). */
 export const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -179,31 +172,22 @@ export const sensorReasonText = (reason) => SENSOR_REASON[reason] || (reason ? S
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `${MINUS}${Math.abs(n)}` : '0');
 
 /**
- * Everything the readout writes as text, for one flight.
- * @param {object} i { flight (the frame's), approach (the frame's), record: { callsign, type, beacon }, sev, noPlot }
+ * Everything the readout writes as text, for one flight: only what the scopes do not show (ADR 0215), so no range, no
+ * deviation from the glidepath or the course.
+ * @param {object} i { flight (the frame's), approach (the frame's), record: { callsign, type, beacon }, noPlot }
  */
-export function readoutModel({ flight, approach, record = {}, sev = { el: '', az: '' }, noPlot = { amber: false, seconds: null } } = {}) {
+export function readoutModel({ flight, approach, record = {}, noPlot = { amber: false, seconds: null } } = {}) {
   const sensor = approach?.sensor ?? {};
   const elInop = sensor.elevation === 'INOP';
   const azInop = sensor.azimuth === 'INOP';
   const p = flight?.plot ?? null;
   const tdze = valuesOf(approach).tdzeFt;
-  const range = p && fin(p.rangeNm) ? (p.rangeNm < 0 ? `${MINUS}${Math.abs(p.rangeNm).toFixed(1)}` : p.rangeNm.toFixed(1)) : '—';
-  const elFt = p && fin(p.elevDevFt) && !elInop ? Math.round(p.elevDevFt) : null;
-  const elDeg = p && fin(p.elevDevDeg) && !elInop ? Math.round(p.elevDevDeg * 10) / 10 : null;
-  const azDeg = p && fin(p.azDeg) && !azInop ? Math.sign(p.azDeg) * Math.round(Math.abs(p.azDeg) * 10) / 10 : null;
   const alt = p && fin(p.heightFt) && fin(tdze) && !elInop ? Math.round(tdze + p.heightFt) : null;
   return {
     callsign: record.callsign || '', type: record.type || '', beacon: record.beacon || '',
     gs: p && fin(p.gsKt) ? `${Math.round(p.gsKt)} kt` : '—',
     vs: p && fin(p.vsFpm) ? signed(Math.round(p.vsFpm)) : '—',
-    range,
-    // `EL 0.2° ↑ 35 ft`: the angle off the glidepath and the feet, above ↑ or below ↓
-    el: elFt == null ? '—' : `${Math.abs(elDeg ?? 0).toFixed(1)}° ${elFt > 0 ? '↑' : elFt < 0 ? '↓' : ''} ${Math.abs(elFt)} ft`.replace(/\s+/g, ' '),
-    az: azDeg == null ? '—' : `${Math.abs(azDeg).toFixed(1)}°${azDeg < 0 ? ' L' : azDeg > 0 ? ' R' : ''}`,
     alt: alt == null ? '—' : `${alt.toLocaleString('en-US')} ft`,
-    elSev: elInop ? '' : sev.el,
-    azSev: azInop ? '' : sev.az,
     elInop, azInop,
     inopReason: elInop || azInop ? sensorReasonText(sensor.reason) : '',
     noPlot: noPlot.amber ? (noPlot.seconds == null ? 'NO PLOT' : `NO PLOT ${noPlot.seconds} s`) : '',

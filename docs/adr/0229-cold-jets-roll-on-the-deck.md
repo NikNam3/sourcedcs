@@ -18,6 +18,9 @@ told to start. Without fuel its engines and propellers stay still and its wings 
 5. **DCS says when a tow is over**, not the clock. Without an answer the clock does.
 6. **Below is the real hangar.** Each jet has a place of its own there. Elevators carry the jets themselves. A jet a player took stands below too.
 7. **A ship's spots are given back.** DCS keeps the spot a jet began on for that jet, also when it is elsewhere, and players got "your flight is delayed". The hook has the ship's tower forget it, with DCS's own functions.
+   Amended 2026-12-29: her tower also forgets those that hold no spot. A jet without fuel that was told to start stands at status 3, waiting for a
+   departure, for good, and while one does, her tower clears no AI aircraft to land: the recovery tanker circled overhead for 45 minutes and was cleared
+   3 seconds after the last six were put to 15 (away), on the live ship.
 8. **These jets are no tracks** and no pilots: `feed-handlers.js` leaves them out.
 9. **No tractor.** A smooth one needs a program on each player's computer; there is to be none (human, 2026-12-27).
 

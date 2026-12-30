@@ -1,5 +1,5 @@
 {
-  "protocol": 20,
+  "protocol": 21,
   "surface": {
     "clientToServer": [
       "airspace-change",
@@ -301,6 +301,7 @@
         "version"
       ],
       "ship": [
+        "aiCase",
         "area",
         "at",
         "cameBack",

@@ -17,6 +17,19 @@ Why DCS does not go from 6 to 8 by itself is not known. The jets parked around i
   open, a catapult launches, nobody holds it, and the catapult DCS sends it to has its area clear (ADR 0233).
 - After that DCS does everything itself. Nothing stops it any more.
 
+## Amendment 2026-12-29: which catapult
+
+DCS sends an aircraft from each of a ship's spots to one catapult (`USS_Nimitz_RunwaysAndRoutes.lua`, `TaxiForTORoutes`; `catapultOf` in the deck plan). Tried in DCS on
+2026-12-29 with an S-3B: from spot 5 it went to catapult 1, from 6 to 2, from 7 to 3, from 8 to 4. Another number written into the tower's record changes nothing, the way is the spot's.
+
+- **The catapult is chosen with the spot** (`spotFor`): the first free one from which DCS sends it to a catapult that launches, or may launch in that window, with nothing in its
+  area and a way there past the cold jets.
+- DCS takes no wish for a spot (`parking` is ignored on a ship): it takes the first one with nothing on it, a frame after the call. So the free ones before it get a display
+  object of the tanker's size in the same call, which DCS's own timer takes away after five seconds. A small object does not hold a spot, a second aircraft only once it has stood
+  for a second.
+- PRIFLY opens another catapult while the tanker's engines are off: it is taken away and put on a spot for that one. With its engines on it stays. Without a right spot it goes where DCS
+  sends it, as before.
+
 ## Does this duplicate an existing system?
 
 `leaveSpot` (ADR 0229) sets the same status to 15 for jets that never leave; it shares the way to the ship's tower. The airfield side has its own status (`drive`'s `tower`),
@@ -24,4 +37,4 @@ which knows airfield towers only; reading the status is now one function for bot
 
 ## Not known
 
-How long an S-3's engines take in DCS, so whether three minutes are enough after a cold start. A whole launch from the ship by an aircraft crc-sync made has not been seen yet.
+An S-3's engines take 171 s in DCS until the tower has it at 6. Launches seen on 2026-12-29: catapults 1 to 4, with the hook's `deckTaxi`. Not tried: a spot other than 5 to 8.

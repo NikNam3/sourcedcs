@@ -20,9 +20,12 @@
 .pwind .okw { fill: #3d5fd0; }
 .pwind .wdot { stroke: #000; stroke-width: 1.5; }
 .pwind .wdot.gd { fill: var(--gn); }
-.pnext { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 10px 14px; background: #54595c; border-top: 2px solid #878d90; }
-.pnext i { grid-column: 1 / -1; font: 700 10px/12px Arial, 'Liberation Sans', sans-serif; }
-.pnext span { height: 34px; display: grid; place-items: center; background: #1b1a16; border: 2px solid #2b2e30; border-radius: 2px; color: #77715f; font-size: 15px; }
+.ship-panel:has(> .prifly) { container-type: size; }
+.prifly { height: 100%; }
+.pw { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; }
+.pleast.pbar { position: absolute; right: 10px; bottom: 10px; display: block; padding: 0; background: none; border: 0; }
+.pnext, .plights { flex: 1; display: flex; gap: 3px; }
+.pnext span { flex: 1; height: 28px; display: grid; place-items: center; background: #1b1a16; border: 2px solid #2b2e30; border-radius: 2px; color: #77715f; }
 .pnext .on { background: #ffd76a; color: #000; box-shadow: 0 0 9px #ffc83d; }
 .pbar { display: grid; grid-template-columns: 104px 104px minmax(0, 1fr); gap: 12px 18px; padding: 12px 14px 14px; background: #54595c; border-top: 2px solid #878d90; }
 .pbar i { display: block; margin-bottom: 5px; font: 700 10px/12px Arial, 'Liberation Sans', sans-serif; color: #fff; white-space: nowrap; }
@@ -32,11 +35,11 @@
 .pbar button.on, .pbar button.on:hover:not(:disabled) { background: #f1f2f2; color: #000; }
 .pbar button:disabled { color: #767c80; opacity: 1; }
 .pbar button.on:disabled { background: #9da2a4; color: #23272a; }
+.pbar button.ai { position: relative; }
+.pbar button.ai::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ye); }
 .pbar button.wide { width: 104px; padding: 0; }
 .pbar button.ask, .pbar button.ask:hover:not(:disabled) { background: var(--ye); color: #000; }
 .pbar .grp > div:has(> :nth-child(4)) button { min-width: 0; width: 24px; padding: 0; }
-.pbar .grp.two { grid-column: span 2; }
-.pbar .grp.two button.all { width: 76px; margin-right: 6px; }
 .pbar button.all.on:disabled { background: #f1f2f2; color: #000; }
 .pbar .read { width: 104px; height: 28px; display: flex; justify-content: center; align-items: center; gap: 8px; background: #15181a; font-size: 15px; }
 .pbar .read b { color: var(--ye); }
@@ -48,6 +51,32 @@
 .pbar .stat { width: 74px; height: 28px; display: grid; place-items: center; background: #15181a; color: #000; }
 .pbar .stat.g { background: var(--on); }
 .pbar .stat.r { background: var(--red); }
+/* One row for each thing the Air Boss works at; beside the wind where the panel is wide. */
+.pbar.prows { display: flex; flex-direction: column; justify-content: space-evenly; gap: 0; padding: 4px 12px 8px; }
+.prow { display: flex; align-items: flex-end; gap: 9px; padding: 6px 0 7px; }
+.prow + .prow { border-top: 1px solid #3f4447; }
+.prow h3 { flex: 0 0 60px; margin: 0; font: 700 11px/30px Arial, 'Liberation Sans', sans-serif; color: #c9cdcf; }
+.prow i { min-height: 12px; margin-bottom: 3px; }
+.prow .end { margin-left: auto; }
+.pbar.prows .prow button:not(.lamp) { min-width: 26px; width: auto; padding: 0 7px; }
+.pbar.prows .prow button.wide { min-width: 62px; }
+.prow .lamp { width: 30px; height: 30px; margin-right: 2px; }
+.prow .stat { width: 56px; font-size: 12px; }
+.pbar.prows .prow .plights button { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 12px; }
+.pbar.prows .prow .plights button.on:disabled { background: #f1f2f2; color: #000; }
+@container (max-width: 425px) {
+  .prow { gap: 6px; }
+  .prow h3 { flex-basis: 56px; font-size: 10px; }
+  .prow .read { width: 96px; }
+}
+@container (max-width: 395px) {
+  .prow { flex-wrap: wrap; row-gap: 3px; }
+  .prow h3 { flex-basis: 100%; line-height: 12px; }
+}
+@container (min-width: 700px) {
+  .ship-panel > .prifly { flex-direction: row; }
+  .pbar.prows { flex: 0 0 436px; border-top: 0; border-left: 2px solid #878d90; }
+}
 
 /* The status screens */
 .isis { --bg2: #1b2327; --hd: #3b474c; --ru: #aeb6b8; --rv: #66716f; --tx: #f4f6f5; --or: #ff5a36; --gn2: #46e06a; background: var(--bg2); color: var(--tx); font: 700 18px/21px Board, 'URW Gothic', 'Century Gothic', sans-serif; }

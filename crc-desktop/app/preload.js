@@ -20,6 +20,12 @@ contextBridge.exposeInMainWorld('crcLaunch', {
     switchTo: (mode) => ipcRenderer.send('launch-mode-switch', mode),
 });
 
+// Full screen of the main window ('') or a popped-out one, by its frame name (window-full-screen.js).
+contextBridge.exposeInMainWorld('crcWindow', {
+    setFullScreen: (name, on) => ipcRenderer.send('full-screen-set', name, on === true),
+    onFullScreen:  (cb) => ipcRenderer.on('full-screen', (_event, name, on) => cb(name, on === true)),
+});
+
 // Global push-to-talk (docs/adr/0161 §3). The renderer hears only press and release of the bound inputs, one per
 // channel (the PTT and the intercom PTT, docs/adr/0166 §1).
 contextBridge.exposeInMainWorld('crcGlobalPtt', {

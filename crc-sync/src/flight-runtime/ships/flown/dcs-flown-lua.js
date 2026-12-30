@@ -6,7 +6,7 @@
 //              takes the spot and shows nothing. Which spot is DCS's choice
 //   startLua   engines on, for one made with them off
 //   routeLua   a new way; it begins where DCS has the aircraft, `points[0]` gives only the speed and height there
-//   homeLua    back to the ship
+//   homeLua    back to the ship; it also answers DCS's object ids: `id`, `shipId`
 //   fuelLua    what they have, kilograms
 // Each answers `{ ok }`, `{ ok = false, why }` or, for the fuel, `{ ok, fuel = { [group] = kg } }`. Speeds are true airspeed in m/s, heights metres. `tasks` is Lua: the
 // tasks of the first point. All it knows of an aircraft is its group's name: found so again after a restart, and never made twice.
@@ -55,10 +55,21 @@ local c=calm(g) c:setTask({id="Mission",params={airborne=true,route={points=way}
 ${more}return net.lua2json({ok=true})`;
 }
 
-/** @param {{ what, name, ship, ms, landMs }} d `ms` on the way there, `landMs` at the end */
-const homeLua = ({ what, name, ship, ms, landMs }) => `-- ${what} home ${name}${COMMON}local g=find(${text(name)}) local s=Unit.getByName(${text(ship)}) if not g or not s then return no("NOT_THERE") end
-local p,q,id=g:getUnit(1):getPoint(),s:getPoint(),tonumber(s:getID())
-calm(g):setTask({id="Mission",params={airborne=true,route={points={wp(p.x,p.z,p.y,${ms}),wp(q.x,q.z,0,${landMs},nil,"Land","Landing",id)}}}}) return net.lua2json({ok=true})`;
+/** One with more than `fuelKg` is made again in the air, the same but for its fuel: DCS lets none dump it. */
+const lightLua = ({ name, light: { fuelKg, task, side, callsign, mhz } }) => {
+  const its = spoken(callsign);
+  return `local u=g:getUnit(1) local max=u:getDesc().fuelMassMax or 0 if u:inAir() and u:getFuel()*max>${number(fuelKg, 0)} then local a,v=u:getPosition(),u:getVelocity() local h=math.atan2(a.x.z,a.x.x)
+local done,n=pcall(coalition.addGroup,u:getCountry(),Group.Category.AIRPLANE,{name=${text(name)},task=${text(task)},x=a.p.x,y=a.p.z,communication=true,frequency=${number(mhz, 3)},modulation=0,route={points=way},
+ units={{name=${text(`${name}-1`)},type=u:getTypeName(),skill="Excellent",x=a.p.x,y=a.p.z,alt=a.p.y,alt_type="BARO",speed=math.sqrt(v.x^2+v.y^2+v.z^2),heading=h,psi=-h,payload={pylons={},fuel=${number(fuelKg, 0)},flare=30,chaff=30,gun=100},
+ callsign={[1]=1,[2]=${its.flight},[3]=${its.number},name=${text(its.name)}},onboard_num=${text(side)}}}})
+if not done or not n then return no(tostring(n)) end calm(n) return net.lua2json({ok=true,light=true,id=n:getUnit(1).id_,shipId=s.id_}) end
+`;
+};
+
+/** @param {{ what, name, ship, ms, landMs, light? }} d `ms` on the way there, `landMs` at the end; `light` { fuelKg, task, side, callsign, mhz }: with no more fuel than that */
+const homeLua = ({ what, name, ship, ms, landMs, light = null }) => `-- ${what} home ${name}${COMMON}local g=find(${text(name)}) local s=Unit.getByName(${text(ship)}) if not g or not s then return no("NOT_THERE") end
+local p,q,id=g:getUnit(1):getPoint(),s:getPoint(),tonumber(s:getID()) local way={wp(p.x,p.z,p.y,${ms}),wp(q.x,q.z,0,${landMs},nil,"Land","Landing",id)}
+${light ? lightLua({ name, light }) : ''}calm(g):setTask({id="Mission",params={airborne=true,route={points=way}}}) return net.lua2json({ok=true,id=g:getUnit(1).id_,shipId=s.id_})`;
 
 const fuelLua = ({ what, names }) => `-- ${what} fuel ${names.join(' ')}${COMMON}local fuel={}
 for _,name in ipairs({${names.map(text).join(',')}}) do local g=find(name) if g then local u=g:getUnit(1) fuel[name]=u:getFuel()*u:getDesc().fuelMassMax end end return net.lua2json({ok=true,fuel=fuel})`;

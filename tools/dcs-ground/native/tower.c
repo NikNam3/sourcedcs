@@ -7,6 +7,7 @@
 #define FIELD_BYTES 0x3000 // where in an airfield its tower is looked for
 #define MOST_FIELDS 400
 #define MOST_CLIENTS 500
+#define DAY_MIN 1440
 
 // the map a tower keeps its aircraft in: Visual C++'s std::map
 typedef struct Node { struct Node *left, *parent, *right; char color, isEnd, pad[6]; unsigned id; int gap; char data[8]; } Node;
@@ -39,13 +40,17 @@ static Node *next(Node *n) {
   return p;
 }
 
+static Node *inMap(const Clients *map, unsigned id) {
+  Clients all;
+  if (!readAt(map, &all, sizeof all) || !all.count || all.count > MOST_CLIENTS) return 0;
+  for (Node *c = all.head->left; c != all.head; c = next(c)) if (c->id == id) return c;
+  return 0;
+}
+
 static Node *entryAt(char *tower, unsigned id) {
   flight = GetModuleHandleA("Flight.dll");
   Clients *(*clientsOf)(void *) = flight ? FUNCTION("?getClients@woATC@@QEBAAEBV?$map@IUClientData@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIUClientData@@@std@@@ed@@@std@@XZ") : 0;
-  Clients clients;
-  if (!tower || !clientsOf || !readAt(clientsOf(tower), &clients, sizeof clients) || !clients.count || clients.count > MOST_CLIENTS) return 0;
-  for (Node *c = clients.head->left; c != clients.head; c = next(c)) if (c->id == id) return c;
-  return 0;
+  return tower && clientsOf ? inMap(clientsOf(tower), id) : 0;
 }
 
 // the aircraft's entry at the airfield's tower that knows it, and that tower
@@ -81,4 +86,19 @@ int towerMayLand(unsigned id) {
   if (!entryOf(id, &tower)) return -1;
   char (*may)(void *) = FUNCTION("?canStartLanding@woATC@@QEBA_NXZ");
   return may ? may(tower) != 0 : -1;
+}
+
+// What a ship's tower gives each aircraft that is to land in Case II and III, and its pilot flies: when it leaves its marshal, how high that is and how far
+// astern. The minute is of the mission's local day. An entry whose numbers make no sense is not what it was, and is left alone.
+typedef struct { int minute, slot; float angels, nm; } Marshal;
+
+int towerSetApproach(char *tower, unsigned id, int minute, double angels, double nm) {
+  const Clients *(*listOf)(void *) = GetModuleHandleA("Flight.dll") ? (void *)GetProcAddress(GetModuleHandleA("Flight.dll"),
+    "?getMarshalClients@woATC@@QEBAPEBV?$map@HUMarshalStackClient@LSO@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHUMarshalStackClient@LSO@@@std@@@ed@@@std@@XZ") : 0;
+  Node *entry = tower && listOf ? inMap(listOf(tower), id) : 0;
+  Marshal is, *at = entry ? (Marshal *)&entry->gap : 0; // right behind its key
+  if (!at || !readAt(at, &is, sizeof is) || is.minute < 0 || is.minute > 2 * DAY_MIN || is.slot < 0 || is.slot > MOST_CLIENTS) return 0;
+  if (!(is.angels > 0 && is.angels < 60 && is.nm > 0 && is.nm < 200) || minute < 0 || minute >= DAY_MIN || !(angels > 0 && angels < 60) || !(nm > 0 && nm < 200)) return 0;
+  at->minute = minute; at->angels = (float)angels; at->nm = (float)nm;
+  return 1;
 }

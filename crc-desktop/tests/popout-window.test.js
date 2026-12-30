@@ -83,6 +83,14 @@ test('a popped-out window opens nothing, stays on its page, and goes with the ma
   assert.equal(login.gone, false);
 });
 
+test('a window is handed on with its frame name', () => {
+  const main = fakeWindow(), child = fakeWindow(), opened = [];
+  watchPopouts(main, { port: PORT, throttled: true, css: '', onOpen: (...args) => opened.push(args) });
+  main.webContents.emit('did-create-window', fakeWindow(), { url: 'https://auth.example.org/', frameName: 'login' });
+  main.webContents.emit('did-create-window', child, { url: PAGE, frameName: '1-4' });
+  assert.deepEqual(opened, [['1-4', child]]);
+});
+
 test('the main window may rest again once the last one is closed, unless it is the radio', () => {
   for (const [throttled, calls] of [[true, [false, true]], [false, [false]]]) {
     const main = fakeWindow(), child = fakeWindow();
