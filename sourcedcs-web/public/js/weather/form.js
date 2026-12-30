@@ -43,11 +43,10 @@
     return null;
   }
 
-  /** The body of POST /api/weather/request. A start left as `automatic` ({date, time}) is sent as none: the sunset rule. */
-  function toRequest(form, automatic) {
+  /** The body of POST /api/weather/request. An empty start is sent as none: the sunset rule. */
+  function toRequest(form) {
     var kt = Number(form.kt), gust = Number(form.gust), visibilityM = Number(form.vis) >= 10 ? CLEAR_M : Math.ceil(Number(form.vis) * M_PER_SM);
     var fog = form.fogFrom ? { fromZ: form.fogFrom, untilZ: form.fogUntil, visibilityM: visibilityM } : null;
-    var own = form.date && (form.date !== automatic.date || form.time !== automatic.time);
     return {
       kind: 'SET',
       weather: {
@@ -58,7 +57,7 @@
         temperatureSeaLevelC: Number(form.temp),
         qnhHpa: Number(form.altimeter) * HPA_PER_INHG,
       },
-      start: own ? { date: form.date, localTime: form.time } : null,
+      start: form.date && form.time ? { date: form.date, localTime: form.time } : null,
     };
   }
 
@@ -76,6 +75,13 @@
     return { date: new Date(local).toISOString().slice(0, 10), time: time(local) };
   }
 
+  /** What the start means whenever the restart is. `time` is the entered game time, '' for automatic: the game clock then runs whole hours from real time. */
+  function startText(time, nextStart) {
+    if (time) return 'GAME ' + time.replace(':', '') + 'L AT START';
+    var hours = Math.round((nextStart.zuluMs - nextStart.realMs) / 3600000) + nextStart.utcOffsetHours;
+    return 'AUTO: GAME L = REAL Z ' + (hours < 0 ? '− ' : '+ ') + Math.abs(hours) + ' H';
+  }
+
   /** A planned day as the form's fields, to start from. */
   function fromDay(day, nextStart) {
     var w = day.weather, fog = fogOf(w), kt = Math.round(w.wind.speedMps * KT_PER_MPS), peak = Math.round((w.wind.speedMps + w.wind.turbulenceMps) * KT_PER_MPS);
@@ -85,7 +91,7 @@
       preset: w.clouds ? w.clouds.preset : '', base: w.clouds ? Math.round(w.clouds.baseM * FT_PER_M / 100) * 100 : '',
       vis: Math.min(10, quarter(fog ? fog.sm : w.visibilityM / M_PER_SM)), fogFrom: fog ? time(fog.fromMs) : '', fogUntil: fog ? time(fog.untilMs) : '',
       temp: Math.round(w.temperatureSeaLevelC), altimeter: Number((w.qnhHpa / HPA_PER_INHG).toFixed(2)),
-    }, startOf(day, nextStart));
+    }, day.anchor ? startOf(day, nextStart) : { date: '', time: '' });
   }
 
   /** A planned day as the codes of the panel. Heights are above sea level. */
@@ -119,7 +125,7 @@
   function ready(presets) { return READY.filter(function (r) { return !r.preset || presets.some(function (p) { return p.key === r.preset; }); }); }
   function presetName(p) { return p.covers.join('/') + (p.precipitation === 'RAIN' ? ' RA' : '') + ' (' + p.key + ')'; }
 
-  var api = { problem: problem, toRequest: toRequest, fromDay: fromDay, startOf: startOf, describe: describe, nextOf: nextOf, ready: ready, baseRange: baseRange, rangeText: rangeText, presetName: presetName };
+  var api = { problem: problem, toRequest: toRequest, fromDay: fromDay, startOf: startOf, startText: startText, describe: describe, nextOf: nextOf, ready: ready, baseRange: baseRange, rangeText: rangeText, presetName: presetName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WeatherForm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
