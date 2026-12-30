@@ -23,7 +23,8 @@
 //                  the ship's drawings, not measured in DCS
 //   helicopters    `spots`: where DCS puts a helicopter, the lowest free one first (its USS_Nimitz_RunwaysAndRoutes.lua, HelicopterSpawnTerminal); `rescueSpot`: the one for the rescue
 //                  helicopter: aft on the port side, the only one there clear of the landing area and of every catapult (docs/adr/0230). Spots 7 and 8 and elevator 4 are under it
-//   teams          where tugs and people wait (docs/adr/0237): `tugs` and weapons `carts` by the island, inboard of it; `people` for each catapult in the shelter ahead of the island and behind it, and `stations` where they work at it,
+//   teams          where tugs and people wait (docs/adr/0237): `tugs` by the island, inboard of it, and `aside` while a tow comes by there; weapons `carts` at the starboard edge ahead of elevator 1;
+//                  `people` for each catapult there and in the shelter ahead of the island: no tow uses either (seen in four respots), and `stations` where they work at it,
 //                  a yellow shirt first, then [ahead, right] of four white and green ones. Not DCS's own places yet
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
@@ -75,9 +76,10 @@ module.exports = {
   helicopters: { spots: { 1: [147, -0.2], 2: [113, -10.3], 3: [55, -31.5], 4: [20.6, -28.8], 5: [-8.9, -28.8], 6: [-39.7, -28.8], 7: [-100.6, -31], 8: [-94.8, 32.2] }, rescueSpot: 7 },
   teams: {
     tugs: [[-46.5, 20.6], [-51.5, 21.2], [-56.5, 21.8], [-61.5, 22.2], [-66.5, 23]],
-    carts: [[-38, 20.6], [-41, 20.4]],
-    people: { 1: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 2: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37.2], [-32.4, 25.4]],
-      3: [[-78.6, 31], [-80.4, 32.2], [-78.8, 33.6], [-80.5, 34.8], [-78.7, 36.2], [-77.2, 34.6]], 4: [[-76.3, 30.2], [-77.2, 28.4], [-75.2, 27.8], [-78.8, 27], [-76.8, 26.2], [-80.6, 29]] },
+    aside: [[52, 27], [57.5, 27], [63, 27.4], [68.5, 28], [74, 28.4]],
+    carts: [[50, 31.4], [53.5, 31.6]],
+    people: { 1: [[57.4, 33.2], [58.8, 34.4], [60.3, 33.3], [61.6, 34.6], [63, 33.4], [64.4, 34.7]], 2: [[57.6, 31.2], [59.2, 31.8], [60.7, 31], [62.3, 31.9], [63.9, 31.2], [65.4, 32.2]],
+      3: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 4: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37.2], [-32.4, 25.4]] },
     stations: { 1: [[72, 25], [74, 11], [57, 26], [57, 10], [50, 24], [50, 12]], 2: [[72, 4], [74, -11], [57, 5], [57, -12], [50, 4], [50, -11]],
       3: [[-25, -13], [-23, -28], [-40, -12], [-40, -28], [-47, -13], [-47, -27]], 4: [[-44, -26], [-42, -36], [-59, -25], [-59, -36], [-66, -26], [-66, -35]] },
   },

@@ -16,7 +16,7 @@ const { isInCatapultArea } = require('./catapult-area.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5, TOW_STAYS_S = 12;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -43,7 +43,15 @@ function roomFor(deck, mover, use, now, except) {
   };
   const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.15);
   const ends = [...still.map(w => ({ p: w.p, m: w.m - 0.1 })), ...walking.map(w => ({ p: w.of.way.at(-1), m: w.m - 0.4 }))], isOpenEnd = (p) => ends.every(e => G.gap(e.p, p) >= e.m); // nobody stops where another is, or is going to
-  return { blocked, isMet, isFree, isOpenEnd };
+  const lastMs = Math.max(0, ...walking.map(w => M.arrivesAt(w.of) - now));
+  /** Whether he can stand there from then on: until everybody who walks now has arrived, and no tow comes soon. */
+  const isLeftAlone = (p, ms) => {
+    for (let t = ms; t <= Math.min(AHEAD_S * 1000, Math.max(lastMs, ms + TOW_STAYS_S * 1000)); t += 1000) {
+      if (t <= ms + TOW_STAYS_S * 1000 ? isMet(p, t) : aboutAt(Math.round(t / 1000)).walkers.some(w => G.gap(w, p) < w.m)) return false;
+    }
+    return true;
+  };
+  return { blocked, isMet, isFree, isOpenEnd, isLeftAlone };
 }
 
 /** The nearest cell that is not blocked. */
@@ -106,7 +114,7 @@ function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
   for (const s of LATER_S) {
     if (Array.from({ length: s }, (_, i) => i).some(i => room.isMet(from, i * 1000))) break; // he cannot wait here
     const cells = search(room, start, isEnd, isPoint ? at(end) : null, msPerM, s * 1000);
-    if (!cells || (isPoint && [0, 4, 10].some(more => room.isMet(goal, (s + more) * 1000 + cells.length * CELL_M * msPerM)))) continue; // nor where a tow comes, or is held
+    if (!cells || (isPoint && !room.isLeftAlone(goal, s * 1000 + cells.length * CELL_M * msPerM))) continue; // nor where a tow comes, or is held, or somebody has still to walk
     const full = [{ f: from.f, r: from.r }, ...cells, ...(isPoint ? [{ f: goal.f, r: goal.r }] : [])].filter((p, i, a) => i === 0 || G.gap(p, a[i - 1]) > 0.05), short = straightened(full, room, msPerM, s * 1000);
     const way = [short, full].find(w => isUnmet(w, room, msPerM, s * 1000));
     if (!way) continue;

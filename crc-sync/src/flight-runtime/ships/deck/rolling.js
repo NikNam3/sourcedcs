@@ -33,6 +33,7 @@ const CLEAR_M = 2;                            // between a towed jet and a pilot
 const MOVES_M = 1, MOVES_IN_MS = 3_000, MOVES_NEAR_M = 40, MOVED_MS = 5_000; // so much in so long is taxiing; from the next metres; until so long after it stopped
 const BLOCKED_MS = 15_000, STUCK_MS = 120_000; // another way is looked for; its tow is broken off
 const WALKER_M = 20, WALKERS_NEXT = 4;          // people and tugs so near are looked at, on so many of the next places
+const FRESH_MS = 3_000;
 const MISSING_MS = 10_000;                    // the hook has said nothing of it for so long: it is looked for
 
 const wayKey = (jet) => `way ${jet.since}`;
@@ -66,12 +67,15 @@ function createRolling({ clock, wallClock }) {
 
   const placed = ({ f, r, h }, up) => ({ key: `at ${[f, r, h, up].map(v => v.toFixed(1)).join(' ')}`, legs: [[[f, r, h]]], fastMs: W.FAST_MS, alongM: 0, isHeld: false, up });
 
+  /** How far along a new order begins: at its start, but for one that crc-sync gives again after it was away. */
+  const begunM = (way, jet) => (clock.now() - jet.since < FRESH_MS ? 0 : W.alongAfter(way, clock.now() - jet.since));
+
   /** The place it is to stand at, or its way. */
   function orderFor(d, side) {
     const { plan, lifts } = d, jet = d.jets[side];
     if (jet.state === 'TOWED') {
       const way = W.wayOf(jet);
-      return { key: wayKey(jet), legs: way.map(leg => leg.map(p => [p.f, p.r, p.h])), fastMs: W.FAST_MS, alongM: W.alongAfter(way, clock.now() - jet.since), isHeld: isBlocked(d, side, jet, way) };
+      return { key: wayKey(jet), legs: way.map(leg => leg.map(p => [p.f, p.r, p.h])), fastMs: W.FAST_MS, alongM: begunM(way, jet), isHeld: isBlocked(d, side, jet, way) };
     }
     if (jet.state === 'HANGAR' && jet.since !== null) {
       const way = W.wayOf(jet);
