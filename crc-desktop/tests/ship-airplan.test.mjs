@@ -54,6 +54,11 @@ test('what a window will lack, as the ship says it: a deck that is ready by its 
   assert.ok(planAlarms(look()).every(a => !/DECK READY/.test(a.text)), 'an older crc-sync says nothing of it');
 });
 
+test('one whose start has come but not the ship: how late it is, and what she does', () => {
+  load((f) => { windowsOf(f)[1].startAt = f.now - MIN; delete placeOf(f).steering.windows.W2; f.picture.motion = { ...f.picture.motion, state: 'TURNING' }; });
+  assert.match(text(slots({ picked: 'W2' }).line), / LATE 0:01(:00)? TURNING REMOVE$| LATE 1:00 TURNING REMOVE$/);
+});
+
 test('an open window: its start stands, it can be closed, and is no shorter than it has run', () => {
   load((f) => { Object.assign(windowsOf(f)[1], { state: 'OPEN', openedAt: f.now - 12 * MIN }); });
   const [w] = look().windows, line = slots().line;

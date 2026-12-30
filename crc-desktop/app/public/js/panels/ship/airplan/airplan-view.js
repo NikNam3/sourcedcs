@@ -50,6 +50,13 @@ export function chart(look, picks) {
     ${c.beyond ? html`<text class="hr" x="${WIDE}" y="12" text-anchor="end">+${c.beyond}</text>` : NOTHING}<path class="nw" d="M${fixed(x(c.now))} 17V92"/>`;
 }
 
+/** A window opens once the ship is steady on its course: until then it is late, and the ship's motion says why. */
+function timeLeft(look, w, start) {
+  if (isRunning(w)) return reading('TIME LEFT', clock(endOf(w) - look.now));
+  if (start > look.now) return reading('TIME TO GO', clock(start - look.now));
+  return reading('LATE', `${clock(look.now - start)} ${look.picture.motion?.state ?? ''}`.trim(), { cls: 'warn', tip: 'It opens once the ship is steady on its course' });
+}
+
 function line(look, w, { may, isAsking, asked }) {
   if (!w) return NOTHING;
   const isOn = isRunning(w), leg = legOf(look, w), over = look.picture.windows[w.id] ?? null, start = startOf(look, w), isFixed = isOn || w.state === 'LOCKED';
@@ -62,7 +69,7 @@ function line(look, w, { may, isAsking, asked }) {
   return html`<h3>${NAMES[w.kind]} ${w.label}</h3>${field('START', 'at', hhmm(asked?.id === w.id ? asked.at : start), isOn || !change, isWaiting ? 'wait' : '')}${field('MIN', 'len', asked?.id === w.id ? asked.minutes : w.minutes, !change || w.state === 'CLOSING')}
     ${reading('END', hhmm(endOf({ ...w, startAt: start })))}${tankers}${reading(isFixed ? 'BRC' : 'EBRC', deg3(leg?.brcDeg), { tip: isFixed ? 'Fixed' : 'Expected, may still change' })}
     ${reading('WIND', over ? `${along(over)} ${across(over)}` : DASH, { cls: over?.isRight === false ? 'warn' : '', tip: 'Over the landing area: along, across' })}
-    ${reading(isOn ? 'TIME LEFT' : 'TIME TO GO', clock((isOn ? endOf(w) : start) - look.now))}<span></span>
+    ${timeLeft(look, w, start)}<span></span>
     <div class="keys">${keyButton({ a: 'x', text: isAsking ?? (isOn ? 'CLOSE' : 'REMOVE'), cls: isAsking ? 'ask' : '', off: end.hat === null || w.state === 'CLOSING', tip: end.reason })}</div>`;
 }
 
