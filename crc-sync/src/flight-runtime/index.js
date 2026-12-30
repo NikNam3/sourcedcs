@@ -219,7 +219,7 @@ function createFlightRuntime(d) {
     { name: 'own-sectors', periodMs: TICK_MS, tick: () => ownSectors.tick() },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, dcsCase, deckLights, steering, tankers, decks, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
+  return { directory, tracker, trackView, lookupsFor, store, ships, shipPicture, dcsCase, deckLights, steering, tankers, decks, deckUnits, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex, networks };
 }
 
 module.exports = { createFlightRuntime };

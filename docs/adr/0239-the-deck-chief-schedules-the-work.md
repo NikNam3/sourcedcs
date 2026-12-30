@@ -30,6 +30,8 @@ The human (2026-12-30): each person and thing on its own state, a proper schedul
 Searched in the code. `teams.js`, `services.js` and the calling of directors in `directing.js` did the same and are gone. `movers.js`, `crew-room.js`, `foot-way.js`, `tow-track.js`, `walks.js` and the signs stay and are used as they are. The jets' own machine
 (`deckJets`) and the search for the next tow (`tows.js`) stay: the deck chief only decides who does it. The launch list keeps ready, catapult and "told to taxi"; nothing of it is stored again.
 
+Two wing watchers go to the place of a towed jet that is to stand nearer than 1.5 m to another one (CV NATOPS 7.4.3).
+
 ## Not built yet
 
-The crash crew has no trigger: nothing measures a crash. The wing watchers have none either. `calls.js` is tested but connected to nothing: sound is DCS's half. HANDLER cannot remove a jet by hand yet. Nothing of it was tried in DCS.
+The crash crew comes when DCS says an aircraft on deck has crashed, and stays until DCS shows it no more; how long that is was not measured. `calls.js` is tested but connected to nothing: sound is DCS's half. HANDLER cannot remove a jet by hand yet. Nothing of it was tried in DCS.

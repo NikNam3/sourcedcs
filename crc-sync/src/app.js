@@ -289,7 +289,7 @@ function createApp(deps = {}) {
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
-    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic, dcsOrders, decks: flight.decks, tankers: flight.tankers,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic, dcsOrders, decks: flight.decks, deckUnits: flight.deckUnits, tankers: flight.tankers,
   });
 
   const sim = createSimWiring({ env, sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });

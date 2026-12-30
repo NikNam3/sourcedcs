@@ -14,9 +14,10 @@ const { wireCollabSession } = require('../collab-wiring');
  * @param {{missionLoaded: Function}} d.dcsOrders src/dcs-orders.js
  * @param {{takesUnit: Function}} d.decks flight-runtime/ships/deck/index.js
  * @param {{refuel: Function}} d.tankers flight-runtime/ships/tanker/index.js
+ * @param {{crashed: Function}} d.deckUnits flight-runtime/ships/deck/units.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic, dcsOrders, decks, tankers }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture, traffic, dcsOrders, decks, deckUnits, tankers }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -55,6 +56,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     });
 
     on(grpcClient, 'refuel', (event) => tankers.refuel(event));
+    on(grpcClient, 'crash', ({ unit }) => deckUnits.crashed(unit));
     on(grpcClient, 'status', (state) => wsHub.setGrpcStatus(state));
     on(grpcClient, 'weather', (data) => wsHub.setWeather(data));
     unsubscribe.push(...wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore })); // docs/adr/0094

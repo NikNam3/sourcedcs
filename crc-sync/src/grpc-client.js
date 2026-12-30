@@ -542,6 +542,8 @@ class GrpcClient extends EventEmitter {
       const refuel = event.refueling || event.refueling_stop;
       const unit = Number(refuel && refuel.initiator && refuel.initiator.unit && refuel.initiator.unit.id);
       if (unit > 0) this.emit('refuel', { unit, isOn: Boolean(event.refueling) });
+      const crashed = Number(event.crash?.initiator?.unit?.id);
+      if (crashed > 0) this.emit('crash', { unit: crashed }); // flight-runtime/ships/deck/units.js
     });
 
     stream.on('error', (err) => {

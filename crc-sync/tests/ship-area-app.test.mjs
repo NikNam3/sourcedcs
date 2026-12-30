@@ -103,4 +103,7 @@ test('her tanker is put on deck through the app\'s own queue, and DCS\'s word th
   app.flight.tankers.refuel = (e) => events.push(e);
   grpcClient.emit('refuel', { unit: 7, isOn: true });
   assert.deepEqual(events, [{ unit: 7, isOn: true }]);
+  app.flight.deckUnits.crashed = (unit) => events.push(unit);
+  grpcClient.emit('crash', { unit: 9 });
+  assert.equal(events.at(-1), 9);
 });

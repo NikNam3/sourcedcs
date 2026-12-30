@@ -76,12 +76,12 @@ function boardOf(deck, at) {
   const { needs, now } = at, { idsOf } = at;
   return {
     needs: () => needs,
-    isGone: (job) => (['N', 'G', 'V'].includes(job.kind) ? unitOf(deck, job.about) === null : job.kind === 'T' ? !isTowed(deck.jets[job.about]) && !['SAFE'].includes(stepOf(job)?.flow) && stepOf(job)?.step !== 'pull' : ['U', 'L'].includes(job.kind) ? stepOf(job)?.flow !== 'HOSE' && stepOf(job)?.step !== 'home' && !placeOfJet(deck, job.about) : false),
+    isGone: (job) => (['N', 'G', 'V'].includes(job.kind) ? unitOf(deck, job.about) === null || unitOf(deck, job.about).isCrashed === true : job.kind === 'T' ? !isTowed(deck.jets[job.about]) && !['SAFE'].includes(stepOf(job)?.flow) && stepOf(job)?.step !== 'pull' : ['U', 'L'].includes(job.kind) ? stepOf(job)?.flow !== 'HOSE' && stepOf(job)?.step !== 'home' && !placeOfJet(deck, job.about) : false),
     areThere: () => true, // each flow brings its own people where they begin
     eta: (id, need) => {
       const tool = deck.crew.tools[id];
       if (tool?.what === 'HOSE') return 0;
-      const m = { ...moverOf(deck, id), role: roleOf(deck.crew, id) }, to = need.kind === 'S' ? null : need.kind === 'ELEV' ? deck.plan.elevators[need.about].opening[0] : null, p = to ? { f: to[0], r: to[1] } : ['T', 'U', 'L', 'G', 'N', 'V', 'WATCH'].includes(need.kind) ? placeOfJet(deck, need.about) : null;
+      const m = { ...moverOf(deck, id), role: roleOf(deck.crew, id) }, to = need.kind === 'S' ? null : need.kind === 'ELEV' ? deck.plan.elevators[need.about].opening[0] : null, p = to ? { f: to[0], r: to[1] } : ['T', 'U', 'L', 'G', 'N', 'V', 'WATCH', 'CRASH'].includes(need.kind) ? placeOfJet(deck, need.about) : null;
       return (p ? G.gap(M.placeOf(m, now), p) / M.FAST[m.role] * S : 0) + (tool?.what === 'TRACTOR' && deck.jets[need.about] && tool.state !== deck.jets[need.about].type ? OTHER_BAR_MS : 0);
     },
     look: (look, job, f) => lookAt(deck, at, look, job, f),

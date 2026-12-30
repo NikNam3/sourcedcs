@@ -288,3 +288,17 @@ test('who takes fuel, and who stops: the receiver\'s unit, and nothing for a sta
   await until(() => events.length >= 2);
   assert.deepEqual(events, [{ unit: 7, isOn: true }, { unit: 7, isOn: false }]);
 });
+
+test('what crashed: its unit, and nothing for a static or an unknown one', async (t) => {
+  quietConsole(t);
+  fake.reset(dcsStreamUnits([1]), (call) => {
+    call.write({ time: 1, crash: { initiator: { unknown: { name: 'x' } } } });
+    call.write({ time: 2, crash: { initiator: { unit: { ...unitMsg(9).unit } } } });
+  });
+  const c = new GrpcClient(), events = [];
+  t.after(() => c.close());
+  c.on('crash', (e) => events.push(e));
+  c.connect();
+  await until(() => events.length >= 1);
+  assert.deepEqual(events, [{ unit: 9 }]);
+});
