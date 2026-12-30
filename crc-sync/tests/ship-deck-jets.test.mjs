@@ -386,3 +386,15 @@ test('a catapult does not open while something stands in its way, and says what;
   k.pass();
   assert.equal(k.fact(cat(3), 'catapult').state, 'LAUNCHING');
 });
+
+test('the tanker is not started while a pilot sits on its catapult, or stands on its way there', () => {
+  const k = deck({ hand: true }), { isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
+  ok(k.as(BRIDGE, SHIP, 'airPlan', 'add', { kind: 'LAUNCH', startAt: k.now(), minutes: 30, event: 1 }));
+  k.pass();
+  ok(k.as(PRIFLY, cat(1), 'catapult', 'launch'));
+  const [f, r, h] = k.deck().plan.spots[5], own = { unit: 1, type: 'S-3B', f, r, h }, onCat = { unit: 9, type: 'FA-18C_hornet', f: 60, r: 18, h: -6 };
+  const clear = (...more) => { k.units = { here: [own, ...more], left: [] }; isCatapultClear(k.world(), SHIP, k.lookups, 1); return isCatapultClear(k.world(), SHIP, k.lookups, 1); };
+  assert.equal(clear(), true);
+  assert.equal(clear(onCat), false, 'somebody sits on it');
+  assert.equal(clear({ ...onCat, f: 32, r: 8 }), false, 'somebody stands on its way');
+});
