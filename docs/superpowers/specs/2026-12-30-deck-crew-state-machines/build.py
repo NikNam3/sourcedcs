@@ -4,21 +4,23 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; OLD = HERE.parent / '2026-12-26-carrier-state-machines'
 sys.path.insert(0, str(HERE))
 exec((OLD / 'build.py').read_text().split('OVER = ')[0])            # dot, diagram, table, section: one copy, there
-from machines import POSTS, KINDS
+from machines import POSTS, KINDS, PILOT
+drawn = diagram
+def diagram(m): return drawn({**m, 'states': m['states'] + ['any state']} if any(r[1] == 'any state' for r in m['rows']) else m)
 import flows as FL
 from board import BOARD, PARTS, check, named
 CSS = re.search(r'<style>.*?</style>', (OLD / 'page.html').read_text(), re.S).group(0)
 check(MACHINES); FL.check({**{m['id']: m['states'] for m in MACHINES}, 'Y': ['SECURED', 'LAUNCHING'], 'D': ['CLOSED', 'FOUL', 'READY']}, {**{m['id']: re.split(r'[,:] ', m['values']) for m in MACHINES}, 'Y': ['jet of its crew'], 'D': []})
 box = lambda k, label, kind: f'{k}[label="{label}",class="{kind}",width=1.7];'
-OVER = 'digraph{rankdir=LR;nodesep=.22;ranksep=1.5;' + HEAD + 'Z[label="The deck board\\n\\norders\\ntasks\\nstatus\\nclaims",class="key",width=2.2,height=4.2,fontsize=14];' + box('Q', 'Job', 'stored') + 'X[label="HANDLER, PRIFLY",class="dcs",width=1.7];' + ''.join(box(k, {'B': 'Respot', 'D': 'Landing area', 'Y': 'Catapult', 'E': 'Elevator'}[k], 'dcs') for k in 'BDYE') + ''.join(box(m['id'], m['name'], m['kind']) for m in MACHINES if m['id'] in 'PMKHCOWJAIF') + 'X->Z;' + ''.join(f'{k}->Z[dir=both];' for k in 'QBDYE') + ''.join(f'Z->{k}[dir=both];' for k in 'PMKHCOWJAIF') + '}'
-LINKS = re.compile(r'(?<![\w#>])([MPKHCOWJAIFQ])(\d{1,2})(?!\w)')
+OVER = 'digraph{rankdir=LR;nodesep=.22;ranksep=1.5;' + HEAD + 'board[label="The deck board\\n\\norders\\ntasks\\nstatus\\nclaims",class="key",width=2.2,height=4.2,fontsize=14];' + box('Q', 'Job', 'stored') + 'X[label="HANDLER, PRIFLY",class="dcs",width=1.7];' + ''.join(box(k, {'B': 'Respot', 'D': 'Landing area', 'Y': 'Catapult', 'E': 'Elevator'}[k], 'dcs') for k in 'BDYE') + ''.join(box(m['id'], m['name'], m['kind']) for m in MACHINES if m['id'] in 'PMKHCOWJAZIF') + 'X->board;' + ''.join(f'{k}->board[dir=both];' for k in 'QBDYE') + ''.join(f'board->{k}[dir=both];' for k in 'PMKHCOWJAZIF') + '}'
+LINKS = re.compile(r'(?<![\w#>])([MPKHCOWJAIFQZ])(\d{1,2})(?!\w)')
 rowids = {r[0] for m in MACHINES for r in m['rows']}
 def linked(text): return LINKS.sub(lambda x: f'<a href="#{x.group(0)}">{x.group(0)}</a>' if x.group(0) in rowids else x.group(0), text)
 for m in MACHINES:
     m['about'] = linked(m['about']); m['rows'] = [(*r[:4], linked(r[4]), linked(r[5]), linked(r[6]), *r[7:]) for r in m['rows']]
 names = {m['id']: m['name'] for m in MACHINES}
 boardRows = ''.join(f'<tr><th scope="colgroup" colspan="3">{title} <small>{note}</small></th></tr>' + ''.join(f'<tr><td class="ch">{e[2]}</td><td>{named(MACHINES, e[3])}</td><td>{named(MACHINES, e[4])}</td></tr>' for e in BOARD if e[1] == part) for part, title, note in PARTS)
-groups = [('Everybody and everything', 'QPM'), ('Vehicles and things', 'KHOW'), ('Jets', 'JCAIF')]; by = {m['id']: m for m in MACHINES}
+groups = [('Everybody and everything', 'QPM'), ('Vehicles and things', 'KHOW'), ('Jets', 'JCAZIF')]; by = {m['id']: m for m in MACHINES}
 slug = lambda g: 'g-' + g.lower().replace(' ', '-')
 nav = ''.join(f'<li><span>{g}</span>' + ''.join(f'<a href="#m{k}">{by[k]["name"]}</a>' for k in ids) + '</li>' for g, ids in groups)
 NAMED = {**names, 'Y': 'Catapult', 'D': 'Landing area'}
@@ -53,7 +55,7 @@ page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deck crew state machines</title>
 <meta name="claude:search" content="State machines of everything that moves or works on an aircraft carrier's flight deck: crewmen, tractors, tow bars, weapons carts, jets and each kind of job, with diagrams, tables of every change and the links between them. A technical reference page to read and check.">
 {CSS}<style>g.call path,g.call polygon{{fill:#e5dbff;stroke:#7048b6}}g.call text{{fill:#2b1a55}}.st{{display:inline-block;margin:2px 0 2px 6px;padding:1px 8px;border-radius:9px;background:var(--mid);color:var(--ink,#1b2329);font-size:12px;font-weight:600;text-decoration:none}}.steps td div{{margin:2px 0}}.steps{{table-layout:fixed}}.steps th:nth-child(1){{width:9%}}.steps th:nth-child(2){{width:13%}}.steps th:nth-child(3){{width:36%}}.steps th:nth-child(4){{width:27%}}</style></head><body><div class="page">
-<nav aria-label="Contents"><ul><li><a href="#top">Overview</a><a href="#rules">Rules between them</a><a href="#board">The deck board</a></li><li><span>Flows</span><a href="#tasks">The five actions</a>{''.join(f'<a href="#l{l["id"]}">{l["name"]}</a>' for l in FL.FLOWS)}</li>{nav}<li><span>More</span><a href="#kinds">All kinds of job</a><a href="#posts">Jackets and posts</a><a href="#trouble">When things go wrong</a><a href="#reuse">What CRC has already</a><a href="#questions">To decide</a></li></ul></nav>
+<nav aria-label="Contents"><ul><li><a href="#top">Overview</a><a href="#rules">Rules between them</a><a href="#board">The deck board</a></li><li><span>Flows</span><a href="#tasks">The five actions</a>{''.join(f'<a href="#l{l["id"]}">{l["name"]}</a>' for l in FL.FLOWS)}</li>{nav}<li><span>More</span><a href="#kinds">All kinds of job</a><a href="#posts">Jackets and posts</a><a href="#pilot">When a pilot does something else</a><a href="#trouble">When things go wrong</a><a href="#reuse">What CRC has already</a><a href="#questions">To decide</a></li></ul></nav>
 <main id="top"><h1>Deck crew state machines</h1><p>Every person, vehicle, piece of equipment and jet on the flight deck is a thing of its own with its own state. {len(MACHINES)} machines, {n} changes, {len(FL.FLOWS)} flows. Draft of 30 December 2026. It continues the <b>Moving jets</b> part of the carrier\u2019s page.</p>
 <div class="card"><h3>One board, and nobody knows anybody else</h3><p>A job writes tasks on the board and waits until it says what the job needs. Everybody reads his own task there, does it, and writes how far he is. When all are ready, the job goes through the flow of its kind.</p>
 <div class="leg"><span><i style="background:var(--mid)"></i><b>Stored</b>: we decide it</span><span><i style="background:var(--go)"></i><b>Measured</b>: read from DCS</span></div><div class="wide fig big">{dot(OVER, 'The board and what is tied to it')}</div></div>
@@ -63,6 +65,7 @@ page = f'''<!DOCTYPE html>
 {body}
 <h2 id="kinds">Kinds of job</h2><p>A kind of job is a row here and a flow. It needs no new crewman, vehicle or movement.</p><div class="card wide"><table><thead><tr><th>Kind</th><th>Opens and starts only if</th><th>They gather at</th><th>Posts</th><th>Vehicle</th><th>Things</th><th>Longest wait</th><th>Its end</th><th>Built in the simulator</th></tr></thead><tbody>{trs(KINDS)}</tbody></table></div>
 <h2 id="posts">Jackets and posts</h2><p>A job names its posts, a post names the jackets that may take it.</p><div class="card wide"><table><thead><tr><th>Jacket</th><th>Job on a real ship</th><th>Posts here</th></tr></thead><tbody>{trs(POSTS)}</tbody></table></div>
+<h2 id="pilot">When a pilot does something else</h2><p>At every step the pilot may do anything, or nothing. The deck follows him and goes on.</p><div class="card wide"><table><thead><tr><th>When</th><th>He</th><th>We</th></tr></thead><tbody>{trs([(a, b, linked(c)) for a, b, c in PILOT])}</tbody></table></div>
 <h2 id="trouble">When things go wrong</h2><div class="cols">{trouble}</div>
 <h2 id="reuse">What CRC has already</h2><p>Checked in the code, so that nothing is built twice.</p><div class="card wide"><table><thead><tr><th>Needed</th><th>Exists</th><th>Result</th></tr></thead><tbody>{trs(REUSE)}</tbody></table></div>
 <h2 id="questions">To decide</h2>
@@ -74,7 +77,7 @@ page = f'''<!DOCTYPE html>
 </main></div></body></html>'''
 (HERE / 'index.html').write_text(page)
 for m in MACHINES:
-    for r in m['rows']: assert (not r[1] or r[1] in m['states']) and r[2] in m['states'], r
+    for r in m['rows']: assert (r[1] in ('', 'any state') or r[1] in m['states']) and r[2] in m['states'], r
     reached = {r[2] for r in m['rows']}; assert set(m['states']) <= reached, (m['id'], set(m['states']) - reached)
     left = {r[1] for r in m['rows']}; assert set(m['states']) - left <= set(m['end']), ('no way out', m['id'], set(m['states']) - left)
 print(len(MACHINES), 'machines,', n, 'changes,', len(BOARD), 'entries on the board,', len(page) // 1024, 'KB')
