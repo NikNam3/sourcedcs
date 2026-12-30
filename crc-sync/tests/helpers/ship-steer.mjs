@@ -18,6 +18,7 @@ const { createSteering } = require('../../src/flight-runtime/ships/steering/inde
 const { createDcsOrders } = require('../../src/dcs-orders.js');
 const { decodeGrid } = require('../../src/terrain-grid.js');
 const { createFakeShips } = require('./fake-dcs-ships.js');
+const { createLeftStanding } = require('../../src/flight-runtime/ships/deck/left-standing.js');
 const { createDecks } = require('../../src/flight-runtime/ships/deck/index.js');
 
 const GRID = decodeGrid(zlib.gunzipSync(fs.readFileSync(path.join(import.meta.dirname, '../../data/terrain/Syria-500m.terrain.gz'))), { theater: 'Syria' });
@@ -38,6 +39,7 @@ export function steerKit({ steering = {}, wind = { fromDegTrue: 245, speedMps: 4
       staffing: { staffed: (pos) => k.staffed.has(pos) }, areas: { get: (id) => (k.sea.ok ? { airspaceId: id, geometry: AREA.outlines[0], excludes: [] } : null), version: () => `${k.sea.ok}` } });
     k.tankers = fly ? fly({ k, directory, store, ships, steering: steered, lookupsFor, orders, clock, wallClock, log }) : null;
     k.decks = createDecks({ directory, store, ships, trackStore: k.trackStore, orders, clock, wallClock, helicoptersOn: (ship) => k.rescue?.onDeck(ship) ?? [] });
+    k.leftStanding = createLeftStanding({ directory, store, ships, trackStore: k.trackStore, lookupsFor, staffed: (pos) => k.staffed.has(pos), orders, clock, wallClock, log });
     return steered;
   };
   const k = watchKit({ files, steer, now: NOW, wall: NOW });

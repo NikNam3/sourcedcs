@@ -17,7 +17,7 @@ const P = require('./pilot-way.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12, UNDER_M = 18;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -69,6 +69,15 @@ function openCell(blocked, p, within = NEAREST * CELL_M) {
   return best?.i ?? null;
 }
 
+/** For one an aircraft came down upon: the nearest cell from where the rest of the deck is reached. Between it, the edge and those parked beside it he would be shut in. Else null. */
+function cellOutOf(deck, mover, from, blocked) {
+  if (!C.standingOn(deck).some(o => G.gap(o, from) < REACH_M + 4 && C.awayFrom(o, from) < C.needOf(mover) - 0.3)) return null;
+  const { rack } = deck.plan.teams, open = rack && openCell(blocked, { f: rack[0], r: rack[1] }, OUT_M);
+  if (open === null || open === undefined) return null;
+  const seen = joined(blocked, open);
+  return openCell(seen.map(x => (x === 2 ? 0 : 1)), from, UNDER_M);
+}
+
 const COST = new Float32Array(N), FROM = new Int32Array(N), DONE = new Uint8Array(N); // one search at a time
 /** Soonest first. */
 function search({ blocked, isMet }, start, isEnd, goal, msPerM, firstMs) {
@@ -114,7 +123,7 @@ function isUnmet(way, { isMet }, msPerM, firstMs) {
 }
 
 function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
-  const from = M.placeOf(mover, now), room = roomFor(deck, mover, use, now, except), start = openCell(room.blocked, from) ?? openCell(room.blocked, from, OUT_M), msPerM = 1000 / M.FAST[mover.role], isPoint = typeof goal !== 'function';
+  const from = M.placeOf(mover, now), room = roomFor(deck, mover, use, now, except), start = cellOutOf(deck, mover, from, room.blocked) ?? openCell(room.blocked, from) ?? openCell(room.blocked, from, OUT_M), msPerM = 1000 / M.FAST[mover.role], isPoint = typeof goal !== 'function';
   const end = isPoint ? openCell(room.blocked, goal) : null;
   if (start === null || (isPoint && (end === null || G.gap(at(end), goal) > 2.5))) return null;
   if (isPoint && !(room.isOpenEnd(goal) && room.isFree(goal))) return null;

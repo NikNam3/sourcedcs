@@ -22,3 +22,16 @@ test('one it came down upon walks out of it', () => {
   assert.equal(isCutOff(deck(hornet(0, 0)), walks({ f: 0, r: 5 }, { f: 0, r: 30 }), 0), false);
   assert.equal(isCutOff(deck(hornet(0, 0)), walks({ f: 0, r: 5 }, { f: 0, r: -30 }), 0), true, 'not through the middle of it');
 });
+
+test('one it came down upon gets out, also where he is shut in between it and the edge', async () => {
+  const { shipKit, deckFile, SHIP, WING } = await import('./helpers/ship-kit.mjs');
+  const R = require('../src/flight/ship/deck/room.js'), { roadFor } = require('../src/flight/ship/deck/foot-way.js'), { awayFrom } = require('../src/flight/ship/deck/crew-near.js'), { deckInputs } = require('../src/flight/ship/deck-due.js');
+  const k = shipKit({ files: [deckFile({ airWing: WING.slice(0, 2), teams: { tugs: 5 } })] });
+  for (let m = 0; m < 60; m += 1) { const [due] = deckInputs(k.world(), SHIP, k.lookups, k.now()); if (!due) break; k.apply(due); }
+  const deck = R.deckOf(k.world(), SHIP, k.lookups), cat = { unit: 3, type: 'F14', f: -90, r: 34, h: -90 }, use = { isLandingAreaReady: false, launching: [] };
+  for (const at of [{ f: -90, r: 39 }, { f: -88, r: 34 }, { f: -95, r: 37 }]) {
+    const him = { role: 'HANDLER', at, way: null, since: null }, d = { ...deck, units: [cat] }, road = roadFor(d, him, p => awayFrom(cat, p) >= 6, use, k.now());
+    assert.ok(road, `no way out from ${at.f}/${at.r}`);
+    assert.ok(awayFrom(cat, road.way.at(-1)) >= 6);
+  }
+});

@@ -20,7 +20,10 @@ The human (2026-12-30): each person and thing on its own state, a proper schedul
 6. **A pilot is held at STOP** until his chocks are off, and while anybody stands or walks on his next metres.
 7. **All 50 people** are there: the 24 of the catapults and 26 more. Who has nothing to do goes to his group, in a long break to the island, never on ground an aircraft needs (`idle.js`, `walk.js`).
 8. **The fact `deckTeams` has one kind for all of it, `change`**: a second of the deck is one change. Its values are the jobs', and `viewOf` (`state.js`) makes the picture that everything about room and ways reads.
-9. **Loudspeaker calls** belong to changes of the deck (`calls.js`), one at a time, urgent ones first. DCS's own announcements are to be off (human).
+9. **A player who stands still where he has to move** is warned on his screen after 10 and 14 minutes and removed after 15, while nobody works HANDLER (`flight-runtime/ships/deck/left-standing.js`). His time begins anew whenever what he waits for is ours: chocks, a director's STOP, PRIFLY's
+   HOLD, a catapult that does not launch, no place to park. DCS itself checks before it removes: a player, on deck, not rolling. On a ship whose file names no teams nothing of it happens.
+10. **A walk under way is looked at again each second**: an aircraft that appears across it is gone round, and who stands under one gets out by the shortest way.
+11. **Loudspeaker calls** belong to changes of the deck (`calls.js`), one at a time, urgent ones first. DCS's own announcements are to be off (human).
 
 ## Does this duplicate any existing or new system?
 
@@ -29,5 +32,5 @@ Searched in the code. `teams.js`, `services.js` and the calling of directors in 
 
 ## Not built yet
 
-The crash crew has no trigger: nothing measures a crash. The wing watchers have none either. `pilot.js` (warn after 10 and 14 minutes, remove after 15) and `calls.js` are tested but connected to nothing: chat and sound in DCS are the server's half. HANDLER cannot put
+The crash crew has no trigger: nothing measures a crash. The wing watchers have none either. `calls.js` is tested but connected to nothing: sound is DCS's half. HANDLER cannot remove a jet by hand yet, cannot put
 a job first yet and does not see broken off ones. Nothing of it was tried in DCS.

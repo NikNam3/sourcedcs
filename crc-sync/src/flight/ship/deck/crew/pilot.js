@@ -7,6 +7,7 @@
 //   follow(pilot, seen, now) Pilot { state, at, stoodSince, isComing, warned }, `pilot` null: he has just appeared. `isComing`: he does what he was told, or has not stood too long
 //   dueOf(pilot, where, now) what is due of one who stands: null, { what: 'GIVE_UP' } his way is free for others, { what: 'WARN', leftMin }, { what: 'REMOVE' }
 //     where  { isTold, isHeld, isInWay, hasHandler }   `isHeld`: a director shows him STOP, or his way is shut · `isInWay`: on a catapult, in the landing area or on a way
+//   held(pilot, now)         what he waits for is ours: his time begins anew when he may go
 //   removable(pilot, now)    HANDLER may remove him: he was warned a minute ago
 
 const MIN = 60_000;
@@ -43,6 +44,7 @@ function dueOf(pilot, { isTold, isHeld, isInWay, hasHandler }, now) {
 
 const warn = (pilot, leftMin, now) => ({ ...pilot, warned: [...pilot.warned, { leftMin, at: now }] });
 const giveUp = (pilot) => ({ ...pilot, isComing: false });
+const held = (pilot, now) => ({ ...pilot, stoodSince: now, isComing: true, warned: NEW.warned });
 const removable = (pilot, now) => pilot.warned.some(w => now - w.at >= WARNED_MS);
 
-module.exports = { stateOf, follow, dueOf, warn, giveUp, removable };
+module.exports = { stateOf, follow, dueOf, warn, giveUp, held, removable };
