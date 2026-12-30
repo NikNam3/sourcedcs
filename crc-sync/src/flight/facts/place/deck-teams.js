@@ -2,9 +2,9 @@
 
 // deckTeams, a place fact of a ship: her tugs and deck crew and the tows they are at (docs/adr/0237; CV NATOPS 7.4.3). The parts are named in ship/deck/movers.js; what is due, and who
 // is taken, is worked out in ship/deck/teams.js. Without `teams` in her file it stays empty.
-// Kinds, the world alone: `begin { tugs, people }`, `call { side, tug, people, ways }` a team for a jet, `ways` { id: { way, since } }, `next { side, state, places }` its job goes on (`places` where its people and tug are then,
+// Kinds, the world alone: `begin { tugs, people }`, `call { kind, side, tug, cart, people, ways }` a team for a jet, `ways` { id: { way, since } }, `next { side, state, places }` its job goes on (`places` where its people and tug are then,
 // or null: as they are), `follow { side, places }` where a tow's team is when
-// it takes another way, `release { side }` they are free where they stand, `send { id, way, since }` a free one, or one who waits with
+// it takes another way, `release { side, places, isDone }` they are free where they stand, `need { side, what }`, `forget { side }`, `push { side, way, since }` the cart goes with them, `send { id, way, since }` a free one, or one who waits with
 // his jet, walks or drives somewhere, from then on.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -24,34 +24,49 @@ const kind = (required, next) => (fact, args, ctx) => {
   const out = next(fact.values, args, ctx);
   return out.refusal ? out : { state: fact.state, values: { ...fact.values, ...out } };
 };
-const groupOf = (v, id) => (Object.hasOwn(v.tugs, id) ? 'tugs' : Object.hasOwn(v.people, id) ? 'people' : null);
+const groupOf = (v, id) => (['tugs', 'carts', 'people'].find(g => Object.hasOwn(v[g], id)) ?? null);
 /** The values with those movers changed: `changes` { id: what changes }. */
 function moved(v, changes) {
-  const out = { tugs: { ...v.tugs }, people: { ...v.people } };
+  const out = { tugs: { ...v.tugs }, carts: { ...v.carts }, people: { ...v.people } };
   for (const [id, change] of Object.entries(changes)) { const g = groupOf(v, id); out[g][id] = { ...out[g][id], ...change }; }
   return out;
 }
-const membersOf = (job) => [job.tug, ...job.people];
+const allIn = (v) => ({ ...v.tugs, ...v.carts, ...v.people });
+const { membersOf } = M;
 
-const begin = kind(['tugs', 'people'], (_, { tugs, people }) => {
-  const problem = checkDeckTeams({ tugs, people, jobs: {} });
-  return problem ? badArgs(problem) : { tugs: structuredClone(tugs), people: structuredClone(people), jobs: {} };
+const begin = kind(['tugs', 'carts', 'people'], (_, { tugs, carts, people }) => {
+  const fresh = structuredClone({ tugs, carts, people, jobs: {}, needs: {} }), problem = checkDeckTeams(fresh);
+  return problem ? badArgs(problem) : fresh;
 });
 
-const call = kind(['side', 'tug', 'people', 'ways'], (v, { side, tug, people, ways }, ctx) => {
-  if (!Array.isArray(people) || !isPlain(ways)) return badArgs('a tug, people and their ways');
-  const ids = [tug, ...people];
+const call = kind(['kind', 'side', 'tug', 'cart', 'people', 'ways'], (v, { kind: what, side, tug, cart, people, ways }, ctx) => {
+  if (!Object.hasOwn(M.ORDERS, what) || !Array.isArray(people) || !isPlain(ways) || (tug !== null) !== (what === 'TOW') || (cart !== null) !== (what === 'ARM')) return badArgs('a kind of job, who does it and their ways');
+  const job = { kind: what, state: 'CALLED', since: ctx.now, tug, cart, people }, ids = membersOf(job), all = allIn(v), walking = ids.filter(id => id !== cart);
   if (Object.hasOwn(v.jobs, side)) return wrong(`${side} has a team`);
-  if (groupOf(v, tug) !== 'tugs' || people.some(id => groupOf(v, id) !== 'people') || !ids.every(id => isPlain(ways[id]) && isRoad(ways[id].way) && Number.isFinite(ways[id].since))) return badArgs('a tug, people and their ways');
-  if (ids.some(id => ({ ...v.tugs, ...v.people })[id].side !== null)) return wrong('one of them is at work');
-  return { ...moved(v, Object.fromEntries(ids.map(id => [id, { way: ways[id].way, since: ways[id].since, side }]))), jobs: { ...v.jobs, [side]: { state: 'CALLED', since: ctx.now, tug, people } } };
+  if ((tug !== null && groupOf(v, tug) !== 'tugs') || (cart !== null && groupOf(v, cart) !== 'carts') || people.some(id => groupOf(v, id) !== 'people')
+    || !walking.every(id => isPlain(ways[id]) && isRoad(ways[id].way) && Number.isFinite(ways[id].since))) return badArgs('a kind of job, who does it and their ways');
+  if (ids.some(id => all[id].side !== null)) return wrong('one of them is at work');
+  return { ...moved(v, Object.fromEntries(ids.map(id => [id, { ...(id === cart ? {} : { way: ways[id].way, since: ways[id].since }), side }]))), jobs: { ...v.jobs, [side]: job } };
+});
+
+/** What a jet that landed has to get: fuel, then weapons. */
+const need = kind(['side', 'what'], (v, { side, what }) => (Array.isArray(what) && what.every(w => ['FUEL', 'ARM'].includes(w)) ? { needs: { ...v.needs, [side]: what } } : badArgs('FUEL, ARM')));
+/** It has flown again, or is below. */
+const forget = kind(['side'], (v, { side }) => { const { [side]: _, ...needs } = v.needs; return { needs }; });
+
+/** Its team brings the cart, or takes it back. */
+const push = kind(['side', 'way', 'since'], (v, { side, way, since }, ctx) => {
+  const job = v.jobs[side], state = job && M.nextOf(job);
+  if (!['BRINGING', 'RETURNING'].includes(state)) return wrong(`${side} ${job?.state ?? 'has no team'}`);
+  if (!isRoad(way) || !Number.isFinite(since)) return badArgs('a way and when');
+  return { ...moved(v, { [job.cart]: { way, since } }), jobs: { ...v.jobs, [side]: { ...job, state, since: ctx.now } } };
 });
 
 const next = kind(['side', 'state', 'places'], (v, { side, state, places }, ctx) => {
   const job = v.jobs[side];
-  if (!job || M.ORDER.indexOf(state) !== M.ORDER.indexOf(job.state) + 1) return wrong(`${side} ${job?.state ?? 'has no team'}`);
+  if (!job || state === null || M.nextOf(job) !== state) return wrong(`${side} ${job?.state ?? 'has no team'}`);
   if (places !== null && !(isPlain(places) && membersOf(job).every(id => isPoint(places[id])))) return badArgs('a place for each of them');
-  const all = { ...v.tugs, ...v.people }, still = Object.fromEntries(membersOf(job).map(id => [id, { at: places?.[id] ?? M.placeOf(all[id], ctx.now), way: null, since: null }]));
+  const all = allIn(v), still = Object.fromEntries(membersOf(job).map(id => [id, { at: places?.[id] ?? M.placeOf(all[id], ctx.now), way: null, since: null }]));
   return { ...moved(v, still), jobs: { ...v.jobs, [side]: { ...job, state, since: ctx.now } } };
 });
 
@@ -62,11 +77,12 @@ const follow = kind(['side', 'places'], (v, { side, places }, ctx) => {
   return isPlain(places) && membersOf(job).every(id => isPoint(places[id])) ? moved(v, Object.fromEntries(membersOf(job).map(id => [id, { at: places[id], since: ctx.now }]))) : badArgs('a place for each of them');
 });
 
-const release = kind(['side'], (v, { side }, ctx) => {
+const release = kind(['side', 'places', 'isDone'], (v, { side, places, isDone }, ctx) => {
   const job = v.jobs[side];
   if (!job) return wrong(`${side} has no team`);
-  const all = { ...v.tugs, ...v.people }, { [side]: _, ...jobs } = v.jobs;
-  return { ...moved(v, Object.fromEntries(membersOf(job).map(id => [id, { at: M.placeOf(all[id], ctx.now), way: null, since: ctx.now, side: null }]))), jobs };
+  if (typeof isDone !== 'boolean' || (places !== null && !(isPlain(places) && membersOf(job).every(id => isPoint(places[id]))))) return badArgs('a place for each of them or null, and whether it is done');
+  const all = allIn(v), { [side]: _, ...jobs } = v.jobs, left = (v.needs[side] ?? []).filter(w => !(isDone && w === job.kind));
+  return { ...moved(v, Object.fromEntries(membersOf(job).map(id => [id, { at: places?.[id] ?? M.placeOf(all[id], ctx.now), way: null, since: ctx.now, side: null }]))), jobs, ...(v.needs[side] ? { needs: { ...v.needs, [side]: left } } : {}) };
 });
 
 const send = kind(['id', 'way', 'since'], (v, { id, way, since }) => {
@@ -76,24 +92,26 @@ const send = kind(['id', 'way', 'since'], (v, { id, way, since }) => {
   return !job || ['CALLED', 'READY'].includes(job.state) ? moved(v, { [id]: { way, since } }) : wrong(`${id} is at work`);
 });
 
-const MOVER_KEYS = 'at,cat,home,role,side,since,way', JOB_KEYS = 'people,since,state,tug';
+const MOVER_KEYS = 'at,cat,home,role,side,since,way', JOB_KEYS = 'cart,kind,people,since,state,tug', KEYS = ['carts', 'jobs', 'needs', 'people', 'tugs'];
 const isMover = (m) => isPlain(m) && Object.keys(m).sort().join() === MOVER_KEYS && Object.hasOwn(M.FAST, m.role) && isPoint(m.home) && isPoint(m.at) && (m.way === null || (isRoad(m.way) && Number.isFinite(m.since)))
   && (m.since === null || Number.isFinite(m.since)) && (m.side === null || typeof m.side === 'string') && (m.cat === null || typeof m.cat === 'string');
 function checkDeckTeams(v) {
-  if (!isPlain(v) || Object.keys(v).sort().join() !== 'jobs,people,tugs' || ![v.jobs, v.people, v.tugs].every(isPlain)) return 'carries exactly { tugs, people, jobs }';
-  const all = { ...v.tugs, ...v.people }, odd = Object.keys(all).find(id => !isMover(all[id]));
+  if (!isPlain(v) || Object.keys(v).sort().join() !== KEYS.join() || !KEYS.every(k => isPlain(v[k]))) return `carries exactly { ${KEYS.join(', ')} }`;
+  const all = allIn(v), odd = Object.keys(all).find(id => !isMover(all[id]));
   if (odd) return `${odd} is no tug or person`;
-  const job = Object.entries(v.jobs).find(([side, j]) => !isPlain(j) || Object.keys(j).sort().join() !== JOB_KEYS || !M.ORDER.includes(j.state) || !Number.isFinite(j.since) || !Array.isArray(j.people) || membersOf(j).some(id => all[id]?.side !== side));
-  return job ? `the team of ${job[0]}` : null;
+  const job = Object.entries(v.jobs).find(([side, j]) => !isPlain(j) || Object.keys(j).sort().join() !== JOB_KEYS || !M.ORDERS[j.kind]?.includes(j.state) || !Number.isFinite(j.since) || !Array.isArray(j.people) || membersOf(j).some(id => all[id]?.side !== side));
+  if (job) return `the team of ${job[0]}`;
+  const what = Object.entries(v.needs).find(([, w]) => !Array.isArray(w) || !w.every(x => ['FUEL', 'ARM'].includes(x)));
+  return what ? `what ${what[0]} needs` : null;
 }
 
 module.exports = defineFact({
   name: 'deckTeams',
   placeKinds: ['ship'],
   states: ['KNOWN'],
-  initial: () => ({ state: 'KNOWN', values: { tugs: {}, people: {}, jobs: {} } }),
-  transitions: { begin, call, next, follow, release, send },
-  writers: { begin: WORLD, call: WORLD, next: WORLD, follow: WORLD, release: WORLD, send: WORLD },
-  cites: { begin: 'local', call: 'CV NATOPS 7.4.3', next: 'CV NATOPS 7.4.3', follow: 'local', release: 'CV NATOPS 7.4.3', send: 'local' },
+  initial: () => ({ state: 'KNOWN', values: { tugs: {}, carts: {}, people: {}, jobs: {}, needs: {} } }),
+  transitions: { begin, call, need, forget, push, next, follow, release, send },
+  writers: { begin: WORLD, call: WORLD, need: WORLD, forget: WORLD, push: WORLD, next: WORLD, follow: WORLD, release: WORLD, send: WORLD },
+  cites: { begin: 'local', call: 'CV NATOPS 7.4.3', need: 'local', forget: 'local', push: 'local', next: 'CV NATOPS 7.4.3', follow: 'local', release: 'CV NATOPS 7.4.3', send: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckTeams(values); return problem ? `deckTeams ${problem}` : null; } },
 });

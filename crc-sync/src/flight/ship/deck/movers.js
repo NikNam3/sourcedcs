@@ -1,9 +1,9 @@
 'use strict';
 
 // The tugs and people of a flight deck and the jobs they do, as the fact deckTeams has them (docs/adr/0237). Pure, and without the jets' ways, so that lifts and tows can ask it.
-//   Teams { tugs: { id: Mover }, people: { id: Mover }, jobs: { side: Job } }
+//   Teams { tugs: { id: Mover }, carts: { id: Mover }, people: { id: Mover }, jobs: { side: Job }, needs: { side: ['FUEL', 'ARM'] } }   `needs` what one that landed has still to get, in that order
 //   Mover { role, home: { f, r }, cat, at: { f, r }, way: [{ f, r }, …] or null, since, side }   `cat` the catapult a person works at, `side` the jet of its job; it is at the end of `way` when the time for it is over
-//   Job { state, since, tug, people }     CALLED they come · ATTACHING the tow bar · UNCHAINING chains and chocks off · READY waits for a clear way · TOWING · SECURING chocks and chains on, then the bar off
+//   Job { kind, state, since, tug, cart, people }     FUEL: CALLED · FUELLING. ARM: CALLED to the weapons cart · BRINGING it · LOADING · RETURNING it. TOW: CALLED they come · ATTACHING the tow bar · UNCHAINING chains and chocks off · READY waits for a clear way · TOWING · SECURING chocks and chains on, then the bar off
 //     (NATOPS 7.4.3: the tug before the chains come off, the chains before the tug goes)
 //   placeOf(mover, now) · isMoving(mover, now) · arrivesAt(mover)
 //   allOf(teams)             [[id, Mover]]
@@ -12,9 +12,13 @@
 
 const G = require('./geometry.js');
 
-const FAST = Object.freeze({ TUG: 2.5, DIRECTOR: 1.6, HANDLER: 1.6 }); // metres a second
-const STEP_MS = Object.freeze({ ATTACHING: 15_000, UNCHAINING: 15_000, SECURING: 25_000 });
-const ORDER = Object.freeze(['CALLED', 'ATTACHING', 'UNCHAINING', 'READY', 'TOWING', 'SECURING']);
+const FAST = Object.freeze({ TUG: 2.5, CART: 1.3, DIRECTOR: 1.6, HANDLER: 1.6 }); // metres a second
+const STEP_MS = Object.freeze({ ATTACHING: 15_000, UNCHAINING: 15_000, SECURING: 25_000, FUELLING: 180_000, LOADING: 120_000 });
+const ORDERS = Object.freeze({ TOW: Object.freeze(['CALLED', 'ATTACHING', 'UNCHAINING', 'READY', 'TOWING', 'SECURING']), FUEL: Object.freeze(['CALLED', 'FUELLING']), ARM: Object.freeze(['CALLED', 'BRINGING', 'LOADING', 'RETURNING']) });
+const nextOf = ({ kind, state }) => ORDERS[kind][ORDERS[kind].indexOf(state) + 1] ?? null;
+const membersOf = (job) => [job.tug, job.cart, ...job.people].filter(id => id !== null);
+/** They go with something: a jet on its bar, or the cart they push. */
+const isTogether = (job) => ['TOWING', 'BRINGING', 'RETURNING'].includes(job?.state);
 const TEAM = Object.freeze({ DIRECTOR: 1, HANDLER: 2 });
 const SPARE_TUGS = 1; // stands by for a landing (NATOPS 7.4.6)
 
@@ -32,7 +36,7 @@ function placeOf(m, now) {
   return m.way.at(-1);
 }
 
-const allOf = (teams) => [...Object.entries(teams.tugs), ...Object.entries(teams.people)];
+const allOf = (teams) => [...Object.entries(teams.tugs), ...Object.entries(teams.carts), ...Object.entries(teams.people)];
 
 function isOverWay(m, outline, now) {
   const here = placeOf(m, now);
@@ -46,4 +50,4 @@ function isOverWay(m, outline, now) {
 /** Those of a tow under way go with the jet, which is counted itself. */
 const whoCrosses = ({ teams }, outline, now) => (teams ? allOf(teams).filter(([, m]) => teams.jobs[m.side]?.state !== 'TOWING' && isOverWay(m, outline, now)).map(([id]) => id) : []);
 
-module.exports = { FAST, STEP_MS, ORDER, TEAM, SPARE_TUGS, arrivesAt, isMoving, placeOf, allOf, whoCrosses };
+module.exports = { FAST, STEP_MS, ORDERS, nextOf, membersOf, isTogether, TEAM, SPARE_TUGS, arrivesAt, isMoving, placeOf, allOf, whoCrosses };

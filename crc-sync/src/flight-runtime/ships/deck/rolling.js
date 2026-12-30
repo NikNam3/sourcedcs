@@ -103,7 +103,7 @@ function createRolling({ clock, wallClock }) {
 
   /** Tugs and people but for those who go with a tow: { p, need, side }. */
   function walkersOf(deck) {
-    const at = C.placesOf(deck, clock.now()), { tugs, people, jobs } = deck.teams, all = { ...tugs, ...people };
+    const at = C.placesOf(deck, clock.now()), { tugs, carts, people, jobs } = deck.teams, all = { ...tugs, ...carts, ...people };
     deck.teamsOf = Object.fromEntries(Object.entries(jobs).filter(([, j]) => j.state === 'TOWING').map(([side, j]) => [side, [j.tug, ...j.people].map(id => ({ p: at[id], need: needOf(all[id]) }))]));
     return Object.entries(all).filter(([, m]) => jobs[m.side]?.state !== 'TOWING').map(([id, m]) => ({ p: at[id], need: needOf(m) }));
   }

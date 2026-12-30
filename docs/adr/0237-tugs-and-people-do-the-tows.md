@@ -18,6 +18,9 @@ Jets of the air wing rolled by themselves, as many at once as had a way. On a ca
    another way. A tow waits for whoever is on its next metres, and does not begin over somebody at work.
 6. **The team walks with the jet** on a track worked out once for each way: at walking pace, round the jet and round what stands there, never into a pocket between parked jets it could not leave.
 7. **Who has nothing to do** waits by the last jet for 20 s, then goes to the shelter ahead of the island or behind it; tugs stand along the island.
+8. **One that landed gets fuel, then weapons** (`needs` of the fact), where it stands, once no jet waits for a tow: two people beside it for the fuel; for the weapons two who push one of two carts to it and back. Never both at once. The times are
+   ours. DCS arms and fuels a player's jet itself: this is what is seen on deck, and no jet waits for it.
+9. **The deck never stops for want of a team**: where nobody gets to a jet for two minutes and nothing else moves, it is pushed by hand.
 
 ## Does this duplicate any existing or new system?
 
@@ -27,5 +30,5 @@ alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DC
 ## Consequences
 
 - A respot takes longer than with unlimited tows. The time a respot is thought to take counts the tugs.
-- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, pump and stuff, fuel and weapons, directors for players.
+- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, a player's jet fuelled with its engines on, directors for players.
 - The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

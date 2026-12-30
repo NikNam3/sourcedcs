@@ -6,6 +6,7 @@ import { shipKit, deckFile, SHIP, WING } from './helpers/ship-kit.mjs';
 const require = createRequire(import.meta.url);
 const { deckInputs } = require('../src/flight/ship/deck-due.js'), R = require('../src/flight/ship/deck/room.js');
 const { placesOf: teamPlaces } = require('../src/flight/ship/deck/crew-room.js'), G = require('../src/flight/ship/deck/geometry.js');
+const { awayFrom, standingOn } = require('../src/flight/ship/deck/crew-near.js'), T = require('../src/flight/ship/deck/tows.js');
 const { checkDeckPlan } = require('../src/facility/schema-ship-deck.js');
 
 const FEW = WING.slice(0, 8);
@@ -26,7 +27,7 @@ const free = (s) => Object.values(s.teams().tugs).filter(t => t.side === null).l
 
 test('a file without teams: nobody is there, and a jet rolls by itself', () => {
   const s = kit({});
-  assert.deepEqual(s.teams(), { tugs: {}, people: {}, jobs: {} });
+  assert.deepEqual(s.teams(), { tugs: {}, carts: {}, people: {}, jobs: {}, needs: {} });
 });
 
 test('the file names two tugs or more, and no more than the ship has room for', () => {
@@ -66,4 +67,25 @@ test('no elevator moves with somebody on it', () => {
     for (const [no, l] of Object.entries(d.lifts)) if (l.state !== 'AT_DECK') for (const [id, p] of Object.entries(teamPlaces(d, s.k.now()))) assert.ok(!G.isInside(d.plan.elevators[no].opening, p), `${id} at elevator ${no}`);
     return wasBelow && Object.values(d.lifts).every(l => l.state === 'AT_DECK');
   });
+});
+
+test('nobody goes under a wing, and no two people through each other', () => {
+  const s = kit();
+  s.k.type('CV_HANDLER', SHIP, 'TOW 308 -20/5/0');
+  let jobs = 0;
+  until(s, () => {
+    const d = s.deck(), now = s.k.now(), at = Object.entries(teamPlaces(d, now)).filter(([id]) => id[0] === 'P'), towed = Object.keys(d.jets).filter(j => d.jets[j].state === 'TOWED').map(j => ({ ...T.underWay(d, j, now), type: d.jets[j].type, side: j }));
+    for (const [id, p] of at) for (const o of [...standingOn(d), ...towed]) assert.ok(awayFrom(o, p) > 0.2, `${id} at ${o.side}: ${awayFrom(o, p).toFixed(2)} m`);
+    for (const [i, [a, p]] of at.entries()) for (const [b, q] of at.slice(i + 1)) assert.ok(G.gap(p, q) > 0.4, `${a} and ${b}`);
+    jobs += Object.keys(s.teams().jobs).length;
+    return jobs > 0 && !Object.keys(s.teams().jobs).length;
+  });
+});
+
+test('one that landed gets fuel, then weapons from a cart that is brought and taken back', () => {
+  const s = kit(), side = '308', seen = [], apply = (kind, args) => assert.equal(s.k.apply({ source: 'world', subjectId: SHIP, fact: 'deckTeams', kind, args }).refusal, undefined);
+  apply('need', { side, what: ['FUEL', 'ARM'] });
+  until(s, () => { const j = s.teams().jobs[side], is = j && `${j.kind} ${j.state}`; if (is && seen.at(-1) !== is) seen.push(is); return s.teams().needs[side].length === 0; }, 1500);
+  assert.deepEqual(seen, ['FUEL CALLED', 'FUEL FUELLING', 'ARM CALLED', 'ARM BRINGING', 'ARM LOADING', 'ARM RETURNING']);
+  for (const cart of Object.values(s.teams().carts)) assert.ok(cart.side === null && G.gap(cart.way?.at(-1) ?? cart.at, cart.home) < 1);
 });

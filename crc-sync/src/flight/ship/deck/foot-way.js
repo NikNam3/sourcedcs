@@ -16,7 +16,7 @@ const { isInCatapultArea } = require('./catapult-area.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -26,15 +26,15 @@ function isShut(deck, use, p) {
 
 /** What one of that size meets: `blocked` cells, and `isMet(p, ms)` who is there so long from now. */
 function roomFor(deck, mover, use, now, except) {
-  const isTug = mover.role === 'TUG', need = C.needOf(mover), least = isTug ? EDGE_M.tug : EDGE_M.person, blocked = openFor(deck, need, least);
+  const need = C.needOf(mover), least = { TUG: EDGE_M.tug, CART: EDGE_M.cart }[mover.role] ?? EDGE_M.person, blocked = openFor(deck, need, least);
   const isSpecial = use.isLandingAreaReady || use.launching.length || Object.values(deck.lifts).some(l => l.state !== 'AT_DECK');
   for (let i = 0; isSpecial && i < N; i += 1) if (!blocked[i] && isShut(deck, use, at(i))) blocked[i] = 1;
-  const standing = C.standingOn(deck), tows = towsAhead(deck, now, AHEAD_S * 1000), all = M.allOf(deck.teams).filter(([id, m]) => m !== mover && !except.includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING');
+  const standing = C.standingOn(deck), tows = towsAhead(deck, now, AHEAD_S * 1000), all = M.allOf(deck.teams).filter(([id, m]) => m !== mover && !except.includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING' && !(m.role !== 'CART' && M.isTogether(deck.teams.jobs[m.side])));
   const still = all.filter(([, m]) => !M.isMoving(m, now)).map(([, m]) => ({ p: M.placeOf(m, now), m: C.apart(mover.role, m.role) })), walking = all.filter(([, m]) => M.isMoving(m, now)).map(([, m]) => ({ of: m, m: C.apart(mover.role, m.role) + 0.3 }));
   for (const s of still) eachNear(s.p, s.m, (i) => { if (G.gap(at(i), s.p) < s.m) blocked[i] = 1; });
   const perSec = Array.from({ length: AHEAD_S + 1 }), far = REACH_M + 6;
   /** Who is about at that second, but for those far from everything. */
-  const aboutAt = (s) => perSec[s] ??= { walkers: walking.map(w => ({ ...M.placeOf(w.of, now + s * 1000), m: w.m + 0.6 })), tows: tows.flatMap(({ at: its }) => [0, 3].map(more => its[Math.min(its.length - 1, s + more)])) };
+  const aboutAt = (s) => perSec[s] ??= { walkers: walking.map(w => ({ ...M.placeOf(w.of, now + s * 1000), m: M.isMoving(w.of, now + s * 1000) ? w.m + 0.6 : w.m - 0.4 })), tows: tows.flatMap(({ at: its }) => [0, 3].map(more => its[Math.min(its.length - 1, s + more)])) };
   const isMet = (p, ms) => {
     const { walkers, tows: its } = aboutAt(Math.min(AHEAD_S, Math.max(0, Math.round(ms / 1000))));
     for (const w of walkers) if ((w.f - p.f) ** 2 + (w.r - p.r) ** 2 < w.m ** 2) return true;

@@ -13,7 +13,7 @@ const { TYPES, typeOf } = require('./types.js');
 const { hullOf } = require('./way-room.js');
 const { fromOutline } = require('./outline.js');
 
-const NEED_M = Object.freeze({ person: 0.6, tug: 1.9 });
+const NEED_M = Object.freeze({ person: 0.6, cart: 1.2, tug: 1.9 });
 const APART_M = Object.freeze({ person: 0.8, mixed: 2.3, tug: 4.2 }); // middle to middle: two people, one and a tug, two tugs
 const NOSE_M = Object.freeze({ F14: 9.55, S3: 8.15, E2: 8.8, FA18: 8.55, H60: 6.3 }), BAR_M = 3.6;
 const WHEEL_M = 5.5;            // the nose wheel, where the bar holds it: the tug may stand to the side of it
@@ -22,8 +22,8 @@ const noseOf = (o) => NOSE_M[typed(o)];
 const typed = (o) => (NOSE_M[o.type] ? o.type : 'FA18');
 const isManned = (o) => o.unit !== undefined && o.unit !== null;
 const awayFrom = (o, p) => (isManned(o) ? Math.min(...hullOf(o).map(c => G.gap(c, p) - c.reach)) : fromOutline(o, p));
-const needOf = (m) => (m.role === 'TUG' ? NEED_M.tug : NEED_M.person);
-const apart = (a, b) => (a === 'TUG' ? (b === 'TUG' ? APART_M.tug : APART_M.mixed) : b === 'TUG' ? APART_M.mixed : APART_M.person);
+const needOf = (m) => (m.role === 'TUG' ? NEED_M.tug : m.role === 'CART' ? NEED_M.cart : NEED_M.person);
+const apart = (a, b) => (a === 'CART' || b === 'CART' ? (a === 'TUG' || b === 'TUG' ? 3.2 : a === b ? 2.6 : 1.6) : a === 'TUG' ? (b === 'TUG' ? APART_M.tug : APART_M.mixed) : b === 'TUG' ? APART_M.mixed : APART_M.person);
 
 const standingOn = (deck) => [...Object.entries(deck.jets).filter(([, j]) => j.at && (j.state === 'STANDING' || j.state === 'RIDING')).map(([side, j]) => ({ ...j.at, type: j.type, side })),
   ...deck.units.map(u => ({ ...u, h: u.h ?? 0, type: typeOf(u.type) ?? 'F14' }))];
