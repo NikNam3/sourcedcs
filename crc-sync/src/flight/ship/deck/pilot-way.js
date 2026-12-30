@@ -2,7 +2,7 @@
 
 // The way a pilot is led on (docs/adr/0238), and the ground he may be on soon. Pure.
 //   leadIn(way, p)      { alongM, offM, longM } how far along it he is, how far beside it · pointAt(way, m)   { f, r, h }
-//   aheadOf(deck)       [{ side, at: [{ f, r, h, type, m }] }] for each pilot under way: his aircraft on the rest of his way, `m` metres on from where he is
+//   aheadOf(deck)       [{ side, at: [{ f, r, h, type, m }] }] for each pilot under way, none whose chocks are on: his aircraft on the rest of his way, `m` metres on from where he is
 //   mayBeAt(m, seconds)   he can be there by then: he may go at once, or wait
 
 const G = require('./geometry.js');
@@ -39,7 +39,7 @@ function pointsOf(way) {
 }
 
 function aheadOf(deck) {
-  return Object.entries(deck.teams?.jobs ?? {}).filter(([, j]) => j.kind === 'GUIDE' && j.state !== 'STOPPED').flatMap(([side, { guide }]) => {
+  return Object.entries(deck.teams?.jobs ?? {}).filter(([, j]) => j.kind === 'GUIDE' && j.state !== 'STOPPED' && j.guide.freeAt !== null).flatMap(([side, { guide }]) => {
     const u = deck.units.find(x => x.unit === deck.jets[side]?.unit);
     if (!u) return [];
     const { alongM } = leadIn(guide.way, u), type = typeOf(u.type) ?? 'F14';

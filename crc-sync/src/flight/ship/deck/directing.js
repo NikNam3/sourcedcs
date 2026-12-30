@@ -64,6 +64,10 @@ function signalFor(deck, side, now) {
   if (isDone(way, u)) return show('STOP');
   const comes = C.towsAhead(deck, now, 0).map(t => t.at[0]);
   if (comes.some(o => [2, 6, 10, 14].some(m => { const q = { ...pointAt(way, Math.min(longM, alongM + m)), type }; return G.gap(q, o) < 26 && awayFrom(q, o) < FROM_TOW_M; }))) return show('STOP');
+  const here = C.placesOf(deck, now), next = [0, 2, 5, 8].map(m => ({ ...(m ? pointAt(way, Math.min(longM, alongM + m)) : { f: u.f, r: u.r, h: u.h ?? 0 }), type, unit: u.unit })); // somebody crosses his way
+  const isAtPost = (id) => { const m = deck.teams.people[id], p = deck.crew.people[id]; return p.goal !== null && !M.isMoving(m, now) && ['G', 'S'].includes(deck.crew.jobs[p.job]?.kind); }; // directors and a catapult's crew stand where he passes clear of them
+  if (Object.keys(deck.teams.people).some(id => id !== by && !isAtPost(id) && next.some(q => G.gap(q, here[id]) < 14 && awayFrom(q, here[id]) < NEED_M.person + 0.4))) return show('STOP');
+  if (job.guide.freeAt === null || now < job.guide.freeAt) return show('STOP'); // his chocks
   const goal = longM - alongM > LOOK_M ? pointAt(way, alongM + LOOK_M) : beyond(way.at(-1), LOOK_M - (longM - alongM), 0), by_ = turn(u.h ?? 0, bearing(u, goal));
   return show(by_ > STEERS_DEG ? 'RIGHT' : by_ < -STEERS_DEG ? 'LEFT' : 'AHEAD');
 }

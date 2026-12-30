@@ -34,6 +34,10 @@ const membersOf = (job) => [...Object.values(job.posts), ...Object.values(job.to
 function broughtBy(deck, now) {
   let values = deck.crew;
   for (const [id, job] of Object.entries(deck.crew.jobs)) {
+    if (job.kind === 'T' && !isAt(job, 'T', 'pull')) { // each metre of the tow is worked out from where they stand
+      const all = { ...values.people, ...values.tools }, there = membersOf(job).filter(x => all[x].way && !M.isMoving({ ...all[x], role: roleOf(values, x) }, now));
+      if (there.length) values = withMovers(values, Object.fromEntries(there.map(x => [x, { at: all[x].way.at(-1), way: null, since: null }])));
+    }
     const isTowed = isAt(job, 'T', 'pull') && deck.jets[job.about]?.state === 'TOWED' && isTowEnded(deck, job.about, now) && values.tools[job.tools.TRACTOR].since !== now;
     const cart = values.tools[job.tools.CART], isPushed = cart?.way && !M.isMoving({ ...cart, role: 'CART' }, now);
     if (!isTowed && !isPushed) continue;

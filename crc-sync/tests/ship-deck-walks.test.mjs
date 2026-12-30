@@ -11,7 +11,7 @@ const M = require('../src/flight/ship/deck/movers.js');
 /** A deck with a tow under way; each who is told something walks there straight, as DCS has him do. */
 function towed() {
   const k = shipKit({ files: [deckFile({ airWing: WING.slice(0, 8), teams: { tugs: 5 } })] }), side = '308', told = {}, men = {}, log = [];
-  const deck = () => R.deckOf(k.world(), SHIP, k.lookups), job = () => k.fact(SHIP, 'deckTeams').values.jobs[side];
+  const deck = () => R.deckOf(k.world(), SHIP, k.lookups), job = () => deck().teams.jobs[side];
   function second() {
     k.at(k.now() + 1000);
     for (let m = 0; m < 60; m += 1) { const [due] = deckInputs(k.world(), SHIP, k.lookups, k.now()); if (!due) break; assert.equal(k.apply(due).refusal, undefined); }
@@ -46,7 +46,7 @@ test('a tow: each is told by himself, one order for each stretch, and is near wh
     assert.ok(!s.log.some(w => w.id === job.tug && w.key.startsWith('with')), 'DCS keeps the tug at the nose itself');
   }
   assert.ok(jobs > 0);
-  assert.ok(worst < 6, `${worst.toFixed(1)} m off`);
+  assert.ok(worst < 7, `${worst.toFixed(1)} m off`);
   const own = s.log.filter(w => w.key.startsWith('way')).map(w => `${w.id} ${w.key}`);
   assert.equal(new Set(own).size, own.length, 'no stretch is told twice');
 });

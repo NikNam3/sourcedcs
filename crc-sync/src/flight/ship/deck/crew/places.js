@@ -63,9 +63,9 @@ const none = (ids) => Object.fromEntries(ids.map(id => [id, null]));
 const named = (ids, list) => Object.fromEntries(ids.map((id, i) => [id, list?.[i] ?? null]));
 
 /** The nearest place at the deck's edge, for the hose. */
-function edgeNear(deck, from) {
+function edgeNear(deck, from, isOpen) {
   const { hull } = deck.plan; let best = null;
-  hull.forEach(([f, r], i) => { const [f2, r2] = hull[(i + 1) % hull.length], long = Math.hypot(f2 - f, r2 - r); for (let m = 0; m < long; m += 1.5) { const k = m / long, q = { f: (f + (f2 - f) * k) * 0.99, r: (r + (r2 - r) * k) * 0.965 }; if (roomOnDeck(deck, q) >= 0.2 && (!best || G.gap(q, from) < G.gap(best, from))) best = q; } });
+  hull.forEach(([f, r], i) => { const [f2, r2] = hull[(i + 1) % hull.length], long = Math.hypot(f2 - f, r2 - r); for (let m = 0; m < long; m += 1.5) { const k = m / long, q = { f: (f + (f2 - f) * k) * 0.99, r: (r + (r2 - r) * k) * 0.965 }; if (roomOnDeck(deck, q) >= 0.2 && isOpen(q, 'HANDLER') && (!best || G.gap(q, from) < G.gap(best, from))) best = q; } });
   return best;
 }
 /** A line across the deck, from side to side of it at that place. */
@@ -82,7 +82,7 @@ const AT = Object.freeze({
   },
   BAR: ({ deck, ids, isOpen }) => shared(ids, RACK.map(m => ({ f: deck.plan.teams.rack[0] + m, r: deck.plan.teams.rack[1] })), isOpen, 'TUG'),
   U: ({ job, jet, isOpen }) => named([job.posts.hose, job.posts.port], jet && sidePosts(jet, isOpen, FUEL_AT)),
-  HOSE: ({ deck, ids, jet, now, job }) => named(ids, [edgeNear(deck, jet ?? M.placeOf(deck.teams.people[job.posts.hose], now))]),
+  HOSE: ({ deck, ids, jet, now, job, isOpen }) => named(ids, [edgeNear(deck, jet ?? M.placeOf(deck.teams.people[job.posts.hose], now), isOpen)]),
   L: ({ deck, now, job, step, jet, isOpen }) => {
     const cart = deck.crew.tools[job.tools.CART], here = M.placeOf(cart, now), hands = [job.posts.loader1, job.posts.loader2], to = step === 'home' ? cart.home : jet && sidePosts(jet, isOpen, CART_AT)?.[0];
     return { [job.tools.CART]: to ?? null, ...(step === 'home' ? {} : shared(hands, ROUND_CART.map(([f, r]) => ({ f: here.f + f, r: here.r + r })), isOpen)) };
@@ -90,7 +90,7 @@ const AT = Object.freeze({
   G: ({ job, jet, isOpen, step }) => {
     const all = directorsOf(job), g = job.guide;
     if (step === 'before') return jet ? shared(all.slice(0, 1), [[8, 3], [8, -3], [12, 4], [12, -4], [6, 5], [6, -5]].map(([m, r]) => beside(jet, noseOf(jet) + m, r)), isOpen, 'DIRECTOR') : none(all.slice(0, 1));
-    return Object.fromEntries(all.map((id, j) => { let i = j; while (g && i < g.i) i += all.length; return [id, g?.posts[i] ?? null]; }).filter(([, p]) => p !== null)); // each has every so-manieth stretch
+    return Object.fromEntries(all.map((id, j) => { let i = j; while (g && i < g.i) i += all.length; return [id, g?.posts[i] ?? null]; })); // null: he has had him for the last time. Each has every so-manieth stretch
   },
   N: ({ ids, jet, isOpen, job }) => (jet ? shared([job.posts.captain, job.posts.chocks], [[6, 4], [6, -4], [8, 3], [8, -3], [4, 6], [4, -6], [11, 3], [11, -3], [14, 0], [2, 8], [2, -8]].map(([m, r]) => beside(jet, noseOf(jet) + m, r)), isOpen) : none(ids)),
   V: ({ ids, jet, isOpen, job }) => { const to = job.guide?.to ?? jet; return to ? shared(ids, [[6, 4], [6, -4], [8, 3], [8, -3], [4, 6], [4, -6], [11, 3], [11, -3]].map(([m, r]) => beside(to, noseOf(to) + m, r)), isOpen) : none(ids); },

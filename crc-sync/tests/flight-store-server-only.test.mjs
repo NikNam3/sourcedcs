@@ -14,7 +14,7 @@ test('a change of the deck teams alone is neither kept nor logged, and is saved 
   assert.ok(person, 'the teams are there');
   const saved = () => JSON.parse(fs.readFileSync(path.join(k.stateDir, 'flight-world.json'), 'utf8')).records.find(p => p.id === SHIP).facts.deckTeams.version;
   const lines = () => fs.readFileSync(path.join(k.stateDir, 'flight-history.jsonl'), 'utf8').split('\n').length;
-  const send = (m) => k.ok({ source: 'world', subjectId: SHIP, fact: 'deckTeams', kind: 'send', args: { id: person, way: [{ f: -40, r: 20 }, { f: -40 + m, r: 20 }], since: k.t.now } });
+  const send = (m) => k.ok({ source: 'world', subjectId: SHIP, fact: 'deckTeams', kind: 'change', args: { changes: { people: { [person]: { ...teams().values.people[person], way: [{ f: -40, r: 20 }, { f: -40 + m, r: 20 }], since: k.t.now } } } } });
   k.t.wall += 60_000;
   send(3);
   assert.equal(saved(), teams().version); // long after the last: at once

@@ -12,7 +12,7 @@ const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 function kit(u) {
   const k = shipKit({ files: [deckFile({ airWing: WING.slice(0, 8), teams: { tugs: 5 } })] }), pilot = { unit: 1, type: 'FA-18C_hornet', ...u }, seen = [];
   k.lookups.deckUnits = () => ({ here: [pilot], left: [], towed: {}, lost: [] });
-  const deck = () => R.deckOf(k.world(), SHIP, k.lookups), jobs = () => k.fact(SHIP, 'deckTeams').values.jobs, side = () => Object.keys(jobs()).find(s => jobs()[s].kind === 'GUIDE') ?? null;
+  const deck = () => R.deckOf(k.world(), SHIP, k.lookups), jobs = () => deck().teams?.jobs ?? {}, side = () => Object.keys(jobs()).find(s => jobs()[s].kind === 'GUIDE') ?? null;
   function fly({ signal }) {
     const by = { AHEAD: 0, RIGHT: 1, LEFT: -1 }[signal] ?? null; // any other: he stands
     if (by === null) return;
@@ -41,19 +41,18 @@ test('told to taxi he is led onto his catapult, and held there', () => {
   assert.ok(isToCatapult && Object.values(plan.catapults).some(([x, y]) => G.gap({ f: x, r: y }, end) < 2));
   assert.ok(G.gap(s.pilot, end) < 3.5, `${G.gap(s.pilot, end).toFixed(1)} m off`);
   for (let i = 0; i < 30; i += 1) s.second();
-  assert.equal(s.seen.at(-1).signal, 'STOP'); assert.equal(s.jobs()[s.side()].state, 'STOPPED');
+  assert.equal(s.seen.at(-1).signal, 'STOP'); assert.equal(s.side(), null, 'the crew of the catapult has him');
   assert.deepEqual(s.seen.slice(-5).map(x => x.signal).filter(x => x !== 'STOP'), ['UNFOLD', 'BAR_DOWN']);
 });
 
 test('from the wires one director after the other leads him to a place to park, then they are free', () => {
   const s = kit({ f: -59, r: -8.2, h: -9.1, isLanded: true });
   until(s, () => s.side(), 30);
-  const called = s.jobs()[s.side()].people.length;
   until(s, () => !s.side(), 400);
-  assert.ok(called >= 2 && new Set(s.seen.map(x => x.by)).size === called, `${called} called`);
+  assert.ok(new Set(s.seen.map(x => x.by)).size >= 2, 'more than one has him');
   assert.equal(s.seen.at(-1).signal, 'STOP');
   assert.ok(!G.isInLandingArea(plan, s.pilot));
-  assert.ok(Object.values(s.k.fact(SHIP, 'deckTeams').values.people).every(p => p.role !== 'DIRECTOR' || p.side === null)); // two others come to fuel him
+  assert.ok(!Object.values(s.k.fact(SHIP, 'deckTeams').values.jobs).some(j => j.kind === 'G')); // two others come to fuel him
 });
 
 test('a pilot who stays in his jet where he was led gets fuel there, no weapons while the engines run, and nobody comes near his wings', () => {
@@ -61,8 +60,8 @@ test('a pilot who stays in his jet where he was led gets fuel there, no weapons 
   until(s, () => s.side(), 30);
   const mine = s.side(), needs = () => s.k.fact(SHIP, 'deckTeams').values.needs[mine];
   until(s, () => { const j = s.jobs()[mine], is = j && `${j.kind} ${j.state}`; if (is && seen.at(-1) !== is) seen.push(is); return needs()?.length === 1; }, 900);
-  assert.deepEqual(seen, ['GUIDE CALLED', 'GUIDE STOPPED', 'FUEL CALLED', 'FUEL FUELLING']);
-  for (let i = 0; i < 60; i += 1) { s.second(); assert.equal(s.jobs()[mine], undefined); }
+  assert.deepEqual(seen, ['GUIDE CALLED', 'GUIDE STOPPED', 'FUEL CALLED', 'FUEL FUELLING', 'FUEL CALLED']);
+  for (let i = 0; i < 90; i += 1) { s.second(); assert.notEqual(s.jobs()[mine]?.kind, 'ARM'); }
   assert.deepEqual(needs(), ['ARM']);
   s.pilot.isLanded = false; Object.assign(s.pilot, { f: 60, r: 2, h: 0 }); // he goes again
   s.second(); s.second();

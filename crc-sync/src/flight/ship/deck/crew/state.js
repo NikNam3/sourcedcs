@@ -1,7 +1,7 @@
 'use strict';
 
 // The tugs, carts and people of a flight deck as the fact deckTeams keeps them, and the picture of them that everything about room and ways reads (movers.js: Teams). Pure.
-//   Values { people: { id: Person }, tools: { id: Tool }, jobs, tries (jobs.js), needs: { side: ['FUEL', 'ARM'] }, off: { side: true }, walked }
+//   Values { people: { id: Person }, tools: { id: Tool }, jobs, tries (jobs.js), needs: { side: ['FUEL', 'ARM'] }, off: { side: since when }, walked }
 //     Person { home, jacket, cat, job, post, idleSince, at, way, since, goal, goalOf }   `goal` where he is to stand, null: nowhere in particular · `goalOf` the step it was given for
 //     Tool   { what, job, home, at, way, since, goal, goalOf, state }              `state` of a TRACTOR the type of aircraft its tow bar is for, or null; of a HOSE STOWED, CARRIED, CONNECTED
 //     off    the jets whose chocks and chains are off · walked  the window the deck was walked for (FOD)
@@ -43,12 +43,12 @@ const directorsOf = (job) => Object.keys(job.posts).sort().map(p => job.posts[p]
 /** Who has the pilot now, then the others in the order they will have him. */
 const inTurn = (job) => { const all = directorsOf(job), i = (job.guide?.i ?? 0) % all.length; return [...all.slice(i), ...all.slice(0, i)]; };
 
-function jobView(job, jets, tools) {
+function jobView(job, jets, { tools, off }) {
   const state = STATES[job.kind]?.(job, jets[job.about], tools[job.tools.CART]) ?? 'CALLED', { posts } = job, base = { kind: AT_JET[job.kind] ?? 'OTHER', state, since: stepOf(job)?.since ?? job.since, tug: job.kind === 'T' ? job.tools.TRACTOR : null, cart: job.tools.CART ?? null };
   if (job.kind === 'T') return { ...base, people: [posts.director, posts.bar, posts.chocks] };
   if (job.kind !== 'G') return { ...base, people: Object.values(posts) };
   const people = inTurn(job), g = job.guide;
-  return g ? { ...base, since: g.stoppedAt ?? base.since, people, guide: { way: g.way, untilM: g.untilM.slice(g.i), isToCatapult: g.isToCatapult } } : { ...base, kind: 'OTHER', people };
+  return g ? { ...base, since: g.stoppedAt ?? base.since, people, guide: { way: g.way, untilM: g.untilM.slice(g.i), isToCatapult: g.isToCatapult, freeAt: g.isToCatapult ? off[job.about] ?? null : 0 } } : { ...base, kind: 'OTHER', people };
 }
 
 const SEEN = new WeakMap(); // the same values and jets are asked for many times a second
@@ -58,7 +58,7 @@ function viewOf(values, jets) {
   const side = (m) => (m.job === null ? null : sideOf(m.job, values.jobs[m.job])), mover = (role, m, home, cat = null) => ({ role, home, cat, at: m.at, way: m.way, since: m.since, side: side(m) });
   const tools = (what, role) => Object.fromEntries(Object.entries(values.tools).filter(([, t]) => t.what === what).map(([id, t]) => [id, mover(role, t, t.home)]));
   const view = { tugs: tools('TRACTOR', 'TUG'), carts: tools('CART', 'CART'), people: Object.fromEntries(Object.entries(values.people).map(([id, m]) => [id, mover(m.jacket === 'YELLOW' ? 'DIRECTOR' : 'HANDLER', m, m.home, m.cat)])),
-    jobs: Object.fromEntries(Object.entries(values.jobs).map(([id, job]) => [sideOf(id, job), jobView(job, jets, values.tools)])), needs: values.needs };
+    jobs: Object.fromEntries(Object.entries(values.jobs).map(([id, job]) => [sideOf(id, job), jobView(job, jets, values)])), needs: values.needs };
   SEEN.set(values, { jets, view });
   return view;
 }

@@ -17,7 +17,7 @@ const P = require('./pilot-way.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -135,7 +135,7 @@ function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
 /** Whether one under way is met by a tow in the next seconds: it was slower or faster than thought, or began later. */
 function isCaught(deck, mover, now) {
   const need = C.needOf(mover), tows = towsAhead(deck, now, SOON_S * 1000), led = P.aheadOf(deck);
-  for (let s = 0; s <= SOON_S; s += 1) { const p = M.placeOf(mover, now + s * 1000); if (led.some(({ at: its }) => its.some(o => o.m <= s * 3 + 3 && G.gap(o, p) < REACH_M + 6 && C.awayFrom(o, p) < need + 0.3)) || tows.some(({ at: its }) => G.gap(its[s], p) < REACH_M + 6 && (C.awayFrom(its[s], p) < need + 0.3 || isAtTug(its[s], p, need - 0.5)))) return true; }
+  for (let s = 0; s <= SOON_S; s += 1) { const p = M.placeOf(mover, now + s * 1000); if (led.some(({ at: its }) => its.some(o => o.m <= s * 3 + 3 && G.gap(o, p) < REACH_M + 6 && C.awayFrom(o, p) < need + LED_MORE_M)) || tows.some(({ at: its }) => G.gap(its[s], p) < REACH_M + 6 && (C.awayFrom(its[s], p) < need + 0.3 || isAtTug(its[s], p, need - 0.5)))) return true; }
   return false;
 }
 
