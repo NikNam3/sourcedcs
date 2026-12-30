@@ -25,7 +25,7 @@ const { newPlace } = require('../../flight/record.js');
 const { REGISTRY } = require('../../flight/record-shape.js');
 const { initialOf } = require('../../flight/fact-kit.js');
 
-const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers', 'shipOrder', 'ownFormations', 'deckJets', 'deckCrew', 'deckTeams', 'deckLights']);
+const SHIP_FACTS = Object.freeze(['airPlan', 'landingArea', 'flyingCase', 'delta', 'shipNumbers', 'shipOrder', 'ownFormations', 'deckJets', 'deckCrew', 'deckTeams', 'deckFirst', 'deckLights']);
 const CATAPULT_FACTS = Object.freeze(['catapult']);
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);

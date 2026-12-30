@@ -6,6 +6,7 @@
 //   LOWER 403 · RAISE 403 · AWAY 403     down, up, or off the deck at once: a player waits for its spot
 //   SPARE 403 · DOWN 403 · X SPARE · X DOWN   ready for a pilot whose jet breaks; broken
 //   RESPOT LAUNCH|RECOVERY|BOTH          the deck is set for that · DECK AUTO|HAND   the system works it, or HANDLER alone
+//   FIRST 403 · X FIRST 403              its tow, fuel and weapons before all other planned work · FODWALK · X FODWALK
 
 const { grammarOf, missingWord, noMoreThan, extraWord } = require('./words.js');
 const { placeAt } = require('../ship/deck/geometry.js');
@@ -27,6 +28,7 @@ function turn(words) {
 }
 const respot = (words) => missingWord(words, 1, 'LAUNCH, RECOVERY or BOTH') ?? noMoreThan(words, 2) ?? { kind: 'respot', args: { setFor: words[1] } };
 
+const alone = (kind) => (words) => noMoreThan(words, 1) ?? { kind, args: {} };
 const CREW = Object.freeze({ AUTO: 'auto', HAND: 'hand' });
 const crew = (words) => missingWord(words, 1, 'AUTO or HAND') ?? noMoreThan(words, 2)
   ?? (Object.hasOwn(CREW, words[1]) ? { kind: CREW[words[1]], args: {} } : extraWord(words[1]));
@@ -35,4 +37,5 @@ module.exports = {
   deckJets: grammarOf('deckJets', { '^TOW$': tow, '^TOWSTOP$': oneJet('stop'), '^TURN$': turn, '^LOWER$': oneJet('lower'), '^RAISE$': oneJet('raise'), '^AWAY$': oneJet('open'),
     '^SPARE$': oneJet('mark', { mark: 'SPARE' }), '^DOWN$': oneJet('mark', { mark: 'DOWN' }), '^X (SPARE|DOWN)$': oneJet('mark', { mark: null }), '^RESPOT$': respot }),
   deckCrew: grammarOf('deckCrew', { '^DECK$': crew }),
+  deckFirst: grammarOf('deckFirst', { '^FIRST$': oneJet('first'), '^X FIRST$': oneJet('later'), '^FODWALK$': alone('walk'), '^X FODWALK$': alone('noWalk') }),
 };

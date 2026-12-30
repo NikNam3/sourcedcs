@@ -29,8 +29,10 @@ function act({ look, ui, a, v, order, redraw }) {
   if (a === 'pick') { ui.at.pick = v; redraw(); return; }
   if (a === 'set') { order(`RESPOT ${v}`); return; }
   if (a === 'crew') { order(`DECK ${v}`); return; }
+  if (a === 'walk') { order(look.facts.deckFirst.values.walkAskedAt === null ? 'FODWALK' : 'X FODWALK'); return; }
   const jet = pickedOf(look, ui.at.pick);
   if (!jet) return;
+  if (a === 'first') order(`${look.facts.deckFirst.values.first.includes(jet.side) ? 'X FIRST' : 'FIRST'} ${jet.side}`);
   if (WORDS[a]) order(`${WORDS[a]} ${jet.side}`);
   if (a === 'turn') order(turned(jet, Number(v)));
   if (a === 'mark') { if (jet.isCold) order(`${jet.mark === v ? 'X ' : ''}${v} ${jet.side}`); else order(v, jet.id); }

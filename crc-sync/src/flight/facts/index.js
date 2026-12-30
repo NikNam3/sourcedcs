@@ -43,6 +43,7 @@ const PLACE_FACTS = registry('place', [
   require('./place/deck-jets.js'),
   require('./place/deck-crew.js'),
   require('./place/deck-teams.js'),
+  require('./place/deck-first.js'),
   require('./place/deck-lights.js'),
 ]);
 

@@ -27,6 +27,7 @@ const { isAhead } = require('./windows.js');
 const { MINUTE_MS } = require('./limits.js');
 const { deckUse, catapultNo } = require('./deck-use.js');
 const { crewDue, followDue, isLetGo, isSecured } = require('./deck/crew/drive.js');
+const { askedDone } = require('./deck/crew/needs.js');
 const { deckWants } = require('./deck-wants.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
@@ -140,7 +141,7 @@ function crewInputs(world, ship, deck, tugs, use, now, think, as, going) {
   const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followDue(deck, round.side, now) : null;
   if (follow) return as('deckTeams', [follow]);
   const windows = windowsOf(world, ship).filter(isAhead).sort((a, b) => a.startAt - b.startAt), due = crewDue(deck, { tugs, use, going, windows, now, think, quietMs: quietMs(world, ship, use, now) });
-  return [...as('deckTeams', due.crew), ...as('deckJets', due.jets)];
+  return [...as('deckTeams', due.crew), ...as('deckJets', due.jets), ...(due.crew.length || due.jets.length ? [] : as('deckFirst', askedDone(deck)))];
 }
 
 /** @returns {object[]} Inputs, source `world`; only the first is certain to fit once another was applied */

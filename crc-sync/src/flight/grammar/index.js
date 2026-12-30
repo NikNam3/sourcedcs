@@ -56,6 +56,7 @@ const MODULES = [
   require('./own-formations.js'),
   require('./deck.js').deckJets,
   require('./deck.js').deckCrew,
+  require('./deck.js').deckFirst,
   require('./deck-lights.js'),
   require('./launch.js'),
   require('./recovery.js'),

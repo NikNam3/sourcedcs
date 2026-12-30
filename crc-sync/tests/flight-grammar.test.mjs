@@ -176,6 +176,7 @@ const UNIQUENESS = {
   airPlan: { '^WIN$': ['WIN'], '^CHG$': ['CHG'], '^CLOSE$': ['CLOSE'], '^X WIN$': ['X WIN'] },
   deckJets: { '^TOW$': ['TOW'], '^TOWSTOP$': ['TOWSTOP'], '^TURN$': ['TURN'], '^LOWER$': ['LOWER'], '^RAISE$': ['RAISE'], '^AWAY$': ['AWAY'], '^SPARE$': ['SPARE'], '^DOWN$': ['DOWN'], '^X (SPARE|DOWN)$': ['X SPARE', 'X DOWN'], '^RESPOT$': ['RESPOT'] },
   deckCrew: { '^DECK$': ['DECK'] },
+  deckFirst: { '^FIRST$': ['FIRST'], '^X FIRST$': ['X FIRST'], '^FODWALK$': ['FODWALK'], '^X FODWALK$': ['X FODWALK'] },
   deckLights: { '^LIGHTS$': ['LIGHTS'] },
   landingArea: { '^PREP$': ['PREP'], '^RDY$': ['RDY'], '^FOUL$': ['FOUL'], '^MINWIND$': ['MINWIND'] },
   catapult: { '^LCH$': ['LCH'], '^SEC$': ['SEC'] },
@@ -230,7 +231,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'deckCrew', 'deckJets', 'deckLights', 'delta', 'dueRegard', 'emergency',
+  assert.deepStrictEqual(names, ['airPlan', 'airspaceEntry', 'answer', 'catapult', 'clearance', 'control', 'deckCrew', 'deckFirst', 'deckJets', 'deckLights', 'delta', 'dueRegard', 'emergency',
     'flyingCase', 'frequency', 'landingArea', 'lateral', 'launch', 'ownFormations', 'parApproach', 'pattern', 'radarId', 'recovery', 'relations', 'releaseSwitch',
     'rules', 'runwayStatus', 'runwayUse', 'shipAircraft', 'shipNumbers', 'shipOrder', 'speed', 'surface', 'tanker', 'vertical', 'vfrService']);
 });

@@ -12,6 +12,7 @@ const G = require('../geometry.js');
 
 const MIN = 60_000, ARMED = Object.freeze(['FA18', 'F14']), WALK_FROM = 45 * MIN, WALK_UNTIL = 15 * MIN, TEAMS_APART_M = 9;
 
+const AT_A_JET = Object.freeze(['T', 'U', 'L']); // the planned work at one jet, for HANDLER's `first`
 const isPumped = (deck, side) => deck.pumped?.includes(side) ?? false;
 const isParked = (deck, side) => { const j = deck.jets[side]; return j?.state === 'STANDING' && j.queue === null && !j.isBelow; };
 /** A jet that waits for a tow, or is on it. */
@@ -44,15 +45,25 @@ function pilots(deck, going, now) {
     ...out.filter(s => crew.off[s] && isPumped(deck, s)).map(s => ({ id: `V${s}`, kind: 'V', about: s, dueAt: now }))];
 }
 
+/** What a walk asked for by hand is about: each one by itself. */
+const handWalk = (askedAt) => `HAND ${askedAt}`;
 function walk(deck, windows, use, now) {
-  const next = windows.find(w => w.startAt > now), isWalked = deck.crew.walked === (next?.id ?? null);
+  const next = windows.find(w => w.startAt > now), { walked } = deck.crew, asked = deck.asked?.walkAskedAt ?? null, byHandAt = /^HAND /.test(walked ?? '') ? Number(walked.slice(5)) : null;
+  if (asked !== null && walked !== handWalk(asked)) return use.isLandingAreaClosed && !use.launching.length ? [{ id: 'FODHAND', kind: 'FOD', about: handWalk(asked), dueAt: now, isFirst: true }] : [];
+  const isWalked = walked === (next?.id ?? null) || (next && byHandAt !== null && next.startAt - byHandAt <= WALK_FROM + WALK_UNTIL);
   return next && !isWalked && next.startAt - now <= WALK_FROM && next.startAt - now >= WALK_UNTIL && use.isLandingAreaClosed && !use.launching.length ? [{ id: `FOD${next.id}`, kind: 'FOD', about: next.id, dueAt: next.startAt - WALK_UNTIL + 7 * MIN }] : [];
 }
 
 function needsOf(deck, { use, going, windows, next, now }) {
   const lifts = Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK' || onLift(deck, no).sides.some(s => deck.jets[s].isBelow));
   return [...use.launching.map(no => ({ id: `S${no}`, kind: 'S', about: no, dueAt: now })), ...(use.isLandingAreaClosed ? [] : [{ id: 'R', kind: 'R', about: 'deck', dueAt: now }, { id: 'HOT', kind: 'HOT', about: 'deck', dueAt: now }]),
-    ...pilots(deck, going, now), ...lifts.map(no => ({ id: `E${no}`, kind: 'ELEV', about: no, dueAt: null })), ...tows(deck, next), ...services(deck), ...walk(deck, windows, use, now)].map(n => ({ frees: [], ...n }));
+    ...pilots(deck, going, now), ...lifts.map(no => ({ id: `E${no}`, kind: 'ELEV', about: no, dueAt: null })), ...tows(deck, next), ...services(deck), ...walk(deck, windows, use, now)].map(n => ({ frees: [], isFirst: AT_A_JET.includes(n.kind) && Boolean(deck.asked?.first.includes(n.about)), ...n }));
 }
 
-module.exports = { needsOf, servicesFor, isTowed, isParked, isPumped };
+/** What HANDLER asked for that is done: inputs for the fact deckFirst. */
+function askedDone(deck) {
+  const { crew, jets, asked } = deck, isLeft = (s) => isTowed(jets[s]) || crew.needs[s]?.length || Object.values(crew.jobs).some(j => AT_A_JET.includes(j.kind) && j.about === s);
+  return [...asked.first.filter(s => !isLeft(s)).map(side => ['done', { side }]), ...(asked.walkAskedAt !== null && crew.walked === handWalk(asked.walkAskedAt) ? [['walked', {}]] : [])];
+}
+
+module.exports = { askedDone, needsOf, servicesFor, isTowed, isParked, isPumped };

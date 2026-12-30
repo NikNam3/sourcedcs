@@ -105,6 +105,11 @@ const idsOf = (job, who) => (who ? whoIs(job.kind, who).map(x => job.posts[x] ??
 function nextTow(deck, use, now, think) {
   if (deck.isRespotDue || !Object.values(deck.jets).some(j => j.state === 'STANDING' && j.queue !== null)) return null;
   const has = Object.values(deck.crew.jobs).filter(j => j.kind === 'T').map(j => j.about), isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED');
+  for (const side of deck.asked?.first ?? []) { // HANDLER's first, where it has a way
+    if (has.includes(side) || deck.jets[side]?.state !== 'STANDING' || deck.jets[side].queue === null) continue;
+    const its = think('start', { use, now, only: [side] });
+    if (its?.side === side) return its;
+  }
   return think('start', { use, now, ...(has.length || isRolling ? { not: has } : {}) });
 }
 

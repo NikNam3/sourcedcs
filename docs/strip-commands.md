@@ -255,6 +255,8 @@ The cold jets on her flight deck, by their side numbers. The tow, the elevators 
 | `CVN72 RESPOT RECOVERY` | the deck is set for a recovery; `LAUNCH`, `BOTH` |
 | `CVN72 DECK AUTO` | the system sets the deck for the next window; HANDLER may still tow |
 | `CVN72 DECK HAND` | only HANDLER moves jets |
+| `CVN72 FIRST 403` | its tow, fuel and weapons come before all other planned work; `X FIRST 403` |
+| `CVN72 FODWALK` | everybody walks the deck once nothing launches or lands; `X FODWALK` |
 
 ## Aircraft at the ship
 

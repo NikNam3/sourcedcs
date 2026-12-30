@@ -21,7 +21,7 @@ export const eventsAhead = (look) => [...new Set(look.windows.filter(w => ['LAUN
 export function deckKeys(look, jet, may) {
   const pilot = jet && !jet.isCold ? jet.a : null, isBelow = jet?.state === 'HANGAR', isStill = jet?.isCold && jet.state === 'STANDING', isGoing = Boolean(jet?.isCold && (jet.state === 'TOWED' || jet.queue !== null));
   const canPlan = Boolean(pilot && may('CAT', pilot.id).hat), isWorked = Boolean(look.picture.deck?.isWorked), canWork = isWorked && Boolean(may('TOW').hat), plan = pilot?.facts.launch.values, isListed = ['LISTED', 'UP_AND_READY'].includes(pilot?.facts.launch.state), given = pilot && catapultOf(look, pilot);
-  const [events, crew] = [eventsAhead(look), look.facts.deckCrew.state];
+  const [events, crew] = [eventsAhead(look), look.facts.deckCrew.state], { first, walkAskedAt } = look.facts.deckFirst.values, isFirst = Boolean(jet) && first.includes(jet.side);
   const mark = (v, tip) => wide({ a: 'mark', v, text: v, tip, on: jet?.isCold ? jet.mark === v : v === 'DOWN' && plan?.byHand === 'DOWN', off: jet?.isCold ? !canWork : !(v === 'DOWN' && canPlan && isListed) });
   return html`<div class="line">${group('JET', html`<span class="win">${jet ? `${jet.side} ${jet.type}` : ''}</span>`)}
       ${group('EVENT', [0, 1].map(i => keyButton({ a: 'event', v: events[i] ?? '', text: events[i] ?? DASH, tip: 'The launch it belongs to', on: isListed && events[i] !== undefined && events[i] === plan.event, off: !canPlan || !events[i] })))}
@@ -32,7 +32,9 @@ export function deckKeys(look, jet, may) {
     <div class="line">${group('RESPOT', SETS.map(([v, tip]) => wide({ a: 'set', v, text: v, tip, on: isSetFor(look, v), off: !canWork })))}
       ${group('TURN', [[-15, '\u21ba', 'Left, 15 degrees'], [15, '\u21bb', 'Right, 15 degrees']].map(([v, text, tip]) => keyButton({ a: 'turn', v, text, tip, off: !canWork || !isStill || isGoing })))}
       ${group('TOW', keyButton({ a: 'stop', text: 'STOP', tip: 'It stands where it is', off: !canWork || !(isGoing || jet?.isBelow) }))}
+      ${group('FIRST', keyButton({ a: 'first', text: 'FIRST', tip: 'Its tow, fuel and weapons before all other planned work', on: isFirst, off: !jet?.isCold || !(isFirst ? may('X FIRST').hat : may('FIRST').hat) }))}
       ${group('HANGAR', html`${keyButton({ a: 'lower', text: 'LOWER', off: !canWork || !isStill || jet.isBelow })}${keyButton({ a: 'raise', text: 'RAISE', off: !canWork || !isBelow })}`)}
       ${group('SPOT', keyButton({ a: 'away', text: 'OPEN', tip: 'Takes the jet off the deck at once: a player can appear here', off: !canWork || !isStill }))}
-      ${group('DECK', [['AUTO', 'The system sets the deck and gives the catapults'], ['HAND', 'Only you do']].map(([v, tip]) => keyButton({ a: 'crew', v, text: v, tip, on: isWorked && (v === 'AUTO') === (crew === 'AUTO'), off: !canWork })))}</div>`;
+      ${group('DECK', [['AUTO', 'The system sets the deck and gives the catapults'], ['HAND', 'Only you do']].map(([v, tip]) => keyButton({ a: 'crew', v, text: v, tip, on: isWorked && (v === 'AUTO') === (crew === 'AUTO'), off: !canWork })))}
+      ${group('FOD', wide({ a: 'walk', text: 'WALK', tip: 'Everybody walks the deck and looks for loose parts, once nothing launches or lands', on: walkAskedAt !== null, off: !(walkAskedAt === null ? may('FODWALK').hat : may('X FODWALK').hat) }))}</div>`;
 }

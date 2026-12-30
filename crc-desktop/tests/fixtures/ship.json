@@ -4730,6 +4730,14 @@
       "state": "AUTO",
       "values": {},
       "version": 0
+     },
+     "deckFirst": {
+      "state": "KNOWN",
+      "values": {
+       "first": [],
+       "walkAskedAt": null
+      },
+      "version": 0
      }
     },
     "numbers": {
@@ -16766,7 +16774,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     },
     "CV_DEP": {
      "airPlan": {
@@ -16895,7 +16916,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     },
     "CV_HANDLER": {
      "airPlan": {
@@ -17023,7 +17057,19 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "version": 0
+     }
     },
     "CV_MARSHAL": {
      "airPlan": {
@@ -17151,7 +17197,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     },
     "CV_PRIFLY": {
      "airPlan": {
@@ -17276,7 +17335,20 @@
       ],
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "version": 0,
+      "reason": "CV_HANDLER may"
+     }
     },
     "CV_STRIKE": {
      "airPlan": {
@@ -17406,7 +17478,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     },
     "CV_APP_A": {
      "airPlan": {
@@ -17536,7 +17621,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     },
     "CV_APP_B": {
      "airPlan": {
@@ -17666,7 +17764,20 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": []
+     "requests": [],
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     }
     }
    },
    "CVN72/CAT1": {

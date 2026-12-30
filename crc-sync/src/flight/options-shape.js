@@ -52,7 +52,8 @@ const SHAPES = Object.freeze({
   ownFormations: text,                                                          // SAVE <name>, X SAVE <name>
   deckJets: text,                                                               // TOW, LOWER, RESPOT, … <side>
   deckCrew: text,                                                               // DECK AUTO|HAND
-  deckTeams: none,                                                              // the world's (ship/deck/teams.js)
+  deckTeams: none,                                                              // the world's (ship/deck/crew/drive.js)
+  deckFirst: text,                                                              // FIRST <side>, FODWALK, X …
   deckLights: text,                                                             // LIGHTS AUTO|OFF|NAV|LAUNCH|RECOVERY
   // a ship aircraft's (ADR 0220)
   launch: text,                                                                 // LIST, EVT, ORD, CAT, HOLD, UP, DOWN, TAXI, …
