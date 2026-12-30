@@ -67,12 +67,14 @@ function popoutWindowOptions(features, areas) {
  * is open the main window draws on although it is covered or minimized, since every panel is drawn by its page.
  * @param {object} main the main BrowserWindow
  * @param {{ port: number, throttled: boolean, css: string }} o `throttled`: the main window may rest in the background when there is none
+ *   @param {(name: string, child: object) => void} [o.onOpen] a window opened, with its frame name
  */
-function watchPopouts(main, { port, throttled, css }) {
+function watchPopouts(main, { port, throttled, css, onOpen }) {
   const open = new Set();
-  main.webContents.on('did-create-window', (child, { url }) => {
+  main.webContents.on('did-create-window', (child, { url, frameName }) => {
     if (!isPopoutUrl(url, port)) return; // the login popup
     open.add(child);
+    onOpen?.(frameName, child);
     main.webContents.setBackgroundThrottling(false);
     child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     for (const event of ['will-navigate', 'will-redirect']) {
