@@ -177,6 +177,7 @@ MACHINES = [
 EVENTS = []
 
 RULES = [
+ ('A machine reads and writes the board, never another machine. Only the one a status is about writes it', 'refused', 'M, P, Q, K, H, J, A', 'Else every new thing on deck is tied to all the others.'),
  ('A jet never moves without a tractor that is CONNECTED and people who are AT POST', 'waits', 'J, K, T', 'On the ship the jet left before its tractor was there: the two were not connected.'),
  ('Everybody finds his own way. Nobody is drawn along or put anywhere', 'automatic', 'M, P', 'Your ruling: each crewman, and each object on deck, is a thing of its own.'),
  ('Who goes along with something looks at where it is now, about a second late', 'automatic', 'M, P', 'On the ship the men knew beforehand where the loader would turn.'),
@@ -202,6 +203,8 @@ TROUBLE = [
 ]
 
 REUSE = [
+ ('The deck board', 'the flight store with the facts <code>deckTeams</code>, <code>deckJets</code>, <code>landingArea</code>; saved and read back after a restart', 'used as the board, no second store. New in it: tasks, claims, a status for each person and vehicle'),
+ ('Who looks at the board', '<code>deck-due.js</code> once a second, <code>flight/effects/</code> for rules between facts', 'kept, no message bus beside it. Today jobs set the places of people and carts themselves: that goes'),
  ('Movement', '<code>foot-way.js</code>, <code>foot-grid.js</code>, <code>movers.js</code>', 'kept. New: GOING ALONG as a movement of his own (today the place is worked out for the whole team), statics as obstacles'),
  ('Crewman, vehicles', 'fact <code>deckTeams</code>: place, way, job of each', 'kept, each gets a state of its own. Today only the job has one'),
  ('Job', '<code>ORDERS</code> in <code>movers.js</code>: TOW, FUEL, ARM, GUIDE', 'extended by posts and ready reports, and by the kinds LAUNCH and RECOVERY'),
