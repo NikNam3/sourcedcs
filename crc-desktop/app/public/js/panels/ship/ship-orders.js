@@ -10,6 +10,7 @@ import { flightHats, itemsOf, optionsAt } from '../flight/flight-store.js';
 import { headOf, normal } from '../flight/command-line-model.js';
 import { refusalWords } from '../flight/refusal-words.js';
 import { sendTyped } from '../flight/strip-actions.js';
+import { isAdding, sendAdding } from './once-more.js';
 
 const _waiting = new Set();
 
@@ -33,10 +34,11 @@ export function mayType(subjectId, word) {
   return { hat: null, reason };
 }
 
-const WAIT_MS = 20, TRIES = 100;
+const WAIT_MS = 20, TRIES = 100, AGAIN_MS = 150;
+const later = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /** The server answers before it sends the change, and refuses an order based on what was there before. */
 async function arrived(subjectId, { itemId }) {
-  for (let i = 0; i < TRIES && itemId && !itemsOf(subjectId).some(item => item.id === itemId); i += 1) await new Promise((resolve) => { setTimeout(resolve, WAIT_MS); });
+  for (let i = 0; i < TRIES && itemId && !itemsOf(subjectId).some(item => item.id === itemId); i += 1) await later(WAIT_MS);
 }
 
 /** By the Position given, else by those that may write such words, one after the other while the server says it is not theirs to say. */
@@ -47,7 +49,8 @@ export async function sendOrder(subjectId, text, given) {
   try {
     let ack = null;
     for (const hat of hats) {
-      ack = await sendTyped(hat, subjectId, text);
+      const send = () => sendTyped(hat, subjectId, text);
+      ack = await (isAdding(text) ? sendAdding(send, () => later(AGAIN_MS)) : send());
       if (ack?.ok || ack?.refusal?.code !== NOT_ITS_WORD) break;
     }
     if (ack?.ok) await arrived(subjectId, ack);

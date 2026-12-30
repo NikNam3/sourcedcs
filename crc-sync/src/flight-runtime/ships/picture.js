@@ -2,7 +2,7 @@
 
 // A ship as she is this second, for the panels of her Positions (docs/adr/0226): what DCS shows of her (index.js), nothing of it stored
 // and nothing decided. What is on the records (windows, Case, catapults, her aircraft) and her planned way go with her place on the flight wire.
-//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, late, rejoin, gaps, diverts, proposed, canLaunch, deck }
+//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, aiCase, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, late, rejoin, gaps, diverts, proposed, canLaunch, deck }
 //     at        { lat, lon, headingDeg, courseDeg, kt, magneticDeg } or null: she is not seen
 //     motion    { state, isWindAlarm } or null
 //     wind      { fromDeg, kt, gustKt } at her deck, true
@@ -21,6 +21,7 @@
 //     jets      [{ id, phase, rangeNm, bearingDeg, behindNm, acrossM, altFt, climbFpm, relKt, headingDeg }]   by ship aircraft, bearing from her, true;
 //               those with a record at her only, and none that stands on deck. headingDeg is its course over the ground
 //     cameBack  came-back.js's lines
+//     aiCase    the recovery Case DCS's own pilots fly where it is not the one that is set, or null (dcs-case.js)
 //     marshalDme  { aircraft id: NM }   how far out it is to hold
 //     late        { aircraft id: minutes } off its approach time
 //     rejoin      { aircraft id: NM } of one that goes round again in Case III, on the final bearing · gaps [{ aheadId, id, nm, atNm, isTight }] on the final bearing: ship/measured/on-way.js
@@ -43,6 +44,7 @@ const { angelsFor, approachesFor } = require('../../flight/ship/marshal-stack.js
 const { sunAfter } = require('../../flight/sun.js');
 const { isInFairway } = require('../../ship/fairway.js');
 const { SHIP } = require('../../ship/tuning.js');
+const { caseOf } = require('../../flight/ship/reads.js');
 const { deckView } = require('../../flight/ship/deck-view.js');
 
 const FT_PER_M = 3.28084;
@@ -66,12 +68,12 @@ function weatherOf(observation) {
  * @param {(trueDeg, lat, lon) => number|null} d.toMagnetic
  * @param {() => object|null} d.windNow the wind at a deck (ship/measured/deck-air.js)
  * @param {(ship) => { courseDeg, kt }|null} d.orderedNow @param {(ship) => object} d.windowsNow @param {(ship) => object} d.layoutNow steering/index.js
- * @param {(ship) => object[]} d.cameBackTo came-back.js
+ * @param {(ship) => object[]} d.cameBackTo came-back.js @param {(ship, set: 1|2|3) => 1|2|3|null} d.dcsCaseOf dcs-case.js
  * @param {(world) => object} d.lookupsFor lookups.js
  * @param {(icao) => { lat, lon }|null} d.fieldAt
  * @param {{ now() }} d.clock mission time
  */
-function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, cameBackTo, lookupsFor, fieldAt, clock }) {
+function createShipPicture({ ships, store, directory, toMagnetic, windNow, orderedNow, windowsNow, layoutNow, cameBackTo, dcsCaseOf = () => null, lookupsFor, fieldAt, clock }) {
   const placeOf = ({ lat, lon, headingDeg, kt }) => ({ lat: round(lat, 5), lon: round(lon, 5), headingDeg: compassDeg(headingDeg), kt: round(kt, TENTH) });
 
   function jetsOf(ship, her) {
@@ -159,7 +161,7 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         weather: weatherOf(ships.observationOf(ship)),
         formation: { axisDeg: compassDeg(formation.axisDeg, 0), fairwayNm: SHIP.fairwayNm, fairwayHalfNm: SHIP.fairwayHalfNm }, escorts: escortsOf(ship, her, formation),
         jets,
-        cameBack: cameBackTo(ship),
+        cameBack: cameBackTo(ship), aiCase: dcsCaseOf(ship, caseOf(world, ship)),
         marshalDme: marshalDmes(store.world(), ship), late: lateOf(ship, her, jets), rejoin, gaps: gapsOn(ship, jets, rejoin), diverts: her ? divertsOf(ship, her) : [],
         proposed: { approachAt, angels: angelsFor(world, ship), approach: approachesFor(world, ship, approachAt), level: popeyeLevels(world, ship), next: { ...nextOut(world, ship, ctx), ...nextIn(world, ship, ctx) } }, canLaunch: catapultsToLaunch(world, ship, ctx),
         deck: deckView(world, ship, ctx.lookups, ctx.now),

@@ -7,9 +7,8 @@
 // pick, else the one shown before while it has a flight (par-model.js); the flight shown is the selected strip's when it is
 // worked here, else the controller's pick, else the one nearest touchdown.
 //
-// Scopes: touchdown fixed at the left; the wheel zooms the range of both, Shift+wheel this scope's vertical. Autoscale
-// (Settings -> PAR) keeps the track at the golden-ratio point until the window is 10 NM; a manual zoom of what autoscale
-// sets pauses it and a double-click resumes it. The no-plot age grows between frames, so the panel redraws twice a second.
+// Scopes: touchdown fixed at the left; the window never changes by itself (ADR 0215). The wheel zooms range and height
+// together, Shift+wheel on the azimuth scope its angle, a double-click goes back to 10 NM. The no-plot age grows between frames, so the panel redraws twice a second.
 
 import { element } from '../flight/element.js';
 import { createStationPanels } from '../../station-panels.js';
@@ -21,8 +20,8 @@ import { sendTyped } from '../flight/strip-actions.js';
 import { refusalWords } from '../flight/refusal-words.js';
 import { openParPicks, parPicture } from './par-store.js';
 import {
-  DEFAULT_VIEW, PAR_DEFAULTS, autoscaleView, headingsModel, noPlotState, rangeAtDaNm, readoutModel, severity, shownApproach,
-  shownFlight, valuesOf, zoomPausesAutoscale, zoomView,
+  DEFAULT_VIEW, PAR_DEFAULTS, headingsModel, noPlotState, rangeAtDaNm, readoutModel, severity, shownApproach,
+  shownFlight, valuesOf, zoomView,
 } from './par-model.js';
 import { approachName, parEditedApproach, renderHeader, valueEditor } from './par-header.js';
 import { renderReadout } from './par-readout.js';
@@ -32,7 +31,6 @@ const TICK_MS = 500;
 
 const tolerance = (key, label, choices, fallback) => ({ key, type: 'select', label, title: 'Degrees', options: choices.map(v => [v, String(v)]), default: fallback, onChange: () => parPanels.renderAll() });
 registerSettingsTab('par', [
-  { key: 'parAutoscale', heading: 'SCOPE', type: 'toggle', label: 'Autoscale', default: PAR_DEFAULTS.autoscale, onChange: () => { parPanels.all().forEach(p => p.resume()); parPanels.renderAll(); } },
   { heading: 'LIMITS', ...tolerance('parTolElHigh', 'Above glidepath', [0.5, 0.75, 1, 1.25, 1.5, 2], PAR_DEFAULTS.tolElHighDeg) },
   tolerance('parTolElLow', 'Below glidepath', [0.25, 0.5, 0.75, 1], PAR_DEFAULTS.tolElLowDeg),
   tolerance('parTolAz', 'Beside course', [0.5, 0.75, 1, 1.5, 2], PAR_DEFAULTS.tolAzDeg),
@@ -43,37 +41,32 @@ const _firstSeen = new Map();   // flightId -> when it first came (no plot for 3
 const num = (key, fallback) => { const v = getSetting(key); return typeof v === 'number' && Number.isFinite(v) ? v : fallback; };
 const nameOf = (flightId) => flightRecord(flightId)?.callsign ?? '';
 
-/** One panel in `root` (station-panels.js). @returns {{ render: () => void, resume: () => void, close: () => void }} `resume`: autoscale goes on */
+/** One panel in `root` (station-panels.js). @returns {{ render: () => void, close: () => void }} */
 function openPanel(root, nameTab) {
   const picks = openParPicks();
   let els = null;
   let resize = null;   // the scopes' ResizeObserver, one at a time
   let view = { ...DEFAULT_VIEW };
-  let paused = false;
-  let shownKey = null; // approach and flight last drawn: a new one resumes autoscale
   /** The approach a value is being typed for in this panel. */
   const editedHere = () => (els ? parEditedApproach(els.header) : null);
 
   function scope(kind) {
     const box = element('div', 'par-scope');
     box.dataset.parScope = kind;
-    const win = element('span', 'par-win', '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'par-svg');
-    box.append(element('span', 'par-cap', kind === 'el' ? 'ELEVATION' : 'AZIMUTH'), win, svg);
+    box.append(element('span', 'par-cap', kind === 'el' ? 'ELEVATION' : 'AZIMUTH'), svg);
     box.addEventListener('wheel', (e) => {
       e.preventDefault();
-      view = zoomView(view, kind, e.shiftKey, e.deltaY);
-      if (getSetting('parAutoscale') && zoomPausesAutoscale(kind, e.shiftKey)) paused = true;
+      view = zoomView(view, kind, e.shiftKey, e.deltaY || e.deltaX); // Shift can turn a wheel step sideways
       render();
     }, { passive: false });
     box.addEventListener('dblclick', (e) => {
       e.preventDefault();
-      paused = false;
-      view = getSetting('parAutoscale') ? { ...view, azMaxDeg: DEFAULT_VIEW.azMaxDeg } : { ...DEFAULT_VIEW };
+      view = { ...DEFAULT_VIEW };
       render();
     });
-    return { box, win, svg };
+    return { box, svg };
   }
 
   function build() {
@@ -91,11 +84,6 @@ function openPanel(root, nameTab) {
       resize.observe(elScope.box);
       resize.observe(azScope.box);
     }
-  }
-
-  function windowText(kind, autoscale) {
-    const span = kind === 'el' ? `0–${Math.round(view.hMax)} ft` : `±${+view.azMaxDeg.toPrecision(2)}°`;
-    return `0–${view.rMax.toFixed(1)} NM · ${span}${autoscale ? (paused ? ' · AUTO paused' : ' · AUTO') : ''}`;
   }
 
   /**
@@ -138,8 +126,6 @@ function openPanel(root, nameTab) {
     for (const id of [..._firstSeen.keys()]) if (!worked.has(id)) _firstSeen.delete(id);
     for (const id of worked) if (!_firstSeen.has(id)) _firstSeen.set(id, now);
     const flight = shownFlight(approach, { pick: picks.flight, selected: selectedStrip()?.id ?? null });
-    const key = `${approach.id}|${flight?.flightId ?? ''}`;
-    if (key !== shownKey) { paused = false; shownKey = key; }
     drawHeader(approaches, approach, flight, forceHeader);
 
     const values = valuesOf(approach);
@@ -151,25 +137,20 @@ function openPanel(root, nameTab) {
     const sev = severity(plot, { rDaNm: rDa, tolElHighDeg: tolElHigh, tolElLowDeg: tolElLow, tolAzDeg: tolAz });
     const np = noPlotState(flight, approach.sensor, { receivedAtMs: receivedAt, nowMs: now, firstSeenMs: flight ? _firstSeen.get(flight.flightId) : null });
     const record = flight ? flightRecord(flight.flightId) : null;
-    const ro = readoutModel({ flight, approach, record: record ? { callsign: record.callsign, type: record.aircraft?.type, beacon: record.beacon } : {}, sev, noPlot: np });
+    const ro = readoutModel({ flight, approach, record: record ? { callsign: record.callsign, type: record.aircraft?.type, beacon: record.beacon } : {}, noPlot: np });
     const hd = headingsModel(flight);
     els.readout.hidden = !flight;
     if (flight) renderReadout(els.readout, ro, hd, () => selectStrip(flight.flightId, flight.positionId));
 
-    const autoscale = !!getSetting('parAutoscale');
-    if (autoscale && !paused && plot) view = autoscaleView(plot, { gpaDeg: values.gpaDeg, tchFt: values.tchFt, azMaxDeg: view.azMaxDeg });
     const ctx = {
       view, values, rDa, tolElHigh, tolElLow, tolAz, plot, trail: flight?.trail ?? [], sev, noPlot: np.amber,
       elInop: ro.elInop, azInop: ro.azInop, reason: ro.inopReason, headings: hd, others: approach.others,
       otherFlights: approach.flights.filter(f => f !== flight).map(f => ({ plot: f.plot, name: nameOf(f.flightId) })),
     };
-    for (const kind of ['el', 'az']) {
-      els[kind].win.textContent = windowText(kind, autoscale);
-      drawScope(els[kind], kind, ctx);
-    }
+    for (const kind of ['el', 'az']) drawScope(els[kind], kind, ctx);
   }
 
-  return { render, resume() { paused = false; }, close() { resize?.disconnect(); picks.close(); } };
+  return { render, close() { resize?.disconnect(); picks.close(); } };
 }
 
 export const parPanels = createStationPanels('par', { open: openPanel, tickMs: TICK_MS });

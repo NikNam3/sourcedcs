@@ -20,6 +20,7 @@ import { inMainWindow, PANEL_TITLES, registerDockActions, setDock } from './dock
 import { dockPopouts } from './dock-layout-popouts.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
 import { createDockPopouts } from './dock-popouts.js';
+import { initMainFullScreen } from './full-screen.js';
 import { everyDocument, focusAcross } from './windows.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel,
@@ -74,7 +75,7 @@ export function initDock() {
       if (!make) throw new Error(`[dock] unknown panel component: ${options.name}`);
       return make(options.id);
     },
-    createRightHeaderActionComponent: _popouts.headerButton,
+    createRightHeaderActionComponent: _popouts.headerButtons,
   });
   setDock(dock);
   _maps = createDockMaps(dock, {
@@ -84,6 +85,7 @@ export function initDock() {
 
   addEventListener('beforeunload', () => holdSave(5000));
   _popouts.restore(loadDockLayout());
+  initMainFullScreen(document.getElementById('btn-full-screen'));
   hideStrayLegacyPanels();
   startPanel(legacyPanel('radio-panel'), initRadioPanel); // the radio works with its panel closed too
   // The radars-panel's own init() (panels/radar-panel.js's initRadarPanel, invoked by
@@ -126,6 +128,7 @@ export function initDock() {
     // just do unconditionally rather than trying to detect "was it a
     // close".
     renderPanelControls();
+    _popouts.redraw();
     scheduleSave();
   });
 
@@ -393,8 +396,8 @@ function captureOpenPanelPlacements() {
         if (box && box.width > 0 && box.height > 0) {
           _panelFloats[id] = box;
           floatsChanged = true;
-          continue;
         }
+        continue; // its size is no side's; one of several groups in a floating window has no box of its own
       } else if (panel.api.location.type === 'grid' && id in _panelFloats) {
         // Docked normally after previously having a remembered float. That
         // float no longer reflects where this panel belongs — without this,
@@ -407,8 +410,7 @@ function captureOpenPanelPlacements() {
         delete _panelFloats[id];
         floatsChanged = true;
       }
-      // Docked (or a floating box that failed the sanity check above —
-      // e.g. read mid-mutation). Read the size off the *group*, not the
+      // Docked. Read the size off the *group*, not the
       // panel: panel.api.width/height only updates for whichever tab in
       // the group is currently active — confirmed live (real mouse-drag
       // resize via CDP) that a background tab's own panel.api.width stays

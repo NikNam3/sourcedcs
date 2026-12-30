@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { cleanBox, dockPopouts } from '../app/public/js/dock-layout-popouts.js';
+import { cleanBox, dockPopouts, splitViews } from '../app/public/js/dock-layout-popouts.js';
 import { pruneDockLayout } from '../app/public/js/dock-layout-prune.js';
 
 const BOX = { left: 2000, top: 40, width: 900, height: 700 };
@@ -21,7 +21,7 @@ test('a group popped out whole comes back to the hidden group it left, which sho
   assert.deepEqual(back.data, { views: ['track', 'airport'], activeView: 'airport', id: '2' });
   assert.equal('visible' in back, false);
   assert.equal('popoutGroups' in layout, false);
-  assert.deepEqual(popouts, [{ views: ['track', 'airport'], active: 'airport', box: BOX }]);
+  assert.deepEqual(popouts, [{ splits: { views: ['track', 'airport'], active: 'airport', size: 1 }, box: BOX }]);
 });
 
 test('one tab popped out of a group comes back as a tab of it, not in front', () => {
@@ -41,6 +41,24 @@ test('everything popped out: the layout still has its panels after the pruning',
   const { layout: docked } = dockPopouts(layoutOf([leaf('1', [], { visible: false })], [popout(['map'], '1')]));
   const { layout } = pruneDockLayout(docked, new Set(['map', 'track', 'strips', 'airport']));
   assert.deepEqual(layout.grid.root.data[0].data.views, ['map']);
+});
+
+test('a split window comes back to one group, and says how it was split', () => {
+  const root = { type: 'branch', size: 700, data: [
+    leaf('9', ['map'], { size: 600 }),
+    { type: 'branch', size: 300, data: [leaf('10', ['track', 'airport'], { size: 500 }), leaf('11', ['strips'], { size: 200 }), leaf('12', [], { size: 0 })] }] };
+  const { layout, popouts } = dockPopouts(layoutOf([leaf('1', [], { visible: false })], [{ grid: { root, orientation: 'HORIZONTAL', width: 900, height: 700 }, position: BOX, gridReferenceGroup: '1' }]));
+  assert.deepEqual(layout.grid.root.data[0].data, { views: ['map', 'track', 'airport', 'strips'], activeView: 'map', id: '1' });
+  assert.deepEqual(popouts, [{ box: BOX, splits: { row: true, size: 700, children: [
+    { views: ['map'], active: 'map', size: 600 },
+    { row: false, size: 300, children: [{ views: ['track', 'airport'], active: 'track', size: 500 }, { views: ['strips'], active: 'strips', size: 200 }] }] } }]);
+  assert.deepEqual(splitViews(popouts[0].splits), ['map', 'track', 'airport', 'strips']);
+});
+
+test('a floating window with several groups keeps the panels this build has', () => {
+  const grid = { root: { type: 'branch', data: [leaf('5', ['track']), leaf('6', ['gone'])], size: 300 }, orientation: 'HORIZONTAL' };
+  const { layout } = pruneDockLayout({ ...layoutOf([leaf('1', ['map'])]), floatingGroups: [{ grid, position: BOX }] }, new Set(['map', 'track']));
+  assert.deepEqual(layout.floatingGroups[0].grid.root.data.map(l => l.data.views), [['track']]);
 });
 
 test('no windows, no layout, or rubbish: nothing to open', () => {

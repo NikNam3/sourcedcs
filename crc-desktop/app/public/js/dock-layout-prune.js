@@ -2,9 +2,9 @@
 // unknown component and the whole saved layout was lost (H235's fallback); a cut panel (the FLIGHT STRIPS `efsp`, the
 // Squawk C/S `calls`) now leaves the rest of the layout as it was. A leaf module: it imports nothing.
 //
-// The layout is dockview 5's serialized shape: `grid.root` a branch of branches and leaves (`{ type: 'leaf',
+// The layout is dockview's serialized shape: `grid.root` a branch of branches and leaves (`{ type: 'leaf',
 // data: { views, activeView, id }, size }`), `panels` by id (`contentComponent` names the component), optional
-// `floatingGroups` / `popoutGroups` (`{ data, ... }`) and `activeGroup`.
+// `floatingGroups` / `popoutGroups` (`{ data, ... }`, or `{ grid, ... }` with several groups in it) and `activeGroup`.
 
 /**
  * @param {object} layout the parsed layout (changed in place)
@@ -57,7 +57,7 @@ export function pruneDockLayout(layout, known) {
 
   const grid = pruneNode(root);
   for (const key of ['floatingGroups', 'popoutGroups']) {
-    if (Array.isArray(layout[key])) layout[key] = layout[key].filter(g => g && g.data && keepGroup(g.data));
+    if (Array.isArray(layout[key])) layout[key] = layout[key].filter(g => (g?.grid?.root ? pruneNode(g.grid.root) : g?.data && keepGroup(g.data)));
   }
   for (const id of Object.keys(layout.panels)) if (!isKnown(id)) { dropped.add(id); delete layout.panels[id]; }
   const out = [...dropped];

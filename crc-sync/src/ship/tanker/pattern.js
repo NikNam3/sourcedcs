@@ -4,6 +4,7 @@
 //   SHAPES                 CIRCLE and RACETRACK in the ship's frame: { nm: once round, at(s): { aheadNm, rightNm } }, left-hand, over the ship on her course
 //                          at s = 0
 //   patternWay(q) -> Way | null     from where it is onto the pattern and round it, every place where the ship will have carried it by then
+//   meeting(q)                      a turn, a line and a turn onto one place of a shape that sails on (home.js too)
 //   onto(q) -> points | null        the same without its first point, for a way that goes on into a pattern (hawk.js)
 // `frameAt(at)` says where the ship will be and the course the patterns are laid on, `{ lat, lon, courseDeg }`, or null when nobody knows; the way ends there.
 
@@ -45,6 +46,21 @@ function poseOn(place, at, s, kt) {
   return next && { ...p, h: courseOf(p, next.p) };
 }
 
+/** With turns of `r` onto that place of a shape, which moves on while it comes: { s, at, points }, or null when a turn more or less never agrees with it. */
+function meeting({ from, now, place, s, r, kt }) {
+  let [at, path] = [now, null];
+  let isMet = false;
+  for (let k = 0; k < 8 && !isMet; k++) {
+    const pose = poseOn(place, at, s, kt);
+    path = pose && leftPath(from, pose, r, r);
+    if (!path) return null;
+    const then = now + path.nm / kt * 3_600_000;
+    isMet = Math.abs(then - at) < MEET_MS;
+    at = then;
+  }
+  return isMet ? { s, at, points: path.points.map(p => ({ x: p.x, y: p.y, at: now + p.nm / kt * 3_600_000 })) } : null;
+}
+
 /** Where it comes onto the pattern: { s, at, points }. On it already it is the place just ahead, else the soonest of all the places it can turn onto. */
 function joining({ from, now, shape, place, kt }) {
   let near = null;
@@ -55,18 +71,8 @@ function joining({ from, now, shape, place, kt }) {
   }
   let best = null;
   for (let i = 0; i < CANDIDATES * TURNS.length; i++) {
-    const [s, r] = [shape.nm * (i % CANDIDATES) / CANDIDATES, TURNS[Math.floor(i / CANDIDATES)]];
-    let [at, path] = [now, null];
-    let isMet = false; // the pattern moves on while it comes: a turn more or less may never agree with it
-    for (let k = 0; k < 8 && !isMet; k++) {
-      const pose = poseOn(place, at, s, kt);
-      path = pose && leftPath(from, pose, r, r);
-      if (!path) break;
-      const then = now + path.nm / kt * 3_600_000;
-      isMet = Math.abs(then - at) < MEET_MS;
-      at = then;
-    }
-    if (isMet && (!best || at < best.at)) best = { s, at, points: path.points.map(p => ({ x: p.x, y: p.y, at: now + p.nm / kt * 3_600_000 })) };
+    const met = meeting({ from, now, place, s: shape.nm * (i % CANDIDATES) / CANDIDATES, r: TURNS[Math.floor(i / CANDIDATES)], kt });
+    if (met && (!best || met.at < best.at)) best = met;
   }
   return best;
 }
@@ -91,4 +97,4 @@ function patternWay(q) {
   return points && { kind: q.kind, points: [{ lat, lon, at: q.now, kt: q.kt ?? TANKER.kt }, ...points], goal: null };
 }
 
-module.exports = { SHAPES, onto, patternWay };
+module.exports = { SHAPES, meeting, onto, patternWay };

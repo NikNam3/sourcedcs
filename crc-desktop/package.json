@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "dockview-core": "5.1.0",
+    "dockview-core": "8.11.1",
     "electron": "^43.4.1",
     "electron-builder": "^26.15.3",
     "maplibre-gl": "3.6.2"
@@ -47,6 +47,7 @@
       "patch-notes.js",
       "external-link.js",
       "popout-window.js",
+      "window-full-screen.js",
       "launch-mode.js",
       "global-ptt/**/*",
       "config.json",

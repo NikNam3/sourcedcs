@@ -132,7 +132,8 @@
   ],
   "dock-layout-popouts.js": [
    "cleanBox",
-   "dockPopouts"
+   "dockPopouts",
+   "splitViews"
   ],
   "dock-layout-prune.js": [
    "pruneDockLayout"
@@ -153,6 +154,16 @@
    "elevTraceBlock",
    "initElevationContours",
    "updateElevationContours"
+  ],
+  "full-screen.js": [
+   "FULL_SCREEN_ICON",
+   "MAIN_WINDOW",
+   "canFullScreen",
+   "initMainFullScreen",
+   "isFullScreen",
+   "onFullScreenChange",
+   "setFullScreen",
+   "toggleFullScreen"
   ],
   "geo.js": [
    "NM_M",
@@ -1023,15 +1034,14 @@
   ],
   "panels/par/par-messages.js": [],
   "panels/par/par-model.js": [
-   "AUTOSCALE_FLOOR_NM",
    "DEFAULT_VIEW",
    "FT_PER_NM",
+   "FT_SHOWN_PER_NM",
    "LIMITS",
    "NO_PLOT_MS",
    "PAR_DEFAULTS",
-   "PHI",
+   "TRAIL_STEP_NM",
    "ZOOM_STEP",
-   "autoscaleView",
    "azAxisLabel",
    "clampTo",
    "gpHeightFt",
@@ -1045,8 +1055,8 @@
    "severity",
    "shownApproach",
    "shownFlight",
+   "trailDots",
    "valuesOf",
-   "zoomPausesAutoscale",
    "zoomView"
   ],
   "panels/par/par-panel.js": [
@@ -1359,6 +1369,10 @@
   "panels/ship/marshal/marshal-view.js": [
    "MARSHAL_FRAME",
    "marshalSlots"
+  ],
+  "panels/ship/once-more.js": [
+    "isAdding",
+    "sendAdding"
   ],
   "panels/ship/parts.js": [
    "alarms",
