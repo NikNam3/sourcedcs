@@ -17,7 +17,7 @@ const P = require('./pilot-way.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -139,4 +139,14 @@ function isCaught(deck, mover, now) {
   return false;
 }
 
-module.exports = { roadFor, isShut, isCaught };
+/** Whether an aircraft stands on his next metres: it came after he set out, as a player's does. One it came down upon only has to get away from it. */
+function isCutOff(deck, mover, now) {
+  const need = C.needOf(mover), here = M.placeOf(mover, now), about = C.standingOn(deck).filter(o => G.gap(o, here) < REACH_M + 4 + CUT_OFF_S * M.FAST[mover.role]);
+  return about.some((o) => {
+    const least = Math.min(need - 0.2, C.awayFrom(o, here) - 0.05);
+    for (let s = 1; s <= CUT_OFF_S; s += 0.5) if (C.awayFrom(o, M.placeOf(mover, now + s * 1000)) < least) return true;
+    return false;
+  });
+}
+
+module.exports = { roadFor, isShut, isCaught, isCutOff };

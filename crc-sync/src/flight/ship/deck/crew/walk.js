@@ -10,7 +10,7 @@ const G = require('../geometry.js');
 const M = require('../movers.js');
 const C = require('../crew-room.js');
 const { needOf, awayFrom, standingOn, apart } = require('../crew-near.js');
-const { roadFor, isShut, isCaught } = require('../foot-way.js');
+const { roadFor, isShut, isCaught, isCutOff } = require('../foot-way.js');
 const { isInCatapultArea } = require('../catapult-area.js');
 const I = require('./idle.js');
 
@@ -45,7 +45,7 @@ function walkChange(deck, use, now, quietMs) {
     const mine = job?.kind === 'S' ? { ...use, launching: use.launching.filter(no => no !== job.about) } : job?.kind === 'R' ? { ...use, isLandingAreaReady: false } : use, except = m.role === 'CART' && job ? Object.values(job.posts) : [];
     const road = (who, goal) => roadFor(deck, who, goal, mine, now, { except }), set = (r) => (r ? { [group]: { [id]: { ...its, way: r.way, since: r.since } } } : null);
     if (M.isMoving(m, now)) {
-      if (m.role === 'CART' || m.since >= now || !isCaught(deck, m, now)) continue;
+      if (m.since >= now || !(isCutOff(deck, m, now) || (m.role !== 'CART' && isCaught(deck, m, now)))) continue;
       const at = M.placeOf(m, now), again = road(m, m.way.at(-1)) ?? road(m, p => !isInWay(p, needOf(m))) ?? { way: [at, at], since: now };
       if (again.way.length > 2 || G.gap(again.way.at(-1), m.way.at(-1)) > 0.1) return set(again);
       continue;
