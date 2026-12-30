@@ -25,7 +25,7 @@ BOARD = [
  ('landingArea', 'status', 'Landing area', 'D', 'QM'),
  ('catapult', 'status', 'Catapult, and which jet its crew has', 'Y', 'QPIAZ'),
  ('deflector', 'status', 'Deflector', 'F', 'QPMI'),
- ('elevator', 'status', 'Elevator', 'E', 'JM'),
+ ('elevator', 'status', 'Elevator', 'E', 'JMQ'),
  ('respot', 'status', 'Respot: where each jet belongs', 'B', 'QJ'),
  ('taken', 'claim', 'Who works for which job', 'Q', 'PKHCOWJ'),
  ('room', 'claim', 'Deck that is in use: routes and places', 'M', 'QCIEF'),

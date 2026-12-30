@@ -288,13 +288,45 @@ POSTS = [
 ]
 
 KINDS = [ # kind, what must be true to open and to start, where they gather, posts, vehicle, things, longest wait, its end, built
- ('Tow', 'jet needs another place, nobody fuels or arms it, a tow bar of its type is free', 'the tractor', 'driver; walkers, one of them bar man, one chock man; director if needed', 'tractor', 'tow bar, chocks', 'no limit: it looks for another way', 'the chocks are on, the bar is off the jet', 'in part'),
- ('Fuelling', 'jet STANDING, or at its parking place with engines running to go again; needs fuel, nobody tows or arms it', 'hose and jet', 'hose man, one at the jet', 'none', 'hose', '60 s', 'the hose is back', 'in part'),
- ('Arming', 'jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it', 'the weapons cart', 'two loaders, they push the cart too', 'weapons cart', 'weapons', '60 s', 'the cart is back', 'in part'),
- ('Sending a jet off', 'a pilot is in a jet on its parking place, nobody fuels it; he has just come, starts an engine or gives his thumbs up', 'the nose of the jet', 'plane captain, chock man', 'none', 'chocks', '5 minutes without a thumbs up', 'the first director has him', 'no'),
- ('Receiving a jet', 'a jet has landed and has a parking place', 'its parking place', 'plane captain, chock man', 'none', 'chocks', '5 minutes', 'its engines are off or stay on, or it goes again', 'no'),
- ('Guiding a pilot', 'he is sent to a catapult, or he has landed, or he rolls without having been sent', 'at the first two stretches of his way', 'the director of this stretch and the one of the next', 'none', 'none', '2 minutes for a pilot who stands though he may go', 'he is on the catapult, parked or stopped', 'in part'),
- ('Launch crew', 'the catapult is LAUNCHING', 'stations at the catapult', 'shooter, director, two white, two green', 'none', 'none', '2 minutes for a jet that does not move', 'the catapult is SECURED', 'stations only; the launch tried in DCS'),
- ('Landing crew', 'the landing area is being prepared', 'foul line and LSO platform', 'yellow, two hook runners, two LSOs', 'none', 'none', 'no limit', 'the landing area is closed', 'posts only'),
+ ('Tow', 'a jet waits for another place and there is a way for it; no other team is at the jet beside it', 'the tractor', 'director, bar man, chock man; the driver belongs to the tractor', 'tractor', 'tow bar, chocks', '3 minutes for a step, 8 for the pull', 'the chocks are on, the bar is off the jet', 'yes'),
+ ('Fuelling', 'jet STANDING, or at its parking place with engines running; needs fuel, nobody tows or arms it', 'the hose', 'hose man, one at the jet', 'none', 'hose', '10 minutes in all', 'the hose is back', 'yes'),
+ ('Arming', 'jet STANDING, needs weapons, fuel done, engines off', 'the weapons cart', 'two loaders, they push the cart too', 'weapons cart', 'weapons', '12 minutes in all', 'the cart is back', 'yes'),
+ ('Sending a jet off', 'a pilot is told to taxi and his chocks are on', 'the nose of the jet', 'plane captain, chock man', 'none', 'chocks', '5 minutes without a thumbs up', 'the first director has him', 'yes'),
+ ('Receiving a jet', 'a jet that landed stands at its parking place', 'its parking place', 'plane captain, chock man', 'none', 'chocks', '5 minutes', 'its engines are off or stay on, or it goes again', 'yes'),
+ ('Guiding a pilot', 'he is sent to a catapult, or he has landed', 'at the first stretches of his way', 'one director, up to three more where they are free', 'none', 'none', '2 minutes for a pilot who stands though he may go', 'he is on the catapult, parked or stopped', 'yes'),
+ ('Launch crew', 'the catapult is LAUNCHING', 'stations at the catapult', 'shooter, director, two white, two green, always its own', 'none', 'none', 'no limit, 3 minutes for a step', 'the catapult is SECURED', 'stations; the launch tried in DCS'),
+ ('Landing crew', 'the landing area is not CLOSED', 'foul line and LSO platform', 'yellow, two hook runners, two LSOs', 'none', 'none', 'no limit, 3 minutes for a step', 'the landing area is closed', 'yes'),
+ ('Landing standby', 'the landing area is not CLOSED', 'the tractors', 'two chock men', 'tractor', 'tow bar', 'none, they wait', 'the landing area is closed, or something urgent needs them', 'yes'),
+ ('Elevator crew', 'an elevator is to move', 'beside the elevator', 'director, operator', 'none', 'none', '10 minutes in all', 'it is up and nothing waits for it', 'yes'),
+ ('FOD walk', '45 to 15 minutes before a window, landing area closed, nothing launches', 'the bow', 'four yellow, twelve others', 'none', 'none', '15 minutes in all', 'they are at the stern', 'yes'),
+ ('Wing watchers', 'a tow passes closer than 1.5 m to something', 'the narrow place', 'two at the wing tips', 'none', 'none', '10 minutes in all', 'the jet is past', 'flow only'),
+ ('Crash on deck', 'a jet is destroyed on deck', 'clear of it, upwind', 'four', 'none', 'none', '15 minutes', 'the jet is gone', 'flow only'),
  ('Later, for example', '', '', 'fire crew, start crew, helicopter crew', 'crash truck, start cart, crane', 'chocks, power cable', '', '', 'no'),
+]
+
+CHIEF = [ # who decides what
+ ('PRIFLY', 'when jets launch and land'), ('HANDLER', 'which jet goes where, and what is first'), ('Deck chief (the system)', 'which job begins now, and who does it'),
+]
+QUEUE = [ # the scheduler's rules: rule, why
+ ('Two queues. <b>NOW</b>: crash, launch and landing crews, a rolling jet, landing standby, a jet in the wires, a pilot who waits. <b>PLANNED</b>: everything else.', 'What moves or burns fuel cannot wait'),
+ ('PLANNED is sorted by the latest moment a job can still begin: when it has to be done, less how long it takes.', 'That moment never moves, so whatever has waited long comes first. Nothing waits for ever'),
+ ('A job gets all its people and tools at once, or none.', 'Two half teams would wait for each other for ever'),
+ ('The first job that finds too few keeps those it will have. A smaller one may take them if it is done before.', 'Many small jobs cannot put off a big one'),
+ ('What stands in the way of a job is as urgent as that job.', 'Else the urgent one waits behind an unimportant one'),
+ ('While planned work waits, one yellow shirt and three others stay out of NOW. A crash, a launch and a landing take whom they need.', 'Planned work goes on in busy times'),
+ ('One tractor stays free or on standby. The standby team goes to whatever is urgent.', 'CV NATOPS 7.4.6'),
+ ('Broken off: tried again after 1, 2, 4, 8 and then 10 minutes. From the third time on HANDLER sees it.', 'What cannot work does not take people again and again'),
+ ('Work that has begun is not interrupted. The nearest who may do it goes.', ''),
+]
+IDLE = [ # how long nothing is to do, what he does
+ ('Up to a minute', 'Stays, steps aside if something comes'),
+ ('Longer', 'Goes to his group: directors and plane captains ahead of the island, safety and gear behind it, a catapult\u2019s crew beside their catapult'),
+ ('Nothing flies for 20 minutes', 'Most go to the island, one in four stays out'),
+ ('Always', 'Never in the landing area, at a catapult, on an elevator, before the tractors, or where a jet is to be parked. Anybody can be called at any moment'),
+]
+CALLS = [ # what is said, when, to whom
+ ('Foul deck! Foul deck!', 'the landing area turns FOUL while it was READY', 'everybody, at once'), ('The ship is coming into a turn. Hold on to your aircraft.', 'she begins a hard turn', 'everybody, at once'),
+ ('Land aircraft.', 'the landing area is READY', 'everybody'), ('Aircraft recovery in fifteen minutes. Man all recovery stations.', '15 minutes before a recovery', 'everybody'),
+ ('Time to start the go aircraft. Start them up.', '45 minutes before a launch', 'everybody'), ('Stand clear of the catapults. Launch aircraft.', 'the first catapult is LAUNCHING', 'everybody'),
+ ('Pump the wire. Stuff the wire.', 'a jet has left the wires, by whether it goes again', 'everybody'), ('Whistle, Clear, Get back', 'brakes, or somebody in the way', 'pilots close by'),
 ]

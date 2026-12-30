@@ -1,0 +1,33 @@
+# ADR 0239: The deck chief schedules the work, and each job runs by itself
+
+Date: 2026-12-30 · Status: proposed · replaces points 2, 3, 4, 7, 8 and 9 of ADR 0237 and point 1 of 0238 · the rest of both stays: ways, room, the walk with a tow, the signs
+
+## Context
+
+The order of the work was fixed in three modules, each with its own numbers for how many people stay free. A new kind of job meant a change in all of them, one kind could keep the others waiting without end, and a pilot who did nothing kept his people.
+The human (2026-12-30): each person and thing on its own state, a proper scheduler against starvation, all 50 people, and a design for the dumbest possible pilot.
+
+## Decision
+
+1. **What a job does is data**: `src/flight/ship/deck/crew/flows.json`, sixteen small flows of the same few steps (go, work, signal, hand, assign; call, ask, wait). The state machine pages draw the same file. A new kind is a flow, a row in `kinds.js` and where
+   its people stand (`places.js`).
+2. **One scheduler, the deck chief** (`schedule.js`). Two queues: NOW by rank (a crash, the crews of launch and landing, a rolling jet, one in the wires, a pilot who waits), then PLANNED by the latest moment a job can still begin. That moment never
+   moves, so whatever waits long comes first: nothing starves.
+3. **A job gets all its people and tools at once, or none.** The first that finds too few keeps those it will have; a smaller one may take them only if it is done before. What stands in the way of a job is as urgent as that job.
+4. **A few stay out of the NOW queue** while planned work waits: one yellow shirt, three others. One tractor stays free or on standby for a landing (CV NATOPS 7.4.6); the standby team goes to whatever is urgent.
+5. **Every wait has an end.** For a pilot: its own limit in the flow. For one of ours: 3 minutes for a step, 8 for a pull. Then that job alone is broken off, what hangs on the jet comes off first, its people are free, and it is tried again after 1, 2, 4 … 10 minutes;
+   from the third time on HANDLER is to see it.
+6. **A pilot is held at STOP** until his chocks are off, and while anybody stands or walks on his next metres.
+7. **All 50 people** are there: the 24 of the catapults and 26 more. Who has nothing to do goes to his group, in a long break to the island, never on ground an aircraft needs (`idle.js`, `walk.js`).
+8. **The fact `deckTeams` has one kind for all of it, `change`**: a second of the deck is one change. Its values are the jobs', and `viewOf` (`state.js`) makes the picture that everything about room and ways reads.
+9. **Loudspeaker calls** belong to changes of the deck (`calls.js`), one at a time, urgent ones first. DCS's own announcements are to be off (human).
+
+## Does this duplicate any existing or new system?
+
+Searched in the code. `teams.js`, `services.js` and the calling of directors in `directing.js` did the same and are gone. `movers.js`, `crew-room.js`, `foot-way.js`, `tow-track.js`, `walks.js` and the signs stay and are used as they are. The jets' own machine
+(`deckJets`) and the search for the next tow (`tows.js`) stay: the deck chief only decides who does it. The launch list keeps ready, catapult and "told to taxi"; nothing of it is stored again.
+
+## Not built yet
+
+The crash crew has no trigger: nothing measures a crash. The wing watchers have none either. `pilot.js` (warn after 10 and 14 minutes, remove after 15) and `calls.js` are tested but connected to nothing: chat and sound in DCS are the server's half. HANDLER cannot put
+a job first yet and does not see broken off ones. Nothing of it was tried in DCS.
