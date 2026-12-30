@@ -4,7 +4,7 @@
 //   walkChange(deck, use, now, quietMs)   { people | tools: { id: { way, since } } } the next one who sets out, or null
 // - One with a goal goes there; where it is taken meanwhile, right beside it.
 // - One who stands where a tow or a pilot comes by steps aside, and goes back after.
-// - One with nothing to do goes where idle people stand (idle.js), and stays there.
+// - One with nothing to do is where idle people are (idle.js): he shifts about, joins others, strolls off to look at something and comes back.
 
 const G = require('../geometry.js');
 const M = require('../movers.js');
@@ -15,7 +15,7 @@ const { isInCatapultArea } = require('../catapult-area.js');
 const I = require('./idle.js');
 const { stepOff } = require('./sweep.js');
 
-const THERE_M = 0.6, ASIDE_M = 1.2, PILOT_M = 6, BESIDE_M = 3, AT_TOW_M = 8, A_SECOND = 6, AGAIN_S = 3, GROUP_M = 14, OWN_M = 4, ISLAND_M = 14, IDLE_APART_M = 1.4, FROM_JET_M = 3;
+const THERE_M = 0.6, ASIDE_M = 1.2, PILOT_M = 6, BESIDE_M = 3, AT_TOW_M = 8, A_SECOND = 6, AGAIN_S = 3, GROUP_M = 14, OWN_M = 4, TOUCH_M = 0.7, SHIFT_M = 2, JOIN_M = 30, STROLL_M = 32, MATE_M = 2.2, BEHIND_MS = 2_000, ISLAND_M = 14, IDLE_APART_M = 1.4, FROM_JET_M = 3;
 const AT_PILOT = Object.freeze(['U', 'L', 'N', 'V', 'G', 'CRASH']);
 const turn = (id, now, n) => (Math.floor(now / 1000) + [...id].reduce((s, c) => s + c.charCodeAt(0), 0)) % n === 0;
 const point = ([f, r]) => ({ f, r });
@@ -26,15 +26,26 @@ function idleGround(deck, use, isInWay) {
   return (p) => !G.isInLandingArea(plan, p) && !G.isInside(plan.teams.yard, p) && !isShut(deck, use, p) && !Object.keys(plan.catapults).some(no => isInCatapultArea(plan, { h: 0, ...p }, no, 'FA18')) && !openings.some(o => G.isInside(o, p)) && !isCorner(plan, p) && [...standing, ...goals].every(o => G.gap(o, p) > 24 || awayFrom(o, p) >= FROM_JET_M / 2) && !isInWay(p, 0.6);
 }
 
-function idleRoad(deck, id, m, isGround, quietMs, now, road) {
-  const p = deck.crew.people[id], kind = I.placeOfIdle({ id, idleSince: p.idleSince }, now, quietMs), at = M.placeOf(m, now), { plan } = deck;
-  if (kind === 'STAY' && isGround(at)) return null;
-  const anchor = plan.teams.groups[I.groupOf(p)], isThere = (q) => (kind === 'GROUP' && anchor ? G.gap(point(anchor), q) <= GROUP_M : G.toEdge(plan.island, q) <= ISLAND_M);
-  const others = M.allOf(deck.teams).filter(([x, o]) => x !== id && o.role !== 'CART').map(([x, o]) => ({ id: x, isPerson: Boolean(deck.crew.people[x]), p: o.way ? o.way.at(-1) : o.at, m: Math.max(IDLE_APART_M, apart(o.role, m.role)) })), isGood = (q) => isGround(q) && others.every(o => G.gap(o.p, q) >= o.m);
-  const people = others.filter(o => o.isPerson && G.gap(o.p, at) < 60), stands = (q, how) => isThere(q) && isGood(q) && I.standAt(q, people) === how;
-  if (isThere(at) && isGround(at) && !I.isCrowded(at, people)) return null;
-  const own = kind === 'GROUP' && anchor ? I.ownPlace(id, point(anchor), GROUP_M) : null;
-  return (own && road(m, q => G.gap(q, own) <= OWN_M && isGood(q) && I.standAt(q, people) !== null)) ?? road(m, q => stands(q, 'JOIN')) ?? road(m, q => stands(q, 'NEW')) ?? (isThere(at) && isGround(at) ? null : road(m, q => isThere(q) && isGood(q)) ?? (isGround(at) ? null : road(m, isGood)));
+/** How somebody with nothing to do spends his time: { [id]: road } of him, and of who goes along with him; null: he stays as he is. */
+function idleRoads(deck, id, m, isGround, quietMs, now, road) {
+  const p = deck.crew.people[id], kind = I.placeOfIdle({ id, idleSince: p.idleSince }, now, quietMs), at = M.placeOf(m, now), { plan } = deck, isFine = isGround(at);
+  const people = M.allOf(deck.teams).filter(([x, o]) => x !== id && o.role !== 'CART').map(([x, o]) => ({ id: x, o, isPerson: Boolean(deck.crew.people[x]), p: o.way ? o.way.at(-1) : o.at, m: Math.max(IDLE_APART_M, apart(o.role, m.role)) }));
+  const others = people.filter(o => o.isPerson && G.gap(o.p, at) < 60), isGood = (q) => isGround(q) && people.every(o => G.gap(o.p, q) >= o.m), how = (q) => I.standAt(q, others), one = (r) => r && { [id]: r };
+  const mood = isFine && !I.isCrowded(at, others) ? I.moodOf(id, now) : { what: 'HOME', n: id };
+  if (!mood || (kind === 'STAY' && isFine && mood.what !== 'SHIFT')) return null; // the next job may be here
+  const anchor = plan.teams.groups[I.groupOf(p)], isHome = (q) => (kind === 'GROUP' && anchor ? G.gap(point(anchor), q) <= GROUP_M : G.toEdge(plan.island, q) <= ISLAND_M);
+  const near = (goal, m2) => (q) => G.gap(q, goal) <= m2 && isGood(q) && how(q) !== null, aim = (from, within) => I.ownPlace(mood.n, from, within);
+  const shift = () => { const to = aim(at, SHIFT_M); return one(road(m, q => G.gap(q, to) < 1.5 && G.gap(q, at) > 0.5 && isGood(q))); };
+  if (mood.what === 'SHIFT') return shift();
+  if (mood.what === 'JOIN') return one(road(m, q => G.gap(q, at) > 3 && G.gap(q, at) < JOIN_M && isGood(q) && how(q) === 'JOIN')) ?? shift();
+  if (mood.what === 'STROLL') {
+    const own = road(m, near(aim(at, STROLL_M), OWN_M * 1.5));
+    if (!own) return shift();
+    const end = own.way.at(-1), mate = mood.isPair ? others.find(o => o.p === o.o.at && G.gap(o.p, at) <= MATE_M && deck.crew.people[o.id].job === null) : null, along = mate && road(mate.o, q => G.gap(q, end) > IDLE_APART_M && G.gap(q, end) < 3 && isGood(q));
+    return { [id]: own, ...(along ? { [mate.id]: { ...along, since: Math.max(along.since, own.since + BEHIND_MS) } } : {}) };
+  }
+  const home = kind === 'GROUP' && anchor ? road(m, near(aim(point(anchor), GROUP_M), OWN_M)) : null;
+  return one(home ?? road(m, q => isHome(q) && isGood(q) && how(q) !== null) ?? (isFine ? null : road(m, q => isHome(q) && isGood(q)) ?? road(m, isGood)));
 }
 
 function walkChange(deck, use, now, quietMs) {
@@ -42,7 +53,7 @@ function walkChange(deck, use, now, quietMs) {
   if (all.filter(([, m]) => m.way && m.since >= now).length >= A_SECOND) return null;
   const line = stepOff(deck, use, now);
   if (line) return line;
-  const isNear = (p, need, unit) => comesBy(p, need + ASIDE_M) || standing.some(o => o.unit && o.unit !== unit && G.gap(o, p) < 20 && awayFrom(o, p) < PILOT_M), isGround = idleGround(deck, use, isNear);
+  const isNear = (p, need, unit) => comesBy(p, need + ASIDE_M) || standing.some(o => o.unit && o.unit !== unit && G.gap(o, p) < 20 && awayFrom(o, p) < PILOT_M), isGround = idleGround(deck, use, isNear), here = C.placesOf(deck, now), isTouched = (id, at) => Object.entries(here).some(([x, p]) => x !== id && G.gap(p, at) < TOUCH_M); // those of a tow go where the jet goes
   for (const [id, m] of all) {
     const group = crew.people[id] ? 'people' : 'tools', its = crew[group][id], job = crew.jobs[its.job], state = teams.jobs[m.side]?.state, isTug = m.role === 'TUG';
     const his = AT_PILOT.includes(job?.kind) && its.goal ? deck.jets[job.about]?.unit ?? null : null, isInWay = (p, need) => isNear(p, need, his); // those who work at his jet stand by it
@@ -62,12 +73,12 @@ function walkChange(deck, use, now, quietMs) {
       if (changed) { const end = found.way.at(-1); changed[group][id].goal = { f: end.f, r: end.r }; return changed; }
     }
     if (m.role === 'CART' || ['S', 'R', 'FOD'].includes(job?.kind) || (job?.kind === 'G' && its.goal && G.gap(at, its.goal) < THERE_M)) continue; // they stand where they have to
-    if (isInWay(at, needOf(m)) || (isShut(deck, use, at) && !its.goal)) { const aside = road(m, p => !isInWay(p, needOf(m)) && !isShut(deck, use, p)); if (aside) return set(aside); continue; }
+    if (isInWay(at, needOf(m)) || (!job && !isTug && isTouched(id, at)) || (isShut(deck, use, at) && !its.goal)) { const aside = road(m, p => !isInWay(p, needOf(m)) && !isShut(deck, use, p)); if (aside) return set(aside); continue; }
     if (job) continue;
     if (isTug) { const homes = [m.home, ...[...deck.plan.teams.tugs, ...deck.plan.teams.aside].map(point)], others = Object.entries(teams.tugs).filter(([x]) => x !== id).map(([, o]) => (o.way ? o.way.at(-1) : o.at));
       const goal = homes.find(p => others.every(o => G.gap(o, p) >= 4.2) && standing.every(o => awayFrom(o, p) >= needOf(m)) && !isInWay(p, needOf(m))); const home = goal && G.gap(goal, at) >= 1 && turn(id, now, 6) ? set(road(m, goal)) : null; if (home) return home; continue; }
-    const idle = turn(id, now, 6) ? set(idleRoad(deck, id, m, isGround, quietMs, now, road)) : null;
-    if (idle) return idle;
+    const idle = turn(id, now, 6) ? idleRoads(deck, id, m, isGround, quietMs, now, road) : null;
+    if (idle) return { people: Object.fromEntries(Object.entries(idle).map(([x, r]) => [x, { ...crew.people[x], way: r.way, since: r.since }])) };
   }
   return null;
 }

@@ -88,3 +88,20 @@ Searched in `crc-sync/src`:
 - **What is remembered**: `no-way.js` (ADR 0233) had it for one deck as a whole; it now keeps who was in the way, and the ways found. There is no second memory. `cells.js` replaces the table of deck cells in `way-room.js`.
 - **Quiet time**: `stock.js` still says what is worth its place; `stuck.js` acts only when jets wait and none can go.
 - **A thread**: there was none in crc-sync (`worker_threads` is used nowhere else in `src/`).
+
+## Amendment, 2026-12-30: drawn places where somebody drew them
+
+Decision 1 no longer holds for a launch on the Nimitz ships. The human drew that deck in the deck editor: angled rows round its edges, lanes free along its middle. The search packed jets so tightly that nobody could walk between them.
+
+- **A pack may hold `rows`**: drawn places `[type, f, r, h, rank]` (`plans/*.js`; rules in `ship/deck/rows.js`). For that setting nobody parks anywhere else. A pack without rows is searched as before; RECOVERY and BOTH still are, until they are drawn too.
+- **Each place is for one type.** Another type may have it only when there are not enough of its own on the ship. **A place of a higher rank is filled after one of a lower rank near it**, for it stands before it. The ranks come from the search for ways: which place can be reached last, with all others full.
+- **At least 1.2 m between any two parked jets**, everywhere: somebody walks between them (human).
+- **For a launch only spots 5 and 6 are kept free**, no longer 7 and 8. The elevator that works is 3 (`liftFirst`), whoever stands on it for a while, because the rows leave it free.
+- **The rescue helicopter stands on DCS's helicopter spot 8** while the deck is set for a launch, for jets stand on 7; else on 7 as before (ADR 0230).
+- Moved from the drawing: 104, 107, 204 and 314 stood in the areas of catapults 1 and 4; 721 stood in the middle lane; one of the two aft corner places could not be reached.
+- Respots take longer: about 27 minutes to BOTH and 17 to LAUNCH with 25 jets and no teams, 26 and 13 before.
+- **While a player sits on spot 5 or 6 and jets stand on elevators 1 and 4, no elevator moves**: DCS would put the next Tomcat on spot 9, on elevator 3, and nobody may appear over a hole. It moves again once he has left.
+- **A search that gave up proves nothing** (`no-way.js`): it looks at 12,000 places at the most. That there was no way was remembered for good, and a jet could wait for ever for one that had opened. It is searched for again when one of the others has left and nothing rolls, or when more than four have.
+- BOTH holds fewer jets with that distance between them, 9 of 20 in the test: until it is drawn.
+- **In quiet time a broken jet goes below before any ready one comes up** (`stock.js`): a ready one took the place that had just been cleared for it, for ever. Nobody is sent off an elevator who cannot get away himself.
+- **Two that go below together no longer wait for each other** (`lifts.js`): both stood over the opening of one elevator, one of them with its middle more than 12 m off, and neither counted as standing on it. Whoever reaches over the opening stands on it (`standsOn`), and one that goes below too joins the other.

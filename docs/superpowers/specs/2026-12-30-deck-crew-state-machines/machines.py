@@ -4,7 +4,7 @@ Sources: N CV NATOPS (NAVAIR 00-80T-105), H the human's rulings of 2026-12-30, B
 MACHINES = [
  dict(id='M', name='Movement', sub='one for each person, tractor and cart', kind='stored', owner='its own job, or nobody', where='<code>deckTeams</code>, each mover: way, since', new=False,
   about='This is what carries out <b>go to</b>. Nobody moves without a route. A <b>static route</b> leads to a place: once set it is never changed, only followed to its end or given up. A <b>dynamic route</b> leads to something that can move, such as a tractor or a jet: it is worked out anew every second, from where that is now. What hangs on him comes along: its driver, a bar, a jet, a hose, weapons.',
-  states=['THERE', 'FINDING A ROUTE', 'ON ROUTE', 'GIVING WAY', 'NO ROUTE'], start='THERE', end=[], values='place, route, static or dynamic, when he set out, room he needs with all that hangs on him (person 0.6 m, cart 1.2 m, tractor 1.9 m, a jet its wings)',
+  states=['THERE', 'FINDING A ROUTE', 'ON ROUTE', 'GIVING WAY', 'NO ROUTE'], start='THERE', end=[], values='AT THE STERN: yes or no, place, route, static or dynamic, when he set out, room he needs with all that hangs on him (person 0.6 m, cart 1.2 m, tractor 1.9 m, a jet its wings)',
   rows=[
   ('M1', '', 'THERE', 'S', 'the crew is put on deck', '', 'at his place of rest', '', 'B'),
   ('M2', 'THERE', 'FINDING A ROUTE', 'S', 'go to: from his job (Q12), or on his own, to step aside or go home (P10, P14, K4)', 'he is not WITH DCS (P9)', 'he looks for a route round jets, wings, statics of the mission, vehicles, people and the static routes of others. To a place it is static, to a thing that can move dynamic', '', 'B, H'),
@@ -298,7 +298,7 @@ KINDS = [ # kind, what must be true to open and to start, where they gather, pos
  ('Landing crew', 'the landing area is not CLOSED', 'foul line and LSO platform', 'yellow, two hook runners, two LSOs', 'none', 'none', 'no limit, 3 minutes for a step', 'the landing area is closed', 'yes'),
  ('Landing standby', 'the landing area is not CLOSED', 'the tractors', 'two chock men', 'tractor', 'tow bar', 'none, they wait', 'the landing area is closed, or something urgent needs them', 'yes'),
  ('Elevator crew', 'an elevator is to move', 'beside the elevator', 'director, operator', 'none', 'none', '10 minutes in all', 'it is up and nothing waits for it', 'yes'),
- ('FOD walk', '45 to 15 minutes before a window, landing area closed, nothing launches', 'the bow', 'four yellow, twelve others', 'none', 'none', '15 minutes in all', 'they are at the stern', 'yes'),
+ ('FOD walk', '45 to 15 minutes before a window, landing area closed, nothing launches', 'the bow', 'four yellow, twelve others', 'up to 24 more who are free', 'none', '15 minutes in all', 'they are at the stern', 'yes'),
  ('Wing watchers', 'a tow passes closer than 1.5 m to something', 'the narrow place', 'two at the wing tips', 'none', 'none', '10 minutes in all', 'the jet is past', 'flow only'),
  ('Crash on deck', 'a jet is destroyed on deck', 'clear of it, upwind', 'four', 'none', 'none', '15 minutes', 'the jet is gone', 'flow only'),
  ('Later, for example', '', '', 'fire crew, start crew, helicopter crew', 'crash truck, start cart, crane', 'chocks, power cable', '', '', 'no'),

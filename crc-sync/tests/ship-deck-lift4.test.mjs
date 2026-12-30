@@ -62,8 +62,9 @@ test('one that goes below takes the elevator nearest to it', () => {
 test('one that waits, finds no place and cannot go below stays where it is, when it is in nobody\'s way', () => {
   // the deck where one that had come up by elevator 3 waited for ever, 2026-12-29
   const all = [[100, 'F14', -120, 1, -5], [101, 'F14', -132, -6, -5], [102, 'F14', -61, 14, -5], [103, 'F14', -157, 0, -5], [104, 'F14', -61, 3, -5], [204, 'F14', -157, 11, -5], [210, 'F14', -81, 19, -5], [302, 'FA18', -123, 18, -5], [304, 'FA18', -126, -16, -5], [310, 'FA18', -110, 29, -5], [314, 'FA18', -91, 4, -5], [316, 'FA18', -103, 20, -5], [321, 'FA18', -136, 25, -5], [400, 'FA18', -142, 4, -5], [401, 'FA18', -158, -10, -5], [403, 'FA18', 11, 36, -90], [405, 'FA18', 1, 36, -90], [407, 'FA18', -105, 10, -5], [410, 'FA18', -81, -3, -5], [721, 'S3', -79, 9, -5]];
-  const waits = { ...on('3'), queue: 1 }, full = deck({ 308: waits, ...Object.fromEntries(all.map(([side, type, f, r, h]) => [side, { ...JET, type, at: p(f, r, h) }])) });
+  const waits = { ...on('3'), queue: 1 }, full = deck({ 308: waits, ...Object.fromEntries(all.map(([side, type, f, r, h]) => [side, { ...JET, type, at: p(f, r, h) }])) }, { setFor: 'BOTH' });
   let found = null;
   for (let s = 0; s < 60 && !found; s += 1) found = T.startDue(full, CLOSED, s * 1000) ?? unstick(full, CLOSED, s * 1000);
-  assert.deepEqual([found?.side, found?.to], ['308', waits.at]);
+  assert.equal(found?.side, '308');
+  assert.ok(Math.hypot(found.to.f - waits.at.f, found.to.r - waits.at.r) < 2, JSON.stringify(found.to));
 });

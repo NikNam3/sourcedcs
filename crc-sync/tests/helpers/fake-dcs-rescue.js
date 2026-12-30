@@ -13,7 +13,7 @@ const FULL_KG = 1100;
 const LANDS_AT = [-104, -33];
 
 /** @param {{ her: () => object, wind, spots: { [no]: [f, r] }, onDeck: (ship, f, r) => Place }} d */
-function createFakeRescue({ her, wind, spots, onDeck }) {
+function createFakeRescue({ her, wind, spots, onDeck, isTaken = () => false }) { // isTaken(f, r): a cold jet stands so near that DCS passes the spot over
   const f = { it: null, asked: [], shut: [], obeys: true, leaves: true, appears: true, leaveSec: 60, burnKgSec: 0.15, evalLua, step };
   let sec = 0;
   let units = 9500;
@@ -29,7 +29,7 @@ function createFakeRescue({ her, wind, spots, onDeck }) {
       const needs = [...lua.matchAll(/-SHUT(\d)"/g)].map(m => m[1]);
       if (needs.some(no => !f.shut.some(s => s.no === no))) return { ok: false, why: 'SPOT_OPEN' };
       if (!f.appears) return { ok: true };
-      const no = Object.keys(spots).find(n => !f.obeys || !f.shut.some(s => s.no === n));
+      const no = Object.keys(spots).find(n => !f.obeys || (!f.shut.some(s => s.no === n) && !isTaken(...spots[n])));
       f.it = { name, unit: ++units, phase: 'DECK', at: spots[no], sec: 0, way: [], altM: 0, kt: 0, courseDeg: 0, headingDeg: 0, fuelKg: FULL_KG };
       return { ok: true };
     },

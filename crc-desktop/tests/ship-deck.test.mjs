@@ -67,7 +67,7 @@ test('the picture: every jet can be taken, the way of a tow, what is in the way 
   load((f) => { f.picture.deck.moving = { [side]: at }; });
   assert.deepEqual(jetsOn(look()).find(j => j.side === side).at, at, 'it is drawn where it is, not where it began');
   assert.match(deckPicture(look()).text, /class="way past" d="M[^"]*L[^"]*"\/><path class="way" d="M[^"]*L/, 'what is behind it is apart');
-  assert.match(picture.text, /class="jt pk" data-jet="c:103"/);
+  assert.match(picture.text, /class="jt pk fo" data-jet="c:103"/);
   load((f) => { f.picture.deck.area = []; });
   assert.doesNotMatch(deckPicture(look()).text, /jt fo/);
   load((f) => { f.picture.deck.area = ['103']; });

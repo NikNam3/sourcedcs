@@ -15,7 +15,8 @@ const { isLaunchArea } = require('./catapult-area.js');
 const { circlesOf, areWheelsOn, mayStandAt } = require('./way-room.js');
 const { keptWays, isOnWay, LANE_M } = require('./way-out.js');
 
-const BESIDE_M = 0.6;            // from what stands beside it
+const BESIDE_M = 1.2;            // from what stands beside it: somebody walks between any two (human, 2026-12-30)
+const FROM_BAND_M = 0.6;         // from ground kept clear
 const AREA_UNTIL_F = 98;         // where a wing over the landing area's edge has left the angled deck
 const RAMP_M = 70;               // behind that, from the area's middle, nobody stands on its other side either: jets come in over it
 const LANDINGS_MORE = 2;         // places after landing kept beside one for each pilot
@@ -46,7 +47,7 @@ function bandsOf({ plan, setFor, landers, lifts, hasTeams = false }) {
   }
   for (const no of plan.keep[setFor]) bands.push(standing(at(plan.spots[no]), true));
   for (const name of lifts.flatMap(no => plan.elevators[no].places)) bands.push(standing(G.placeAt(plan, name), true));
-  const [f, r] = plan.helicopters.spots[plan.helicopters.rescueSpot];
+  const [f, r] = plan.helicopters.spots[plan.helicopters.rescueSpot[setFor]];
   bands.push((p) => Math.max(0, G.gap(p, { f, r }) - HELI_M));
   return bands;
 }
@@ -56,7 +57,7 @@ const distanceTo = (outline) => (p) => (G.isInside(outline, p) ? 0 : G.toEdge(ou
 /** (p, type) => whether one that stands at p keeps nothing of all that from its use, however near the deck's edge it is. */
 function clearOf(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island), ...q.lifts.map(no => distanceTo(q.plan.elevators[no].opening))], ways = keptWays(q.plan, q.setFor);
-  return (p, type) => !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
+  return (p, type) => !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + FROM_BAND_M)) && !isOnWay(ways, p, type);
 }
 
 const isOnDeck = (plan, p) => C.isInner(plan, C.cellsOf(plan).of(p)) || (mayStandAt(plan, p) && areWheelsOn(plan, p));

@@ -26,6 +26,7 @@ const { isTouching } = require('./way-room.js');
 const { placeNow } = require('./layout.js');
 const { reachFrom } = require('./way-search.js');
 const { isInCatapultArea } = require('./catapult-area.js');
+const { shutsDeeper } = require('./rows.js');
 const { findOnce, isKnownShut, whoIsIn } = require('./no-way.js');
 const M = require('./movers.js');
 const { crewAt } = require('./tow-track.js');
@@ -146,7 +147,7 @@ function liftReached(deck, side, use) {
     const sides = lift.sides.filter(s => s !== side), jets = Object.fromEntries(Object.entries(deck.jets).filter(([s]) => !sides.includes(s)));
     if (sides.length < lift.sides.length) return { sides }; // it stands on it
     const { q, shut } = questionFor({ ...deck, jets }, side, use, 0);
-    if (findOnce({ ...q, to: goalOf(lift), isQuick: true }, shut)) return { sides };
+    if (findOnce({ ...q, to: goalOf(lift), isQuick: sides.length > 0 }, shut)) return { sides };
   }
   return null;
 }
@@ -167,7 +168,7 @@ function questionFor(deck, side, use, now, goal = deck.jets[side].to) {
 
 /** One that waits on an elevator to go below: those beside it that stay. Null: none. */
 function besideOnLift(deck, side, at) {
-  const no = Object.keys(deck.plan.elevators).find(n => !L.isKept(deck, n) && L.isNearLift(deck, at, n));
+  const no = Object.keys(deck.plan.elevators).find(n => !L.isKept(deck, n) && L.standsOn(deck, side, n));
   const by = no === undefined ? [] : L.besideOn(deck, no).filter(o => o.side !== side);
   return by.length ? by : null;
 }
@@ -177,7 +178,7 @@ const whyNoLift = (deck) => Object.keys(deck.lifts).flatMap((no) => { const over
 
 function blockersOf(deck, side, use) {
   const { queue, isBelow, at } = deck.jets[side], isLowered = isBelow && queue !== null;
-  if (isLowered && Object.keys(deck.plan.elevators).some(no => !L.isKept(deck, no) && L.isNearLift(deck, at, no))) return besideOnLift(deck, side, at);
+  if (isLowered && Object.keys(deck.plan.elevators).some(no => !L.isKept(deck, no) && L.standsOn(deck, side, no))) return besideOnLift(deck, side, at);
   const all = isLowered ? L.liftPlaces(deck, side, use) : [deck.jets[side].to], [to = null] = all;
   if (isLowered && to === null && !Object.values(deck.jets).some(j => j.state === 'TOWED')) return L.liftsToClear(deck, use)[0]?.sides.map(s => ({ side: s, unit: undefined })) ?? (O.carries(deck, use).length ? null : whyNoLift(deck)); // they stand on it
   if (queue === null || Object.values(deck.jets).some(j => j.state === 'TOWED')) return null;
@@ -236,7 +237,7 @@ function isShutIn(deck, side, { q, shut }, effort) {
 }
 
 /** { to, way } of a tow that may begin now, or null: there is none, or `effort` is used up. To so many places as `thorough` it is searched for in full; to none that `isBarred`: as a rule those that shut the last elevator for others. */
-function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways, isBarred = to => O.shutsLast(deck, side, to, use) } = {}) {
+function startOf(deck, side, use, now, { effort, thorough = THOROUGH, ways, isBarred = to => shutsDeeper(deck, side, to) || O.shutsLast(deck, side, to, use) } = {}) {
   const jet = deck.jets[side], met = { times: 0 };
   if (W.isPassed(jet.at, othersOf(deck, side, now).towed)) return null;
   const findIn = ({ q, shut }, isReached = () => true) => (to, isQuick) => {

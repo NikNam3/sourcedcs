@@ -17,14 +17,16 @@
 //                  reaches F1 and F2 (a tanker hit a Hawkeye on F1 on 2026-12-28)
 //   keep           the spots left free for players, for each thing the deck can be set for. 7 and 8 are in none for a recovery: the rescue helicopter stands there
 //   packs          how cold jets are packed for each: the parts of the deck they stand on (`within`), on which heading, and what a place costs by its metres ahead and right (`from`),
-//                  the cheapest first; `plus` puts one part after another. Not tried in DCS
+//                  the cheapest first; `plus` puts one part after another. Or `rows`: drawn places [for this type, f, r, h, rank], the first one first; then nobody parks anywhere else, and one
+//                  of a higher rank stands before one of a lower rank that is near: it is filled later. Not tried in DCS
+//   liftFirst      the elevator that is worked first, for each thing the deck can be set for
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
 //                  the ship's drawings, not measured in DCS
 //   helicopters    `spots`: where DCS puts a helicopter, the lowest free one first (its USS_Nimitz_RunwaysAndRoutes.lua, HelicopterSpawnTerminal); `rescueSpot`: the one for the rescue
 //                  helicopter: aft on the port side, the only one there clear of the landing area and of every catapult (docs/adr/0230). Spots 7 and 8 and elevator 4 are under it
-//   teams          where tugs and people wait (docs/adr/0237): `tugs` by the island, inboard of it, and `aside` while a tow comes by there; weapons `carts` at the starboard edge ahead of elevator 1;
-//                  `people` of the bow catapults beside them, the others in the shelter ahead of the island: nothing is parked on either, whatever the deck is set for, and no launch reaches there;
+//   teams          where tugs and people wait (docs/adr/0237): `tugs` by the island, inboard of it, and `aside` while a tow comes by there; weapons `carts` at the starboard edge behind the island;
+//                  `people` of the catapults ahead of the island: nothing is parked there, whatever the deck is set for, and no launch reaches there;
 //                  `others` where those of no catapult are at the beginning, along the island; `groups` where those with nothing to do stand; `yard` the ground before the tugs: nobody stands about there; `rack` the tow bars
 //                  `stations` where they work at a catapult, a yellow shirt first, then [ahead, right] of four white and green ones; `landing` who stands where while jets land: a yellow shirt and
 //                  two hook runners outside the foul line, two LSOs on their platform (CV NATOPS 6.3). Not DCS's own places yet
@@ -41,6 +43,15 @@ const HANGAR_HULL = [[48, -13], [48, 13.5], [42.5, 13.5], [42.5, 38], [18.5, 38]
 
 // The parts of the deck jets are packed on: the bow, the edge to starboard ahead of the island and behind it, and to port beside the landing area
 const STERN = [[-175, -45], [-45, -45], [-45, 45], [-175, 45]], BOW = [[60, -45], [175, -45], [175, 20], [60, 20]], AHEAD = [[-60, 12], [100, 12], [100, 40], [-60, 40]], AFT = [[-112, 12], [-60, 12], [-60, 40], [-112, 40]], PORT = [[-160, -45], [60, -45], [60, -20], [-160, -20]];
+
+// The deck ready for a launch as the human drew it (2026-12-30): rows round its edges, two lanes free along its middle, elevators 2 and 3 and all four catapults free. The deepest first
+const LAUNCH_ROWS = [
+  ['FA18', -156.5, -13.5, 50, 0], ['FA18', -156.5, -3, 0, 1], ['F14', -75, -34, 95, 1], ['FA18', -135.5, -15.5, 70, 2], ['FA18', -141, 23.5, -35, 2],
+  ['E2', -96.5, -4, -90, 2], ['FA18', -86, -5, -90, 2], ['FA18', -108, -34, 90, 2], ['FA18', -95.5, -34, 90, 2], ['FA18', -84.5, -34, 90, 2],
+  ['F14', 45, 35, 0, 2], ['FA18', -156, 7, 0, 3], ['FA18', -155.5, 17.5, -10, 3], ['FA18', -146, -15, 70, 3], ['FA18', -125, -16.5, 70, 3],
+  ['FA18', -129, 25.5, -50, 3], ['FA18', -118.5, 27, -60, 3], ['E2', -75, -5.5, -90, 3], ['S3', -64.5, 2, -90, 3], ['F14', 63, 35, 165, 3],
+  ['F14', 29, 35, -90, 3], ['F14', 16, 35, -90, 3], ['F14', 3, 35, -90, 3],
+];
 
 module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
@@ -66,28 +77,29 @@ module.exports = {
     F1: [66, 33, -90], F3: [46, 33, -90], F2: [50, 27, -90], I1: [-53, 17, -90], I2: [-79.3, 25.5, -90], S1: [-127, -14.5, -9], S2: [-149.5, -12, -9],
     L1: [-150, -1, -9], L2: [-150, 10, -9],
   },
-  keep: { LAUNCH: [5, 6, 7, 8], RECOVERY: [5, 6], BOTH: [5, 6] },
+  keep: { LAUNCH: [5, 6], RECOVERY: [5, 6], BOTH: [5, 6] },
+  liftFirst: { LAUNCH: '3', RECOVERY: '1', BOTH: '1' },
   open: [-20, 4, 0],
   packs: {
-    LAUNCH: [{ h: -5, from: [1, 0.02], within: STERN }, { h: -90, from: [-0.2, -1], plus: 200, within: AHEAD }],
+    LAUNCH: [{ rows: LAUNCH_ROWS, within: STERN }, { within: AHEAD }],
     RECOVERY: [{ h: 180, from: [-1, 0.02], plus: 170, within: BOW }, { h: -90, from: [-0.3, -1], plus: 170, within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 220, within: PORT }, { h: -90, from: [-0.3, -1], plus: 260, within: AFT }],
     BOTH: [{ h: -90, from: [-0.3, -1], within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 20, within: PORT }, { h: -90, from: [-0.3, -1], plus: 60, within: AFT }],
   },
   upM: 22,
   hangar: { upM: 10.7, places: HANGAR, hull: HANGAR_HULL, island: [] },
-  helicopters: { spots: { 1: [147, -0.2], 2: [113, -10.3], 3: [55, -31.5], 4: [20.6, -28.8], 5: [-8.9, -28.8], 6: [-39.7, -28.8], 7: [-100.6, -31], 8: [-94.8, 32.2] }, rescueSpot: 7 },
+  helicopters: { spots: { 1: [147, -0.2], 2: [113, -10.3], 3: [55, -31.5], 4: [20.6, -28.8], 5: [-8.9, -28.8], 6: [-39.7, -28.8], 7: [-100.6, -31], 8: [-94.8, 32.2] }, rescueSpot: { LAUNCH: 8, RECOVERY: 7, BOTH: 7 } },
   teams: {
     tugs: [[-46.5, 20.6], [-51.5, 21.2], [-56.5, 21.8], [-61.5, 22.2], [-66.5, 23]],
-    aside: [[52, 27], [57.5, 27], [63, 27.4], [68.5, 28], [74, 28.4]],
-    carts: [[48.2, 33.3], [48.2, 36]],
-    people: { 1: [[41.6, 27.4], [43.3, 27.9], [45, 27.4], [46.7, 27.9], [41.7, 29.3], [43.4, 29.8]], 2: [[45.1, 29.3], [46.8, 29.8], [43.6, 31.5], [45.2, 31.1], [48.3, 28.9], [48.2, 30.7]],
+    aside: [[-80, 29], [-80, 24.5], [-84, 20], [-33, 22.5], [-33, 14]],
+    carts: [[-79.6, 33.4], [-79.6, 36.1]],
+    people: { 1: [[-42, 18.5], [-40, 18.5], [-38, 18.5], [-36, 18.5], [-34, 18.5], [-32.5, 18.5]], 2: [[-42, 20.5], [-40, 20.5], [-38, 20.5], [-36, 20.5], [-34, 20.5], [-32.5, 20.5]],
       3: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 4: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37], [-32.4, 25.4]] },
     others: {
       YELLOW: [[-41.5, 10.5], [-39.5, 10.5], [-37.5, 10.5], [-35.5, 10.5], [-33.5, 10.5], [-41, 12.5]],
       BROWN: [[-39, 12.5], [-37, 12.5], [-35, 12.5], [-33, 12.5], [-41.5, 14.5], [-39.5, 14.5], [-37.5, 14.5], [-35.5, 14.5], [-33.5, 14.5], [-41, 16.5], [-39, 16.5], [-37, 16.5]],
       WHITE: [[-35, 16.5], [-33, 16.5], [-83, 13], [-81, 13]], GREEN: [[-79, 13], [-82.5, 15], [-80.5, 15], [-78.5, 15]],
     },
-    groups: { directors: [-37, 14], captains: [-34, 17], safety: [-76, 16], gear: [-78, 18], catapult1: [44, 27], catapult2: [46, 29], catapult3: [-86, 17], catapult4: [-40, 17] },
+    groups: { directors: [-37, 14], captains: [-34, 17], safety: [-76, 16], gear: [-78, 18], catapult1: [-38, 19], catapult2: [-36, 16], catapult3: [-86, 17], catapult4: [-40, 17] },
     yard: [[-70, 11], [-43, 11], [-43, 25], [-70, 25]],
     rack: [-57, 17],
     landing: { P41: [-88, 14.5], P45: [-84, 13.8], P46: [-80, 13.2], P43: [-119.6, -17.5], P44: [-121.4, -16.6] },

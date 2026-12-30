@@ -27,7 +27,7 @@ test('the names are places on deck; the spots kept and those jets taxi to after 
 test('wherever the search may park a jet it is on deck, clear of the catapults in use, of the landing area then and of the spots kept', () => {
   for (const [setFor, catapults] of Object.entries(SETS)) for (const type of ['FA18', 'F14', 'E2']) {
     const all = candidates(empty(setFor), setFor, type);
-    assert.ok(all.length > 50, `${setFor} ${type}: ${all.length}`);
+    assert.ok(all.length >= (plan.packs[setFor].some(p => p.rows) ? 6 : 50), `${setFor} ${type}: ${all.length}`);
     for (const p of all) {
       const text = `${setFor} ${type} ${JSON.stringify(p)}`;
       assert.ok(g.isOnDeck(plan, p), text);

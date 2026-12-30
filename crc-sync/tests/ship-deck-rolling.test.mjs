@@ -142,11 +142,12 @@ test('a player takes one: it is out of sight; one below comes up with the elevat
   await k.sec(5);
   const out = SIDES.find(s => k.side(s).state === 'OUT');
   assert.equal(k.at(out).up, plan.hangar.upM);
+  k.pilots.set(71, [120, -6]); // gone to a catapult: with him on spot 5 the next Tomcat would come to one on elevator 3
+  await k.sec(5);
   k.type(HANDLER, SHIP, 'LOWER 405');
   await k.min(8);
   assert.equal(k.at('405').up, plan.hangar.upM);
   assert.ok(gap(k.at('405'), k.side('405').at) < 0.1, 'at its place there');
-  for (const side of k.standing()) k.type(HANDLER, SHIP, `AWAY ${side}`); // the elevators are free
   k.type(HANDLER, SHIP, 'RAISE 405');
   let last = k.at('405'), most = 0;
   for (let i = 0; i < 200 && k.side('405').state !== 'RIDING'; i += 1) {
@@ -215,7 +216,7 @@ test('what HANDLER orders begins at once, also right after another; until then i
   assert.deepEqual(k.view().waits, ['405']);
   await k.sec(3);
   assert.deepEqual([k.side('405').state, k.view().waits], ['TOWED', []]);
-  k.type(HANDLER, SHIP, 'TOW 407 F2');
+  k.type(HANDLER, SHIP, 'TOW 407 BP4');
   await k.sec(15); // 405 has to clear its front first
   assert.equal(k.side('407').state, 'TOWED');
 });

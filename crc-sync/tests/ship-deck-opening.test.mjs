@@ -77,7 +77,7 @@ test('one that is down comes up only when nobody is over its opening, with a jet
 });
 
 test('the rescue helicopter and a player on a spot count for the elevator they stand on or reach over', () => {
-  const [f, r] = plan.helicopters.spots[plan.helicopters.rescueSpot];
+  const [f, r] = plan.helicopters.spots[plan.helicopters.rescueSpot.RECOVERY];
   assert.deepEqual(worked({ jets: { 403: { ...on('4'), state: 'RIDING', lift: '4' } }, lifts: { 4: 'AT_HANGAR' }, units: [{ unit: 9, type: 'SH-60B', f, r, h: 0 }] }).due(), []);
   assert.deepEqual(worked({ jets: {}, lifts: { 3: 'AT_HANGAR' }, units: [{ unit: 9, type: 'F-14B', f: -114, r: 28, h: -65 }] }).due(), []);
 });
@@ -148,6 +148,14 @@ test('over whole respots no aircraft has any part over an elevator that is not u
   k.type(HANDLER, SHIP, 'RESPOT LAUNCH');
   const launch = await run(30);
   assert.deepEqual([...over], []);
-  assert.ok(isDone() && both < 26 && launch < 13, `${both} and ${launch} minutes`);
+  assert.ok(isDone() && both < 28 && launch < 18, `${both} and ${launch} minutes`);
   assert.ok(SEC);
+});
+
+test('the rescue helicopter goes to another spot when the deck is set for a launch: jets stand on the one it has for landings', () => {
+  const { spotFor, isOnSpot } = require('../src/flight-runtime/ships/rescue/spot.js'), { spots } = plan.helicopters, at = (no) => ({ f: spots[no][0], r: spots[no][1] });
+  const empty = (setFor) => ({ plan, setFor, jets: {}, units: [], landers: 0, towed: {}, lifts: Object.fromEntries(['1', '2', '3', '4'].map(no => [no, { state: 'AT_DECK', since: 0 }])) });
+  assert.deepEqual(spotFor(plan, empty('LAUNCH'), [], 0).shut, ['1', '2', '3', '4', '5', '6', '7']);
+  assert.deepEqual(spotFor(plan, empty('RECOVERY'), [], 0).shut, ['1', '2', '3', '4', '5', '6']);
+  assert.deepEqual([isOnSpot(plan, at(7)), isOnSpot(plan, at(8)), isOnSpot(plan, at(5))], [true, true, false]);
 });

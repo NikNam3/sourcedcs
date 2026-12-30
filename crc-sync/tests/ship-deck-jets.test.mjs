@@ -53,7 +53,7 @@ test('the air wing stands as for a launch, the rest is below; nobody works a dec
   assert.deepEqual([1, 2].map(n => onCatapult(k.deck(), n).blocked), [[], []]);
   assert.equal(nextSpot(k.deck(), 'FA18'), 5);
   const many = deck({ file: deckFile({ airWing: MORE }) });
-  assert.deepEqual([many.count('STANDING'), many.count('HANGAR')], [21, MORE.length - 21]);
+  assert.deepEqual([many.count('STANDING'), many.count('HANGAR')], [23, MORE.length - 23]);
   apart(many);
   const off = deck({ file: deckFile({ orders: false }) });
   assert.deepEqual(off.jets(), {});
@@ -105,7 +105,7 @@ test('launch and recovery at once: what finds no place goes below by the elevato
   ok(k.say('RESPOT BOTH'));
   k.run(25, () => isDone(k));
   assert.ok(isDone(k));
-  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 11, `${k.count('STANDING')} on deck`);
+  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 9, `${k.count('STANDING')} on deck`);
   apart(k);
   isAllClear(k);
 });
@@ -113,7 +113,7 @@ test('launch and recovery at once: what finds no place goes below by the elevato
 test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', () => {
   const k = deck({ hand: true });
   assert.equal(k.say('TOW 405 BS1', PRIFLY).refusal, 'NOT_WRITER');
-  assert.equal(k.say('TOW 405 10').refusal, 'NO_ROOM_ON_DECK');
+  assert.equal(k.say('TOW 405 11').refusal, 'NO_ROOM_ON_DECK');
   assert.equal(k.say('TOW 405 140/30/0').detail, 'off the deck');
   assert.equal(k.say('TOW 405 NOWHERE').refusal, 'BAD_ARGS');
   assert.equal(k.say('TOW 999 BS1').refusal, 'BAD_ARGS');
@@ -135,9 +135,9 @@ test('HANDLER: a tow snaps to a place, takes its time, is stopped on its way', (
 
 test('no jet is put with a wheel over the edge; one that stands there gets away', () => { // 721 on 2026-12-27: dropped at 55/36, it waited nine minutes
   const k = deck({ hand: true }), wheels = (p) => areWheelsOn(k.deck().plan, p);
-  ok(k.say('TOW 405 55/36/0'));
+  ok(k.say('TOW 405 -50/-38/0'));
   assert.ok(wheels(k.jet('405').to), 'moved in');
-  assert.ok(gap(k.jet('405').to, { f: 55, r: 36 }) <= 3);
+  assert.ok(gap(k.jet('405').to, { f: -50, r: -38 }) <= 3);
   k.run(6, () => k.jet('405').queue === null && k.jet('405').state === 'STANDING');
   ok(k.say('TOW 405 BP4'));
   k.run(6, () => k.jet('405').at.f > 100);
@@ -200,7 +200,7 @@ test('an elevator: down with the jet in 20 seconds, up again in 27; and up with 
   ok(k.say('TOW 405 11'));
   const next = Object.keys(k.jets()).find(s => k.jet(s).state === 'HANGAR' && k.jet(s).lift === null);
   ok(k.say(`RAISE ${next}`));
-  assert.equal(k.jet(next).lift, '4', '1 and 3 are parked on');
+  assert.equal(k.jet(next).lift, '3', '1 is parked on');
 });
 
 test('a plan made and taken back at once sends nobody below but who is on an elevator; what HANDLER lowers still goes', () => {
@@ -222,18 +222,20 @@ test('a plan made and taken back at once sends nobody below but who is on an ele
 
 test('an elevator with a spot kept for players carries nobody once one of them could appear on it; who must go below for a launch gets another one cleared', () => {
   const k = deck({ hand: true }), used = new Set(), idle = () => isDone(k) && !Object.values(k.jets()).some(j => j.isBelow), [f, r, h] = k.lookups.deckPlanOf(SHIP).plan.spots[5];
+  for (const side of ['321', '400', '403']) ok(k.say(`AWAY ${side}`)); // then 7 and 8 are free; 103 and 210 stand on elevator 1
+  k.run(15, idle);
   k.units = { here: [{ unit: 71, type: 'F-14B', f, r, h }], left: [] }; // the next ones but one come to 7 and 8, on elevator 4
-  for (const t of ['405 11', '407 12', '410 9']) ok(k.say(`TOW ${t}`));
+  for (const t of ['TURN 103 270', 'TURN 210 270', 'TOW 410 9']) ok(k.say(t)); // what HANDLER has touched stays
   k.run(8, idle);
-  assert.equal(k.say('LOWER 403').refusal, 'NO_ELEVATOR', '1 and 3 are parked on, 2 and 4 are the players\'');
-  ok(k.say('LOWER 405'));
+  assert.equal(k.say('LOWER 602').refusal, 'NO_ELEVATOR', '1 and 3 are parked on, 2 and 4 are the players\'');
+  ok(k.say('LOWER 103'));
   k.run(1);
-  assert.deepEqual(deckView(k.world(), SHIP, k.lookups, k.now()).noWay['405'], ['407'], 'it cannot go with one beside it that stays');
-  ok(k.say('LOWER 407'));
+  assert.deepEqual(deckView(k.world(), SHIP, k.lookups, k.now()).noWay['103'], ['210'], 'it cannot go with one beside it that stays');
+  ok(k.say('LOWER 210'));
   k.run(8, idle);
-  assert.deepEqual(['405', '407'].map(s => k.jet(s).state), ['HANGAR', 'HANGAR']);
+  assert.deepEqual(['103', '210'].map(s => k.jet(s).state), ['HANGAR', 'HANGAR']);
   k.units = { here: [], left: [] };
-  ok(k.say('RAISE 405'));
+  ok(k.say('RAISE 103'));
   k.run(8, idle);
   ok(k.say('RESPOT RECOVERY'));
   k.run(15, idle);
@@ -249,12 +251,13 @@ test('an elevator with a spot kept for players carries nobody once one of them c
 
 test('marks; a broken jet goes below first', () => {
   const k = deck({ hand: true });
-  ok(k.say('DOWN 403'));
-  assert.equal(k.say('DOWN 403').refusal, 'BAD_TRANSITION');
+  const bad = '316'; // in the landing area: it cannot stay
+  ok(k.say(`DOWN ${bad}`));
+  assert.equal(k.say(`DOWN ${bad}`).refusal, 'BAD_TRANSITION');
   ok(k.say('SPARE 410'));
   ok(k.say('X SPARE 410'));
-  assert.deepEqual([k.jet('403').mark, k.jet('410').mark], ['DOWN', null]);
-  assert.deepEqual(layoutFor(k.deck(), 'RECOVERY')[0], { side: '403', to: null });
+  assert.deepEqual([k.jet(bad).mark, k.jet('410').mark], ['DOWN', null]);
+  assert.deepEqual(layoutFor(k.deck(), 'RECOVERY')[0], { side: bad, to: null });
 });
 
 test('the landing area is not READY with a jet in it, and no tow crosses it while it is', () => {
@@ -286,7 +289,7 @@ test('a player takes a jet of the wing, from below first, and leaves it where he
   k.pass();
   assert.deepEqual([k.jet(his).state, k.jet(his).unit], ['OUT', 71]);
   assert.equal(nextSpot(k.deck(), 'FA18'), 6);
-  assert.equal(nextSpot(k.deck(), 'F14'), 7, 'spot 5 is taken; it needs the one beside it too');
+  assert.equal(nextSpot(k.deck(), 'F14'), 9, 'spot 5 is taken, and it needs the one beside it too; jets stand by 7 and 8');
   k.units = { here: [], left: [{ unit: 71, at, isLanded: false }] };
   k.pass();
   assert.deepEqual([k.jet(his).state, k.jet(his).at], ['STANDING', { ...at, h: 270 }]);
@@ -327,11 +330,11 @@ test('AUTO in quiet time: a broken jet goes below and a ready one comes up; noth
   const k = deck({ file: deckFile({ airWing: MORE }) }), idle = () => !Object.values(k.jets()).some(j => j.queue !== null || ['TOWED', 'RIDING'].includes(j.state) || j.lift !== null);
   k.run(3);
   const [front, next] = Object.keys(k.jets()).filter(s => k.jet(s).state === 'STANDING').sort((a, b) => k.jet(b).at.f - k.jet(a).at.f);
-  assert.equal(k.count('STANDING'), 21, 'full: nothing to do');
+  assert.equal(k.count('STANDING'), 23, 'full: nothing to do');
   ok(k.say(`DOWN ${front}`));
   k.run(20);
   assert.deepEqual([k.jet(front).state, idle()], ['HANGAR', true]);
-  assert.ok(k.count('STANDING') >= 20, `${k.count('STANDING')}: those that stood on the elevator went first, one came up`);
+  assert.ok(k.count('STANDING') >= 21, `${k.count('STANDING')}: those that stood on the elevator went first, one came up`);
   isAllClear(k);
   assert.ok(nextSpot(k.deck(), 'FA18') !== null);
   apart(k);

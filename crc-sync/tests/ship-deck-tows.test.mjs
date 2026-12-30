@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const { gapOf, isNearer } = require('../src/flight/ship/deck/outline.js');
 const { gap, placeAt, isOnDeck } = require('../src/flight/ship/deck/geometry.js');
+const { rowsOf } = require('../src/flight/ship/deck/rows.js');
 const W = require('../src/flight/ship/deck/way.js');
 const T = require('../src/flight/ship/deck/tows.js');
 const L = require('../src/flight/ship/deck/lifts.js');
@@ -145,10 +146,12 @@ test('those that wait have nowhere to go where the respot meant them to, for oth
 });
 
 test('one that is shut in where it may stay is not kept waiting for ever: it stays, or goes to a place beside it', () => {
-  const at = { f: 151, r: -11, h: 180 }, stand = '210 134,-5 403 118,11 204 170,5 314 107,5 308 143,4 103 89,10 302 96,-1 407 154,10 316 158,-1 600 125,-13 602 136,13 721 87,20 405 169,-7 310 105,16 100 76,3 400 114,-4 410 125,2'.match(/\d+ -?\d+,-?\d+/g);
+  const at = { f: 151, r: -11, h: 180 }, stand = '210 134,-5 403 118,11 204 170,5 314 107,5 308 143,4 103 89,10 302 96,-1 407 154,10 600 125,-13 602 136,13 721 87,20 405 169,-7 310 105,16 100 76,3 400 114,-4 410 125,2'.match(/\d+ -?\d+,-?\d+/g);
   const types = Object.fromEntries(['600', '602'].map(s => [s, 'E2']).concat(['210', '204', '103', '100'].map(s => [s, 'F14'])));
   const others = Object.fromEntries(stand.map((t) => { const [side, f, r] = t.split(/[ ,]/); return [side, jet(types[side] ?? 'FA18', Number(f), Number(r), 180)]; }));
-  const found = T.startOf(deckWith({ ...others, 321: { ...jet('FA18', at.f, at.r, at.h), queue: 1, to: at } }, { setFor: 'RECOVERY' }), '321', USE, 0);
+  const deck = deckWith({ ...others, 321: { ...jet('FA18', at.f, at.r, at.h), queue: 1, to: at } }, { setFor: 'RECOVERY' });
+  let found = null;
+  for (let s = 0; s < 30 && !found; s += 1) found = T.startDue(deck, USE, s * SEC) ?? unstick(deck, USE, s * SEC);
   assert.ok(found && gap(found.to, at) < 25, JSON.stringify(found));
 });
 
@@ -274,7 +277,10 @@ test('the orders of 2026-12-28: every tow HANDLER orders begins soon or says who
   const k = simulated({ airWing: PROD_WING }), waits = new Map();
   const second = () => {
     k.sec(1);
-    for (const [side, since] of waits) if (k.jets()[side].queue === null) waits.delete(side); else if (k.now() - since > 240 * SEC) assert.ok(deckView(k.world(), SHIP, k.lookups, k.now()).noWay[side]?.length > 0, `${side} waits and nobody knows why`);
+    for (const [side, since] of waits) if (k.jets()[side].queue === null) waits.delete(side); else if (k.now() - since > 215 * SEC) { // as the panel asks: each second, and each time one more is tried
+      const by = deckView(k.world(), SHIP, k.lookups, k.now()).noWay[side];
+      assert.ok(k.now() - since < 240 * SEC || by?.length > 0, `${side} waits and nobody knows why, ${k.now() / SEC} s`);
+    }
   };
   for (const { at, text } of ORDERS) {
     while (k.now() < at * SEC) second();
@@ -282,10 +288,11 @@ test('the orders of 2026-12-28: every tow HANDLER orders begins soon or says who
   }
   for (let s = 0; s < 120; s += 1) second();
   k.say('RESPOT LAUNCH');
-  k.sec(1200, k.isDone);
+  k.sec(3);
+  k.sec(2400, k.isDone);
   assert.ok(k.isDone(), JSON.stringify(deckView(k.world(), SHIP, k.lookups, k.now()).noWay));
   const all = Object.values(k.jets()).filter(j => j.state === 'STANDING');
-  assert.ok(all.length > 14 && all.every(j => !j.isByHand && j.at.f < -60), JSON.stringify([all.length, all.filter(j => j.isByHand || j.at.f >= -60)]));
+  assert.ok(all.length > 14 && all.every(j => !j.isByHand && rowsOf(plan, 'LAUNCH').some(row => gap(row, j.at) < 1.5)), JSON.stringify([all.length, all.filter(j => j.isByHand)]));
 });
 
 test('nearer than so much: the quick look says the same as the measured gap', () => {

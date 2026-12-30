@@ -5,9 +5,11 @@
 //     m { id, jacket, idleSince, cat }   `quietMs` until something is to happen on deck, Infinity: nothing is known
 //   standAt(p, others)             JOIN, NEW or null: they stand in loose groups of two to four, well apart, never in a crowd. `others` [{ id, p }] who stand there or are on their way · isCrowded(p, others)  one who stands there goes
 //   groupOf(m)                     which of the plan's group places is his
+//   moodOf(id, now)                what he feels like doing, null: nothing new
 //   leavesNow(id, now)             they do not all set out in the same second
 
 const STAY_MS = 60_000, BREAK_MS = 20 * 60_000, OUT_OF = 4; // of so many one stays out in a long break
+const MOOD_MS = 20_000, MOOD_MORE_MS = 45_000; // so long, and up to so much more, until he feels like something else
 const TALK_M = 2, GROUP_APART_M = 3.6, TURNS = 6;
 
 const hash = (text) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -40,6 +42,14 @@ function isCrowded(p, others) {
   for (const m of group) { if (group.length > 3) return true; for (const o of others) if (!group.includes(o) && gap(o.p, m.p) <= TALK_M) group.push(o); }
   return group.length > 3;
 }
+/** What he feels like doing now, or null: nobody stands like a post, and no two do the same at the same time. Said once, in the first seconds of it.
+ *  SHIFT a step or two · JOIN others who stand together · STROLL to look at something, sometimes with who stands beside him (`isPair`) · HOME back to where his own stand */
+function moodOf(id, now) {
+  const long = MOOD_MS + hash(`${id}l`) % MOOD_MORE_MS, t = now + hash(id) % long, n = Math.floor(t / long), x = hash(`${id} ${n}`) % 100;
+  if (t % long >= TURNS * 1000) return null;
+  const what = x < 20 ? null : x < 52 ? 'SHIFT' : x < 74 ? 'JOIN' : x < 90 ? 'STROLL' : 'HOME';
+  return what && { what, n: `${id} ${n}`, isPair: hash(`${id} ${n} pair`) % 2 === 0 };
+}
 /** Where he likes to stand about, somewhere round his group's place: no two think alike, so they spread out. */
 function ownPlace(id, anchor, within) {
   const a = hash(id) % 360 * Math.PI / 180, m = within * Math.sqrt((hash(`${id}m`) % 100) / 100);
@@ -48,4 +58,4 @@ function ownPlace(id, anchor, within) {
 
 const leavesNow = (id, now) => Math.floor(now / 1000) % TURNS === hash(id) % TURNS;
 
-module.exports = { placeOfIdle, ownPlace, standAt, isCrowded, groupOf, leavesNow, STAY_MS, BREAK_MS };
+module.exports = { moodOf, placeOfIdle, ownPlace, standAt, isCrowded, groupOf, leavesNow, STAY_MS, BREAK_MS };

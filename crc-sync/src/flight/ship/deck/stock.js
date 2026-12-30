@@ -14,15 +14,26 @@ const L = require('./lifts.js');
 const { nextPlaces, FULL } = require('./layout.js');
 const { TYPES } = require('./types.js');
 
+const EFFORT = 150_000; // as in tows.js
+
 const repaired = (deck, now) => Object.keys(deck.jets).filter(s => deck.jets[s].mark === 'DOWN' && Number.isFinite(deck.jets[s].fixedAt) && now >= deck.jets[s].fixedAt);
 
-/** One that is shut in waits until others have left. */
-function lowerBroken(deck, use) {
-  for (const side of Object.keys(deck.jets).filter(s => R.isIdle(deck.jets[s]) && deck.jets[s].mark === 'DOWN' && !deck.jets[s].isByHand)) {
-    const lift = T.liftReached(deck, side, use);
-    if (lift) return ['lower', { side: lift.sides.find(s => !deck.jets[s].isBelow) ?? side }]; // those on it first
-  }
-  return null;
+/** Whether it gets below from where it stands now. */
+const goesDown = (deck, side, use, now) => T.startOf({ ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], isBelow: true, to: null, queue: 0 } } }, side, use, now, { effort: { left: EFFORT } }) !== null;
+
+const broken = (deck) => Object.keys(deck.jets).filter(s => R.isIdle(deck.jets[s]) && deck.jets[s].mark === 'DOWN' && !deck.jets[s].isByHand);
+/** Who goes below first so that this one can: one of those on the elevator it gets to, or itself. Null: it is shut in and waits until others have left; nobody is sent who cannot get away himself. */
+function firstFor(deck, side, use, now) {
+  const lift = T.liftReached(deck, side, use);
+  if (!lift) return null;
+  const first = lift.sides.find(s => !deck.jets[s].isBelow && goesDown(deck, s, use, now));
+  return first || lift.sides.every(s => deck.jets[s].isBelow) ? { first: first ?? side, isOnOthers: lift.sides.length > 0 } : null;
+}
+
+/** For an elevator that is away it waits, before others are sent off the one they are parked on. */
+function lowerBroken(deck, use, now) {
+  const isAway = Object.values(deck.lifts).some(l => l.state !== 'AT_DECK'), next = broken(deck).map(s => firstFor(deck, s, use, now)).find(n => n && !(n.isOnOthers && isAway));
+  return next ? ['lower', { side: next.first }] : null;
 }
 
 function raiseReady(deck, use, now) {
@@ -36,6 +47,7 @@ function raiseReady(deck, use, now) {
   return nextPlaces(deck, deck.jets[side].type, coming + 1).length > coming ? ['raise', { side }] : null;
 }
 
-const stockMove = (deck, use, now, isStill) => (isStill ? lowerBroken(deck, use) : null) ?? raiseReady(deck, use, now);
+/** None comes up while a broken one can get below: it would take the place that was cleared for that. */
+const stockMove = (deck, use, now, isStill) => (isStill ? lowerBroken(deck, use, now) : null) ?? (broken(deck).some(s => firstFor(deck, s, use, now)) ? null : raiseReady(deck, use, now));
 
 module.exports = { stockMove, repaired };

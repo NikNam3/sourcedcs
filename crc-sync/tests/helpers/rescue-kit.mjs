@@ -23,7 +23,7 @@ export { SHIP, MIN };
 export function rescueKit({ rescue = {}, wind = { fromDegTrue: 245, speedMps: 4.5 } } = {}) {
   let k = null;
   const at = (s) => ({ ...s, courseDeg: s.headingDeg });
-  const sky = createFakeRescue({ her: () => k.her(), wind: windAt({ wind, aloft: { at2000: wind, at8000: wind } }, 91), spots: PLANS.NIMITZ.helicopters.spots, onDeck: (s, f, r) => deckJet(at(s), f, r) });
+  const sky = createFakeRescue({ her: () => k.her(), wind: windAt({ wind, aloft: { at2000: wind, at8000: wind } }, 91), spots: PLANS.NIMITZ.helicopters.spots, isTaken: (f, r) => Object.values(k.fact('deckJets').values.jets).some(j => j.state === 'STANDING' && Math.hypot(j.at.f - f, j.at.r - r) < 9), onDeck: (s, f, r) => deckJet(at(s), f, r) });
   const fly = ({ k: kit, directory, store, ships, steering, lookupsFor, orders, clock, wallClock, log }) => {
     kit.rescue = createRescue({ directory, store, ships, routeOf: steering.orderedRouteOf, trackStore: kit.trackStore, weather: () => kit.weather, convergenceAt: () => 0, lookupsFor, orders, clock, wallClock, log });
     return null;

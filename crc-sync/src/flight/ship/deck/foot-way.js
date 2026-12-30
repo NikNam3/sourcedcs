@@ -29,11 +29,12 @@ function isShut(deck, use, p) {
 /** What one of that size meets: `blocked` cells, and `isMet(p, ms)` who is there so long from now. */
 function roomFor(deck, mover, use, now, except) {
   const need = C.needOf(mover), least = { TUG: EDGE_M.tug, CART: EDGE_M.cart }[mover.role] ?? EDGE_M.person, blocked = openFor(deck, need, least);
+  const byOne = new Uint8Array(N); // cells blocked by somebody who stands: between two others that touch at such a corner he would brush past him
   const isSpecial = use.isLandingAreaReady || use.launching.length || Object.values(deck.lifts).some(l => l.state !== 'AT_DECK');
   for (let i = 0; isSpecial && i < N; i += 1) if (!blocked[i] && isShut(deck, use, at(i))) blocked[i] = 1;
   const standing = C.standingOn(deck), tows = towsAhead(deck, now, AHEAD_S * 1000), all = M.allOf(deck.teams).filter(([id, m]) => m !== mover && !except.includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING' && !(m.role !== 'CART' && M.isTogether(deck.teams.jobs[m.side])));
   const still = all.filter(([, m]) => !M.isMoving(m, now)).map(([, m]) => ({ p: M.placeOf(m, now), m: C.apart(mover.role, m.role) })), walking = all.filter(([, m]) => M.isMoving(m, now)).map(([, m]) => ({ of: m, m: C.apart(mover.role, m.role) + 0.3 }));
-  for (const s of still) eachNear(s.p, s.m, (i) => { if (G.gap(at(i), s.p) < s.m) blocked[i] = 1; });
+  for (const s of still) eachNear(s.p, s.m, (i) => { if (G.gap(at(i), s.p) < s.m) { blocked[i] = 1; byOne[i] = 1; } });
   const perSec = Array.from({ length: AHEAD_S + 1 }), far = REACH_M + 6;
   /** Who is about at that second, but for those far from everything. */
   const aboutAt = (s) => perSec[s] ??= { walkers: walking.map(w => ({ ...M.placeOf(w.of, now + s * 1000), m: M.isMoving(w.of, now + s * 1000) ? w.m + 0.6 : w.m - 0.4 })), tows: tows.flatMap(({ at: its }) => [0, 3].map(more => its[Math.min(its.length - 1, s + more)])) };
@@ -60,7 +61,7 @@ function roomFor(deck, mover, use, now, except) {
     }
     return true;
   };
-  return { blocked, isMet, isFree, isOpenEnd, isLeftAlone };
+  return { blocked, byOne, isMet, isFree, isOpenEnd, isLeftAlone };
 }
 
 const CORNERS = new WeakMap(), ROOMY_M = 2.3; // plan -> the cells one gets to with room to spare and not over an elevator
@@ -94,7 +95,7 @@ function cellOutOf(deck, mover, from, blocked) {
 
 const COST = new Float32Array(N), FROM = new Int32Array(N), DONE = new Uint8Array(N); // one search at a time
 /** Soonest first. */
-function search({ blocked, isMet }, start, isEnd, goal, msPerM, firstMs) {
+function search({ blocked, byOne, isMet }, start, isEnd, goal, msPerM, firstMs) {
   const cost = COST.fill(Infinity), from = FROM.fill(-1), done = DONE.fill(0), rows = [[start]], toGo = (i) => (goal ? G.gap(at(i), goal) : 0), first = toGo(start);
   cost[start] = 0;
   for (let k = 0; k < rows.length; k += 1) for (let n = 0; n < (rows[k]?.length ?? 0); n += 1) {
@@ -105,7 +106,7 @@ function search({ blocked, isMet }, start, isEnd, goal, msPerM, firstMs) {
     const a = Math.floor(i / N_R), b = i % N_R;
     for (const [da, db, by] of STEPS) {
       const x = a + da, y = b + db, j = x * N_R + y, c = cost[i] + by * CELL_M;
-      if (x < 0 || y < 0 || x >= N_F || y >= N_R || blocked[j] || done[j] || c >= cost[j] - 0.001 || isMet(at(j), firstMs + c * msPerM)) continue;
+      if (x < 0 || y < 0 || x >= N_F || y >= N_R || blocked[j] || done[j] || c >= cost[j] - 0.001 || (da !== 0 && db !== 0 && (byOne[x * N_R + b] || byOne[a * N_R + y])) || isMet(at(j), firstMs + c * msPerM)) continue;
       cost[j] = c; from[j] = i; (rows[Math.max(k, Math.floor((c + toGo(j) - first) / CELL_M))] ??= []).push(j);
     }
   }

@@ -22,8 +22,13 @@ function stretchAt(m, now) {
   return m.way.length - 1;
 }
 
-/** Whom he faces when he stands: the jet of his job, else as he came. */
+const TALK_M = 2.2;
+/** Whom he faces when he stands: the jet of his job, else who stands beside him, else as he came. */
 function facing(deck, m, at, came) {
+  if (m.side === null && deck.teams) {
+    const mates = Object.values(deck.teams.people).map(o => (o.way ? o.way.at(-1) : o.at)).filter(p => G.gap(p, at) > 0.05 && G.gap(p, at) <= TALK_M);
+    if (mates.length) return toward(at, { f: mates.reduce((sum, p) => sum + p.f, 0) / mates.length, r: mates.reduce((sum, p) => sum + p.r, 0) / mates.length });
+  }
   const jet = m.side === null ? null : deck.jets[m.side];
   return jet?.at && G.gap(jet.at, at) > 0.5 ? toward(at, jet.at) : came;
 }
@@ -52,4 +57,11 @@ function walksDue(deck, now, told) {
   });
 }
 
-module.exports = { walksDue };
+/** Where he looks now, degrees from the bow. */
+function headingOf(deck, m, now) {
+  if (!m.way) return facing(deck, m, m.at, 0);
+  const i = stretchAt(m, now), came = toward(m.way[i - 1], m.way[i]);
+  return M.isMoving(m, now) ? came : facing(deck, m, m.way.at(-1), came);
+}
+
+module.exports = { walksDue, headingOf };

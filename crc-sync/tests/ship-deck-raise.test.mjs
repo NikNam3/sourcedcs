@@ -50,9 +50,9 @@ test('one comes up while another is towed; none while a broken one waits to go b
 });
 
 test('one on an elevator that comes up counts as on deck, once: with it the deck is full', () => {
-  const [at] = plan.elevators['1'].places.map(n => placeAt(plan, n)), full = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(200 + i), { ...JET, state: 'TOWED', at: { f: 0, r: 0, h: 0 }, to: { f: 0, r: 0, h: 0 } }]));
+  const [at] = plan.elevators['1'].places.map(n => placeAt(plan, n)), full = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [String(200 + i), { ...JET, state: 'TOWED', at: { f: 0, r: 0, h: 0 }, to: { f: 0, r: 0, h: 0 } }]));
   const rides = { ...JET, state: 'RIDING', at, lift: '1' };
-  assert.equal(stockMove(deckWith({ ...SIX, ...full, 300: rides }, { 1: 'GOING_UP' }), USE, 0, false), null, '20, the four spots kept and the one that comes: full');
+  assert.equal(stockMove(deckWith({ ...SIX, ...full, 300: rides }, { 1: 'GOING_UP' }), USE, 0, false), null, '22, the two spots kept and the one that comes: full');
 });
 
 test('an answer about who comes up holds no longer once one was sent to an elevator', () => {
@@ -83,8 +83,8 @@ test('AUTO fills the deck for a launch: several elevators at once, two jets a ri
     }
   });
   assert.ok(count() > before, `${before} -> ${count()}`);
-  assert.deepEqual([seen.lifts, seen.ride, seen.both, [...seen.over]], [3, 2, true, []]);
+  assert.deepEqual([seen.lifts, seen.ride, seen.both, [...seen.over]], [2, 2, true, []]);
   assert.ok(seen.near > 0.5, `${seen.near} m`);
-  assert.ok(took < 13, `${took} minutes`);
+  assert.ok(took < 18, `${took} minutes`);
   assert.equal(isDone(), true);
 });

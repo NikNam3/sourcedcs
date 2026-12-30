@@ -47,7 +47,7 @@ async function scene() {
   k.bridge('shipOrder', 'stations', { stations: { DDG2: [200, 9] } }); // one on its way
   await k.sec(8);
   const up = k.fact('deckJets').values.jets, [towed] = Object.keys(up).filter(q => up[q].state === 'STANDING' && up[q].queue === null && up[q].type === 'FA18').sort((a, b) => up[b].at.f - up[a].at.f); // nobody stands before it
-  k.as('CV_HANDLER', SHIP, 'deckJets', 'tow', { side: towed, to: { f: 66, r: 33, h: -90 } });
+  k.as('CV_HANDLER', SHIP, 'deckJets', 'tow', { side: towed, to: { f: 20, r: 5, h: -90 } });
   for (let s = 0; s < 20 && k.fact('deckJets').values.jets[towed].state !== 'TOWED'; s += 1) await k.sec(1); // it waits until 204 is past
   return k;
 }

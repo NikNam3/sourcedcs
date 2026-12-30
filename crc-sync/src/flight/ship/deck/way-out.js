@@ -4,6 +4,7 @@
 //   keptWays(plan, setFor)              [{ f, r, h }] the ways from the spots kept for players, nothing else there
 //   pilotWays(deck, setFor, stays)      the same from every pilot's aircraft, and from a kept spot whose own way is shut: round `stays` [{ f, r, h, type }], the cold jets that stay, where one
 //                                       leads there; else as if they were not there, and those on it have to go
+//                                       a helicopter taxis nowhere
 //   waysOut(plan, setFor, from, others)   for each catapult in use the way there round all `others`, or null
 //   wayOver(plan, setFor, from, to, others, isAnyHeading)   the way to one place, or null
 //   Among them is the way of crc-sync's own tanker, which taxis by itself: from the first of those spots that is free, where DCS puts it, to the catapult DCS sends it to (plan.catapultOf), while
@@ -128,7 +129,7 @@ function isOnWay(points, p, type) {
 
 function pilotWays(deck, setFor, stays) {
   const { plan, units } = deck, isGoing = (u) => Object.values(plan.catapults).some(c => G.gap(u, at(c)) < AT_CATAPULT_M);
-  const here = units.filter(u => !isGoing(u)).map(u => ({ f: Math.round(u.f), r: Math.round(u.r), h: Math.round((u.h ?? 0) / 5) * 5, type: u.type, unit: u.unit })), byHand = stays.filter(s => s.isByHand), rest = stays.filter(s => !s.isByHand);
+  const here = units.filter(u => !isGoing(u) && TYPES[typeOf(u.type)]?.category !== 'Helicopters').map(u => ({ f: Math.round(u.f), r: Math.round(u.r), h: Math.round((u.h ?? 0) / 5) * 5, type: u.type, unit: u.unit })), byHand = stays.filter(s => s.isByHand), rest = stays.filter(s => !s.isByHand);
   const spots = keptBySpot(plan, setFor), isShut = ({ s, points }) => byHand.some(o => isOnWay(points, o, o.type)) || here.some(u => G.gap(u, s) > AT_SPOT_M && isOnWay(points, u, typeOf(u.type) ?? 'F14'));
   const isAtOpenSpot = (u) => !IS_TANKER.test(u.type) && spots.some(k => G.gap(k.s, u) < AT_SPOT_M && !isShut(k));
   const next = spots.find(k => !here.some(u => G.gap(k.s, u) < NO_SPOT_M)), itsNext = next && next !== spots[0] && catapultsUsed(plan, setFor).includes(String(plan.catapultOf[next.s.no])) // the first one is in keptWays

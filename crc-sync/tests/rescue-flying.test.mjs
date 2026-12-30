@@ -5,7 +5,7 @@ import { rescueKit, SHIP, MIN } from './helpers/rescue-kit.mjs';
 
 const isUp = (k) => k.sky.it !== null && k.sky.it.phase === 'AIR';
 
-test('up before the window from the aft port spot, on its station while it runs, down and off the deck after it; it is 612', async () => {
+test('up before the window from its spot for a launch, on its station while it runs, down and off the deck after it; it is 612', async () => {
   const k = rescueKit().start();
   await k.min(2);
   assert.equal(k.cold('612').state, 'HANGAR');
@@ -14,10 +14,10 @@ test('up before the window from the aft port spot, on its station while it runs,
   assert.equal(k.sky.it, null, 'not before it is time');
   await k.until(() => k.sky.it !== null, 8);
   await k.sec(5);
-  assert.deepEqual(k.sky.it.at, [-100.6, -31]);
+  assert.deepEqual(k.sky.it.at, [-94.8, 32.2]);
   const [here] = k.deckUnits.deckUnitsOf(SHIP).here;
   assert.deepEqual([here.unit, here.type], [k.sky.it.unit, 'SH-60B']);
-  assert.ok(Math.abs(here.f + 100.6) < 12 && Math.abs(here.r + 31) < 12);
+  assert.ok(Math.abs(here.f + 94.8) < 12 && Math.abs(here.r - 32.2) < 12);
   assert.deepEqual([k.cold('612').state, k.cold('612').unit], ['OUT', k.sky.it.unit]);
   await k.until(() => isUp(k), 3);
   assert.ok(k.window(id).startAt - k.t.now > 28 * MIN, 'gone before players appear there');
@@ -79,7 +79,7 @@ test('after a restart the one in the air flies on; no second one', async () => {
 
 test('it waits for a player to leave its spot; and without `orders` DCS is asked nothing', async () => {
   const k = rescueKit().start();
-  k.stand(71, -96, -34);
+  k.stand(71, -90, 34);
   await k.min(1);
   k.plan('LAUNCH', 34);
   await k.min(4);

@@ -133,7 +133,9 @@ function crewsWay(q) {
 /** By the search; what is left at its end, less than a cell, is spread over the way. The tows under way are not looked at. */
 function searchedWay(q) {
   const isClear = clearBetween(q), steps = search(q); // to look at every half metre of all ways takes long: only where the first one comes too near
-  return steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear));
+  const way = steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear));
+  if (steps && !way) q.isGivenUp = true; // there is one by the cells, only not a smooth one
+  return way;
 }
 
 function smoothed(q, steps, isClear) {
@@ -178,7 +180,9 @@ function openWay(q) {
 function fullWay(q) {
   if (isTaken(q)) return null;
   const asked = { ...q, isGivenUp: false };
-  return rounded(searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null));
+  const way = rounded(searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null));
+  q.isUnsure = !way && asked.isGivenUp; // nobody knows whether there is none
+  return way;
 }
 /** Whether a way found before can still be gone. */
 const isOpen = (q, legs) => legs.every(leg => leg.every(roomFor(q))) && clearBetween(q)(legs);

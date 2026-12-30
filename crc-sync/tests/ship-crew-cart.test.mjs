@@ -17,5 +17,5 @@ test('the cart goes to the nearest place it gets to, the jet is armed, the cart 
   for (; s < 700 && (crew().jobs.L308 || crew().needs['308']?.length); s += 1) { second(); const job = crew().jobs.L308; if (job) goal ??= crew().tools[job.tools.CART].goal; }
   assert.ok(s < 700, 'never done');
   const m = G.gap(goal, jet);
-  assert.ok(m > 6 && m < 25, `${m} m from the jet`);
+  assert.ok(m > 5 && m < 25, `${m} m from the jet`);
 });

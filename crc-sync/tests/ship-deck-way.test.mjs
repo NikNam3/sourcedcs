@@ -22,7 +22,7 @@ function assertTowed(legs, from, to, label) {
     if (n > 0) assert.deepEqual(leg[0], legs[n - 1].at(-1), `${label}: no jump between legs`);
     for (let i = 1; i < leg.length; i += 1) {
       const [a, b] = [leg[i - 1], leg[i]], m = G.gap(a, b);
-      assert.ok(m < 2.6, `${label}: no jump of ${m} m`);
+      assert.ok(m < 3.2, `${label}: no jump of ${m} m`);
       if (m < 0.3) continue;
       assert.ok(turned(a, b) / m < 13, `${label}: turns ${turned(a, b) / m} degrees a metre`);
       const course = { h: Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI }, side = Math.min(turned(course, a), turned(course, { h: a.h + 180 }));

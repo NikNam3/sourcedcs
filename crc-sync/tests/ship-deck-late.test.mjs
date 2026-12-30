@@ -16,20 +16,20 @@ const LAUNCH = { kind: 'LAUNCH', state: 'PLANNED' };
 const HANDLER = 'CV_HANDLER';
 const plan = (k, kind, inMin, more = {}) => { k.bridge('airPlan', 'add', { kind, startAt: k.t.now + inMin * MIN, minutes: 20, ...more }); return k.fact('airPlan').values.windows.at(-1).id; };
 
-test('a recovery sooner than the deck can be cleared: said at once with the time it is ready, kept up to date while the tows run, gone when they are done', async () => {
+test('both sooner than the deck can be cleared: said at once with the time it is ready, kept up to date while the tows run, gone when they are done', async () => {
   const k = deckKit().start();
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
   assert.deepEqual(k.view().late, []);
-  const window = plan(k, 'RECOVERY', 3), { minutes, late } = k.view();
+  const window = plan(k, 'BOTH', 3), { minutes, late } = k.view();
   assert.equal(k.standing().length, 18, 'nothing has begun to move');
   assert.equal(late.length, 1);
   assert.equal(late[0].window, window);
-  assert.ok(late[0].readyAt - k.t.now >= (minutes.RECOVERY - 1) * MIN && late[0].readyAt - k.t.now <= (minutes.RECOVERY + 1) * MIN);
+  assert.ok(late[0].readyAt - k.t.now >= (minutes.BOTH - 1) * MIN && late[0].readyAt - k.t.now <= (minutes.BOTH + 1) * MIN);
   assert.equal(late[0].readyAt % MIN, 0);
   await k.min(4);
   assert.ok(k.view().late[0].readyAt > late[0].readyAt, 'nobody has ordered it: it is ready later and later');
-  k.type(HANDLER, SHIP, 'RESPOT RECOVERY');
+  k.type(HANDLER, SHIP, 'RESPOT BOTH');
   await k.min(3);
   const under = k.view();
   assert.ok(Math.abs(under.late[0].readyAt - k.t.now - under.minutesLeft * MIN) <= MIN);
@@ -120,9 +120,9 @@ test('the tanker is not started while a jet stands in the area of the catapult D
   handler('DECK HAND');
   const launch = k.plan('LAUNCH', 25), recovery = k.plan('RECOVERY', 80);
   await k.min(3);
-  handler('TOW 405 F1'); // beside catapult 1, under the wing of what is launched there
+  handler('TOW 405 BS7'); // beside catapult 1, under the wing of what is launched there
   await k.min(12);
-  assert.deepEqual([k.fact('deckJets').values.jets['405'].state, k.fact('deckJets').values.jets['405'].at.f], ['STANDING', 66]);
+  assert.deepEqual([k.fact('deckJets').values.jets['405'].state, k.fact('deckJets').values.jets['405'].at.f], ['STANDING', 77]);
   await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
   k.launchOn();
   await k.min(2);

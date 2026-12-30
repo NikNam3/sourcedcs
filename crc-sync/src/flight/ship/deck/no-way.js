@@ -3,6 +3,7 @@
 // What is remembered of the ways that were not found, so that nothing is searched for twice (docs/adr/0233, 0235). Pure but for that memory.
 //   findOnce(q, shut)            W.findWay(q), or null at once while it is known that there are none: those that were in the way still stand there, whoever else came or went; a way found before is given again while it is open.
 //                                q as way.js has it, `shut` what q.isShut is made of. One that only met another tow is asked for again, and `q.met.times` counts it
+//                                One the search gave up is not proven: it holds until some of all that stood there have left, or one, where nothing rolls
 //   isKnownShut(q, shut)         whether that is known
 //   whoIsIn(q, shut, without, catapults)   null: not known to have no way. Else [{ side, unit } or { catapult }] without which alone there would be one, found one by one with each call; where
 //                                no catapult alone is enough, all of them; where nobody alone is, those round it. `catapults` those in use, `without(some)` is q.isShut as if those launched nobody
@@ -15,6 +16,7 @@ const ASKED = 4;
 const KEPT = 6, MOST = 2000, MOST_ASKED = 200;
 const MOVED_M = 1, TURNED_DEG = 5;
 const ROUND_M = 22;
+const LEFT = 4; // so many jets have to leave while others roll before one is searched for again that was given up
 
 /** A Map of the last few of each key, the newest first, that loses the oldest key: the same is asked with this one gone, then with that one. */
 function forgetful() {
@@ -44,7 +46,9 @@ function numberOf(plan) {
 const textOf = (q, shut) => JSON.stringify([numberOf(q.plan), q.from, q.to, q.type, q.isQuick === true, shut]);
 /** Why there is none, known from before, or null. What was not found in full is not found quickly either. */
 function whyNot(q, shut) {
-  const { texts, units } = toldOf(q.others), stands = (last) => last.by.every(t => texts.has(t)) && last.units.every(u => isAmong(u, units));
+  const { texts, units } = toldOf(q.others), most = q.towed?.length ? LEFT : 0; // nothing rolls: it is worth another search as soon as one has left
+  const isSure = (last) => !last.all || last.all.filter(t => !texts.has(t)).length <= most;
+  const stands = (last) => last.by.every(t => texts.has(t)) && last.units.every(u => isAmong(u, units)) && isSure(last);
   return failed.of(textOf({ ...q, isQuick: false }, shut)).find(stands) ?? (q.isQuick ? failed.of(textOf(q, shut)).find(stands) : null) ?? null;
 }
 
@@ -74,10 +78,10 @@ function foundBefore(q, shut) {
 
 /** A way the search found is kept: it often waits for a tow that passes. */
 function searchOnce(q, shut, plain) {
-  const key = wayKey(q, shut), by = new Set(), before = foundBefore(q, shut), way = before ?? W.fullWay({ ...q, by });
+  const key = wayKey(q, shut), by = new Set(), before = foundBefore(q, shut), asked = { ...q, by }, way = before ?? W.fullWay(asked);
   if (!way) {
     const why = reasonOf(by);
-    failed.add(key, { by: [...plain.by, ...why.by], units: [...plain.units, ...why.units] });
+    failed.add(key, { by: [...plain.by, ...why.by], units: [...plain.units, ...why.units], ...(asked.isUnsure && { all: [...toldOf(q.others).texts] }) });
     return null;
   }
   if (!before) keep(q, shut, way);
@@ -93,10 +97,11 @@ function askedOf(q, catapults) {
     ...new Set([...nearest(q.from), ...nearest(q.to)])];
 }
 
-/** Those round one that is shut in, or round where it is to go. */
+/** Those round one that is shut in, or round where it is to go; else the nearest of those on the way between. */
 function roundIt(q, why) {
   const wasIn = q.others.filter(o => (isPilot(o) ? isAmong(o, why.units) : why.by.includes(JSON.stringify(o))));
-  return [q.from, q.to].map(p => wasIn.filter(o => G.gap(o, p) < ROUND_M)).find(some => some.length)?.map(({ side, unit }) => ({ side, unit })) ?? [];
+  const between = [...wasIn].sort((a, b) => G.gap(a, q.from) - G.gap(b, q.from)).slice(0, ASKED);
+  return ([q.from, q.to].map(p => wasIn.filter(o => G.gap(o, p) < ROUND_M)).find(some => some.length) ?? between).map(({ side, unit }) => ({ side, unit }));
 }
 
 function lastOf(q, shut) {

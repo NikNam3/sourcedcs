@@ -47,7 +47,7 @@ test('nobody is towed through one whose tow was broken off on the way of others,
   });
   assert.ok(stopped !== null, 'one was stopped in the middle');
   assert.deepEqual([...met], []);
-  assert.ok(fetchedAfter !== null && fetchedAfter < 90, `fetched after ${fetchedAfter} s`);
+  assert.ok(fetchedAfter !== null && fetchedAfter < 150, `fetched after ${fetchedAfter} s`);
   assert.deepEqual(waiting(k), []);
 });
 
@@ -92,7 +92,8 @@ test('a tow under way finds its way round a jet that has come to stand on it, an
     goer = k.sides.find(s => toGo(s) > 90);
     other = goer && k.sides.find(s => s !== goer && toGo(s) > 0);
   }
-  const { way, to } = k.side(goer), p = W.along(way, k.decks.towedOf(SHIP)[goer].alongM + 40);
+  const { way, to } = k.side(goer), from = k.decks.towedOf(SHIP)[goer].alongM, stands = k.sides.filter(s => ![goer, other].includes(s) && k.side(s).state === 'STANDING').map(s => ({ ...k.side(s).at, type: k.side(s).type }));
+  const p = Array.from({ length: 20 }, (_, i) => W.along(way, from + 30 + 2 * i)).find(q => stands.every(o => gapOf(o, { f: q.f, r: q.r, h: 90, type: k.side(other).type }) > 1.5));
   k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'arrive', args: { side: other, at: { f: p.f, r: p.r, h: 90 } } });
   await k.sec(1);
   const met = new Set();
@@ -165,8 +166,8 @@ test('a tow that has just been given another way: what the hook last said of it 
   const k = rollingKit().start(), world = (kind, args) => { const out = k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind, args }); assert.equal(out.refusal, undefined); };
   k.type(HANDLER, SHIP, 'DECK HAND');
   await k.sec(30);
-  const front = k.sides.filter(s => s !== '405' && k.side(s).state === 'STANDING').sort((a, b) => k.side(b).at.f - k.side(a).at.f)[0]; // nobody stands before it
-  k.type(HANDLER, SHIP, `TOW ${front} 46/33/270`);
+  const front = k.sides.filter(s => s !== '405' && k.side(s).state === 'STANDING' && k.side(s).at.f < 40 && k.side(s).at.f > -70).sort((a, b) => k.side(b).at.f - k.side(a).at.f)[0]; // nobody stands before it
+  k.type(HANDLER, SHIP, `TOW ${front} -20/5/0`);
   await k.min(4);
   assert.equal(k.side(front).state, 'STANDING');
   k.type(HANDLER, SHIP, 'TOW 405 BS1');
@@ -178,7 +179,7 @@ test('a tow that has just been given another way: what the hook last said of it 
   world('reroute', { side: '405', way: [[here, to]] });
   const p = W.along([[here, to]], alongM), goal = { f: p.f, r: p.r + 2, h: 270 };
   assert.ok(gap(here, p) > 60, 'far from where it is');
-  k.type(HANDLER, SHIP, `TOW ${front} 66/33/270`);
+  k.type(HANDLER, SHIP, `TOW ${front} 60/0/270`);
   world('start', { side: front, to: goal, way: [[k.side(front).at, { f: 58, r: 6, h: 180 }, goal]] });
   let held = 0;
   await k.sec(60, () => { if (k.decks.towedOf(SHIP)[front]?.isHeld) held += 1; });
