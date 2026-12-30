@@ -122,6 +122,13 @@ test('a planned day as the form and as the panel, there and back', () => {
   assert.deepEqual([Form.describe(foggy).fog, Form.describe(foggy).visibility], ['FG 0200Z-0700Z', '1/2']);
 });
 
+test('the start says what holds at any restart: game against real time when automatic, else the time entered', () => {
+  const next = (zulu) => ({ realMs: Date.parse('2026-12-23T06:00:00Z'), zuluMs: Date.parse(zulu), utcOffsetHours: 3 });
+  assert.equal(Form.startText('', next('2026-12-22T21:00:00Z')), 'AUTO: GAME L = REAL Z − 6 H');
+  assert.equal(Form.startText('', next('2026-12-22T23:00:00Z')), 'AUTO: GAME L = REAL Z − 4 H');
+  assert.equal(Form.startText('09:00', next('2026-12-22T21:00:00Z')), 'GAME 0900L AT START');
+});
+
 test('PENDING until the weather service has worked the request in', () => {
   const plan = { nextStart: NEXT, usedRequestId: 'old', next: null, days: [planned({ date: '2026-12-22' }), planned(), planned({ date: '2026-12-24' })] };
   const of = (request, next = null) => Form.nextOf({ request, plan: { ...plan, next } });

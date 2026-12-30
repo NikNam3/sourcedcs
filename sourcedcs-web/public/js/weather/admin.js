@@ -12,15 +12,13 @@
     for (var name in fields) if (form.elements[name]) form.elements[name].value = fields[name];
     check();
   }
-  function automatic() { return Form.startOf(null, answer.plan.nextStart); }
-  /** The automatic start holds for the scheduled restart only, so it is never shown without that time. */
-  function autoText() { return 'AUTO ' + automatic().time.replace(':', '') + 'L AT ' + Codes.hhmm(answer.plan.nextStart.realMs) + 'Z'; }
   function chosen() { return answer.presets.find(function (p) { return p.key === form.elements.preset.value; }) || null; }
 
   function check() {
     var preset = chosen(), range = Form.baseRange(preset), problem = Form.problem(values(), preset);
     form.elements.base.disabled = !preset;
     $('wxBaseRange').textContent = range ? Form.rangeText(range) : 'N/A';
+    $('wxDefault').textContent = Form.startText(form.elements.time.value, answer.plan.nextStart);
     $('wxProblem').textContent = problem || '';
     $('wxApply').disabled = problem !== null;
     return problem === null;
@@ -44,7 +42,7 @@
       var d = Form.describe(day), start = Form.startOf(day, answer.plan.nextStart);
       var source = SOURCES[day.source] + (set ? ' ' + Codes.dayMonth(day.at) + ' ' + Codes.hhmm(day.at) + 'Z' + (day.by ? ' ' + day.by : '') : '');
       $('wxNext').innerHTML = View.table('', [['Source', 34], [View.esc(source), 66]], [['Wind', d.wind + ' KT'], ['VIS SM', d.visibility], ['Sky, MSL', d.sky], ['WX', d.weather], ['FG / BR', d.fog],
-        ['Temp', d.temperature], ['Altimeter', d.altimeter], ['Start', day.anchor ? start.date + ' ' + start.time.replace(':', '') + 'L' : autoText()]].map(function (r) { return r.map(View.esc); }));
+        ['Temp', d.temperature], ['Altimeter', d.altimeter], ['Start', day.anchor ? start.date + ' ' + start.time.replace(':', '') + 'L' : Form.startText('', answer.plan.nextStart)]].map(function (r) { return r.map(View.esc); }));
     } else $('wxNext').innerHTML = '<p class="wx-block"><strong>NO PLAN</strong></p>';
     $('wxTafs').innerHTML = Object.keys(answer.tafs).sort().map(function (icao) { return '<p class="wx-taf">' + View.esc(answer.tafs[icao] || 'TAF ' + icao + ' NIL') + '</p>'; }).join('');
     $('wxOutlook').innerHTML = View.table('wx-area', [['Date', 20], ['Wind', 22], ['VIS', 13], ['Sky, MSL', 29], ['WX', 16]], next.after.map(function (one) {
@@ -54,7 +52,6 @@
     if (!filled && day) {
       form.elements.preset.innerHTML = '<option value="">No clouds</option>' + answer.presets.map(function (p) { return '<option value="' + View.esc(p.key) + '">' + View.esc(Form.presetName(p)) + '</option>'; }).join('');
       $('wxReady').innerHTML = Form.ready(answer.presets).map(function (r) { return '<button type="button" class="wx-btn" aria-pressed="false">' + r.name + '</button>'; }).join('');
-      $('wxDefault').textContent = 'Empty = ' + autoText();
       fill(Form.fromDay(day, answer.plan.nextStart));
       filled = true;
     }

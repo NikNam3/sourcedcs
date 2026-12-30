@@ -75,6 +75,13 @@
     return { date: new Date(local).toISOString().slice(0, 10), time: time(local) };
   }
 
+  /** What the start means whenever the restart is. `time` is the entered game time, '' for automatic: the game clock then runs whole hours from real time. */
+  function startText(time, nextStart) {
+    if (time) return 'GAME ' + time.replace(':', '') + 'L AT START';
+    var hours = Math.round((nextStart.zuluMs - nextStart.realMs) / 3600000) + nextStart.utcOffsetHours;
+    return 'AUTO: GAME L = REAL Z ' + (hours < 0 ? '− ' : '+ ') + Math.abs(hours) + ' H';
+  }
+
   /** A planned day as the form's fields, to start from. */
   function fromDay(day, nextStart) {
     var w = day.weather, fog = fogOf(w), kt = Math.round(w.wind.speedMps * KT_PER_MPS), peak = Math.round((w.wind.speedMps + w.wind.turbulenceMps) * KT_PER_MPS);
@@ -118,7 +125,7 @@
   function ready(presets) { return READY.filter(function (r) { return !r.preset || presets.some(function (p) { return p.key === r.preset; }); }); }
   function presetName(p) { return p.covers.join('/') + (p.precipitation === 'RAIN' ? ' RA' : '') + ' (' + p.key + ')'; }
 
-  var api = { problem: problem, toRequest: toRequest, fromDay: fromDay, startOf: startOf, describe: describe, nextOf: nextOf, ready: ready, baseRange: baseRange, rangeText: rangeText, presetName: presetName };
+  var api = { problem: problem, toRequest: toRequest, fromDay: fromDay, startOf: startOf, startText: startText, describe: describe, nextOf: nextOf, ready: ready, baseRange: baseRange, rangeText: rangeText, presetName: presetName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WeatherForm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
