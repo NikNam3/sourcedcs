@@ -12,20 +12,20 @@ BOARD = [
  ('crewman', 'status', 'Crewman: state, post, what he carries', 'P', 'QKHCOWMI'),
  ('vehicle', 'status', 'Vehicle: state, who is with it', 'K', 'QPHWM'),
  ('towBar', 'status', 'Tow bar: which ends are connected', 'H', 'QPKCM'),
- ('chocks', 'status', 'Chocks: on or off', 'C', 'QPKHOWJM'),
+ ('chocks', 'status', 'Cold jet: its chocks, on or off', 'C', 'QPKHOWJM'),
  ('hose', 'status', 'Fuel hose: who has it, connected', 'O', 'QPWM'),
  ('weapons', 'status', 'Weapons: on the cart, on the jet', 'W', 'QPO'),
  ('sign', 'status', 'Director\u2019s sign', 'I', 'QPA'),
  ('coldJet', 'status', 'Cold jet: state, place, what it needs', 'J', 'QKHCOWMBE'),
  ('playerJet', 'status', 'Player\u2019s jet: where it is, engines', 'A', 'QPIWMDF'),
- ('movement', 'status', 'Movement: where he is, there, no way', 'M', 'QPKHCOWJ'),
+ ('movement', 'status', 'Movement: where he is, there, no route', 'M', 'QPKHCOWJ'),
  ('landingArea', 'status', 'Landing area', 'D', 'QM'),
  ('catapult', 'status', 'Catapult', 'Y', 'QPI'),
  ('deflector', 'status', 'Deflector', 'F', 'QPMI'),
  ('elevator', 'status', 'Elevator', 'E', 'JM'),
  ('respot', 'status', 'Respot: where each jet belongs', 'B', 'QJ'),
  ('taken', 'claim', 'Who works for which job', 'Q', 'PKHCOWJ'),
- ('room', 'claim', 'Deck that is in use: ways and places', 'M', 'QCIEF'),
+ ('room', 'claim', 'Deck that is in use: routes and places', 'M', 'QCIEF'),
 ]
 NAMES = {'X': 'HANDLER, PRIFLY', 'B': 'Respot', 'D': 'Landing area', 'Y': 'Catapult', 'E': 'Elevator'}
 def between(writer, reader): return [e[0] for e in BOARD if writer in e[3] and reader in e[4]]

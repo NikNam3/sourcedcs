@@ -26,13 +26,14 @@ def source(m):
     for (a, b, w), rows in pairs.items():
         label = '\\n'.join(('' if isShip else r[0] + ': ') + wrap(PLAIN(r[4])) for r in rows); back = a in m['states'] and m['states'].index(b) < m['states'].index(a)
         o.append(f'{q(i + (a or "_"))}->{q(i + b)}[style={WHO[w]},label="{label}"{",constraint=false" if back else ""}];')
+    if i == 'J': o.append(re.search(r'subgraph cluster_C.*', source(next(x for x in MACHINES if x['id'] == 'C')), re.S).group(0)[:-1].replace('fontsize=34', 'fontsize=24').replace('label="C  Chocks"', 'label="C  its chocks"').replace('subgraph cluster_C{', 'subgraph cluster_C{node[color="' + COLOR['C'] + '"];edge[color="' + COLOR['C'] + '",fontcolor="' + COLOR['C'] + '"];'))
     return '\n'.join(o) + '}}'
 run = lambda text, form: subprocess.run(['dot', '-T' + form], input=text, capture_output=True, text=True, check=True).stdout
 def drawing(m):
     raw = run(source(m), 'svg'); size = tuple(map(float, re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', raw).groups())); raw = raw[raw.index('<g id="graph'):raw.rindex('</svg>')]
     raw = re.sub(r'<g id="[^"]*" class="(node|edge)[^"]*">\s*<title>(.*?)</title>', r'<g class="\1" data-n="\2">', raw, flags=re.S); raw = re.sub(r'<g id="[^"]*" class="cluster">\s*<title>cluster_(.)</title>', r'<g class="cluster" data-m="\1">', raw)
     return re.sub(r'<polygon fill="white" stroke="none"[^>]*/>', '', re.sub(r'<title>.*?</title>', '', raw, flags=re.S), count=1), size
-with ThreadPoolExecutor(6) as pool: drawn = dict(zip([m['id'] for m in MACHINES + SHIP], pool.map(drawing, MACHINES + SHIP)))
+with ThreadPoolExecutor(6) as pool: drawn = dict(zip([m['id'] for m in MACHINES + SHIP], pool.map(drawing, MACHINES + SHIP))); del drawn['C'] # it is in the cold jet's box
 svgs, size = {i: d[0] for i, d in drawn.items()}, {i: d[1] for i, d in drawn.items()}
 text = lambda x, y, s, t, more='': f'<text x="{x:.0f}" y="{y:.0f}" font-size="{s}"{more}>{html.escape(t, quote=False)}</text>'
 
@@ -65,7 +66,7 @@ def frame():
     return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: the flow of its kind, which may call a small one', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
 svgs['L'], size['L'] = frame(); COLOR['L'] = COLOR['Q']
 
-LEFT, RIGHT = ['Q', 'L', 'BYF', 'DE'], ['P', 'M', 'K', 'H', 'C', 'O', 'W', 'J', 'A', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board
+LEFT, RIGHT = ['Q', 'L', 'BYF', 'DE'], ['P', 'M', 'K', 'H', 'O', 'W', 'J', 'A', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board
 rowh = lambda r: max(size[i][1] for i in r); rowwide = lambda r: sum(size[i][0] for i in r) + 90 * (len(r) - 1)
 heights = [sum(map(rowh, c)) + GAP * (len(c) - 1) for c in (LEFT, RIGHT)]; h, x, at = max(heights), 0, {}
 SCALE = min(1.7, h / heights[0]) if heights[0] < h else 1 # the left side may be drawn larger
@@ -100,7 +101,7 @@ n, states = sum(len(m['rows']) for m in MACHINES), sum(len(m['states']) for m in
 SCRIPT = r'''const v=document.querySelector('svg');let k,x,y,moved=0,pinch=0;const at=new Map(),put=()=>v.style.transform=`translate(${x}px,${y}px) scale(${k})`,fit=()=>{k=Math.min(innerWidth/W,(innerHeight-50)/H)*.98;x=(innerWidth-W*k)/2;y=(innerHeight-50-H*k)/2;put()},zoom=(f,cx,cy)=>{const n=Math.min(4,Math.max(.02,k*f));x=cx-(cx-x)*n/k;y=cy-(cy-y)*n/k;k=n;put()};
 fit();addEventListener('resize',fit);addEventListener('dblclick',()=>{light(null);fit()});addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 const of=g=>g.dataset.m??g.dataset.n[0],all=s=>[...v.querySelectorAll(s)],lines=all('.line').map(g=>({g,states:g.dataset.s.split('|').filter(Boolean),tasks:[...g.dataset.t],from:[...g.dataset.w].length===1?[g.dataset.w]:[]}));
-const show=(ms,rows,sel=[],isList=false)=>{all('.hit,.isw,.isr,.sel').forEach(g=>g.classList.remove('hit','isw','isr','sel'));v.classList.toggle('on',!!ms);if(!ms)return;const m=new Set(ms);all('.cluster,.node,.edge,.wire').forEach(g=>{const k=of(g);if(m.has(k)||k==='L'&&m.has('Q'))g.classList.add('hit')});if(ms.length===1&&ms[0]==='Q')all('.line,.arrow').forEach(g=>g.classList.add('hit'));rows.forEach(([g,w,r])=>{g.classList.add('hit');if(w)g.classList.add('isw');if(r)g.classList.add('isr')});sel.forEach(g=>g.classList.add('hit','sel'))};
+const show=(ms,rows,sel=[],isList=false)=>{all('.hit,.isw,.isr,.sel').forEach(g=>g.classList.remove('hit','isw','isr','sel'));v.classList.toggle('on',!!ms);if(!ms)return;const m=new Set(ms);if(m.has('C'))v.querySelector('.wire[data-m=J]').classList.add('hit');all('.cluster,.node,.edge,.wire').forEach(g=>{const k=of(g);if(m.has(k)||k==='L'&&m.has('Q'))g.classList.add('hit')});if(ms.length===1&&ms[0]==='Q')all('.line,.arrow').forEach(g=>g.classList.add('hit'));rows.forEach(([g,w,r])=>{g.classList.add('hit');if(w)g.classList.add('isw');if(r)g.classList.add('isr')});sel.forEach(g=>g.classList.add('hit','sel'))};
 const entries=f=>all('.entry').map(g=>[g,...f(g.dataset.w,g.dataset.r,g.dataset.p)]).filter(x=>x[1]||x[2]),nodes=ids=>all('.node').filter(g=>ids.includes(g.dataset.n));
 const light=t=>{const e=t?.closest('.entry'),l=t?.closest('.line'),b=t?.closest('.cluster,.node');if(e)return show([...e.dataset.w,...e.dataset.r],[[e,0,0]]);
 if(l){const o=lines.find(z=>z.g===l),from=o.from;return show(['Q',...o.tasks,...from],entries((w,r,p)=>[p==='task'&&w==='Q'&&o.tasks.includes(r),p==='status'&&from.includes(w)]),[l,...nodes(o.states),...(l.dataset.c?all(`.line[data-f="${l.dataset.c}"]`):[])])}

@@ -1,59 +1,59 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deck crew: everything in one diagram</title>
 <meta name="claude:search" content="One large diagram of all state machines of an aircraft carrier's deck crew: every state and change, the control flow graphs of the jobs, and the shared board that each machine writes and reads, to zoom, drag and click. A state chart.">
-<style>:root{color-scheme:light}body{margin:0;height:100vh;overflow:hidden;background:#fff;color:#1b2329;font:14px Arial,sans-serif;touch-action:none}svg{position:absolute;left:0;top:0;transform-origin:0 0;width:6778px;height:2928px;cursor:grab;user-select:none}.cluster,.node,.entry,.line{cursor:pointer}.wire{fill:none;stroke-width:9}.on .cluster,.on .node,.on .edge,.on .wire,.on .entry,.on .line,.on .arrow{opacity:.13}.on .hit{opacity:1}.on .isw>rect{stroke:#d9480f;stroke-width:7;fill:#fff1e8}.on .isr>rect{stroke:#1864ab;stroke-width:7;fill:#eaf4ff}.on .isw.isr>rect{stroke:#6741d9;fill:#f3f0ff}.sel path,.sel polygon{stroke:#d9480f;stroke-width:5;fill:#ffd8a8}.w{color:#c2410c}.r{color:#1864ab}p{position:fixed;left:12px;bottom:8px;margin:0 12px 0 0;padding:6px 10px;background:#fffd;border:1px solid #bbb;z-index:1}</style></head><body>
-<p>12 machines, 9 flows. Click a step of a flow: who does it, and the state it waits for, or the flow it calls. Click a box: what it <b class="w">writes</b> and <b class="r">reads</b>. Click an entry on the board: who uses it. Wheel: zoom. Drag: move. Double-click: all of it.</p><svg viewBox="0 0 6778 2928"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g transform="translate(503.1 0.0) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 288)">
+<style>:root{color-scheme:light}body{margin:0;height:100vh;overflow:hidden;background:#fff;color:#1b2329;font:14px Arial,sans-serif;touch-action:none}svg{position:absolute;left:0;top:0;transform-origin:0 0;width:6670px;height:2854px;cursor:grab;user-select:none}.cluster,.node,.entry,.line{cursor:pointer}.wire{fill:none;stroke-width:9}.on .cluster,.on .node,.on .edge,.on .wire,.on .entry,.on .line,.on .arrow{opacity:.13}.on .hit{opacity:1}.on .isw>rect{stroke:#d9480f;stroke-width:7;fill:#fff1e8}.on .isr>rect{stroke:#1864ab;stroke-width:7;fill:#eaf4ff}.on .isw.isr>rect{stroke:#6741d9;fill:#f3f0ff}.sel path,.sel polygon{stroke:#d9480f;stroke-width:5;fill:#ffd8a8}.w{color:#c2410c}.r{color:#1864ab}p{position:fixed;left:12px;bottom:8px;margin:0 12px 0 0;padding:6px 10px;background:#fffd;border:1px solid #bbb;z-index:1}</style></head><body>
+<p>12 machines, 9 flows. Click a step of a flow: who does it, and the state it waits for, or the flow it calls. Click a box: what it <b class="w">writes</b> and <b class="r">reads</b>. Click an entry on the board: who uses it. Wheel: zoom. Drag: move. Double-click: all of it.</p><svg viewBox="0 0 6670 2854"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g transform="translate(479.1 0.0) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 299)">
 
 <g class="cluster" data-m="Q">
-<path fill="#c2410c" fill-opacity="0.070588" stroke="#c2410c" stroke-width="3" d="M20,-8C20,-8 1629.4,-8 1629.4,-8 1635.4,-8 1641.4,-14 1641.4,-20 1641.4,-20 1641.4,-264 1641.4,-264 1641.4,-270 1635.4,-276 1629.4,-276 1629.4,-276 20,-276 20,-276 14,-276 8,-270 8,-264 8,-264 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="824.7" y="-239.7" font-family="Arial" font-size="34.00" fill="#c2410c">Q &#160;Job</text>
+<path fill="#c2410c" fill-opacity="0.070588" stroke="#c2410c" stroke-width="3" d="M20,-8C20,-8 1629.4,-8 1629.4,-8 1635.4,-8 1641.4,-14 1641.4,-20 1641.4,-20 1641.4,-275 1641.4,-275 1641.4,-281 1635.4,-287 1629.4,-287 1629.4,-287 20,-287 20,-287 14,-287 8,-281 8,-275 8,-275 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="824.7" y="-250.7" font-family="Arial" font-size="34.00" fill="#c2410c">Q &#160;Job</text>
 </g>
 <!-- QOPEN -->
 <g class="node" data-n="QOPEN">
-<path fill="white" stroke="#c2410c" d="M250.4,-132C250.4,-132 216.4,-132 216.4,-132 210.4,-132 204.4,-126 204.4,-120 204.4,-120 204.4,-108 204.4,-108 204.4,-102 210.4,-96 216.4,-96 216.4,-96 250.4,-96 250.4,-96 256.4,-96 262.4,-102 262.4,-108 262.4,-108 262.4,-120 262.4,-120 262.4,-126 256.4,-132 250.4,-132"/>
-<text xml:space="preserve" text-anchor="middle" x="233.4" y="-108.75" font-family="Arial" font-size="15.00">OPEN</text>
+<path fill="white" stroke="#c2410c" d="M250.4,-143C250.4,-143 216.4,-143 216.4,-143 210.4,-143 204.4,-137 204.4,-131 204.4,-131 204.4,-119 204.4,-119 204.4,-113 210.4,-107 216.4,-107 216.4,-107 250.4,-107 250.4,-107 256.4,-107 262.4,-113 262.4,-119 262.4,-119 262.4,-131 262.4,-131 262.4,-137 256.4,-143 250.4,-143"/>
+<text xml:space="preserve" text-anchor="middle" x="233.4" y="-119.75" font-family="Arial" font-size="15.00">OPEN</text>
 </g>
 <!-- QGATHERING -->
 <g class="node" data-n="QGATHERING">
-<path fill="white" stroke="#c2410c" d="M543.9,-132C543.9,-132 464.15,-132 464.15,-132 458.15,-132 452.15,-126 452.15,-120 452.15,-120 452.15,-108 452.15,-108 452.15,-102 458.15,-96 464.15,-96 464.15,-96 543.9,-96 543.9,-96 549.9,-96 555.9,-102 555.9,-108 555.9,-108 555.9,-120 555.9,-120 555.9,-126 549.9,-132 543.9,-132"/>
-<text xml:space="preserve" text-anchor="middle" x="504.03" y="-108.75" font-family="Arial" font-size="15.00">GATHERING</text>
+<path fill="white" stroke="#c2410c" d="M543.9,-143C543.9,-143 464.15,-143 464.15,-143 458.15,-143 452.15,-137 452.15,-131 452.15,-131 452.15,-119 452.15,-119 452.15,-113 458.15,-107 464.15,-107 464.15,-107 543.9,-107 543.9,-107 549.9,-107 555.9,-113 555.9,-119 555.9,-119 555.9,-131 555.9,-131 555.9,-137 549.9,-143 543.9,-143"/>
+<text xml:space="preserve" text-anchor="middle" x="504.03" y="-119.75" font-family="Arial" font-size="15.00">GATHERING</text>
 </g>
 <!-- QOPEN&#45;&gt;QGATHERING -->
 <g class="edge" data-n="QOPEN&#45;&gt;QGATHERING">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M262.89,-114C305.6,-114 387.17,-114 443.3,-114"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="443.22,-116.45 450.22,-114 443.22,-111.55 443.22,-116.45"/>
-<text xml:space="preserve" text-anchor="middle" x="357.28" y="-136.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q2: there are people and</text>
-<text xml:space="preserve" text-anchor="middle" x="357.28" y="-126.45" font-family="Arial" font-size="9.00" fill="#c2410c">vehicles for all its</text>
-<text xml:space="preserve" text-anchor="middle" x="357.28" y="-115.95" font-family="Arial" font-size="9.00" fill="#c2410c">posts</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M262.89,-125C305.6,-125 387.17,-125 443.3,-125"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="443.22,-127.45 450.22,-125 443.22,-122.55 443.22,-127.45"/>
+<text xml:space="preserve" text-anchor="middle" x="357.28" y="-147.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q2: there are people and</text>
+<text xml:space="preserve" text-anchor="middle" x="357.28" y="-137.45" font-family="Arial" font-size="9.00" fill="#c2410c">vehicles for all its</text>
+<text xml:space="preserve" text-anchor="middle" x="357.28" y="-126.95" font-family="Arial" font-size="9.00" fill="#c2410c">posts</text>
 </g>
 <!-- QGATHERING&#45;&gt;QOPEN -->
 <g class="edge" data-n="QGATHERING&#45;&gt;QOPEN">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M468.56,-132.47C453.02,-139.79 434.14,-147.33 416.15,-151 364.87,-161.46 348.95,-164.56 298.4,-151 287.34,-148.03 276.21,-142.64 266.41,-136.87"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="267.72,-134.8 260.48,-133.21 265.15,-138.97 267.72,-134.8"/>
-<text xml:space="preserve" text-anchor="middle" x="357.28" y="-161.99" font-family="Arial" font-size="9.00" fill="#c2410c">Q8: one of them finds no way</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M468.56,-143.47C453.02,-150.79 434.14,-158.33 416.15,-162 364.87,-172.46 348.95,-175.56 298.4,-162 287.34,-159.03 276.21,-153.64 266.41,-147.87"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="267.72,-145.8 260.48,-144.21 265.15,-149.97 267.72,-145.8"/>
+<text xml:space="preserve" text-anchor="middle" x="357.28" y="-172.99" font-family="Arial" font-size="9.00" fill="#c2410c">Q8: one of them finds no way</text>
 </g>
 <!-- QREADY -->
 <g class="node" data-n="QREADY">
-<path fill="white" stroke="#c2410c" d="M763.15,-132C763.15,-132 720.9,-132 720.9,-132 714.9,-132 708.9,-126 708.9,-120 708.9,-120 708.9,-108 708.9,-108 708.9,-102 714.9,-96 720.9,-96 720.9,-96 763.15,-96 763.15,-96 769.15,-96 775.15,-102 775.15,-108 775.15,-108 775.15,-120 775.15,-120 775.15,-126 769.15,-132 763.15,-132"/>
-<text xml:space="preserve" text-anchor="middle" x="742.03" y="-108.75" font-family="Arial" font-size="15.00">READY</text>
+<path fill="white" stroke="#c2410c" d="M763.15,-143C763.15,-143 720.9,-143 720.9,-143 714.9,-143 708.9,-137 708.9,-131 708.9,-131 708.9,-119 708.9,-119 708.9,-113 714.9,-107 720.9,-107 720.9,-107 763.15,-107 763.15,-107 769.15,-107 775.15,-113 775.15,-119 775.15,-119 775.15,-131 775.15,-131 775.15,-137 769.15,-143 763.15,-143"/>
+<text xml:space="preserve" text-anchor="middle" x="742.03" y="-119.75" font-family="Arial" font-size="15.00">READY</text>
 </g>
 <!-- QGATHERING&#45;&gt;QREADY -->
 <g class="edge" data-n="QGATHERING&#45;&gt;QREADY">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M556.23,-114C599.3,-114 660.07,-114 699.99,-114"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="699.91,-116.45 706.91,-114 699.91,-111.55 699.91,-116.45"/>
-<text xml:space="preserve" text-anchor="middle" x="632.4" y="-126.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q3: the last one has</text>
-<text xml:space="preserve" text-anchor="middle" x="632.4" y="-115.95" font-family="Arial" font-size="9.00" fill="#c2410c">reported AT POST</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M556.23,-125C599.3,-125 660.07,-125 699.99,-125"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="699.91,-127.45 706.91,-125 699.91,-122.55 699.91,-127.45"/>
+<text xml:space="preserve" text-anchor="middle" x="632.4" y="-137.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q3: the last one has</text>
+<text xml:space="preserve" text-anchor="middle" x="632.4" y="-126.95" font-family="Arial" font-size="9.00" fill="#c2410c">reported AT POST</text>
 </g>
 <!-- QWORKING -->
 <g class="node" data-n="QWORKING">
-<path fill="white" stroke="#c2410c" d="M1019.15,-108C1019.15,-108 953.65,-108 953.65,-108 947.65,-108 941.65,-102 941.65,-96 941.65,-96 941.65,-84 941.65,-84 941.65,-78 947.65,-72 953.65,-72 953.65,-72 1019.15,-72 1019.15,-72 1025.15,-72 1031.15,-78 1031.15,-84 1031.15,-84 1031.15,-96 1031.15,-96 1031.15,-102 1025.15,-108 1019.15,-108"/>
-<text xml:space="preserve" text-anchor="middle" x="986.4" y="-84.75" font-family="Arial" font-size="15.00">WORKING</text>
+<path fill="white" stroke="#c2410c" d="M1019.15,-119C1019.15,-119 953.65,-119 953.65,-119 947.65,-119 941.65,-113 941.65,-107 941.65,-107 941.65,-95 941.65,-95 941.65,-89 947.65,-83 953.65,-83 953.65,-83 1019.15,-83 1019.15,-83 1025.15,-83 1031.15,-89 1031.15,-95 1031.15,-95 1031.15,-107 1031.15,-107 1031.15,-113 1025.15,-119 1019.15,-119"/>
+<text xml:space="preserve" text-anchor="middle" x="986.4" y="-95.75" font-family="Arial" font-size="15.00">WORKING</text>
 </g>
 <!-- QREADY&#45;&gt;QWORKING -->
 <g class="edge" data-n="QREADY&#45;&gt;QWORKING">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M775.46,-110.79C815.74,-106.8 884.97,-99.94 932.86,-95.2"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="933.02,-97.65 939.74,-94.52 932.53,-92.77 933.02,-97.65"/>
-<text xml:space="preserve" text-anchor="middle" x="858.4" y="-119.36" font-family="Arial" font-size="9.00" fill="#c2410c">Q4: nothing in the rules</text>
-<text xml:space="preserve" text-anchor="middle" x="858.4" y="-108.86" font-family="Arial" font-size="9.00" fill="#c2410c">below holds it</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M775.46,-121.79C815.74,-117.8 884.97,-110.94 932.86,-106.2"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="933.02,-108.65 939.74,-105.52 932.53,-103.77 933.02,-108.65"/>
+<text xml:space="preserve" text-anchor="middle" x="858.4" y="-130.36" font-family="Arial" font-size="9.00" fill="#c2410c">Q4: nothing in the rules</text>
+<text xml:space="preserve" text-anchor="middle" x="858.4" y="-119.86" font-family="Arial" font-size="9.00" fill="#c2410c">below holds it</text>
 </g>
 <!-- QBROKEN OFF -->
 <g class="node" data-n="QBROKEN OFF">
@@ -63,19 +63,19 @@
 </g>
 <!-- QREADY&#45;&gt;QBROKEN OFF -->
 <g class="edge" data-n="QREADY&#45;&gt;QBROKEN OFF">
-<path fill="none" stroke="#c2410c" stroke-width="2" d="M775.59,-125.29C814.55,-138.27 882,-159.06 941.65,-169 1116.51,-198.14 1163.11,-195.14 1340.15,-186 1395.51,-183.14 1458.01,-176.47 1504.16,-170.89"/>
-<polygon fill="#c2410c" stroke="#c2410c" stroke-width="2" points="1502.93,-173.51 1509.58,-170.23 1502.34,-168.64 1502.93,-173.51"/>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-215.31" font-family="Arial" font-size="9.00" fill="#c2410c">Q9: HANDLER takes it back,</text>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-204.81" font-family="Arial" font-size="9.00" fill="#c2410c">or what its kind asks</text>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-194.31" font-family="Arial" font-size="9.00" fill="#c2410c">for is no longer true</text>
+<path fill="none" stroke="#c2410c" stroke-width="2" d="M775.52,-136.7C814.42,-150.08 881.82,-171.24 941.65,-180 1144.77,-209.74 1388.51,-186.26 1504.41,-171.56"/>
+<polygon fill="#c2410c" stroke="#c2410c" stroke-width="2" points="1502.89,-174.23 1509.53,-170.91 1502.27,-169.37 1502.89,-174.23"/>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-217.27" font-family="Arial" font-size="9.00" fill="#c2410c">Q9: HANDLER takes it back,</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-206.77" font-family="Arial" font-size="9.00" fill="#c2410c">or what its kind asks</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-196.27" font-family="Arial" font-size="9.00" fill="#c2410c">for is no longer true</text>
 </g>
 <!-- QWORKING&#45;&gt;QWORKING -->
 <g class="edge" data-n="QWORKING&#45;&gt;QWORKING">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M964.09,-108.1C958.71,-119.32 966.15,-130 986.4,-130 1001.59,-130 1009.57,-123.99 1010.34,-116.26"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="1012.78,-115.97 1009,-109.58 1007.97,-116.93 1012.78,-115.97"/>
-<text xml:space="preserve" text-anchor="middle" x="986.4" y="-152.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q12: the board says what the</text>
-<text xml:space="preserve" text-anchor="middle" x="986.4" y="-142.45" font-family="Arial" font-size="9.00" fill="#c2410c">step waits for, or</text>
-<text xml:space="preserve" text-anchor="middle" x="986.4" y="-131.95" font-family="Arial" font-size="9.00" fill="#c2410c">answers its question</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M964.09,-119.1C958.71,-130.32 966.15,-141 986.4,-141 1001.59,-141 1009.57,-134.99 1010.34,-127.26"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="1012.78,-126.97 1009,-120.58 1007.97,-127.93 1012.78,-126.97"/>
+<text xml:space="preserve" text-anchor="middle" x="986.4" y="-163.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q12: the board says what the</text>
+<text xml:space="preserve" text-anchor="middle" x="986.4" y="-153.45" font-family="Arial" font-size="9.00" fill="#c2410c">step waits for, or</text>
+<text xml:space="preserve" text-anchor="middle" x="986.4" y="-142.95" font-family="Arial" font-size="9.00" fill="#c2410c">answers its question</text>
 </g>
 <!-- QPAUSED -->
 <g class="node" data-n="QPAUSED">
@@ -84,10 +84,11 @@
 </g>
 <!-- QWORKING&#45;&gt;QPAUSED -->
 <g class="edge" data-n="QWORKING&#45;&gt;QPAUSED">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1027.27,-71.56C1039.8,-66.44 1053.84,-61.36 1067.15,-58 1123.45,-43.79 1190.31,-37.98 1233.59,-35.62"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="1233.54,-38.07 1240.41,-35.26 1233.29,-33.18 1233.54,-38.07"/>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-70.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q5: a man had to step aside,</text>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-59.95" font-family="Arial" font-size="9.00" fill="#c2410c">or a go to finds NO WAY</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1016.6,-82.57C1031.24,-74.18 1049.55,-64.94 1067.15,-59.5 1122.83,-42.28 1190.1,-36.6 1233.63,-34.77"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="1233.59,-37.23 1240.49,-34.51 1233.4,-32.33 1233.59,-37.23"/>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-82.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q5: a man had to step aside,</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-71.95" font-family="Arial" font-size="9.00" fill="#c2410c">or a go to finds NO</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-61.45" font-family="Arial" font-size="9.00" fill="#c2410c">ROUTE</text>
 </g>
 <!-- QDONE -->
 <g class="node" data-n="QDONE">
@@ -97,25 +98,25 @@
 </g>
 <!-- QWORKING&#45;&gt;QDONE -->
 <g class="edge" data-n="QWORKING&#45;&gt;QDONE">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1031.26,-87.4C1042.92,-86.82 1055.51,-86.29 1067.15,-86 1118.8,-84.71 1131.8,-83.3 1183.4,-86 1201.4,-86.94 1221.24,-88.88 1238.14,-90.79"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="1237.44,-93.18 1244.67,-91.56 1238,-88.31 1237.44,-93.18"/>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-98.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q7: the flow has come to its</text>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-87.95" font-family="Arial" font-size="9.00" fill="#c2410c">end</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1031.26,-98.44C1042.92,-97.86 1055.51,-97.32 1067.15,-97 1126.42,-95.37 1195.06,-95.4 1237.71,-95.64"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="1237.61,-98.09 1244.63,-95.69 1237.64,-93.19 1237.61,-98.09"/>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-109.45" font-family="Arial" font-size="9.00" fill="#c2410c">Q7: the flow has come to its</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-98.95" font-family="Arial" font-size="9.00" fill="#c2410c">end</text>
 </g>
 <!-- QWORKING&#45;&gt;QBROKEN OFF -->
 <g class="edge" data-n="QWORKING&#45;&gt;QBROKEN OFF">
-<path fill="none" stroke="#c2410c" stroke-width="2" d="M1031.49,-101.08C1043.03,-103.67 1055.51,-106.19 1067.15,-108 1118.39,-115.95 1132.49,-108.15 1183.4,-118 1199.83,-121.18 1203.09,-125.28 1219.4,-129 1288.11,-144.67 1306.02,-146.04 1376.15,-153 1418.51,-157.2 1466.22,-159.45 1503.95,-160.64"/>
-<polygon fill="#c2410c" stroke="#c2410c" stroke-width="2" points="1502.23,-163.04 1509.3,-160.81 1502.38,-158.15 1502.23,-163.04"/>
-<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-172.29" font-family="Arial" font-size="9.00" fill="#c2410c">Q10: HANDLER takes it back,</text>
-<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-161.79" font-family="Arial" font-size="9.00" fill="#c2410c">or a player takes the</text>
-<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-151.29" font-family="Arial" font-size="9.00" fill="#c2410c">jet</text>
+<path fill="none" stroke="#c2410c" stroke-width="2" d="M1031.49,-112.08C1043.03,-114.67 1055.51,-117.19 1067.15,-119 1118.39,-126.95 1131.83,-123.57 1183.4,-129 1269.25,-138.03 1290.13,-145.68 1376.15,-153 1418.56,-156.61 1466.28,-158.84 1503.99,-160.18"/>
+<polygon fill="#c2410c" stroke="#c2410c" stroke-width="2" points="1502.27,-162.57 1509.35,-160.36 1502.43,-157.67 1502.27,-162.57"/>
+<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-172.26" font-family="Arial" font-size="9.00" fill="#c2410c">Q10: HANDLER takes it back,</text>
+<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-161.76" font-family="Arial" font-size="9.00" fill="#c2410c">or a player takes the</text>
+<text xml:space="preserve" text-anchor="middle" x="1279.78" y="-151.26" font-family="Arial" font-size="9.00" fill="#c2410c">jet</text>
 </g>
 <!-- QPAUSED&#45;&gt;QWORKING -->
 <g class="edge" data-n="QPAUSED&#45;&gt;QWORKING">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1241.92,-48.56C1234.04,-52.59 1226.09,-57.41 1219.4,-63 1198.66,-80.32 1207.51,-99.8 1183.4,-112 1138.58,-134.69 1080.75,-124.14 1039.55,-111.01"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="1040.39,-108.71 1032.98,-108.83 1038.85,-113.36 1040.39,-108.71"/>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-137.72" font-family="Arial" font-size="9.00" fill="#c2410c">Q6: everybody is back at his</text>
-<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-127.22" font-family="Arial" font-size="9.00" fill="#c2410c">post and it is clear</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M1241.83,-47.95C1233.87,-52.03 1225.91,-57.03 1219.4,-63 1196.48,-84.02 1210.46,-107.68 1183.4,-123 1138.75,-148.28 1079.22,-136.43 1037.53,-122.25"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="1038.54,-120.01 1031.12,-120 1036.91,-124.63 1038.54,-120.01"/>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-150.22" font-family="Arial" font-size="9.00" fill="#c2410c">Q6: everybody is back at his</text>
+<text xml:space="preserve" text-anchor="middle" x="1125.28" y="-139.72" font-family="Arial" font-size="9.00" fill="#c2410c">post and it is clear</text>
 </g>
 <!-- QPAUSED&#45;&gt;QBROKEN OFF -->
 <g class="edge" data-n="QPAUSED&#45;&gt;QBROKEN OFF">
@@ -127,20 +128,20 @@
 </g>
 <!-- Q_ -->
 <g class="node" data-n="Q_">
-<ellipse fill="#c2410c" stroke="#c2410c" cx="23.2" cy="-114" rx="7.2" ry="7.2"/>
+<ellipse fill="#c2410c" stroke="#c2410c" cx="23.2" cy="-125" rx="7.2" ry="7.2"/>
 </g>
 <!-- Q_&#45;&gt;QOPEN -->
 <g class="edge" data-n="Q_&#45;&gt;QOPEN">
-<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M30.66,-114C55.31,-114 144.68,-114 195.82,-114"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="195.77,-116.45 202.77,-114 195.77,-111.55 195.77,-116.45"/>
-<text xml:space="preserve" text-anchor="middle" x="117.4" y="-157.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q1: a need stands on the</text>
-<text xml:space="preserve" text-anchor="middle" x="117.4" y="-147.45" font-family="Arial" font-size="9.00" fill="#c2410c">board: a respot,</text>
-<text xml:space="preserve" text-anchor="middle" x="117.4" y="-136.95" font-family="Arial" font-size="9.00" fill="#c2410c">HANDLER, a jet that</text>
-<text xml:space="preserve" text-anchor="middle" x="117.4" y="-126.45" font-family="Arial" font-size="9.00" fill="#c2410c">landed, a launch, a</text>
-<text xml:space="preserve" text-anchor="middle" x="117.4" y="-115.95" font-family="Arial" font-size="9.00" fill="#c2410c">recovery</text>
+<path fill="none" stroke="#c2410c" stroke-dasharray="5,2" d="M30.66,-125C55.31,-125 144.68,-125 195.82,-125"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="195.77,-127.45 202.77,-125 195.77,-122.55 195.77,-127.45"/>
+<text xml:space="preserve" text-anchor="middle" x="117.4" y="-168.95" font-family="Arial" font-size="9.00" fill="#c2410c">Q1: a need stands on the</text>
+<text xml:space="preserve" text-anchor="middle" x="117.4" y="-158.45" font-family="Arial" font-size="9.00" fill="#c2410c">board: a respot,</text>
+<text xml:space="preserve" text-anchor="middle" x="117.4" y="-147.95" font-family="Arial" font-size="9.00" fill="#c2410c">HANDLER, a jet that</text>
+<text xml:space="preserve" text-anchor="middle" x="117.4" y="-137.45" font-family="Arial" font-size="9.00" fill="#c2410c">landed, a launch, a</text>
+<text xml:space="preserve" text-anchor="middle" x="117.4" y="-126.95" font-family="Arial" font-size="9.00" fill="#c2410c">recovery</text>
 </g>
 </g>
-</g><g transform="translate(0.0 405.6) scale(1.204)"><g class="cluster" data-m="L"><rect x="0" y="0" width="2493" height="1457" rx="18" fill="#c2410c0d" stroke="#c2410c" stroke-width="4" stroke-dasharray="14 8"/><text x="30" y="54" font-size="38" font-weight="700" fill="#c2410c">What a job does while it is WORKING: the flow of its kind, which may call a small one</text></g><rect x="30" y="84" width="360" height="939" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="48" y="126" font-size="32" font-weight="700" fill="#c2410c">Tow</text><g transform="translate(111.5 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 862.59)">
+</g><g transform="translate(0.0 406.1) scale(1.167)"><g class="cluster" data-m="L"><rect x="0" y="0" width="2478" height="1457" rx="18" fill="#c2410c0d" stroke="#c2410c" stroke-width="4" stroke-dasharray="14 8"/><text x="30" y="54" font-size="38" font-weight="700" fill="#c2410c">What a job does while it is WORKING: the flow of its kind, which may call a small one</text></g><rect x="30" y="84" width="360" height="939" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="48" y="126" font-size="32" font-weight="700" fill="#c2410c">Tow</text><g transform="translate(111.5 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 862.59)">
 
 <!-- _ -->
 <g class="line start" data-s="" data-w="" data-t="">
@@ -162,9 +163,9 @@
 </g>
 <!-- beside -->
 <g class="line" data-s="MTHERE" data-w="M" data-t="M" data-f="T" data-c="">
-<path fill="white" stroke="#c2410c" d="M140.18,-730.94C140.18,-730.94 48.43,-730.94 48.43,-730.94 42.43,-730.94 36.43,-724.94 36.43,-718.94 36.43,-718.94 36.43,-687.69 36.43,-687.69 36.43,-681.69 42.43,-675.69 48.43,-675.69 48.43,-675.69 140.18,-675.69 140.18,-675.69 146.18,-675.69 152.18,-681.69 152.18,-687.69 152.18,-687.69 152.18,-718.94 152.18,-718.94 152.18,-724.94 146.18,-730.94 140.18,-730.94"/>
+<path fill="white" stroke="#c2410c" d="M151.06,-730.94C151.06,-730.94 37.56,-730.94 37.56,-730.94 31.56,-730.94 25.56,-724.94 25.56,-718.94 25.56,-718.94 25.56,-687.69 25.56,-687.69 25.56,-681.69 31.56,-675.69 37.56,-675.69 37.56,-675.69 151.06,-675.69 151.06,-675.69 157.06,-675.69 163.06,-681.69 163.06,-687.69 163.06,-687.69 163.06,-718.94 163.06,-718.94 163.06,-724.94 157.06,-730.94 151.06,-730.94"/>
 <text xml:space="preserve" text-anchor="middle" x="94.31" y="-713.64" font-family="Arial" font-size="14.00">T2 &#160;all walkers</text>
-<text xml:space="preserve" text-anchor="middle" x="94.31" y="-697.89" font-family="Arial" font-size="14.00">go to: beside the</text>
+<text xml:space="preserve" text-anchor="middle" x="94.31" y="-697.89" font-family="Arial" font-size="14.00">go along: beside the</text>
 <text xml:space="preserve" text-anchor="middle" x="94.31" y="-682.14" font-family="Arial" font-size="14.00">tractor</text>
 </g>
 <!-- bar&#45;&gt;beside -->
@@ -200,10 +201,10 @@
 </g>
 <!-- tips -->
 <g class="line" data-s="MTHERE" data-w="M" data-t="M" data-f="T" data-c="">
-<path fill="white" stroke="#c2410c" d="M152.56,-505.94C152.56,-505.94 36.06,-505.94 36.06,-505.94 30.06,-505.94 24.06,-499.94 24.06,-493.94 24.06,-493.94 24.06,-462.69 24.06,-462.69 24.06,-456.69 30.06,-450.69 36.06,-450.69 36.06,-450.69 152.56,-450.69 152.56,-450.69 158.56,-450.69 164.56,-456.69 164.56,-462.69 164.56,-462.69 164.56,-493.94 164.56,-493.94 164.56,-499.94 158.56,-505.94 152.56,-505.94"/>
+<path fill="white" stroke="#c2410c" d="M147.68,-505.94C147.68,-505.94 40.93,-505.94 40.93,-505.94 34.93,-505.94 28.93,-499.94 28.93,-493.94 28.93,-493.94 28.93,-462.69 28.93,-462.69 28.93,-456.69 34.93,-450.69 40.93,-450.69 40.93,-450.69 147.68,-450.69 147.68,-450.69 153.68,-450.69 159.68,-456.69 159.68,-462.69 159.68,-462.69 159.68,-493.94 159.68,-493.94 159.68,-499.94 153.68,-505.94 147.68,-505.94"/>
 <text xml:space="preserve" text-anchor="middle" x="94.31" y="-488.64" font-family="Arial" font-size="14.00">T5 &#160;all walkers</text>
-<text xml:space="preserve" text-anchor="middle" x="94.31" y="-472.89" font-family="Arial" font-size="14.00">go to: nose and wing</text>
-<text xml:space="preserve" text-anchor="middle" x="94.31" y="-457.14" font-family="Arial" font-size="14.00">tips of the jet</text>
+<text xml:space="preserve" text-anchor="middle" x="94.31" y="-472.89" font-family="Arial" font-size="14.00">go along: nose and</text>
+<text xml:space="preserve" text-anchor="middle" x="94.31" y="-457.14" font-family="Arial" font-size="14.00">wing tips of the jet</text>
 </g>
 <!-- connect&#45;&gt;tips -->
 <g class="arrow">
@@ -237,10 +238,10 @@
 </g>
 <!-- again -->
 <g class="line" data-s="MTHERE" data-w="M" data-t="M" data-f="T" data-c="">
-<path fill="white" stroke="#c2410c" d="M152.56,-284.75C152.56,-284.75 36.06,-284.75 36.06,-284.75 30.06,-284.75 24.06,-278.75 24.06,-272.75 24.06,-272.75 24.06,-241.5 24.06,-241.5 24.06,-235.5 30.06,-229.5 36.06,-229.5 36.06,-229.5 152.56,-229.5 152.56,-229.5 158.56,-229.5 164.56,-235.5 164.56,-241.5 164.56,-241.5 164.56,-272.75 164.56,-272.75 164.56,-278.75 158.56,-284.75 152.56,-284.75"/>
+<path fill="white" stroke="#c2410c" d="M147.68,-284.75C147.68,-284.75 40.93,-284.75 40.93,-284.75 34.93,-284.75 28.93,-278.75 28.93,-272.75 28.93,-272.75 28.93,-241.5 28.93,-241.5 28.93,-235.5 34.93,-229.5 40.93,-229.5 40.93,-229.5 147.68,-229.5 147.68,-229.5 153.68,-229.5 159.68,-235.5 159.68,-241.5 159.68,-241.5 159.68,-272.75 159.68,-272.75 159.68,-278.75 153.68,-284.75 147.68,-284.75"/>
 <text xml:space="preserve" text-anchor="middle" x="94.31" y="-267.45" font-family="Arial" font-size="14.00">T8 &#160;all walkers</text>
-<text xml:space="preserve" text-anchor="middle" x="94.31" y="-251.7" font-family="Arial" font-size="14.00">go to: nose and wing</text>
-<text xml:space="preserve" text-anchor="middle" x="94.31" y="-235.95" font-family="Arial" font-size="14.00">tips of the jet</text>
+<text xml:space="preserve" text-anchor="middle" x="94.31" y="-251.7" font-family="Arial" font-size="14.00">go along: nose and</text>
+<text xml:space="preserve" text-anchor="middle" x="94.31" y="-235.95" font-family="Arial" font-size="14.00">wing tips of the jet</text>
 </g>
 <!-- chocksOff&#45;&gt;again -->
 <g class="arrow">
@@ -640,7 +641,7 @@
 <polygon fill="#c2410c" stroke="#c2410c" points="150.93,-45.86 148.13,-37.86 145.33,-45.86 150.93,-45.86"/>
 </g>
 </g>
-</g><rect x="1176" y="84" width="486" height="380" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1194" y="126" font-size="32" font-weight="700" fill="#c2410c">Arming</text><g transform="translate(1338.5 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 304.4)">
+</g><rect x="1176" y="84" width="471" height="380" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1194" y="126" font-size="32" font-weight="700" fill="#c2410c">Arming</text><g transform="translate(1331.0 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 304.4)">
 
 <!-- _ -->
 <g class="line start" data-s="" data-w="" data-t="">
@@ -696,51 +697,51 @@
 <polygon fill="#c2410c" stroke="#c2410c" points="79.43,-45.97 76.63,-37.97 73.83,-45.97 79.43,-45.97"/>
 </g>
 </g>
-</g><rect x="1176" y="486" width="486" height="766" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1194" y="528" font-size="32" font-weight="700" fill="#c2410c">Guiding a pilot</text><g transform="translate(1191.0 546.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 690.03)">
+</g><rect x="1176" y="486" width="471" height="766" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1194" y="528" font-size="32" font-weight="700" fill="#c2410c">Guiding a pilot</text><g transform="translate(1191.0 546.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 690.03)">
 
 <!-- _ -->
 <g class="line start" data-s="" data-w="" data-t="">
-<ellipse fill="#c2410c" stroke="#c2410c" cx="339.23" cy="-678.83" rx="7.2" ry="7.2"/>
+<ellipse fill="#c2410c" stroke="#c2410c" cx="324.23" cy="-678.83" rx="7.2" ry="7.2"/>
 </g>
 <!-- hasWay -->
 <g class="line" data-s="" data-w="claim" data-t="" data-f="G" data-c="">
-<polygon fill="#e6f4ea" stroke="#c2410c" points="447.62,-593.19 393.42,-644.63 285.04,-644.63 230.84,-593.19 285.04,-541.75 393.42,-541.75 447.62,-593.19"/>
-<text xml:space="preserve" text-anchor="middle" x="339.23" y="-611.39" font-family="Arial" font-size="14.00">G1 &#160;wait</text>
-<text xml:space="preserve" text-anchor="middle" x="339.23" y="-595.64" font-family="Arial" font-size="14.00">until there is a way</text>
-<text xml:space="preserve" text-anchor="middle" x="339.23" y="-579.89" font-family="Arial" font-size="14.00">for him from where he</text>
-<text xml:space="preserve" text-anchor="middle" x="339.23" y="-564.14" font-family="Arial" font-size="14.00">is</text>
+<polygon fill="#e6f4ea" stroke="#c2410c" points="432.62,-593.19 378.42,-644.63 270.04,-644.63 215.84,-593.19 270.04,-541.75 378.42,-541.75 432.62,-593.19"/>
+<text xml:space="preserve" text-anchor="middle" x="324.23" y="-611.39" font-family="Arial" font-size="14.00">G1 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="324.23" y="-595.64" font-family="Arial" font-size="14.00">until there is a way</text>
+<text xml:space="preserve" text-anchor="middle" x="324.23" y="-579.89" font-family="Arial" font-size="14.00">for him from where he</text>
+<text xml:space="preserve" text-anchor="middle" x="324.23" y="-564.14" font-family="Arial" font-size="14.00">is</text>
 </g>
 <!-- _&#45;&gt;hasWay -->
 <g class="arrow">
 
-<path fill="none" stroke="#c2410c" d="M339.23,-671.27C339.23,-667.08 339.23,-661.2 339.23,-654.54"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="342.03,-654.56 339.23,-646.56 336.43,-654.56 342.03,-654.56"/>
+<path fill="none" stroke="#c2410c" d="M324.23,-671.27C324.23,-667.08 324.23,-661.2 324.23,-654.54"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="327.03,-654.56 324.23,-646.56 321.43,-654.56 327.03,-654.56"/>
 </g>
 <!-- post -->
 <g class="line" data-s="MTHERE" data-w="M" data-t="M" data-f="G" data-c="">
-<path fill="white" stroke="#c2410c" d="M343.23,-514.75C343.23,-514.75 237.23,-514.75 237.23,-514.75 231.23,-514.75 225.23,-508.75 225.23,-502.75 225.23,-502.75 225.23,-471.5 225.23,-471.5 225.23,-465.5 231.23,-459.5 237.23,-459.5 237.23,-459.5 343.23,-459.5 343.23,-459.5 349.23,-459.5 355.23,-465.5 355.23,-471.5 355.23,-471.5 355.23,-502.75 355.23,-502.75 355.23,-508.75 349.23,-514.75 343.23,-514.75"/>
-<text xml:space="preserve" text-anchor="middle" x="290.23" y="-497.45" font-family="Arial" font-size="14.00">G2 &#160;next director</text>
-<text xml:space="preserve" text-anchor="middle" x="290.23" y="-481.7" font-family="Arial" font-size="14.00">go to: his stretch of</text>
-<text xml:space="preserve" text-anchor="middle" x="290.23" y="-465.95" font-family="Arial" font-size="14.00">that way</text>
+<path fill="white" stroke="#c2410c" d="M343.23,-514.75C343.23,-514.75 177.23,-514.75 177.23,-514.75 171.23,-514.75 165.23,-508.75 165.23,-502.75 165.23,-502.75 165.23,-471.5 165.23,-471.5 165.23,-465.5 171.23,-459.5 177.23,-459.5 177.23,-459.5 343.23,-459.5 343.23,-459.5 349.23,-459.5 355.23,-465.5 355.23,-471.5 355.23,-471.5 355.23,-502.75 355.23,-502.75 355.23,-508.75 349.23,-514.75 343.23,-514.75"/>
+<text xml:space="preserve" text-anchor="middle" x="260.23" y="-497.45" font-family="Arial" font-size="14.00">G2 &#160;this director and the next</text>
+<text xml:space="preserve" text-anchor="middle" x="260.23" y="-481.7" font-family="Arial" font-size="14.00">go to: their stretches</text>
+<text xml:space="preserve" text-anchor="middle" x="260.23" y="-465.95" font-family="Arial" font-size="14.00">of that way</text>
 </g>
 <!-- hasWay&#45;&gt;post -->
 <g class="arrow">
 
-<path fill="none" stroke="#c2410c" d="M315.3,-541.38C312.43,-535.28 309.55,-529.15 306.81,-523.34"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="309.51,-522.51 303.57,-516.46 304.45,-524.89 309.51,-522.51"/>
+<path fill="none" stroke="#c2410c" d="M292.98,-541.38C289.14,-535.13 285.29,-528.87 281.64,-522.94"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="284.18,-521.73 277.61,-516.38 279.41,-524.66 284.18,-521.73"/>
 </g>
 <!-- guide -->
 <g class="line" data-s="INO SIGN" data-w="I" data-t="I" data-f="G" data-c="">
 <path fill="white" stroke="#c2410c" d="M270.86,-432.5C270.86,-432.5 159.61,-432.5 159.61,-432.5 153.61,-432.5 147.61,-426.5 147.61,-420.5 147.61,-420.5 147.61,-389.25 147.61,-389.25 147.61,-383.25 153.61,-377.25 159.61,-377.25 159.61,-377.25 270.86,-377.25 270.86,-377.25 276.86,-377.25 282.86,-383.25 282.86,-389.25 282.86,-389.25 282.86,-420.5 282.86,-420.5 282.86,-426.5 276.86,-432.5 270.86,-432.5"/>
-<text xml:space="preserve" text-anchor="middle" x="215.23" y="-415.2" font-family="Arial" font-size="14.00">G3 &#160;that director</text>
+<text xml:space="preserve" text-anchor="middle" x="215.23" y="-415.2" font-family="Arial" font-size="14.00">G3 &#160;this director</text>
 <text xml:space="preserve" text-anchor="middle" x="215.23" y="-399.45" font-family="Arial" font-size="14.00">signal: the way over</text>
 <text xml:space="preserve" text-anchor="middle" x="215.23" y="-383.7" font-family="Arial" font-size="14.00">his stretch</text>
 </g>
 <!-- post&#45;&gt;guide -->
 <g class="arrow">
 
-<path fill="none" stroke="#c2410c" d="M265.26,-459.4C259.25,-452.97 252.75,-446.03 246.5,-439.33"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="248.89,-437.79 241.38,-433.86 244.8,-441.62 248.89,-437.79"/>
+<path fill="none" stroke="#c2410c" d="M245.25,-459.4C241.94,-453.51 238.39,-447.18 234.93,-441.01"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="237.4,-439.68 231.04,-434.07 232.51,-442.42 237.4,-439.68"/>
 </g>
 <!-- onCat -->
 <g class="line" data-s="AON CATAPULT" data-w="A" data-t="" data-f="G" data-c="">
@@ -804,19 +805,19 @@
 <!-- onWay&#45;&gt;hasWay -->
 <g class="arrow">
 
-<path fill="none" stroke="#c2410c" d="M357.24,-83.13C372.31,-109.34 389.23,-146.73 389.23,-182.5 389.23,-488.12 389.23,-488.12 389.23,-488.12 389.23,-503.54 384.72,-519.08 378.4,-533.29"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="376.06,-531.7 375.15,-540.12 381.12,-534.1 376.06,-531.7"/>
+<path fill="none" stroke="#c2410c" d="M357.24,-83.13C372.31,-109.34 389.23,-146.73 389.23,-182.5 389.23,-488.12 389.23,-488.12 389.23,-488.12 389.23,-503.97 383.74,-519.4 375.95,-533.31"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="373.64,-531.72 371.91,-540.02 378.43,-534.61 373.64,-531.72"/>
 <text xml:space="preserve" text-anchor="middle" x="396.73" y="-350.95" font-family="Arial" font-size="14.00" fill="#c2410c">no</text>
 </g>
 <!-- onWay&#45;&gt;post -->
 <g class="arrow">
 
-<path fill="none" stroke="#c2410c" d="M334.23,-94.85C334.23,-120.68 334.23,-153.37 334.23,-182.5 334.23,-405.88 334.23,-405.88 334.23,-405.88 334.23,-422.08 327.25,-438.11 318.84,-451.53"/>
-<polygon fill="#c2410c" stroke="#c2410c" points="316.74,-449.65 314.62,-457.86 321.39,-452.76 316.74,-449.65"/>
+<path fill="none" stroke="#c2410c" d="M334.23,-94.85C334.23,-120.68 334.23,-153.37 334.23,-182.5 334.23,-405.88 334.23,-405.88 334.23,-405.88 334.23,-424.11 323.77,-439.98 310.72,-452.68"/>
+<polygon fill="#c2410c" stroke="#c2410c" points="308.88,-450.57 304.83,-458.01 312.64,-454.72 308.88,-450.57"/>
 <text xml:space="preserve" text-anchor="middle" x="344.73" y="-298.57" font-family="Arial" font-size="14.00" fill="#c2410c">yes</text>
 </g>
 </g>
-</g><rect x="1684.0" y="84" width="360" height="927" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1702" y="126" font-size="32" font-weight="700" fill="#c2410c">Launch crew</text><g transform="translate(1717.0 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 851.31)">
+</g><rect x="1669.0" y="84" width="360" height="927" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="1687" y="126" font-size="32" font-weight="700" fill="#c2410c">Launch crew</text><g transform="translate(1702.0 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 851.31)">
 
 <!-- _ -->
 <g class="line start" data-s="" data-w="" data-t="">
@@ -968,7 +969,7 @@
 <polygon fill="#c2410c" stroke="#c2410c" points="223.11,-720.14 219.09,-727.6 226.88,-724.27 223.11,-720.14"/>
 </g>
 </g>
-</g><rect x="2066.0" y="84" width="397" height="667" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="2084" y="126" font-size="32" font-weight="700" fill="#c2410c">Recovery watch</text><g transform="translate(2081.0 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 590.75)">
+</g><rect x="2051.0" y="84" width="397" height="667" rx="14" fill="#fff" stroke="#c2410c" stroke-width="2.5"/><text x="2069" y="126" font-size="32" font-weight="700" fill="#c2410c">Recovery watch</text><g transform="translate(2066.0 144.0)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 590.75)">
 
 <!-- _ -->
 <g class="line start" data-s="" data-w="" data-t="">
@@ -1077,7 +1078,7 @@
 <polygon fill="#c2410c" stroke="#c2410c" points="264.33,-470.43 258.17,-476.25 266.62,-475.55 264.33,-470.43"/>
 </g>
 </g>
-</g></g><g transform="translate(59.0 2213.3) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 185)">
+</g></g><g transform="translate(48.4 2159.1) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 185)">
 
 <g class="cluster" data-m="B">
 <path fill="#59636e" fill-opacity="0.070588" stroke="#59636e" stroke-width="3" stroke-dasharray="5,2" d="M20,-8C20,-8 732.4,-8 732.4,-8 738.4,-8 744.4,-14 744.4,-20 744.4,-20 744.4,-161 744.4,-161 744.4,-167 738.4,-173 732.4,-173 732.4,-173 20,-173 20,-173 14,-173 8,-167 8,-161 8,-161 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1136,7 +1137,7 @@
 <polygon fill="#59636e" stroke="#59636e" points="94.56,-40.45 101.56,-38 94.56,-35.55 94.56,-40.45"/>
 </g>
 </g>
-</g><g transform="translate(1082.0 2213.3) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 234)">
+</g><g transform="translate(1040.5 2159.1) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 234)">
 
 <g class="cluster" data-m="Y">
 <path fill="#59636e" fill-opacity="0.070588" stroke="#59636e" stroke-width="3" stroke-dasharray="5,2" d="M20,-8C20,-8 454.65,-8 454.65,-8 460.65,-8 466.65,-14 466.65,-20 466.65,-20 466.65,-210 466.65,-210 466.65,-216 460.65,-222 454.65,-222 454.65,-222 20,-222 20,-222 14,-222 8,-216 8,-210 8,-210 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1184,7 +1185,7 @@
 <polygon fill="#59636e" stroke="#59636e" points="94.43,-40.45 101.43,-38 94.43,-35.55 94.43,-40.45"/>
 </g>
 </g>
-</g><g transform="translate(1771.6 2213.3) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 154)">
+</g><g transform="translate(1709.2 2159.1) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 154)">
 
 <g class="cluster" data-m="F">
 <path fill="#6b7280" fill-opacity="0.070588" stroke="#6b7280" stroke-width="3" d="M20,-8C20,-8 943.65,-8 943.65,-8 949.65,-8 955.65,-14 955.65,-20 955.65,-20 955.65,-130 955.65,-130 955.65,-136 949.65,-142 943.65,-142 943.65,-142 20,-142 20,-142 14,-142 8,-136 8,-130 8,-130 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1249,7 +1250,7 @@
 <text xml:space="preserve" text-anchor="middle" x="99.4" y="-39.95" font-family="Arial" font-size="9.00" fill="#6b7280">F1: mission start</text>
 </g>
 </g>
-</g><g transform="translate(458.5 2553.9) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 257)">
+</g><g transform="translate(435.9 2489.4) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 257)">
 
 <g class="cluster" data-m="D">
 <path fill="#59636e" fill-opacity="0.070588" stroke="#59636e" stroke-width="3" stroke-dasharray="5,2" d="M20,-8C20,-8 667.65,-8 667.65,-8 673.65,-8 679.65,-14 679.65,-20 679.65,-20 679.65,-233 679.65,-233 679.65,-239 673.65,-245 667.65,-245 667.65,-245 20,-245 20,-245 14,-245 8,-239 8,-233 8,-233 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1335,7 +1336,7 @@
 <polygon fill="#59636e" stroke="#59636e" points="94.4,-48.45 101.4,-46 94.4,-43.55 94.4,-48.45"/>
 </g>
 </g>
-</g><g transform="translate(1404.5 2553.9) scale(1.204)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 208)">
+</g><g transform="translate(1353.2 2489.4) scale(1.167)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 208)">
 
 <g class="cluster" data-m="E">
 <path fill="#59636e" fill-opacity="0.070588" stroke="#59636e" stroke-width="3" stroke-dasharray="5,2" d="M20,-8C20,-8 917.15,-8 917.15,-8 923.15,-8 929.15,-14 929.15,-20 929.15,-20 929.15,-184 929.15,-184 929.15,-190 923.15,-196 917.15,-196 917.15,-196 20,-196 20,-196 14,-196 8,-190 8,-184 8,-184 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1404,7 +1405,7 @@
 <polygon fill="#59636e" stroke="#59636e" points="94.6,-74.45 101.6,-72 94.6,-69.55 94.6,-74.45"/>
 </g>
 </g>
-</g><g transform="translate(5264.4 0.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 428)">
+</g><g transform="translate(5156.0 0.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 428)">
 
 <g class="cluster" data-m="P">
 <path fill="#8250df" fill-opacity="0.070588" stroke="#8250df" stroke-width="3" d="M20,-8C20,-8 1101.65,-8 1101.65,-8 1107.65,-8 1113.65,-14 1113.65,-20 1113.65,-20 1113.65,-404 1113.65,-404 1113.65,-410 1107.65,-416 1101.65,-416 1101.65,-416 20,-416 20,-416 14,-416 8,-410 8,-404 8,-404 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1537,128 +1538,116 @@
 <text xml:space="preserve" text-anchor="middle" x="120.78" y="-104.95" font-family="Arial" font-size="9.00" fill="#8250df">P1: the crew is put on deck</text>
 </g>
 </g>
-</g><g transform="translate(5242.9 477.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 282)">
+</g><g transform="translate(5120.5 477.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 281)">
 
 <g class="cluster" data-m="M">
-<path fill="#1f6feb" fill-opacity="0.070588" stroke="#1f6feb" stroke-width="3" d="M20,-8C20,-8 1144.65,-8 1144.65,-8 1150.65,-8 1156.65,-14 1156.65,-20 1156.65,-20 1156.65,-258 1156.65,-258 1156.65,-264 1150.65,-270 1144.65,-270 1144.65,-270 20,-270 20,-270 14,-270 8,-264 8,-258 8,-258 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="582.33" y="-233.7" font-family="Arial" font-size="34.00" fill="#1f6feb">M &#160;Movement</text>
+<path fill="#1f6feb" fill-opacity="0.070588" stroke="#1f6feb" stroke-width="3" d="M20,-8C20,-8 1172.65,-8 1172.65,-8 1178.65,-8 1184.65,-14 1184.65,-20 1184.65,-20 1184.65,-257 1184.65,-257 1184.65,-263 1178.65,-269 1172.65,-269 1172.65,-269 20,-269 20,-269 14,-269 8,-263 8,-257 8,-257 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="596.33" y="-232.7" font-family="Arial" font-size="34.00" fill="#1f6feb">M &#160;Movement</text>
 </g>
 <!-- MTHERE -->
 <g class="node" data-n="MTHERE">
-<path fill="white" stroke="#1f6feb" d="M266.15,-85C266.15,-85 224.65,-85 224.65,-85 218.65,-85 212.65,-79 212.65,-73 212.65,-73 212.65,-61 212.65,-61 212.65,-55 218.65,-49 224.65,-49 224.65,-49 266.15,-49 266.15,-49 272.15,-49 278.15,-55 278.15,-61 278.15,-61 278.15,-73 278.15,-73 278.15,-79 272.15,-85 266.15,-85"/>
-<text xml:space="preserve" text-anchor="middle" x="245.4" y="-61.75" font-family="Arial" font-size="15.00">THERE</text>
+<path fill="white" stroke="#1f6feb" d="M266.15,-70C266.15,-70 224.65,-70 224.65,-70 218.65,-70 212.65,-64 212.65,-58 212.65,-58 212.65,-46 212.65,-46 212.65,-40 218.65,-34 224.65,-34 224.65,-34 266.15,-34 266.15,-34 272.15,-34 278.15,-40 278.15,-46 278.15,-46 278.15,-58 278.15,-58 278.15,-64 272.15,-70 266.15,-70"/>
+<text xml:space="preserve" text-anchor="middle" x="245.4" y="-46.75" font-family="Arial" font-size="15.00">THERE</text>
 </g>
-<!-- MFINDING A WAY -->
-<g class="node" data-n="MFINDING A WAY">
-<path fill="white" stroke="#1f6feb" d="M566.4,-52C566.4,-52 464.15,-52 464.15,-52 458.15,-52 452.15,-46 452.15,-40 452.15,-40 452.15,-28 452.15,-28 452.15,-22 458.15,-16 464.15,-16 464.15,-16 566.4,-16 566.4,-16 572.4,-16 578.4,-22 578.4,-28 578.4,-28 578.4,-40 578.4,-40 578.4,-46 572.4,-52 566.4,-52"/>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-28.75" font-family="Arial" font-size="15.00">FINDING A WAY</text>
+<!-- MFINDING A ROUTE -->
+<g class="node" data-n="MFINDING A ROUTE">
+<path fill="white" stroke="#1f6feb" d="M585.9,-117C585.9,-117 464.15,-117 464.15,-117 458.15,-117 452.15,-111 452.15,-105 452.15,-105 452.15,-93 452.15,-93 452.15,-87 458.15,-81 464.15,-81 464.15,-81 585.9,-81 585.9,-81 591.9,-81 597.9,-87 597.9,-93 597.9,-93 597.9,-105 597.9,-105 597.9,-111 591.9,-117 585.9,-117"/>
+<text xml:space="preserve" text-anchor="middle" x="525.03" y="-93.75" font-family="Arial" font-size="15.00">FINDING A ROUTE</text>
 </g>
-<!-- MTHERE&#45;&gt;MFINDING A WAY -->
-<g class="edge" data-n="MTHERE&#45;&gt;MFINDING A WAY">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M278.61,-49.9C289.58,-44.92 302.12,-40.12 314.15,-37.5 356.47,-28.3 405.02,-27.23 443.7,-28.55"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="443.19,-30.98 450.28,-28.81 443.39,-26.09 443.19,-30.98"/>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-60.45" font-family="Arial" font-size="9.00" fill="#1f6feb">M2: go to: from his job, or</text>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-49.95" font-family="Arial" font-size="9.00" fill="#1f6feb">on his own, to step</text>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-39.45" font-family="Arial" font-size="9.00" fill="#1f6feb">aside or go home</text>
+<!-- MTHERE&#45;&gt;MFINDING A ROUTE -->
+<g class="edge" data-n="MTHERE&#45;&gt;MFINDING A ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M278.52,-57.44C318.57,-64.22 388.46,-76.05 443.45,-85.36"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="442.99,-87.77 450.3,-86.52 443.81,-82.94 442.99,-87.77"/>
+<text xml:space="preserve" text-anchor="middle" x="365.15" y="-102.66" font-family="Arial" font-size="9.00" fill="#1f6feb">M2: go to: from his job, or</text>
+<text xml:space="preserve" text-anchor="middle" x="365.15" y="-92.16" font-family="Arial" font-size="9.00" fill="#1f6feb">on his own, to step</text>
+<text xml:space="preserve" text-anchor="middle" x="365.15" y="-81.66" font-family="Arial" font-size="9.00" fill="#1f6feb">aside or go home</text>
 </g>
-<!-- MGOING ALONG -->
-<g class="node" data-n="MGOING ALONG">
-<path fill="white" stroke="#1f6feb" d="M564.53,-110C564.53,-110 466.03,-110 466.03,-110 460.03,-110 454.03,-104 454.03,-98 454.03,-98 454.03,-86 454.03,-86 454.03,-80 460.03,-74 466.03,-74 466.03,-74 564.53,-74 564.53,-74 570.53,-74 576.53,-80 576.53,-86 576.53,-86 576.53,-98 576.53,-98 576.53,-104 570.53,-110 564.53,-110"/>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-86.75" font-family="Arial" font-size="15.00">GOING ALONG</text>
+<!-- MON ROUTE -->
+<g class="node" data-n="MON ROUTE">
+<path fill="white" stroke="#1f6feb" d="M868.15,-52C868.15,-52 797.4,-52 797.4,-52 791.4,-52 785.4,-46 785.4,-40 785.4,-40 785.4,-28 785.4,-28 785.4,-22 791.4,-16 797.4,-16 797.4,-16 868.15,-16 868.15,-16 874.15,-16 880.15,-22 880.15,-28 880.15,-28 880.15,-40 880.15,-40 880.15,-46 874.15,-52 868.15,-52"/>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-28.75" font-family="Arial" font-size="15.00">ON ROUTE</text>
 </g>
-<!-- MTHERE&#45;&gt;MGOING ALONG -->
-<g class="edge" data-n="MTHERE&#45;&gt;MGOING ALONG">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M278.45,-69.99C319.44,-73.82 391.56,-80.55 445.29,-85.56"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="445.04,-88 452.24,-86.21 445.5,-83.12 445.04,-88"/>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-94.92" font-family="Arial" font-size="9.00" fill="#1f6feb">M10: what he belongs to</text>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-84.42" font-family="Arial" font-size="9.00" fill="#1f6feb">starts to move</text>
+<!-- MTHERE&#45;&gt;MON ROUTE -->
+<g class="edge" data-n="MTHERE&#45;&gt;MON ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M278.29,-51.02C373.47,-48.09 656.34,-39.39 776.64,-35.7"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="776.58,-38.15 783.5,-35.48 776.43,-33.25 776.58,-38.15"/>
+<text xml:space="preserve" text-anchor="middle" x="525.03" y="-58.11" font-family="Arial" font-size="9.00" fill="#1f6feb">M10: what he stays beside has</text>
+<text xml:space="preserve" text-anchor="middle" x="525.03" y="-47.61" font-family="Arial" font-size="9.00" fill="#1f6feb">moved</text>
 </g>
-<!-- MMOVING -->
-<g class="node" data-n="MMOVING">
-<path fill="white" stroke="#1f6feb" d="M835.78,-56C835.78,-56 782.28,-56 782.28,-56 776.28,-56 770.28,-50 770.28,-44 770.28,-44 770.28,-32 770.28,-32 770.28,-26 776.28,-20 782.28,-20 782.28,-20 835.78,-20 835.78,-20 841.78,-20 847.78,-26 847.78,-32 847.78,-32 847.78,-44 847.78,-44 847.78,-50 841.78,-56 835.78,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="809.03" y="-32.75" font-family="Arial" font-size="15.00">MOVING</text>
+<!-- MFINDING A ROUTE&#45;&gt;MON ROUTE -->
+<g class="edge" data-n="MFINDING A ROUTE&#45;&gt;MON ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M582.2,-80.57C598.74,-75.56 616.94,-70.43 633.9,-66.5 681.71,-55.42 736.87,-46.69 776.78,-41.08"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="776.97,-43.53 783.56,-40.14 776.29,-38.67 776.97,-43.53"/>
+<text xml:space="preserve" text-anchor="middle" x="691.65" y="-68.45" font-family="Arial" font-size="9.00" fill="#1f6feb">M3: a route is found</text>
 </g>
-<!-- MFINDING A WAY&#45;&gt;MMOVING -->
-<g class="edge" data-n="MFINDING A WAY&#45;&gt;MMOVING">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M578.86,-34.86C633.78,-35.61 712.39,-36.69 761.8,-37.37"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="761.52,-39.81 768.55,-37.46 761.59,-34.91 761.52,-39.81"/>
-<text xml:space="preserve" text-anchor="middle" x="672.15" y="-38.88" font-family="Arial" font-size="9.00" fill="#1f6feb">M3: a way is found</text>
+<!-- MNO ROUTE -->
+<g class="node" data-n="MNO ROUTE">
+<path fill="white" stroke="#1f6feb" d="M868.15,-149C868.15,-149 797.4,-149 797.4,-149 791.4,-149 785.4,-143 785.4,-137 785.4,-137 785.4,-125 785.4,-125 785.4,-119 791.4,-113 797.4,-113 797.4,-113 868.15,-113 868.15,-113 874.15,-113 880.15,-119 880.15,-125 880.15,-125 880.15,-137 880.15,-137 880.15,-143 874.15,-149 868.15,-149"/>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-125.75" font-family="Arial" font-size="15.00">NO ROUTE</text>
 </g>
-<!-- MNO WAY -->
-<g class="node" data-n="MNO WAY">
-<path fill="white" stroke="#1f6feb" d="M834.65,-114C834.65,-114 783.4,-114 783.4,-114 777.4,-114 771.4,-108 771.4,-102 771.4,-102 771.4,-90 771.4,-90 771.4,-84 777.4,-78 783.4,-78 783.4,-78 834.65,-78 834.65,-78 840.65,-78 846.65,-84 846.65,-90 846.65,-90 846.65,-102 846.65,-102 846.65,-108 840.65,-114 834.65,-114"/>
-<text xml:space="preserve" text-anchor="middle" x="809.03" y="-90.75" font-family="Arial" font-size="15.00">NO WAY</text>
+<!-- MFINDING A ROUTE&#45;&gt;MNO ROUTE -->
+<g class="edge" data-n="MFINDING A ROUTE&#45;&gt;MNO ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M573.61,-117.44C592.13,-123.7 613.72,-129.89 633.9,-133 684.64,-140.81 698.07,-133.62 749.4,-133 758.27,-132.89 767.68,-132.72 776.84,-132.52"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="776.71,-134.97 783.65,-132.36 776.6,-130.07 776.71,-134.97"/>
+<text xml:space="preserve" text-anchor="middle" x="691.65" y="-138.56" font-family="Arial" font-size="9.00" fill="#1f6feb">M4: there is none</text>
 </g>
-<!-- MFINDING A WAY&#45;&gt;MNO WAY -->
-<g class="edge" data-n="MFINDING A WAY&#45;&gt;MNO WAY">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M578.86,-47.3C634.1,-59.04 713.3,-75.87 762.65,-86.36"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="762.07,-88.74 769.42,-87.8 763.08,-83.94 762.07,-88.74"/>
-<text xml:space="preserve" text-anchor="middle" x="672.15" y="-81.32" font-family="Arial" font-size="9.00" fill="#1f6feb">M4: there is none</text>
+<!-- MON ROUTE&#45;&gt;MTHERE -->
+<g class="edge" data-n="MON ROUTE&#45;&gt;MTHERE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M819.23,-52.43C796.83,-85.27 752.05,-150.62 749.4,-152 577.29,-241.75 490.22,-197.72 314.15,-116 294.93,-107.08 277.65,-90.54 265.35,-76.51"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="267.43,-75.18 261.04,-71.43 263.7,-78.35 267.43,-75.18"/>
+<text xml:space="preserve" text-anchor="middle" x="525.03" y="-203.61" font-family="Arial" font-size="9.00" fill="#1f6feb">M9: he is at the end of it</text>
 </g>
-<!-- MMOVING&#45;&gt;MTHERE -->
-<g class="edge" data-n="MMOVING&#45;&gt;MTHERE">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M777.55,-56.31C773.36,-59.56 769.32,-63.15 765.9,-67 743.16,-92.54 756.94,-114.07 729.9,-135 675.17,-177.36 647.14,-162.95 578.4,-171 522.67,-177.53 506.98,-182.92 452.15,-171 450.09,-170.55 316.01,-108.98 314.15,-108 303.59,-102.42 292.39,-95.9 282.2,-89.73"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="283.53,-87.66 276.28,-86.1 280.97,-91.84 283.53,-87.66"/>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-180.01" font-family="Arial" font-size="9.00" fill="#1f6feb">M9: he is there</text>
+<!-- MON ROUTE&#45;&gt;MON ROUTE -->
+<g class="edge" data-n="MON ROUTE&#45;&gt;MON ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M808.18,-52.1C802.25,-63.32 810.45,-74 832.78,-74 849.52,-74 858.32,-67.99 859.17,-60.26"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="861.6,-59.89 857.69,-53.58 856.81,-60.94 861.6,-59.89"/>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-86.45" font-family="Arial" font-size="9.00" fill="#1f6feb">M11: every second, while his</text>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-75.95" font-family="Arial" font-size="9.00" fill="#1f6feb">route is dynamic</text>
 </g>
 <!-- MGIVING WAY -->
 <g class="node" data-n="MGIVING WAY">
-<path fill="white" stroke="#1f6feb" d="M1136.65,-56C1136.65,-56 1054.65,-56 1054.65,-56 1048.65,-56 1042.65,-50 1042.65,-44 1042.65,-44 1042.65,-32 1042.65,-32 1042.65,-26 1048.65,-20 1054.65,-20 1054.65,-20 1136.65,-20 1136.65,-20 1142.65,-20 1148.65,-26 1148.65,-32 1148.65,-32 1148.65,-44 1148.65,-44 1148.65,-50 1142.65,-56 1136.65,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="1095.65" y="-32.75" font-family="Arial" font-size="15.00">GIVING WAY</text>
+<path fill="white" stroke="#1f6feb" d="M1164.65,-56C1164.65,-56 1082.65,-56 1082.65,-56 1076.65,-56 1070.65,-50 1070.65,-44 1070.65,-44 1070.65,-32 1070.65,-32 1070.65,-26 1076.65,-20 1082.65,-20 1082.65,-20 1164.65,-20 1164.65,-20 1170.65,-20 1176.65,-26 1176.65,-32 1176.65,-32 1176.65,-44 1176.65,-44 1176.65,-50 1170.65,-56 1164.65,-56"/>
+<text xml:space="preserve" text-anchor="middle" x="1123.65" y="-32.75" font-family="Arial" font-size="15.00">GIVING WAY</text>
 </g>
-<!-- MMOVING&#45;&gt;MGIVING WAY -->
-<g class="edge" data-n="MMOVING&#45;&gt;MGIVING WAY">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M848.12,-38C895.66,-38 977.57,-38 1033.84,-38"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="1033.78,-40.45 1040.78,-38 1033.78,-35.55 1033.78,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="947.4" y="-50.45" font-family="Arial" font-size="9.00" fill="#1f6feb">M6: somebody who goes first</text>
-<text xml:space="preserve" text-anchor="middle" x="947.4" y="-39.95" font-family="Arial" font-size="9.00" fill="#1f6feb">crosses his next metres</text>
+<!-- MON ROUTE&#45;&gt;MGIVING WAY -->
+<g class="edge" data-n="MON ROUTE&#45;&gt;MGIVING WAY">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M880.51,-34.65C929.92,-35.33 1008.06,-36.41 1062.14,-37.16"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="1062.06,-39.61 1069.1,-37.26 1062.13,-34.71 1062.06,-39.61"/>
+<text xml:space="preserve" text-anchor="middle" x="975.4" y="-49.16" font-family="Arial" font-size="9.00" fill="#1f6feb">M6: somebody who goes first</text>
+<text xml:space="preserve" text-anchor="middle" x="975.4" y="-38.66" font-family="Arial" font-size="9.00" fill="#1f6feb">crosses his next metres</text>
 </g>
-<!-- MGIVING WAY&#45;&gt;MFINDING A WAY -->
-<g class="edge" data-n="MGIVING WAY&#45;&gt;MFINDING A WAY">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M1064.55,-56.38C1047.93,-65.92 1026.66,-77.19 1006.65,-85 940.57,-110.78 922.51,-116.04 852.15,-125 814.12,-129.84 804.05,-128.74 765.9,-125 697.59,-118.3 675.87,-125.54 614.4,-95 595.23,-85.48 596.29,-74.76 578.4,-63 574.88,-60.69 571.16,-58.46 567.34,-56.34"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="568.59,-54.23 561.26,-53.11 566.29,-58.56 568.59,-54.23"/>
-<text xml:space="preserve" text-anchor="middle" x="809.03" y="-140.68" font-family="Arial" font-size="9.00" fill="#1f6feb">M8: it is still shut after</text>
-<text xml:space="preserve" text-anchor="middle" x="809.03" y="-130.18" font-family="Arial" font-size="9.00" fill="#1f6feb">some seconds</text>
+<!-- MGIVING WAY&#45;&gt;MFINDING A ROUTE -->
+<g class="edge" data-n="MGIVING WAY&#45;&gt;MFINDING A ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M1096.65,-56.44C1053.92,-85.45 965.12,-140.47 880.15,-160 839.11,-169.43 821.48,-181.72 785.4,-160 756.1,-142.36 778.7,-109.64 749.4,-92 725.96,-77.89 660.57,-81.45 606.56,-87.49"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="606.51,-85.03 599.84,-88.27 607.07,-89.9 606.51,-85.03"/>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-184.56" font-family="Arial" font-size="9.00" fill="#1f6feb">M8: it is still shut after</text>
+<text xml:space="preserve" text-anchor="middle" x="832.78" y="-174.06" font-family="Arial" font-size="9.00" fill="#1f6feb">some seconds</text>
 </g>
-<!-- MGIVING WAY&#45;&gt;MMOVING -->
-<g class="edge" data-n="MGIVING WAY&#45;&gt;MMOVING">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M1042.62,-56.05C1030.92,-59.35 1018.47,-62.29 1006.65,-64 954.53,-71.54 940.14,-72.42 888.15,-64 877.47,-62.27 866.27,-59.29 855.8,-55.95"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="856.8,-53.7 849.39,-53.82 855.26,-58.35 856.8,-53.7"/>
-<text xml:space="preserve" text-anchor="middle" x="947.4" y="-71.94" font-family="Arial" font-size="9.00" fill="#1f6feb">M7: the crossing is free</text>
+<!-- MGIVING WAY&#45;&gt;MON ROUTE -->
+<g class="edge" data-n="MGIVING WAY&#45;&gt;MON ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M1070.58,-55.36C1058.89,-58.53 1046.45,-61.36 1034.65,-63 982.49,-70.27 968.06,-71.87 916.15,-63 906.01,-61.27 895.46,-58.42 885.42,-55.16"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="886.35,-52.89 878.94,-52.96 884.78,-57.53 886.35,-52.89"/>
+<text xml:space="preserve" text-anchor="middle" x="975.4" y="-71.02" font-family="Arial" font-size="9.00" fill="#1f6feb">M7: the crossing is free</text>
 </g>
-<!-- MGOING ALONG&#45;&gt;MTHERE -->
-<g class="edge" data-n="MGOING ALONG&#45;&gt;MTHERE">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M453.68,-107.65C413.44,-115.43 359.81,-120.74 314.15,-108 301.01,-104.33 287.87,-97.35 276.71,-90.16"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="278.12,-88.16 270.94,-86.29 275.39,-92.23 278.12,-88.16"/>
-<text xml:space="preserve" text-anchor="middle" x="365.15" y="-117.6" font-family="Arial" font-size="9.00" fill="#1f6feb">M12: it stands</text>
-</g>
-<!-- MGOING ALONG&#45;&gt;MGOING ALONG -->
-<g class="edge" data-n="MGOING ALONG&#45;&gt;MGOING ALONG">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M489.11,-110.1C482.8,-121.32 491.52,-132 515.28,-132 533.09,-132 542.45,-125.99 543.35,-118.26"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="545.77,-117.83 541.78,-111.57 541,-118.95 545.77,-117.83"/>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-154.95" font-family="Arial" font-size="9.00" fill="#1f6feb">M11: it has turned, or</text>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-144.45" font-family="Arial" font-size="9.00" fill="#1f6feb">something stands in his</text>
-<text xml:space="preserve" text-anchor="middle" x="515.28" y="-133.95" font-family="Arial" font-size="9.00" fill="#1f6feb">place beside it</text>
-</g>
-<!-- MNO WAY&#45;&gt;MFINDING A WAY -->
-<g class="edge" data-n="MNO WAY&#45;&gt;MFINDING A WAY">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M770.92,-103.35C730.87,-109.59 665.88,-114.73 614.4,-95 594.41,-87.34 596.29,-74.76 578.4,-63 574.88,-60.69 571.16,-58.46 567.34,-56.34"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="568.59,-54.23 561.26,-53.11 566.29,-58.56 568.59,-54.23"/>
-<text xml:space="preserve" text-anchor="middle" x="672.15" y="-121.4" font-family="Arial" font-size="9.00" fill="#1f6feb">M5: something near him has</text>
-<text xml:space="preserve" text-anchor="middle" x="672.15" y="-110.9" font-family="Arial" font-size="9.00" fill="#1f6feb">moved, or 8 s are over</text>
+<!-- MNO ROUTE&#45;&gt;MFINDING A ROUTE -->
+<g class="edge" data-n="MNO ROUTE&#45;&gt;MFINDING A ROUTE">
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M785.19,-115.25C773.62,-111.95 761.17,-108.89 749.4,-107 702.53,-99.45 649.44,-97.29 606.78,-97.09"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="606.91,-94.64 599.91,-97.08 606.9,-99.54 606.91,-94.64"/>
+<text xml:space="preserve" text-anchor="middle" x="691.65" y="-119.45" font-family="Arial" font-size="9.00" fill="#1f6feb">M5: something near him has</text>
+<text xml:space="preserve" text-anchor="middle" x="691.65" y="-108.95" font-family="Arial" font-size="9.00" fill="#1f6feb">moved, or 8 s are over</text>
 </g>
 <!-- M_ -->
 <g class="node" data-n="M_">
-<ellipse fill="#1f6feb" stroke="#1f6feb" cx="23.2" cy="-67" rx="7.2" ry="7.2"/>
+<ellipse fill="#1f6feb" stroke="#1f6feb" cx="23.2" cy="-52" rx="7.2" ry="7.2"/>
 </g>
 <!-- M_&#45;&gt;MTHERE -->
 <g class="edge" data-n="M_&#45;&gt;MTHERE">
-<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M30.55,-67C55.65,-67 149.21,-67 203.91,-67"/>
-<polygon fill="#1f6feb" stroke="#1f6feb" points="203.83,-69.45 210.83,-67 203.83,-64.55 203.83,-69.45"/>
-<text xml:space="preserve" text-anchor="middle" x="121.53" y="-68.95" font-family="Arial" font-size="9.00" fill="#1f6feb">M1: the crew is put on deck</text>
+<path fill="none" stroke="#1f6feb" stroke-dasharray="5,2" d="M30.55,-52C55.65,-52 149.21,-52 203.91,-52"/>
+<polygon fill="#1f6feb" stroke="#1f6feb" points="203.83,-54.45 210.83,-52 203.83,-49.55 203.83,-54.45"/>
+<text xml:space="preserve" text-anchor="middle" x="121.53" y="-53.95" font-family="Arial" font-size="9.00" fill="#1f6feb">M1: the crew is put on deck</text>
 </g>
 </g>
-</g><g transform="translate(5545.4 808.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 174)">
+</g><g transform="translate(5437.0 807.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 174)">
 
 <g class="cluster" data-m="K">
 <path fill="#0a7ea4" fill-opacity="0.070588" stroke="#0a7ea4" stroke-width="3" d="M20,-8C20,-8 539.9,-8 539.9,-8 545.9,-8 551.9,-14 551.9,-20 551.9,-20 551.9,-150 551.9,-150 551.9,-156 545.9,-162 539.9,-162 539.9,-162 20,-162 20,-162 14,-162 8,-156 8,-150 8,-150 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1707,7 +1696,7 @@
 <text xml:space="preserve" text-anchor="middle" x="120.78" y="-39.95" font-family="Arial" font-size="9.00" fill="#0a7ea4">K1: the crew is put on deck</text>
 </g>
 </g>
-</g><g transform="translate(4880.4 1031.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 206)">
+</g><g transform="translate(4772.0 1030.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 206)">
 
 <g class="cluster" data-m="H">
 <path fill="#a16207" fill-opacity="0.070588" stroke="#a16207" stroke-width="3" d="M20,-8C20,-8 1869.9,-8 1869.9,-8 1875.9,-8 1881.9,-14 1881.9,-20 1881.9,-20 1881.9,-182 1881.9,-182 1881.9,-188 1875.9,-194 1869.9,-194 1869.9,-194 20,-194 20,-194 14,-194 8,-188 8,-182 8,-182 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1819,74 +1808,7 @@
 <text xml:space="preserve" text-anchor="middle" x="121.15" y="-45.95" font-family="Arial" font-size="9.00" fill="#a16207">H1: the crew is put on deck</text>
 </g>
 </g>
-</g><g transform="translate(5255.9 1286.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 161)">
-
-<g class="cluster" data-m="C">
-<path fill="#92400e" fill-opacity="0.070588" stroke="#92400e" stroke-width="3" d="M20,-8C20,-8 1118.9,-8 1118.9,-8 1124.9,-8 1130.9,-14 1130.9,-20 1130.9,-20 1130.9,-137 1130.9,-137 1130.9,-143 1124.9,-149 1118.9,-149 1118.9,-149 20,-149 20,-149 14,-149 8,-143 8,-137 8,-137 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="569.45" y="-112.7" font-family="Arial" font-size="34.00" fill="#92400e">C &#160;Chocks</text>
-</g>
-<!-- CON -->
-<g class="node" data-n="CON">
-<path fill="white" stroke="#92400e" d="M241.9,-56C241.9,-56 211.9,-56 211.9,-56 205.9,-56 199.9,-50 199.9,-44 199.9,-44 199.9,-32 199.9,-32 199.9,-26 205.9,-20 211.9,-20 211.9,-20 241.9,-20 241.9,-20 247.9,-20 253.9,-26 253.9,-32 253.9,-32 253.9,-44 253.9,-44 253.9,-50 247.9,-56 241.9,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="226.9" y="-32.75" font-family="Arial" font-size="15.00">ON</text>
-</g>
-<!-- CBEING TAKEN OFF -->
-<g class="node" data-n="CBEING TAKEN OFF">
-<path fill="white" stroke="#92400e" d="M585.65,-56C585.65,-56 460.9,-56 460.9,-56 454.9,-56 448.9,-50 448.9,-44 448.9,-44 448.9,-32 448.9,-32 448.9,-26 454.9,-20 460.9,-20 460.9,-20 585.65,-20 585.65,-20 591.65,-20 597.65,-26 597.65,-32 597.65,-32 597.65,-44 597.65,-44 597.65,-50 591.65,-56 585.65,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="523.28" y="-32.75" font-family="Arial" font-size="15.00">BEING TAKEN OFF</text>
-</g>
-<!-- CON&#45;&gt;CBEING TAKEN OFF -->
-<g class="edge" data-n="CON&#45;&gt;CBEING TAKEN OFF">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M254.28,-38C295.75,-38 377.87,-38 440.34,-38"/>
-<polygon fill="#92400e" stroke="#92400e" points="440.11,-40.45 447.11,-38 440.11,-35.55 440.11,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="351.4" y="-39.95" font-family="Arial" font-size="9.00" fill="#92400e">C2: a crewman works on them</text>
-</g>
-<!-- CBEING TAKEN OFF&#45;&gt;CON -->
-<g class="edge" data-n="CBEING TAKEN OFF&#45;&gt;CON">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M448.63,-47.33C402.87,-51.75 342.88,-55.08 289.9,-50 280.97,-49.14 271.41,-47.61 262.54,-45.92"/>
-<polygon fill="#92400e" stroke="#92400e" points="263.12,-43.53 255.77,-44.56 262.15,-48.34 263.12,-43.53"/>
-<text xml:space="preserve" text-anchor="middle" x="351.4" y="-54.51" font-family="Arial" font-size="9.00" fill="#92400e">C6: the job is broken off</text>
-</g>
-<!-- COFF -->
-<g class="node" data-n="COFF">
-<path fill="white" stroke="#92400e" d="M792.65,-56C792.65,-56 762.65,-56 762.65,-56 756.65,-56 750.65,-50 750.65,-44 750.65,-44 750.65,-32 750.65,-32 750.65,-26 756.65,-20 762.65,-20 762.65,-20 792.65,-20 792.65,-20 798.65,-20 804.65,-26 804.65,-32 804.65,-32 804.65,-44 804.65,-44 804.65,-50 798.65,-56 792.65,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="777.65" y="-32.75" font-family="Arial" font-size="15.00">OFF</text>
-</g>
-<!-- CBEING TAKEN OFF&#45;&gt;COFF -->
-<g class="edge" data-n="CBEING TAKEN OFF&#45;&gt;COFF">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M597.95,-38C645.36,-38 704.81,-38 741.77,-38"/>
-<polygon fill="#92400e" stroke="#92400e" points="741.69,-40.45 748.69,-38 741.69,-35.55 741.69,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="674.15" y="-39.95" font-family="Arial" font-size="9.00" fill="#92400e">C3: he is done, 15 s</text>
-</g>
-<!-- CBEING PUT ON -->
-<g class="node" data-n="CBEING PUT ON">
-<path fill="white" stroke="#92400e" d="M1110.9,-56C1110.9,-56 1011.65,-56 1011.65,-56 1005.65,-56 999.65,-50 999.65,-44 999.65,-44 999.65,-32 999.65,-32 999.65,-26 1005.65,-20 1011.65,-20 1011.65,-20 1110.9,-20 1110.9,-20 1116.9,-20 1122.9,-26 1122.9,-32 1122.9,-32 1122.9,-44 1122.9,-44 1122.9,-50 1116.9,-56 1110.9,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="1061.28" y="-32.75" font-family="Arial" font-size="15.00">BEING PUT ON</text>
-</g>
-<!-- COFF&#45;&gt;CBEING PUT ON -->
-<g class="edge" data-n="COFF&#45;&gt;CBEING PUT ON">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M805.14,-38C847.25,-38 930.82,-38 990.86,-38"/>
-<polygon fill="#92400e" stroke="#92400e" points="990.65,-40.45 997.65,-38 990.65,-35.55 990.65,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="902.15" y="-39.95" font-family="Arial" font-size="9.00" fill="#92400e">C4: a crewman works on them</text>
-</g>
-<!-- CBEING PUT ON&#45;&gt;CON -->
-<g class="edge" data-n="CBEING PUT ON&#45;&gt;CON">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M999.31,-48.88C987.5,-50.76 975.21,-52.57 963.65,-54 720.64,-84 657.76,-67.69 412.9,-68 358.23,-68.07 343.18,-80.21 289.9,-68 280.43,-65.83 270.74,-62.02 261.9,-57.82"/>
-<polygon fill="#92400e" stroke="#92400e" points="263.1,-55.68 255.75,-54.75 260.91,-60.07 263.1,-55.68"/>
-<text xml:space="preserve" text-anchor="middle" x="674.15" y="-74.1" font-family="Arial" font-size="9.00" fill="#92400e">C5: he is done, 25 s</text>
-</g>
-<!-- C_ -->
-<g class="node" data-n="C_">
-<ellipse fill="#92400e" stroke="#92400e" cx="23.2" cy="-38" rx="7.2" ry="7.2"/>
-</g>
-<!-- C_&#45;&gt;CON -->
-<g class="edge" data-n="C_&#45;&gt;CON">
-<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M30.46,-38C54.42,-38 141.47,-38 190.93,-38"/>
-<polygon fill="#92400e" stroke="#92400e" points="190.9,-40.45 197.9,-38 190.9,-35.55 190.9,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="115.15" y="-39.95" font-family="Arial" font-size="9.00" fill="#92400e">C1: a jet stands on deck</text>
-</g>
-</g>
-</g><g transform="translate(4929.4 1496.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 206)">
+</g><g transform="translate(4821.0 1285.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 206)">
 
 <g class="cluster" data-m="O">
 <path fill="#be185d" fill-opacity="0.070588" stroke="#be185d" stroke-width="3" d="M20,-8C20,-8 1771.65,-8 1771.65,-8 1777.65,-8 1783.65,-14 1783.65,-20 1783.65,-20 1783.65,-182 1783.65,-182 1783.65,-188 1777.65,-194 1771.65,-194 1771.65,-194 20,-194 20,-194 14,-194 8,-188 8,-182 8,-182 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -1992,11 +1914,11 @@
 <text xml:space="preserve" text-anchor="middle" x="121.15" y="-58.95" font-family="Arial" font-size="9.00" fill="#be185d">O1: the crew is put on deck</text>
 </g>
 </g>
-</g><g transform="translate(5237.9 1751.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 154)">
+</g><g transform="translate(5242.5 1540.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 154)">
 
 <g class="cluster" data-m="W">
-<path fill="#4d7c0f" fill-opacity="0.070588" stroke="#4d7c0f" stroke-width="3" d="M20,-8C20,-8 1155.15,-8 1155.15,-8 1161.15,-8 1167.15,-14 1167.15,-20 1167.15,-20 1167.15,-130 1167.15,-130 1167.15,-136 1161.15,-142 1155.15,-142 1155.15,-142 20,-142 20,-142 14,-142 8,-136 8,-130 8,-130 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="587.58" y="-105.7" font-family="Arial" font-size="34.00" fill="#4d7c0f">W &#160;Weapons</text>
+<path fill="#4d7c0f" fill-opacity="0.070588" stroke="#4d7c0f" stroke-width="3" d="M20,-8C20,-8 929.15,-8 929.15,-8 935.15,-8 941.15,-14 941.15,-20 941.15,-20 941.15,-130 941.15,-130 941.15,-136 935.15,-142 929.15,-142 929.15,-142 20,-142 20,-142 14,-142 8,-136 8,-130 8,-130 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="474.58" y="-105.7" font-family="Arial" font-size="34.00" fill="#4d7c0f">W &#160;Weapons</text>
 </g>
 <!-- WON THE CART -->
 <g class="node" data-n="WON THE CART">
@@ -2022,26 +1944,15 @@
 </g>
 <!-- WON THE JET -->
 <g class="node" data-n="WON THE JET">
-<path fill="white" stroke="#4d7c0f" d="M913.15,-56C913.15,-56 834.9,-56 834.9,-56 828.9,-56 822.9,-50 822.9,-44 822.9,-44 822.9,-32 822.9,-32 822.9,-26 828.9,-20 834.9,-20 834.9,-20 913.15,-20 913.15,-20 919.15,-20 925.15,-26 925.15,-32 925.15,-32 925.15,-44 925.15,-44 925.15,-50 919.15,-56 913.15,-56"/>
-<text xml:space="preserve" text-anchor="middle" x="874.03" y="-32.75" font-family="Arial" font-size="15.00">ON THE JET</text>
+<path fill="white" stroke="#4d7c0f" d="M917.15,-56C917.15,-56 838.9,-56 838.9,-56 832.9,-56 826.9,-50 826.9,-44 826.9,-44 826.9,-32 826.9,-32 826.9,-26 832.9,-20 838.9,-20 838.9,-20 917.15,-20 917.15,-20 923.15,-20 929.15,-26 929.15,-32 929.15,-32 929.15,-44 929.15,-44 929.15,-50 923.15,-56 917.15,-56"/>
+<path fill="none" stroke="#4d7c0f" d="M921.15,-60C921.15,-60 834.9,-60 834.9,-60 828.9,-60 822.9,-54 822.9,-48 822.9,-48 822.9,-28 822.9,-28 822.9,-22 828.9,-16 834.9,-16 834.9,-16 921.15,-16 921.15,-16 927.15,-16 933.15,-22 933.15,-28 933.15,-28 933.15,-48 933.15,-48 933.15,-54 927.15,-60 921.15,-60"/>
+<text xml:space="preserve" text-anchor="middle" x="878.03" y="-32.75" font-family="Arial" font-size="15.00">ON THE JET</text>
 </g>
 <!-- WBEING LOADED&#45;&gt;WON THE JET -->
 <g class="edge" data-n="WBEING LOADED&#45;&gt;WON THE JET">
-<path fill="none" stroke="#4d7c0f" stroke-dasharray="5,2" d="M663.53,-38C708.92,-38 769.65,-38 814.03,-38"/>
-<polygon fill="#4d7c0f" stroke="#4d7c0f" points="813.89,-40.45 820.89,-38 813.89,-35.55 813.89,-40.45"/>
+<path fill="none" stroke="#4d7c0f" stroke-dasharray="5,2" d="M663.42,-38C708.63,-38 769.22,-38 814.32,-38"/>
+<polygon fill="#4d7c0f" stroke="#4d7c0f" points="814.05,-40.45 821.05,-38 814.05,-35.55 814.05,-40.45"/>
 <text xml:space="preserve" text-anchor="middle" x="743.03" y="-39.95" font-family="Arial" font-size="9.00" fill="#4d7c0f">W3: he is done, 2 min</text>
-</g>
-<!-- WFLOWN -->
-<g class="node" data-n="WFLOWN">
-<path fill="white" stroke="#4d7c0f" d="M1143.15,-56C1143.15,-56 1097.15,-56 1097.15,-56 1091.15,-56 1085.15,-50 1085.15,-44 1085.15,-44 1085.15,-32 1085.15,-32 1085.15,-26 1091.15,-20 1097.15,-20 1097.15,-20 1143.15,-20 1143.15,-20 1149.15,-20 1155.15,-26 1155.15,-32 1155.15,-32 1155.15,-44 1155.15,-44 1155.15,-50 1149.15,-56 1143.15,-56"/>
-<path fill="none" stroke="#4d7c0f" d="M1147.15,-60C1147.15,-60 1093.15,-60 1093.15,-60 1087.15,-60 1081.15,-54 1081.15,-48 1081.15,-48 1081.15,-28 1081.15,-28 1081.15,-22 1087.15,-16 1093.15,-16 1093.15,-16 1147.15,-16 1147.15,-16 1153.15,-16 1159.15,-22 1159.15,-28 1159.15,-28 1159.15,-48 1159.15,-48 1159.15,-54 1153.15,-60 1147.15,-60"/>
-<text xml:space="preserve" text-anchor="middle" x="1120.15" y="-32.75" font-family="Arial" font-size="15.00">FLOWN</text>
-</g>
-<!-- WON THE JET&#45;&gt;WFLOWN -->
-<g class="edge" data-n="WON THE JET&#45;&gt;WFLOWN">
-<path fill="none" stroke="#4d7c0f" stroke-dasharray="5,2" d="M925.61,-38C968.86,-38 1030.59,-38 1072.62,-38"/>
-<polygon fill="#4d7c0f" stroke="#4d7c0f" points="1072.51,-40.45 1079.51,-38 1072.51,-35.55 1072.51,-40.45"/>
-<text xml:space="preserve" text-anchor="middle" x="1003.15" y="-39.95" font-family="Arial" font-size="9.00" fill="#4d7c0f">W5: the jet has flown</text>
 </g>
 <!-- W_ -->
 <g class="node" data-n="W_">
@@ -2054,110 +1965,174 @@
 <text xml:space="preserve" text-anchor="middle" x="126.78" y="-39.95" font-family="Arial" font-size="9.00" fill="#4d7c0f">W1: an empty cart is PARKED</text>
 </g>
 </g>
-</g><g transform="translate(5387.9 1954.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 288)">
+</g><g transform="translate(5091.0 1743.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 425)">
 
 <g class="cluster" data-m="J">
-<path fill="#15803d" fill-opacity="0.070588" stroke="#15803d" stroke-width="3" d="M20,-8C20,-8 854.9,-8 854.9,-8 860.9,-8 866.9,-14 866.9,-20 866.9,-20 866.9,-264 866.9,-264 866.9,-270 860.9,-276 854.9,-276 854.9,-276 20,-276 20,-276 14,-276 8,-270 8,-264 8,-264 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="437.45" y="-239.7" font-family="Arial" font-size="34.00" fill="#15803d">J &#160;Cold jet</text>
+<path fill="#15803d" fill-opacity="0.070588" stroke="#15803d" stroke-width="3" d="M20,-8C20,-8 1232.15,-8 1232.15,-8 1238.15,-8 1244.15,-14 1244.15,-20 1244.15,-20 1244.15,-401 1244.15,-401 1244.15,-407 1238.15,-413 1232.15,-413 1232.15,-413 20,-413 20,-413 14,-413 8,-407 8,-401 8,-401 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="626.08" y="-376.7" font-family="Arial" font-size="34.00" fill="#15803d">J &#160;Cold jet</text>
+</g>
+<g class="cluster" data-m="C">
+<path fill="#92400e" fill-opacity="0.070588" stroke="#92400e" stroke-width="3" d="M28,-16C28,-16 1224.15,-16 1224.15,-16 1230.15,-16 1236.15,-22 1236.15,-28 1236.15,-28 1236.15,-133 1236.15,-133 1236.15,-139 1230.15,-145 1224.15,-145 1224.15,-145 28,-145 28,-145 22,-145 16,-139 16,-133 16,-133 16,-28 16,-28 16,-22 22,-16 28,-16"/>
+<text xml:space="preserve" text-anchor="middle" x="626.08" y="-118.2" font-family="Arial" font-size="24.00" fill="#92400e">C &#160;its chocks</text>
 </g>
 <!-- JSTANDING -->
 <g class="node" data-n="JSTANDING">
-<path fill="white" stroke="#15803d" d="M267.65,-104C267.65,-104 199.9,-104 199.9,-104 193.9,-104 187.9,-98 187.9,-92 187.9,-92 187.9,-80 187.9,-80 187.9,-74 193.9,-68 199.9,-68 199.9,-68 267.65,-68 267.65,-68 273.65,-68 279.65,-74 279.65,-80 279.65,-80 279.65,-92 279.65,-92 279.65,-98 273.65,-104 267.65,-104"/>
-<text xml:space="preserve" text-anchor="middle" x="233.78" y="-80.75" font-family="Arial" font-size="15.00">STANDING</text>
+<path fill="white" stroke="#15803d" d="M287.65,-241C287.65,-241 219.9,-241 219.9,-241 213.9,-241 207.9,-235 207.9,-229 207.9,-229 207.9,-217 207.9,-217 207.9,-211 213.9,-205 219.9,-205 219.9,-205 287.65,-205 287.65,-205 293.65,-205 299.65,-211 299.65,-217 299.65,-217 299.65,-229 299.65,-229 299.65,-235 293.65,-241 287.65,-241"/>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-217.75" font-family="Arial" font-size="15.00">STANDING</text>
 </g>
 <!-- JSTANDING&#45;&gt;JSTANDING -->
 <g class="edge" data-n="JSTANDING&#45;&gt;JSTANDING">
-<path fill="none" stroke="#15803d" stroke-width="2" d="M222.92,-104.1C220.3,-115.32 223.92,-126 233.78,-126 241.17,-126 245.05,-119.99 245.43,-112.26"/>
-<polygon fill="#15803d" stroke="#15803d" stroke-width="2" points="248.04,-113.84 244.93,-107.11 243.17,-114.32 248.04,-113.84"/>
-<text xml:space="preserve" text-anchor="middle" x="233.78" y="-148.95" font-family="Arial" font-size="9.00" fill="#15803d">J2: HANDLER tows it, or a</text>
-<text xml:space="preserve" text-anchor="middle" x="233.78" y="-138.45" font-family="Arial" font-size="9.00" fill="#15803d">respot wants its place</text>
-<text xml:space="preserve" text-anchor="middle" x="233.78" y="-127.95" font-family="Arial" font-size="9.00" fill="#15803d">J4: HANDLER takes that back</text>
+<path fill="none" stroke="#15803d" stroke-width="2" d="M242.39,-241.1C239.65,-252.32 243.44,-263 253.78,-263 261.52,-263 265.6,-256.99 265.99,-249.26"/>
+<polygon fill="#15803d" stroke="#15803d" stroke-width="2" points="268.61,-250.83 265.46,-244.11 263.74,-251.32 268.61,-250.83"/>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-285.95" font-family="Arial" font-size="9.00" fill="#15803d">J2: HANDLER tows it, or a</text>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-275.45" font-family="Arial" font-size="9.00" fill="#15803d">respot wants its place</text>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-264.95" font-family="Arial" font-size="9.00" fill="#15803d">J4: HANDLER takes that back</text>
 </g>
 <!-- JSTANDING&#45;&gt;JSTANDING -->
 <g class="edge" data-n="JSTANDING&#45;&gt;JSTANDING">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M217,-104.46C204.33,-127.7 209.92,-157.5 233.78,-157.5 255.11,-157.5 261.84,-133.66 253.95,-111.99"/>
-<polygon fill="#15803d" stroke="#15803d" points="256.28,-111.21 251.17,-105.84 251.82,-113.23 256.28,-111.21"/>
-<text xml:space="preserve" text-anchor="middle" x="233.78" y="-159.45" font-family="Arial" font-size="9.00" fill="#15803d">J3: a job for it is DONE</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M236.2,-241.46C222.91,-264.7 228.77,-294.5 253.78,-294.5 276.14,-294.5 283.19,-270.66 274.92,-248.99"/>
+<polygon fill="#15803d" stroke="#15803d" points="277.21,-248.11 272,-242.83 272.78,-250.2 277.21,-248.11"/>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-296.45" font-family="Arial" font-size="9.00" fill="#15803d">J3: a job for it is DONE</text>
 </g>
 <!-- JTOWED -->
 <g class="node" data-n="JTOWED">
-<path fill="white" stroke="#15803d" d="M550.15,-52C550.15,-52 502.65,-52 502.65,-52 496.65,-52 490.65,-46 490.65,-40 490.65,-40 490.65,-28 490.65,-28 490.65,-22 496.65,-16 502.65,-16 502.65,-16 550.15,-16 550.15,-16 556.15,-16 562.15,-22 562.15,-28 562.15,-28 562.15,-40 562.15,-40 562.15,-46 556.15,-52 550.15,-52"/>
-<text xml:space="preserve" text-anchor="middle" x="526.4" y="-28.75" font-family="Arial" font-size="15.00">TOWED</text>
+<path fill="white" stroke="#15803d" d="M592.78,-189C592.78,-189 545.28,-189 545.28,-189 539.28,-189 533.28,-183 533.28,-177 533.28,-177 533.28,-165 533.28,-165 533.28,-159 539.28,-153 545.28,-153 545.28,-153 592.78,-153 592.78,-153 598.78,-153 604.78,-159 604.78,-165 604.78,-165 604.78,-177 604.78,-177 604.78,-183 598.78,-189 592.78,-189"/>
+<text xml:space="preserve" text-anchor="middle" x="569.03" y="-165.75" font-family="Arial" font-size="15.00">TOWED</text>
 </g>
 <!-- JSTANDING&#45;&gt;JTOWED -->
 <g class="edge" data-n="JSTANDING&#45;&gt;JTOWED">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M280.08,-69.07C291.56,-65.29 303.95,-61.62 315.65,-59 372.4,-46.29 439.32,-39.73 482.04,-36.58"/>
-<polygon fill="#15803d" stroke="#15803d" points="482.2,-39.03 489.01,-36.09 481.85,-34.14 482.2,-39.03"/>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-71.45" font-family="Arial" font-size="9.00" fill="#15803d">J5: the tractor it hangs on</text>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-60.95" font-family="Arial" font-size="9.00" fill="#15803d">moves</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M300.06,-205.98C311.54,-202.2 323.94,-198.55 335.65,-196 400.59,-181.84 477.56,-175.57 524.58,-172.88"/>
+<polygon fill="#15803d" stroke="#15803d" points="524.64,-175.33 531.49,-172.5 524.37,-170.44 524.64,-175.33"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-208.45" font-family="Arial" font-size="9.00" fill="#15803d">J5: the tractor it hangs on</text>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-197.95" font-family="Arial" font-size="9.00" fill="#15803d">moves</text>
 </g>
 <!-- JRIDING -->
 <g class="node" data-n="JRIDING">
-<path fill="white" stroke="#15803d" d="M548.65,-110C548.65,-110 504.15,-110 504.15,-110 498.15,-110 492.15,-104 492.15,-98 492.15,-98 492.15,-86 492.15,-86 492.15,-80 498.15,-74 504.15,-74 504.15,-74 548.65,-74 548.65,-74 554.65,-74 560.65,-80 560.65,-86 560.65,-86 560.65,-98 560.65,-98 560.65,-104 554.65,-110 548.65,-110"/>
-<text xml:space="preserve" text-anchor="middle" x="526.4" y="-86.75" font-family="Arial" font-size="15.00">RIDING</text>
+<path fill="white" stroke="#15803d" d="M591.28,-247C591.28,-247 546.78,-247 546.78,-247 540.78,-247 534.78,-241 534.78,-235 534.78,-235 534.78,-223 534.78,-223 534.78,-217 540.78,-211 546.78,-211 546.78,-211 591.28,-211 591.28,-211 597.28,-211 603.28,-217 603.28,-223 603.28,-223 603.28,-235 603.28,-235 603.28,-241 597.28,-247 591.28,-247"/>
+<text xml:space="preserve" text-anchor="middle" x="569.03" y="-223.75" font-family="Arial" font-size="15.00">RIDING</text>
 </g>
 <!-- JSTANDING&#45;&gt;JRIDING -->
 <g class="edge" data-n="JSTANDING&#45;&gt;JRIDING">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M280,-85.25C318.42,-84.79 375.04,-84.54 424.4,-86 443.89,-86.58 465.47,-87.78 483.66,-88.96"/>
-<polygon fill="#15803d" stroke="#15803d" points="483.1,-91.38 490.25,-89.4 483.42,-86.49 483.1,-91.38"/>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-98.45" font-family="Arial" font-size="9.00" fill="#15803d">J7: it stands on an elevator</text>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-87.95" font-family="Arial" font-size="9.00" fill="#15803d">and is to go below</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M300.13,-222.29C341.45,-221.81 404.16,-221.51 458.65,-223 480.94,-223.61 505.76,-224.92 526.11,-226.16"/>
+<polygon fill="#15803d" stroke="#15803d" points="525.89,-228.6 533.03,-226.59 526.19,-223.71 525.89,-228.6"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-235.45" font-family="Arial" font-size="9.00" fill="#15803d">J7: it stands on an elevator</text>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-224.95" font-family="Arial" font-size="9.00" fill="#15803d">and is to go below</text>
 </g>
 <!-- JHANDED OVER -->
 <g class="node" data-n="JHANDED OVER">
-<path fill="white" stroke="#15803d" d="M576.4,-172C576.4,-172 476.4,-172 476.4,-172 470.4,-172 464.4,-166 464.4,-160 464.4,-160 464.4,-148 464.4,-148 464.4,-142 470.4,-136 476.4,-136 476.4,-136 576.4,-136 576.4,-136 582.4,-136 588.4,-142 588.4,-148 588.4,-148 588.4,-160 588.4,-160 588.4,-166 582.4,-172 576.4,-172"/>
-<path fill="none" stroke="#15803d" d="M580.4,-176C580.4,-176 472.4,-176 472.4,-176 466.4,-176 460.4,-170 460.4,-164 460.4,-164 460.4,-144 460.4,-144 460.4,-138 466.4,-132 472.4,-132 472.4,-132 580.4,-132 580.4,-132 586.4,-132 592.4,-138 592.4,-144 592.4,-144 592.4,-164 592.4,-164 592.4,-170 586.4,-176 580.4,-176"/>
-<text xml:space="preserve" text-anchor="middle" x="526.4" y="-148.75" font-family="Arial" font-size="15.00">HANDED OVER</text>
+<path fill="white" stroke="#15803d" d="M619.03,-309C619.03,-309 519.03,-309 519.03,-309 513.03,-309 507.03,-303 507.03,-297 507.03,-297 507.03,-285 507.03,-285 507.03,-279 513.03,-273 519.03,-273 519.03,-273 619.03,-273 619.03,-273 625.03,-273 631.03,-279 631.03,-285 631.03,-285 631.03,-297 631.03,-297 631.03,-303 625.03,-309 619.03,-309"/>
+<path fill="none" stroke="#15803d" d="M623.03,-313C623.03,-313 515.03,-313 515.03,-313 509.03,-313 503.03,-307 503.03,-301 503.03,-301 503.03,-281 503.03,-281 503.03,-275 509.03,-269 515.03,-269 515.03,-269 623.03,-269 623.03,-269 629.03,-269 635.03,-275 635.03,-281 635.03,-281 635.03,-301 635.03,-301 635.03,-307 629.03,-313 623.03,-313"/>
+<text xml:space="preserve" text-anchor="middle" x="569.03" y="-285.75" font-family="Arial" font-size="15.00">HANDED OVER</text>
 </g>
 <!-- JSTANDING&#45;&gt;JHANDED OVER -->
 <g class="edge" data-n="JSTANDING&#45;&gt;JHANDED OVER">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M280.01,-98.73C291.6,-101.88 304.06,-105.16 315.65,-108 360.7,-119.06 411.51,-130.24 451.84,-138.8"/>
-<polygon fill="#15803d" stroke="#15803d" points="451.18,-141.17 458.53,-140.22 452.19,-136.37 451.18,-141.17"/>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-134.8" font-family="Arial" font-size="9.00" fill="#15803d">J11: a player takes it</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M299.97,-235.9C311.56,-239.04 324.03,-242.27 335.65,-245 365.22,-251.94 438.05,-266.19 494.36,-277"/>
+<polygon fill="#15803d" stroke="#15803d" points="493.72,-279.37 501.06,-278.28 494.64,-274.56 493.72,-279.37"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-272.04" font-family="Arial" font-size="9.00" fill="#15803d">J11: a player takes it</text>
 </g>
 <!-- JTOWED&#45;&gt;JSTANDING -->
 <g class="edge" data-n="JTOWED&#45;&gt;JSTANDING">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M490.41,-44.08C479.74,-48.51 468.66,-54.66 460.4,-63 432.12,-91.58 458.02,-123.94 424.4,-146 383.99,-172.52 361.54,-161.16 315.65,-146 294.01,-138.85 273.43,-123.42 258.45,-110"/>
-<polygon fill="#15803d" stroke="#15803d" points="260.3,-108.37 253.5,-105.43 256.98,-111.98 260.3,-108.37"/>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-163.86" font-family="Arial" font-size="9.00" fill="#15803d">J6: the tractor stands</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M533.09,-178.68C519.73,-183.07 505.18,-189.81 494.65,-200 465.75,-227.96 492.27,-260.94 458.65,-283 412.95,-312.99 387.56,-300.15 335.65,-283 314.01,-275.85 293.43,-260.42 278.45,-247"/>
+<polygon fill="#15803d" stroke="#15803d" points="280.3,-245.37 273.5,-242.43 276.98,-248.98 280.3,-245.37"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-302.94" font-family="Arial" font-size="9.00" fill="#15803d">J6: the tractor stands</text>
 </g>
 <!-- JRIDING&#45;&gt;JSTANDING -->
 <g class="edge" data-n="JRIDING&#45;&gt;JSTANDING">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M491.94,-102.22C481.01,-106.72 469.38,-112.87 460.4,-121 436.49,-142.64 452.29,-167.81 424.4,-184 382.6,-208.26 359.37,-204.61 315.65,-184 284.14,-169.15 260.73,-135.33 247.42,-111.6"/>
-<polygon fill="#15803d" stroke="#15803d" points="249.66,-110.6 244.17,-105.61 245.36,-112.93 249.66,-110.6"/>
-<text xml:space="preserve" text-anchor="middle" x="370.03" y="-202.8" font-family="Arial" font-size="9.00" fill="#15803d">J10: the elevator is up</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M534.39,-237.03C520.91,-241.51 505.93,-248.22 494.65,-258 470.28,-279.12 486.54,-304.81 458.65,-321 411.37,-348.44 385.1,-344.31 335.65,-321 304.14,-306.15 280.73,-272.33 267.42,-248.6"/>
+<polygon fill="#15803d" stroke="#15803d" points="269.66,-247.6 264.17,-242.61 265.36,-249.93 269.66,-247.6"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-342.01" font-family="Arial" font-size="9.00" fill="#15803d">J10: the elevator is up</text>
 </g>
 <!-- JIN HANGAR -->
 <g class="node" data-n="JIN HANGAR">
-<path fill="white" stroke="#15803d" d="M846.9,-110C846.9,-110 772.4,-110 772.4,-110 766.4,-110 760.4,-104 760.4,-98 760.4,-98 760.4,-86 760.4,-86 760.4,-80 766.4,-74 772.4,-74 772.4,-74 846.9,-74 846.9,-74 852.9,-74 858.9,-80 858.9,-86 858.9,-86 858.9,-98 858.9,-98 858.9,-104 852.9,-110 846.9,-110"/>
-<text xml:space="preserve" text-anchor="middle" x="809.65" y="-86.75" font-family="Arial" font-size="15.00">IN HANGAR</text>
+<path fill="white" stroke="#15803d" d="M897.9,-247C897.9,-247 823.4,-247 823.4,-247 817.4,-247 811.4,-241 811.4,-235 811.4,-235 811.4,-223 811.4,-223 811.4,-217 817.4,-211 823.4,-211 823.4,-211 897.9,-211 897.9,-211 903.9,-211 909.9,-217 909.9,-223 909.9,-223 909.9,-235 909.9,-235 909.9,-241 903.9,-247 897.9,-247"/>
+<text xml:space="preserve" text-anchor="middle" x="860.65" y="-223.75" font-family="Arial" font-size="15.00">IN HANGAR</text>
 </g>
 <!-- JRIDING&#45;&gt;JIN HANGAR -->
 <g class="edge" data-n="JRIDING&#45;&gt;JIN HANGAR">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M561.05,-92C608.23,-92 694.67,-92 751.9,-92"/>
-<polygon fill="#15803d" stroke="#15803d" points="751.61,-94.45 758.61,-92 751.61,-89.55 751.61,-94.45"/>
-<text xml:space="preserve" text-anchor="middle" x="676.4" y="-93.95" font-family="Arial" font-size="9.00" fill="#15803d">J8: the elevator is down</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M603.53,-229C652.31,-229 743.52,-229 802.89,-229"/>
+<polygon fill="#15803d" stroke="#15803d" points="802.54,-231.45 809.54,-229 802.54,-226.55 802.54,-231.45"/>
+<text xml:space="preserve" text-anchor="middle" x="727.4" y="-230.95" font-family="Arial" font-size="9.00" fill="#15803d">J8: the elevator is down</text>
 </g>
 <!-- JIN HANGAR&#45;&gt;JRIDING -->
 <g class="edge" data-n="JIN HANGAR&#45;&gt;JRIDING">
-<path fill="none" stroke="#15803d" stroke-width="2" d="M760.31,-102.79C748.62,-104.95 736.11,-106.9 724.4,-108 681.92,-112 670.94,-111.35 628.4,-108 608.75,-106.45 587.16,-103.24 568.99,-100.1"/>
-<polygon fill="#15803d" stroke="#15803d" stroke-width="2" points="571.21,-98 563.89,-99.19 570.35,-102.83 571.21,-98"/>
-<text xml:space="preserve" text-anchor="middle" x="676.4" y="-112.71" font-family="Arial" font-size="9.00" fill="#15803d">J9: HANDLER: RAISE</text>
+<path fill="none" stroke="#15803d" stroke-width="2" d="M811.31,-239.79C799.62,-241.95 787.11,-243.9 775.4,-245 732.92,-249 721.95,-248.1 679.4,-245 656.86,-243.36 631.91,-239.84 611.54,-236.52"/>
+<polygon fill="#15803d" stroke="#15803d" stroke-width="2" points="613.69,-234.4 606.38,-235.66 612.88,-239.23 613.69,-234.4"/>
+<text xml:space="preserve" text-anchor="middle" x="727.4" y="-249.62" font-family="Arial" font-size="9.00" fill="#15803d">J9: HANDLER: RAISE</text>
 </g>
 <!-- J_ -->
 <g class="node" data-n="J_">
-<ellipse fill="#15803d" stroke="#15803d" cx="23.2" cy="-86" rx="7.2" ry="7.2"/>
+<ellipse fill="#15803d" stroke="#15803d" cx="31.2" cy="-223" rx="7.2" ry="7.2"/>
 </g>
 <!-- J_&#45;&gt;JSTANDING -->
 <g class="edge" data-n="J_&#45;&gt;JSTANDING">
-<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M30.67,-86C52.82,-86 127.07,-86 179.12,-86"/>
-<polygon fill="#15803d" stroke="#15803d" points="179.08,-88.45 186.08,-86 179.08,-83.55 179.08,-88.45"/>
-<text xml:space="preserve" text-anchor="middle" x="109.15" y="-108.95" font-family="Arial" font-size="9.00" fill="#15803d">J1: mission start, or a</text>
-<text xml:space="preserve" text-anchor="middle" x="109.15" y="-98.45" font-family="Arial" font-size="9.00" fill="#15803d">player has left his jet</text>
-<text xml:space="preserve" text-anchor="middle" x="109.15" y="-87.95" font-family="Arial" font-size="9.00" fill="#15803d">on deck</text>
+<path fill="none" stroke="#15803d" stroke-dasharray="5,2" d="M38.56,-223C61.81,-223 143.68,-223 199.2,-223"/>
+<polygon fill="#15803d" stroke="#15803d" points="199.02,-225.45 206.02,-223 199.02,-220.55 199.02,-225.45"/>
+<text xml:space="preserve" text-anchor="middle" x="123.15" y="-245.95" font-family="Arial" font-size="9.00" fill="#15803d">J1: mission start, or a</text>
+<text xml:space="preserve" text-anchor="middle" x="123.15" y="-235.45" font-family="Arial" font-size="9.00" fill="#15803d">player has left his jet</text>
+<text xml:space="preserve" text-anchor="middle" x="123.15" y="-224.95" font-family="Arial" font-size="9.00" fill="#15803d">on deck</text>
+</g>
+<!-- CON -->
+<g class="node" data-n="CON">
+<path fill="white" stroke="#92400e" d="M268.78,-64C268.78,-64 238.78,-64 238.78,-64 232.78,-64 226.78,-58 226.78,-52 226.78,-52 226.78,-40 226.78,-40 226.78,-34 232.78,-28 238.78,-28 238.78,-28 268.78,-28 268.78,-28 274.78,-28 280.78,-34 280.78,-40 280.78,-40 280.78,-52 280.78,-52 280.78,-58 274.78,-64 268.78,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="253.78" y="-40.75" font-family="Arial" font-size="15.00">ON</text>
+</g>
+<!-- CBEING TAKEN OFF -->
+<g class="node" data-n="CBEING TAKEN OFF">
+<path fill="white" stroke="#92400e" d="M631.4,-64C631.4,-64 506.65,-64 506.65,-64 500.65,-64 494.65,-58 494.65,-52 494.65,-52 494.65,-40 494.65,-40 494.65,-34 500.65,-28 506.65,-28 506.65,-28 631.4,-28 631.4,-28 637.4,-28 643.4,-34 643.4,-40 643.4,-40 643.4,-52 643.4,-52 643.4,-58 637.4,-64 631.4,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="569.03" y="-40.75" font-family="Arial" font-size="15.00">BEING TAKEN OFF</text>
+</g>
+<!-- CON&#45;&gt;CBEING TAKEN OFF -->
+<g class="edge" data-n="CON&#45;&gt;CBEING TAKEN OFF">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M281.21,-46C325.93,-46 418.26,-46 486.13,-46"/>
+<polygon fill="#92400e" stroke="#92400e" points="485.76,-48.45 492.76,-46 485.76,-43.55 485.76,-48.45"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-47.95" font-family="Arial" font-size="9.00" fill="#92400e">C2: a crewman works on them</text>
+</g>
+<!-- CBEING TAKEN OFF&#45;&gt;CON -->
+<g class="edge" data-n="CBEING TAKEN OFF&#45;&gt;CON">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M494.28,-55.2C482.38,-56.37 470.19,-57.37 458.65,-58 404.06,-60.99 390.17,-62.02 335.65,-58 320.38,-56.87 303.63,-54.57 289.35,-52.27"/>
+<polygon fill="#92400e" stroke="#92400e" points="290.06,-49.91 282.75,-51.18 289.26,-54.74 290.06,-49.91"/>
+<text xml:space="preserve" text-anchor="middle" x="397.15" y="-62.59" font-family="Arial" font-size="9.00" fill="#92400e">C6: the job is broken off</text>
+</g>
+<!-- COFF -->
+<g class="node" data-n="COFF">
+<path fill="white" stroke="#92400e" d="M875.65,-64C875.65,-64 845.65,-64 845.65,-64 839.65,-64 833.65,-58 833.65,-52 833.65,-52 833.65,-40 833.65,-40 833.65,-34 839.65,-28 845.65,-28 845.65,-28 875.65,-28 875.65,-28 881.65,-28 887.65,-34 887.65,-40 887.65,-40 887.65,-52 887.65,-52 887.65,-58 881.65,-64 875.65,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="860.65" y="-40.75" font-family="Arial" font-size="15.00">OFF</text>
+</g>
+<!-- CBEING TAKEN OFF&#45;&gt;COFF -->
+<g class="edge" data-n="CBEING TAKEN OFF&#45;&gt;COFF">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M643.86,-46C701.99,-46 780.4,-46 824.93,-46"/>
+<polygon fill="#92400e" stroke="#92400e" points="824.86,-48.45 831.86,-46 824.86,-43.55 824.86,-48.45"/>
+<text xml:space="preserve" text-anchor="middle" x="727.4" y="-47.95" font-family="Arial" font-size="9.00" fill="#92400e">C3: he is done, 15 s</text>
+</g>
+<!-- CBEING PUT ON -->
+<g class="node" data-n="CBEING PUT ON">
+<path fill="white" stroke="#92400e" d="M1216.15,-64C1216.15,-64 1116.9,-64 1116.9,-64 1110.9,-64 1104.9,-58 1104.9,-52 1104.9,-52 1104.9,-40 1104.9,-40 1104.9,-34 1110.9,-28 1116.9,-28 1116.9,-28 1216.15,-28 1216.15,-28 1222.15,-28 1228.15,-34 1228.15,-40 1228.15,-40 1228.15,-52 1228.15,-52 1228.15,-58 1222.15,-64 1216.15,-64"/>
+<text xml:space="preserve" text-anchor="middle" x="1166.53" y="-40.75" font-family="Arial" font-size="15.00">BEING PUT ON</text>
+</g>
+<!-- COFF&#45;&gt;CBEING PUT ON -->
+<g class="edge" data-n="COFF&#45;&gt;CBEING PUT ON">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M888.09,-46C934.06,-46 1030.14,-46 1096.23,-46"/>
+<polygon fill="#92400e" stroke="#92400e" points="1096.03,-48.45 1103.03,-46 1096.03,-43.55 1096.03,-48.45"/>
+<text xml:space="preserve" text-anchor="middle" x="1007.4" y="-47.95" font-family="Arial" font-size="9.00" fill="#92400e">C4: a crewman works on them</text>
+</g>
+<!-- CBEING PUT ON&#45;&gt;CON -->
+<g class="edge" data-n="CBEING PUT ON&#45;&gt;CON">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M1104.56,-56.88C1092.75,-58.76 1080.46,-60.57 1068.9,-62 998.53,-70.69 980.74,-72.03 909.9,-75 709.52,-83.4 659.21,-75.78 458.65,-76 403.98,-76.06 389.46,-85.66 335.65,-76 319.73,-73.14 302.85,-67.36 288.65,-61.62"/>
+<polygon fill="#92400e" stroke="#92400e" points="289.86,-59.47 282.46,-59.04 287.98,-64 289.86,-59.47"/>
+<text xml:space="preserve" text-anchor="middle" x="727.4" y="-80.91" font-family="Arial" font-size="9.00" fill="#92400e">C5: he is done, 25 s</text>
+</g>
+<!-- C_ -->
+<g class="node" data-n="C_">
+<ellipse fill="#92400e" stroke="#92400e" cx="31.2" cy="-46" rx="7.2" ry="7.2"/>
+</g>
+<!-- C_&#45;&gt;CON -->
+<g class="edge" data-n="C_&#45;&gt;CON">
+<path fill="none" stroke="#92400e" stroke-dasharray="5,2" d="M38.78,-45.9C47.08,-45.77 61.8,-45.57 74.4,-45.5 124.43,-45.2 182.35,-45.48 218.28,-45.73"/>
+<polygon fill="#92400e" stroke="#92400e" points="217.95,-48.17 224.97,-45.77 217.98,-43.27 217.95,-48.17"/>
+<text xml:space="preserve" text-anchor="middle" x="123.15" y="-47.45" font-family="Arial" font-size="9.00" fill="#92400e">C1: a jet stands on deck</text>
 </g>
 </g>
-</g><g transform="translate(4982.9 2291.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 227)">
+</g><g transform="translate(4874.5 2217.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 227)">
 
 <g class="cluster" data-m="A">
 <path fill="#0f766e" fill-opacity="0.070588" stroke="#0f766e" stroke-width="3" d="M20,-8C20,-8 1665.4,-8 1665.4,-8 1671.4,-8 1677.4,-14 1677.4,-20 1677.4,-20 1677.4,-203 1677.4,-203 1677.4,-209 1671.4,-215 1665.4,-215 1665.4,-215 20,-215 20,-215 14,-215 8,-209 8,-203 8,-203 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -2283,7 +2258,7 @@
 <text xml:space="preserve" text-anchor="middle" x="117.4" y="-45.95" font-family="Arial" font-size="9.00" fill="#0f766e">A1: he appears on a spot</text>
 </g>
 </g>
-</g><g transform="translate(5270.4 2567.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 297)">
+</g><g transform="translate(5162.0 2493.0) scale(1.000)"><g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 297)">
 
 <g class="cluster" data-m="I">
 <path fill="#7e22ce" fill-opacity="0.070588" stroke="#7e22ce" stroke-width="3" d="M20,-8C20,-8 1089.9,-8 1089.9,-8 1095.9,-8 1101.9,-14 1101.9,-20 1101.9,-20 1101.9,-273 1101.9,-273 1101.9,-279 1095.9,-285 1089.9,-285 1089.9,-285 20,-285 20,-285 14,-285 8,-279 8,-273 8,-273 8,-20 8,-20 8,-14 14,-8 20,-8"/>
@@ -2420,11 +2395,11 @@
 <text xml:space="preserve" text-anchor="middle" x="118.9" y="-68.95" font-family="Arial" font-size="9.00" fill="#7e22ce">I1: the crew is put on deck</text>
 </g>
 </g>
-</g><path class="wire" data-m="Q" d="M2497,176H3214" stroke="#c2410c" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="B" d="M516,2441V2514H3214" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="Y" d="M1373,2500V2530H3214" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="F" d="M2941,2308H3214" stroke="#6b7280" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="D" d="M877,2868V2882H3214" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="E" d="M2542,2681H3214" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="P" d="M5264,216H4666" stroke="#8250df" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="M" d="M5243,620H4666" stroke="#1f6feb" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="K" d="M5545,897H4666" stroke="#0a7ea4" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="H" d="M4880,1136H4666" stroke="#a16207" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="C" d="M5256,1368H4666" stroke="#92400e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="O" d="M4929,1601H4666" stroke="#be185d" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="W" d="M5238,1830H4666" stroke="#4d7c0f" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="J" d="M5388,2100H4666" stroke="#15803d" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="A" d="M4983,2406H4666" stroke="#0f766e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="I" d="M5270,2718H4666" stroke="#7e22ce" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="L" d="M1500,351V394" stroke="#c2410c" stroke-dasharray="16 9" marker-end="url(#a)"/><rect x="3230" y="0" width="1420" height="2868" rx="26" fill="#fffbe9" stroke="#8a6d00" stroke-width="6"/><text x="3940" y="82" font-size="62" text-anchor="middle" font-weight="700" fill="#5f4b00">The deck board</text><text x="3270" y="192" font-size="42" font-weight="700" fill="#5f4b00">Orders</text><text x="4610" y="192" font-size="28" text-anchor="end" fill="#6b6b6b">from the panels</text><text x="3270" y="393" font-size="42" font-weight="700" fill="#5f4b00">Tasks</text><text x="4610" y="393" font-size="28" text-anchor="end" fill="#6b6b6b">what somebody is to do</text><text x="3270" y="896" font-size="42" font-weight="700" fill="#5f4b00">Status</text><text x="4610" y="896" font-size="28" text-anchor="end" fill="#6b6b6b">each about itself</text><text x="3270" y="2608" font-size="42" font-weight="700" fill="#5f4b00">Claims</text><text x="4610" y="2608" font-size="28" text-anchor="end" fill="#6b6b6b">who has what</text><g class="entry" data-w="X" data-r="QJDYBEF" data-p="order"><rect x="3260" y="214" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="254" font-size="34" font-weight="700">tow, taxi, raise, launch, recover</text><text x="3282" y="291" font-size="23" fill="#a23b00">written by: HANDLER, PRIFLY</text><text x="3671" y="291" font-size="21" fill="#0b4f8a">read by: Job, Cold jet, Landing area, Catapult, Respot, Elevator, Deflector</text></g><g class="entry" data-w="Q" data-r="M" data-p="task"><rect x="3260" y="415" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="455" font-size="34" font-weight="700">Go to: who, where</text><text x="3282" y="491" font-size="23" fill="#a23b00">written by: Job</text><text x="3671" y="491" font-size="21" fill="#0b4f8a">read by: Movement</text></g><g class="entry" data-w="Q" data-r="P" data-p="task"><rect x="3260" y="516" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="556" font-size="34" font-weight="700">Work on: who, thing, new state</text><text x="3282" y="592" font-size="23" fill="#a23b00">written by: Job</text><text x="3671" y="592" font-size="21" fill="#0b4f8a">read by: Crewman</text></g><g class="entry" data-w="Q" data-r="I" data-p="task"><rect x="3260" y="616" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="657" font-size="34" font-weight="700">Signal: director, pilot, what</text><text x="3282" y="693" font-size="23" fill="#a23b00">written by: Job</text><text x="3671" y="693" font-size="21" fill="#0b4f8a">read by: Director’s sign</text></g><g class="entry" data-w="PK" data-r="M" data-p="task"><rect x="3260" y="717" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="757" font-size="34" font-weight="700">Go to, on his own: step aside, go home</text><text x="3282" y="794" font-size="23" fill="#a23b00">written by: Crewman, Vehicle</text><text x="3671" y="794" font-size="21" fill="#0b4f8a">read by: Movement</text></g><g class="entry" data-w="Q" data-r="PKHCOWJADFM" data-p="status"><rect x="3260" y="918" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="958" font-size="34" font-weight="700">Job: kind, state, step of its flows</text><text x="3282" y="995" font-size="23" fill="#a23b00">written by: Job</text><text x="3671" y="995" font-size="21" fill="#0b4f8a">read by: all but Job, Director’s sign</text></g><g class="entry" data-w="P" data-r="QKHCOWMI" data-p="status"><rect x="3260" y="1019" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1059" font-size="34" font-weight="700">Crewman: state, post, what he carries</text><text x="3282" y="1095" font-size="23" fill="#a23b00">written by: Crewman</text><text x="3671" y="1095" font-size="21" fill="#0b4f8a">read by: Job, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Movement, Director’s sign</text></g><g class="entry" data-w="K" data-r="QPHWM" data-p="status"><rect x="3260" y="1119" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1160" font-size="34" font-weight="700">Vehicle: state, who is with it</text><text x="3282" y="1196" font-size="23" fill="#a23b00">written by: Vehicle</text><text x="3671" y="1196" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Tow bar, Weapons, Movement</text></g><g class="entry" data-w="H" data-r="QPKCM" data-p="status"><rect x="3260" y="1220" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1261" font-size="34" font-weight="700">Tow bar: which ends are connected</text><text x="3282" y="1297" font-size="23" fill="#a23b00">written by: Tow bar</text><text x="3671" y="1297" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Chocks, Movement</text></g><g class="entry" data-w="C" data-r="QPKHOWJM" data-p="status"><rect x="3260" y="1321" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1361" font-size="34" font-weight="700">Chocks: on or off</text><text x="3282" y="1398" font-size="23" fill="#a23b00">written by: Chocks</text><text x="3671" y="1398" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Tow bar, Fuel hose, Weapons, Cold jet, Movement</text></g><g class="entry" data-w="O" data-r="QPWM" data-p="status"><rect x="3260" y="1422" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1462" font-size="34" font-weight="700">Fuel hose: who has it, connected</text><text x="3282" y="1498" font-size="23" fill="#a23b00">written by: Fuel hose</text><text x="3671" y="1498" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Weapons, Movement</text></g><g class="entry" data-w="W" data-r="QPO" data-p="status"><rect x="3260" y="1523" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1563" font-size="34" font-weight="700">Weapons: on the cart, on the jet</text><text x="3282" y="1599" font-size="23" fill="#a23b00">written by: Weapons</text><text x="3671" y="1599" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Fuel hose</text></g><g class="entry" data-w="I" data-r="QPA" data-p="status"><rect x="3260" y="1623" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1664" font-size="34" font-weight="700">Director’s sign</text><text x="3282" y="1700" font-size="23" fill="#a23b00">written by: Director’s sign</text><text x="3671" y="1700" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Player’s jet on deck</text></g><g class="entry" data-w="J" data-r="QKHCOWMBE" data-p="status"><rect x="3260" y="1724" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1764" font-size="34" font-weight="700">Cold jet: state, place, what it needs</text><text x="3282" y="1801" font-size="23" fill="#a23b00">written by: Cold jet</text><text x="3671" y="1801" font-size="21" fill="#0b4f8a">read by: Job, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Movement, Respot, Elevator</text></g><g class="entry" data-w="A" data-r="QPIWMDF" data-p="status"><rect x="3260" y="1825" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1865" font-size="34" font-weight="700">Player’s jet: where it is, engines</text><text x="3282" y="1902" font-size="23" fill="#a23b00">written by: Player’s jet on deck</text><text x="3671" y="1902" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Director’s sign, Weapons, Movement, Landing area, Deflector</text></g><g class="entry" data-w="M" data-r="QPKHCOWJ" data-p="status"><rect x="3260" y="1926" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="1966" font-size="34" font-weight="700">Movement: where he is, there, no way</text><text x="3282" y="2002" font-size="23" fill="#a23b00">written by: Movement</text><text x="3671" y="2002" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</text></g><g class="entry" data-w="D" data-r="QM" data-p="status"><rect x="3260" y="2027" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2067" font-size="34" font-weight="700">Landing area</text><text x="3282" y="2103" font-size="23" fill="#a23b00">written by: Landing area</text><text x="3671" y="2103" font-size="21" fill="#0b4f8a">read by: Job, Movement</text></g><g class="entry" data-w="Y" data-r="QPI" data-p="status"><rect x="3260" y="2127" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2168" font-size="34" font-weight="700">Catapult</text><text x="3282" y="2204" font-size="23" fill="#a23b00">written by: Catapult</text><text x="3671" y="2204" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Director’s sign</text></g><g class="entry" data-w="F" data-r="QPMI" data-p="status"><rect x="3260" y="2228" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2268" font-size="34" font-weight="700">Deflector</text><text x="3282" y="2305" font-size="23" fill="#a23b00">written by: Deflector</text><text x="3671" y="2305" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Movement, Director’s sign</text></g><g class="entry" data-w="E" data-r="JM" data-p="status"><rect x="3260" y="2329" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2369" font-size="34" font-weight="700">Elevator</text><text x="3282" y="2405" font-size="23" fill="#a23b00">written by: Elevator</text><text x="3671" y="2405" font-size="21" fill="#0b4f8a">read by: Cold jet, Movement</text></g><g class="entry" data-w="B" data-r="QJ" data-p="status"><rect x="3260" y="2430" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2470" font-size="34" font-weight="700">Respot: where each jet belongs</text><text x="3282" y="2506" font-size="23" fill="#a23b00">written by: Respot</text><text x="3671" y="2506" font-size="21" fill="#0b4f8a">read by: Job, Cold jet</text></g><g class="entry" data-w="Q" data-r="PKHCOWJ" data-p="claim"><rect x="3260" y="2630" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2671" font-size="34" font-weight="700">Who works for which job</text><text x="3282" y="2707" font-size="23" fill="#a23b00">written by: Job</text><text x="3671" y="2707" font-size="21" fill="#0b4f8a">read by: Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</text></g><g class="entry" data-w="M" data-r="QCIEF" data-p="claim"><rect x="3260" y="2731" width="1360" height="91" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3282" y="2772" font-size="34" font-weight="700">Deck that is in use: ways and places</text><text x="3282" y="2808" font-size="23" fill="#a23b00">written by: Movement</text><text x="3671" y="2808" font-size="21" fill="#0b4f8a">read by: Job, Chocks, Director’s sign, Elevator, Deflector</text></g></svg>
-<script>{const W=6778,H=2928;const v=document.querySelector('svg');let k,x,y,moved=0,pinch=0;const at=new Map(),put=()=>v.style.transform=`translate(${x}px,${y}px) scale(${k})`,fit=()=>{k=Math.min(innerWidth/W,(innerHeight-50)/H)*.98;x=(innerWidth-W*k)/2;y=(innerHeight-50-H*k)/2;put()},zoom=(f,cx,cy)=>{const n=Math.min(4,Math.max(.02,k*f));x=cx-(cx-x)*n/k;y=cy-(cy-y)*n/k;k=n;put()};
+</g><path class="wire" data-m="Q" d="M2413,177H3106" stroke="#c2410c" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="B" d="M492,2380V2451H3106" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="Y" d="M1322,2437V2467H3106" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="F" d="M2844,2251H3106" stroke="#6b7280" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="D" d="M842,2794V2808H3106" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="E" d="M2456,2613H3106" stroke="#59636e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="P" d="M5156,216H4558" stroke="#8250df" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="M" d="M5121,620H4558" stroke="#1f6feb" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="K" d="M5437,896H4558" stroke="#0a7ea4" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="H" d="M4772,1135H4558" stroke="#a16207" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="O" d="M4821,1390H4558" stroke="#be185d" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="W" d="M5243,1619H4558" stroke="#4d7c0f" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="J" d="M5091,1958H4558" stroke="#15803d" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="A" d="M4875,2332H4558" stroke="#0f766e" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="I" d="M5162,2644H4558" stroke="#7e22ce" marker-start="url(#a)" marker-end="url(#a)"/><path class="wire" data-m="L" d="M1446,354V394" stroke="#c2410c" stroke-dasharray="16 9" marker-end="url(#a)"/><rect x="3122" y="0" width="1420" height="2794" rx="26" fill="#fffbe9" stroke="#8a6d00" stroke-width="6"/><text x="3832" y="82" font-size="62" text-anchor="middle" font-weight="700" fill="#5f4b00">The deck board</text><text x="3162" y="192" font-size="42" font-weight="700" fill="#5f4b00">Orders</text><text x="4502" y="192" font-size="28" text-anchor="end" fill="#6b6b6b">from the panels</text><text x="3162" y="390" font-size="42" font-weight="700" fill="#5f4b00">Tasks</text><text x="4502" y="390" font-size="28" text-anchor="end" fill="#6b6b6b">what somebody is to do</text><text x="3162" y="880" font-size="42" font-weight="700" fill="#5f4b00">Status</text><text x="4502" y="880" font-size="28" text-anchor="end" fill="#6b6b6b">each about itself</text><text x="3162" y="2541" font-size="42" font-weight="700" fill="#5f4b00">Claims</text><text x="4502" y="2541" font-size="28" text-anchor="end" fill="#6b6b6b">who has what</text><g class="entry" data-w="X" data-r="QJDYBEF" data-p="order"><rect x="3152" y="214" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="253" font-size="34" font-weight="700">tow, taxi, raise, launch, recover</text><text x="3174" y="288" font-size="23" fill="#a23b00">written by: HANDLER, PRIFLY</text><text x="3562" y="288" font-size="21" fill="#0b4f8a">read by: Job, Cold jet, Landing area, Catapult, Respot, Elevator, Deflector</text></g><g class="entry" data-w="Q" data-r="M" data-p="task"><rect x="3152" y="412" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="451" font-size="34" font-weight="700">Go to: who, where</text><text x="3174" y="486" font-size="23" fill="#a23b00">written by: Job</text><text x="3562" y="486" font-size="21" fill="#0b4f8a">read by: Movement</text></g><g class="entry" data-w="Q" data-r="P" data-p="task"><rect x="3152" y="509" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="548" font-size="34" font-weight="700">Work on: who, thing, new state</text><text x="3174" y="583" font-size="23" fill="#a23b00">written by: Job</text><text x="3562" y="583" font-size="21" fill="#0b4f8a">read by: Crewman</text></g><g class="entry" data-w="Q" data-r="I" data-p="task"><rect x="3152" y="607" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="646" font-size="34" font-weight="700">Signal: director, pilot, what</text><text x="3174" y="681" font-size="23" fill="#a23b00">written by: Job</text><text x="3562" y="681" font-size="21" fill="#0b4f8a">read by: Director’s sign</text></g><g class="entry" data-w="PK" data-r="M" data-p="task"><rect x="3152" y="704" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="743" font-size="34" font-weight="700">Go to, on his own: step aside, go home</text><text x="3174" y="778" font-size="23" fill="#a23b00">written by: Crewman, Vehicle</text><text x="3562" y="778" font-size="21" fill="#0b4f8a">read by: Movement</text></g><g class="entry" data-w="Q" data-r="PKHCOWJADFM" data-p="status"><rect x="3152" y="902" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="941" font-size="34" font-weight="700">Job: kind, state, step of its flows</text><text x="3174" y="976" font-size="23" fill="#a23b00">written by: Job</text><text x="3562" y="976" font-size="21" fill="#0b4f8a">read by: all but Job, Director’s sign</text></g><g class="entry" data-w="P" data-r="QKHCOWMI" data-p="status"><rect x="3152" y="999" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1038" font-size="34" font-weight="700">Crewman: state, post, what he carries</text><text x="3174" y="1074" font-size="23" fill="#a23b00">written by: Crewman</text><text x="3562" y="1074" font-size="21" fill="#0b4f8a">read by: Job, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Movement, Director’s sign</text></g><g class="entry" data-w="K" data-r="QPHWM" data-p="status"><rect x="3152" y="1097" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1136" font-size="34" font-weight="700">Vehicle: state, who is with it</text><text x="3174" y="1171" font-size="23" fill="#a23b00">written by: Vehicle</text><text x="3562" y="1171" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Tow bar, Weapons, Movement</text></g><g class="entry" data-w="H" data-r="QPKCM" data-p="status"><rect x="3152" y="1195" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1234" font-size="34" font-weight="700">Tow bar: which ends are connected</text><text x="3174" y="1269" font-size="23" fill="#a23b00">written by: Tow bar</text><text x="3562" y="1269" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Chocks, Movement</text></g><g class="entry" data-w="C" data-r="QPKHOWJM" data-p="status"><rect x="3152" y="1292" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1331" font-size="34" font-weight="700">Cold jet: its chocks, on or off</text><text x="3174" y="1366" font-size="23" fill="#a23b00">written by: Chocks</text><text x="3562" y="1366" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Tow bar, Fuel hose, Weapons, Cold jet, Movement</text></g><g class="entry" data-w="O" data-r="QPWM" data-p="status"><rect x="3152" y="1390" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1429" font-size="34" font-weight="700">Fuel hose: who has it, connected</text><text x="3174" y="1464" font-size="23" fill="#a23b00">written by: Fuel hose</text><text x="3562" y="1464" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Weapons, Movement</text></g><g class="entry" data-w="W" data-r="QPO" data-p="status"><rect x="3152" y="1487" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1526" font-size="34" font-weight="700">Weapons: on the cart, on the jet</text><text x="3174" y="1561" font-size="23" fill="#a23b00">written by: Weapons</text><text x="3562" y="1561" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Fuel hose</text></g><g class="entry" data-w="I" data-r="QPA" data-p="status"><rect x="3152" y="1585" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1624" font-size="34" font-weight="700">Director’s sign</text><text x="3174" y="1659" font-size="23" fill="#a23b00">written by: Director’s sign</text><text x="3562" y="1659" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Player’s jet on deck</text></g><g class="entry" data-w="J" data-r="QKHCOWMBE" data-p="status"><rect x="3152" y="1682" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1721" font-size="34" font-weight="700">Cold jet: state, place, what it needs</text><text x="3174" y="1756" font-size="23" fill="#a23b00">written by: Cold jet</text><text x="3562" y="1756" font-size="21" fill="#0b4f8a">read by: Job, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Movement, Respot, Elevator</text></g><g class="entry" data-w="A" data-r="QPIWMDF" data-p="status"><rect x="3152" y="1780" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1819" font-size="34" font-weight="700">Player’s jet: where it is, engines</text><text x="3174" y="1854" font-size="23" fill="#a23b00">written by: Player’s jet on deck</text><text x="3562" y="1854" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Director’s sign, Weapons, Movement, Landing area, Deflector</text></g><g class="entry" data-w="M" data-r="QPKHCOWJ" data-p="status"><rect x="3152" y="1877" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="1917" font-size="34" font-weight="700">Movement: where he is, there, no route</text><text x="3174" y="1952" font-size="23" fill="#a23b00">written by: Movement</text><text x="3562" y="1952" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</text></g><g class="entry" data-w="D" data-r="QM" data-p="status"><rect x="3152" y="1975" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2014" font-size="34" font-weight="700">Landing area</text><text x="3174" y="2049" font-size="23" fill="#a23b00">written by: Landing area</text><text x="3562" y="2049" font-size="21" fill="#0b4f8a">read by: Job, Movement</text></g><g class="entry" data-w="Y" data-r="QPI" data-p="status"><rect x="3152" y="2073" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2112" font-size="34" font-weight="700">Catapult</text><text x="3174" y="2147" font-size="23" fill="#a23b00">written by: Catapult</text><text x="3562" y="2147" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Director’s sign</text></g><g class="entry" data-w="F" data-r="QPMI" data-p="status"><rect x="3152" y="2170" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2209" font-size="34" font-weight="700">Deflector</text><text x="3174" y="2244" font-size="23" fill="#a23b00">written by: Deflector</text><text x="3562" y="2244" font-size="21" fill="#0b4f8a">read by: Job, Crewman, Movement, Director’s sign</text></g><g class="entry" data-w="E" data-r="JM" data-p="status"><rect x="3152" y="2268" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2307" font-size="34" font-weight="700">Elevator</text><text x="3174" y="2342" font-size="23" fill="#a23b00">written by: Elevator</text><text x="3562" y="2342" font-size="21" fill="#0b4f8a">read by: Cold jet, Movement</text></g><g class="entry" data-w="B" data-r="QJ" data-p="status"><rect x="3152" y="2365" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2404" font-size="34" font-weight="700">Respot: where each jet belongs</text><text x="3174" y="2439" font-size="23" fill="#a23b00">written by: Respot</text><text x="3562" y="2439" font-size="21" fill="#0b4f8a">read by: Job, Cold jet</text></g><g class="entry" data-w="Q" data-r="PKHCOWJ" data-p="claim"><rect x="3152" y="2563" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2602" font-size="34" font-weight="700">Who works for which job</text><text x="3174" y="2637" font-size="23" fill="#a23b00">written by: Job</text><text x="3562" y="2637" font-size="21" fill="#0b4f8a">read by: Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</text></g><g class="entry" data-w="M" data-r="QCIEF" data-p="claim"><rect x="3152" y="2660" width="1360" height="88" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/><text x="3174" y="2699" font-size="34" font-weight="700">Deck that is in use: routes and places</text><text x="3174" y="2735" font-size="23" fill="#a23b00">written by: Movement</text><text x="3562" y="2735" font-size="21" fill="#0b4f8a">read by: Job, Chocks, Director’s sign, Elevator, Deflector</text></g></svg>
+<script>{const W=6670,H=2854;const v=document.querySelector('svg');let k,x,y,moved=0,pinch=0;const at=new Map(),put=()=>v.style.transform=`translate(${x}px,${y}px) scale(${k})`,fit=()=>{k=Math.min(innerWidth/W,(innerHeight-50)/H)*.98;x=(innerWidth-W*k)/2;y=(innerHeight-50-H*k)/2;put()},zoom=(f,cx,cy)=>{const n=Math.min(4,Math.max(.02,k*f));x=cx-(cx-x)*n/k;y=cy-(cy-y)*n/k;k=n;put()};
 fit();addEventListener('resize',fit);addEventListener('dblclick',()=>{light(null);fit()});addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 const of=g=>g.dataset.m??g.dataset.n[0],all=s=>[...v.querySelectorAll(s)],lines=all('.line').map(g=>({g,states:g.dataset.s.split('|').filter(Boolean),tasks:[...g.dataset.t],from:[...g.dataset.w].length===1?[g.dataset.w]:[]}));
-const show=(ms,rows,sel=[],isList=false)=>{all('.hit,.isw,.isr,.sel').forEach(g=>g.classList.remove('hit','isw','isr','sel'));v.classList.toggle('on',!!ms);if(!ms)return;const m=new Set(ms);all('.cluster,.node,.edge,.wire').forEach(g=>{const k=of(g);if(m.has(k)||k==='L'&&m.has('Q'))g.classList.add('hit')});if(ms.length===1&&ms[0]==='Q')all('.line,.arrow').forEach(g=>g.classList.add('hit'));rows.forEach(([g,w,r])=>{g.classList.add('hit');if(w)g.classList.add('isw');if(r)g.classList.add('isr')});sel.forEach(g=>g.classList.add('hit','sel'))};
+const show=(ms,rows,sel=[],isList=false)=>{all('.hit,.isw,.isr,.sel').forEach(g=>g.classList.remove('hit','isw','isr','sel'));v.classList.toggle('on',!!ms);if(!ms)return;const m=new Set(ms);if(m.has('C'))v.querySelector('.wire[data-m=J]').classList.add('hit');all('.cluster,.node,.edge,.wire').forEach(g=>{const k=of(g);if(m.has(k)||k==='L'&&m.has('Q'))g.classList.add('hit')});if(ms.length===1&&ms[0]==='Q')all('.line,.arrow').forEach(g=>g.classList.add('hit'));rows.forEach(([g,w,r])=>{g.classList.add('hit');if(w)g.classList.add('isw');if(r)g.classList.add('isr')});sel.forEach(g=>g.classList.add('hit','sel'))};
 const entries=f=>all('.entry').map(g=>[g,...f(g.dataset.w,g.dataset.r,g.dataset.p)]).filter(x=>x[1]||x[2]),nodes=ids=>all('.node').filter(g=>ids.includes(g.dataset.n));
 const light=t=>{const e=t?.closest('.entry'),l=t?.closest('.line'),b=t?.closest('.cluster,.node');if(e)return show([...e.dataset.w,...e.dataset.r],[[e,0,0]]);
 if(l){const o=lines.find(z=>z.g===l),from=o.from;return show(['Q',...o.tasks,...from],entries((w,r,p)=>[p==='task'&&w==='Q'&&o.tasks.includes(r),p==='status'&&from.includes(w)]),[l,...nodes(o.states),...(l.dataset.c?all(`.line[data-f="${l.dataset.c}"]`):[])])}

@@ -1,6 +1,6 @@
 """What a job does while it is WORKING: one control flow graph for each kind, and small flows that others call. The job holds the step it is at in each flow it is in, nothing else.
 Three actions, each a call with its blanks filled in:
-  ('go', who, where, next)              over when his movement says THERE. What hangs on him comes along; beside a moving thing he then stays with it
+  ('go', who, where, next)              by a static route, or 'go along' by a dynamic one to a place at a moving thing (DYNAMIC); over when his movement says THERE. What hangs on him comes along; beside a moving thing he then stays with it
   ('work', who, thing, new state, next)  he goes to the thing himself; over when the thing says that state
   ('signal', who, what, next)            a director and a pilot; over when his sign says NO SIGN
 and between them:
@@ -43,10 +43,10 @@ FLOWS = [
   'load': ('work', 'both loaders', 'W', 'ON THE JET', 'home'),
   'home': ('go', 'cart', 'its place at the starboard edge', 'end'),
   'end': ('end',)}),
- dict(id='G', name='Guiding a pilot', goal='a player to catapult 1', start='hasWay', nodes={
+ dict(id='G', name='Guiding a pilot', goal='a player to catapult 1', note='One job for each pilot, however many directors he passes. Each director is a post in that job, for one stretch of the way. Two are out at a time: the one he looks at and the next. Who has been passed is RELEASED at once and may guide another pilot.', start='hasWay', nodes={
   'hasWay': ('wait', 'there is a way for him from where he is', ('claim', ''), 'post'),
-  'post': ('go', 'next director', 'his stretch of that way', 'guide'),
-  'guide': ('signal', 'that director', 'the way over his stretch', 'onCat'),
+  'post': ('go', 'this director and the next', 'their stretches of that way', 'guide'),
+  'guide': ('signal', 'this director', 'the way over his stretch', 'onCat'),
   'onCat': ('ask', 'Is he on his catapult?', ('A', 'ON CATAPULT'), 'end', 'parked'),
   'parked': ('ask', 'Does he stand on his parking place?', ('A', 'STOPPED'), 'end', 'onWay'),
   'onWay': ('ask', 'Is he still on his way?', ('A', 'LED'), 'post', 'hasWay'),
@@ -90,14 +90,16 @@ FLOWS = [
   'stow': ('work', 'hose man', 'O', 'STOWED', 'end'),
   'end': ('end',)}),
 ]
-NAME = {f['id']: f['name'] for f in FLOWS}; THING = {'H': 'tow bar', 'C': 'chocks', 'O': 'hose', 'W': 'weapons'}; DOES = {'go': 'M', 'work': 'P', 'signal': 'I'}
+NAME = {f['id']: f['name'] for f in FLOWS}; THING = {'H': 'tow bar', 'C': 'chocks', 'O': 'hose', 'W': 'weapons'}
+DYNAMIC = {'beside the tractor', 'nose and wing tips of the jet'} # places at a thing that moves while he is there; every other place gets a static route
+DOES = {'go': 'M', 'work': 'P', 'signal': 'I'}
 def arrows(v): return [] if v[0] == 'end' else [('yes', v[3]), ('no', v[4])] if v[0] == 'ask' else [('', v[-1])]
 def seen(v):
     """(whose, state) the step looks at, or None."""
     return {'go': ('M', 'THERE'), 'signal': ('I', 'NO SIGN')}.get(v[0]) or ((v[2], v[3]) if v[0] == 'work' else v[2] if v[0] in ('ask', 'wait') else None)
 def actor(v): return DOES.get(v[0])
 def who(v): return v[1] if v[0] in DOES else {'ask': 'question', 'wait': 'wait', 'call': 'flow', 'end': 'END'}[v[0]]
-def words(v): return {'go': lambda: f'go to: {v[2]}', 'work': lambda: f'work on: {THING[v[2]]}, {v[3]}', 'signal': lambda: f'signal: {v[2]}', 'call': lambda: f'{NAME[v[1]]} ({v[2]})', 'ask': lambda: v[1], 'wait': lambda: f'until {v[1]}', 'end': lambda: ''}[v[0]]()
+def words(v): return {'go': lambda: f'{"go along" if v[2] in DYNAMIC else "go to"}: {v[2]}', 'work': lambda: f'work on: {THING[v[2]]}, {v[3]}', 'signal': lambda: f'signal: {v[2]}', 'call': lambda: f'{NAME[v[1]]} ({v[2]})', 'ask': lambda: v[1], 'wait': lambda: f'until {v[1]}', 'end': lambda: ''}[v[0]]()
 def numbered(flow):
     """{ step: 'T1' … } in the order they are written."""
     return {k: ('end' if v[0] == 'end' else f'{flow["id"]}{i}') for i, (k, v) in enumerate(flow['nodes'].items(), 1)}
