@@ -43,11 +43,10 @@
     return null;
   }
 
-  /** The body of POST /api/weather/request. A start left as `automatic` ({date, time}) is sent as none: the sunset rule. */
-  function toRequest(form, automatic) {
+  /** The body of POST /api/weather/request. An empty start is sent as none: the sunset rule. */
+  function toRequest(form) {
     var kt = Number(form.kt), gust = Number(form.gust), visibilityM = Number(form.vis) >= 10 ? CLEAR_M : Math.ceil(Number(form.vis) * M_PER_SM);
     var fog = form.fogFrom ? { fromZ: form.fogFrom, untilZ: form.fogUntil, visibilityM: visibilityM } : null;
-    var own = form.date && (form.date !== automatic.date || form.time !== automatic.time);
     return {
       kind: 'SET',
       weather: {
@@ -58,7 +57,7 @@
         temperatureSeaLevelC: Number(form.temp),
         qnhHpa: Number(form.altimeter) * HPA_PER_INHG,
       },
-      start: own ? { date: form.date, localTime: form.time } : null,
+      start: form.date && form.time ? { date: form.date, localTime: form.time } : null,
     };
   }
 
@@ -85,7 +84,7 @@
       preset: w.clouds ? w.clouds.preset : '', base: w.clouds ? Math.round(w.clouds.baseM * FT_PER_M / 100) * 100 : '',
       vis: Math.min(10, quarter(fog ? fog.sm : w.visibilityM / M_PER_SM)), fogFrom: fog ? time(fog.fromMs) : '', fogUntil: fog ? time(fog.untilMs) : '',
       temp: Math.round(w.temperatureSeaLevelC), altimeter: Number((w.qnhHpa / HPA_PER_INHG).toFixed(2)),
-    }, startOf(day, nextStart));
+    }, day.anchor ? startOf(day, nextStart) : { date: '', time: '' });
   }
 
   /** A planned day as the codes of the panel. Heights are above sea level. */

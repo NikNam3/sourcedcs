@@ -82,12 +82,12 @@ const AUTOMATIC = { date: '2026-12-22', time: '23:25' };
 const FORM = { dir: '220', kt: '14', gust: '24', preset: 'RainyPreset1', base: '2500', vis: '3', fogFrom: '', fogUntil: '', temp: '11', altimeter: '29.78', ...AUTOMATIC };
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
-test('the form as a request, in SI; the automatic start is no start of its own', () => {
-  const { kind, weather, start } = Form.toRequest(FORM, AUTOMATIC);
+test('the form as a request, in SI; an empty start is automatic, a written one is sent even when it equals it', () => {
+  const { kind, weather, start } = Form.toRequest({ ...FORM, date: '', time: '' });
   assert.deepEqual([kind, start, weather.fog, weather.clouds.preset, weather.wind.fromDegTrue], ['SET', null, null, 'RainyPreset1', 220]);
   near(weather.wind.speedMps, 7.2, 0.01); near(weather.wind.turbulenceMps, 5.14, 0.01);
   near(weather.clouds.baseM, 762, 0.1); near(weather.visibilityM, 4828, 1); near(weather.qnhHpa, 1008.5, 0.1);
-  const fog = Form.toRequest({ ...FORM, preset: '', gust: '0', vis: '0.5', fogFrom: '02:00', fogUntil: '07:30', time: '09:00' }, AUTOMATIC);
+  const fog = Form.toRequest({ ...FORM, preset: '', gust: '0', vis: '0.5', fogFrom: '02:00', fogUntil: '07:30', time: '09:00' });
   assert.deepEqual([fog.weather.clouds, fog.weather.visibilityM, fog.weather.wind.turbulenceMps, fog.start], [null, 80000, 0, { date: '2026-12-22', localTime: '09:00' }]);
   assert.deepEqual([fog.weather.fog.fromZ, fog.weather.fog.untilZ], ['02:00', '07:30']); near(fog.weather.fog.visibilityM, 805, 1);
 });
@@ -111,7 +111,8 @@ const planned = (over = {}) => ({ date: '2026-12-23', source: 'AUTO', requestId:
 const NEXT = { realMs: Date.parse('2026-12-23T06:00:00Z'), zuluMs: Date.parse('2026-12-22T20:25:30Z'), utcOffsetHours: 3 };
 
 test('a planned day as the form and as the panel, there and back', () => {
-  assert.deepEqual(Form.fromDay(planned(), NEXT), { dir: 220, kt: 14, gust: 24, preset: 'RainyPreset1', base: 2500, vis: 3, fogFrom: '', fogUntil: '', temp: 11, altimeter: 29.78, ...AUTOMATIC });
+  assert.deepEqual(Form.fromDay(planned(), NEXT), { dir: 220, kt: 14, gust: 24, preset: 'RainyPreset1', base: 2500, vis: 3, fogFrom: '', fogUntil: '', temp: 11, altimeter: 29.78, date: '', time: '' });
+  assert.deepEqual(Form.toRequest({ ...FORM, ...AUTOMATIC }).start, { date: AUTOMATIC.date, localTime: AUTOMATIC.time });
   assert.deepEqual(Form.describe(planned()), { wind: '220/14G24', visibility: '3', sky: 'BKN025', weather: 'RA', fog: 'NIL', temperature: '11 °C', altimeter: '29.78' });
   const own = planned({ anchor: { realMs: 1, zuluMs: Date.parse('2026-12-24T06:00:00Z') } });
   assert.deepEqual(Form.startOf(own, NEXT), { date: '2026-12-24', time: '09:00' });

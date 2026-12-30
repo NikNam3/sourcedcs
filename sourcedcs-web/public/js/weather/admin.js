@@ -42,7 +42,7 @@
       var d = Form.describe(day), start = Form.startOf(day, answer.plan.nextStart);
       var source = SOURCES[day.source] + (set ? ' ' + Codes.dayMonth(day.at) + ' ' + Codes.hhmm(day.at) + 'Z' + (day.by ? ' ' + day.by : '') : '');
       $('wxNext').innerHTML = View.table('', [['Source', 34], [View.esc(source), 66]], [['Wind', d.wind + ' KT'], ['VIS SM', d.visibility], ['Sky, MSL', d.sky], ['WX', d.weather], ['FG / BR', d.fog],
-        ['Temp', d.temperature], ['Altimeter', d.altimeter], ['Start', start.date + ' ' + start.time.replace(':', '') + 'L']].map(function (r) { return r.map(View.esc); }));
+        ['Temp', d.temperature], ['Altimeter', d.altimeter], ['Start', (day.anchor ? start.date : 'AUTO') + ' ' + start.time.replace(':', '') + 'L']].map(function (r) { return r.map(View.esc); }));
     } else $('wxNext').innerHTML = '<p class="wx-block"><strong>NO PLAN</strong></p>';
     $('wxTafs').innerHTML = Object.keys(answer.tafs).sort().map(function (icao) { return '<p class="wx-taf">' + View.esc(answer.tafs[icao] || 'TAF ' + icao + ' NIL') + '</p>'; }).join('');
     $('wxOutlook').innerHTML = View.table('wx-area', [['Date', 20], ['Wind', 22], ['VIS', 13], ['Sky, MSL', 29], ['WX', 16]], next.after.map(function (one) {
@@ -52,7 +52,7 @@
     if (!filled && day) {
       form.elements.preset.innerHTML = '<option value="">No clouds</option>' + answer.presets.map(function (p) { return '<option value="' + View.esc(p.key) + '">' + View.esc(Form.presetName(p)) + '</option>'; }).join('');
       $('wxReady').innerHTML = Form.ready(answer.presets).map(function (r) { return '<button type="button" class="wx-btn" aria-pressed="false">' + r.name + '</button>'; }).join('');
-      $('wxDefault').textContent = 'Default ' + automatic().time;
+      $('wxDefault').textContent = 'Empty = AUTO ' + automatic().time;
       fill(Form.fromDay(day, answer.plan.nextStart));
       filled = true;
     }
@@ -93,7 +93,7 @@
 
   if (!isBookingAdminRole(getToken())) { $('wxDenied').hidden = false; return; }
   form.addEventListener('input', function () { press(null); check(); });
-  form.addEventListener('submit', function (e) { e.preventDefault(); if (check()) send(Form.toRequest(values(), automatic())); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); if (check()) send(Form.toRequest(values())); });
   $('wxReady').addEventListener('click', function (e) {
     var picked = Form.ready(answer.presets).find(function (r) { return r.name === e.target.textContent; });
     if (picked) { fill(picked); press(picked.name); }
