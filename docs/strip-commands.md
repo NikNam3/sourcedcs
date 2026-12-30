@@ -218,6 +218,7 @@ The ship's words and her catapults', each on the ship or the catapult it is for.
 | `CVN72 MINWIND 25` | at least 25 knots down the landing area |
 | `CVN72 CASE 3` | Case III recovery |
 | `CVN72 LCASE 1` | Case I launch |
+| `CVN72 LIGHTS LAUNCH` | the deck lights for a launch; also `OFF`, `NAV`, `RECOVERY`, and `AUTO` (by themselves) |
 | `CVN72 MRAD 170` | marshal radial 170 |
 | `CVN72 X MRAD` | marshal radial follows the ship again |
 | `CVN72 DRAD 020` | departure radial 020 |

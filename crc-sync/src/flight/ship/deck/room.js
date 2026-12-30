@@ -70,6 +70,8 @@ function isUsable(deck, no, type, except = null) {
   return (plan.beside[no] ?? []).every(n => (isWide ? near(n).length === 0 : near(n).every(q => !q.isWide)));
 }
 const spotsOf = (deck) => Object.keys(deck.plan.spots).map(Number).sort((a, b) => a - b);
+/** Those DCS would put an aircraft on, in the order it takes them. */
+const freeSpots = (deck) => spotsOf(deck).filter(no => standing(deck).every(q => G.gap(at(deck.plan.spots[no]), q) >= SPOT_M));
 const nextSpot = (deck, type) => spotsOf(deck).find(no => isUsable(deck, no, type)) ?? null;
 
 function spotToOpen(deck, type) {
@@ -96,4 +98,4 @@ function onCatapult({ plan, jets, units }, no) {
   return { blocked: [...cold, ...parked], by };
 }
 
-module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, touchedAt, isLoose, isRoom, isTouched, whoIsNear, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };
+module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, touchedAt, isLoose, isRoom, isTouched, whoIsNear, freeSpots, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };

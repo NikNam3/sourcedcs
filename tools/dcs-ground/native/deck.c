@@ -62,6 +62,7 @@ int deckSetPlace(unsigned id, double f, double up, double r, double headingDeg) 
 // there. DCS's own functions, by name, and only on an object that is what they want.
 #define PRE "@woATC@@"
 static struct { void *shipTable; char *(*towerOf)(void *ship); int (*spotOf)(void *tower, unsigned id, char); char (*free)(void *tower, unsigned id); void (*setStatus)(void *tower, unsigned id, int); } dcs;
+#define WAITING 3 // for a departure: nobody of the AI may land on her while one waits
 #define AWAY 15 // the tower's status of one that has taken off: with another it takes a spot for it again by itself
 
 /** Transport.dll's own class, built on Flight.dll's woATC: known by its type name. */
@@ -97,10 +98,22 @@ int deckSetStatus(unsigned shipId, unsigned id, int status) {
   return 1;
 }
 
+int deckSetApproach(unsigned shipId, unsigned id, int minute, double angels, double nm) { return towerSetApproach(shipTower(shipId), id, minute, angels, nm); }
+
+int deckCase(unsigned shipId) {
+  char *tower = shipTower(shipId);
+  int (*of)(void *) = tower ? (void *)GetProcAddress(GetModuleHandleA("Flight.dll"), "?getRecoveryCASE" PRE "QEAA?AW4RecoveryCASE@@XZ") : 0;
+  int v = of ? of(tower) : -1;
+  return v >= 0 && v <= 2 ? v + 1 : 0;
+}
+
 int deckLeaveSpot(unsigned shipId, unsigned id) {
   char *tower = shipTower(shipId);
   if (!tower) return 0;
-  if (dcs.spotOf(tower, id, 0) < 0) return 1;
+  if (dcs.spotOf(tower, id, 0) < 0) {
+    if (towerStatusAt(tower, id) == WAITING) dcs.setStatus(tower, id, AWAY); // it never had one, or lost it by itself
+    return 1;
+  }
   dcs.setStatus(tower, id, AWAY);
   return dcs.free(tower, id) != 0;
 }

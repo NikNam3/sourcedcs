@@ -1,7 +1,7 @@
 'use strict';
 
 // PRIFLY, the Air Boss's: the wind over the deck, the next aircraft, and what the Air Boss sets: the beacon, the end of the window, the Cases, the
-// catapults, Delta, the least wind (CV NATOPS 4.1.3, 5.2, 6.5). The beacon goes green only by hand. Approved mockup.
+// catapults, Delta, the least wind, the deck lights (CV NATOPS 4.1.3, 5.2, 6.5). The beacon goes green only by hand. Approved mockup.
 
 import { createShipPanel } from '../ship-panel.js';
 import { askValue } from '../ask-value.js';
@@ -41,6 +41,7 @@ function act(press) {
   if (a === 'close') closeWindow(press);
   if (a === 'launch') order(`LCASE ${v}`);
   if (a === 'recovery') order(`CASE ${v}`);
+  if (a === 'lights') order(`LIGHTS ${v}`);
   if (a === 'cat') order(look.catapults.find(c => c.id === v).state === 'LAUNCHING' ? 'SEC' : 'LCH', v);
   if (a === 'launchall') for (const c of launchable(look)) order('LCH', c.id);
   if (a === 'delta') askValue(button, { label: 'Delta, minutes', read: readEven, pick: (m) => order(`DELTA ${m}`), choices: DELTAS.map(m => ({ text: m, value: m, on: m === look.facts.delta.values.minutes })) });
@@ -52,7 +53,7 @@ function act(press) {
 }
 
 export const priflyPanels = createShipPanel('prifly', {
-  width: 402, height: 740, css: 'ship-tower', frame: PRIFLY_FRAME,
+  width: 430, height: 700, css: 'ship-tower', frame: PRIFLY_FRAME,
   start: () => ({ sure: null }),
   draw({ look, ui, put, may }) {
     if (!look.running) ui.sure = null;

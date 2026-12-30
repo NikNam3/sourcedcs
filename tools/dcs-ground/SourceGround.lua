@@ -11,7 +11,12 @@
 --   { do = "deckLook" }                              -> { ok, mission, objects = { { id, key, alongM, isThere, f, r, h }, ... } }
 --   { do = "deckTaxi", mission, shipId, id }        -> { ok, status, isTold }  an AI aircraft with its engines running may taxi to its catapult: DCS leaves one made
 --                                                   while the mission runs at "starting" for ever (docs/adr/0234). `status` the ship's tower's, before; nil: not known
---   `hello` says `taxi` = 1 where this hook knows that, and `deck` = 2 where this hook knows these two; `forget` leaves such an object where it stands
+--   { do = "deckApproach", mission, shipId, id, inMin, angels, nm }  -> { ok, isSet }  one told to land on a ship in Case II or III leaves its marshal in so many
+--                                                   minutes, at `angels` thousand feet and `nm` miles astern: DCS's own is 21 miles out and farther (docs/adr/0225)
+--   { do = "final", mission, shipId, id, ...final.lua's order }  -> { ok }  one told to land on a ship is held on the line to her wires for its last mile, on every pass
+--                                                   until it is aboard, `forget` or gone
+--   { do = "deckCase", mission, shipId }            -> { ok, case }  the recovery Case DCS lets her aircraft fly, 1 to 3; nil: not known
+--   `hello` says `approach` = 1, `taxi` = 1 and `final` = 1 where this hook knows these, and `deck` = 2 where this hook knows these two; `forget` leaves such an object where it stands
 -- What it was told lasts for the mission. A mistake in here is logged once and leaves the aircraft to DCS: the server is never stopped by it.
 local VERSION = 4
 local DIR = lfs.writedir() .. [[Scripts\SourceGround\]]
@@ -24,10 +29,12 @@ _G.SOURCE_GROUND_WAY = dofile(DIR .. "way.lua")
 _G.SOURCE_GROUND_PACE = dofile(DIR .. "pace.lua")
 local movement = dofile(DIR .. "movement.lua")
 local deck = dofile(DIR .. "deck.lua")
+local final = dofile(DIR .. "final.lua")
 local terrain = require("terrain")
 local native, closed
 local moving = {} -- id -> movement
 local onDeck = {} -- id -> { m = deck.lua's, body, tug }
+local onFinal = {} -- id -> { m = final.lua's, body }
 local gone = {} -- id -> ship: no longer moved, destroyed perhaps, and its spot is still to be given back
 local steppedAt
 local mission = os.time() -- another number for each mission, after a restart of DCS too
@@ -77,6 +84,15 @@ local function deckBodyOf(id)
   }
 end
 
+local function finalBodyOf(id, shipId)
+  local function placeOf(of) local x, y, z, heading = native.pose(of) return x and { x = x, y = y, z = z, heading = heading } end
+  return {
+    at = function() return placeOf(id) end,
+    ship = function() return placeOf(shipId) end,
+    nudge = function(x, y, z) return native.nudge(id, x, y, z) end,
+  }
+end
+
 local function moveOnDeck(order)
   local known = onDeck[order.id] or { m = deck.new(), body = deckBodyOf(order.id) }
   if not deck.order(known.m, order) then return end -- a way it was never told: crc-sync sees that and tells it whole
@@ -101,13 +117,13 @@ local function leaveSpots()
 end
 
 local ANSWERS = {
-  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, taxi = 1, why = closed } end,
+  hello = function() return { ok = native ~= nil, version = VERSION, mission = mission, deck = 2, taxi = 1, approach = 1, final = 1, why = closed } end,
   drive = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do drive(order) end
     return { ok = true }
   end,
-  forget = function(q) for _, id in ipairs(q.ids) do if moving[id] then movement.letGo(moving[id].m, moving[id].body) end moving[id] = nil letGoOnDeck(id) end return { ok = true } end,
+  forget = function(q) for _, id in ipairs(q.ids) do if moving[id] then movement.letGo(moving[id].m, moving[id].body) end moving[id] = nil onFinal[id] = nil letGoOnDeck(id) end return { ok = true } end,
   deck = function(q)
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     for _, order in ipairs(q.orders) do moveOnDeck(order) end
@@ -126,6 +142,17 @@ local ANSWERS = {
     if q.mission ~= mission then return { ok = false, why = "another mission" } end
     local status = native.deckStatus(q.shipId, q.id)
     return { ok = true, status = status, isTold = status == STARTED and native.setDeckStatus(q.shipId, q.id, READY) }
+  end,
+  final = function(q)
+    if q.mission ~= mission then return { ok = false, why = "another mission" } end
+    onFinal[q.id] = { m = final.new(q), body = finalBodyOf(q.id, q.shipId) }
+    return { ok = true }
+  end,
+  deckCase = function(q) return { ok = q.mission == mission, case = q.mission == mission and native.deckCase(q.shipId) or nil } end,
+  deckApproach = function(q)
+    if q.mission ~= mission then return { ok = false, why = "another mission" } end
+    local minute = math.floor((DCS.getCurrentMission().mission.start_time + DCS.getModelTime()) / 60) + q.inMin
+    return { ok = true, isSet = native.setDeckApproach(q.shipId, q.id, minute % 1440, q.angels, q.nm) }
   end,
   look = function()
     local all = {}
@@ -164,6 +191,7 @@ local function step()
   local dt = steppedAt and now - steppedAt or 0
   steppedAt = now
   each(moving, function(known) return movement.step(known.m, known.body, now) end)
+  if dt > 0 then each(onFinal, function(known) return final.step(known.m, known.body, dt) end) end
   if dt > 0 then each(onDeck, function(known)
     local isThere = deck.step(known.m, known.body, known.tug, dt)
     if not isThere then gone[known.id] = known.shipId end
@@ -171,4 +199,4 @@ local function step()
   end) end
 end
 
-DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, onDeck, gone, steppedAt, mission = {}, {}, {}, nil, mission + 1 end })
+DCS.setUserCallbacks({ onSimulationFrame = step, onSimulationStop = function() moving, onDeck, onFinal, gone, steppedAt, mission = {}, {}, {}, {}, nil, mission + 1 end })

@@ -19,7 +19,7 @@ const MOST_WAIT_MS = 15 * 60 * SEC;
 /**
  * @param {{ label, notOnDeck, lua, orders: { canAsk, ask }, clock: { now() }, wallClock: { now() }, windAt: (altM) => object, log: { warn } }} d
  *   `label` its kind, `notOnDeck` the log's words when it does not appear
- *   `lua` { spawnLua({ ...slot, ship }), startLua(name), routeLua({ ...slot, points }), homeLua({ name, ship }), fuelLua(names) }
+ *   `lua` { spawnLua({ ...slot, ship }), startLua(name), routeLua({ ...slot, points }), homeLua({ ...slot, ship }), fuelLua(names) }
  */
 function createFlownOrders({ label, notOnDeck, lua, orders, clock, wallClock, windAt, log }) {
   const canSend = (slot) => !slot.isOpen && wallClock.now() >= slot.retryAt && orders.canAsk({ isPatient: true });
@@ -52,9 +52,9 @@ function createFlownOrders({ label, notOnDeck, lua, orders, clock, wallClock, wi
 
   return {
     canSend, send, wait, inAir,
-    spawn(slot, window, ship) {
+    spawn(slot, window, ship, more = {}) {
       const asked = { at: wallClock.now(), window };
-      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship }), () => {}, (answer) => { if (answer) wait(slot, answer.why ?? 'NO_ANSWER'); })) // without an answer it may still appear: slot.js looks
+      if (send(slot, 'to the deck', lua.spawnLua({ ...slot, ship, ...more }), () => {}, (answer) => { if (answer) wait(slot, answer.why ?? 'NO_ANSWER'); })) // without an answer it may still appear: slot.js looks
         slot.asked = asked;
     },
     start: (slot) => send(slot, 'start', lua.startLua(slot.name), () => { slot.startedAt = wallClock.now(); }),
@@ -64,7 +64,7 @@ function createFlownOrders({ label, notOnDeck, lua, orders, clock, wallClock, wi
       if (isSent) Object.assign(slot, { way, plan, wayAt: clock.now() });
       return isSent;
     },
-    home: (slot, ship, done = () => {}) => send(slot, 'home', lua.homeLua({ name: slot.name, ship }), () => { Object.assign(slot, { homeAt: wallClock.now(), way: null }); done(); }),
+    home: (slot, ship, done = () => {}) => send(slot, 'home', lua.homeLua({ ...slot, ship }), (answer) => { Object.assign(slot, { homeAt: wallClock.now(), way: null }); done(answer); }),
     remove(slot, done = () => {}) {
       if (send(slot, 'off the deck', removeLua([slot.name]), done)) slot.removedAt = wallClock.now();
     },

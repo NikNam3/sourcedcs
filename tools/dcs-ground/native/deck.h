@@ -6,3 +6,5 @@ int deckSetPlace(unsigned id, double f, double up, double r, double headingDeg);
 int deckStatus(unsigned shipId, unsigned id);                    // what the ship's tower has written down for that aircraft; -1: it does not know it
 int deckSetStatus(unsigned shipId, unsigned id, int status);     // 1 when it was told
 int deckLeaveSpot(unsigned shipId, unsigned id);                 // the ship's tower keeps no spot for that aircraft any more; 0 when it still does: it stands on it
+int deckSetApproach(unsigned shipId, unsigned id, int minute, double angels, double nm); // where and when it begins its approach to her; 0: she has none for it (yet)
+int deckCase(unsigned shipId);                                   // the recovery Case her tower goes by: 1, 2 or 3; 0: not known

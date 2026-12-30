@@ -8,7 +8,7 @@
 //   ask(slot)
 
 const SEC = 1000;
-const ENGINES_MS = 180 * SEC; // how long an S-3's start takes in DCS is not measured: long enough, and short beside a launch
+const ENGINES_MS = 180 * SEC; // an S-3's start takes 171 s in DCS
 const AGAIN_MS = 10 * SEC;
 
 function createTaxi({ wallClock, log }) {

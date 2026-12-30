@@ -192,6 +192,7 @@
     "at": 1591015962000
    }
   ],
+  "aiCase": null,
   "marshalDme": {},
   "late": {},
   "rejoin": {},
@@ -4721,6 +4722,11 @@
       "version": 48
      },
      "deckCrew": {
+      "state": "AUTO",
+      "values": {},
+      "version": 0
+     },
+     "deckLights": {
       "state": "AUTO",
       "values": {},
       "version": 0
@@ -16750,6 +16756,16 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
+      "version": 0
+     },
      "requests": []
     },
     "CV_DEP": {
@@ -16867,6 +16883,16 @@
        "^DECK$"
       ],
       "reason": "CV_HANDLER may",
+      "version": 0
+     },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
       "version": 0
      },
      "requests": []
@@ -16987,6 +17013,16 @@
       ],
       "version": 0
      },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
+      "version": 0
+     },
      "requests": []
     },
     "CV_MARSHAL": {
@@ -17105,6 +17141,16 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
+      "version": 0
+     },
      "requests": []
     },
     "CV_PRIFLY": {
@@ -17219,6 +17265,15 @@
        "^DECK$"
       ],
       "reason": "CV_HANDLER may",
+      "version": 0
+     },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
       "version": 0
      },
      "requests": []
@@ -17341,6 +17396,16 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
+      "version": 0
+     },
      "requests": []
     },
     "CV_APP_A": {
@@ -17461,6 +17526,16 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
+      "version": 0
+     },
      "requests": []
     },
     "CV_APP_B": {
@@ -17579,6 +17654,16 @@
        "^DECK$"
       ],
       "reason": "CV_HANDLER may",
+      "version": 0
+     },
+     "deckLights": {
+      "fact": "deckLights",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^LIGHTS$"
+      ],
+      "reason": "CV_PRIFLY may",
       "version": 0
      },
      "requests": []
