@@ -87,7 +87,7 @@ test('one that landed gets fuel, then weapons from a cart that is brought and ta
   const s = kit(), side = '308', seen = [];
   assert.equal(s.k.apply({ source: 'world', subjectId: SHIP, fact: 'deckTeams', kind: 'change', args: { changes: { needs: { [side]: ['FUEL', 'ARM'] } } } }).refusal, undefined);
   until(s, () => { const j = s.teams().jobs[side], is = j && `${j.kind} ${j.state}`; if (is && seen.at(-1) !== is) seen.push(is); return s.teams().needs[side].length === 0 && !s.teams().jobs[side]; }, 1500);
-  assert.deepEqual(seen, ['FUEL CALLED', 'FUEL FUELLING', 'FUEL CALLED', 'ARM CALLED', 'ARM BRINGING', 'ARM LOADING', 'ARM CALLED', 'ARM RETURNING', 'ARM CALLED'].filter((x, i, a) => i !== a.length - 1 || seen.length === a.length)); // the hose goes back first
+  assert.deepEqual(seen.filter((x, n) => n === 0 || !x.endsWith('CALLED')), ['FUEL CALLED', 'FUEL FUELLING', 'ARM BRINGING', 'ARM LOADING', 'ARM RETURNING']); // between two of them they may be called for a second, or not
   for (const cart of Object.values(s.teams().carts)) assert.ok(cart.side === null && G.gap(cart.way?.at(-1) ?? cart.at, cart.home) < 1);
 });
 

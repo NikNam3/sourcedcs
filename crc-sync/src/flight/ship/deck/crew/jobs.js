@@ -14,7 +14,7 @@ const { KINDS, whoIs } = require('./kinds.js');
 const { begin, advance } = require('./flow-run.js');
 const { schedule, againAfter } = require('./schedule.js');
 
-const GATHER_MS = 4 * 60_000, SAFE_MS = 4 * 60_000, OVERDUE_MS = 10_000, STEP_MS = 3 * 60_000, PULL_MS = 8 * 60_000; // no single thing one of ours does takes longer: he is stuck; a tow is broken off by itself where it stands too long
+const GATHER_MS = 4 * 60_000, SAFE_MS = 4 * 60_000, OVERDUE_MS = 10_000, STEP_MS = 3 * 60_000, PULL_MS = 8 * 60_000, CART_MS = 5 * 60_000; // no single thing one of ours does takes longer: he is stuck; a tow is broken off by itself where it stands too long
 
 const membersOf = (job) => Object.values(job.posts);
 const idsFor = (job, who) => whoIs(job.kind, who).map(x => job.posts[x] ?? job.tools[x]);
@@ -40,7 +40,7 @@ function endOf(crew, id, now, why) {
 /** One of ours has not done what he was sent to do; a step with a limit of its own says itself what comes then. */
 function isStuck(job, now) {
   const f = job.at.at(-1), s = FLOWS[f.flow].steps[f.step];
-  return f.isBegun && ACTIONS.includes(s.act) && !s.late && now - f.since >= (s.where === 'new place of the jet' ? PULL_MS : STEP_MS);
+  return f.isBegun && ACTIONS.includes(s.act) && !s.late && now - f.since >= (s.where === 'new place of the jet' ? PULL_MS : s.who === 'cart' ? CART_MS : STEP_MS);
 }
 
 function whyEnd(job, isWanted, board, now) {

@@ -8,12 +8,12 @@ const G = require('../geometry.js');
 const M = require('../movers.js');
 const C = require('../crew-room.js');
 const { needOf, awayFrom, standingOn, roomOnDeck, beside, apart, noseOf, NEED_M } = require('../crew-near.js');
-const { eachNear, joined, openFor } = require('../foot-grid.js');
+const { at, eachNear, joined, openFor } = require('../foot-grid.js');
 const { TYPES, typeOf } = require('../types.js');
 const { stepOf, directorsOf } = require('./state.js');
 const { whoIs } = require('./kinds.js');
 
-const NEAR_M = 24, ALONG_M = Object.freeze([4, 6, 2, 0, 8, 10, -3, -8]), OUT_M = Object.freeze([0, 1.5, 3]);
+const NEAR_M = 24, FAR_M = 45, ALONG_M = Object.freeze([4, 6, 2, 0, 8, 10, -3, -8]), OUT_M = Object.freeze([0, 1.5, 3]);
 const FUEL_AT = Object.freeze([{ role: 'HANDLER', m: 0, r: 0 }, { role: 'HANDLER', m: -1.6, r: 0.3 }]), CART_AT = Object.freeze([{ role: 'CART', m: 0, r: 0 }]);
 const ROUND_TUG = Object.freeze([[0, -2.8], [-2.6, -2.4], [2.6, -2.4], [0, 2.8], [-3.4, 0], [3.4, 0], [-2.6, 2.4], [2.6, 2.4]]), ROUND_CART = Object.freeze([[-1.9, 0.6], [-1.9, -0.6], [1.9, 0.6], [1.9, -0.6], [0.6, -1.9], [-0.6, -1.9]]);
 const LANDING = Object.freeze({ watch: 'P41', hook1: 'P45', hook2: 'P46', lso1: 'P43', lso2: 'P44' });
@@ -27,13 +27,20 @@ function placeOfJet(deck, side) {
   return u ? { f: u.f, r: u.r, h: u.h ?? 0, type: typeOf(u.type) ?? 'F14', unit: u.unit, side } : jet?.at ? { ...jet.at, type: jet.type, side } : null;
 }
 
-/** p => one gets there on foot from the island: no place shut in between parked jets. */
-function reachedOn(deck) {
-  const blocked = openFor(deck, NEED_M.person, 0.5), from = deck.plan.teams.rack; let start = null;
-  eachNear({ f: from[0], r: from[1] }, 6, (i) => { if (!blocked[i]) start ??= i; });
+/** p => one gets there from `from`, the island as nothing is said: no place shut in between parked jets. */
+function reachedOn(deck, need = NEED_M.person, from = point(deck.plan.teams.rack)) {
+  const blocked = openFor(deck, need, need === NEED_M.person ? 0.5 : need); let start = null;
+  eachNear(from, 6, (i) => { if (!blocked[i] && (start === null || G.gap(at(i), from) < G.gap(at(start), from))) start = i; });
   if (start === null) return () => true;
   const seen = joined(blocked, start);
   return (p) => { let is = false; eachNear(p, 0.9, (i) => { is ||= seen[i] === 2; }); return is; };
+}
+
+/** The nearest place to the jet one of that size gets to: what he brings is carried from there, where others stand all round it. */
+function nearestTo(jet, isReached, isOpen, role) {
+  const cells = [];
+  eachNear(jet, FAR_M, (i) => { const p = at(i), m = G.gap(p, jet); if (m <= FAR_M) cells.push({ p, m }); });
+  return cells.sort((a, b) => a.m - b.m).find(({ p }) => isReached(p) && isOpen(p, role))?.p ?? null;
 }
 
 /** p, role => nobody at work, no aircraft and no tow is there. */
@@ -81,10 +88,11 @@ const AT = Object.freeze({
     return jet ? C.postsAt(deck, jet, { tug, people: [job.posts.director, job.posts.bar, job.posts.chocks] }, now, reachedOn(deck)) : none(ids); // all go at once, as they do: the tug is not waited for to set out
   },
   BAR: ({ deck, ids, isOpen }) => shared(ids, RACK.map(m => ({ f: deck.plan.teams.rack[0] + m, r: deck.plan.teams.rack[1] })), isOpen, 'TUG'),
-  U: ({ job, jet, isOpen }) => named([job.posts.hose, job.posts.port], jet && sidePosts(jet, isOpen, FUEL_AT)),
+  U: ({ deck, job, jet, isOpen }) => { const isReached = jet && reachedOn(deck); return named([job.posts.hose, job.posts.port], jet && sidePosts(jet, (p, role) => isReached(p) && isOpen(p, role), FUEL_AT)); },
   HOSE: ({ deck, ids, jet, now, job, isOpen }) => named(ids, [edgeNear(deck, jet ?? M.placeOf(deck.teams.people[job.posts.hose], now), isOpen)]),
   L: ({ deck, now, job, step, jet, isOpen }) => {
-    const cart = deck.crew.tools[job.tools.CART], here = M.placeOf(cart, now), hands = [job.posts.loader1, job.posts.loader2], to = step === 'home' ? cart.home : jet && sidePosts(jet, isOpen, CART_AT)?.[0];
+    const cart = deck.crew.tools[job.tools.CART], here = M.placeOf(cart, now), hands = [job.posts.loader1, job.posts.loader2], isReached = step === 'home' || !jet ? null : reachedOn(deck, NEED_M.cart, here);
+    const to = step === 'home' ? cart.home : jet && (sidePosts(jet, (p, role) => isReached(p) && isOpen(p, role), CART_AT)?.[0] ?? nearestTo(jet, isReached, isOpen, 'CART'));
     return { [job.tools.CART]: to ?? null, ...(step === 'home' ? {} : shared(hands, ROUND_CART.map(([f, r]) => ({ f: here.f + f, r: here.r + r })), isOpen)) };
   },
   G: ({ job, jet, isOpen, step }) => {
