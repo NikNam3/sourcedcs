@@ -43,26 +43,26 @@ NAMED = {m['id']: m['name'] for m in MACHINES + SHIP}
 def flowSource(f):
     no, c = FL.numbered(f), COLOR['Q']; o = [f'digraph{{rankdir=TB;nodesep=.3;ranksep=.35;node[fontname="Arial",fontsize=14,style="filled,rounded",color="{c}",fillcolor=white];edge[fontname="Arial",fontsize=14,color="{c}",fontcolor="{c}",arrowsize=.8];"_"[shape=circle,label="",width=.2,fillcolor="{c}"];"_"->"{f["start"]}";']
     for k, v in f['nodes'].items():
-        title = {'do': lambda: f'{no[k]}  {v[4]}', 'ask': lambda: no[k], 'wait': lambda: f'{no[k]}  wait', 'end': lambda: 'END'}[v[0]](); body = '' if v[0] == 'end' else '\\n' + wrap(FL.words(v), 22)
-        shape = {'do': 'shape=box', 'ask': 'shape=diamond,style=filled,fillcolor="#fff3bf",margin="0,0"', 'wait': 'shape=hexagon,style=filled,fillcolor="#e6f4ea",margin="0,0"', 'end': 'shape=box,peripheries=2'}[v[0]]
+        title = {'ask': no[k], 'end': 'END', 'call': f'{no[k]}  flow'}.get(v[0], f'{no[k]}  {FL.who(v)}'); body = '' if v[0] == 'end' else '\\n' + wrap(FL.words(v), 22)
+        shape = {'ask': 'shape=diamond,style=filled,fillcolor="#fff3bf",margin="0,0"', 'wait': 'shape=hexagon,style=filled,fillcolor="#e6f4ea",margin="0,0"', 'end': 'shape=box,fillcolor="#eeeeee"', 'call': 'shape=box,peripheries=2,fillcolor="#e5dbff"'}.get(v[0], 'shape=box')
         o.append(f'"{k}"[label="{title}{body}",{shape}];'); o += [f'"{k}"->"{n}"[label="{a}"];' for a, n in FL.arrows(v)]
     return '\n'.join(o) + '}'
 def flowDrawing(f):
     raw = run(flowSource(f), 'svg'); wide, tall = map(float, re.search(r'width="([\d.]+)pt" height="([\d.]+)pt"', raw).groups()); raw = raw[raw.index('<g id="graph'):raw.rindex('</svg>')]
     def step(m):
         v = f['nodes'].get(m.group(1)); s = v and FL.seen(v); by = v and FL.actor(v)
-        return f'<g class="line" data-s="{(s[0] + s[1]) if s and s[0] != "claim" else ""}" data-w="{s[0] if s else ""}" data-t="{by or ""}">' if v else '<g class="line start" data-s="" data-w="" data-t="">'
+        return f'<g class="line" data-s="{(s[0] + s[1]) if s and s[0] != "claim" else ""}" data-w="{s[0] if s else ""}" data-t="{by or ""}" data-f="{f["id"]}" data-c="{v[1] if v[0] == "call" else ""}">' if v else '<g class="line start" data-s="" data-w="" data-t="">'
     raw = re.sub(r'<g id="[^"]*" class="node">\s*<title>(.*?)</title>', step, raw, flags=re.S); raw = re.sub(r'<g id="[^"]*" class="edge">', '<g class="arrow">', raw)
     return re.sub(r'<polygon fill="white" stroke="none"[^>]*/>', '', re.sub(r'<title>.*?</title>', '', raw, flags=re.S), count=1), (wide, tall)
 with ThreadPoolExecutor(6) as pool: flowed = dict(zip([f['id'] for f in FL.FLOWS], pool.map(flowDrawing, FL.FLOWS)))
 def frame():
     names, out, x, low = {f['id']: f['name'] for f in FL.FLOWS}, '', 30, 0
-    for column in ('T', 'UL', 'G', 'S', 'R'):
+    for column in (['T'], ['BAR', 'SAFE'], ['U', 'HOSE'], ['L', 'G'], ['S'], ['R']):
         wide, y = max(max(flowed[i][1][0] for i in column), 330), 84
         for i in column:
             d, (fw, fh) = flowed[i]; out += f'<rect x="{x}" y="{y:.0f}" width="{wide + 30:.0f}" height="{fh + 72:.0f}" rx="14" fill="#fff" stroke="{COLOR["Q"]}" stroke-width="2.5"/>' + text(x + 18, y + 42, 32, names[i], f' font-weight="700" fill="{COLOR["Q"]}"') + f'<g transform="translate({x + 15 + (wide - fw) / 2:.1f} {y + 60:.1f})">{d}</g>'; y += fh + 72 + 22
         low = max(low, y); x += wide + 30 + 22
-    return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: one of these flows, by its kind', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
+    return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: the flow of its kind, which may call a small one', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
 svgs['L'], size['L'] = frame(); COLOR['L'] = COLOR['Q']
 
 LEFT, RIGHT = ['Q', 'L', 'BYF', 'DE'], ['P', 'M', 'K', 'H', 'C', 'O', 'W', 'J', 'A', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board
@@ -83,7 +83,7 @@ board = f'<rect x="{X0:.0f}" y="0" width="{WIDE}" height="{h:.0f}" rx="26" fill=
 for part, title, note in PARTS:
     board += text(X0 + 40, y + 62, 42, title, ' font-weight="700" fill="#5f4b00"') + text(X1 - 40, y + 62, 28, note, ' text-anchor="end" fill="#6b6b6b"'); y += 84
     for e in (e for e in BOARD if e[1] == part):
-        rows += f'<g class="entry" data-w="{e[3]}" data-r="{e[4]}"><rect x="{X0 + 30:.0f}" y="{y:.0f}" width="{WIDE - 60}" height="{step - 10:.0f}" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/>' + text(X0 + 52, y + step * .4, 34, e[2], ' font-weight="700"') + text(X0 + 52, y + step * .76, 23, f'written by: {spelled(MACHINES, e[3])}', ' fill="#a23b00"') + text(X0 + WIDE * .31, y + step * .76, 21, f'read by: {spelled(MACHINES, e[4])}', ' fill="#0b4f8a"') + '</g>'; y += step
+        rows += f'<g class="entry" data-w="{e[3]}" data-r="{e[4]}" data-p="{e[1]}"><rect x="{X0 + 30:.0f}" y="{y:.0f}" width="{WIDE - 60}" height="{step - 10:.0f}" rx="10" fill="#fff" stroke="#c9b458" stroke-width="2"/>' + text(X0 + 52, y + step * .4, 34, e[2], ' font-weight="700"') + text(X0 + 52, y + step * .76, 23, f'written by: {spelled(MACHINES, e[3])}', ' fill="#a23b00"') + text(X0 + WIDE * .31, y + step * .76, 21, f'read by: {spelled(MACHINES, e[4])}', ' fill="#0b4f8a"') + '</g>'; y += step
     y += 16
 wires = ''
 for c in (LEFT, RIGHT):
@@ -101,9 +101,9 @@ SCRIPT = r'''const v=document.querySelector('svg');let k,x,y,moved=0,pinch=0;con
 fit();addEventListener('resize',fit);addEventListener('dblclick',()=>{light(null);fit()});addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 const of=g=>g.dataset.m??g.dataset.n[0],all=s=>[...v.querySelectorAll(s)],lines=all('.line').map(g=>({g,states:g.dataset.s.split('|').filter(Boolean),tasks:[...g.dataset.t],from:[...g.dataset.w].length===1?[g.dataset.w]:[]}));
 const show=(ms,rows,sel=[],isList=false)=>{all('.hit,.isw,.isr,.sel').forEach(g=>g.classList.remove('hit','isw','isr','sel'));v.classList.toggle('on',!!ms);if(!ms)return;const m=new Set(ms);all('.cluster,.node,.edge,.wire').forEach(g=>{const k=of(g);if(m.has(k)||k==='L'&&m.has('Q'))g.classList.add('hit')});if(ms.length===1&&ms[0]==='Q')all('.line,.arrow').forEach(g=>g.classList.add('hit'));rows.forEach(([g,w,r])=>{g.classList.add('hit');if(w)g.classList.add('isw');if(r)g.classList.add('isr')});sel.forEach(g=>g.classList.add('hit','sel'))};
-const entries=f=>all('.entry').map(g=>[g,...f(g.dataset.w,g.dataset.r)]).filter(x=>x[1]||x[2]),nodes=ids=>all('.node').filter(g=>ids.includes(g.dataset.n));
+const entries=f=>all('.entry').map(g=>[g,...f(g.dataset.w,g.dataset.r,g.dataset.p)]).filter(x=>x[1]||x[2]),nodes=ids=>all('.node').filter(g=>ids.includes(g.dataset.n));
 const light=t=>{const e=t?.closest('.entry'),l=t?.closest('.line'),b=t?.closest('.cluster,.node');if(e)return show([...e.dataset.w,...e.dataset.r],[[e,0,0]]);
-if(l){const o=lines.find(z=>z.g===l),from=o.from;return show(['Q',...o.tasks,...from],entries((w,r)=>[w==='Q'&&r.length<3&&o.tasks.some(z=>r[0]===z),w.length===1&&from.includes(w)&&w!=='M']),[l,...nodes(o.states)])}
+if(l){const o=lines.find(z=>z.g===l),from=o.from;return show(['Q',...o.tasks,...from],entries((w,r,p)=>[p==='task'&&w==='Q'&&o.tasks.includes(r),p==='status'&&from.includes(w)]),[l,...nodes(o.states),...(l.dataset.c?all(`.line[data-f="${l.dataset.c}"]`):[])])}
 if(!b)return show(null);const k=of(b)==='L'?'Q':of(b),users=b.dataset.n?lines.filter(o=>o.states.includes(b.dataset.n)):[];show([k,...(users.length?['Q']:[])],entries((w,r)=>[w.includes(k),r.includes(k)]),users.length?[b,...users.map(o=>o.g)]:[])};
 const gap=()=>{const [a,b]=[...at.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
 addEventListener('pointerdown',e=>{at.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=at.size===2?gap():0});
@@ -112,6 +112,6 @@ for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>at.delete(e.p
 (HERE / 'everything.html').write_text(f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deck crew: everything in one diagram</title>
 <meta name="claude:search" content="One large diagram of all state machines of an aircraft carrier's deck crew: every state and change, the control flow graphs of the jobs, and the shared board that each machine writes and reads, to zoom, drag and click. A state chart.">
 <style>:root{{color-scheme:light}}body{{margin:0;height:100vh;overflow:hidden;background:#fff;color:#1b2329;font:14px Arial,sans-serif;touch-action:none}}svg{{position:absolute;left:0;top:0;transform-origin:0 0;width:{w:.0f}px;height:{h:.0f}px;cursor:grab;user-select:none}}.cluster,.node,.entry,.line{{cursor:pointer}}.wire{{fill:none;stroke-width:9}}.on .cluster,.on .node,.on .edge,.on .wire,.on .entry,.on .line,.on .arrow{{opacity:.13}}.on .hit{{opacity:1}}.on .isw>rect{{stroke:#d9480f;stroke-width:7;fill:#fff1e8}}.on .isr>rect{{stroke:#1864ab;stroke-width:7;fill:#eaf4ff}}.on .isw.isr>rect{{stroke:#6741d9;fill:#f3f0ff}}.sel path,.sel polygon{{stroke:#d9480f;stroke-width:5;fill:#ffd8a8}}.w{{color:#c2410c}}.r{{color:#1864ab}}p{{position:fixed;left:12px;bottom:8px;margin:0 12px 0 0;padding:6px 10px;background:#fffd;border:1px solid #bbb;z-index:1}}</style></head><body>
-<p>{len(MACHINES)} machines, {len(FL.FLOWS)} flows. Click a step of a flow: who does it, and the state it looks at. Click a box: what it <b class="w">writes</b> and <b class="r">reads</b>. Click an entry on the board: who uses it. Wheel: zoom. Drag: move. Double-click: all of it.</p>{svg}
+<p>{len(MACHINES)} machines, {len(FL.FLOWS)} flows. Click a step of a flow: who does it, and the state it waits for, or the flow it calls. Click a box: what it <b class="w">writes</b> and <b class="r">reads</b>. Click an entry on the board: who uses it. Wheel: zoom. Drag: move. Double-click: all of it.</p>{svg}
 <script>{{const W={w:.0f},H={h:.0f};{SCRIPT}}}</script></body></html>''')
 print(len(MACHINES), states, n, f'{w:.0f} x {h:.0f} pt, left x{SCALE:.2f}')
