@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { shipKit, SHIP } from './helpers/ship-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { approachTimes } = require('../src/flight/ship/proposals.js');
+const { approachTimes, toCheckIn } = require('../src/flight/ship/proposals.js');
 const { angelsFor, approachesFor } = require('../src/flight/ship/marshal-stack.js');
 const { nextIn } = require('../src/flight/suggest/ship-next-in.js');
 const { suggestFor } = require('../src/flight/suggest/index.js');
@@ -101,4 +101,14 @@ test('the lead of a formation is offered to break it up', () => {
   ok(k.type(MARSHAL, a.f, 'FORM DAGGER21'));
   assert.deepEqual(offered(), ['X FORM DAGGER21']);
   assert.ok(b);
+});
+
+test('one in the air that MARSHAL has and that has not checked in stands in its panel to be', () => {
+  const { k, jets } = setUp(3, 1), f = k.fly('CHEVY11', { altFt: 15000 });
+  ok(k.asFlight(MARSHAL, f, 'control', 'take'));
+  const { id } = Object.values(k.world().shipAircraft).find(a => a.flightId === f);
+  assert.deepEqual(toCheckIn(k.world(), SHIP, k.lookups), [id]);
+  ok(k.type(MARSHAL, id, 'CKIN 5.5'));
+  assert.deepEqual(toCheckIn(k.world(), SHIP, k.lookups), []);
+  assert.ok(jets.length === 1);
 });

@@ -7,7 +7,7 @@
 //                                                                   them (whom to contact, which tanker); `hasRemark`: a note on its strip;
 //                                                                   `isIdentifying`: whose it is, LINK and SIDE; `isWhole`: also a formation, another controller's offer, and UNDO
 //   askRemark(anchor, aircraft)    that note alone
-//   TOWER_MENU · MARSHAL_MENU · DEPARTURE_MENU · TANKER_MENU
+//   TOWER_MENU · MARSHAL_MENU · DEPARTURE_MENU · TANKER_MENU · BOARD_MENU
 
 import { flightHats } from '../flight/flight-store.js';
 import { sendView } from '../flight/flight-ws.js';
@@ -26,6 +26,9 @@ export const MARSHAL_MENU = Object.freeze({ names: [['SWEET', 'SWEET'], ['CKIN',
 /** Departure (CV NATOPS 5.13). */
 export const DEPARTURE_MENU = Object.freeze({ names: [['POPEYE', 'POPEYE'], ['ONTOP', 'ON TOP'], ['KILO', 'KILO'], ...EMERGENCY], facts: ['frequency'], hasRemark: true, isWhole: true });
 export const TANKER_MENU = Object.freeze({ names: [], facts: ['tanking'] });
+/** STATUS BOARD is every Position's: every name of the three, and the server offers each session only what its Positions may say. */
+export const BOARD_MENU = Object.freeze({ names: [...TOWER_MENU.names, ...MARSHAL_MENU.names, ...DEPARTURE_MENU.names].filter(([word], i, all) => all.findIndex(([w]) => w === word) === i),
+  facts: ['frequency'], hasRemark: true, isIdentifying: true, isWhole: true });
 
 const REMARK_MOST = 40;
 const LINK = /^(X )?LINK\b/, SIDE = 'SIDE ';

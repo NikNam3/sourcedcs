@@ -1,3 +1,16 @@
+### Changed in 2.16.0
+
+- **The catapults and the landing area end at their foul lines.** Nothing may cross one, not even a nose. A catapult does not open while something is in its way, and names it. Fewer jets fit on deck with a launch and a recovery at once.
+- **What you can press on a ship's board has a mark in its corner**, and three dots show where a jet's menu opens.
+- **MARSHAL lists every jet it holds**, ready to be checked in.
+- **A jet's menu on the STATUS BOARD offers what your Positions can say.**
+- **FLIGHT DECK: AUTO also moves the jets you towed by hand**, once you hand it the deck.
+- **Escorts take the nearest station** at the start of a mission.
+- **The recovery tanker waits** while a player sits on its catapult or in its way, and it is flown home to the ship.
+- **PRIFLY has a new layout with the deck lights**, and DELTA is off outside Case I.
+- **A panel window can be split, and go full screen.**
+- **The PAR scopes no longer zoom by themselves.**
+
 ### Changed in 2.15.2
 
 - **An event you move in AIR PLAN stays where you drop it.** A moving outline shows that the ship is still working out her route. It no longer jumps back first.

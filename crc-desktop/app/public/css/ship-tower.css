@@ -103,6 +103,12 @@
 .sboard .evs b { margin: 0 7px 0 3px; }
 .sboard .evs .live { background: #5d6d73; }
 
+/* What a press writes has a mark in its corner (a dotted value has its underline); what opens a jet's menu has three dots. */
+.isis tbody :is(td.wr, th.wr, td:has(button:not(.m-sug, [data-a="tell"], :disabled)), th:has(button:not(.m-sug, [data-a="tell"], :disabled))), .isis tbody th:has(button[data-a="tell"]), .isis tr.can > :last-child, .bhead button:not(:disabled) { position: relative; }
+.isis tbody :is(td.wr, th.wr, td:has(button:not(.m-sug, [data-a="tell"], :disabled)), th:has(button:not(.m-sug, [data-a="tell"], :disabled)))::after, .bhead button:not(:disabled)::after { content: ''; position: absolute; right: 1px; bottom: 1px; border-left: 6px solid transparent; border-bottom: 6px solid #8d9a9f; }
+.isis tbody th:has(button[data-a="tell"])::after, .isis tr.can > :last-child::after { content: '\22EF'; position: absolute; right: 1px; top: 2px; font-size: 13px; color: #a3adad; }
+.isis tr.can > :last-child::after { right: 8px; } /* clear of the lines' scroll bar */
+
 /* RACETRACK */
 .race .ln { fill: none; stroke: #b4bac0; stroke-width: 2; }
 .race :is(.hull, .pl) { fill: var(--tx); }

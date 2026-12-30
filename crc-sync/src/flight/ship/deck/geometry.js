@@ -3,12 +3,14 @@
 // Questions about a point of a flight deck (plans/*.js: metres `f` ahead and `r` right of the ship's middle, `h` degrees from the bow). Pure.
 //   placeAt(plan, name)      a parking place as { f, r, h }, or null
 //   nameAt(plan, p)          the place within reach of p, or null · spotAt(plan, p) DCS's number there, or null
-//   isOnDeck · isInLandingArea (any part of a jet there)
+//   isOnDeck · isInLandingArea (nose, tail or wingtip inside the foul lines, its wings folded)
 //   toEdge(outline, p)       metres to it · gap(p, q)  metres between two · lengthOf(points)
+
+const { TYPES, typeOf } = require('./types.js');
 
 const rad = (deg) => deg * Math.PI / 180;
 const REACH_M = 5;
-const HALF_JET_M = 8;
+const TAIL_HALF_M = 2;
 
 const at = ([f, r, h]) => ({ f, r, h });
 const gap = (p, q) => Math.hypot(p.f - q.f, p.r - q.r);
@@ -34,11 +36,34 @@ const toEdge = (outline, p) => outline.reduce((least, [f, r], i) => {
 
 const isOnDeck = (plan, p) => isInside(plan.hull, p) && !isInside(plan.island, p);
 
+/** Where a line [[along, right], …] is at `along`; beyond its ends it goes on as it ends. */
+function lineAt(line, along) {
+  const i = line.findIndex(([a]) => a >= along);
+  if (i <= 0) return line.at(i)[1];
+  const [a, c] = line[i - 1], [b, d] = line[i];
+  return c + (d - c) * (along - a) / (b - a);
+}
+
+/**
+ * The furthest points of a jet at p { f, r, h, type }: its nose, the corners of its tail and its wingtips, wings folded; `reachM` is how far it goes beyond
+ * them. Without a heading only its middle, reaching by its wings whichever way it stands. A type nobody knows is a Hornet.
+ */
+function endsOf(p) {
+  const its = TYPES[p.type] ?? TYPES[typeOf(p.type)] ?? TYPES.FA18, half = its.halfWidthM;
+  if (p.h === undefined) return [{ f: p.f, r: p.r, reachM: half }];
+  const h = rad(p.h);
+  return [[its.noseM, 0], [-its.tailM, TAIL_HALF_M], [-its.tailM, -TAIL_HALF_M], [0, half], [0, -half]]
+    .map(([ahead, beside]) => ({ f: p.f + ahead * Math.cos(h) - beside * Math.sin(h), r: p.r + ahead * Math.sin(h) + beside * Math.cos(h), reachM: 0 }));
+}
+
 function isInLandingArea({ landingArea: a }, p) {
-  const middle = a.r - (p.f - a.f) * Math.tan(rad(a.deg)), nose = HALF_JET_M * Math.sin(rad(p.h ?? 0));
-  return p.f < a.untilF && [-nose, 0, nose].some(n => Math.abs(p.r + n - middle) < a.halfWidth);
+  const cos = Math.cos(rad(a.deg)), sin = Math.sin(rad(a.deg));
+  return endsOf(p).some(({ f, r, reachM }) => {
+    const along = (f - a.f) * cos - (r - a.r) * sin, right = (f - a.f) * sin + (r - a.r) * cos;
+    return f < a.untilF && right + reachM > lineAt(a.foul.port, along) && right - reachM < lineAt(a.foul.starboard, along);
+  });
 }
 
 const lengthOf = (way) => way.slice(1).reduce((sum, q, i) => sum + gap(way[i], q), 0);
 
-module.exports = { placeAt, nameAt, spotAt, isInside, toEdge, isOnDeck, isInLandingArea, gap, lengthOf };
+module.exports = { placeAt, nameAt, spotAt, isInside, toEdge, isOnDeck, isInLandingArea, endsOf, lineAt, gap, lengthOf };

@@ -44,7 +44,8 @@
 //   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
 //                       field's PAR values, not another field's (ADR 0190)
 //   shipRole            a ship, one of her catapults or an aircraft at her: the hat has rule.role and works that ship (shipsOf). On a relation
-//                       `partyRole` names the flight party whose ship it is: a tanker's (relations/tanking.js)
+//                       `partyRole` names the flight party whose ship it is: a tanker's (relations/tanking.js).
+//                       `caseOne` lets the rule hold only while the ship recovers in Case I (facts/place/delta.js)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -234,7 +235,12 @@ function shipOfParty(role, { relation, world }) {
   const flightId = relation?.parties.find(p => p.role === role)?.flightId;
   return flightId === undefined ? null : shipAircraftOfFlight(world, flightId)[0]?.ship ?? null;
 }
-const shipRole = (rule, q) => roleAt(rule.partyRole === undefined ? shipOfSubject(q.subject, q.lookups) : shipOfParty(rule.partyRole, q), q.lookups.shipsOf, 'ship', rule, q);
+function shipRole(rule, q) {
+  const ship = rule.partyRole === undefined ? shipOfSubject(q.subject, q.lookups) : shipOfParty(rule.partyRole, q);
+  const refusal = roleAt(ship, q.lookups.shipsOf, 'ship', rule, q);
+  if (refusal !== null || !rule.caseOne || q.world.places[ship]?.facts.flyingCase?.state === 'CASE_1') return refusal;
+  return notWriter([], 'only in Case I');
+}
 
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),

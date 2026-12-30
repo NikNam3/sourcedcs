@@ -11,11 +11,11 @@
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
 //     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below, `at` its place there, with `lift` on its way to that elevator or from it · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
 //     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it, and one he
-//               sent below until the deck is set for something else; his own RESPOT lets go of both · isLeft  its tow was broken off there
+//               sent below until the deck is set for something else; his own RESPOT lets go of both, and so does handing the deck to AUTO · isLeft  its tow was broken off there
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
 // Kinds: HANDLER, and the world while he lets it (deckCrew AUTO): `respot { setFor }`, `tow { side, to: { f, r, h } }`, `stop { side }`, `turn { side, h }`,
 // `lower { side }`, `raise { side }`, `mark { side, mark }`, `open { side }` (away at once: a player waits for the spot). The world alone:
-// `park { moves: [{ side, to }] }` (where each goes for a respot, `to` null: below), `begin { jets }`, `stow { side, at }`, `roll { side, to, way }`, `rolled { side }` (in the hangar: ship/deck/hangar.js), `start { side, to, way }`, `reroute { side, way }`, `halt { side }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
+// `release` (deckCrew went to AUTO: nothing is held by hand any more), `park { moves: [{ side, to }] }` (where each goes for a respot, `to` null: below), `begin { jets }`, `stow { side, at }`, `roll { side, to, way }`, `rolled { side }` (in the hangar: ship/deck/hangar.js), `start { side, to, way }`, `reroute { side, way }`, `halt { side }`, `arrive { side, at }` (null: no room, it is below), `ride { lift }`, `lifted { lift }`, `take { side, unit }`,
 // `leave { side, at, isLanded }`, `lose { side }`. When each is due: ship/deck-due.js.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
@@ -95,6 +95,9 @@ const respot = worked(['setFor'], ({ v, args: { setFor }, ctx }) => {
   const wants = deckWants(ctx.world, ctx.subjectId);
   return { setFor, insteadOf: isHis && wants !== setFor ? wants : null, isRespotDue: true, jets };
 });
+
+/** HANDLER gives the deck to AUTO: what he had put or ordered by hand is the world's to move again. */
+const release = worked([], ({ v }) => ({ insteadOf: null, isRespotDue: true, jets: withdrawn(Object.fromEntries(Object.entries(v.jets).map(([side, j]) => [side, { ...j, isByHand: false }]))) }));
 
 const isMove = (v, m) => m !== null && typeof m === 'object' && Object.hasOwn(v.jets, String(m.side)) && (m.to === null || isPlace(m.to));
 const park = worked(['moves'], ({ v, args: { moves }, ctx, deck }) => {
@@ -244,10 +247,10 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { setFor: 'LAUNCH', insteadOf: null, isRespotDue: false, jets: {}, lifts: {} } }),
-  transitions: { respot, park, tow, stop, turn, lower, raise, mark, open, begin, start, reroute, halt, arrive, ride, lifted, stow, roll, rolled, take, leave, lose },
+  transitions: { respot, release, park, tow, stop, turn, lower, raise, mark, open, begin, start, reroute, halt, arrive, ride, lifted, stow, roll, rolled, take, leave, lose },
   writers: { respot: BOTH, tow: BOTH, stop: BOTH, turn: BOTH, lower: BOTH, raise: BOTH, mark: BOTH, open: BOTH,
-    park: WORLD, begin: WORLD, start: WORLD, reroute: WORLD, halt: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, stow: WORLD, roll: WORLD, rolled: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
-  cites: { respot: 'CV NATOPS 5.10, 7.1', park: 'CV NATOPS 7.1', tow: 'CV NATOPS 7.1', stop: 'local', turn: 'local', lower: 'local', raise: 'local', mark: 'CV NATOPS 5.1', open: 'local',
+    release: WORLD, park: WORLD, begin: WORLD, start: WORLD, reroute: WORLD, halt: WORLD, arrive: WORLD, ride: WORLD, lifted: WORLD, stow: WORLD, roll: WORLD, rolled: WORLD, take: WORLD, leave: WORLD, lose: WORLD },
+  cites: { respot: 'CV NATOPS 5.10, 7.1', release: 'local', park: 'CV NATOPS 7.1', tow: 'CV NATOPS 7.1', stop: 'local', turn: 'local', lower: 'local', raise: 'local', mark: 'CV NATOPS 5.1', open: 'local',
     begin: 'local', start: 'CV NATOPS 7.1', reroute: 'local', halt: 'local', arrive: 'local', ride: 'local', lifted: 'local', stow: 'local', roll: 'local', rolled: 'local', take: 'local', leave: 'local', lose: 'local' },
   persist: { version: 1, check: ({ values }) => { const problem = checkDeckJets(values); return problem ? `deckJets ${problem}` : null; } },
 });

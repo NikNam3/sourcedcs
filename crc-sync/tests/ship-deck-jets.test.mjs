@@ -105,7 +105,7 @@ test('launch and recovery at once: what finds no place goes below by the elevato
   ok(k.say('RESPOT BOTH'));
   k.run(25, () => isDone(k));
   assert.ok(isDone(k));
-  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 11, `${k.count('STANDING')} on deck`);
+  assert.ok(k.count('HANGAR') >= 3 && k.count('STANDING') >= 7, `${k.count('STANDING')} on deck`);
   apart(k);
   isAllClear(k);
 });
@@ -320,7 +320,7 @@ test('AUTO: the deck is set for what comes, a spot is always free, and a jet lef
 
 test('both at once: with more pilots to land, fewer cold jets stay where they will park', () => {
   const stay = (landers) => { const d = { ...deck().deck(), landers }; return ON_DECK - layoutFor(d, 'BOTH').filter(m => m.to === null).length; };
-  assert.deepEqual([stay(0) > stay(6), stay(6) >= 7], [true, true], `${stay(0)} ${stay(6)}`);
+  assert.deepEqual([stay(0) > stay(6), stay(6) >= 5], [true, true], `${stay(0)} ${stay(6)}`);
 });
 
 test('AUTO in quiet time: a broken jet goes below and a ready one comes up; nothing of it shortly before a window, nor against HANDLER', () => {
@@ -371,4 +371,30 @@ test('a full deck clears for a recovery and packs again for a launch: nobody shu
     assert.deepEqual([k.count('STANDING'), k.count('HANGAR'), Object.values(k.jets()).filter(j => isInWay(k.deck(), j)).length], [ON_DECK, WING.length - ON_DECK, 0], setFor);
     apart(k);
   }
+});
+
+test('a catapult does not open while something stands in its way, and says what; one that launches stays open', () => {
+  const k = deck({ hand: true });
+  ok(k.say('TOW 405 BS1')); // at the end of catapult 1's track
+  k.run(5, () => k.jet('405').state === 'STANDING' && k.jet('405').queue === null);
+  ok(k.as(BRIDGE, SHIP, 'airPlan', 'add', { kind: 'LAUNCH', startAt: k.now(), minutes: 30, event: 1 }));
+  k.pass();
+  const out = k.as(PRIFLY, cat(1), 'catapult', 'launch');
+  assert.deepEqual([out.refusal, out.detail], ['CATAPULT_BLOCKED', '405']);
+  ok(k.as(PRIFLY, cat(3), 'catapult', 'launch'));
+  k.units = { here: [{ unit: 9, type: 'FA-18C_hornet', f: 20, r: -26, h: -5 }], left: [] }; // a pilot taxis to catapult 3
+  k.pass();
+  assert.equal(k.fact(cat(3), 'catapult').state, 'LAUNCHING');
+});
+
+test('the tanker is not started while a pilot sits on its catapult, or stands on its way there', () => {
+  const k = deck({ hand: true }), { isCatapultClear } = require('../src/flight/ship/deck/to-catapult.js');
+  ok(k.as(BRIDGE, SHIP, 'airPlan', 'add', { kind: 'LAUNCH', startAt: k.now(), minutes: 30, event: 1 }));
+  k.pass();
+  ok(k.as(PRIFLY, cat(1), 'catapult', 'launch'));
+  const [f, r, h] = k.deck().plan.spots[5], own = { unit: 1, type: 'S-3B', f, r, h }, onCat = { unit: 9, type: 'FA-18C_hornet', f: 60, r: 18, h: -6 };
+  const clear = (...more) => { k.units = { here: [own, ...more], left: [] }; isCatapultClear(k.world(), SHIP, k.lookups, 1); return isCatapultClear(k.world(), SHIP, k.lookups, 1); };
+  assert.equal(clear(), true);
+  assert.equal(clear(onCat), false, 'somebody sits on it');
+  assert.equal(clear({ ...onCat, f: 32, r: 8 }), false, 'somebody stands on its way');
 });

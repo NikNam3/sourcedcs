@@ -76,6 +76,13 @@ const stations = steered(['stations'], [], (fact, args, ctx, steering) => {
   return problem ? refuse('STATION_TOO_NEAR', { detail: problem }) : keep(fact, { formation: null, stations: next, guard });
 });
 
+/** At the start of a mission: who takes which station of the usual formation, by where they are (ships/steering/nearest.js). Only while nobody ordered any. */
+const settle = steered(['formation', 'stations'], [], (fact, { formation, stations }) => {
+  if (fact.values.stations !== null) return wrong('the stations are ordered');
+  const problem = stationProblem(stations, fact.values.guard);
+  return problem ? refuse('STATION_TOO_NEAR', { detail: problem }) : keep(fact, { formation, stations: structuredClone(stations) });
+});
+
 const guard = steered(['escort'], [], (fact, { escort }, ctx, steering) => {
   if (escort !== null && !Object.hasOwn(steering.escorts, escort)) return badArgs(`no escort ${escort}`);
   if (fact.values.guard === escort) return wrong(escort ? `${escort} is plane guard` : 'no ship is plane guard');
@@ -102,8 +109,8 @@ module.exports = defineFact({
   placeKinds: ['ship'],
   states: ['TRACK_CONTROL', 'MANUAL'],
   initial: () => ({ state: 'TRACK_CONTROL', values: { courseDeg: null, kt: null, why: null, formation: null, stations: null, guard: null } }),
-  transitions: { take, release, form, stations, guard, lose, resume: release },
-  writers: { take: BRIDGE, release: BRIDGE, form: BRIDGE, stations: BRIDGE, guard: BRIDGE, lose: WORLD, resume: WORLD },
-  cites: { take: 'CV NATOPS 7.1', release: 'local', form: 'local', stations: 'local', guard: 'local', lose: 'local', resume: 'local' },
+  transitions: { take, release, form, stations, settle, guard, lose, resume: release },
+  writers: { take: BRIDGE, release: BRIDGE, form: BRIDGE, stations: BRIDGE, guard: BRIDGE, settle: WORLD, lose: WORLD, resume: WORLD },
+  cites: { take: 'CV NATOPS 7.1', release: 'local', form: 'local', stations: 'local', settle: 'local', guard: 'local', lose: 'local', resume: 'local' },
   persist: { version: 1, check },
 });

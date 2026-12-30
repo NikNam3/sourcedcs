@@ -6,7 +6,7 @@ import { linesOf, levelsFor } from '../app/public/js/panels/ship/marshal/marshal
 import { marshalSlots } from '../app/public/js/panels/ship/marshal/marshal-view.js';
 import { leavingLines, receiverLines, tankerLines, toGo } from '../app/public/js/panels/ship/departure/departure-model.js';
 import { departureSlots } from '../app/public/js/panels/ship/departure/departure-view.js';
-import { menuOf, DEPARTURE_MENU, MARSHAL_MENU, TANKER_MENU } from '../app/public/js/panels/ship/aircraft-menu.js';
+import { menuOf, BOARD_MENU, DEPARTURE_MENU, MARSHAL_MENU, TANKER_MENU } from '../app/public/js/panels/ship/aircraft-menu.js';
 import { versionsNow } from '../app/public/js/panels/flight/strip-actions.js';
 import { readAngels, readFuel, readMinute, readRadial } from '../app/public/js/panels/ship/board-parts.js';
 
@@ -59,6 +59,11 @@ test('the board: a flight somebody at her has in the air stands on it before it 
   assert.deepEqual([line.a.side, line.isWaiting, line.isDown], ['406', false, false]);
   load((f) => { Object.assign(recovery(f, '406'), { state: 'NONE' }); flightOf(f, '406').facts.surface.state = 'PARKED'; });
   assert.ok(!linesOf(look()).some(l => l.a.side === '406'), 'not one that stands on deck');
+});
+
+test('the board: one the server says MARSHAL has to check in stands on it, airborne or not by its strip', () => {
+  load((f) => { case3(f); Object.assign(recovery(f, '406'), { state: 'NONE' }); jetOf(f, '406').facts.launch.state = 'LAUNCHED'; f.picture.toCheckIn = [jetOf(f, '406').id]; });
+  assert.ok(linesOf(look()).some(l => l.a.side === '406'));
 });
 
 test('a visitor nobody gave a side number is called by its callsign in short', () => {
@@ -137,4 +142,9 @@ test('what is typed', () => {
   assert.deepEqual(['5.5', '12', '5.55', 'x'].map(readFuel), ['5.5', '12', null, null]);
   assert.deepEqual(['6', '2.5', '0', '100'].map(readAngels), ['060', '025', null, null]);
   assert.deepEqual(['5', '360', '361'].map(readRadial), ['005', '360', null]);
+});
+
+test('the status board\'s menu has the words of all three, each once: the server offers only what the session may say', () => {
+  const word = (text, fact = 'recovery') => ({ text, fact, subjectId: 's', hat: 'H' });
+  assert.deepEqual(menuOf([word('CKIN'), word('ZONE'), word('KILO', 'launch'), word('BINGO')], BOARD_MENU).map(x => x.word.text), ['ZONE', 'BINGO', 'CKIN', 'KILO']);
 });

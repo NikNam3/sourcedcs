@@ -1,7 +1,8 @@
 'use strict';
 
 // catapult, the place fact of one catapult: may it launch (CV NATOPS 5.2; state page machine Y). SECURED or LAUNCHING, set by
-// the Air Boss, one catapult at a time. It launches only in a window for a launch, with the ship STEADY; one the landing area
+// the Air Boss, one catapult at a time. It opens only with nothing in its way (deck/room.js onCatapult), asked when it is
+// opened and not again: afterwards the pilots taxi into its area. It launches only in a window for a launch, with the ship STEADY; one the landing area
 // crosses only while that is CLOSED (6.5), so in a window BOTH the ones clear of it launch while others land. What stands on
 // it is measured, not stored here. The world shuts it when the window is over or the ship turns, an effect when the landing
 // area is prepared (effects/rows-ship.js).
@@ -11,6 +12,9 @@ const { refuse } = require('../../refusal.js');
 const { ROLES } = require('../../../facility/roles.js');
 const { launches } = require('../../ship/windows.js');
 const { openWindow, landingAreaOf } = require('../../ship/reads.js');
+const { deckOf, onCatapult } = require('../../ship/deck/room.js');
+const { catapultNo } = require('../../ship/deck-use.js');
+const { shipAircraftOf } = require('../../ship-aircraft/reads.js');
 
 const no = (code, detail) => refuse(code, { detail });
 
@@ -26,8 +30,17 @@ function launchProblem(ctx) {
   return null;
 }
 
+/** Who stands or is towed into its way, by side number; null: nobody, or nobody works her deck. */
+function blockedProblem(ctx) {
+  const ship = ctx.lookups.shipOf(ctx.subjectId), deck = deckOf(ctx.world, ship, ctx.lookups);
+  if (!deck) return null;
+  const { blocked } = onCatapult(deck, catapultNo(ctx.subjectId));
+  const nameOf = ({ side, unit }) => side ?? shipAircraftOf(ctx.world, ship).find(a => a.unit === unit)?.side ?? 'a jet';
+  return blocked.length ? no('CATAPULT_BLOCKED', blocked.map(nameOf).join(', ')) : null;
+}
+
 const launch = (fact, args, ctx) => checkArgs(args)
-  ?? (fact.state === 'LAUNCHING' ? no('BAD_TRANSITION', 'it is LAUNCHING') : launchProblem(ctx) ?? { state: 'LAUNCHING', values: {} });
+  ?? (fact.state === 'LAUNCHING' ? no('BAD_TRANSITION', 'it is LAUNCHING') : launchProblem(ctx) ?? blockedProblem(ctx) ?? { state: 'LAUNCHING', values: {} });
 
 const secure = (fact, args) => checkArgs(args)
   ?? (fact.state === 'SECURED' ? no('BAD_TRANSITION', 'it is SECURED') : { state: 'SECURED', values: {} });

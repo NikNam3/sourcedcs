@@ -1,6 +1,7 @@
 // When a ship's route is made again, who steers her, and what a restart keeps (src/flight-runtime/ships/steering/, ADR 0224).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { steerKit, SHIP, NOW, STEERING } from './helpers/ship-steer.mjs';
@@ -286,4 +287,11 @@ test('a start she cannot make becomes the first one she can, at once; one she ca
   k.bridge('airPlan', 'change', { window: 'W1', startAt: far });
   await k.sec(2);
   assert.deepEqual([first().startAt, first().isNew], [far, undefined]);
+});
+
+test('a mission begins: each escort gets the station nearest to it', async () => {
+  const { nearestStations } = createRequire(import.meta.url)('../src/flight-runtime/ships/steering/nearest.js');
+  const at = (lat, lon) => ({ lat, lon }), places = { A: at(35, 34), B: at(35, 35), C: at(36, 34) };
+  const out = nearestStations({ A: at(35.9, 34), B: at(35.1, 34), C: at(35, 34.9) }, places, { A: [10, 1], B: [20, 2], C: [30, 3] });
+  assert.deepEqual(out, { A: [30, 3], B: [10, 1], C: [20, 2] });
 });

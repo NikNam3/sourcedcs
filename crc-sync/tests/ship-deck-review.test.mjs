@@ -242,3 +242,13 @@ test('an object DCS does not know keeps no other waiting, and is asked for less 
   assert.ok(k.deck.orders.length - before < 30, String(k.deck.orders.length - before));
   assert.equal(WING.length, Object.keys(k.values().jets).length);
 });
+
+test('the deck given to AUTO: what HANDLER held by hand is moved where it is in the way again', () => {
+  const k = deck();
+  k.say('DECK HAND');
+  k.say('TOW 405 100/4/90');
+  k.run(6);
+  assert.equal(k.cold('405').isByHand, true);
+  k.say('DECK AUTO');
+  assert.equal(k.cold('405').isByHand, false);
+});

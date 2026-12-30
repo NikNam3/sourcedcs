@@ -55,7 +55,7 @@ const distanceTo = (outline) => (p) => (G.isInside(outline, p) ? 0 : G.toEdge(ou
 /** (p, type) => whether one that stands at p keeps nothing of all that from its use, however near the deck's edge it is. */
 function clearOf(q) {
   const bands = [...bandsOf(q), distanceTo(q.plan.island), ...q.lifts.map(no => distanceTo(q.plan.elevators[no].opening))], ways = keptWays(q.plan, q.setFor);
-  return (p, type) => !isLaunchArea(q.plan, q.setFor, p, type) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
+  return (p, type) => !isLaunchArea(q.plan, q.setFor, p, type) && !(q.setFor !== 'LAUNCH' && G.isInLandingArea(q.plan, { ...p, type })) && circlesOf(p).every(c => bands.every(band => band(c) >= TYPES[type].halfWidthM + BESIDE_M)) && !isOnWay(ways, p, type);
 }
 
 const isOnDeck = (plan, p) => C.isInner(plan, C.cellsOf(plan).of(p)) || (mayStandAt(plan, p) && areWheelsOn(plan, p));

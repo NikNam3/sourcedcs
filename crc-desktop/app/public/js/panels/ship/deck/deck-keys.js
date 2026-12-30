@@ -11,7 +11,8 @@ import { catapultOf } from './deck-model.js';
 
 const SETS = [['LAUNCH', 'Bow clear, cold jets aft, the spots 5 to 8 free for players'], ['RECOVERY', 'Landing area, stern and island clear, cold jets on the bow'], ['BOTH', 'Catapults 1 and 2 and the landing area clear; most jets go below']];
 /** Every jet stands as this wants it, or is on its way there: one more press would move nothing. */
-const isSetFor = (look, v) => Boolean(look.picture.deck?.isWorked) && look.facts.deckJets.values.setFor === v && look.picture.deck.minutes[v] === 0;
+/** Lit only when nothing is left to do: for a recovery also nobody and nothing in the landing area, whoever put it there. */
+const isSetFor = (look, v) => Boolean(look.picture.deck?.isWorked) && look.facts.deckJets.values.setFor === v && look.picture.deck.minutes[v] === 0 && (v === 'LAUNCH' || !(look.picture.deck.area ?? []).length);
 const group = (name, keys) => html`<div class="grp"><i>${name}</i><div>${keys}</div></div>`;
 const wide = (key) => keyButton({ ...key, cls: 'w' });
 

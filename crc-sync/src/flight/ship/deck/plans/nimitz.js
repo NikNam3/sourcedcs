@@ -4,7 +4,8 @@
 // from the bow, clockwise. Data only; what is done with it is in geometry.js. Measured for the panel's approved mockup from DCS's ship and two
 // photos from above (docs/superpowers/specs/CARRIER-HANDOFF.md, "FLIGHT DECK").
 //   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
-//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
+//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultFoul the painted foul lines of those that have
+//                  them, port and starboard as [[ahead, right], …] · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
 //                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
 //   taxi           spot -> the way DCS's tanker took from there to its catapult, [ahead, right]: measured on the ship on 2026-12-28 (it launched and touched nothing). From a spot without one a
 //                  way is searched
@@ -41,8 +42,15 @@ module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
     [-117.2, -38.4], [13, -37.8], [22, -39.2], [35, -41.2], [64.5, -41.2], [94, -19.2], [102, -18.2], [150, -14.4]],
   island: [[-64, 24.7], [-41.6, 23.6], [-35.5, 25.3], [-35, 38.5], [-44, 41.5], [-71, 42], [-76.6, 38], [-74, 31], [-66, 30]],
-  landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75 },
+  // `halfWidth` the white edge lines, for the lanes beside it; `foul` the red-and-white lines no jet or wingtip may cross, [metres along the middle line from its
+  // point, metres right of it], as the deck is painted (crc-desktop panels/ship/deck/deck-paint-nimitz.js FOUL)
+  landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75,
+    foul: { starboard: [[-107, 15.5], [-68.3, 15.5], [-64.6, 19.2], [-22, 19.2], [32, 15.9], [142, 15.9]], port: [[-75, -19.5], [46, -19.5]] } },
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
+  catapultFoul: {
+    1: { port: [[43.5, 9.8], [168, 5.7]], starboard: [[50, 33], [77, 31]] },
+    2: { port: [[43.5, -8.6], [100.3, -18.2]], starboard: [[47.7, 6.2], [156, -4]] },
+  },
   catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
   taxi: { 5: [[-11, 34], [-11, 30], [6, 9], [32, 8], [36, 11], [43, 19], [49, 19], [55, 19], [59, 18]] },
   elevators: {

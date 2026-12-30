@@ -26,6 +26,7 @@ const { LIMITS, MINUTE_MS } = require('../../../flight/ship/limits.js');
 const { isToLock } = require('../../../flight/ship/due.js');
 const { holdsShip, deckIsOpen, windowsOf } = require('../../../flight/ship/reads.js');
 const { placesOf, orderedStations } = require('../../../flight/ship/formations.js');
+const { nearestStations } = require('./nearest.js');
 const { ROLES } = require('../../../facility/roles.js');
 const { createWorldSend } = require('../../world-feed/world-send.js');
 const { createSeaCharts } = require('./sea-charts.js');
@@ -100,6 +101,17 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
     return isMoved;
   }
 
+  /** Each escort gets the station nearest to it, once: when a mission begins and all of them are seen. */
+  function settleStations(ship) {
+    const order = orderOf(ship), formation = formationNow(ship);
+    if (order.state !== 'TRACK_CONTROL' || order.values.stations !== null || !formation) return;
+    const { name, stations } = orderedStations(store.world(), ship, steering.get(ship));
+    if (!Object.keys(stations).every(id => formation.escorts[id])) return;
+    const places = Object.fromEntries(Object.entries(formation.stations).map(([id, station]) => [id, stationAt(formation.route, station, formation.now)]));
+    if (!Object.values(places).every(Boolean)) return;
+    sender.send({ source: 'world', subjectId: ship, fact: 'shipOrder', kind: 'settle', args: { formation: name, stations: nearestStations(formation.escorts, places, stations) } });
+  }
+
   function steer(ship, wind) {
     const her = ships.positionOf(ship);
     if (!her) return;
@@ -114,6 +126,7 @@ function createSteering({ env, directory, store, ships, areas, terrainStore, wea
     const edgeMin = isHeld || order.state === 'MANUAL' ? edgeMinOf(chart, her, her.courseDeg, her.kt) : null;
     noteEdge(ship, edgeMin, now);
     if (!isSteered(ship)) return;
+    settleStations(ship);
     const due = helm.due(ship, { order, route, her, edgeMin, isHeld, isDeckOpen: deckIsOpen(world, ship, lookupsFor(world)),
       isBridgeStaffed: bridges.get(ship).some(p => staffing.staffed(p)), tryPlan: () => keeper.tryPlan(situation), wallNow: wallClock.now() });
     if (due && sender.send({ source: 'world', subjectId: ship, fact: 'shipOrder', ...due })) keeper.keep({ ...situation, world: store.world() });

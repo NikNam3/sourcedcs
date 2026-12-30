@@ -25,7 +25,7 @@ const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true });
 const OVER = ['DONE', 'CANCELLED'];
 
 export const NO_PICTURE = Object.freeze({ at: null, motion: null, wind: null, overDeck: null, ordered: null, intoWind: null, windows: {}, maxCrossKt: null, deckDeg: 0, sunsetAt: null, formation: null,
-  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, late: {}, rejoin: {}, gaps: [], area: null, diverts: [], proposed: { approachAt: {}, angels: {}, approach: {}, level: {}, next: {} }, canLaunch: [], deck: null });
+  weather: null, escorts: [], jets: [], cameBack: [], marshalDme: {}, toCheckIn: [], late: {}, rejoin: {}, gaps: [], area: null, diverts: [], proposed: { approachAt: {}, angels: {}, approach: {}, level: {}, next: {} }, canLaunch: [], deck: null });
 
 export const shipIds = () => flightPlaces().filter(p => p.placeKind === 'ship').sort(byId).map(p => p.id);
 /** Whether a Position of this session works on one of them; else they are seen from outside (crc-sync flight-runtime/wire/ship-view.js). */

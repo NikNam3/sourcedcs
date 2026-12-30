@@ -4,10 +4,13 @@
 //   39  the landing area is prepared: the catapults it crosses are secured
 //   40  a window that ran is over: after a recovery the landing area closes and the Delta ends, after a launch the catapults
 //       are secured. A launch that ends leaves a landing area prepared for the next recovery alone
+//   41  the deck is given to AUTO: what HANDLER held by hand is let go, and it is set anew
 
 const { factChange, input, row } = require('./kit.js');
 const { lands, launches, isRunning, isOver } = require('../ship/windows.js');
 const { landingAreaOf, launchingCatapults } = require('../ship/reads.js');
+
+const { deckOf } = require('../ship/deck/room.js');
 
 const shut = (ids) => ids.map(id => input(id, 'catapult', 'shut'));
 
@@ -32,5 +35,8 @@ module.exports = [
       ...(launches(w) ? shut(launchingCatapults(world, ship, ctx.lookups)) : []),
     ];
   }),
+
+  row('60', 'local', (c, world, ctx) => (factChange(c, 'deckCrew', ['auto']) && deckOf(world, c.subjectId, ctx.lookups)
+    ? [input(c.subjectId, 'deckJets', 'release')] : [])),
 ];
 module.exports.endedBy = endedBy;

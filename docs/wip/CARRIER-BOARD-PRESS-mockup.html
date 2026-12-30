@@ -1,0 +1,329 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Which values can be pressed</title><style>/* Every ground, line and text colour of the client. A theme is `--bg`, `--text` and `--text-hi`; the rest is mixed from them, so a
+   new one is three values. No other file writes a grey (tests/theme.test.mjs). The maps have colours of their own (js/map-style.js). */
+
+body, .theme-tile { /* .theme-tile: the settings show each theme in its own colours */
+  --bg: #0e1114;
+  --text: #d8e0e6;
+  --text-hi: #fff;          /* the one thing to read first, and what the pointer is on */
+  --raised: 7%;             /* how far a box stands off the ground, in per cent of the text colour */
+  --dim: 62%;               /* how much of the text colour a label or a remark has */
+}
+body.light, .theme-tile.light { --bg: #edecea; --text: #1a1917; --text-hi: #000; }
+/* Black and white: one ground and one text colour. Lines, a pressed or hovered thing and what is off are the only greys left. */
+body.black-white, .theme-tile.black-white { --bg: #000; --text: #fff; --raised: 0%; --dim: 100%; }
+body.black-white.light, .theme-tile.black-white.light { --bg: #fff; --text: #000; }
+/* The sign-on map is black, white and grey in every theme. */
+#sign-on { --bg: #000; --text: #ccc; --text-hi: #fff; --raised: 7%; --dim: 62%; }
+
+body, #sign-on, .theme-tile {
+  --bg-2: color-mix(in srgb, var(--text) var(--raised), var(--bg));  /* a box: a strip, a chip, a tab */
+  --bg-3: color-mix(in srgb, var(--text) 14%, var(--bg));            /* pressed, picked or under the pointer */
+  --line: color-mix(in srgb, var(--text) 18%, var(--bg));
+  --line-2: color-mix(in srgb, var(--text) 32%, var(--bg));          /* a line that must be seen: a button, a field */
+  --text-off: color-mix(in srgb, var(--text) 38%, var(--bg));        /* off or disabled only */
+  --text-dim: color-mix(in srgb, var(--text) var(--dim), var(--bg));
+
+  /* Colour carries meaning or nothing: amber is "waiting on you / blocked", orange-red "something failed", red danger. */
+  --attn: #e0a83c;
+  --attn-text: #ffe0a8;
+  --bad: #ff8a4c;
+  --bad-text: #ffd2bd;
+  --danger: #ff5c5c;
+  --go: #4a7dbf;            /* the one filled button */
+  --go-hover: #5a8fd4;
+  --go-text: #fff;
+  --focus: #6fb3ff;         /* the keyboard's, and what a click takes */
+  --target: #9cc9ff;        /* the flight the typed words go to */
+}
+body.light { --attn: #8a5a00; --attn-text: #6a4400; --bad: #b03a00; --bad-text: #7a2800; --danger: #c01818; --focus: #1f6fc4; --target: #1a5a9e; }
+
+/* dockview's own variables: its colours are the theme's. */
+body .dockview-theme-abyss {
+  --dv-group-view-background-color: var(--bg);
+  --dv-tabs-and-actions-container-background-color: var(--bg);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--bg-3);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--bg-2);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-activegroup-visiblepanel-tab-color: var(--text-hi);
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-tab-divider-color: var(--line);
+  --dv-separator-border: var(--line);
+  --dv-paneview-header-border-color: var(--line);
+}
+
+/* What every panel of a ship shares (js/panels/ship/ship-panel.js, crc-sync docs/adr/0226): a display with a layout of its own that grows with the
+   panel, the question which ship, and the line of a refusal. The colours are each display's own, in every theme: they copy real ones. */
+
+.ship-panel { height: 100%; overflow: auto; background: #000; }
+.ship-panel :is(i, em) { font-style: normal; }
+.ship-panel button { cursor: pointer; }
+.ship-panel button:disabled { cursor: default; }
+.ship-panel button:focus-visible, .ship-panel svg :focus-visible { outline: 2px solid #6db3f2; outline-offset: -1px; }
+.ship-panel [data-s="said"] { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.ship-panel [data-s="said"] span { display: inline-block; margin: 0 0 6px 12px; padding: 1px 8px; background: #fff; color: #000; font: 700 12px/18px Arial, 'Liberation Sans', sans-serif; }
+.ship-panel > :first-child { position: relative; display: flex; flex-direction: column; }
+/* What takes the room the rest leaves: a picture as large as fits, its sides as `--ratio` says; or a board's lines, which share it and scroll when there
+   are too many. */
+.ship-fit { --ratio: 1; flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; display: grid; place-content: center; }
+.ship-fit.top { align-content: start; }
+.ship-panel .ship-fit > * { width: min(100cqw, calc(100cqh * var(--ratio))); height: auto; aspect-ratio: var(--ratio); }
+.ship-panel .lines { flex: 1 1 0; min-height: 0; overflow: auto; }
+.ship-panel .lines > table { height: 100%; }
+.ship-panel > .ship-which { display: flex; flex-direction: row; gap: 6px; padding: 12px; }
+.ship-which button { font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; padding: 5px 12px; background: #23272a; color: #fff; border: 1px solid #7b8184; }
+.ship-ask { width: 84px; margin-bottom: 3px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-2); padding: 2px 6px; }
+.ship-ask.bad { border-color: var(--bad); }
+.ship-choice { display: block; width: 100%; font: inherit; color: var(--text); background: none; border: 0; padding: 4px 8px; text-align: left; cursor: pointer; }
+.ship-choice:hover:not(:disabled), .ship-choice.on { background: var(--bg-3); color: var(--text-hi); }
+.ship-choice:disabled { color: var(--text-off); cursor: default; }
+
+/* The tower's and CATCC's displays of a ship. `.twr`: the wind repeater (MORIAH MFCR-15) over a grey box of push buttons. `.isis`: the status screens
+   (ISIS), white on slate. Colours of their own, in every theme. The font stands in for theirs (fonts/board/README.txt). */
+
+@font-face { font-family: Board; font-weight: 700; src: url(../fonts/board/texgyreadventor-bold.otf); }
+
+.twr { --gn: #7ed321; --ye: #f2d21b; --red: #ff3b30; --on: #2fd445; --rule: #6d7278; background: #0b0c0e; color: #fff; font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; font-variant-numeric: tabular-nums; }
+.twr * { box-sizing: border-box; }
+.twr svg { display: block; user-select: none; }
+.twr svg text { font: 700 12px Arial, 'Liberation Sans', sans-serif; fill: #fff; font-variant-numeric: tabular-nums; }
+.twr svg .ye { fill: var(--ye); }
+.twr svg .rd { fill: var(--red); }
+
+/* PRIFLY */
+.pwind .bx { fill: none; stroke: var(--rule); }
+.twr .pwind .dv { font-size: 24px; }
+.twr .pwind .cp { font-size: 9.5px; font-weight: 400; }
+.twr .pwind .gn { font-size: 15px; fill: var(--gn); }
+.pwind .ye:not(.dv) { paint-order: stroke; stroke: #0b0c0e; stroke-width: 4px; }
+.pwind .gr { fill: none; stroke: #d9dcdf; stroke-width: .7; }
+.pwind .okw { fill: #3d5fd0; }
+.pwind .wdot { stroke: #000; stroke-width: 1.5; }
+.pwind .wdot.gd { fill: var(--gn); }
+.ship-panel:has(> .prifly) { container-type: size; }
+.prifly { height: 100%; }
+.pw { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; }
+.pleast.pbar { position: absolute; right: 10px; bottom: 10px; display: block; padding: 0; background: none; border: 0; }
+.pnext, .plights { flex: 1; display: flex; gap: 3px; }
+.pnext span { flex: 1; height: 28px; display: grid; place-items: center; background: #1b1a16; border: 2px solid #2b2e30; border-radius: 2px; color: #77715f; }
+.pnext .on { background: #ffd76a; color: #000; box-shadow: 0 0 9px #ffc83d; }
+.pbar { display: grid; grid-template-columns: 104px 104px minmax(0, 1fr); gap: 12px 18px; padding: 12px 14px 14px; background: #54595c; border-top: 2px solid #878d90; }
+.pbar i { display: block; margin-bottom: 5px; font: 700 10px/12px Arial, 'Liberation Sans', sans-serif; color: #fff; white-space: nowrap; }
+.pbar .grp > div { display: flex; gap: 3px; height: 32px; align-items: center; }
+.pbar button { height: 30px; min-width: 32px; padding: 0 8px; font: inherit; background: #23272a; color: #fff; border: 1px solid; border-color: #7b8184 #15181a #15181a #7b8184; border-radius: 2px; white-space: nowrap; }
+.pbar button:hover:not(:disabled) { background: #353a3e; }
+.pbar button.on, .pbar button.on:hover:not(:disabled) { background: #f1f2f2; color: #000; }
+.pbar button:disabled { color: #767c80; opacity: 1; }
+.pbar button.on:disabled { background: #9da2a4; color: #23272a; }
+.pbar button.ai { position: relative; }
+.pbar button.ai::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ye); }
+.pbar button.wide { width: 104px; padding: 0; }
+.pbar button.ask, .pbar button.ask:hover:not(:disabled) { background: var(--ye); color: #000; }
+.pbar .grp > div:has(> :nth-child(4)) button { min-width: 0; width: 24px; padding: 0; }
+.pbar button.all.on:disabled { background: #f1f2f2; color: #000; }
+.pbar .read { width: 104px; height: 28px; display: flex; justify-content: center; align-items: center; gap: 8px; background: #15181a; font-size: 15px; }
+.pbar .read b { color: var(--ye); }
+.pbar .lamp { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 3px solid #c9cdcf; margin-right: 5px; }
+.pbar .lamp.r, .pbar .lamp.r:hover:not(:disabled) { background: #4a1512; }
+.pbar .lamp.g, .pbar .lamp.g:hover:not(:disabled) { background: #113d1c; }
+.pbar .lamp.r.on, .pbar .lamp.r.on:hover:not(:disabled) { background: var(--red); box-shadow: 0 0 9px var(--red); }
+.pbar .lamp.g.on, .pbar .lamp.g.on:hover:not(:disabled) { background: var(--on); box-shadow: 0 0 9px var(--on); }
+.pbar .stat { width: 74px; height: 28px; display: grid; place-items: center; background: #15181a; color: #000; }
+.pbar .stat.g { background: var(--on); }
+.pbar .stat.r { background: var(--red); }
+/* One row for each thing the Air Boss works at; beside the wind where the panel is wide. */
+.pbar.prows { display: flex; flex-direction: column; justify-content: space-evenly; gap: 0; padding: 4px 12px 8px; }
+.prow { display: flex; align-items: flex-end; gap: 9px; padding: 6px 0 7px; }
+.prow + .prow { border-top: 1px solid #3f4447; }
+.prow h3 { flex: 0 0 60px; margin: 0; font: 700 11px/30px Arial, 'Liberation Sans', sans-serif; color: #c9cdcf; }
+.prow i { min-height: 12px; margin-bottom: 3px; }
+.prow .end { margin-left: auto; }
+.pbar.prows .prow button:not(.lamp) { min-width: 26px; width: auto; padding: 0 7px; }
+.pbar.prows .prow button.wide { min-width: 62px; }
+.prow .lamp { width: 30px; height: 30px; margin-right: 2px; }
+.prow .stat { width: 56px; font-size: 12px; }
+.pbar.prows .prow .plights button { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 12px; }
+.pbar.prows .prow .plights button.on:disabled { background: #f1f2f2; color: #000; }
+@container (max-width: 425px) {
+  .prow { gap: 6px; }
+  .prow h3 { flex-basis: 56px; font-size: 10px; }
+  .prow .read { width: 96px; }
+}
+@container (max-width: 395px) {
+  .prow { flex-wrap: wrap; row-gap: 3px; }
+  .prow h3 { flex-basis: 100%; line-height: 12px; }
+}
+@container (min-width: 700px) {
+  .ship-panel > .prifly { flex-direction: row; }
+  .pbar.prows { flex: 0 0 436px; border-top: 0; border-left: 2px solid #878d90; }
+}
+
+/* The status screens */
+.isis { --bg2: #1b2327; --hd: #3b474c; --ru: #aeb6b8; --rv: #66716f; --tx: #f4f6f5; --or: #ff5a36; --gn2: #46e06a; background: var(--bg2); color: var(--tx); font: 700 18px/21px Board, 'URW Gothic', 'Century Gothic', sans-serif; }
+.isis :is(button, input, i, b, h3) { font: inherit; }
+.isis table { margin: 0; width: 100%; table-layout: fixed; border-collapse: collapse; }
+.isis :is(th, td) { height: 24px; padding: 3px 3px 0; border: solid var(--rv); border-width: 0 1px; border-block: 1px solid var(--ru); font: inherit; color: var(--tx); text-align: center; white-space: nowrap; overflow: hidden; }
+.isis tr > :first-child { border-left: 0; }
+.isis tr > :last-child { border-right: 0; }
+.isis thead th { background: var(--hd); }
+.isis .cs { color: var(--or); }
+.isis .gone > *, .isis .gone button { color: #919b9b; }
+.isis td button { background: none; border: 0; padding: 0; color: inherit; }
+.isis td button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.isis .can { cursor: pointer; }
+.isis .can:hover > * { background: #2c383d; }
+.isis .can > .wr { cursor: text; }
+.isis .can > .wr:hover { background: #46565d; outline: 1px solid #c9d2d5; outline-offset: -1px; }
+.isis :is(td, th):has(.em) { background: var(--or); }
+.isis :is(td, th) .em { color: #fff; }
+.isis :is(td, th):has(.ask) { background: var(--ye); }
+.isis :is(td, th) .ask { color: #000; }
+.sboard .evs { table-layout: auto; background: var(--hd); }
+.sboard .evs td { height: 27px; padding: 4px 10px 0; text-align: left; border-inline: 0; border-top: 0; }
+.sboard .evs b { margin: 0 7px 0 3px; }
+.sboard .evs .live { background: #5d6d73; }
+
+/* RACETRACK */
+.race .ln { fill: none; stroke: #b4bac0; stroke-width: 2; }
+.race :is(.hull, .pl) { fill: var(--tx); }
+.race :is(.pl.em, text.em, text.low, text.hold) { fill: var(--or); }
+.race :is(.pl.ask, text.ask) { fill: var(--ye); }
+.race text.gn { fill: var(--gn2); }
+.race svg text { font: 700 15px Board, 'URW Gothic', 'Century Gothic', sans-serif; paint-order: stroke; stroke: var(--bg2); stroke-width: 4px; }
+.race svg text.sd { font-size: 18px; }
+.race svg text.mi { font-size: 14px; }
+.race svg text.clk { font-size: 20px; }
+.race .hit { fill: none; pointer-events: all; }
+.race .can:hover .hit { fill: #2c383d; }
+
+/* The written boards: MARSHAL, DEPARTURE */
+.bhead { display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 3px 10px 0; background: var(--hd); }
+.bhead > * { display: flex; gap: 7px; padding: 0; border: 0; background: none; color: var(--tx); }
+.bhead button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.bhead button:disabled { opacity: 1; }
+.bhead b.attn { background: var(--or); padding: 0 5px; }
+.bhead b.hand { color: var(--ye); }
+.isis td :is(button, span).m-sug { color: #a3adad; text-decoration: underline dotted; text-underline-offset: 4px; }
+.isis td button + :is(.m-sug, small), .isis td .nx { margin-left: 5px; }
+.isis td .nx { font: 700 13px/18px Board, 'URW Gothic', 'Century Gothic', sans-serif; }
+.isis :is(td, th):has(.attn) { background: var(--or); }
+.isis th button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.isis th button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.isis td .rmk { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.isis td small { font: 700 13px/18px Board, 'URW Gothic', 'Century Gothic', sans-serif; }
+.isis td .ok { color: var(--gn2); }
+.isis td.hose { background: #1f5c33; }
+.isis td .hawk { color: var(--ye); }
+.dcols { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 522px minmax(0, 1fr); }
+.dl > table { height: 100%; }
+.dl { position: relative; border-right: 2px solid var(--ru); }
+.dgo { position: absolute; right: 0; bottom: 0; width: 127px; background: var(--bg2); display: grid; justify-items: center; padding-top: 3px; border-top: 1px solid var(--ru); }
+.dgo .lc { width: 100%; text-align: center; background: #2f62d8; padding-top: 3px; }
+.dr { display: flex; flex-direction: column; justify-content: space-between; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr) 148px; font-size: 15px; }
+.dt table + table { border-left: 2px solid var(--ru); }
+.departure .notes h3 { margin: 0; height: 25px; padding-top: 3px; text-align: center; background: var(--hd); border-block: 1px solid var(--ru); }
+.departure .notes :is(p, button) { display: block; width: 100%; height: 25px; margin: 0; padding: 3px 5px 0; box-sizing: border-box; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--ru); color: var(--tx); }
+
+/* FLIGHT DECK: the deck from above over the boards beside it */
+.fdeck .soon, .fdeck .late { background: var(--ye); color: #000; padding: 3px 8px 0; }
+.fdeck .late { background: var(--or); color: #fff; }
+.fdeck svg { background: #000; touch-action: none; }
+.fdeck .dtabs { display: grid; grid-template-columns: 460fr 250fr 180fr 290fr; border-top: 2px solid var(--ru); }
+.fdeck .dtabs > * + * { border-left: 2px solid var(--ru); }
+.fdeck .dtabs table { font-size: 16px; align-self: start; }
+.fdeck .dtabs :is(th, td) { vertical-align: middle; line-height: 20px; }
+.fdeck .dtabs tr { height: 25px; }
+.fdeck .hang { max-height: 276px; overflow-y: auto; }
+.fdeck .hang thead th { position: sticky; top: 0; }
+.fdeck tr.live > *, .fdeck tr.live:hover > * { background: #5d6d73; }
+.fdeck .dalarm { border-top: 2px solid var(--ru); }
+.fdeck .ok { color: var(--gn2); }
+.fdeck .m-sug { color: #a3adad; text-decoration: underline dotted; text-underline-offset: 4px; }
+.dbar { display: block; font: 700 13px/16px Arial, 'Liberation Sans', sans-serif; user-select: none; }
+.isis .dbar :is(button, span) { font: inherit; }
+.isis .dbar i { font: 700 10px/12px Arial, 'Liberation Sans', sans-serif; }
+.dbar .line { display: flex; gap: 26px; }
+.dbar .line + .line { margin-top: 12px; }
+.pbar.dbar button { min-width: 38px; width: auto; padding: 0 8px; }
+.pbar.dbar button.w { width: 96px; padding: 0; }
+.isis .dbar .win { display: flex; align-items: center; justify-content: center; width: 195px; height: 30px; background: #0b0c0e; border: 1px solid; border-color: #2f3234 #878d90 #878d90 #2f3234; font-size: 15px; }
+.fdeck .hull { fill: #26282a; stroke: #868c92; }
+.fdeck :is(.lift, .liftr, .box) { fill: none; stroke: #a68f45; stroke-width: .8; }
+.fdeck .liftr { stroke: #8e3a2c; stroke-width: 1.2; }
+.fdeck .lift { stroke: #c9a227; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.fdeck .hole { fill: #000; stroke: #c9a227; stroke-width: 1.2; }
+.fdeck .hole.mv { fill: #131516; stroke: #fff; }
+.fdeck svg .ln { fill: #fff; }
+.fdeck .jbd { fill: #3a3d3f; stroke: #a68f45; stroke-width: .9; }
+.fdeck .isl { fill: #0b0c0d; stroke: #6a7076; }
+.fdeck .wht { fill: #c9cbc8; }
+.fdeck .gold { fill: #e0aa1e; }
+.fdeck :is(.thin, .trk) { fill: none; stroke: #c9cbc8; stroke-width: .8; }
+.fdeck :is(.red, .dash) { fill: none; stroke: #d8382b; stroke-width: 1.7; }
+.fdeck .dash { stroke: #eceeea; stroke-dasharray: 4.6 4.6; }
+.fdeck .wire { fill: none; stroke: #8e9296; stroke-width: .8; }
+.fdeck .num { fill: none; stroke: #b4b6b3; stroke-width: .8; }
+.fdeck .edge { fill: none; stroke: #c9cbc8; stroke-width: 1.6; }
+.fdeck .hel { fill: none; stroke: #85898c; stroke-width: 1; }
+.fdeck .zone { fill: none; stroke: #7a6a35; stroke-width: .7; }
+.fdeck .shv { fill: #a9aba8; }
+.fdeck svg text { font: 700 9.5px Board, 'URW Gothic', 'Century Gothic', sans-serif; pointer-events: none; }
+.fdeck svg .hn { font-size: 8px; fill: #85898c; }
+.fdeck svg .cn { font-size: 12px; fill: #e6e8e6; }
+.fdeck svg .cn.no { fill: var(--ye); }
+.fdeck .jt { cursor: grab; }
+.fdeck .jt.hot { cursor: pointer; }
+.fdeck .ac { fill: #8b969f; stroke: #000; stroke-width: .3; }
+.fdeck .top { fill: none; stroke: #3c444b; stroke-width: .28; }
+.fdeck .top.E2 { fill: #a9b3bb; }
+.fdeck .hot .ac { fill: #fff; }
+.fdeck .dn .ac { fill: #4b5358; }
+.fdeck .fo .ac { fill: var(--ye); }
+.fdeck .pk .ac, .fdeck .dr .ac { fill: #4d8dff; }
+.fdeck svg :is(.jt, .dr) text { letter-spacing: -.3px; fill: #000; }
+.fdeck svg .dn text { fill: #c9cfd3; }
+.fdeck .to { fill: none; stroke: #aab2b9; stroke-width: .35; }
+.fdeck .way { fill: none; stroke: #aab2b9; }
+.fdeck .past { opacity: .3; }
+.fdeck .wt .way { stroke-dasharray: 3 4; }
+.fdeck .wt .to { stroke-dasharray: 1.2 1; }
+.fdeck :is(.open, .dr) { pointer-events: none; }
+.fdeck .open path { fill: none; stroke: #7d858b; stroke-width: 1; }
+.fdeck svg .open text { font-size: 10px; fill: #7d858b; }
+.fdeck .nx path { stroke: #fff; stroke-width: 1.4; }
+.fdeck svg .nx text { font-size: 12px; fill: #fff; }
+.fdeck .zone8 { fill: #ffffff0d; stroke: #aab2b9; stroke-width: .7; stroke-dasharray: 3 3; }
+
+html,body{margin:0;background:#101416;color:#c9d2d5;font:13px system-ui;height:auto;overflow:auto}
+.pick{display:flex;gap:6px;padding:10px}.pick button{font:inherit;background:#222a2e;color:inherit;border:1px solid #46565d;padding:5px 12px;cursor:pointer}.pick button.on{background:#46565d}
+.stage{width:880px;height:684px;margin:0 10px;position:relative}.stage>.ship-panel,.stage .twr{width:880px;height:684px}
+/* A: a corner mark on what can be changed */
+.a .isis td.wr,.a .isis th.wr{position:relative}
+.a .isis .wr::after{content:'';position:absolute;right:1px;bottom:1px;border-left:6px solid transparent;border-bottom:6px solid #8d9a9f}
+/* B: what can be changed stands in a faint box */
+.b .isis .wr{box-shadow:inset 0 0 0 1px #6b797f;background:#1d2427}
+/* the row's menu, in A and B */
+.a .isis tr.can td:last-child::after,.b .isis tr.can td:last-child::after{content:'\22EF';float:right;color:#a3adad;font-weight:700;padding:0 4px}
+.menu{position:absolute;display:none;background:#1a2023;border:1px solid #8d9a9f;padding:4px 0;min-width:170px;z-index:9}.menu div{padding:4px 12px}.menu div:hover{background:#46565d}
+</style></head><body><div class="pick"><button data-k="now" class="on">NOW</button><button data-k="a">A  corner mark</button><button data-k="b">B  boxed</button></div>
+<div class="stage ship-panel"><div class="twr isis sboard"><table class="evs"><tbody data-s="events"><tr><td>EVENT <b>1</b></td><td class="">CASE <b class="cs">1</b> LAUNCH <b>–</b></td>
+  <td class="">CASE <b class="cs">3</b> RECOVERY <b>1305</b></td><td>TO GO <b>0</b></td></tr><tr><td>EVENT <b>2</b></td><td class="">CASE <b class="cs">1</b> LAUNCH <b>1400</b></td>
+  <td class="">CASE <b class="cs">3</b> RECOVERY <b>–</b></td><td>TO GO <b>0</b></td></tr><tr><td>EVENT <b>–</b></td><td class="">CASE <b class="cs">1</b> LAUNCH <b>–</b></td>
+  <td class="">CASE <b class="cs">3</b> RECOVERY <b>–</b></td><td>TO GO <b>3</b></td></tr></tbody></table><div class="lines"><table><colgroup><col style="width:52px"><col style="width:62px"><col style="width:142px"><col style="width:72px"><col style="width:42px"><col style="width:72px"><col style="width:62px"><col style="width:100px"><col><col style="width:72px"></colgroup>
+  <thead><tr><th title="Event">EVT</th><th title="Side number">SIDE</th><th title="">CALLSIGN</th><th title="">TYPE</th><th title="Up and ready">UP</th><th title="Time off">ATD</th><th title="Side number">SIDE</th><th title="Fuel state, thousands of pounds">FUEL</th><th title="">PROFILE</th><th title="Time aboard">ATA</th></tr></thead><tbody data-s="lines"><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr data-a="tell" data-v="sa91" class="can"><td data-a="event" data-v="sa91" tabindex="0" class="wr" title="Event">2</td><th scope="row" data-a="side" data-v="sa91" tabindex="0" class="wr" title="Side number, squawk 7342"><span class="">400</span></th><td data-a="callsign" data-v="sa91" tabindex="0" class="wr" title="Callsign">DAGGER400</td><td></td><td data-a="up" data-v="sa91" tabindex="0" class="wr" title="Press when the pilot says he is up and ready"><span class="m-sug">UP</span></td><td></td><th scope="row" data-a="side" data-v="sa91" tabindex="0" class="wr" title="Side number, squawk 7342"><span class="">400</span></th>
+    <td data-a="fuel" data-v="sa91" tabindex="0" class="wr" title="Fuel state, thousands of pounds"></td><td><span class=""></span></td><td></td></tr><tr data-a="tell" data-v="sa93" class="can"><td data-a="event" data-v="sa93" tabindex="0" class="wr" title="Event">2</td><th scope="row" data-a="side" data-v="sa93" tabindex="0" class="wr" title="Side number, squawk 0352"><span class="">407</span></th><td data-a="callsign" data-v="sa93" tabindex="0" class="wr" title="Callsign">407</td><td>FA18</td><td data-a="up" data-v="sa93" tabindex="0" class="wr" title="Press when the pilot says he is up and ready"><span class="m-sug">UP</span></td><td></td><th scope="row" data-a="side" data-v="sa93" tabindex="0" class="wr" title="Side number, squawk 0352"><span class="">407</span></th>
+    <td data-a="fuel" data-v="sa93" tabindex="0" class="wr" title="Fuel state, thousands of pounds"></td><td><span class=""></span></td><td></td></tr><tr data-a="tell" data-v="sa96" class="can"><td data-a="event" data-v="sa96" tabindex="0" class="wr" title="Event">2</td><th scope="row" data-a="side" data-v="sa96" tabindex="0" class="wr" title="Side number, squawk 1526"><span class="">410</span></th><td data-a="callsign" data-v="sa96" tabindex="0" class="wr" title="Callsign">410</td><td>FA18</td><td data-a="up" data-v="sa96" tabindex="0" class="wr" title="Press when the pilot says he is up and ready"><span class="m-sug">UP</span></td><td></td><th scope="row" data-a="side" data-v="sa96" tabindex="0" class="wr" title="Side number, squawk 1526"><span class="">410</span></th>
+    <td data-a="fuel" data-v="sa96" tabindex="0" class="wr" title="Fuel state, thousands of pounds"></td><td><span class=""></span></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr class="gone"><td>–</td><th scope="row"><span class="">401</span></th><td></td><td>FA18</td><td></td><td></td><th scope="row"><span class="">401</span></th>
+    <td></td><td><span class=""></span></td><td>1252</td></tr><tr data-a="tell" data-v="sa76" class="can"><td data-a="event" data-v="sa76" tabindex="0" class="wr" title="Event">–</td><th scope="row" data-a="side" data-v="sa76" tabindex="0" class="wr" title="Side number, squawk 0251"><span class="">405</span></th><td data-a="callsign" data-v="sa76" tabindex="0" class="wr" title="Callsign">DAGGER405</td><td></td><td></td><td></td><th scope="row" data-a="side" data-v="sa76" tabindex="0" class="wr" title="Side number, squawk 0251"><span class="">405</span></th>
+    <td data-a="fuel" data-v="sa76" tabindex="0" class="wr" title="Fuel state, thousands of pounds"></td><td><span class="">11.9 NM</span></td><td></td></tr><tr data-a="tell" data-v="sa78" class="can"><td data-a="event" data-v="sa78" tabindex="0" class="wr" title="Event">–</td><th scope="row" data-a="side" data-v="sa78" tabindex="0" class="wr" title="Side number, squawk 3022"><span class="">406</span></th><td data-a="callsign" data-v="sa78" tabindex="0" class="wr" title="Callsign">DAGGER406</td><td></td><td></td><td>1252</td><th scope="row" data-a="side" data-v="sa78" tabindex="0" class="wr" title="Side number, squawk 3022"><span class="">406</span></th>
+    <td data-a="fuel" data-v="sa78" tabindex="0" class="wr" title="Fuel state, thousands of pounds"><span class="">5.8</span></td><td><span class="">INBOUND</span></td><td></td></tr><tr data-a="tell" data-v="sa7" class="can"><td data-a="event" data-v="sa7" tabindex="0" class="wr" title="Event">–</td><th scope="row" data-a="side" data-v="sa7" tabindex="0" class="wr" title="Side number, squawk 2551"><span class="">727</span></th><td data-a="callsign" data-v="sa7" tabindex="0" class="wr" title="Callsign">MAULER61</td><td>S3</td><td></td><td>1227</td><th scope="row" data-a="side" data-v="sa7" tabindex="0" class="wr" title="Side number, squawk 2551"><span class="">727</span></th>
+    <td data-a="fuel" data-v="sa7" tabindex="0" class="wr" title="Fuel state, thousands of pounds"></td><td><span class="">TANKER SWEET</span></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div><div class="said" data-s="said"></div></div><div class="menu"><div>UP AND READY</div><div>CHECKED IN</div><div>ESTABLISHED</div><div>REMARK</div><div>SIDE NUMBER</div></div></div>
+<script>
+const stage=document.querySelector('.stage'),menu=document.querySelector('.menu');
+for(const b of document.querySelectorAll('.pick button'))b.onclick=()=>{for(const x of document.querySelectorAll('.pick button'))x.classList.toggle('on',x===b);stage.classList.remove('a','b');if(b.dataset.k!=='now')stage.classList.add(b.dataset.k);menu.style.display='none';};
+stage.addEventListener('click',(e)=>{const row=e.target.closest('tr.can'),cell=e.target.closest('.wr');menu.style.display='none';if(!row||cell)return;const s=stage.getBoundingClientRect();menu.style.display='block';menu.style.left=Math.min(e.clientX-s.left,680)+'px';menu.style.top=(e.clientY-s.top)+'px';});
+document.querySelector('.pick button[data-k="'+(location.hash.slice(1)||'now')+'"]').click();
+</script></body></html>

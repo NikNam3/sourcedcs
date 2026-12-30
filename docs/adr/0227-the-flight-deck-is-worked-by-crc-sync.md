@@ -50,3 +50,11 @@ A fresh review (2026-12-27) found these; each has a test (`tests/ship-deck-revie
 
 Left as they are: with `orders` turned off again the jets stored before stay on the panel until the mission restarts; a side number typed for a pilot that a cold jet has too leaves both; a changed type of a side number in the file is not seen
 until the mission restarts; within 8 m of a place the wheel's turn is replaced by the place's heading.
+
+## Amendment 2026-12-30 (live event)
+
+- Handing the deck to AUTO releases what HANDLER held by hand (`deckJets` `release`, effect row 60). Under AUTO his later tows stay, as before. At the event AUTO moved one jet of a deck full of hand-placed ones.
+- The landing area is what lies inside the painted foul lines, and nothing may cross one: a nose, a tail corner or a wingtip (wings folded) over it fouls, with no margin (human). Before it was the white edge lines, and LA read clear with a jet inside the foul lines. It costs deck room: with a launch and a recovery at once 7 jets stay on deck instead of 11, 5 with six pilots to land, and the rest goes below. DCS's first and seventh places after landing lie across the starboard line: a jet there fouls and is moved (human).
+- A catapult's area ends at its painted foul lines (`catapultFoul`, 1 and 2). One without them (3 and 4) is as wide as the widest wingspan of the air wing, half of it (12.3 m) either side of its track (human). Nose, tail or wingtip over it is in it. Before, every catapult had one width, worked out of the flown types plus 0.5 m.
+- A catapult does not open while something stands in its area (`CATAPULT_BLOCKED`), asked when it is opened only: pilots taxi into it afterwards.
+- The RESPOT key is lit only when, for a recovery, the landing area is clear too.

@@ -98,4 +98,4 @@ function onCatapult({ plan, jets, units }, no) {
   return { blocked: [...cold, ...parked], by };
 }
 
-module.exports = { APART_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, touchedAt, isLoose, isRoom, isTouched, whoIsNear, freeSpots, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };
+module.exports = { APART_M, AT_CATAPULT_M, deckOf, isCold, isIdle, goalOf, standing, standingAt, touchedAt, isLoose, isRoom, isTouched, whoIsNear, freeSpots, nextSpot, spotToOpen, landingRoom, inLandingArea, onCatapult };

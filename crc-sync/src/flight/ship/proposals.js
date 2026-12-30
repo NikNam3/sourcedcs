@@ -4,6 +4,7 @@
 //   approachTimes(world, ship, now) -> { aircraft id: ms }   an approach time for each that waits without one that fits: a minute apart, the lowest
 //        first, so that the first is over the ramp when the recovery begins (CV NATOPS 6.4.1), after a Delta so much later. None in Case I
 //   marshalDmes(world, ship)   where each of them holds: NM
+//   toCheckIn(world, ship, lookups) -> [aircraft id]   in the air, MARSHAL has it and it has not checked in: it stands in its panel
 //   popeyeLevels(world, ship) -> { aircraft id: FL }         a level for each that is in cloud at the top of its climb without one: the highest
 //        of the four nobody else on his way out has (CV NATOPS 5.13.3.6)
 //   catapultsToLaunch(world, ship, { now, lookups }) -> [catapult id]   those that do not launch and may now, by the catapult's own rule: what PRIFLY's
@@ -17,7 +18,8 @@ const { isTimeOff, waiting } = require('./waiting.js');
 const { angelsFor } = require('./marshal-stack.js');
 const { isRefusal } = require('../refusal.js');
 const catapult = require('../facts/place/catapult.js');
-const { flightOfShipAircraft, shipAircraftOf } = require('../ship-aircraft/reads.js');
+const { flightOfShipAircraft, shipAircraftOf, isOnDeck } = require('../ship-aircraft/reads.js');
+const { ROLES } = require('../../facility/roles.js');
 
 const LEVELS = Object.freeze([220, 210, 200, 190]);
 const FIRST_FT = 6000, BEHIND_NM = 15; // the lowest holds here; each 1,000 ft a mile farther out
@@ -59,7 +61,12 @@ function marshalDmes(world, ship) {
   return Object.fromEntries(waiting(world, ship).filter(a => !a.facts.recovery.values.zone && altOf(world, a) !== null).map(a => [a.id, Math.round(BEHIND_NM + altOf(world, a) / 10)]));
 }
 
+function toCheckIn(world, ship, lookups) {
+  const isMarshals = (a) => { const holder = flightOfShipAircraft(world, a.id)?.facts.control.values.holder; return Boolean(holder) && lookups.roleOf(holder) === ROLES.CV_MARSHAL; };
+  return shipAircraftOf(world, ship).filter(a => a.facts.recovery.state === 'NONE' && a.facts.tanker.state === 'NONE' && !isOnDeck(world, a) && isMarshals(a)).map(a => a.id);
+}
+
 const catapultsToLaunch = (world, ship, ctx) => ctx.lookups.catapultsOf(ship)
   .filter(id => !isRefusal(catapult.transitions.launch(world.places[id].facts.catapult, {}, { ...ctx, world, subjectId: id })));
 
-module.exports = { approachTimes, marshalDmes, popeyeLevels, catapultsToLaunch, LEVELS };
+module.exports = { approachTimes, marshalDmes, toCheckIn, popeyeLevels, catapultsToLaunch, LEVELS };

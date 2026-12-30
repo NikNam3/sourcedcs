@@ -1116,6 +1116,7 @@
    "buildThemeTab"
   ],
   "panels/ship/aircraft-menu.js": [
+   "BOARD_MENU",
    "DEPARTURE_MENU",
    "MARSHAL_MENU",
    "TANKER_MENU",
@@ -1371,8 +1372,8 @@
    "marshalSlots"
   ],
   "panels/ship/once-more.js": [
-    "isAdding",
-    "sendAdding"
+   "isAdding",
+   "sendAdding"
   ],
   "panels/ship/parts.js": [
    "alarms",
