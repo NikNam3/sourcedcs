@@ -39,7 +39,7 @@ text = lambda x, y, s, t, more='': f'<text x="{x:.0f}" y="{y:.0f}" font-size="{s
 
 # the flows of the jobs, side by side in one frame; a step carries what it looks at and whom it gives a task
 import flows as FL
-FL.check({m['id']: m['states'] for m in MACHINES + SHIP}, {m['id']: re.split(r'[,:] ', m.get('values', '') or '') for m in MACHINES + SHIP})
+FL.check({m['id']: m['states'] for m in MACHINES + SHIP}, {**{m['id']: re.split(r'[,:] ', m.get('values', '') or '') for m in MACHINES + SHIP}, 'Y': ['jet of its crew']})
 NAMED = {m['id']: m['name'] for m in MACHINES + SHIP}
 def flowSource(f):
     no, c = FL.numbered(f), COLOR['Q']; o = [f'digraph{{rankdir=TB;nodesep=.3;ranksep=.35;node[fontname="Arial",fontsize=14,style="filled,rounded",color="{c}",fillcolor=white];edge[fontname="Arial",fontsize=14,color="{c}",fontcolor="{c}",arrowsize=.8];"_"[shape=circle,label="",width=.2,fillcolor="{c}"];"_"->"{f["start"]}";']

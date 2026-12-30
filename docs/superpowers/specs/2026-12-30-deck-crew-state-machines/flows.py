@@ -1,8 +1,9 @@
 """What a job does while it is WORKING: one control flow graph for each kind, and small flows that others call. The job holds the step it is at in each flow it is in, nothing else.
-Four actions, each a call with its blanks filled in:
+Five actions, each a call with its blanks filled in:
   ('go', who, where, next)              by a static route, or 'go along' by a dynamic one to a place at a moving thing (DYNAMIC); over when his movement says THERE. What hangs on him comes along; beside a moving thing he then stays with it
   ('work', who, thing, new state, next)  he goes to the thing himself; over when the thing says that state
   ('hand', who, 'to DCS' | 'back to us', next)   DCS's own catapult crew; over when he is WITH DCS or AT POST
+  ('assign', whose crew, 'the jet' | 'no jet', next)   which jet DCS's catapult crew works for; over when DCS says so, at once if it does already
   ('signal', who, what, next)            a director and a pilot; over when his sign says NO SIGN
 and between them:
   ('call', flow, with what, next)        that flow from its start to its end, then on
@@ -18,6 +19,7 @@ ACTIONS = [ # action, blanks, who carries it out, over when, instead of
  ('go to', 'who, where', 'M', ('M', 'THERE'), 'go to, go home, take post, pull to, carry to'),
  ('work on', 'who, thing, new state', 'P', None, 'hook on, unhook, connect, disconnect, take off, put on, pick up, plug in, unplug, put away, load'),
  ('signal', 'director, pilot, what', 'I', ('I', 'NO SIGN'), 'guide'),
+ ('assign', 'catapult, jet or none', 'Y', None, 'which jet DCS\u2019s own crew works for'),
  ('hand over', 'who, to DCS or back', 'P', ('P', 'WITH DCS'), 'who commands DCS\u2019s own crew'),
 ]
 FLOWS = [
@@ -53,11 +55,17 @@ FLOWS = [
   'parked': ('ask', 'Does he stand on his parking place?', ('A', 'STOPPED'), 'end', 'onWay'),
   'onWay': ('ask', 'Is he still on his way?', ('A', 'LED'), 'post', 'hasWay'),
   'end': ('end',)}),
- dict(id='S', name='Launch crew', goal='catapult 1', note='DCS launches, we do not. Our part is to have its six people at their stations in time and to keep our hands off them until the catapult is SECURED again. DCS guides the pilot onto the catapult, shows wings and launch bar, steps clear, launches him and takes the next one.', start='stations', nodes={
-  'stations': ('go', 'all six', 'their own stations at the catapult', 'give'),
-  'give': ('hand', 'all six', 'to DCS', 'isOver'),
-  'isOver': ('wait', 'the catapult is no longer LAUNCHING', ('Y', 'SECURED'), 'back'),
-  'back': ('hand', 'all six', 'back to us', 'end'),
+ dict(id='S', name='Launch crew', goal='catapult 1', note='DCS launches, we do not. We bring its six people to their stations, tell DCS which jet they have, allow them to work and keep our hands off. DCS guides the pilot onto the catapult, readies him, launches him, sends its people home and lets go of the jet. So once for each jet. Tried in DCS on 30 December with an AI Hornet; for a player DCS most likely assigns his jet itself, then S4 is over at once.', start='stations', nodes={
+  'stations': ('go', 'all six', 'their own stations at the catapult', 'isOn'),
+  'isOn': ('ask', 'Is the catapult still LAUNCHING?', ('Y', 'LAUNCHING'), 'isComing', 'end'),
+  'isComing': ('ask', 'Is a jet cleared to it, and its way free?', ('A', 'LED'), 'assign', 'isOn'),
+  'assign': ('assign', 'crew of the catapult', 'the jet', 'give'),
+  'give': ('hand', 'all six', 'to DCS', 'isGone'),
+  'isGone': ('ask', 'Has DCS let go of the jet?', ('Y', 'jet of its crew: none'), 'home', 'isLost'),
+  'isLost': ('ask', 'Is it no longer coming to this catapult?', ('A', 'where he was told to go: elsewhere or nowhere'), 'take', 'isGone'),
+  'take': ('assign', 'crew of the catapult', 'no jet', 'back'),
+  'home': ('wait', 'all six stand at their stations again', ('M', 'THERE'), 'back'),
+  'back': ('hand', 'all six', 'back to us', 'stations'),
   'end': ('end',)}),
  dict(id='R', name='Landing crew', goal='the ship', note='Those who are needed while jets land. One in yellow watches at the foul line that nobody walks into the landing area. Two hook runners go to each jet that has landed and see that the wire is off its hook. Two LSOs stand on their platform. DCS does the wires and the LSO\u2019s voice; on the server it has no people of its own for this, so they come from catapults that do not launch.', start='isClosed', nodes={
   'isClosed': ('ask', 'Is the landing area closed?', ('D', 'CLOSED'), 'end', 'inWires'),
@@ -90,14 +98,14 @@ FLOWS = [
 ]
 NAME = {f['id']: f['name'] for f in FLOWS}; THING = {'H': 'tow bar', 'C': 'chocks', 'O': 'hose', 'W': 'weapons'}
 DYNAMIC = {'beside the tractor', 'nose and wing tips of the jet'} # places at a thing that moves while he is there; every other place gets a static route
-DOES = {'go': 'M', 'work': 'P', 'signal': 'I', 'hand': 'P'}
+DOES = {'go': 'M', 'work': 'P', 'signal': 'I', 'hand': 'P', 'assign': 'Y'}
 def arrows(v): return [] if v[0] == 'end' else [('yes', v[3]), ('no', v[4])] if v[0] == 'ask' else [('', v[-1])]
 def seen(v):
     """(whose, state) the step looks at, or None."""
-    return {'go': ('M', 'THERE'), 'signal': ('I', 'NO SIGN'), 'hand': ('P', 'WITH DCS' if v[0] == 'hand' and v[2] == 'to DCS' else 'AT POST')}.get(v[0]) or ((v[2], v[3]) if v[0] == 'work' else v[2] if v[0] in ('ask', 'wait') else None)
+    return {'go': ('M', 'THERE'), 'assign': ('Y', f'jet of its crew: {v[2]}' if v[0] == 'assign' else ''), 'signal': ('I', 'NO SIGN'), 'hand': ('P', 'WITH DCS' if v[0] == 'hand' and v[2] == 'to DCS' else 'AT POST')}.get(v[0]) or ((v[2], v[3]) if v[0] == 'work' else v[2] if v[0] in ('ask', 'wait') else None)
 def actor(v): return DOES.get(v[0])
 def who(v): return v[1] if v[0] in DOES else {'ask': 'question', 'wait': 'wait', 'call': 'flow', 'end': 'END'}[v[0]]
-def words(v): return {'go': lambda: f'{"go along" if v[2] in DYNAMIC else "go to"}: {v[2]}', 'work': lambda: f'work on: {THING[v[2]]}, {v[3]}', 'hand': lambda: f'hand over: {v[2]}', 'signal': lambda: f'signal: {v[2]}', 'call': lambda: f'{NAME[v[1]]} ({v[2]})', 'ask': lambda: v[1], 'wait': lambda: f'until {v[1]}', 'end': lambda: ''}[v[0]]()
+def words(v): return {'go': lambda: f'{"go along" if v[2] in DYNAMIC else "go to"}: {v[2]}', 'work': lambda: f'work on: {THING[v[2]]}, {v[3]}', 'hand': lambda: f'hand over: {v[2]}', 'assign': lambda: f'assign: {v[2]}', 'signal': lambda: f'signal: {v[2]}', 'call': lambda: f'{NAME[v[1]]} ({v[2]})', 'ask': lambda: v[1], 'wait': lambda: f'until {v[1]}', 'end': lambda: ''}[v[0]]()
 def numbered(flow):
     """{ step: 'T1' … } in the order they are written."""
     return {k: ('end' if v[0] == 'end' else f'{flow["id"]}{i}') for i, (k, v) in enumerate(flow['nodes'].items(), 1)}

@@ -19,7 +19,7 @@ MACHINES = [
   ('M11', 'ON ROUTE', 'ON ROUTE', 'S', 'every second, while his route is dynamic', '', 'a new route to the nearest free place beside the thing, from where it is now and not where it will be', '', 'H'),
   ]),
  dict(id='P', name='Crewman', sub='one for each', kind='stored', owner='the job that has him', where='<code>deckTeams</code>, people', new=False,
-  about='The same machine for every jacket. The 24 people are DCS\u2019s own catapult crews, six for each catapult: WITH DCS they do its launch and get no order from us, in every other state they are ours. He carries out <b>work on</b>. Whether he walks or stands, his movement knows. A driver\u2019s post is the seat: there he is AT POST and rides along; who drives, the vehicle knows.',
+  about='The same machine for every jacket. The people are DCS\u2019s own: 24 catapult crew, six for each catapult, and 14 yellow and 12 brown shirts when the mission has the deck crew switched on. WITH DCS the catapult crew does its launch and gets no order from us, in every other state they are ours. He carries out <b>work on</b>. Whether he walks or stands, his movement knows. A driver\u2019s post is the seat: there he is AT POST and rides along; who drives, the vehicle knows.',
   states=['OFF', 'CALLED', 'AT POST', 'BUSY', 'WITH DCS', 'STEPPING ASIDE', 'RELEASED'], start='OFF', end=[], values='jacket, catapult he belongs to, job, post in it, what he carries',
   rows=[
   ('P1', '', 'OFF', 'S', 'the crew is put on deck', '', 'he waits in the shelter', '', 'B'),
@@ -28,8 +28,8 @@ MACHINES = [
   ('P4', 'AT POST', 'BUSY', 'S', 'work on: he stands at the thing (M9)', 'the thing allows it now (its own table)', 'the thing changes with him: tow bar H2 H4 H6 H8, chocks C2 C4, hose O2 O4 O6 O8, weapons W2. For a signal, his sign I2', 'his gesture', 'B, H'),
   ('P5', 'BUSY', 'AT POST', 'S', 'the time that thing takes is over', '', 'the thing is done: H3 H5 H7 H9, C3 C5, O3 O5 O7 O9, W3', '', 'B, H'),
   ('P6', 'AT POST', 'AT POST', 'S', 'work on: a thing he does not stand at (Q12)', '', 'he goes to it (M2)', '', 'H'),
-  ('P8', 'AT POST', 'WITH DCS', 'S', 'hand over: to DCS (Q12)', 'he stands at his own station (M9)', 'from now on he gets no order from us. DCS shows the signs, readies the pilot and launches him', '', 'D, own'),
-  ('P9', 'WITH DCS', 'AT POST', 'S', 'hand over: back to us (Q12)', 'no jet is ON CATAPULT at his (A7)', 'DCS\u2019s crew is switched off, he is ours again', '', 'D, own'),
+  ('P8', 'AT POST', 'WITH DCS', 'S', 'hand over: to DCS (Q12)', 'he stands at his own station (M9), and DCS\u2019s crew of this catapult has its jet', 'DCS\u2019s crew is allowed to work: with the jet alone it stood still. From now on he gets no order from us. DCS readies the pilot and launches him', '', 'D, own'),
+  ('P9', 'WITH DCS', 'AT POST', 'S', 'hand over: back to us (Q12)', 'his crew has no jet any more: DCS let go of it after the launch (A7), or it was taken away because it does not come (A13)', 'he is ours again. After a launch DCS has sent him back to his station by itself', '', 'D, own'),
   ('P10', 'AT POST', 'STEPPING ASIDE', 'S', 'a jet, tow or pilot comes by his post', 'he does not sit on a vehicle: that gives way itself (M6)', 'he goes to a free place (M2)', '', 'B'),
   ('P11', 'STEPPING ASIDE', 'AT POST', 'S', 'it has passed and he is back', '', '', '', 'B'),
   ('P12', 'AT POST', 'RELEASED', 'S', 'his job is done or broken off (Q7, Q9)', '', 'he waits by for 20 s: the next job may be here', '', 'B'),
@@ -129,19 +129,20 @@ MACHINES = [
   ('J10', 'RIDING', 'STANDING', 'S', 'the elevator is up', '', '', '', 'F'),
   ('J11', 'STANDING', 'HANDED OVER', 'S', 'a player takes it', '', 'everybody at it lets go (Q10); all its needs are dropped, DCS fuels and arms it', '', 'F'),
   ]),
- dict(id='A', name='Player\u2019s jet on deck', sub='one for each player on deck', kind='measured', owner='its pilot', where='measured from DCS; <code>deckUnits</code>', new=False,
-  about='Nobody moves it but the pilot. The crew only reads it, serves it and shows him where to go.',
+ dict(id='A', name='Jet under its own power', sub='one for each player on deck, and each AI jet that launches or has landed', kind='measured', owner='its pilot', where='measured from DCS; <code>deckUnits</code>', new=False,
+  about='A player\u2019s jet, or an AI one such as the recovery tanker. Nobody moves it but its pilot. The crew only reads it, serves it and shows him where to go. An AI jet is steered by DCS along DCS\u2019s own way: it does not look at a director, so its way must be free before it is cleared.',
   states=['COLD', 'RUNNING', 'LED', 'STOPPED', 'ON CATAPULT', 'AIRBORNE', 'IN THE WIRES'], start='COLD', end=['AIRBORNE'], values='place, speed, engines, where he was told to go',
   rows=[
   ('A1', '', 'COLD', 'A', 'he appears on a spot', '', 'DCS arms and fuels it itself; the crew only shows it', '', 'D'),
   ('A2', 'COLD', 'RUNNING', 'A', 'he starts an engine', '', 'nobody stands before the intakes or behind it', '', 'own'),
-  ('A3', 'RUNNING', 'LED', 'P', 'HANDLER: TAXI to a catapult', '', 'a guide job is opened (Q1)', '', 'B'),
+  ('A3', 'RUNNING', 'LED', 'P', 'HANDLER: TAXI to a catapult; for an AI jet the system', 'an AI jet: nothing stands in DCS\u2019s way from its spot to that catapult', 'a guide job is opened (Q1)', '', 'B'),
   ('A4', 'LED', 'STOPPED', 'A', 'he stops: the director shows it, or he does so himself', '', '', '', 'B'),
   ('A5', 'STOPPED', 'LED', 'A', 'he rolls again', '', '', '', 'B'),
   ('A6', 'LED', 'ON CATAPULT', 'S', 'he is on it, or so near that DCS\u2019s own director takes him', 'its six are WITH DCS (P8)', 'DCS has him until he is AIRBORNE or has left it', '', 'B'),
   ('A7', 'ON CATAPULT', 'AIRBORNE', 'S', 'he is launched', '', '', '', 'D'),
   ('A8', 'AIRBORNE', 'IN THE WIRES', 'S', 'he has landed and caught a wire', '', '', '', 'D'),
   ('A12', 'IN THE WIRES', 'LED', 'S', 'he is out of the wires and past the foul line', '', 'a guide job to a parking place (Q1)', '', 'B'),
+  ('A13', 'LED', 'RUNNING', 'S', 'HANDLER takes the clearance back, or an AI jet has not moved for 2 minutes', '', 'it is told to go nowhere; a catapult crew that has it gives it up (P9). An AI jet that cannot get out is taken off the deck', '', 'D, own'),
   ('A11', 'ON CATAPULT', 'RUNNING', 'A', 'he leaves it without a launch', '', 'a new guide job when HANDLER sends him on (Q1)', '', 'own'),
   ('A9', 'LED', 'RUNNING', 'S', 'he is at his parking place', '', 'fuel with engines on, if he stays (Q1)', '', 'B'),
   ('A10', 'RUNNING', 'COLD', 'A', 'he shuts down', '', 'weapons may come (Q1)', '', 'B'),
@@ -189,7 +190,8 @@ RULES = [
  ('No one under a wing, in an intake, behind an exhaust or on another\u2019s next metres', 'waits', 'M, P, A', 'DCS has no contact between them: a wing would go through him.'),
  ('The mission\u2019s statics are obstacles', 'automatic', 'M', 'On the ship people walked through them. Not built yet.'),
  ('A jet is towed, fuelled or armed: one at a time', 'waits', 'Q, J, O, W', 'Fuel first, then weapons; a tow waits for both.'),
- ('A man has one master: WITH DCS he gets no order from us, else none from DCS', 'refused', 'P, M', 'They are the same 24 people. Two who command one man make him jump.'),
+ ('A man has one master: WITH DCS he gets no order from us, else none from DCS', 'refused', 'P, M', 'They are the same people. Two who command one man make him jump.'),
+ ('A catapult crew gets a jet only when all six stand at their stations, the jet is cleared to them and its way is free. One jet at a time', 'waits', 'Q, P, A', 'In DCS a jet stood behind parked ones and never came: its crew would have waited for ever.'),
  ('A launching catapult keeps its own six', 'automatic', 'Q, P', 'With all four launching nothing is towed.'),
  ('One tractor always stays free', 'refused', 'K, Q', 'For a jet that has to leave the landing area.'),
  ('Nobody crosses the landing area while it is READY', 'refused', 'M, Q', 'They cross before, or after.'),
@@ -203,6 +205,7 @@ TROUBLE = [
  ('A player taxis where people work', ['Those at his next metres step aside (P10)', 'Their job is PAUSED (Q5)', 'He is by: they go back (P11), the job goes on (Q6)']),
  ('A player takes a jet that is served', ['The jet is HANDED OVER (J11)', 'The job is BROKEN OFF, everybody is RELEASED (Q10)', 'A cart is taken back first']),
  ('A catapult starts LAUNCHING during a tow', ['Its people finish the tow', 'Then the launch job gathers them at their stations (Q1, Q2)', 'The first jet is not led there before all are AT POST']),
+ ('A jet does not come to its catapult', ['Its clearance is taken back (A13)', 'The jet is taken away from the crew, the six are ours again (P9)', 'They go back to their stations and wait for the next one']),
  ('DCS is restarted', ['The facts are read back, at most 10 s old', 'Everybody is put where he was', 'A tow goes on from where DCS has the jet']),
 ]
 
@@ -215,17 +218,17 @@ REUSE = [
  ('Tow bar, chocks, hose, weapons', 'the steps ATTACHING, UNCHAINING, SECURING, FUELLING, LOADING of the job', 'become states of the things themselves; the job\u2019s own steps and clocks go'),
  ('Director\u2019s sign', '<code>directing.js</code> works it out from the pilot\u2019s place', 'kept, it becomes a status of the director'),
  ('Cold jet', 'fact <code>deckJets</code>', 'kept as it is, with its states; what it needs is new'),
- ('Player\u2019s jet', '<code>deckUnits</code>, launch list, <code>directing.js</code>', 'read only, nothing stored twice'),
+ ('Jet under its own power', '<code>deckUnits</code>, launch list, <code>directing.js</code>', 'read only, nothing stored twice'),
  ('Driver', 'none: today a tractor drives by itself', 'new post'),
  ('What DCS shows', '<code>walks.js</code>, begun today', 'one order for each stretch; tractor, bar and jet move as one in the hook'),
- ('DCS\u2019s own launch crew', 'DCS plays it; <code>set_operation_allowed</code> of each crew answers from our hook', 'stays DCS\u2019s. We bring the six to their stations, hand them over, and take them back when the catapult is SECURED. What the switch does to a launch is not tried yet'),
+ ('DCS\u2019s own launch crew', 'DCS plays it: <code>set_LA</code> assigns the jet, <code>set_operation_allowed</code> lets them work, <code>get_LA_ptr</code> says which jet they have. Tried on 30 December, by hand', 'stays DCS\u2019s. For each jet: stations, assign, allow, hands off, back to us. New in the hook: these three'),
 ]
 
 POSTS = [
  ('Yellow', 'directs', 'walks ahead of the jet in a tow, guides pilots, watches at the foul line'),
  ('White', 'safety, LSO', 'walks at a wing tip, stands on the LSO platform'),
  ('Green', 'catapult and gear, hook runner', 'walks at a wing tip, chock man, bar man, hook runner'),
- ('Any of them for now', 'drives, fuels, loads', 'blue, brown, purple and red do this on a real ship. DCS gives us 24 people who walk, in yellow, white and green only'),
+ ('Any of them for now', 'drives, fuels, loads', 'blue, brown, purple and red do this on a real ship. DCS gives us 50 people who walk: yellow, white, green and brown. Without the mission\u2019s deck crew option 24, and no brown'),
 ]
 
 KINDS = [ # kind, what must be true to open and to start, where they gather, posts, vehicle, things, longest wait, its end, built
@@ -233,7 +236,7 @@ KINDS = [ # kind, what must be true to open and to start, where they gather, pos
  ('Fuelling', 'jet STANDING, needs fuel, nobody tows or arms it', 'hose and jet', 'hose man, one at the jet', 'none', 'hose', '60 s', 'the hose is back', 'in part'),
  ('Arming', 'jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it', 'the weapons cart', 'two loaders, they push the cart too', 'weapons cart', 'weapons', '60 s', 'the cart is back', 'in part'),
  ('Guiding a pilot', 'he may taxi, or he has landed', 'at the first two stretches of his way', 'the director of this stretch and the one of the next', 'none', 'none', 'no limit: he holds at STOP', 'he is on the catapult or parked', 'in part'),
- ('Launch crew', 'the catapult is LAUNCHING', 'stations at the catapult', 'shooter, director, two white, two green', 'none', 'none', 'no limit', 'the catapult is SECURED', 'stations only; launch by DCS'),
+ ('Launch crew', 'the catapult is LAUNCHING', 'stations at the catapult', 'shooter, director, two white, two green', 'none', 'none', '2 minutes for a jet that does not move', 'the catapult is SECURED', 'stations only; the launch tried in DCS'),
  ('Landing crew', 'the landing area is being prepared', 'foul line and LSO platform', 'yellow, two hook runners, two LSOs', 'none', 'none', 'no limit', 'the landing area is closed', 'posts only'),
  ('Later, for example', '', '', 'fire crew, start crew, helicopter crew', 'crash truck, start cart, crane', 'chocks, power cable', '', '', 'no'),
 ]
