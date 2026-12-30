@@ -26,6 +26,8 @@ async function scene() {
   const k = tankerKit({ deckPlan: {} }).start();
   for (const [i, name] of Object.values(STEERING.escorts).entries()) k.dcs.add(name, { ...k.her(), lat: k.her().lat + 0.05 * (i + 1) });
   k.cameBack = createCameBack({ store: k.store, clock: { now: () => k.t.now } });
+  await k.sec(5); // the escorts have taken the nearest stations; the scene is of the file's
+  k.bridge('shipOrder', 'form', { name: Object.keys(STEERING.formations)[0] });
   await k.up({ inMin: 40 });
   k.bridge('airPlan', 'add', { kind: 'LAUNCH', startAt: k.t.now + 90 * 60_000, event: 2 });
   await k.min(22);

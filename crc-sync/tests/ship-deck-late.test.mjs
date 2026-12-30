@@ -124,13 +124,15 @@ test('the tanker is not started while a jet stands in the area of the catapult D
   await k.min(12);
   assert.deepEqual([k.fact('deckJets').values.jets['405'].state, k.fact('deckJets').values.jets['405'].at.f], ['STANDING', 66]);
   await k.until(() => k.window(launch).state === 'OPEN' && k.ships.motionOf(SHIP)?.state === 'STEADY');
-  k.launchOn();
+  assert.throws(() => k.launchOn(), /CATAPULT_BLOCKED/); // nor does PRIFLY open it
   await k.min(2);
   const world = () => k.store.world(), clear = (unit) => isCatapultClear(world(), SHIP, k.lookupsFor(), unit);
   assert.equal(clear(k.its().unit), false);
   assert.equal(k.asked('start'), 0);
   assert.deepEqual(k.tankers.viewOf(SHIP).missing, [{ window: recovery, why: 'NO_CATAPULT' }]);
   handler('AWAY 405');
+  await k.min(1);
+  k.launchOn();
   await k.min(1);
   assert.equal(clear(k.its().unit), true);
   assert.equal(k.asked('start'), 1);
