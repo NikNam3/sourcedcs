@@ -44,18 +44,26 @@ function lineAt(line, along) {
   return c + (d - c) * (along - a) / (b - a);
 }
 
-/** The furthest points of a jet: its nose, the corners of its tail and its wingtips. Without a heading, its wingtips whichever way it stands. */
+/**
+ * The furthest points of a jet at p { f, r, h, type }: its nose, the corners of its tail and its wingtips, wings folded; `reachM` is how far it goes beyond
+ * them. Without a heading only its middle, reaching by its wings whichever way it stands. A type nobody knows is a Hornet.
+ */
+function endsOf(p) {
+  const its = TYPES[p.type] ?? TYPES[typeOf(p.type)] ?? TYPES.FA18, half = its.halfWidthM;
+  if (p.h === undefined) return [{ f: p.f, r: p.r, reachM: half }];
+  const h = rad(p.h);
+  return [[its.noseM, 0], [-its.tailM, TAIL_HALF_M], [-its.tailM, -TAIL_HALF_M], [0, half], [0, -half]]
+    .map(([ahead, beside]) => ({ f: p.f + ahead * Math.cos(h) - beside * Math.sin(h), r: p.r + ahead * Math.sin(h) + beside * Math.cos(h), reachM: 0 }));
+}
+
 function isInLandingArea({ landingArea: a }, p) {
-  const cos = Math.cos(rad(a.deg)), sin = Math.sin(rad(a.deg)), its = TYPES[p.type] ?? TYPES[typeOf(p.type)] ?? TYPES.FA18, half = its.halfWidthM;
-  const parts = p.h === undefined ? [[0, 0]] : [[its.noseM, 0], [-its.tailM, TAIL_HALF_M], [-its.tailM, -TAIL_HALF_M], [0, half], [0, -half]];
-  const slack = p.h === undefined ? half : 0, h = rad(p.h ?? 0);
-  return parts.some(([ahead, beside]) => {
-    const f = p.f + ahead * Math.cos(h) - beside * Math.sin(h), r = p.r + ahead * Math.sin(h) + beside * Math.cos(h);
+  const cos = Math.cos(rad(a.deg)), sin = Math.sin(rad(a.deg));
+  return endsOf(p).some(({ f, r, reachM }) => {
     const along = (f - a.f) * cos - (r - a.r) * sin, right = (f - a.f) * sin + (r - a.r) * cos;
-    return f < a.untilF && right + slack > lineAt(a.foul.port, along) && right - slack < lineAt(a.foul.starboard, along);
+    return f < a.untilF && right + reachM > lineAt(a.foul.port, along) && right - reachM < lineAt(a.foul.starboard, along);
   });
 }
 
 const lengthOf = (way) => way.slice(1).reduce((sum, q, i) => sum + gap(way[i], q), 0);
 
-module.exports = { placeAt, nameAt, spotAt, isInside, toEdge, isOnDeck, isInLandingArea, gap, lengthOf };
+module.exports = { placeAt, nameAt, spotAt, isInside, toEdge, isOnDeck, isInLandingArea, endsOf, lineAt, gap, lengthOf };

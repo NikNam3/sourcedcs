@@ -4,7 +4,8 @@
 // from the bow, clockwise. Data only; what is done with it is in geometry.js. Measured for the panel's approved mockup from DCS's ship and two
 // photos from above (docs/superpowers/specs/CARRIER-HANDOFF.md, "FLIGHT DECK").
 //   hull, island   outlines · landingArea its middle line's point, angle and half width, `untilF` where it leaves the deck
-//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
+//   catapults      where a jet stands to be launched (the ground kept clear for it: catapult-area.js) · catapultFoul the painted foul lines of those that have
+//                  them, port and starboard as [[ahead, right], …] · catapultOf  the one DCS sends an aircraft of its own to, by the spot it
 //                  begins on (its USS_Nimitz_RunwaysAndRoutes.lua, GT.TaxiForTORoutes)
 //   taxi           spot -> the way DCS's tanker took from there to its catapult, [ahead, right]: measured on the ship on 2026-12-28 (it launched and touched nothing). From a spot without one a
 //                  way is searched
@@ -46,6 +47,10 @@ module.exports = {
   landingArea: { f: -45, r: -10.5, deg: 9.14, halfWidth: 12.4, untilF: 75,
     foul: { starboard: [[-107, 15.5], [-68.3, 15.5], [-64.6, 19.2], [-22, 19.2], [32, 15.9], [142, 15.9]], port: [[-75, -19.5], [46, -19.5]] } },
   catapults: { 1: [60, 18, -5.7], 2: [58.8, -3.8, -2], 3: [-37.4, -20.2, -5], 4: [-56.2, -32.9, 0] },
+  catapultFoul: {
+    1: { port: [[43.5, 9.8], [168, 5.7]], starboard: [[50, 33], [77, 31]] },
+    2: { port: [[43.5, -8.6], [100.3, -18.2]], starboard: [[47.7, 6.2], [156, -4]] },
+  },
   catapultOf: { 5: 1, 6: 2, 7: 3, 8: 4, 9: 1, 10: 2, 11: 1, 12: 2, 13: 2, 14: 1, 15: 3, 16: 4 },
   taxi: { 5: [[-11, 34], [-11, 30], [6, 9], [32, 8], [36, 11], [43, 19], [49, 19], [55, 19], [59, 18]] },
   elevators: {

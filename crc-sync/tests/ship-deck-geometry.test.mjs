@@ -39,14 +39,14 @@ test('wherever the search may park a jet it is on deck, clear of the catapults i
   }
 });
 
-test('the area of a catapult: as wide as a tanker with its wings open, to the edge of the deck, by the outline of what stands there', () => {
+test('the area of a catapult: between its foul lines, to the edge of the deck, by the outline of what stands there', () => {
   const hawkeye = { f: 66, r: 33, h: -90 }; // hit by the tanker on catapult 1 on 2026-12-28
   assert.equal(isInCatapultArea(plan, hawkeye, '1', 'E2'), true);
   assert.equal(isLaunchArea(plan, 'LAUNCH', hawkeye, 'E2'), true);
   assert.equal(isLaunchArea(plan, 'RECOVERY', hawkeye, 'E2'), false);
   assert.equal(isInCatapultArea(plan, { f: 165, r: 7, h: 0 }, '1', 'FA18'), true, 'beyond 95 m, still on deck');
   assert.equal(isInCatapultArea(plan, { f: 40, r: 32, h: -90 }, '1', 'E2'), false);
-  assert.deepEqual([{ f: 80, r: 32.5, h: 0 }, { f: 80, r: 32.5, h: -90 }].map(p => isInCatapultArea(plan, p, '1', 'FA18')), [false, true], 'its nose reaches in');
+  assert.deepEqual([{ f: 80, r: 36, h: 0 }, { f: 80, r: 36, h: -90 }].map(p => isInCatapultArea(plan, p, '1', 'FA18')), [false, true], 'its nose reaches in');
 });
 
 test('the names and the numbers of places; off the deck and on the island nothing stands', () => {
@@ -67,4 +67,14 @@ test('the landing area ends at the foul lines, and a wingtip inside them counts'
   assert.deepEqual([at(-23.6), at(-23.9)], [true, false], 'and over the port one');
   assert.deepEqual([at(27, 'FA18', -99), at(27, 'F14', -99)], [false, true], 'the longer nose of an F-14');
   assert.deepEqual([at(26.3, 'FA18', -99), at(26.7, 'FA18', -99)], [true, false]);
+});
+
+test('a catapult ends at its foul lines; one without painted lines at half the widest wingspan either side of its track', () => {
+  const { isInCatapultArea } = require('../src/flight/ship/deck/catapult-area.js');
+  const is = (no, f, r, h = 0) => isInCatapultArea(plan, { f, r, h }, no, 'FA18'); // a Hornet reaches 4.2 m to each side
+  assert.deepEqual([is('1', 60, 36.3), is('1', 60, 36.6)], [true, false], 'catapult 1, its starboard line');
+  assert.deepEqual([is('1', 60, 5.2), is('1', 60, 4.9)], [true, false], 'and its port one');
+  assert.deepEqual([is('2', 60, 9.1), is('2', 60, 9.4), is('2', 60, -15.4), is('2', 60, -15.8)], [true, false, true, false], 'catapult 2');
+  const [f, r, h] = plan.catapults[3], T = h * Math.PI / 180, beside = (m) => is('3', f + 10 * Math.cos(T) - m * Math.sin(T), r + 10 * Math.sin(T) + m * Math.cos(T), h);
+  assert.deepEqual([beside(16.4), beside(16.7), beside(-16.4), beside(-16.7)], [true, false, true, false], 'catapult 3: 12.3 m and its own 4.2');
 });
