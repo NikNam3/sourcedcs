@@ -20,8 +20,8 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 .q{background:var(--open);border:1px solid var(--key);border-radius:8px;padding:18px 22px;margin:0 0 16px}.q ul{margin:0;padding-left:20px}.q em{font-style:normal;color:var(--key);font-weight:600}a{color:var(--person)}
 @media(max-width:980px){.page{grid-template-columns:minmax(0,1fr);padding:20px 14px}nav{position:static;max-height:none}dl{grid-template-columns:auto 1fr}}
 </style><style>g.call path,g.call polygon{fill:#e5dbff;stroke:#7048b6}g.call text{fill:#2b1a55}.st{display:inline-block;margin:2px 0 2px 6px;padding:1px 8px;border-radius:9px;background:var(--mid);color:var(--ink,#1b2329);font-size:12px;font-weight:600;text-decoration:none}.steps td div{margin:2px 0}.steps{table-layout:fixed}.steps th:nth-child(1){width:9%}.steps th:nth-child(2){width:13%}.steps th:nth-child(3){width:36%}.steps th:nth-child(4){width:27%}</style></head><body><div class="page">
-<nav aria-label="Contents"><ul><li><a href="#top">Overview</a><a href="#rules">Rules between them</a><a href="#board">The deck board</a></li><li><span>Flows</span><a href="#tasks">The five actions</a><a href="#lT">Tow</a><a href="#lU">Fuelling</a><a href="#lL">Arming</a><a href="#lG">Guiding a pilot</a><a href="#lS">Launch crew</a><a href="#lR">Landing crew</a><a href="#lBAR">Fetch bar</a><a href="#lSAFE">Secure the jet</a><a href="#lHOSE">Put the hose away</a></li><li><span>Everybody and everything</span><a href="#mQ">Job</a><a href="#mP">Crewman</a><a href="#mM">Movement</a></li><li><span>Vehicles and things</span><a href="#mK">Vehicle</a><a href="#mH">Tow bar</a><a href="#mO">Fuel hose</a><a href="#mW">Weapons</a></li><li><span>Jets</span><a href="#mJ">Cold jet</a><a href="#mC">Chocks</a><a href="#mA">Jet under its own power</a><a href="#mI">Director’s sign</a><a href="#mF">Deflector</a></li><li><span>More</span><a href="#kinds">All kinds of job</a><a href="#posts">Jackets and posts</a><a href="#trouble">When things go wrong</a><a href="#reuse">What CRC has already</a><a href="#questions">To decide</a></li></ul></nav>
-<main id="top"><h1>Deck crew state machines</h1><p>Every person, vehicle, piece of equipment and jet on the flight deck is a thing of its own with its own state. 12 machines, 110 changes, 9 flows. Draft of 30 December 2026. It continues the <b>Moving jets</b> part of the carrier’s page.</p>
+<nav aria-label="Contents"><ul><li><a href="#top">Overview</a><a href="#rules">Rules between them</a><a href="#board">The deck board</a></li><li><span>Flows</span><a href="#tasks">The five actions</a><a href="#lT">Tow</a><a href="#lU">Fuelling</a><a href="#lL">Arming</a><a href="#lG">Guiding a pilot</a><a href="#lN">Sending a jet off</a><a href="#lV">Receiving a jet</a><a href="#lS">Launch crew</a><a href="#lR">Landing crew</a><a href="#lBAR">Fetch bar</a><a href="#lSAFE">Secure the jet</a><a href="#lHOSE">Put the hose away</a></li><li><span>Everybody and everything</span><a href="#mQ">Job</a><a href="#mP">Crewman</a><a href="#mM">Movement</a></li><li><span>Vehicles and things</span><a href="#mK">Vehicle</a><a href="#mH">Tow bar</a><a href="#mO">Fuel hose</a><a href="#mW">Weapons</a></li><li><span>Jets</span><a href="#mJ">Cold jet</a><a href="#mC">Chocks</a><a href="#mA">Jet under its own power</a><a href="#mI">Sign</a><a href="#mF">Deflector</a></li><li><span>More</span><a href="#kinds">All kinds of job</a><a href="#posts">Jackets and posts</a><a href="#trouble">When things go wrong</a><a href="#reuse">What CRC has already</a><a href="#questions">To decide</a></li></ul></nav>
+<main id="top"><h1>Deck crew state machines</h1><p>Every person, vehicle, piece of equipment and jet on the flight deck is a thing of its own with its own state. 12 machines, 121 changes, 11 flows. Draft of 30 December 2026. It continues the <b>Moving jets</b> part of the carrier’s page.</p>
 <div class="card"><h3>One board, and nobody knows anybody else</h3><p>A job writes tasks on the board and waits until it says what the job needs. Everybody reads his own task there, does it, and writes how far he is. When all are ready, the job goes through the flow of its kind.</p>
 <div class="leg"><span><i style="background:var(--mid)"></i><b>Stored</b>: we decide it</span><span><i style="background:var(--go)"></i><b>Measured</b>: read from DCS</span></div><div class="wide fig big"><svg style="width:741px" role="img" aria-label="The board and what is tied to it"
  viewBox="0.00 0.00 662.00 465.00" xmlns="http://www.w3.org/2000/svg">
@@ -157,7 +157,7 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 <g class="node stored">
 
 <path fill="lightgrey" stroke="black" d="M631.29,-70.36C631.29,-70.36 527.13,-70.36 527.13,-70.36 522.57,-70.36 518.01,-65.8 518.01,-61.24 518.01,-61.24 518.01,-52.12 518.01,-52.12 518.01,-47.56 522.57,-43 527.13,-43 527.13,-43 631.29,-43 631.29,-43 635.85,-43 640.41,-47.56 640.41,-52.12 640.41,-52.12 640.41,-61.24 640.41,-61.24 640.41,-65.8 635.85,-70.36 631.29,-70.36"/>
-<text xml:space="preserve" text-anchor="middle" x="579.21" y="-52.41">Director’s sign</text>
+<text xml:space="preserve" text-anchor="middle" x="579.21" y="-52.41">Sign</text>
 </g>
 <!-- Z&#45;&gt;I -->
 <g class="edge">
@@ -259,10 +259,10 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </svg>
 </div></div>
-<h2 id="rules">Rules between them</h2><p>Each one lives in one place in the code.</p><div class="card wide"><table><thead><tr><th>No.</th><th>Rule</th><th>What the system does</th><th>Machines</th><th>Why</th></tr></thead><tbody><tr><th scope="row">1</th><td>Nothing just happens: a step is a go to, a work on or a signal, and is over when the thing itself says so on the board</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a></td><td>Your ruling: every thing is an object with a machine of its own.</td></tr><tr><th scope="row">2</th><td>Each truth stands in one place. A job never says how a thing is, it asks it</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a> <a href=#mI>I</a></td><td>Your ruling. The same truth in two places drifts apart.</td></tr><tr><th scope="row">3</th><td>A machine reads and writes the board, never another machine. Only the one a status is about writes it</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a> <a href=#mQ>Q</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a> <a href=#mA>A</a> <a href=#mI>I</a></td><td>Else every new thing on deck is tied to all the others.</td></tr><tr><th scope="row">4</th><td>A jet never moves without a tow bar that is CONNECTED, chocks that are OFF and people who are AT POST</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a> <a href=#mJ>J</a> <a href=#mH>H</a> <a href=#mC>C</a></td><td>On the ship the jet left before its tractor was there: the two were not connected.</td></tr><tr><th scope="row">5</th><td>Everybody finds his own way. Nobody is drawn along or put anywhere</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a></td><td>Your ruling: each crewman, and each object on deck, is a thing of its own.</td></tr><tr><th scope="row">6</th><td>Nobody moves without a route. A static route is never changed, only given up; a dynamic one is worked out anew every second</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a></td><td>Your ruling.</td></tr><tr><th scope="row">7</th><td>Who goes along with something looks at where it is now, about a second late</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a></td><td>On the ship the men knew beforehand where the loader would turn.</td></tr><tr><th scope="row">8</th><td>A new order comes only when the last walk is over, or he has to stop</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a></td><td>An order given again on the way seemed to make players see him hop.</td></tr><tr><th scope="row">9</th><td>A step begins only when everybody it needs has reported AT POST</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a></td><td>So a job is one chain of ready reports, whatever its kind.</td></tr><tr><th scope="row">10</th><td>Tow bar on, then chocks off. Chocks on, then tow bar off</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mH>H</a> <a href=#mC>C</a></td><td>CV NATOPS 7.4.3. A loose jet without a tractor rolls. On the ship there are chains too; we show chocks only.</td></tr><tr><th scope="row">11</th><td>No one under a wing, in an intake, behind an exhaust or on another’s next metres</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a> <a href=#mA>A</a></td><td>DCS has no contact between them: a wing would go through him.</td></tr><tr><th scope="row">12</th><td>The mission’s statics are obstacles</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a></td><td>On the ship people walked through them. Not built yet.</td></tr><tr><th scope="row">13</th><td>A jet is towed, fuelled or armed: one at a time</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mJ>J</a> <a href=#mO>O</a> <a href=#mW>W</a></td><td>Fuel first, then weapons; a tow waits for both.</td></tr><tr><th scope="row">14</th><td>A man has one master: WITH DCS he gets no order from us, else none from DCS</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mP>P</a> <a href=#mM>M</a></td><td>They are the same people. Two who command one man make him jump.</td></tr><tr><th scope="row">15</th><td>A catapult crew gets a jet only when all six stand at their stations, the jet is cleared to them and its way is free. One jet at a time</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a> <a href=#mA>A</a></td><td>In DCS a jet stood behind parked ones and never came: its crew would have waited for ever.</td></tr><tr><th scope="row">16</th><td>A launching catapult keeps its own six</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a></td><td>With all four launching nothing is towed.</td></tr><tr><th scope="row">17</th><td>One tractor always stays free</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mK>K</a> <a href=#mQ>Q</a></td><td>For a jet that has to leave the landing area.</td></tr><tr><th scope="row">18</th><td>Nobody crosses the landing area while it is READY</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a> <a href=#mQ>Q</a></td><td>They cross before, or after.</td></tr><tr><th scope="row">19</th><td>An elevator does not move with anybody or anything on it that does not ride</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mJ>J</a> <a href=#mK>K</a> <a href=#mP>P</a></td><td>It would leave a hole under them.</td></tr></tbody></table></div>
-<h2 id="board">The deck board</h2><p>All that the machines know of each other. A status is written by the one it is about and by nobody else. What stands here stays true until it changes, so nobody can miss it.</p><div class="card wide"><table><thead><tr><th>Entry</th><th>Written by</th><th>Read by</th></tr></thead><tbody><tr><th scope="colgroup" colspan="3">Orders <small>from the panels</small></th></tr><tr><td class="ch">tow, taxi, raise, launch, recover</td><td>HANDLER, PRIFLY</td><td>Job, Cold jet, Landing area, Catapult, Respot, Elevator, Deflector</td></tr><tr><th scope="colgroup" colspan="3">Tasks <small>what somebody is to do</small></th></tr><tr><td class="ch">Go to: who, where</td><td>Job</td><td>Movement</td></tr><tr><td class="ch">Work on: who, thing, new state</td><td>Job</td><td>Crewman</td></tr><tr><td class="ch">Hand over: who, to DCS or back</td><td>Job</td><td>Crewman</td></tr><tr><td class="ch">Assign: catapult crew, jet or none</td><td>Job</td><td>Catapult</td></tr><tr><td class="ch">Signal: director, pilot, what</td><td>Job</td><td>Director’s sign</td></tr><tr><td class="ch">Go to, on his own: step aside, go home</td><td>Crewman, Vehicle</td><td>Movement</td></tr><tr><th scope="colgroup" colspan="3">Status <small>each about itself</small></th></tr><tr><td class="ch">Job: kind, state, step of its flows</td><td>Job</td><td>all but Job, Director’s sign</td></tr><tr><td class="ch">Crewman: state, post, what he carries</td><td>Crewman</td><td>all but Crewman, Cold jet, Deflector, Landing area</td></tr><tr><td class="ch">Vehicle: state, who is with it</td><td>Vehicle</td><td>Job, Crewman, Tow bar, Weapons, Movement</td></tr><tr><td class="ch">Tow bar: which ends are connected</td><td>Tow bar</td><td>Job, Crewman, Vehicle, Chocks, Movement</td></tr><tr><td class="ch">Cold jet: its chocks, on or off</td><td>Chocks</td><td>Job, Crewman, Vehicle, Tow bar, Fuel hose, Weapons, Cold jet, Movement</td></tr><tr><td class="ch">Fuel hose: who has it, connected</td><td>Fuel hose</td><td>Job, Crewman, Weapons, Movement</td></tr><tr><td class="ch">Weapons: on the cart, on the jet</td><td>Weapons</td><td>Job, Crewman, Fuel hose</td></tr><tr><td class="ch">Director’s sign</td><td>Director’s sign</td><td>Job, Crewman, Jet under its own power</td></tr><tr><td class="ch">Cold jet: state, place, what it needs</td><td>Cold jet</td><td>all but Crewman, Cold jet, Jet under its own power, Director’s sign, Deflector, Landing area</td></tr><tr><td class="ch">Jet under its own power: where it is, engines</td><td>Jet under its own power</td><td>Job, Crewman, Director’s sign, Weapons, Movement, Landing area, Deflector, Catapult</td></tr><tr><td class="ch">Movement: where he is, there, no route</td><td>Movement</td><td>Job, Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</td></tr><tr><td class="ch">Landing area</td><td>Landing area</td><td>Job, Movement</td></tr><tr><td class="ch">Catapult, and which jet its crew has</td><td>Catapult</td><td>Job, Crewman, Director’s sign, Jet under its own power</td></tr><tr><td class="ch">Deflector</td><td>Deflector</td><td>Job, Crewman, Movement, Director’s sign</td></tr><tr><td class="ch">Elevator</td><td>Elevator</td><td>Cold jet, Movement</td></tr><tr><td class="ch">Respot: where each jet belongs</td><td>Respot</td><td>Job, Cold jet</td></tr><tr><th scope="colgroup" colspan="3">Claims <small>who has what</small></th></tr><tr><td class="ch">Who works for which job</td><td>Job</td><td>Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</td></tr><tr><td class="ch">Deck that is in use: routes and places</td><td>Movement</td><td>Job, Chocks, Director’s sign, Elevator, Deflector</td></tr></tbody></table></div>
+<h2 id="rules">Rules between them</h2><p>Each one lives in one place in the code.</p><div class="card wide"><table><thead><tr><th>No.</th><th>Rule</th><th>What the system does</th><th>Machines</th><th>Why</th></tr></thead><tbody><tr><th scope="row">1</th><td>Nothing just happens: a step is a go to, a work on or a signal, and is over when the thing itself says so on the board</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a></td><td>Your ruling: every thing is an object with a machine of its own.</td></tr><tr><th scope="row">2</th><td>Each truth stands in one place. A job never says how a thing is, it asks it</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a> <a href=#mI>I</a></td><td>Your ruling. The same truth in two places drifts apart.</td></tr><tr><th scope="row">3</th><td>A machine reads and writes the board, never another machine. Only the one a status is about writes it</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a> <a href=#mQ>Q</a> <a href=#mK>K</a> <a href=#mH>H</a> <a href=#mC>C</a> <a href=#mO>O</a> <a href=#mW>W</a> <a href=#mJ>J</a> <a href=#mA>A</a> <a href=#mI>I</a></td><td>Else every new thing on deck is tied to all the others.</td></tr><tr><th scope="row">4</th><td>A jet never moves without a tow bar that is CONNECTED, chocks that are OFF and people who are AT POST</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a> <a href=#mJ>J</a> <a href=#mH>H</a> <a href=#mC>C</a></td><td>On the ship the jet left before its tractor was there: the two were not connected.</td></tr><tr><th scope="row">5</th><td>Everybody finds his own way. Nobody is drawn along or put anywhere</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a></td><td>Your ruling: each crewman, and each object on deck, is a thing of its own.</td></tr><tr><th scope="row">6</th><td>Nobody moves without a route. A static route is never changed, only given up; a dynamic one is worked out anew every second</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a></td><td>Your ruling.</td></tr><tr><th scope="row">7</th><td>Who goes along with something looks at where it is now, about a second late</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a></td><td>On the ship the men knew beforehand where the loader would turn.</td></tr><tr><th scope="row">8</th><td>A new order comes only when the last walk is over, or he has to stop</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a></td><td>An order given again on the way seemed to make players see him hop.</td></tr><tr><th scope="row">9</th><td>A step begins only when everybody it needs has reported AT POST</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a></td><td>So a job is one chain of ready reports, whatever its kind.</td></tr><tr><th scope="row">10</th><td>Tow bar on, then chocks off. Chocks on, then tow bar off</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mH>H</a> <a href=#mC>C</a></td><td>CV NATOPS 7.4.3. A loose jet without a tractor rolls. On the ship there are chains too; we show chocks only.</td></tr><tr><th scope="row">11</th><td>No one under a wing, in an intake, behind an exhaust or on another’s next metres</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mM>M</a> <a href=#mP>P</a> <a href=#mA>A</a></td><td>DCS has no contact between them: a wing would go through him.</td></tr><tr><th scope="row">12</th><td>The mission’s statics are obstacles</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mM>M</a></td><td>On the ship people walked through them. Not built yet.</td></tr><tr><th scope="row">13</th><td>A jet is towed, fuelled or armed: one at a time</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mJ>J</a> <a href=#mO>O</a> <a href=#mW>W</a></td><td>Fuel first, then weapons; a tow waits for both.</td></tr><tr><th scope="row">14</th><td>A man has one master: WITH DCS he gets no order from us, else none from DCS</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mP>P</a> <a href=#mM>M</a></td><td>They are the same people. Two who command one man make him jump.</td></tr><tr><th scope="row">15</th><td>A catapult crew gets a jet only when all six stand at their stations, the jet is cleared to them and its way is free. One jet at a time</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a> <a href=#mA>A</a></td><td>In DCS a jet stood behind parked ones and never came: its crew would have waited for ever.</td></tr><tr><th scope="row">16</th><td>A pilot is sent to a catapult only when he is READY, and he rolls only when his chocks are off and a director has him</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mA>A</a> <a href=#mC>C</a> <a href=#mI>I</a> <a href=#mQ>Q</a></td><td>Your ruling: he does not salute at his parking place. HANDLER sees who is ready and decides who goes.</td></tr><tr><th scope="row">17</th><td>A launching catapult keeps its own six</td><td><span class="act aautomatic">automatic</span></td><td class="lk"><a href=#mQ>Q</a> <a href=#mP>P</a></td><td>With all four launching nothing is towed.</td></tr><tr><th scope="row">18</th><td>One tractor always stays free</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mK>K</a> <a href=#mQ>Q</a></td><td>For a jet that has to leave the landing area.</td></tr><tr><th scope="row">19</th><td>Nobody crosses the landing area while it is READY</td><td><span class="act arefused">refused</span></td><td class="lk"><a href=#mM>M</a> <a href=#mQ>Q</a></td><td>They cross before, or after.</td></tr><tr><th scope="row">20</th><td>An elevator does not move with anybody or anything on it that does not ride</td><td><span class="act awaits">waits</span></td><td class="lk"><a href=#mJ>J</a> <a href=#mK>K</a> <a href=#mP>P</a></td><td>It would leave a hole under them.</td></tr></tbody></table></div>
+<h2 id="board">The deck board</h2><p>All that the machines know of each other. A status is written by the one it is about and by nobody else. What stands here stays true until it changes, so nobody can miss it.</p><div class="card wide"><table><thead><tr><th>Entry</th><th>Written by</th><th>Read by</th></tr></thead><tbody><tr><th scope="colgroup" colspan="3">Orders <small>from the panels</small></th></tr><tr><td class="ch">tow, taxi, raise, launch, recover</td><td>HANDLER, PRIFLY</td><td>Job, Cold jet, Landing area, Catapult, Respot, Elevator, Deflector</td></tr><tr><th scope="colgroup" colspan="3">Tasks <small>what somebody is to do</small></th></tr><tr><td class="ch">Go to: who, where</td><td>Job</td><td>Movement</td></tr><tr><td class="ch">Work on: who, thing, new state</td><td>Job</td><td>Crewman</td></tr><tr><td class="ch">Hand over: who, to DCS or back</td><td>Job</td><td>Crewman</td></tr><tr><td class="ch">Assign: catapult crew, jet or none</td><td>Job</td><td>Catapult</td></tr><tr><td class="ch">Signal: who, pilot, what</td><td>Job</td><td>Sign</td></tr><tr><td class="ch">Go to, on his own: step aside, go home</td><td>Crewman, Vehicle</td><td>Movement</td></tr><tr><th scope="colgroup" colspan="3">Status <small>each about itself</small></th></tr><tr><td class="ch">Job: kind, state, step of its flows</td><td>Job</td><td>all but Job, Sign</td></tr><tr><td class="ch">Crewman: state, post, what he carries</td><td>Crewman</td><td>all but Crewman, Cold jet, Deflector, Landing area</td></tr><tr><td class="ch">Vehicle: state, who is with it</td><td>Vehicle</td><td>Job, Crewman, Tow bar, Weapons, Movement</td></tr><tr><td class="ch">Tow bar: which ends are connected</td><td>Tow bar</td><td>Job, Crewman, Vehicle, Chocks, Movement</td></tr><tr><td class="ch">Jet: its chocks, on or off</td><td>Chocks</td><td>all but Chocks, Deflector, Landing area</td></tr><tr><td class="ch">Fuel hose: who has it, connected</td><td>Fuel hose</td><td>Job, Crewman, Weapons, Movement</td></tr><tr><td class="ch">Weapons: on the cart, on the jet</td><td>Weapons</td><td>Job, Crewman, Fuel hose</td></tr><tr><td class="ch">Sign</td><td>Sign</td><td>Job, Crewman, Jet under its own power</td></tr><tr><td class="ch">Cold jet: state, place, what it needs</td><td>Cold jet</td><td>all but Crewman, Cold jet, Jet under its own power, Sign, Deflector, Landing area</td></tr><tr><td class="ch">Jet under its own power: where it is, engines, thumbs up</td><td>Jet under its own power</td><td>all but Vehicle, Tow bar, Cold jet, Jet under its own power</td></tr><tr><td class="ch">Movement: where he is, there, no route</td><td>Movement</td><td>Job, Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</td></tr><tr><td class="ch">Landing area</td><td>Landing area</td><td>Job, Movement</td></tr><tr><td class="ch">Catapult, and which jet its crew has</td><td>Catapult</td><td>Job, Crewman, Sign, Jet under its own power</td></tr><tr><td class="ch">Deflector</td><td>Deflector</td><td>Job, Crewman, Movement, Sign</td></tr><tr><td class="ch">Elevator</td><td>Elevator</td><td>Cold jet, Movement</td></tr><tr><td class="ch">Respot: where each jet belongs</td><td>Respot</td><td>Job, Cold jet</td></tr><tr><th scope="colgroup" colspan="3">Claims <small>who has what</small></th></tr><tr><td class="ch">Who works for which job</td><td>Job</td><td>Crewman, Vehicle, Tow bar, Chocks, Fuel hose, Weapons, Cold jet</td></tr><tr><td class="ch">Deck that is in use: routes and places</td><td>Movement</td><td>Job, Chocks, Sign, Elevator, Deflector</td></tr></tbody></table></div>
 <div class="leg" style="margin-top:40px"><span><i class="l" style="border-color:var(--person)"></i><b>Person</b> decides</span><span><i class="l" style="border-color:var(--pilot)"></i><b>Pilot</b> does it</span><span><i class="l" style="border-color:var(--dim);border-top-style:dashed"></i><b>System</b> does it by itself</span></div><p>In the tables, the number of a row in another machine is read from the board or written on it, never sent to the other.</p>
-<h2 id="flows">Flows</h2><p>What a job does while it is WORKING. Everything is done with five actions, <b>go to</b>, <b>work on</b>, <b>signal</b>, <b>assign</b> and <b>hand over</b>. A <b>diamond</b> is a question, answered at once. A <b>hexagon</b> waits for one thing. A <b>violet box</b> runs another flow to its end and then goes on.</p><h3 id="tasks">The five actions</h3><div class="card wide"><table><thead><tr><th>Action</th><th>Carried out by</th><th>Over when</th><th>Does all of this</th></tr></thead><tbody><tr><td class="ch">go to <small>(who, where)</small></td><td><a class="st" href="#mM">Movement</a></td><td><a class="st" href="#mM">Movement: THERE</a></td><td>go to, go home, take post, pull to, carry to</td></tr><tr><td class="ch">work on <small>(who, thing, new state)</small></td><td><a class="st" href="#mP">Crewman</a></td><td>the thing has that state</td><td>hook on, unhook, connect, disconnect, take off, put on, pick up, plug in, unplug, put away, load</td></tr><tr><td class="ch">signal <small>(director, pilot, what)</small></td><td><a class="st" href="#mI">Director’s sign</a></td><td><a class="st" href="#mI">Director’s sign: NO SIGN</a></td><td>guide</td></tr><tr><td class="ch">assign <small>(catapult, jet or none)</small></td><td><a class="st" href="#board">Catapult</a></td><td>DCS says so</td><td>which jet DCS’s own crew works for</td></tr><tr><td class="ch">hand over <small>(who, to DCS or back)</small></td><td><a class="st" href="#mP">Crewman</a></td><td><a class="st" href="#mP">Crewman: WITH DCS</a></td><td>who commands DCS’s own crew</td></tr></tbody></table></div><h3>The two kinds of route</h3><div class="card wide"><table><thead><tr><th>Route</th><th>To</th><th>Once it is set</th><th>If it is blocked</th><th>For example</th></tr></thead><tbody><tr><td class="ch">static <small>(go to)</small></td><td>a place</td><td>never changed; all of it stands on the board, so others plan round it</td><td>he waits; if it stays shut it is given up and a new one is set</td><td>a crewman to the bar rack, a tractor with a jet to elevator 2</td></tr><tr><td class="ch">dynamic <small>(go along)</small></td><td>a thing that can move</td><td>worked out anew every second; only its next metres stand on the board</td><td>the next second gives another one</td><td>a crewman beside a tractor or a moving jet</td></tr></tbody></table></div><h3>What can be worked on</h3><div class="card wide"><table><thead><tr><th>Thing</th><th>From</th><th>New state</th><th>Only if</th></tr></thead><tbody><tr><td class="ch">Tow bar</td><td>STOWED</td><td><a class="st" href="#mH">ON THE TRACTOR</a></td><td>a tractor stands at the bar rack (<a href="#M9">M9</a>) and has no other bar</td></tr><tr><td class="ch">Tow bar</td><td>ON THE TRACTOR</td><td><a class="st" href="#mH">CONNECTED</a></td><td>the tractor stands at the nose (<a href="#M9">M9</a>), the jet is of its type</td></tr><tr><td class="ch">Tow bar</td><td>CONNECTED</td><td><a class="st" href="#mH">ON THE TRACTOR</a></td><td>the chocks are ON (<a href="#C5">C5</a>)</td></tr><tr><td class="ch">Tow bar</td><td>ON THE TRACTOR</td><td><a class="st" href="#mH">STOWED</a></td><td>the tractor stands at the bar rack (<a href="#M9">M9</a>); nowhere else</td></tr><tr><td class="ch">Chocks</td><td>ON</td><td><a class="st" href="#mC">OFF</a></td><td>the tow bar is CONNECTED (<a href="#H5">H5</a>) and the way is free</td></tr><tr><td class="ch">Chocks</td><td>OFF</td><td><a class="st" href="#mC">ON</a></td><td>the jet is STANDING (<a href="#J6">J6</a>)</td></tr><tr><td class="ch">Fuel hose</td><td>STOWED</td><td><a class="st" href="#mO">CARRIED</a></td><td>always</td></tr><tr><td class="ch">Fuel hose</td><td>CARRIED</td><td><a class="st" href="#mO">CONNECTED</a></td><td>he stands at the jet (<a href="#M9">M9</a>), its chocks are ON (<a href="#C5">C5</a>), no weapons are BEING LOADED (<a href="#W2">W2</a>)</td></tr><tr><td class="ch">Fuel hose</td><td>CONNECTED</td><td><a class="st" href="#mO">CARRIED</a></td><td>always</td></tr><tr><td class="ch">Fuel hose</td><td>CARRIED</td><td><a class="st" href="#mO">STOWED</a></td><td>he stands at its fuel station (<a href="#M9">M9</a>); nowhere else</td></tr><tr><td class="ch">Weapons</td><td>ON THE CART</td><td><a class="st" href="#mW">ON THE JET</a></td><td>the cart stands beside the jet (<a href="#M9">M9</a>), the chocks are ON (<a href="#C5">C5</a>), the engines are off, no hose is CONNECTED to this jet (<a href="#O7">O7</a>)</td></tr></tbody></table></div><section class="m" id="lT"><h3>Tow <small>for example: 410 to elevator 2</small></h3><div class="wide fig"><svg style="width:237px" role="img" aria-label="Tow: flow"
+<h2 id="flows">Flows</h2><p>What a job does while it is WORKING. Everything is done with five actions, <b>go to</b>, <b>work on</b>, <b>signal</b>, <b>assign</b> and <b>hand over</b>. A <b>diamond</b> is a question, answered at once. A <b>hexagon</b> waits for one thing. A <b>violet box</b> runs another flow to its end and then goes on.</p><h3 id="tasks">The five actions</h3><div class="card wide"><table><thead><tr><th>Action</th><th>Carried out by</th><th>Over when</th><th>Does all of this</th></tr></thead><tbody><tr><td class="ch">go to <small>(who, where)</small></td><td><a class="st" href="#mM">Movement</a></td><td><a class="st" href="#mM">Movement: THERE</a></td><td>go to, go home, take post, pull to, carry to</td></tr><tr><td class="ch">work on <small>(who, thing, new state)</small></td><td><a class="st" href="#mP">Crewman</a></td><td>the thing has that state</td><td>hook on, unhook, connect, disconnect, take off, put on, pick up, plug in, unplug, put away, load</td></tr><tr><td class="ch">signal <small>(who, pilot, what)</small></td><td><a class="st" href="#mI">Sign</a></td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>guide</td></tr><tr><td class="ch">assign <small>(catapult, jet or none)</small></td><td><a class="st" href="#board">Catapult</a></td><td>DCS says so</td><td>which jet DCS’s own crew works for</td></tr><tr><td class="ch">hand over <small>(who, to DCS or back)</small></td><td><a class="st" href="#mP">Crewman</a></td><td><a class="st" href="#mP">Crewman: WITH DCS</a></td><td>who commands DCS’s own crew</td></tr></tbody></table></div><h3>The two kinds of route</h3><div class="card wide"><table><thead><tr><th>Route</th><th>To</th><th>Once it is set</th><th>If it is blocked</th><th>For example</th></tr></thead><tbody><tr><td class="ch">static <small>(go to)</small></td><td>a place</td><td>never changed; all of it stands on the board, so others plan round it</td><td>he waits; if it stays shut it is given up and a new one is set</td><td>a crewman to the bar rack, a tractor with a jet to elevator 2</td></tr><tr><td class="ch">dynamic <small>(go along)</small></td><td>a thing that can move</td><td>worked out anew every second; only its next metres stand on the board</td><td>the next second gives another one</td><td>a crewman beside a tractor or a moving jet</td></tr></tbody></table></div><h3>What can be worked on</h3><div class="card wide"><table><thead><tr><th>Thing</th><th>From</th><th>New state</th><th>Only if</th></tr></thead><tbody><tr><td class="ch">Tow bar</td><td>STOWED</td><td><a class="st" href="#mH">ON THE TRACTOR</a></td><td>a tractor stands at the bar rack (<a href="#M9">M9</a>) and has no other bar</td></tr><tr><td class="ch">Tow bar</td><td>ON THE TRACTOR</td><td><a class="st" href="#mH">CONNECTED</a></td><td>the tractor stands at the nose (<a href="#M9">M9</a>), the jet is of its type</td></tr><tr><td class="ch">Tow bar</td><td>CONNECTED</td><td><a class="st" href="#mH">ON THE TRACTOR</a></td><td>the chocks are ON (<a href="#C5">C5</a>)</td></tr><tr><td class="ch">Tow bar</td><td>ON THE TRACTOR</td><td><a class="st" href="#mH">STOWED</a></td><td>the tractor stands at the bar rack (<a href="#M9">M9</a>); nowhere else</td></tr><tr><td class="ch">Chocks</td><td>ON</td><td><a class="st" href="#mC">OFF</a></td><td>a tow: the bar is CONNECTED (<a href="#H5">H5</a>) and the way is free. A pilot: he is sent off (<a href="#A3">A3</a>)</td></tr><tr><td class="ch">Chocks</td><td>OFF</td><td><a class="st" href="#mC">ON</a></td><td>a tow: the jet is STANDING (<a href="#J6">J6</a>). A pilot: he is at his parking place (<a href="#A9">A9</a>)</td></tr><tr><td class="ch">Fuel hose</td><td>STOWED</td><td><a class="st" href="#mO">CARRIED</a></td><td>always</td></tr><tr><td class="ch">Fuel hose</td><td>CARRIED</td><td><a class="st" href="#mO">CONNECTED</a></td><td>he stands at the jet (<a href="#M9">M9</a>), its chocks are ON (<a href="#C5">C5</a>), no weapons are BEING LOADED (<a href="#W2">W2</a>)</td></tr><tr><td class="ch">Fuel hose</td><td>CONNECTED</td><td><a class="st" href="#mO">CARRIED</a></td><td>always</td></tr><tr><td class="ch">Fuel hose</td><td>CARRIED</td><td><a class="st" href="#mO">STOWED</a></td><td>he stands at its fuel station (<a href="#M9">M9</a>); nowhere else</td></tr><tr><td class="ch">Weapons</td><td>ON THE CART</td><td><a class="st" href="#mW">ON THE JET</a></td><td>the cart stands beside the jet (<a href="#M9">M9</a>), the chocks are ON (<a href="#C5">C5</a>), the engines are off, no hose is CONNECTED to this jet (<a href="#O7">O7</a>)</td></tr></tbody></table></div><section class="m" id="lT"><h3>Tow <small>for example: 410 to elevator 2</small></h3><div class="wide fig"><svg style="width:237px" role="img" aria-label="Tow: flow"
  viewBox="0.00 0.00 212.00 778.00" xmlns="http://www.w3.org/2000/svg">
 <g class="graph" transform="scale(1 1) rotate(0) translate(4 774.13)">
 <!-- _ -->
@@ -420,7 +420,7 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </g>
 </svg>
-</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">T1</th><td>flow</td><td><a href="#lBAR">Fetch bar</a> (tractor, type of the jet)</td><td>its end</td><td>T2</td></tr><tr><th scope="row">T2</th><td>all walkers</td><td><b>go along</b> beside the tractor</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T3</td></tr><tr><th scope="row">T3</th><td>tractor</td><td><b>go to</b> nose of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T4</td></tr><tr><th scope="row">T4</th><td>bar man</td><td><b>work on</b> tow bar, CONNECTED</td><td><a class="st" href="#mH">Tow bar: CONNECTED</a></td><td>T5</td></tr><tr><th scope="row">T5</th><td>all walkers</td><td><b>go along</b> nose and wing tips of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T6</td></tr><tr><th scope="row">T6</th><td>wait</td><td>until the way is free</td><td><a class="st" href="#board">board: room</a></td><td>T7</td></tr><tr><th scope="row">T7</th><td>chock man</td><td><b>work on</b> chocks, OFF</td><td><a class="st" href="#mC">Chocks: OFF</a></td><td>T8</td></tr><tr><th scope="row">T8</th><td>all walkers</td><td><b>go along</b> nose and wing tips of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T9</td></tr><tr><th scope="row">T9</th><td>tractor</td><td><b>go to</b> new place of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T10</td></tr><tr><th scope="row">T10</th><td>flow</td><td><a href="#lSAFE">Secure the jet</a> (the jet)</td><td>its end</td><td>end</td></tr></tbody></table></div></section><section class="m" id="lU"><h3>Fuelling <small>for example: 304</small></h3><div class="wide fig"><svg style="width:213px" role="img" aria-label="Fuelling: flow"
+</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">T1</th><td>flow</td><td><a href="#lBAR">Fetch bar</a> (tractor, type of the jet)</td><td>its end</td><td>T2</td></tr><tr><th scope="row">T2</th><td>all walkers</td><td><b>go along</b> beside the tractor</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T3</td></tr><tr><th scope="row">T3</th><td>tractor</td><td><b>go to</b> nose of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T4</td></tr><tr><th scope="row">T4</th><td>bar man</td><td><b>work on</b> tow bar, CONNECTED</td><td><a class="st" href="#mH">Tow bar: CONNECTED</a></td><td>T5</td></tr><tr><th scope="row">T5</th><td>all walkers</td><td><b>go along</b> nose and wing tips of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T6</td></tr><tr><th scope="row">T6</th><td>wait</td><td>until the way is free</td><td><a class="st" href="#board">board: room</a></td><td>T7</td></tr><tr><th scope="row">T7</th><td>chock man</td><td><b>work on</b> chocks, OFF</td><td><a class="st" href="#mC">Chocks: OFF</a></td><td>T8</td></tr><tr><th scope="row">T8</th><td>all walkers</td><td><b>go along</b> nose and wing tips of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T9</td></tr><tr><th scope="row">T9</th><td>tractor</td><td><b>go to</b> new place of the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>T10</td></tr><tr><th scope="row">T10</th><td>flow</td><td><a href="#lSAFE">Secure the jet</a> (the jet)</td><td>its end</td><td>end</td></tr></tbody></table></div></section><section class="m" id="lU"><h3>Fuelling <small>for example: 304</small></h3><p>Also for a jet with its engines running that is to go again. Then U4 looks at what that jet needs instead.</p><div class="wide fig"><svg style="width:213px" role="img" aria-label="Fuelling: flow"
  viewBox="0.00 0.00 190.00 420.00" xmlns="http://www.w3.org/2000/svg">
 <g class="graph" transform="scale(1 1) rotate(0) translate(4 416.43)">
 <!-- _ -->
@@ -572,135 +572,437 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </g>
 </svg>
-</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">L1</th><td>cart</td><td><b>go to</b> beside the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>L2</td></tr><tr><th scope="row">L2</th><td>both loaders</td><td><b>work on</b> weapons, ON THE JET</td><td><a class="st" href="#mW">Weapons: ON THE JET</a></td><td>L3</td></tr><tr><th scope="row">L3</th><td>cart</td><td><b>go to</b> its place at the starboard edge</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>end</td></tr></tbody></table></div></section><section class="m" id="lG"><h3>Guiding a pilot <small>for example: a player to catapult 1</small></h3><p>One job for each pilot, however many directors he passes. Each director is a post in that job, for one stretch of the way. Two are out at a time: the one he looks at and the next. Who has been passed is RELEASED at once and may guide another pilot.</p><div class="wide fig"><svg style="width:492px" role="img" aria-label="Guiding a pilot: flow"
- viewBox="0.00 0.00 439.00 600.00" xmlns="http://www.w3.org/2000/svg">
-<g class="graph" transform="scale(1 1) rotate(0) translate(4 595.7)">
+</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">L1</th><td>cart</td><td><b>go to</b> beside the jet</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>L2</td></tr><tr><th scope="row">L2</th><td>both loaders</td><td><b>work on</b> weapons, ON THE JET</td><td><a class="st" href="#mW">Weapons: ON THE JET</a></td><td>L3</td></tr><tr><th scope="row">L3</th><td>cart</td><td><b>go to</b> its place at the starboard edge</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>end</td></tr></tbody></table></div></section><section class="m" id="lG"><h3>Guiding a pilot <small>for example: a player to catapult 1</small></h3><p>One job for each pilot, however many directors he passes. Each director is a post in that job, for one stretch of the way. Two are out at a time: the one he looks at and the next. Who has been passed is RELEASED at once and may guide another pilot. He begins when the plane captain hands the pilot over. It also opens for a pilot who rolls without having been sent: then the nearest in yellow stops him.</p><div class="wide fig"><svg style="width:627px" role="img" aria-label="Guiding a pilot: flow"
+ viewBox="0.00 0.00 560.00 876.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 871.87)">
 <!-- _ -->
 <g class="node dot">
 
-<ellipse fill="lightgrey" stroke="black" cx="314.91" cy="-587.02" rx="4.68" ry="4.68"/>
+<ellipse fill="lightgrey" stroke="black" cx="246.14" cy="-863.19" rx="4.68" ry="4.68"/>
+</g>
+<!-- isSent -->
+<g class="node key">
+
+<polygon fill="lightgrey" stroke="black" points="246.14,-833.51 150.96,-789.32 246.14,-745.13 341.33,-789.32 246.14,-833.51"/>
+<text xml:space="preserve" text-anchor="middle" x="246.14" y="-799.29">G1</text>
+<text xml:space="preserve" text-anchor="middle" x="246.14" y="-785.04">Has he been sent</text>
+<text xml:space="preserve" text-anchor="middle" x="246.14" y="-770.79">somewhere?</text>
+</g>
+<!-- _&#45;&gt;isSent -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M246.14,-858.32C246.14,-854.72 246.14,-848.89 246.14,-842.12"/>
+<polygon fill="black" stroke="black" points="248.6,-842.34 246.15,-835.34 243.7,-842.34 248.6,-842.34"/>
 </g>
 <!-- hasWay -->
 <g class="node measured">
 
-<polygon fill="lightgrey" stroke="black" points="428.02,-515.38 371.47,-557.34 258.35,-557.34 201.79,-515.38 258.35,-473.42 371.47,-473.42 428.02,-515.38"/>
-<text xml:space="preserve" text-anchor="middle" x="314.91" y="-525.35">G1 &#160;wait</text>
-<text xml:space="preserve" text-anchor="middle" x="314.91" y="-511.1">until there is a way for</text>
-<text xml:space="preserve" text-anchor="middle" x="314.91" y="-496.85">him from where he is</text>
+<polygon fill="lightgrey" stroke="black" points="481.26,-665.67 424.7,-707.63 311.59,-707.63 255.03,-665.67 311.59,-623.71 424.7,-623.71 481.26,-665.67"/>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-675.64">G4 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-661.39">until there is a way for</text>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-647.14">him from where he is</text>
 </g>
-<!-- _&#45;&gt;hasWay -->
+<!-- isSent&#45;&gt;hasWay -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M314.91,-581.87C314.91,-578.21 314.91,-572.43 314.91,-565.78"/>
-<polygon fill="black" stroke="black" points="317.36,-566.17 314.91,-559.17 312.46,-566.17 317.36,-566.17"/>
+<path fill="none" stroke="black" d="M275.99,-758.56C289.44,-745.15 305.66,-728.98 320.71,-713.97"/>
+<polygon fill="black" stroke="black" points="322.34,-715.81 325.56,-709.13 318.88,-712.34 322.34,-715.81"/>
+<text xml:space="preserve" text-anchor="start" x="314.45" y="-723.68" font-weight="bold"> yes </text>
+</g>
+<!-- before -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M203.41,-691.36C203.41,-691.36 76.88,-691.36 76.88,-691.36 70.88,-691.36 64.87,-685.36 64.87,-679.36 64.87,-679.36 64.87,-651.97 64.87,-651.97 64.87,-645.97 70.87,-639.97 76.87,-639.97 76.87,-639.97 203.41,-639.97 203.41,-639.97 209.41,-639.97 215.41,-645.97 215.41,-651.97 215.41,-651.97 215.41,-679.36 215.41,-679.36 215.41,-685.36 209.41,-691.36 203.41,-691.36"/>
+<text xml:space="preserve" text-anchor="middle" x="140.14" y="-675.64">G2 &#160;this director</text>
+<text xml:space="preserve" text-anchor="middle" x="140.14" y="-661.39">go to: before him, where</text>
+<text xml:space="preserve" text-anchor="middle" x="140.14" y="-647.14">he sees him</text>
+</g>
+<!-- isSent&#45;&gt;before -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M219.12,-757.31C203.14,-738.97 182.97,-715.82 167.02,-697.51"/>
+<polygon fill="black" stroke="black" points="169.22,-696.31 162.77,-692.64 165.53,-699.53 169.22,-696.31"/>
+<text xml:space="preserve" text-anchor="start" x="196.32" y="-723.68" font-weight="bold"> no </text>
 </g>
 <!-- post -->
 <g class="node stored">
 
-<path fill="lightgrey" stroke="black" d="M328.18,-448.42C328.18,-448.42 177.64,-448.42 177.64,-448.42 171.64,-448.42 165.64,-442.42 165.64,-436.42 165.64,-436.42 165.64,-409.03 165.64,-409.03 165.64,-403.03 171.64,-397.03 177.64,-397.03 177.64,-397.03 328.18,-397.03 328.18,-397.03 334.18,-397.03 340.18,-403.03 340.18,-409.03 340.18,-409.03 340.18,-436.42 340.18,-436.42 340.18,-442.42 334.18,-448.42 328.18,-448.42"/>
-<text xml:space="preserve" text-anchor="middle" x="252.91" y="-432.7">G2 &#160;this director and the next</text>
-<text xml:space="preserve" text-anchor="middle" x="252.91" y="-418.45">go to: their stretches</text>
-<text xml:space="preserve" text-anchor="middle" x="252.91" y="-404.2">of that way</text>
+<path fill="lightgrey" stroke="black" d="M443.41,-598.71C443.41,-598.71 292.88,-598.71 292.88,-598.71 286.88,-598.71 280.88,-592.71 280.88,-586.71 280.88,-586.71 280.88,-559.32 280.88,-559.32 280.88,-553.32 286.88,-547.32 292.88,-547.32 292.88,-547.32 443.41,-547.32 443.41,-547.32 449.41,-547.32 455.41,-553.32 455.41,-559.32 455.41,-559.32 455.41,-586.71 455.41,-586.71 455.41,-592.71 449.41,-598.71 443.41,-598.71"/>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-582.99">G5 &#160;this director and the next</text>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-568.74">go to: their stretches</text>
+<text xml:space="preserve" text-anchor="middle" x="368.14" y="-554.49">of that way</text>
 </g>
 <!-- hasWay&#45;&gt;post -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M286.63,-473.03C282.63,-467.19 278.57,-461.25 274.72,-455.62"/>
-<polygon fill="black" stroke="black" points="276.81,-454.33 270.83,-449.93 272.76,-457.1 276.81,-454.33"/>
+<path fill="none" stroke="black" d="M368.14,-623.32C368.14,-618 368.14,-612.6 368.14,-607.42"/>
+<polygon fill="black" stroke="black" points="370.6,-607.49 368.15,-600.49 365.7,-607.49 370.6,-607.49"/>
 </g>
-<!-- guide -->
+<!-- stop -->
 <g class="node stored">
 
-<path fill="lightgrey" stroke="black" d="M252.68,-372.03C252.68,-372.03 129.14,-372.03 129.14,-372.03 123.14,-372.03 117.14,-366.03 117.14,-360.03 117.14,-360.03 117.14,-332.64 117.14,-332.64 117.14,-326.64 123.14,-320.64 129.14,-320.64 129.14,-320.64 252.68,-320.64 252.68,-320.64 258.68,-320.64 264.68,-326.64 264.68,-332.64 264.68,-332.64 264.68,-360.03 264.68,-360.03 264.68,-366.03 258.68,-372.03 252.68,-372.03"/>
-<text xml:space="preserve" text-anchor="middle" x="190.91" y="-356.31">G3 &#160;this director</text>
-<text xml:space="preserve" text-anchor="middle" x="190.91" y="-342.06">signal: the way over his</text>
-<text xml:space="preserve" text-anchor="middle" x="190.91" y="-327.81">stretch</text>
+<path fill="lightgrey" stroke="black" d="M94.29,-535.32C94.29,-535.32 12,-535.32 12,-535.32 6,-535.32 0,-529.32 0,-523.32 0,-523.32 0,-510.18 0,-510.18 0,-504.18 6,-498.18 12,-498.18 12,-498.18 94.29,-498.18 94.29,-498.18 100.29,-498.18 106.29,-504.18 106.29,-510.18 106.29,-510.18 106.29,-523.32 106.29,-523.32 106.29,-529.32 100.29,-535.32 94.29,-535.32"/>
+<text xml:space="preserve" text-anchor="middle" x="53.14" y="-519.6">G3 &#160;this director</text>
+<text xml:space="preserve" text-anchor="middle" x="53.14" y="-505.35">signal: stop</text>
 </g>
-<!-- post&#45;&gt;guide -->
+<!-- before&#45;&gt;stop -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M231.92,-396.54C227.17,-390.84 222.07,-384.73 217.14,-378.81"/>
-<polygon fill="black" stroke="black" points="219.21,-377.47 212.84,-373.66 215.44,-380.6 219.21,-377.47"/>
-</g>
-<!-- onCat -->
-<g class="node key">
-
-<polygon fill="lightgrey" stroke="black" points="151.91,-283.14 37.97,-253.2 151.91,-223.26 265.85,-253.2 151.91,-283.14"/>
-<text xml:space="preserve" text-anchor="middle" x="151.91" y="-256.05">G4</text>
-<text xml:space="preserve" text-anchor="middle" x="151.91" y="-241.8">Is he on his catapult?</text>
-</g>
-<!-- guide&#45;&gt;onCat -->
-<g class="edge system">
-
-<path fill="none" stroke="black" d="M180.25,-320.43C176,-310.51 171.05,-298.93 166.48,-288.25"/>
-<polygon fill="black" stroke="black" points="168.84,-287.53 163.83,-282.06 164.33,-289.46 168.84,-287.53"/>
+<path fill="none" stroke="black" d="M125.39,-639.75C109.35,-612.66 83.87,-569.63 67.85,-542.58"/>
+<polygon fill="black" stroke="black" points="70.04,-541.47 64.37,-536.7 65.82,-543.97 70.04,-541.47"/>
 </g>
 <!-- end -->
 <g class="node st end">
 
-<path fill="lightgrey" stroke="black" d="M99.79,-43.62C99.79,-43.62 64.03,-43.62 64.03,-43.62 59.47,-43.62 54.91,-39.06 54.91,-34.5 54.91,-34.5 54.91,-25.38 54.91,-25.38 54.91,-20.82 59.47,-16.26 64.03,-16.26 64.03,-16.26 99.79,-16.26 99.79,-16.26 104.35,-16.26 108.91,-20.82 108.91,-25.38 108.91,-25.38 108.91,-34.5 108.91,-34.5 108.91,-39.06 104.35,-43.62 99.79,-43.62"/>
-<text xml:space="preserve" text-anchor="middle" x="81.91" y="-25.67">END</text>
+<path fill="lightgrey" stroke="black" d="M126.02,-43.62C126.02,-43.62 90.26,-43.62 90.26,-43.62 85.7,-43.62 81.14,-39.06 81.14,-34.5 81.14,-34.5 81.14,-25.38 81.14,-25.38 81.14,-20.82 85.7,-16.26 90.26,-16.26 90.26,-16.26 126.02,-16.26 126.02,-16.26 130.58,-16.26 135.14,-20.82 135.14,-25.38 135.14,-25.38 135.14,-34.5 135.14,-34.5 135.14,-39.06 130.58,-43.62 126.02,-43.62"/>
+<text xml:space="preserve" text-anchor="middle" x="108.14" y="-25.67">END</text>
+</g>
+<!-- stop&#45;&gt;end -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M50.87,-497.69C48.51,-477.29 45.14,-443.08 45.14,-413.53 45.14,-413.53 45.14,-413.53 45.14,-154.82 45.14,-114.19 72.4,-73.42 91.06,-50.26"/>
+<polygon fill="black" stroke="black" points="92.75,-52.06 95.33,-45.11 88.98,-48.93 92.75,-52.06"/>
+</g>
+<!-- isFree -->
+<g class="node measured">
+
+<polygon fill="lightgrey" stroke="black" points="398.1,-455.85 340.62,-486.18 225.67,-486.18 168.19,-455.85 225.67,-425.53 340.62,-425.53 398.1,-455.85"/>
+<text xml:space="preserve" text-anchor="middle" x="283.14" y="-458.7">G6 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="283.14" y="-444.45">until his chocks are off</text>
+</g>
+<!-- post&#45;&gt;isFree -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M349.7,-547.03C338.06,-531.26 322.84,-510.63 309.88,-493.08"/>
+<polygon fill="black" stroke="black" points="311.89,-491.67 305.76,-487.49 307.95,-494.58 311.89,-491.67"/>
+</g>
+<!-- guide -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M342.91,-400.53C342.91,-400.53 219.38,-400.53 219.38,-400.53 213.38,-400.53 207.38,-394.53 207.38,-388.53 207.38,-388.53 207.38,-361.14 207.38,-361.14 207.38,-355.14 213.38,-349.14 219.38,-349.14 219.38,-349.14 342.91,-349.14 342.91,-349.14 348.91,-349.14 354.91,-355.14 354.91,-361.14 354.91,-361.14 354.91,-388.53 354.91,-388.53 354.91,-394.53 348.91,-400.53 342.91,-400.53"/>
+<text xml:space="preserve" text-anchor="middle" x="281.14" y="-384.81">G7 &#160;this director</text>
+<text xml:space="preserve" text-anchor="middle" x="281.14" y="-370.56">signal: the way over his</text>
+<text xml:space="preserve" text-anchor="middle" x="281.14" y="-356.31">stretch</text>
+</g>
+<!-- isFree&#45;&gt;guide -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M282.4,-425.43C282.27,-420.13 282.13,-414.57 281.99,-409.17"/>
+<polygon fill="black" stroke="black" points="284.44,-409.33 281.82,-402.39 279.55,-409.45 284.44,-409.33"/>
+</g>
+<!-- onCat -->
+<g class="node key">
+
+<polygon fill="lightgrey" stroke="black" points="278.14,-311.64 164.2,-281.7 278.14,-251.76 392.08,-281.7 278.14,-311.64"/>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-284.55">G8</text>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-270.3">Is he on his catapult?</text>
+</g>
+<!-- guide&#45;&gt;onCat -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M280.33,-348.93C280.03,-340.05 279.7,-329.83 279.38,-320.12"/>
+<polygon fill="black" stroke="black" points="281.83,-320.2 279.15,-313.28 276.93,-320.36 281.83,-320.2"/>
 </g>
 <!-- onCat&#45;&gt;end -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M91.18,-238.86C62.53,-229.2 30.96,-212.89 13.91,-185.76 -6.99,-152.5 -1.34,-133.58 13.91,-97.38 22.24,-77.59 39.66,-60.76 54.78,-48.99"/>
-<polygon fill="black" stroke="black" points="56.18,-51 60.32,-44.85 53.24,-47.08 56.18,-51"/>
-<text xml:space="preserve" text-anchor="start" x="13.91" y="-138.87" font-weight="bold"> yes </text>
+<path fill="none" stroke="black" d="M210.1,-269.22C177.48,-260.03 141.04,-243.58 120.14,-214.26 85.19,-165.2 95.28,-88.76 102.98,-52.03"/>
+<polygon fill="black" stroke="black" points="105.31,-52.84 104.43,-45.48 100.52,-51.78 105.31,-52.84"/>
+<text xml:space="preserve" text-anchor="start" x="120.14" y="-153.12" font-weight="bold"> yes </text>
 </g>
 <!-- parked -->
 <g class="node key">
 
-<polygon fill="lightgrey" stroke="black" points="163.91,-185.76 49.97,-141.57 163.91,-97.38 277.85,-141.57 163.91,-185.76"/>
-<text xml:space="preserve" text-anchor="middle" x="163.91" y="-151.54">G5</text>
-<text xml:space="preserve" text-anchor="middle" x="163.91" y="-137.29">Does he stand on his</text>
-<text xml:space="preserve" text-anchor="middle" x="163.91" y="-123.04">parking place?</text>
+<polygon fill="lightgrey" stroke="black" points="278.14,-214.26 156.7,-155.82 278.14,-97.38 399.58,-155.82 278.14,-214.26"/>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-172.92">G9</text>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-158.67">Is he at his parking</text>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-144.42">place, or his clearance</text>
+<text xml:space="preserve" text-anchor="middle" x="278.14" y="-130.17">taken back?</text>
 </g>
 <!-- onCat&#45;&gt;parked -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M155.03,-223.68C156.07,-214.17 157.26,-203.27 158.43,-192.62"/>
-<polygon fill="black" stroke="black" points="160.86,-192.89 159.19,-185.66 155.99,-192.36 160.86,-192.89"/>
-<text xml:space="preserve" text-anchor="start" x="157.55" y="-201.81" font-weight="bold"> no </text>
+<path fill="none" stroke="black" d="M278.14,-251.34C278.14,-242.73 278.14,-232.95 278.14,-223.02"/>
+<polygon fill="black" stroke="black" points="280.6,-223.18 278.15,-216.18 275.7,-223.18 280.6,-223.18"/>
+<text xml:space="preserve" text-anchor="start" x="278.14" y="-230.31" font-weight="bold"> no </text>
 </g>
 <!-- parked&#45;&gt;end -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M138.64,-106.78C124.84,-88.34 108.25,-66.16 96.58,-50.56"/>
-<polygon fill="black" stroke="black" points="98.66,-49.25 92.5,-45.11 94.74,-52.18 98.66,-49.25"/>
-<text xml:space="preserve" text-anchor="start" x="120.45" y="-75.93" font-weight="bold"> yes </text>
+<path fill="none" stroke="black" d="M230.34,-119.98C198.56,-96.83 158.14,-67.37 132.7,-48.83"/>
+<polygon fill="black" stroke="black" points="134.26,-46.94 127.16,-44.8 131.38,-50.9 134.26,-46.94"/>
+<text xml:space="preserve" text-anchor="start" x="177.92" y="-75.93" font-weight="bold"> yes </text>
 </g>
 <!-- onWay -->
 <g class="node key">
 
-<polygon fill="lightgrey" stroke="black" points="315.91,-59.88 201.22,-29.94 315.91,0 430.6,-29.94 315.91,-59.88"/>
-<text xml:space="preserve" text-anchor="middle" x="315.91" y="-32.79">G6</text>
-<text xml:space="preserve" text-anchor="middle" x="315.91" y="-18.54">Is he still on his way?</text>
+<polygon fill="lightgrey" stroke="black" points="437.14,-59.88 322.45,-29.94 437.14,0 551.84,-29.94 437.14,-59.88"/>
+<text xml:space="preserve" text-anchor="middle" x="437.14" y="-32.79">G10</text>
+<text xml:space="preserve" text-anchor="middle" x="437.14" y="-18.54">Is he still on his way?</text>
 </g>
 <!-- parked&#45;&gt;onWay -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M203.05,-112.34C226.59,-95.36 256.35,-73.9 279.4,-57.27"/>
-<polygon fill="black" stroke="black" points="280.54,-59.47 284.79,-53.38 277.68,-55.49 280.54,-59.47"/>
-<text xml:space="preserve" text-anchor="start" x="257.99" y="-75.93" font-weight="bold"> no </text>
+<path fill="none" stroke="black" d="M324.13,-118.99C349.18,-99.48 379.65,-75.74 402.64,-57.82"/>
+<polygon fill="black" stroke="black" points="404.01,-59.87 408.02,-53.63 400.99,-56 404.01,-59.87"/>
+<text xml:space="preserve" text-anchor="start" x="381.18" y="-75.93" font-weight="bold"> no </text>
 </g>
 <!-- onWay&#45;&gt;hasWay -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M338.29,-54.06C356.05,-74.92 377.91,-107.33 377.91,-140.57 377.91,-423.72 377.91,-423.72 377.91,-423.72 377.91,-438.93 371.86,-453.41 363.51,-466.16"/>
-<polygon fill="black" stroke="black" points="361.55,-464.69 359.53,-471.82 365.56,-467.5 361.55,-464.69"/>
-<text xml:space="preserve" text-anchor="start" x="377.91" y="-299.19" font-weight="bold"> no </text>
+<path fill="none" stroke="black" d="M457.77,-54.74C476.15,-78.44 500.14,-116.7 500.14,-154.82 500.14,-574.01 500.14,-574.01 500.14,-574.01 500.14,-602.1 479.59,-622.14 454.7,-636.1"/>
+<polygon fill="black" stroke="black" points="453.59,-633.92 448.55,-639.36 455.89,-638.25 453.59,-633.92"/>
+<text xml:space="preserve" text-anchor="start" x="500.14" y="-372.13" font-weight="bold"> no </text>
 </g>
 <!-- onWay&#45;&gt;post -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M315.91,-60.25C315.91,-82.33 315.91,-113.35 315.91,-140.57 315.91,-347.33 315.91,-347.33 315.91,-347.33 315.91,-364.06 306.52,-378.96 294.99,-390.95"/>
-<polygon fill="black" stroke="black" points="293.58,-388.9 290.27,-395.54 297,-392.41 293.58,-388.9"/>
-<text xml:space="preserve" text-anchor="start" x="315.91" y="-250.5" font-weight="bold"> yes </text>
+<path fill="none" stroke="black" d="M437.14,-60.22C437.14,-85.33 437.14,-122.45 437.14,-154.82 437.14,-456.85 437.14,-456.85 437.14,-456.85 437.14,-488.67 417.52,-519.31 399.2,-540.97"/>
+<polygon fill="black" stroke="black" points="397.59,-539.09 394.83,-545.97 401.28,-542.31 397.59,-539.09"/>
+<text xml:space="preserve" text-anchor="start" x="437.14" y="-327.69" font-weight="bold"> yes </text>
 </g>
 </g>
 </svg>
-</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">G1</th><td>wait</td><td>until there is a way for him from where he is</td><td><a class="st" href="#board">board: room</a></td><td>G2</td></tr><tr><th scope="row">G2</th><td>this director and the next</td><td><b>go to</b> their stretches of that way</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>G3</td></tr><tr><th scope="row">G3</th><td>this director</td><td><b>signal</b> the way over his stretch</td><td><a class="st" href="#mI">Director’s sign: NO SIGN</a></td><td>G4</td></tr><tr><th scope="row">G4</th><td>question</td><td>Is he on his catapult?</td><td><a class="st" href="#mA">Jet under its own power: ON CATAPULT</a></td><td>yes: end, no: G5</td></tr><tr><th scope="row">G5</th><td>question</td><td>Does he stand on his parking place?</td><td><a class="st" href="#mA">Jet under its own power: STOPPED</a></td><td>yes: end, no: G6</td></tr><tr><th scope="row">G6</th><td>question</td><td>Is he still on his way?</td><td><a class="st" href="#mA">Jet under its own power: LED</a></td><td>yes: G2, no: G1</td></tr></tbody></table></div></section><section class="m" id="lS"><h3>Launch crew <small>for example: catapult 1</small></h3><p>DCS launches, we do not. We bring its six people to their stations, tell DCS which jet they have, allow them to work and keep our hands off. DCS guides the pilot onto the catapult, readies him, launches him, sends its people home and lets go of the jet. So once for each jet. Tried in DCS on 30 December with an AI Hornet; for a player DCS most likely assigns his jet itself, then S4 is over at once.</p><div class="wide fig"><svg style="width:457px" role="img" aria-label="Launch crew: flow"
+</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">G1</th><td>question</td><td>Has he been sent somewhere?</td><td><a class="st" href="#mA">Jet under its own power: LED</a></td><td>yes: G4, no: G2</td></tr><tr><th scope="row">G2</th><td>this director</td><td><b>go to</b> before him, where he sees him</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>G3</td></tr><tr><th scope="row">G3</th><td>this director</td><td><b>signal</b> stop</td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>end</td></tr><tr><th scope="row">G4</th><td>wait</td><td>until there is a way for him from where he is</td><td><a class="st" href="#board">board: room</a></td><td>G5</td></tr><tr><th scope="row">G5</th><td>this director and the next</td><td><b>go to</b> their stretches of that way</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>G6</td></tr><tr><th scope="row">G6</th><td>wait</td><td>until his chocks are off</td><td><a class="st" href="#mC">Chocks: OFF</a></td><td>G7</td></tr><tr><th scope="row">G7</th><td>this director</td><td><b>signal</b> the way over his stretch</td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>G8</td></tr><tr><th scope="row">G8</th><td>question</td><td>Is he on his catapult?</td><td><a class="st" href="#mA">Jet under its own power: ON CATAPULT</a></td><td>yes: end, no: G9</td></tr><tr><th scope="row">G9</th><td>question</td><td>Is he at his parking place, or his clearance taken back?</td><td><a class="st" href="#mA">Jet under its own power: RUNNING</a></td><td>yes: end, no: G10</td></tr><tr><th scope="row">G10</th><td>question</td><td>Is he still on his way?</td><td><a class="st" href="#mA">Jet under its own power: LED</a></td><td>yes: G5, no: G4</td></tr></tbody></table></div></section><section class="m" id="lN"><h3>Sending a jet off <small>for example: a player on spot 12</small></h3><p>The plane captain, in brown, has one jet and stays with it until he hands it to the first director. No salute here: the pilot gives a thumbs up. He salutes once, on the catapult.</p><div class="wide fig"><svg style="width:376px" role="img" aria-label="Sending a jet off: flow"
+ viewBox="0.00 0.00 336.00 750.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 745.54)">
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="186.89" cy="-736.86" rx="4.68" ry="4.68"/>
+</g>
+<!-- nose -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M250.91,-707.18C250.91,-707.18 122.87,-707.18 122.87,-707.18 116.87,-707.18 110.87,-701.18 110.87,-695.18 110.87,-695.18 110.87,-667.79 110.87,-667.79 110.87,-661.79 116.87,-655.79 122.87,-655.79 122.87,-655.79 250.91,-655.79 250.91,-655.79 256.91,-655.79 262.91,-661.79 262.91,-667.79 262.91,-667.79 262.91,-695.18 262.91,-695.18 262.91,-701.18 256.91,-707.18 250.91,-707.18"/>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-691.46">N1 &#160;plane captain</text>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-677.21">go to: before the nose,</text>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-662.96">where the pilot sees him</text>
+</g>
+<!-- _&#45;&gt;nose -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M186.89,-732.02C186.89,-728.36 186.89,-722.45 186.89,-715.96"/>
+<polygon fill="black" stroke="black" points="189.34,-716.09 186.89,-709.09 184.44,-716.09 189.34,-716.09"/>
+</g>
+<!-- isCold -->
+<g class="node key">
+
+<polygon fill="lightgrey" stroke="black" points="186.89,-630.79 81.2,-586.6 186.89,-542.41 292.58,-586.6 186.89,-630.79"/>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-596.57">N2</text>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-582.32">Are his engines still</text>
+<text xml:space="preserve" text-anchor="middle" x="186.89" y="-568.07">off?</text>
+</g>
+<!-- nose&#45;&gt;isCold -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M186.89,-655.59C186.89,-650.54 186.89,-645.05 186.89,-639.45"/>
+<polygon fill="black" stroke="black" points="189.34,-639.72 186.89,-632.72 184.44,-639.72 189.34,-639.72"/>
+</g>
+<!-- isClear -->
+<g class="node measured">
+
+<polygon fill="lightgrey" stroke="black" points="223.79,-451.31 167.84,-504.91 55.95,-504.91 0,-451.31 55.95,-397.72 167.84,-397.72 223.79,-451.31"/>
+<text xml:space="preserve" text-anchor="middle" x="111.89" y="-468.41">N3 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="111.89" y="-454.16">until nobody is before</text>
+<text xml:space="preserve" text-anchor="middle" x="111.89" y="-439.91">the intakes or behind</text>
+<text xml:space="preserve" text-anchor="middle" x="111.89" y="-425.66">him</text>
+</g>
+<!-- isCold&#45;&gt;isClear -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M166.99,-550.23C160.44,-538.58 152.95,-525.29 145.66,-512.33"/>
+<polygon fill="black" stroke="black" points="147.95,-511.39 142.38,-506.5 143.68,-513.8 147.95,-511.39"/>
+<text xml:space="preserve" text-anchor="start" x="153.88" y="-520.96" font-weight="bold"> yes </text>
+</g>
+<!-- isSent -->
+<g class="node measured">
+
+<polygon fill="lightgrey" stroke="black" points="328.03,-244.48 265.96,-298.08 141.82,-298.08 79.75,-244.48 141.82,-190.89 265.96,-190.89 328.03,-244.48"/>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-261.58">N5 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-247.33">until he gave his thumbs</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-233.08">up and is sent to a</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-218.83">catapult</text>
+</g>
+<!-- isCold&#45;&gt;isSent -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M212.31,-552.97C221.66,-538.98 231.12,-521.95 235.89,-504.91 254.45,-438.61 239.77,-359.78 224.74,-306.56"/>
+<polygon fill="black" stroke="black" points="227.14,-306.06 222.84,-300.02 222.44,-307.43 227.14,-306.06"/>
+<text xml:space="preserve" text-anchor="start" x="240.94" y="-376.27" font-weight="bold"> no </text>
+</g>
+<!-- begin -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M199.66,-360.22C199.66,-360.22 94.12,-360.22 94.12,-360.22 88.12,-360.22 82.12,-354.22 82.12,-348.22 82.12,-348.22 82.12,-335.08 82.12,-335.08 82.12,-329.08 88.12,-323.08 94.12,-323.08 94.12,-323.08 199.66,-323.08 199.66,-323.08 205.66,-323.08 211.66,-329.08 211.66,-335.08 211.66,-335.08 211.66,-348.22 211.66,-348.22 211.66,-354.22 205.66,-360.22 199.66,-360.22"/>
+<text xml:space="preserve" text-anchor="middle" x="146.89" y="-344.5">N4 &#160;plane captain</text>
+<text xml:space="preserve" text-anchor="middle" x="146.89" y="-330.25">signal: start engines</text>
+</g>
+<!-- isClear&#45;&gt;begin -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M129.09,-397.43C132.39,-387.27 135.7,-377.07 138.56,-368.27"/>
+<polygon fill="black" stroke="black" points="140.85,-369.17 140.68,-361.75 136.19,-367.65 140.85,-369.17"/>
+</g>
+<!-- chocks -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M261.16,-165.89C261.16,-165.89 146.62,-165.89 146.62,-165.89 140.62,-165.89 134.62,-159.89 134.62,-153.89 134.62,-153.89 134.62,-140.75 134.62,-140.75 134.62,-134.75 140.62,-128.75 146.62,-128.75 146.62,-128.75 261.16,-128.75 261.16,-128.75 267.16,-128.75 273.16,-134.75 273.16,-140.75 273.16,-140.75 273.16,-153.89 273.16,-153.89 273.16,-159.89 267.16,-165.89 261.16,-165.89"/>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-150.17">N6 &#160;chock man</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-135.92">work on: chocks, OFF</text>
+</g>
+<!-- isSent&#45;&gt;chocks -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M203.89,-190.61C203.89,-185.16 203.89,-179.8 203.89,-174.82"/>
+<polygon fill="black" stroke="black" points="206.34,-174.86 203.89,-167.86 201.44,-174.86 206.34,-174.86"/>
+</g>
+<!-- begin&#45;&gt;isSent -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M157.61,-322.75C160.74,-317.53 164.34,-311.52 168.13,-305.2"/>
+<polygon fill="black" stroke="black" points="170.02,-306.81 171.51,-299.54 165.81,-304.29 170.02,-306.81"/>
+</g>
+<!-- pass -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M250.29,-103.75C250.29,-103.75 157.5,-103.75 157.5,-103.75 151.5,-103.75 145.5,-97.75 145.5,-91.75 145.5,-91.75 145.5,-64.36 145.5,-64.36 145.5,-58.36 151.5,-52.36 157.5,-52.36 157.5,-52.36 250.29,-52.36 250.29,-52.36 256.29,-52.36 262.29,-58.36 262.29,-64.36 262.29,-64.36 262.29,-91.75 262.29,-91.75 262.29,-97.75 256.29,-103.75 250.29,-103.75"/>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-88.03">N7 &#160;plane captain</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-73.78">signal: over to the</text>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-59.53">director</text>
+</g>
+<!-- chocks&#45;&gt;pass -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M203.89,-128.29C203.89,-123.44 203.89,-118.03 203.89,-112.63"/>
+<polygon fill="black" stroke="black" points="206.34,-112.72 203.89,-105.72 201.44,-112.72 206.34,-112.72"/>
+</g>
+<!-- end -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M221.77,-27.36C221.77,-27.36 186.01,-27.36 186.01,-27.36 181.45,-27.36 176.89,-22.8 176.89,-18.24 176.89,-18.24 176.89,-9.12 176.89,-9.12 176.89,-4.56 181.45,0 186.01,0 186.01,0 221.77,0 221.77,0 226.33,0 230.89,-4.56 230.89,-9.12 230.89,-9.12 230.89,-18.24 230.89,-18.24 230.89,-22.8 226.33,-27.36 221.77,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="203.89" y="-9.4">END</text>
+</g>
+<!-- pass&#45;&gt;end -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M203.89,-52.04C203.89,-46.66 203.89,-41.02 203.89,-35.8"/>
+<polygon fill="black" stroke="black" points="206.34,-36.05 203.89,-29.05 201.44,-36.05 206.34,-36.05"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">N1</th><td>plane captain</td><td><b>go to</b> before the nose, where the pilot sees him</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>N2</td></tr><tr><th scope="row">N2</th><td>question</td><td>Are his engines still off?</td><td><a class="st" href="#mA">Jet under its own power: COLD</a></td><td>yes: N3, no: N5</td></tr><tr><th scope="row">N3</th><td>wait</td><td>until nobody is before the intakes or behind him</td><td><a class="st" href="#board">board: room</a></td><td>N4</td></tr><tr><th scope="row">N4</th><td>plane captain</td><td><b>signal</b> start engines</td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>N5</td></tr><tr><th scope="row">N5</th><td>wait</td><td>until he gave his thumbs up and is sent to a catapult</td><td><a class="st" href="#mA">Jet under its own power: LED</a></td><td>N6</td></tr><tr><th scope="row">N6</th><td>chock man</td><td><b>work on</b> chocks, OFF</td><td><a class="st" href="#mC">Chocks: OFF</a></td><td>N7</td></tr><tr><th scope="row">N7</th><td>plane captain</td><td><b>signal</b> over to the director</td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>end</td></tr></tbody></table></div></section><section class="m" id="lV"><h3>Receiving a jet <small>for example: a player back on spot 5</small></h3><p>Opens when a jet has landed, so that somebody waits at its parking place. HANDLER says whether it stays or goes again.</p><div class="wide fig"><svg style="width:371px" role="img" aria-label="Receiving a jet: flow"
+ viewBox="0.00 0.00 331.00 598.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 594.11)">
+<!-- _ -->
+<g class="node dot">
+
+<ellipse fill="lightgrey" stroke="black" cx="107.61" cy="-585.43" rx="4.68" ry="4.68"/>
+</g>
+<!-- place -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M195.63,-555.75C195.63,-555.75 19.59,-555.75 19.59,-555.75 13.59,-555.75 7.59,-549.75 7.59,-543.75 7.59,-543.75 7.59,-516.36 7.59,-516.36 7.59,-510.36 13.59,-504.36 19.59,-504.36 19.59,-504.36 195.63,-504.36 195.63,-504.36 201.63,-504.36 207.63,-510.36 207.63,-516.36 207.63,-516.36 207.63,-543.75 207.63,-543.75 207.63,-549.75 201.63,-555.75 195.63,-555.75"/>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-540.03">V1 &#160;plane captain and chock man</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-525.78">go to: beside his</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-511.53">parking place</text>
+</g>
+<!-- _&#45;&gt;place -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M107.61,-580.59C107.61,-576.93 107.61,-571.02 107.61,-564.53"/>
+<polygon fill="black" stroke="black" points="110.06,-564.66 107.61,-557.66 105.16,-564.66 110.06,-564.66"/>
+</g>
+<!-- isThere -->
+<g class="node measured">
+
+<polygon fill="lightgrey" stroke="black" points="215.21,-437.4 161.41,-479.36 53.8,-479.36 0,-437.4 53.8,-395.44 161.41,-395.44 215.21,-437.4"/>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-447.37">V2 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-433.12">until he stands at his</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-418.87">parking place</text>
+</g>
+<!-- place&#45;&gt;isThere -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M107.61,-504.28C107.61,-499.14 107.61,-493.55 107.61,-487.87"/>
+<polygon fill="black" stroke="black" points="110.06,-488.05 107.61,-481.05 105.16,-488.05 110.06,-488.05"/>
+</g>
+<!-- chocks -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M161.88,-370.44C161.88,-370.44 53.34,-370.44 53.34,-370.44 47.34,-370.44 41.34,-364.44 41.34,-358.44 41.34,-358.44 41.34,-345.3 41.34,-345.3 41.34,-339.3 47.34,-333.3 53.34,-333.3 53.34,-333.3 161.88,-333.3 161.88,-333.3 167.88,-333.3 173.88,-339.3 173.88,-345.3 173.88,-345.3 173.88,-358.44 173.88,-358.44 173.88,-364.44 167.88,-370.44 161.88,-370.44"/>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-354.72">V3 &#160;chock man</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-340.47">work on: chocks, ON</text>
+</g>
+<!-- isThere&#45;&gt;chocks -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M107.61,-395.12C107.61,-389.65 107.61,-384.16 107.61,-379.04"/>
+<polygon fill="black" stroke="black" points="110.06,-379.34 107.61,-372.34 105.16,-379.34 110.06,-379.34"/>
+</g>
+<!-- goesAgain -->
+<g class="node key">
+
+<polygon fill="lightgrey" stroke="black" points="107.61,-308.3 4.92,-278.36 107.61,-248.42 210.3,-278.36 107.61,-308.3"/>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-281.21">V4</text>
+<text xml:space="preserve" text-anchor="middle" x="107.61" y="-266.96">Does he go again?</text>
+</g>
+<!-- chocks&#45;&gt;goesAgain -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M107.61,-332.82C107.61,-328.05 107.61,-322.7 107.61,-317.29"/>
+<polygon fill="black" stroke="black" points="110.06,-317.32 107.61,-310.32 105.16,-317.32 110.06,-317.32"/>
+</g>
+<!-- end -->
+<g class="node st end">
+
+<path fill="lightgrey" stroke="black" d="M105.49,-27.36C105.49,-27.36 69.73,-27.36 69.73,-27.36 65.17,-27.36 60.61,-22.8 60.61,-18.24 60.61,-18.24 60.61,-9.12 60.61,-9.12 60.61,-4.56 65.17,0 69.73,0 69.73,0 105.49,0 105.49,0 110.05,0 114.61,-4.56 114.61,-9.12 114.61,-9.12 114.61,-18.24 114.61,-18.24 114.61,-22.8 110.05,-27.36 105.49,-27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="87.61" y="-9.4">END</text>
+</g>
+<!-- goesAgain&#45;&gt;end -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M105.43,-248.75C101.39,-195.66 92.81,-83.03 89.23,-36"/>
+<polygon fill="black" stroke="black" points="91.69,-36.07 88.72,-29.27 86.81,-36.44 91.69,-36.07"/>
+<text xml:space="preserve" text-anchor="start" x="98.76" y="-152.33" font-weight="bold"> yes </text>
+</g>
+<!-- cut -->
+<g class="node stored">
+
+<path fill="lightgrey" stroke="black" d="M232,-210.92C232,-210.92 133.21,-210.92 133.21,-210.92 127.21,-210.92 121.21,-204.92 121.21,-198.92 121.21,-198.92 121.21,-185.78 121.21,-185.78 121.21,-179.78 127.21,-173.78 133.21,-173.78 133.21,-173.78 232,-173.78 232,-173.78 238,-173.78 244,-179.78 244,-185.78 244,-185.78 244,-198.92 244,-198.92 244,-204.92 238,-210.92 232,-210.92"/>
+<text xml:space="preserve" text-anchor="middle" x="182.61" y="-195.2">V5 &#160;plane captain</text>
+<text xml:space="preserve" text-anchor="middle" x="182.61" y="-180.95">signal: cut engines</text>
+</g>
+<!-- goesAgain&#45;&gt;cut -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M128.1,-254.4C138.35,-242.93 150.74,-229.04 161.12,-217.41"/>
+<polygon fill="black" stroke="black" points="162.81,-219.2 165.65,-212.35 159.16,-215.94 162.81,-219.2"/>
+<text xml:space="preserve" text-anchor="start" x="156.21" y="-226.97" font-weight="bold"> no </text>
+</g>
+<!-- isOff -->
+<g class="node measured">
+
+<polygon fill="lightgrey" stroke="black" points="322.99,-94.32 269.8,-136.28 163.42,-136.28 110.22,-94.32 163.42,-52.36 269.8,-52.36 322.99,-94.32"/>
+<text xml:space="preserve" text-anchor="middle" x="216.61" y="-104.29">V6 &#160;wait</text>
+<text xml:space="preserve" text-anchor="middle" x="216.61" y="-90.04">until his engines are</text>
+<text xml:space="preserve" text-anchor="middle" x="216.61" y="-75.79">off</text>
+</g>
+<!-- cut&#45;&gt;isOff -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M189,-173.29C191.94,-164.97 195.59,-154.67 199.26,-144.3"/>
+<polygon fill="black" stroke="black" points="201.53,-145.24 201.56,-137.82 196.91,-143.6 201.53,-145.24"/>
+</g>
+<!-- isOff&#45;&gt;end -->
+<g class="edge system">
+
+<path fill="none" stroke="black" d="M157.01,-56.99C142.8,-48.33 128.27,-39.47 116.2,-32.11"/>
+<polygon fill="black" stroke="black" points="117.57,-30.08 110.32,-28.52 115.02,-34.26 117.57,-30.08"/>
+</g>
+</g>
+</svg>
+</div><div class="wide"><table class="steps"><thead><tr><th>Step</th><th>Who</th><th>What</th><th>Looks at</th><th>Then</th></tr></thead><tbody><tr><th scope="row">V1</th><td>plane captain and chock man</td><td><b>go to</b> beside his parking place</td><td><a class="st" href="#mM">Movement: THERE</a></td><td>V2</td></tr><tr><th scope="row">V2</th><td>wait</td><td>until he stands at his parking place</td><td><a class="st" href="#mA">Jet under its own power: RUNNING</a></td><td>V3</td></tr><tr><th scope="row">V3</th><td>chock man</td><td><b>work on</b> chocks, ON</td><td><a class="st" href="#mC">Chocks: ON</a></td><td>V4</td></tr><tr><th scope="row">V4</th><td>question</td><td>Does he go again?</td><td><a class="st" href="#mA">Jet under its own power: after parking: goes again</a></td><td>yes: end, no: V5</td></tr><tr><th scope="row">V5</th><td>plane captain</td><td><b>signal</b> cut engines</td><td><a class="st" href="#mI">Sign: NO SIGN</a></td><td>V6</td></tr><tr><th scope="row">V6</th><td>wait</td><td>until his engines are off</td><td><a class="st" href="#mA">Jet under its own power: COLD</a></td><td>end</td></tr></tbody></table></div></section><section class="m" id="lS"><h3>Launch crew <small>for example: catapult 1</small></h3><p>DCS launches, we do not. We bring its six people to their stations, tell DCS which jet they have, allow them to work and keep our hands off. DCS guides the pilot onto the catapult, readies him, launches him, sends its people home and lets go of the jet. So once for each jet. Tried in DCS on 30 December with an AI Hornet; for a player DCS most likely assigns his jet itself, then S4 is over at once. Not tried yet: a player who never saluted DCS at his parking place.</p><div class="wide fig"><svg style="width:457px" role="img" aria-label="Launch crew: flow"
  viewBox="0.00 0.00 408.00 916.00" xmlns="http://www.w3.org/2000/svg">
 <g class="graph" transform="scale(1 1) rotate(0) translate(4 912.25)">
 <!-- _ -->
@@ -2183,7 +2485,7 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </g>
 </svg>
-</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="J1"><th scope="row" class="system">J1</th><td class="ch">STANDING</td><td><span class="who system">System</span>mission start, or a player has left his jet on deck</td><td></td><td>after a flight it needs fuel, then weapons (<a href="#Q1">Q1</a>)</td><td class="src">F, B</td></tr><tr id="J2"><th scope="row" class="person">J2</th><td class="ch">STANDING → STANDING</td><td><span class="who person">Person</span>HANDLER tows it, or a respot wants its place</td><td></td><td>it needs another place (<a href="#Q1">Q1</a>). It does not move</td><td class="src">F, H</td></tr><tr id="J4"><th scope="row" class="person">J4</th><td class="ch">STANDING → STANDING</td><td><span class="who person">Person</span>HANDLER takes that back</td><td></td><td>the need is struck off, the tow is broken off (<a href="#Q9">Q9</a>, <a href="#Q10">Q10</a>)</td><td class="src">B</td></tr><tr id="J3"><th scope="row" class="system">J3</th><td class="ch">STANDING → STANDING</td><td><span class="who system">System</span>a job for it is DONE (<a href="#Q7">Q7</a>)</td><td></td><td>that need is struck off, the next one stands: after fuel, weapons</td><td class="src">B, own</td></tr><tr id="J5"><th scope="row" class="system">J5</th><td class="ch">STANDING → TOWED</td><td><span class="who system">System</span>the tractor it hangs on moves (<a href="#M3">M3</a>)</td><td></td><td></td><td class="src">H, B</td></tr><tr id="J6"><th scope="row" class="system">J6</th><td class="ch">TOWED → STANDING</td><td><span class="who system">System</span>the tractor stands (<a href="#M9">M9</a>)</td><td></td><td>the chocks may go on (<a href="#C4">C4</a>)</td><td class="src">B</td></tr><tr id="J7"><th scope="row" class="system">J7</th><td class="ch">STANDING → RIDING</td><td><span class="who system">System</span>it stands on an elevator and is to go below</td><td>the chocks are ON (<a href="#C5">C5</a>), the tractor is away (<a href="#M3">M3</a>), nobody is on the elevator</td><td>E1 of the flight deck page</td><td class="src">F, B</td></tr><tr id="J8"><th scope="row" class="system">J8</th><td class="ch">RIDING → IN HANGAR</td><td><span class="who system">System</span>the elevator is down</td><td></td><td></td><td class="src">F</td></tr><tr id="J9"><th scope="row" class="person">J9</th><td class="ch">IN HANGAR → RIDING</td><td><span class="who person">Person</span>HANDLER: RAISE</td><td>an elevator is free and not kept for a player</td><td></td><td class="src">F</td></tr><tr id="J10"><th scope="row" class="system">J10</th><td class="ch">RIDING → STANDING</td><td><span class="who system">System</span>the elevator is up</td><td></td><td></td><td class="src">F</td></tr><tr id="J11"><th scope="row" class="system">J11</th><td class="ch">STANDING → HANDED OVER</td><td><span class="who system">System</span>a player takes it</td><td></td><td>everybody at it lets go (<a href="#Q10">Q10</a>); all its needs are dropped, DCS fuels and arms it</td><td class="src">F</td></tr></tbody></table></div></section><section class="m" id="mC"><h3><b>C</b>Chocks <small>a part of each cold jet</small></h3><p>A part of the jet, beside its own state: a jet can be STANDING with its chocks on or off. There is no set of chocks without a jet.</p>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="J1"><th scope="row" class="system">J1</th><td class="ch">STANDING</td><td><span class="who system">System</span>mission start, or a player has left his jet on deck</td><td></td><td>after a flight it needs fuel, then weapons (<a href="#Q1">Q1</a>)</td><td class="src">F, B</td></tr><tr id="J2"><th scope="row" class="person">J2</th><td class="ch">STANDING → STANDING</td><td><span class="who person">Person</span>HANDLER tows it, or a respot wants its place</td><td></td><td>it needs another place (<a href="#Q1">Q1</a>). It does not move</td><td class="src">F, H</td></tr><tr id="J4"><th scope="row" class="person">J4</th><td class="ch">STANDING → STANDING</td><td><span class="who person">Person</span>HANDLER takes that back</td><td></td><td>the need is struck off, the tow is broken off (<a href="#Q9">Q9</a>, <a href="#Q10">Q10</a>)</td><td class="src">B</td></tr><tr id="J3"><th scope="row" class="system">J3</th><td class="ch">STANDING → STANDING</td><td><span class="who system">System</span>a job for it is DONE (<a href="#Q7">Q7</a>)</td><td></td><td>that need is struck off, the next one stands: after fuel, weapons</td><td class="src">B, own</td></tr><tr id="J5"><th scope="row" class="system">J5</th><td class="ch">STANDING → TOWED</td><td><span class="who system">System</span>the tractor it hangs on moves (<a href="#M3">M3</a>)</td><td></td><td></td><td class="src">H, B</td></tr><tr id="J6"><th scope="row" class="system">J6</th><td class="ch">TOWED → STANDING</td><td><span class="who system">System</span>the tractor stands (<a href="#M9">M9</a>)</td><td></td><td>the chocks may go on (<a href="#C4">C4</a>)</td><td class="src">B</td></tr><tr id="J7"><th scope="row" class="system">J7</th><td class="ch">STANDING → RIDING</td><td><span class="who system">System</span>it stands on an elevator and is to go below</td><td>the chocks are ON (<a href="#C5">C5</a>), the tractor is away (<a href="#M3">M3</a>), nobody is on the elevator</td><td>E1 of the flight deck page</td><td class="src">F, B</td></tr><tr id="J8"><th scope="row" class="system">J8</th><td class="ch">RIDING → IN HANGAR</td><td><span class="who system">System</span>the elevator is down</td><td></td><td></td><td class="src">F</td></tr><tr id="J9"><th scope="row" class="person">J9</th><td class="ch">IN HANGAR → RIDING</td><td><span class="who person">Person</span>HANDLER: RAISE</td><td>an elevator is free and not kept for a player</td><td></td><td class="src">F</td></tr><tr id="J10"><th scope="row" class="system">J10</th><td class="ch">RIDING → STANDING</td><td><span class="who system">System</span>the elevator is up</td><td></td><td></td><td class="src">F</td></tr><tr id="J11"><th scope="row" class="system">J11</th><td class="ch">STANDING → HANDED OVER</td><td><span class="who system">System</span>a player takes it</td><td></td><td>everybody at it lets go (<a href="#Q10">Q10</a>); all its needs are dropped, DCS fuels and arms it</td><td class="src">F</td></tr></tbody></table></div></section><section class="m" id="mC"><h3><b>C</b>Chocks <small>a part of each jet on deck</small></h3><p>A part of the jet, beside its own state: a jet can stand with its chocks on or off, cold or with its engines running. There is no set of chocks without a jet. DCS does not hold a jet by them: they are shown, the pilot holds his brakes.</p>
 <dl><dt>Set by</dt><dd>the crewman at them</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>jet, who carries them</dd><dt>Lives in</dt><dd>new, in <code>deckTeams</code></dd></dl>
 <div class="wide fig"><svg style="width:738px" role="img" aria-label="Chocks: states"
  viewBox="0.00 0.00 659.00 70.00" xmlns="http://www.w3.org/2000/svg">
@@ -2261,257 +2563,351 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </g>
 </svg>
-</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="C1"><th scope="row" class="system">C1</th><td class="ch">ON</td><td><span class="who system">System</span>a jet stands on deck</td><td></td><td></td><td class="src">own</td></tr><tr id="C2"><th scope="row" class="system">C2</th><td class="ch">ON → BEING TAKEN OFF</td><td><span class="who system">System</span>a crewman works on them (<a href="#P4">P4</a>)</td><td>the tow bar is CONNECTED (<a href="#H5">H5</a>) and the way is free</td><td></td><td class="src">H, N 7.4.3</td></tr><tr id="C3"><th scope="row" class="system">C3</th><td class="ch">BEING TAKEN OFF → OFF</td><td><span class="who system">System</span>he is done, 15 s (<a href="#P5">P5</a>)</td><td></td><td>he carries them along; the jet may move (<a href="#M3">M3</a>)</td><td class="src">H, B</td></tr><tr id="C4"><th scope="row" class="system">C4</th><td class="ch">OFF → BEING PUT ON</td><td><span class="who system">System</span>a crewman works on them (<a href="#P4">P4</a>)</td><td>the jet is STANDING (<a href="#J6">J6</a>)</td><td></td><td class="src">H, N 7.4.3</td></tr><tr id="C5"><th scope="row" class="system">C5</th><td class="ch">BEING PUT ON → ON</td><td><span class="who system">System</span>he is done, 25 s (<a href="#P5">P5</a>)</td><td></td><td>the tow bar may come off (<a href="#H6">H6</a>)</td><td class="src">H, B</td></tr><tr id="C6"><th scope="row" class="system">C6</th><td class="ch">BEING TAKEN OFF → ON</td><td><span class="who system">System</span>the job is broken off (<a href="#Q10">Q10</a>, <a href="#Q11">Q11</a>)</td><td></td><td></td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mA"><h3><b>A</b>Jet under its own power <small>one for each player on deck, and each AI jet that launches or has landed</small></h3><p>A player’s jet, or an AI one such as the recovery tanker. Nobody moves it but its pilot. The crew only reads it, serves it and shows him where to go. An AI jet is steered by DCS along DCS’s own way: it does not look at a director, so its way must be free before it is cleared.</p>
-<dl><dt>Set by</dt><dd>its pilot</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>place, speed, engines, where he was told to go</dd><dt>Lives in</dt><dd>measured from DCS; <code>deckUnits</code></dd></dl>
-<div class="wide fig"><svg style="width:1093px" role="img" aria-label="Jet under its own power: states"
- viewBox="0.00 0.00 976.00 115.00" xmlns="http://www.w3.org/2000/svg">
-<g class="graph" transform="scale(1 1) rotate(0) translate(4 111.07)">
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="C1"><th scope="row" class="system">C1</th><td class="ch">ON</td><td><span class="who system">System</span>a jet stands on deck</td><td></td><td></td><td class="src">own</td></tr><tr id="C2"><th scope="row" class="system">C2</th><td class="ch">ON → BEING TAKEN OFF</td><td><span class="who system">System</span>a crewman works on them (<a href="#P4">P4</a>)</td><td>a tow: the bar is CONNECTED (<a href="#H5">H5</a>) and the way is free. A pilot: he is sent off (<a href="#A3">A3</a>)</td><td></td><td class="src">H, N 7.4.3</td></tr><tr id="C3"><th scope="row" class="system">C3</th><td class="ch">BEING TAKEN OFF → OFF</td><td><span class="who system">System</span>he is done, 15 s (<a href="#P5">P5</a>)</td><td></td><td>he carries them along; the jet may move (<a href="#M3">M3</a>)</td><td class="src">H, B</td></tr><tr id="C4"><th scope="row" class="system">C4</th><td class="ch">OFF → BEING PUT ON</td><td><span class="who system">System</span>a crewman works on them (<a href="#P4">P4</a>)</td><td>a tow: the jet is STANDING (<a href="#J6">J6</a>). A pilot: he is at his parking place (<a href="#A9">A9</a>)</td><td></td><td class="src">H, N 7.4.3</td></tr><tr id="C5"><th scope="row" class="system">C5</th><td class="ch">BEING PUT ON → ON</td><td><span class="who system">System</span>he is done, 25 s (<a href="#P5">P5</a>)</td><td></td><td>the tow bar may come off (<a href="#H6">H6</a>); a pilot may be told to cut his engines (<a href="#I15">I15</a>)</td><td class="src">H, B</td></tr><tr id="C7"><th scope="row" class="system">C7</th><td class="ch">OFF</td><td><span class="who system">System</span>a jet lands (<a href="#A8">A8</a>)</td><td></td><td></td><td class="src">own</td></tr><tr id="C6"><th scope="row" class="system">C6</th><td class="ch">BEING TAKEN OFF → ON</td><td><span class="who system">System</span>the job is broken off (<a href="#Q10">Q10</a>, <a href="#Q11">Q11</a>)</td><td></td><td></td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mA"><h3><b>A</b>Jet under its own power <small>one for each player on deck, and each AI jet that launches or has landed</small></h3><p>A player’s jet, or an AI one such as the recovery tanker. Nobody moves it but its pilot. The crew only reads it, serves it and shows him where to go. An AI jet is steered by DCS along DCS’s own way: it does not look at a director, so its way must be free before it is cleared.</p>
+<dl><dt>Set by</dt><dd>its pilot</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>place, speed, engines, hook, wings, launch bar, lights, where he was told to go, what he needs, after parking: stays or goes again</dd><dt>Lives in</dt><dd>measured from DCS; <code>deckUnits</code></dd></dl>
+<div class="wide fig"><svg style="width:1233px" role="img" aria-label="Jet under its own power: states"
+ viewBox="0.00 0.00 1101.00 135.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 130.59)">
 <!-- COLD -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M126.78,-78.07C126.78,-78.07 88.23,-78.07 88.23,-78.07 83.67,-78.07 79.11,-73.51 79.11,-68.95 79.11,-68.95 79.11,-59.83 79.11,-59.83 79.11,-55.27 83.67,-50.71 88.23,-50.71 88.23,-50.71 126.78,-50.71 126.78,-50.71 131.34,-50.71 135.9,-55.27 135.9,-59.83 135.9,-59.83 135.9,-68.95 135.9,-68.95 135.9,-73.51 131.34,-78.07 126.78,-78.07"/>
-<text xml:space="preserve" text-anchor="middle" x="107.5" y="-60.12">COLD</text>
+<path fill="lightgrey" stroke="black" d="M126.78,-81.59C126.78,-81.59 88.23,-81.59 88.23,-81.59 83.67,-81.59 79.11,-77.03 79.11,-72.47 79.11,-72.47 79.11,-63.35 79.11,-63.35 79.11,-58.79 83.67,-54.23 88.23,-54.23 88.23,-54.23 126.78,-54.23 126.78,-54.23 131.34,-54.23 135.9,-58.79 135.9,-63.35 135.9,-63.35 135.9,-72.47 135.9,-72.47 135.9,-77.03 131.34,-81.59 126.78,-81.59"/>
+<text xml:space="preserve" text-anchor="middle" x="107.51" y="-63.64">COLD</text>
 </g>
 <!-- RUNNING -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M285.57,-78.07C285.57,-78.07 223.77,-78.07 223.77,-78.07 219.21,-78.07 214.65,-73.51 214.65,-68.95 214.65,-68.95 214.65,-59.83 214.65,-59.83 214.65,-55.27 219.21,-50.71 223.77,-50.71 223.77,-50.71 285.57,-50.71 285.57,-50.71 290.13,-50.71 294.69,-55.27 294.69,-59.83 294.69,-59.83 294.69,-68.95 294.69,-68.95 294.69,-73.51 290.13,-78.07 285.57,-78.07"/>
-<text xml:space="preserve" text-anchor="middle" x="254.67" y="-60.12">RUNNING</text>
+<path fill="lightgrey" stroke="black" d="M285.57,-81.59C285.57,-81.59 223.77,-81.59 223.77,-81.59 219.21,-81.59 214.65,-77.03 214.65,-72.47 214.65,-72.47 214.65,-63.35 214.65,-63.35 214.65,-58.79 219.21,-54.23 223.77,-54.23 223.77,-54.23 285.57,-54.23 285.57,-54.23 290.13,-54.23 294.69,-58.79 294.69,-63.35 294.69,-63.35 294.69,-72.47 294.69,-72.47 294.69,-77.03 290.13,-81.59 285.57,-81.59"/>
+<text xml:space="preserve" text-anchor="middle" x="254.67" y="-63.64">RUNNING</text>
 </g>
 <!-- COLD&#45;&gt;RUNNING -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M136.15,-64.39C155.86,-64.39 182.85,-64.39 206,-64.39"/>
-<polygon fill="black" stroke="black" points="205.82,-66.84 212.82,-64.39 205.82,-61.94 205.82,-66.84"/>
-<text xml:space="preserve" text-anchor="middle" x="175.27" y="-67.44"> A2 </text>
+<path fill="none" stroke="black" d="M136.15,-67.91C155.86,-67.91 182.85,-67.91 206,-67.91"/>
+<polygon fill="black" stroke="black" points="205.82,-70.36 212.82,-67.91 205.82,-65.46 205.82,-70.36"/>
+<text xml:space="preserve" text-anchor="middle" x="175.28" y="-70.96"> A2 </text>
 </g>
 <!-- RUNNING&#45;&gt;COLD -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M220.18,-50.24C203.11,-44.71 181.97,-40.42 162.9,-43.89 156.62,-45.04 150.12,-46.87 143.89,-48.98"/>
-<polygon fill="black" stroke="black" points="143.36,-46.57 137.61,-51.25 145.03,-51.17 143.36,-46.57"/>
-<text xml:space="preserve" text-anchor="middle" x="175.27" y="-46.94"> A10 </text>
+<path fill="none" stroke="black" d="M220.18,-53.76C203.11,-48.22 181.97,-43.94 162.9,-47.41 156.62,-48.56 150.12,-50.39 143.89,-52.5"/>
+<polygon fill="black" stroke="black" points="143.36,-50.08 137.61,-54.77 145.03,-54.69 143.36,-50.08"/>
+<text xml:space="preserve" text-anchor="middle" x="175.28" y="-50.46"> A10 </text>
+</g>
+<!-- RUNNING&#45;&gt;RUNNING -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M243.05,-81.78C236.22,-95.89 240.09,-111.59 254.67,-111.59 266.51,-111.59 271.29,-101.22 269,-89.77"/>
+<polygon fill="black" stroke="black" points="271.34,-89.05 266.77,-83.21 266.7,-90.63 271.34,-89.05"/>
+<text xml:space="preserve" text-anchor="middle" x="254.67" y="-114.64"> A17 </text>
+</g>
+<!-- READY -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M430.11,-81.59C430.11,-81.59 382.56,-81.59 382.56,-81.59 378,-81.59 373.44,-77.03 373.44,-72.47 373.44,-72.47 373.44,-63.35 373.44,-63.35 373.44,-58.79 378,-54.23 382.56,-54.23 382.56,-54.23 430.11,-54.23 430.11,-54.23 434.67,-54.23 439.23,-58.79 439.23,-63.35 439.23,-63.35 439.23,-72.47 439.23,-72.47 439.23,-77.03 434.67,-81.59 430.11,-81.59"/>
+<text xml:space="preserve" text-anchor="middle" x="406.34" y="-63.64">READY</text>
+</g>
+<!-- RUNNING&#45;&gt;READY -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M294.99,-67.91C316.55,-67.91 343.24,-67.91 364.96,-67.91"/>
+<polygon fill="black" stroke="black" points="364.81,-70.36 371.81,-67.91 364.81,-65.46 364.81,-70.36"/>
+<text xml:space="preserve" text-anchor="middle" x="334.07" y="-70.96"> A14 </text>
+</g>
+<!-- READY&#45;&gt;COLD -->
+<g class="edge pilot">
+
+<path fill="none" stroke="black" d="M379.45,-53.75C369.35,-48.61 357.55,-43.05 346.44,-38.91 291.26,-18.37 273.05,-17.92 214.65,-25.41 191.07,-28.44 185.04,-30.26 162.9,-38.91 155.05,-41.98 146.88,-45.9 139.34,-49.87"/>
+<polygon fill="black" stroke="black" points="138.36,-47.61 133.36,-53.09 140.68,-51.92 138.36,-47.61"/>
+<text xml:space="preserve" text-anchor="middle" x="254.67" y="-28.46"> A16 </text>
+</g>
+<!-- READY&#45;&gt;RUNNING -->
+<g class="edge person">
+
+<path fill="none" stroke="black" d="M373.14,-54.53C364.61,-51.59 355.3,-48.91 346.44,-47.41 330.3,-44.68 312.71,-47.33 297.36,-51.52"/>
+<polygon fill="black" stroke="black" points="297.01,-49.06 291,-53.4 298.41,-53.76 297.01,-49.06"/>
+<text xml:space="preserve" text-anchor="middle" x="334.07" y="-50.46"> A15 </text>
 </g>
 <!-- LED -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M437.07,-78.07C437.07,-78.07 401.31,-78.07 401.31,-78.07 396.75,-78.07 392.19,-73.51 392.19,-68.95 392.19,-68.95 392.19,-59.83 392.19,-59.83 392.19,-55.27 396.75,-50.71 401.31,-50.71 401.31,-50.71 437.07,-50.71 437.07,-50.71 441.63,-50.71 446.19,-55.27 446.19,-59.83 446.19,-59.83 446.19,-68.95 446.19,-68.95 446.19,-73.51 441.63,-78.07 437.07,-78.07"/>
-<text xml:space="preserve" text-anchor="middle" x="419.19" y="-60.12">LED</text>
+<path fill="lightgrey" stroke="black" d="M562.11,-81.59C562.11,-81.59 526.35,-81.59 526.35,-81.59 521.79,-81.59 517.23,-77.03 517.23,-72.47 517.23,-72.47 517.23,-63.35 517.23,-63.35 517.23,-58.79 521.79,-54.23 526.35,-54.23 526.35,-54.23 562.11,-54.23 562.11,-54.23 566.67,-54.23 571.23,-58.79 571.23,-63.35 571.23,-63.35 571.23,-72.47 571.23,-72.47 571.23,-77.03 566.67,-81.59 562.11,-81.59"/>
+<text xml:space="preserve" text-anchor="middle" x="544.23" y="-63.64">LED</text>
 </g>
-<!-- RUNNING&#45;&gt;LED -->
+<!-- READY&#45;&gt;LED -->
 <g class="edge person">
 
-<path fill="none" stroke="black" d="M295.01,-64.39C322.02,-64.39 357.54,-64.39 383.49,-64.39"/>
-<polygon fill="black" stroke="black" points="383.38,-66.84 390.38,-64.39 383.38,-61.94 383.38,-66.84"/>
-<text xml:space="preserve" text-anchor="middle" x="343.44" y="-67.44"> A3 </text>
+<path fill="none" stroke="black" d="M439.54,-67.91C460.24,-67.91 487.11,-67.91 508.32,-67.91"/>
+<polygon fill="black" stroke="black" points="508.22,-70.36 515.22,-67.91 508.22,-65.46 508.22,-70.36"/>
+<text xml:space="preserve" text-anchor="middle" x="478.23" y="-70.96"> A3 </text>
 </g>
 <!-- LED&#45;&gt;RUNNING -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M391.79,-51.98C383.47,-48.68 374.11,-45.56 365.19,-43.89 346.18,-40.35 340.8,-40.99 321.69,-43.89 315.35,-44.86 308.78,-46.31 302.35,-48.01"/>
-<polygon fill="black" stroke="black" points="301.84,-45.6 295.77,-49.86 303.17,-50.32 301.84,-45.6"/>
-<text xml:space="preserve" text-anchor="middle" x="343.44" y="-46.94"> A13, A9 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M516.75,-53.73C496.25,-43.6 466.79,-30.83 439.23,-25.41 387.63,-15.28 371.36,-21.65 321.69,-38.91 312.17,-42.22 302.12,-46.31 292.8,-50.37"/>
+<polygon fill="black" stroke="black" points="291.96,-48.06 286.56,-53.14 293.95,-52.54 291.96,-48.06"/>
+<text xml:space="preserve" text-anchor="middle" x="406.34" y="-28.46"> A13, A9 </text>
 </g>
 <!-- STOPPED -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M602.98,-107.07C602.98,-107.07 540.43,-107.07 540.43,-107.07 535.87,-107.07 531.31,-102.51 531.31,-97.95 531.31,-97.95 531.31,-88.83 531.31,-88.83 531.31,-84.27 535.87,-79.71 540.43,-79.71 540.43,-79.71 602.98,-79.71 602.98,-79.71 607.54,-79.71 612.1,-84.27 612.1,-88.83 612.1,-88.83 612.1,-97.95 612.1,-97.95 612.1,-102.51 607.54,-107.07 602.98,-107.07"/>
-<text xml:space="preserve" text-anchor="middle" x="571.71" y="-89.12">STOPPED</text>
+<path fill="lightgrey" stroke="black" d="M728.02,-126.59C728.02,-126.59 665.48,-126.59 665.48,-126.59 660.91,-126.59 656.36,-122.03 656.36,-117.47 656.36,-117.47 656.36,-108.35 656.36,-108.35 656.36,-103.79 660.91,-99.23 665.48,-99.23 665.48,-99.23 728.02,-99.23 728.02,-99.23 732.59,-99.23 737.14,-103.79 737.14,-108.35 737.14,-108.35 737.14,-117.47 737.14,-117.47 737.14,-122.03 732.59,-126.59 728.02,-126.59"/>
+<text xml:space="preserve" text-anchor="middle" x="696.75" y="-108.64">STOPPED</text>
 </g>
 <!-- LED&#45;&gt;STOPPED -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M446.41,-69.45C467.46,-73.5 497.58,-79.31 522.9,-84.18"/>
-<polygon fill="black" stroke="black" points="522.11,-86.53 529.45,-85.44 523.04,-81.71 522.11,-86.53"/>
-<text xml:space="preserve" text-anchor="middle" x="482.56" y="-81.07"> A4 </text>
+<path fill="none" stroke="black" d="M571.45,-75.75C592.5,-82.04 622.62,-91.05 647.94,-98.62"/>
+<polygon fill="black" stroke="black" points="647.12,-100.93 654.52,-100.59 648.52,-96.23 647.12,-100.93"/>
+<text xml:space="preserve" text-anchor="middle" x="607.61" y="-92.11"> A4 </text>
 </g>
 <!-- ON CATAPULT -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M615.36,-50.07C615.36,-50.07 528.06,-50.07 528.06,-50.07 523.5,-50.07 518.94,-45.51 518.94,-40.95 518.94,-40.95 518.94,-31.83 518.94,-31.83 518.94,-27.27 523.5,-22.71 528.06,-22.71 528.06,-22.71 615.36,-22.71 615.36,-22.71 619.92,-22.71 624.48,-27.27 624.48,-31.83 624.48,-31.83 624.48,-40.95 624.48,-40.95 624.48,-45.51 619.92,-50.07 615.36,-50.07"/>
-<text xml:space="preserve" text-anchor="middle" x="571.71" y="-32.12">ON CATAPULT</text>
+<path fill="lightgrey" stroke="black" d="M740.4,-69.59C740.4,-69.59 653.1,-69.59 653.1,-69.59 648.54,-69.59 643.98,-65.03 643.98,-60.47 643.98,-60.47 643.98,-51.35 643.98,-51.35 643.98,-46.79 648.54,-42.23 653.1,-42.23 653.1,-42.23 740.4,-42.23 740.4,-42.23 744.96,-42.23 749.52,-46.79 749.52,-51.35 749.52,-51.35 749.52,-60.47 749.52,-60.47 749.52,-65.03 744.96,-69.59 740.4,-69.59"/>
+<text xml:space="preserve" text-anchor="middle" x="696.75" y="-51.64">ON CATAPULT</text>
 </g>
 <!-- LED&#45;&gt;ON CATAPULT -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M446.48,-50.44C454.8,-46.65 464.18,-43.02 473.19,-40.89 484.98,-38.11 497.8,-36.53 510.14,-35.7"/>
-<polygon fill="black" stroke="black" points="510.23,-38.15 517.08,-35.32 509.96,-33.26 510.23,-38.15"/>
-<text xml:space="preserve" text-anchor="middle" x="482.56" y="-43.94"> A6 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M571.59,-63.68C580.08,-62.45 589.53,-61.23 598.23,-60.41 610.16,-59.3 622.93,-58.45 635.18,-57.82"/>
+<polygon fill="black" stroke="black" points="635.17,-60.27 642.05,-57.48 634.94,-55.38 635.17,-60.27"/>
+<text xml:space="preserve" text-anchor="middle" x="607.61" y="-63.46"> A6 </text>
 </g>
 <!-- STOPPED&#45;&gt;LED -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M537.84,-79.27C531.09,-75.41 524.39,-70.78 518.94,-65.39 501.39,-48.06 513.21,-29.4 491.94,-16.89 471.41,-4.83 448.62,-26.21 434.35,-44.06"/>
-<polygon fill="black" stroke="black" points="432.72,-42.16 430.42,-49.21 436.62,-45.13 432.72,-42.16"/>
-<text xml:space="preserve" text-anchor="middle" x="482.56" y="-19.94"> A5 </text>
+<path fill="none" stroke="black" d="M663.23,-98.87C656.38,-94.98 649.55,-90.32 643.98,-84.91 626.83,-68.27 637.69,-50.34 616.98,-38.41 601.03,-29.23 581.67,-38.25 567.08,-48.67"/>
+<polygon fill="black" stroke="black" points="565.61,-46.7 561.54,-52.9 568.59,-50.59 565.61,-46.7"/>
+<text xml:space="preserve" text-anchor="middle" x="607.61" y="-41.46"> A5 </text>
 </g>
 <!-- ON CATAPULT&#45;&gt;RUNNING -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M541.52,-22.36C526.99,-16.14 508.92,-9.52 491.94,-6.39 419.29,6.97 335.64,-24.99 289.92,-46.59"/>
-<polygon fill="black" stroke="black" points="288.98,-44.32 283.74,-49.57 291.11,-48.74 288.98,-44.32"/>
-<text xml:space="preserve" text-anchor="middle" x="419.19" y="-13.34"> A11 </text>
+<path fill="none" stroke="black" d="M661.35,-41.83C647.73,-36.75 631.81,-31.41 616.98,-27.91 511.46,-3.02 481.28,-2.71 373.44,-13.91 350.14,-16.33 342.91,-13.99 321.69,-23.91 307.67,-30.47 307.48,-37.19 294.69,-45.91 292.95,-47.1 291.14,-48.28 289.29,-49.45"/>
+<polygon fill="black" stroke="black" points="288.07,-47.32 283.36,-53.05 290.62,-51.51 288.07,-47.32"/>
+<text xml:space="preserve" text-anchor="middle" x="478.23" y="-10.15"> A11 </text>
 </g>
 <!-- AIRBORNE -->
 <g class="node st end">
 
-<path fill="lightgrey" stroke="black" d="M780.9,-50.07C780.9,-50.07 712.35,-50.07 712.35,-50.07 707.79,-50.07 703.23,-45.51 703.23,-40.95 703.23,-40.95 703.23,-31.83 703.23,-31.83 703.23,-27.27 707.79,-22.71 712.35,-22.71 712.35,-22.71 780.9,-22.71 780.9,-22.71 785.46,-22.71 790.02,-27.27 790.02,-31.83 790.02,-31.83 790.02,-40.95 790.02,-40.95 790.02,-45.51 785.46,-50.07 780.9,-50.07"/>
-<text xml:space="preserve" text-anchor="middle" x="746.62" y="-32.12">AIRBORNE</text>
+<path fill="lightgrey" stroke="black" d="M905.94,-69.59C905.94,-69.59 837.39,-69.59 837.39,-69.59 832.83,-69.59 828.27,-65.03 828.27,-60.47 828.27,-60.47 828.27,-51.35 828.27,-51.35 828.27,-46.79 832.83,-42.23 837.39,-42.23 837.39,-42.23 905.94,-42.23 905.94,-42.23 910.5,-42.23 915.06,-46.79 915.06,-51.35 915.06,-51.35 915.06,-60.47 915.06,-60.47 915.06,-65.03 910.5,-69.59 905.94,-69.59"/>
+<text xml:space="preserve" text-anchor="middle" x="871.66" y="-51.64">AIRBORNE</text>
 </g>
 <!-- ON CATAPULT&#45;&gt;AIRBORNE -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M624.59,-36.39C646.73,-36.39 672.49,-36.39 694.55,-36.39"/>
-<polygon fill="black" stroke="black" points="694.29,-38.84 701.29,-36.39 694.29,-33.94 694.29,-38.84"/>
-<text xml:space="preserve" text-anchor="middle" x="663.85" y="-39.44"> A7 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M749.63,-55.91C771.77,-55.91 797.53,-55.91 819.59,-55.91"/>
+<polygon fill="black" stroke="black" points="819.33,-58.36 826.33,-55.91 819.33,-53.46 819.33,-58.36"/>
+<text xml:space="preserve" text-anchor="middle" x="788.89" y="-58.96"> A7 </text>
 </g>
 <!-- IN THE WIRES -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M959.19,-50.07C959.19,-50.07 871.89,-50.07 871.89,-50.07 867.33,-50.07 862.77,-45.51 862.77,-40.95 862.77,-40.95 862.77,-31.83 862.77,-31.83 862.77,-27.27 867.33,-22.71 871.89,-22.71 871.89,-22.71 959.19,-22.71 959.19,-22.71 963.75,-22.71 968.31,-27.27 968.31,-31.83 968.31,-31.83 968.31,-40.95 968.31,-40.95 968.31,-45.51 963.75,-50.07 959.19,-50.07"/>
-<text xml:space="preserve" text-anchor="middle" x="915.54" y="-32.12">IN THE WIRES</text>
+<path fill="lightgrey" stroke="black" d="M1084.23,-69.59C1084.23,-69.59 996.93,-69.59 996.93,-69.59 992.37,-69.59 987.81,-65.03 987.81,-60.47 987.81,-60.47 987.81,-51.35 987.81,-51.35 987.81,-46.79 992.37,-42.23 996.93,-42.23 996.93,-42.23 1084.23,-42.23 1084.23,-42.23 1088.79,-42.23 1093.35,-46.79 1093.35,-51.35 1093.35,-51.35 1093.35,-60.47 1093.35,-60.47 1093.35,-65.03 1088.79,-69.59 1084.23,-69.59"/>
+<text xml:space="preserve" text-anchor="middle" x="1040.58" y="-51.64">IN THE WIRES</text>
 </g>
 <!-- AIRBORNE&#45;&gt;IN THE WIRES -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M790.18,-36.39C809.62,-36.39 832.99,-36.39 854.21,-36.39"/>
-<polygon fill="black" stroke="black" points="854.01,-38.84 861.01,-36.39 854.01,-33.94 854.01,-38.84"/>
-<text xml:space="preserve" text-anchor="middle" x="826.39" y="-39.44"> A8 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M915.22,-55.91C934.66,-55.91 958.03,-55.91 979.25,-55.91"/>
+<polygon fill="black" stroke="black" points="979.05,-58.36 986.05,-55.91 979.05,-53.46 979.05,-58.36"/>
+<text xml:space="preserve" text-anchor="middle" x="951.43" y="-58.96"> A8 </text>
 </g>
 <!-- IN THE WIRES&#45;&gt;LED -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M865.31,-22.23C842.6,-16.4 815.15,-10.32 790.02,-7.39 658.43,7.95 624.42,-6.62 491.94,-6.39 483.61,-6.38 480.82,-3.03 473.19,-6.39 464.04,-10.43 448,-28.85 435.95,-43.87"/>
-<polygon fill="black" stroke="black" points="434.1,-42.26 431.68,-49.27 437.94,-45.3 434.1,-42.26"/>
-<text xml:space="preserve" text-anchor="middle" x="663.85" y="-3.86"> A12 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M990.65,-41.79C967.88,-35.92 940.31,-29.81 915.06,-26.91 445.14,27.09 635.91,-14.83 598.23,-27.91 585.96,-32.17 574.23,-40.43 564.93,-48.34"/>
+<polygon fill="black" stroke="black" points="563.34,-46.48 559.75,-52.97 566.6,-50.13 563.34,-46.48"/>
+<text xml:space="preserve" text-anchor="middle" x="788.89" y="-17.36"> A12 </text>
 </g>
 <!-- _ -->
 <g class="node dot">
 
-<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-64.39" rx="4.68" ry="4.68"/>
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-67.91" rx="4.68" ry="4.68"/>
 </g>
 <!-- _&#45;&gt;COLD -->
 <g class="edge pilot">
 
-<path fill="none" stroke="black" d="M9.51,-64.39C19.5,-64.39 47.22,-64.39 70.48,-64.39"/>
-<polygon fill="black" stroke="black" points="70.29,-66.84 77.29,-64.39 70.29,-61.94 70.29,-66.84"/>
-<text xml:space="preserve" text-anchor="middle" x="44.23" y="-67.44"> A1</text>
+<path fill="none" stroke="black" d="M9.51,-67.91C19.5,-67.91 47.22,-67.91 70.48,-67.91"/>
+<polygon fill="black" stroke="black" points="70.29,-70.36 77.29,-67.91 70.29,-65.46 70.29,-70.36"/>
+<text xml:space="preserve" text-anchor="middle" x="44.24" y="-70.96"> A1</text>
 </g>
 </g>
 </svg>
-</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="A1"><th scope="row" class="pilot">A1</th><td class="ch">COLD</td><td><span class="who pilot">Pilot</span>he appears on a spot</td><td></td><td>DCS arms and fuels it itself; the crew only shows it</td><td class="src">D</td></tr><tr id="A2"><th scope="row" class="pilot">A2</th><td class="ch">COLD → RUNNING</td><td><span class="who pilot">Pilot</span>he starts an engine</td><td></td><td>nobody stands before the intakes or behind it</td><td class="src">own</td></tr><tr id="A3"><th scope="row" class="person">A3</th><td class="ch">RUNNING → LED</td><td><span class="who person">Person</span>HANDLER: TAXI to a catapult; for an AI jet the system</td><td>an AI jet: nothing stands in DCS’s way from its spot to that catapult</td><td>a guide job is opened (<a href="#Q1">Q1</a>)</td><td class="src">B</td></tr><tr id="A4"><th scope="row" class="pilot">A4</th><td class="ch">LED → STOPPED</td><td><span class="who pilot">Pilot</span>he stops: the director shows it, or he does so himself</td><td></td><td></td><td class="src">B</td></tr><tr id="A5"><th scope="row" class="pilot">A5</th><td class="ch">STOPPED → LED</td><td><span class="who pilot">Pilot</span>he rolls again</td><td></td><td></td><td class="src">B</td></tr><tr id="A6"><th scope="row" class="system">A6</th><td class="ch">LED → ON CATAPULT</td><td><span class="who system">System</span>he is on it, or so near that DCS’s own director takes him</td><td>its six are WITH DCS (<a href="#P8">P8</a>)</td><td>DCS has him until he is AIRBORNE or has left it</td><td class="src">B</td></tr><tr id="A7"><th scope="row" class="system">A7</th><td class="ch">ON CATAPULT → AIRBORNE</td><td><span class="who system">System</span>he is launched</td><td></td><td></td><td class="src">D</td></tr><tr id="A8"><th scope="row" class="system">A8</th><td class="ch">AIRBORNE → IN THE WIRES</td><td><span class="who system">System</span>he has landed and caught a wire</td><td></td><td></td><td class="src">D</td></tr><tr id="A12"><th scope="row" class="system">A12</th><td class="ch">IN THE WIRES → LED</td><td><span class="who system">System</span>he is out of the wires and past the foul line</td><td></td><td>a guide job to a parking place (<a href="#Q1">Q1</a>)</td><td class="src">B</td></tr><tr id="A13"><th scope="row" class="system">A13</th><td class="ch">LED → RUNNING</td><td><span class="who system">System</span>HANDLER takes the clearance back, or an AI jet has not moved for 2 minutes</td><td></td><td>it is told to go nowhere; a catapult crew that has it gives it up (<a href="#P9">P9</a>). An AI jet that cannot get out is taken off the deck</td><td class="src">D, own</td></tr><tr id="A11"><th scope="row" class="pilot">A11</th><td class="ch">ON CATAPULT → RUNNING</td><td><span class="who pilot">Pilot</span>he leaves it without a launch</td><td></td><td>a new guide job when HANDLER sends him on (<a href="#Q1">Q1</a>)</td><td class="src">own</td></tr><tr id="A9"><th scope="row" class="system">A9</th><td class="ch">LED → RUNNING</td><td><span class="who system">System</span>he is at his parking place</td><td></td><td>fuel with engines on, if he stays (<a href="#Q1">Q1</a>)</td><td class="src">B</td></tr><tr id="A10"><th scope="row" class="pilot">A10</th><td class="ch">RUNNING → COLD</td><td><span class="who pilot">Pilot</span>he shuts down</td><td></td><td>weapons may come (<a href="#Q1">Q1</a>)</td><td class="src">B</td></tr></tbody></table></div></section><section class="m" id="mI"><h3><b>I</b>Director’s sign <small>one for each director</small></h3><p>What a director shows, worked out from where the pilot is. The job only tells him which pilot is his. Wings, launch bar and launch are signs of DCS’s own crew.</p>
-<dl><dt>Set by</dt><dd>the director</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>pilot, his way, the stretch that is this director’s</dd><dt>Lives in</dt><dd><code>directing.js</code></dd></dl>
-<div class="wide fig"><svg style="width:617px" role="img" aria-label="Director’s sign: states"
- viewBox="0.00 0.00 551.00 180.00" xmlns="http://www.w3.org/2000/svg">
-<g class="graph" transform="scale(1 1) rotate(0) translate(4 176.48)">
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="A1"><th scope="row" class="pilot">A1</th><td class="ch">COLD</td><td><span class="who pilot">Pilot</span>he appears on a spot</td><td></td><td>DCS arms and fuels it itself; the crew only shows it. A plane captain comes to it (<a href="#Q1">Q1</a>)</td><td class="src">D, H</td></tr><tr id="A2"><th scope="row" class="pilot">A2</th><td class="ch">COLD → RUNNING</td><td><span class="who pilot">Pilot</span>he starts an engine</td><td></td><td>nobody stands before the intakes or behind it</td><td class="src">own</td></tr><tr id="A14"><th scope="row" class="pilot">A14</th><td class="ch">RUNNING → READY</td><td><span class="who pilot">Pilot</span>thumbs up: he turns his exterior lights on and off again, or takes it in DCS’s radio menu, or says it on the radio and HANDLER marks him</td><td>he stands still</td><td>HANDLER sees who is ready</td><td class="src">H</td></tr><tr id="A15"><th scope="row" class="person">A15</th><td class="ch">READY → RUNNING</td><td><span class="who person">Person</span>he or HANDLER takes the thumbs up back, or he rolls without having been sent</td><td></td><td>if he rolls: as <a href="#A17">A17</a></td><td class="src">H</td></tr><tr id="A16"><th scope="row" class="pilot">A16</th><td class="ch">READY → COLD</td><td><span class="who pilot">Pilot</span>he shuts down</td><td></td><td></td><td class="src">own</td></tr><tr id="A17"><th scope="row" class="pilot">A17</th><td class="ch">RUNNING → RUNNING</td><td><span class="who pilot">Pilot</span>he rolls without having been sent</td><td></td><td>the nearest director stops him (<a href="#Q1">Q1</a>), HANDLER sees it</td><td class="src">H</td></tr><tr id="A3"><th scope="row" class="person">A3</th><td class="ch">READY → LED</td><td><span class="who person">Person</span>HANDLER: TAXI to a catapult; without a HANDLER, or for an AI jet, the system</td><td>an AI jet needs no thumbs up, but nothing stands in DCS’s way from its spot to that catapult</td><td>a guide job is opened (<a href="#Q1">Q1</a>), his chocks come off (<a href="#C2">C2</a>)</td><td class="src">B, H</td></tr><tr id="A4"><th scope="row" class="pilot">A4</th><td class="ch">LED → STOPPED</td><td><span class="who pilot">Pilot</span>he stops: the director shows it, or he does so himself</td><td></td><td></td><td class="src">B</td></tr><tr id="A5"><th scope="row" class="pilot">A5</th><td class="ch">STOPPED → LED</td><td><span class="who pilot">Pilot</span>he rolls again</td><td></td><td></td><td class="src">B</td></tr><tr id="A6"><th scope="row" class="system">A6</th><td class="ch">LED → ON CATAPULT</td><td><span class="who system">System</span>he is on it, or so near that DCS’s own director takes him</td><td>its six are WITH DCS (<a href="#P8">P8</a>)</td><td>DCS has him until he is AIRBORNE or has left it</td><td class="src">B</td></tr><tr id="A7"><th scope="row" class="system">A7</th><td class="ch">ON CATAPULT → AIRBORNE</td><td><span class="who system">System</span>he is launched</td><td></td><td></td><td class="src">D</td></tr><tr id="A8"><th scope="row" class="system">A8</th><td class="ch">AIRBORNE → IN THE WIRES</td><td><span class="who system">System</span>he has landed and caught a wire</td><td></td><td></td><td class="src">D</td></tr><tr id="A12"><th scope="row" class="system">A12</th><td class="ch">IN THE WIRES → LED</td><td><span class="who system">System</span>he is out of the wires and past the foul line</td><td></td><td>a guide job to the parking place HANDLER gives him, and somebody to receive him there (<a href="#Q1">Q1</a>)</td><td class="src">B, H</td></tr><tr id="A13"><th scope="row" class="system">A13</th><td class="ch">LED → RUNNING</td><td><span class="who system">System</span>HANDLER takes the clearance back, or an AI jet has not moved for 2 minutes</td><td></td><td>it is told to go nowhere; a catapult crew that has it gives it up (<a href="#P9">P9</a>). An AI jet that cannot get out is taken off the deck</td><td class="src">D, own</td></tr><tr id="A11"><th scope="row" class="pilot">A11</th><td class="ch">ON CATAPULT → RUNNING</td><td><span class="who pilot">Pilot</span>he leaves it without a launch</td><td></td><td>a new guide job when HANDLER sends him on (<a href="#Q1">Q1</a>)</td><td class="src">own</td></tr><tr id="A9"><th scope="row" class="system">A9</th><td class="ch">LED → RUNNING</td><td><span class="who system">System</span>he is at his parking place</td><td></td><td>his chocks go on (<a href="#C4">C4</a>). Fuel with engines on, if HANDLER says he goes again (<a href="#Q1">Q1</a>); then a new thumbs up</td><td class="src">B, H</td></tr><tr id="A10"><th scope="row" class="pilot">A10</th><td class="ch">RUNNING → COLD</td><td><span class="who pilot">Pilot</span>he shuts down</td><td></td><td>weapons may come (<a href="#Q1">Q1</a>)</td><td class="src">B</td></tr></tbody></table></div></section><section class="m" id="mI"><h3><b>I</b>Sign <small>one for each director and each plane captain</small></h3><p>What a director or a plane captain shows to a pilot. A director’s sign is worked out from where the pilot is. The job only tells him which pilot is his. Wings, launch bar and launch are signs of DCS’s own crew. That players see a sign we give is not reached yet.</p>
+<dl><dt>Set by</dt><dd>who shows it</dd><dt>Kind</dt><dd><span class="tag stored">stored</span></dd><dt>Holds</dt><dd>pilot, his way, the stretch that is this director’s</dd><dt>Lives in</dt><dd><code>directing.js</code></dd></dl>
+<div class="wide fig"><svg style="width:689px" role="img" aria-label="Sign: states"
+ viewBox="0.00 0.00 615.00 437.00" xmlns="http://www.w3.org/2000/svg">
+<g class="graph" transform="scale(1 1) rotate(0) translate(4 432.64)">
 <!-- NO SIGN -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M139.53,-141.48C139.53,-141.48 84.48,-141.48 84.48,-141.48 79.92,-141.48 75.36,-136.92 75.36,-132.36 75.36,-132.36 75.36,-123.24 75.36,-123.24 75.36,-118.68 79.92,-114.12 84.48,-114.12 84.48,-114.12 139.53,-114.12 139.53,-114.12 144.09,-114.12 148.65,-118.68 148.65,-123.24 148.65,-123.24 148.65,-132.36 148.65,-132.36 148.65,-136.92 144.09,-141.48 139.53,-141.48"/>
-<text xml:space="preserve" text-anchor="middle" x="112" y="-123.53">NO SIGN</text>
+<path fill="lightgrey" stroke="black" d="M139.53,-309.64C139.53,-309.64 84.48,-309.64 84.48,-309.64 79.92,-309.64 75.36,-305.08 75.36,-300.52 75.36,-300.52 75.36,-291.4 75.36,-291.4 75.36,-286.84 79.92,-282.28 84.48,-282.28 84.48,-282.28 139.53,-282.28 139.53,-282.28 144.09,-282.28 148.65,-286.84 148.65,-291.4 148.65,-291.4 148.65,-300.52 148.65,-300.52 148.65,-305.08 144.09,-309.64 139.53,-309.64"/>
+<text xml:space="preserve" text-anchor="middle" x="112" y="-291.69">NO SIGN</text>
 </g>
 <!-- STOP -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M269.82,-141.48C269.82,-141.48 232.77,-141.48 232.77,-141.48 228.21,-141.48 223.65,-136.92 223.65,-132.36 223.65,-132.36 223.65,-123.24 223.65,-123.24 223.65,-118.68 228.21,-114.12 232.77,-114.12 232.77,-114.12 269.82,-114.12 269.82,-114.12 274.38,-114.12 278.94,-118.68 278.94,-123.24 278.94,-123.24 278.94,-132.36 278.94,-132.36 278.94,-136.92 274.38,-141.48 269.82,-141.48"/>
-<text xml:space="preserve" text-anchor="middle" x="251.29" y="-123.53">STOP</text>
+<path fill="lightgrey" stroke="black" d="M301.69,-397.64C301.69,-397.64 264.64,-397.64 264.64,-397.64 260.08,-397.64 255.52,-393.08 255.52,-388.52 255.52,-388.52 255.52,-379.4 255.52,-379.4 255.52,-374.84 260.08,-370.28 264.64,-370.28 264.64,-370.28 301.69,-370.28 301.69,-370.28 306.25,-370.28 310.81,-374.84 310.81,-379.4 310.81,-379.4 310.81,-388.52 310.81,-388.52 310.81,-393.08 306.25,-397.64 301.69,-397.64"/>
+<text xml:space="preserve" text-anchor="middle" x="283.17" y="-379.69">STOP</text>
 </g>
 <!-- NO SIGN&#45;&gt;STOP -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M149.08,-127.8C169.51,-127.8 194.97,-127.8 215.24,-127.8"/>
-<polygon fill="black" stroke="black" points="215.06,-130.25 222.06,-127.8 215.06,-125.35 215.06,-130.25"/>
-<text xml:space="preserve" text-anchor="middle" x="186.15" y="-130.85"> I2 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M137.91,-310.1C149.36,-316.54 163.15,-324.22 175.65,-330.96 196.82,-342.39 202.13,-345.22 223.65,-355.96 231.52,-359.89 240.03,-364.03 248.07,-367.89"/>
+<polygon fill="black" stroke="black" points="246.54,-369.87 253.91,-370.68 248.65,-365.45 246.54,-369.87"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-345.08"> I2 </text>
+</g>
+<!-- START ENGINES -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M333.57,-340.64C333.57,-340.64 232.77,-340.64 232.77,-340.64 228.21,-340.64 223.65,-336.08 223.65,-331.52 223.65,-331.52 223.65,-322.4 223.65,-322.4 223.65,-317.84 228.21,-313.28 232.77,-313.28 232.77,-313.28 333.57,-313.28 333.57,-313.28 338.13,-313.28 342.69,-317.84 342.69,-322.4 342.69,-322.4 342.69,-331.52 342.69,-331.52 342.69,-336.08 338.13,-340.64 333.57,-340.64"/>
+<text xml:space="preserve" text-anchor="middle" x="283.17" y="-322.69">START ENGINES</text>
+</g>
+<!-- NO SIGN&#45;&gt;START ENGINES -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M148.88,-302.54C168.14,-306.07 192.52,-310.54 215.14,-314.68"/>
+<polygon fill="black" stroke="black" points="214.57,-317.07 221.89,-315.92 215.45,-312.25 214.57,-317.07"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-313.59"> I11 </text>
+</g>
+<!-- OVER TO HIM -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M324.57,-283.64C324.57,-283.64 241.77,-283.64 241.77,-283.64 237.21,-283.64 232.65,-279.08 232.65,-274.52 232.65,-274.52 232.65,-265.4 232.65,-265.4 232.65,-260.84 237.21,-256.28 241.77,-256.28 241.77,-256.28 324.57,-256.28 324.57,-256.28 329.13,-256.28 333.69,-260.84 333.69,-265.4 333.69,-265.4 333.69,-274.52 333.69,-274.52 333.69,-279.08 329.13,-283.64 324.57,-283.64"/>
+<text xml:space="preserve" text-anchor="middle" x="283.17" y="-265.69">OVER TO HIM</text>
+</g>
+<!-- NO SIGN&#45;&gt;OVER TO HIM -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M148.3,-281.87C157.1,-278.91 166.61,-276.17 175.65,-274.46 191.22,-271.53 208.28,-270.05 224.1,-269.39"/>
+<polygon fill="black" stroke="black" points="223.82,-271.85 230.73,-269.16 223.65,-266.95 223.82,-271.85"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-277.51"> I13 </text>
+</g>
+<!-- CUT ENGINES -->
+<g class="node st">
+
+<path fill="lightgrey" stroke="black" d="M326.82,-226.64C326.82,-226.64 239.52,-226.64 239.52,-226.64 234.96,-226.64 230.4,-222.08 230.4,-217.52 230.4,-217.52 230.4,-208.4 230.4,-208.4 230.4,-203.84 234.96,-199.28 239.52,-199.28 239.52,-199.28 326.82,-199.28 326.82,-199.28 331.38,-199.28 335.94,-203.84 335.94,-208.4 335.94,-208.4 335.94,-217.52 335.94,-217.52 335.94,-222.08 331.38,-226.64 326.82,-226.64"/>
+<text xml:space="preserve" text-anchor="middle" x="283.17" y="-208.69">CUT ENGINES</text>
+</g>
+<!-- NO SIGN&#45;&gt;CUT ENGINES -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M130,-281.96C142.16,-272.44 159.22,-260.06 175.65,-251.46 191.74,-243.04 210.08,-235.69 226.96,-229.72"/>
+<polygon fill="black" stroke="black" points="227.35,-232.18 233.17,-227.58 225.75,-227.55 227.35,-232.18"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-254.51"> I15 </text>
 </g>
 <!-- STOP&#45;&gt;NO SIGN -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M223.29,-115.28C214.93,-112.01 205.57,-108.95 196.65,-107.3 182.02,-104.6 166.13,-107.09 152.17,-111.15"/>
-<polygon fill="black" stroke="black" points="151.56,-108.78 145.64,-113.24 153.05,-113.44 151.56,-108.78"/>
-<text xml:space="preserve" text-anchor="middle" x="186.15" y="-110.35"> I10 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M255.11,-376.92C243.78,-372.64 231.47,-366.01 223.65,-355.96 186.2,-307.85 243.81,-260.1 196.65,-221.46 169.45,-199.18 138.94,-245.55 123.37,-274.71"/>
+<polygon fill="black" stroke="black" points="121.3,-273.36 120.26,-280.7 125.65,-275.62 121.3,-273.36"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-224.51"> I10 </text>
 </g>
 <!-- AHEAD -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M404.61,-141.48C404.61,-141.48 357.06,-141.48 357.06,-141.48 352.5,-141.48 347.94,-136.92 347.94,-132.36 347.94,-132.36 347.94,-123.24 347.94,-123.24 347.94,-118.68 352.5,-114.12 357.06,-114.12 357.06,-114.12 404.61,-114.12 404.61,-114.12 409.17,-114.12 413.73,-118.68 413.73,-123.24 413.73,-123.24 413.73,-132.36 413.73,-132.36 413.73,-136.92 409.17,-141.48 404.61,-141.48"/>
-<text xml:space="preserve" text-anchor="middle" x="380.83" y="-123.53">AHEAD</text>
+<path fill="lightgrey" stroke="black" d="M468.36,-397.64C468.36,-397.64 420.81,-397.64 420.81,-397.64 416.25,-397.64 411.69,-393.08 411.69,-388.52 411.69,-388.52 411.69,-379.4 411.69,-379.4 411.69,-374.84 416.25,-370.28 420.81,-370.28 420.81,-370.28 468.36,-370.28 468.36,-370.28 472.92,-370.28 477.48,-374.84 477.48,-379.4 477.48,-379.4 477.48,-388.52 477.48,-388.52 477.48,-393.08 472.92,-397.64 468.36,-397.64"/>
+<text xml:space="preserve" text-anchor="middle" x="444.58" y="-379.69">AHEAD</text>
 </g>
 <!-- STOP&#45;&gt;AHEAD -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M279.34,-127.8C296.8,-127.8 319.81,-127.8 339.42,-127.8"/>
-<polygon fill="black" stroke="black" points="339.35,-130.25 346.35,-127.8 339.35,-125.35 339.35,-130.25"/>
-<text xml:space="preserve" text-anchor="middle" x="313.44" y="-130.85"> I3 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M311.21,-383.96C336.44,-383.96 374.4,-383.96 403.21,-383.96"/>
+<polygon fill="black" stroke="black" points="402.94,-386.41 409.94,-383.96 402.94,-381.51 402.94,-386.41"/>
+<text xml:space="preserve" text-anchor="middle" x="377.19" y="-387.01"> I3 </text>
 </g>
 <!-- AHEAD&#45;&gt;NO SIGN -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M355.52,-113.76C335.67,-103.25 306.5,-89.92 278.94,-85.3 233.28,-77.64 219.08,-82.76 175.65,-98.8 166.69,-102.11 157.25,-106.17 148.48,-110.19"/>
-<polygon fill="black" stroke="black" points="147.66,-107.87 142.35,-113.05 149.73,-112.31 147.66,-107.87"/>
-<text xml:space="preserve" text-anchor="middle" x="251.29" y="-88.35"> I9 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M441.99,-369.94C436.62,-330.15 415.25,-216.43 342.69,-170.46 298,-142.15 273.56,-152.92 223.65,-170.46 173.88,-187.96 139.04,-243.79 123,-274.76"/>
+<polygon fill="black" stroke="black" points="120.96,-273.36 120,-280.71 125.34,-275.56 120.96,-273.36"/>
+<text xml:space="preserve" text-anchor="middle" x="283.17" y="-173.51"> I9 </text>
 </g>
 <!-- AHEAD&#45;&gt;STOP -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M351.68,-113.73C338.01,-108.51 321.26,-104.47 305.94,-107.3 299.67,-108.46 293.18,-110.32 286.97,-112.46"/>
-<polygon fill="black" stroke="black" points="286.45,-110.04 280.72,-114.76 288.14,-114.64 286.45,-110.04"/>
-<text xml:space="preserve" text-anchor="middle" x="313.44" y="-110.35"> I8 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M411.39,-370.58C402.86,-367.64 393.55,-364.96 384.69,-363.46 362.72,-359.75 338.21,-364.56 318.89,-370.46"/>
+<polygon fill="black" stroke="black" points="318.3,-368.07 312.4,-372.56 319.81,-372.74 318.3,-368.07"/>
+<text xml:space="preserve" text-anchor="middle" x="377.19" y="-366.51"> I8 </text>
 </g>
 <!-- LEFT -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M530.88,-172.48C530.88,-172.48 495.12,-172.48 495.12,-172.48 490.56,-172.48 486,-167.92 486,-163.36 486,-163.36 486,-154.24 486,-154.24 486,-149.68 490.56,-145.12 495.12,-145.12 495.12,-145.12 530.88,-145.12 530.88,-145.12 535.44,-145.12 540,-149.68 540,-154.24 540,-154.24 540,-163.36 540,-163.36 540,-167.92 535.44,-172.48 530.88,-172.48"/>
-<text xml:space="preserve" text-anchor="middle" x="513" y="-154.53">LEFT</text>
+<path fill="lightgrey" stroke="black" d="M594.63,-428.64C594.63,-428.64 558.87,-428.64 558.87,-428.64 554.31,-428.64 549.75,-424.08 549.75,-419.52 549.75,-419.52 549.75,-410.4 549.75,-410.4 549.75,-405.84 554.31,-401.28 558.87,-401.28 558.87,-401.28 594.63,-401.28 594.63,-401.28 599.19,-401.28 603.75,-405.84 603.75,-410.4 603.75,-410.4 603.75,-419.52 603.75,-419.52 603.75,-424.08 599.19,-428.64 594.63,-428.64"/>
+<text xml:space="preserve" text-anchor="middle" x="576.75" y="-410.69">LEFT</text>
 </g>
 <!-- AHEAD&#45;&gt;LEFT -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M414.01,-135.46C433.38,-140.08 458.02,-145.94 477.75,-150.64"/>
-<polygon fill="black" stroke="black" points="477.02,-152.99 484.4,-152.23 478.16,-148.22 477.02,-152.99"/>
-<text xml:space="preserve" text-anchor="middle" x="448.23" y="-148.21"> I4 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M477.76,-391.63C497.13,-396.24 521.77,-402.11 541.5,-406.81"/>
+<polygon fill="black" stroke="black" points="540.77,-409.15 548.15,-408.39 541.91,-404.39 540.77,-409.15"/>
+<text xml:space="preserve" text-anchor="middle" x="511.98" y="-404.37"> I4 </text>
 </g>
 <!-- RIGHT -->
 <g class="node st">
 
-<path fill="lightgrey" stroke="black" d="M534.15,-115.48C534.15,-115.48 491.85,-115.48 491.85,-115.48 487.29,-115.48 482.73,-110.92 482.73,-106.36 482.73,-106.36 482.73,-97.24 482.73,-97.24 482.73,-92.68 487.29,-88.12 491.85,-88.12 491.85,-88.12 534.15,-88.12 534.15,-88.12 538.71,-88.12 543.27,-92.68 543.27,-97.24 543.27,-97.24 543.27,-106.36 543.27,-106.36 543.27,-110.92 538.71,-115.48 534.15,-115.48"/>
-<text xml:space="preserve" text-anchor="middle" x="513" y="-97.53">RIGHT</text>
+<path fill="lightgrey" stroke="black" d="M597.9,-371.64C597.9,-371.64 555.6,-371.64 555.6,-371.64 551.04,-371.64 546.48,-367.08 546.48,-362.52 546.48,-362.52 546.48,-353.4 546.48,-353.4 546.48,-348.84 551.04,-344.28 555.6,-344.28 555.6,-344.28 597.9,-344.28 597.9,-344.28 602.46,-344.28 607.02,-348.84 607.02,-353.4 607.02,-353.4 607.02,-362.52 607.02,-362.52 607.02,-367.08 602.46,-371.64 597.9,-371.64"/>
+<text xml:space="preserve" text-anchor="middle" x="576.75" y="-353.69">RIGHT</text>
 </g>
 <!-- AHEAD&#45;&gt;RIGHT -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M414.06,-114.15C422.59,-111.06 431.89,-108.15 440.73,-106.3 451.36,-104.07 463.06,-102.84 473.85,-102.19"/>
-<polygon fill="black" stroke="black" points="473.89,-104.64 480.76,-101.85 473.65,-99.75 473.89,-104.64"/>
-<text xml:space="preserve" text-anchor="middle" x="448.23" y="-109.35"> I5 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M477.81,-370.32C486.34,-367.23 495.64,-364.32 504.48,-362.46 515.11,-360.24 526.81,-359.01 537.6,-358.35"/>
+<polygon fill="black" stroke="black" points="537.64,-360.8 544.51,-358.02 537.4,-355.91 537.64,-360.8"/>
+<text xml:space="preserve" text-anchor="middle" x="511.98" y="-365.51"> I5 </text>
 </g>
 <!-- LEFT&#45;&gt;AHEAD -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M495.64,-144.76C491.18,-140.51 486.54,-135.68 482.73,-130.8 467.8,-111.65 476.72,-95.51 455.73,-83.3 435.5,-71.53 412.44,-90.71 397.54,-107.44"/>
-<polygon fill="black" stroke="black" points="395.7,-105.82 393.04,-112.74 399.43,-108.99 395.7,-105.82"/>
-<text xml:space="preserve" text-anchor="middle" x="448.23" y="-86.35"> I6 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M559.39,-400.92C554.93,-396.68 550.29,-391.85 546.48,-386.96 531.55,-367.81 540.47,-351.68 519.48,-339.46 499.25,-327.7 476.19,-346.87 461.29,-363.6"/>
+<polygon fill="black" stroke="black" points="459.45,-361.98 456.79,-368.9 463.18,-365.15 459.45,-361.98"/>
+<text xml:space="preserve" text-anchor="middle" x="511.98" y="-342.51"> I6 </text>
 </g>
 <!-- RIGHT&#45;&gt;AHEAD -->
 <g class="edge system">
 
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M508.73,-88.07C500.45,-56.2 476.73,18.41 440.73,-4.3 405.41,-26.59 390.83,-76.51 385.15,-105.6"/>
-<polygon fill="black" stroke="black" points="382.76,-105.09 383.93,-112.41 387.58,-105.96 382.76,-105.09"/>
-<text xml:space="preserve" text-anchor="middle" x="448.23" y="-7.35"> I7 </text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M572.48,-344.24C564.2,-312.37 540.48,-237.75 504.48,-260.46 469.16,-282.75 454.58,-332.68 448.9,-361.76"/>
+<polygon fill="black" stroke="black" points="446.51,-361.26 447.68,-368.58 451.33,-362.12 446.51,-361.26"/>
+<text xml:space="preserve" text-anchor="middle" x="511.98" y="-263.51"> I7 </text>
+</g>
+<!-- START ENGINES&#45;&gt;NO SIGN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M239.72,-312.96C233.54,-309.27 227.86,-304.68 223.65,-298.96 174.73,-232.61 259.04,-169.34 196.65,-115.46 142.45,-68.66 121.17,-216.1 115.05,-273.82"/>
+<polygon fill="black" stroke="black" points="112.64,-273.24 114.37,-280.46 117.52,-273.74 112.64,-273.24"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-118.51"> I12 </text>
+</g>
+<!-- OVER TO HIM&#45;&gt;NO SIGN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M239.33,-255.85C233.28,-252.19 227.74,-247.63 223.65,-241.96 167.91,-164.78 268.09,-92.4 196.65,-29.46 189.65,-23.3 182.97,-23.67 175.65,-29.46 137.11,-59.99 119.95,-215.22 114.78,-273.67"/>
+<polygon fill="black" stroke="black" points="112.37,-273.18 114.21,-280.36 117.25,-273.6 112.37,-273.18"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-32.51"> I14 </text>
+</g>
+<!-- CUT ENGINES&#45;&gt;NO SIGN -->
+<g class="edge system">
+
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M261.88,-198.92C248.86,-188.79 232.74,-173.95 223.65,-156.96 191.18,-96.27 249.39,-48.69 196.65,-4.46 189.5,1.53 182.91,1.4 175.65,-4.46 133.53,-38.49 118.42,-211.59 114.3,-273.72"/>
+<polygon fill="black" stroke="black" points="111.86,-273.4 113.86,-280.54 116.75,-273.71 111.86,-273.4"/>
+<text xml:space="preserve" text-anchor="middle" x="186.15" y="-7.51"> I16 </text>
 </g>
 <!-- _ -->
 <g class="node dot">
 
-<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-127.8" rx="4.68" ry="4.68"/>
+<ellipse fill="lightgrey" stroke="black" cx="4.68" cy="-295.96" rx="4.68" ry="4.68"/>
 </g>
 <!-- _&#45;&gt;NO SIGN -->
 <g class="edge system">
 
-<path fill="none" stroke="black" d="M9.68,-127.8C19.18,-127.8 44.03,-127.8 66.73,-127.8"/>
-<polygon fill="black" stroke="black" points="66.46,-130.25 73.46,-127.8 66.46,-125.35 66.46,-130.25"/>
-<text xml:space="preserve" text-anchor="middle" x="42.36" y="-130.85"> I1</text>
+<path fill="none" stroke="black" d="M9.68,-295.96C19.18,-295.96 44.03,-295.96 66.73,-295.96"/>
+<polygon fill="black" stroke="black" points="66.46,-298.41 73.46,-295.96 66.46,-293.51 66.46,-298.41"/>
+<text xml:space="preserve" text-anchor="middle" x="42.36" y="-299.01"> I1</text>
 </g>
 </g>
 </svg>
-</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="I1"><th scope="row" class="system">I1</th><td class="ch">NO SIGN</td><td><span class="who system">System</span>the crew is put on deck</td><td></td><td></td><td class="src">B</td></tr><tr id="I2"><th scope="row" class="system">I2</th><td class="ch">NO SIGN → STOP</td><td><span class="who system">System</span>his task names a pilot (<a href="#P4">P4</a>)</td><td></td><td>he faces him<i>gesture: brakes</i></td><td class="src">B, D</td></tr><tr id="I3"><th scope="row" class="system">I3</th><td class="ch">STOP → AHEAD</td><td><span class="who system">System</span>the pilot’s way is free</td><td>the next director is AT POST (<a href="#P3">P3</a>); a deflector on the way is DOWN (<a href="#F5">F5</a>)</td><td><i>gesture: come ahead</i></td><td class="src">B</td></tr><tr id="I4"><th scope="row" class="system">I4</th><td class="ch">AHEAD → LEFT</td><td><span class="who system">System</span>his way turns left, or he is right of it</td><td></td><td><i>gesture: left</i></td><td class="src">B</td></tr><tr id="I5"><th scope="row" class="system">I5</th><td class="ch">AHEAD → RIGHT</td><td><span class="who system">System</span>his way turns right, or he is left of it</td><td></td><td><i>gesture: right</i></td><td class="src">B</td></tr><tr id="I6"><th scope="row" class="system">I6</th><td class="ch">LEFT → AHEAD</td><td><span class="who system">System</span>he points along his way again</td><td></td><td></td><td class="src">B</td></tr><tr id="I7"><th scope="row" class="system">I7</th><td class="ch">RIGHT → AHEAD</td><td><span class="who system">System</span>he points along his way again</td><td></td><td></td><td class="src">B</td></tr><tr id="I8"><th scope="row" class="system">I8</th><td class="ch">AHEAD → STOP</td><td><span class="who system">System</span>a tow or a person is ahead, he is at his place, or he left his way and there is no new one from where he is</td><td></td><td><i>gesture: brakes</i></td><td class="src">B, own</td></tr><tr id="I9"><th scope="row" class="system">I9</th><td class="ch">AHEAD → NO SIGN</td><td><span class="who system">System</span>the pilot has passed this stretch</td><td></td><td>the next director has him</td><td class="src">B, N 7.4.4</td></tr><tr id="I10"><th scope="row" class="system">I10</th><td class="ch">STOP → NO SIGN</td><td><span class="who system">System</span>the pilot stands at his place (<a href="#A4">A4</a>, <a href="#A6">A6</a>), or stands off his way: the flow looks for a new one (<a href="#Q12">Q12</a>)</td><td></td><td></td><td class="src">B</td></tr></tbody></table></div></section><section class="m" id="mF"><h3><b>F</b>Deflector <small>one for each catapult</small></h3><p>The blast deflector behind a catapult. What is shown is always what it really does.</p>
+</div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="I1"><th scope="row" class="system">I1</th><td class="ch">NO SIGN</td><td><span class="who system">System</span>the crew is put on deck</td><td></td><td></td><td class="src">B</td></tr><tr id="I2"><th scope="row" class="system">I2</th><td class="ch">NO SIGN → STOP</td><td><span class="who system">System</span>his task names a pilot (<a href="#P4">P4</a>)</td><td></td><td>he faces him<i>gesture: brakes</i></td><td class="src">B, D</td></tr><tr id="I3"><th scope="row" class="system">I3</th><td class="ch">STOP → AHEAD</td><td><span class="who system">System</span>the pilot’s way is free</td><td>the next director is AT POST (<a href="#P3">P3</a>); a deflector on the way is DOWN (<a href="#F5">F5</a>); his chocks are OFF (<a href="#C3">C3</a>)</td><td><i>gesture: come ahead</i></td><td class="src">B</td></tr><tr id="I4"><th scope="row" class="system">I4</th><td class="ch">AHEAD → LEFT</td><td><span class="who system">System</span>his way turns left, or he is right of it</td><td></td><td><i>gesture: left</i></td><td class="src">B</td></tr><tr id="I5"><th scope="row" class="system">I5</th><td class="ch">AHEAD → RIGHT</td><td><span class="who system">System</span>his way turns right, or he is left of it</td><td></td><td><i>gesture: right</i></td><td class="src">B</td></tr><tr id="I6"><th scope="row" class="system">I6</th><td class="ch">LEFT → AHEAD</td><td><span class="who system">System</span>he points along his way again</td><td></td><td></td><td class="src">B</td></tr><tr id="I7"><th scope="row" class="system">I7</th><td class="ch">RIGHT → AHEAD</td><td><span class="who system">System</span>he points along his way again</td><td></td><td></td><td class="src">B</td></tr><tr id="I8"><th scope="row" class="system">I8</th><td class="ch">AHEAD → STOP</td><td><span class="who system">System</span>a tow or a person is ahead, he is at his place, or he left his way and there is no new one from where he is</td><td></td><td><i>gesture: brakes</i></td><td class="src">B, own</td></tr><tr id="I9"><th scope="row" class="system">I9</th><td class="ch">AHEAD → NO SIGN</td><td><span class="who system">System</span>the pilot has passed this stretch</td><td></td><td>the next director has him</td><td class="src">B, N 7.4.4</td></tr><tr id="I10"><th scope="row" class="system">I10</th><td class="ch">STOP → NO SIGN</td><td><span class="who system">System</span>the pilot stands at his place (<a href="#A4">A4</a>, <a href="#A6">A6</a>), or stands off his way: the flow looks for a new one (<a href="#Q12">Q12</a>); or he had not been sent (<a href="#A17">A17</a>) and stands again</td><td></td><td></td><td class="src">B, H</td></tr><tr id="I11"><th scope="row" class="system">I11</th><td class="ch">NO SIGN → START ENGINES</td><td><span class="who system">System</span>his task says so (<a href="#P4">P4</a>)</td><td>nobody is before the intakes or behind the jet (<a href="#M9">M9</a>)</td><td><i>gesture: start engines</i></td><td class="src">H</td></tr><tr id="I12"><th scope="row" class="system">I12</th><td class="ch">START ENGINES → NO SIGN</td><td><span class="who system">System</span>an engine runs (<a href="#A2">A2</a>)</td><td></td><td></td><td class="src">own</td></tr><tr id="I13"><th scope="row" class="system">I13</th><td class="ch">NO SIGN → OVER TO HIM</td><td><span class="who system">System</span>his task says so (<a href="#P4">P4</a>)</td><td>the chocks are OFF (<a href="#C3">C3</a>), the first director is AT POST (<a href="#P3">P3</a>)</td><td>he points to the director<i>gesture: hand off</i></td><td class="src">H, D</td></tr><tr id="I14"><th scope="row" class="system">I14</th><td class="ch">OVER TO HIM → NO SIGN</td><td><span class="who system">System</span>the pilot rolls, or 5 s are over</td><td></td><td></td><td class="src">own</td></tr><tr id="I15"><th scope="row" class="system">I15</th><td class="ch">NO SIGN → CUT ENGINES</td><td><span class="who system">System</span>his task says so (<a href="#P4">P4</a>)</td><td>the chocks are ON (<a href="#C5">C5</a>)</td><td><i>gesture: cut engines</i></td><td class="src">H</td></tr><tr id="I16"><th scope="row" class="system">I16</th><td class="ch">CUT ENGINES → NO SIGN</td><td><span class="who system">System</span>he has shut down (<a href="#A10">A10</a>)</td><td></td><td></td><td class="src">own</td></tr></tbody></table></div></section><section class="m" id="mF"><h3><b>F</b>Deflector <small>one for each catapult</small></h3><p>The blast deflector behind a catapult. What is shown is always what it really does.</p>
 <dl><dt>Set by</dt><dd>DCS, or PRIFLY</dd><dt>Kind</dt><dd><span class="tag measured">measured</span></dd><dt>Holds</dt><dd>catapult</dd><dt>Lives in</dt><dd>read from DCS; shown at PRIFLY</dd></dl>
 <div class="wide fig"><svg style="width:679px" role="img" aria-label="Deflector: states"
  viewBox="0.00 0.00 606.00 60.00" xmlns="http://www.w3.org/2000/svg">
@@ -2583,13 +2979,14 @@ svg text{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans',sans-serif;fill:var
 </g>
 </svg>
 </div><div class="wide"><table><thead><tr><th>No.</th><th>Change</th><th>Triggered by</th><th>Only if</th><th>What follows, what is said</th><th>Source</th></tr></thead><tbody><tr id="F1"><th scope="row" class="system">F1</th><td class="ch">DOWN</td><td><span class="who system">System</span>mission start</td><td></td><td></td><td class="src">D</td></tr><tr id="F2"><th scope="row" class="system">F2</th><td class="ch">DOWN → GOING UP</td><td><span class="who system">System</span>a jet stands on the catapult (<a href="#A6">A6</a>), or PRIFLY raises it</td><td>nobody and nothing stands on it</td><td></td><td class="src">D, own</td></tr><tr id="F3"><th scope="row" class="system">F3</th><td class="ch">GOING UP → UP</td><td><span class="who system">System</span>it is up</td><td></td><td></td><td class="src">D</td></tr><tr id="F4"><th scope="row" class="system">F4</th><td class="ch">UP → GOING DOWN</td><td><span class="who system">System</span>he is off or has left the catapult (<a href="#A7">A7</a>, <a href="#A11">A11</a>), or PRIFLY lowers it</td><td>nobody stands before it</td><td></td><td class="src">D, own</td></tr><tr id="F5"><th scope="row" class="system">F5</th><td class="ch">GOING DOWN → DOWN</td><td><span class="who system">System</span>it is down</td><td></td><td>the next jet may roll over it</td><td class="src">D</td></tr></tbody></table></div></section>
-<h2 id="kinds">Kinds of job</h2><p>A kind of job is a row here and a flow. It needs no new crewman, vehicle or movement.</p><div class="card wide"><table><thead><tr><th>Kind</th><th>Opens and starts only if</th><th>They gather at</th><th>Posts</th><th>Vehicle</th><th>Things</th><th>Longest wait</th><th>Its end</th><th>Built in the simulator</th></tr></thead><tbody><tr><td class=ch>Tow</td><td>jet needs another place, nobody fuels or arms it, a tow bar of its type is free</td><td>the tractor</td><td>driver; walkers, one of them bar man, one chock man; director if needed</td><td>tractor</td><td>tow bar, chocks</td><td>no limit: it looks for another way</td><td>the chocks are on, the bar is off the jet</td><td>in part</td></tr><tr><td class=ch>Fuelling</td><td>jet STANDING, needs fuel, nobody tows or arms it</td><td>hose and jet</td><td>hose man, one at the jet</td><td>none</td><td>hose</td><td>60 s</td><td>the hose is back</td><td>in part</td></tr><tr><td class=ch>Arming</td><td>jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it</td><td>the weapons cart</td><td>two loaders, they push the cart too</td><td>weapons cart</td><td>weapons</td><td>60 s</td><td>the cart is back</td><td>in part</td></tr><tr><td class=ch>Guiding a pilot</td><td>he may taxi, or he has landed</td><td>at the first two stretches of his way</td><td>the director of this stretch and the one of the next</td><td>none</td><td>none</td><td>no limit: he holds at STOP</td><td>he is on the catapult or parked</td><td>in part</td></tr><tr><td class=ch>Launch crew</td><td>the catapult is LAUNCHING</td><td>stations at the catapult</td><td>shooter, director, two white, two green</td><td>none</td><td>none</td><td>2 minutes for a jet that does not move</td><td>the catapult is SECURED</td><td>stations only; the launch tried in DCS</td></tr><tr><td class=ch>Landing crew</td><td>the landing area is being prepared</td><td>foul line and LSO platform</td><td>yellow, two hook runners, two LSOs</td><td>none</td><td>none</td><td>no limit</td><td>the landing area is closed</td><td>posts only</td></tr><tr><td class=ch>Later, for example</td><td></td><td></td><td>fire crew, start crew, helicopter crew</td><td>crash truck, start cart, crane</td><td>chocks, power cable</td><td></td><td></td><td>no</td></tr></tbody></table></div>
-<h2 id="posts">Jackets and posts</h2><p>A job names its posts, a post names the jackets that may take it.</p><div class="card wide"><table><thead><tr><th>Jacket</th><th>Job on a real ship</th><th>Posts here</th></tr></thead><tbody><tr><td class=ch>Yellow</td><td>directs</td><td>walks ahead of the jet in a tow, guides pilots, watches at the foul line</td></tr><tr><td class=ch>White</td><td>safety, LSO</td><td>walks at a wing tip, stands on the LSO platform</td></tr><tr><td class=ch>Green</td><td>catapult and gear, hook runner</td><td>walks at a wing tip, chock man, bar man, hook runner</td></tr><tr><td class=ch>Any of them for now</td><td>drives, fuels, loads</td><td>blue, brown, purple and red do this on a real ship. DCS gives us 50 people who walk: yellow, white, green and brown. Without the mission’s deck crew option 24, and no brown</td></tr></tbody></table></div>
-<h2 id="trouble">When things go wrong</h2><div class="cols"><section><h3>A weapons cart gets stuck on its way</h3><ol><li>Its movement finds NO ROUTE (<a href="#M4">M4</a>), the job is PAUSED (<a href="#Q5">Q5</a>)</li><li>A way opens within 60 s: it goes on (<a href="#Q6">Q6</a>)</li><li>Else the job is BROKEN OFF and the cart goes home, or to the nearest free place (<a href="#Q11">Q11</a>)</li><li>The jet still needs its weapons: a new job opens 60 s later (<a href="#Q1">Q1</a>)</li></ol></section><section><h3>One of the team finds no way</h3><ol><li>His movement is NO ROUTE (<a href="#M4">M4</a>)</li><li>The job is OPEN again, the others are RELEASED (<a href="#Q8">Q8</a>)</li><li>It is tried again with whoever is nearest</li><li>After 2 minutes with nothing else moving, the jet is pushed by hand</li></ol></section><section><h3>Somebody walks before a tow</h3><ol><li>The tractor gives way, and the jet with it (<a href="#M6">M6</a>)</li><li>He goes on, or steps aside (<a href="#P10">P10</a>)</li><li>The tractor goes on (<a href="#M7">M7</a>)</li><li>After 15 s blocked another way is looked for</li></ol></section><section><h3>A player taxis where people work</h3><ol><li>Those at his next metres step aside (<a href="#P10">P10</a>)</li><li>Their job is PAUSED (<a href="#Q5">Q5</a>)</li><li>He is by: they go back (<a href="#P11">P11</a>), the job goes on (<a href="#Q6">Q6</a>)</li></ol></section><section><h3>A player takes a jet that is served</h3><ol><li>The jet is HANDED OVER (<a href="#J11">J11</a>)</li><li>The job is BROKEN OFF, everybody is RELEASED (<a href="#Q10">Q10</a>)</li><li>A cart is taken back first</li></ol></section><section><h3>A catapult starts LAUNCHING during a tow</h3><ol><li>Its people finish the tow</li><li>Then the launch job gathers them at their stations (<a href="#Q1">Q1</a>, <a href="#Q2">Q2</a>)</li><li>The first jet is not led there before all are AT POST</li></ol></section><section><h3>A jet does not come to its catapult</h3><ol><li>Its clearance is taken back (<a href="#A13">A13</a>)</li><li>The jet is taken away from the crew, the six are ours again (<a href="#P9">P9</a>)</li><li>They go back to their stations and wait for the next one</li></ol></section><section><h3>DCS is restarted</h3><ol><li>The facts are read back, at most 10 s old</li><li>Everybody is put where he was</li><li>A tow goes on from where DCS has the jet</li></ol></section></div>
-<h2 id="reuse">What CRC has already</h2><p>Checked in the code, so that nothing is built twice.</p><div class="card wide"><table><thead><tr><th>Needed</th><th>Exists</th><th>Result</th></tr></thead><tbody><tr><td class=ch>The deck board</td><td>the flight store with the facts <code>deckTeams</code>, <code>deckJets</code>, <code>landingArea</code>; saved and read back after a restart</td><td>used as the board, no second store. New in it: tasks, claims, a status for each person and vehicle</td></tr><tr><td class=ch>Who looks at the board</td><td><code>deck-due.js</code> once a second, <code>flight/effects/</code> for rules between facts</td><td>kept, no message bus beside it. Today jobs set the places of people and carts themselves: that goes</td></tr><tr><td class=ch>Movement</td><td><code>foot-way.js</code>, <code>foot-grid.js</code>, <code>movers.js</code>: a way is set once and followed</td><td>kept, that is the static route. New: dynamic routes (today the place beside a tow is worked out for the whole team), statics as obstacles</td></tr><tr><td class=ch>Crewman, vehicles</td><td>fact <code>deckTeams</code>: place, way, job of each</td><td>kept, each gets a state of its own. Today only the job has one</td></tr><tr><td class=ch>Job</td><td><code>ORDERS</code> in <code>movers.js</code>: TOW, FUEL, ARM, GUIDE</td><td>each kind becomes one flow, written as data out of three actions; posts and ready reports are new, and the kinds LAUNCH and RECOVERY</td></tr><tr><td class=ch>Tow bar, chocks, hose, weapons</td><td>the steps ATTACHING, UNCHAINING, SECURING, FUELLING, LOADING of the job</td><td>become states of the things themselves; the job’s own steps and clocks go</td></tr><tr><td class=ch>Director’s sign</td><td><code>directing.js</code> works it out from the pilot’s place</td><td>kept, it becomes a status of the director</td></tr><tr><td class=ch>Cold jet</td><td>fact <code>deckJets</code></td><td>kept as it is, with its states; what it needs is new</td></tr><tr><td class=ch>Jet under its own power</td><td><code>deckUnits</code>, launch list, <code>directing.js</code></td><td>read only, nothing stored twice</td></tr><tr><td class=ch>Driver</td><td>none: today a tractor drives by itself</td><td>new post</td></tr><tr><td class=ch>What DCS shows</td><td><code>walks.js</code>, begun today</td><td>one order for each stretch; tractor, bar and jet move as one in the hook</td></tr><tr><td class=ch>DCS’s own launch crew</td><td>DCS plays it: <code>set_LA</code> assigns the jet, <code>set_operation_allowed</code> lets them work, <code>get_LA_ptr</code> says which jet they have. Tried on 30 December, by hand</td><td>stays DCS’s. For each jet: stations, assign, allow, hands off, back to us. New in the hook: these three</td></tr></tbody></table></div>
+<h2 id="kinds">Kinds of job</h2><p>A kind of job is a row here and a flow. It needs no new crewman, vehicle or movement.</p><div class="card wide"><table><thead><tr><th>Kind</th><th>Opens and starts only if</th><th>They gather at</th><th>Posts</th><th>Vehicle</th><th>Things</th><th>Longest wait</th><th>Its end</th><th>Built in the simulator</th></tr></thead><tbody><tr><td class=ch>Tow</td><td>jet needs another place, nobody fuels or arms it, a tow bar of its type is free</td><td>the tractor</td><td>driver; walkers, one of them bar man, one chock man; director if needed</td><td>tractor</td><td>tow bar, chocks</td><td>no limit: it looks for another way</td><td>the chocks are on, the bar is off the jet</td><td>in part</td></tr><tr><td class=ch>Fuelling</td><td>jet STANDING, or at its parking place with engines running to go again; needs fuel, nobody tows or arms it</td><td>hose and jet</td><td>hose man, one at the jet</td><td>none</td><td>hose</td><td>60 s</td><td>the hose is back</td><td>in part</td></tr><tr><td class=ch>Arming</td><td>jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it</td><td>the weapons cart</td><td>two loaders, they push the cart too</td><td>weapons cart</td><td>weapons</td><td>60 s</td><td>the cart is back</td><td>in part</td></tr><tr><td class=ch>Sending a jet off</td><td>a pilot is in a jet on its parking place, nobody fuels it</td><td>the nose of the jet</td><td>plane captain, chock man</td><td>none</td><td>chocks</td><td>no limit: the pilot takes his time</td><td>the first director has him</td><td>no</td></tr><tr><td class=ch>Receiving a jet</td><td>a jet has landed and has a parking place</td><td>its parking place</td><td>plane captain, chock man</td><td>none</td><td>chocks</td><td>no limit</td><td>its engines are off, or it goes again</td><td>no</td></tr><tr><td class=ch>Guiding a pilot</td><td>he is sent to a catapult, or he has landed, or he rolls without having been sent</td><td>at the first two stretches of his way</td><td>the director of this stretch and the one of the next</td><td>none</td><td>none</td><td>no limit: he holds at STOP</td><td>he is on the catapult, parked or stopped</td><td>in part</td></tr><tr><td class=ch>Launch crew</td><td>the catapult is LAUNCHING</td><td>stations at the catapult</td><td>shooter, director, two white, two green</td><td>none</td><td>none</td><td>2 minutes for a jet that does not move</td><td>the catapult is SECURED</td><td>stations only; the launch tried in DCS</td></tr><tr><td class=ch>Landing crew</td><td>the landing area is being prepared</td><td>foul line and LSO platform</td><td>yellow, two hook runners, two LSOs</td><td>none</td><td>none</td><td>no limit</td><td>the landing area is closed</td><td>posts only</td></tr><tr><td class=ch>Later, for example</td><td></td><td></td><td>fire crew, start crew, helicopter crew</td><td>crash truck, start cart, crane</td><td>chocks, power cable</td><td></td><td></td><td>no</td></tr></tbody></table></div>
+<h2 id="posts">Jackets and posts</h2><p>A job names its posts, a post names the jackets that may take it.</p><div class="card wide"><table><thead><tr><th>Jacket</th><th>Job on a real ship</th><th>Posts here</th></tr></thead><tbody><tr><td class=ch>Yellow</td><td>directs</td><td>walks ahead of the jet in a tow, guides pilots, watches at the foul line</td></tr><tr><td class=ch>Brown</td><td>plane captain, one for each jet</td><td>sends a pilot off, receives him again</td></tr><tr><td class=ch>White</td><td>safety, LSO</td><td>walks at a wing tip, stands on the LSO platform</td></tr><tr><td class=ch>Green</td><td>catapult and gear, hook runner</td><td>walks at a wing tip, chock man, bar man, hook runner</td></tr><tr><td class=ch>Any of them for now</td><td>drives, fuels, loads</td><td>blue, purple and red do this on a real ship. DCS gives us 50 people who walk: yellow, white, green and brown. Without the mission’s deck crew option 24, and no brown</td></tr></tbody></table></div>
+<h2 id="trouble">When things go wrong</h2><div class="cols"><section><h3>A weapons cart gets stuck on its way</h3><ol><li>Its movement finds NO ROUTE (<a href="#M4">M4</a>), the job is PAUSED (<a href="#Q5">Q5</a>)</li><li>A way opens within 60 s: it goes on (<a href="#Q6">Q6</a>)</li><li>Else the job is BROKEN OFF and the cart goes home, or to the nearest free place (<a href="#Q11">Q11</a>)</li><li>The jet still needs its weapons: a new job opens 60 s later (<a href="#Q1">Q1</a>)</li></ol></section><section><h3>One of the team finds no way</h3><ol><li>His movement is NO ROUTE (<a href="#M4">M4</a>)</li><li>The job is OPEN again, the others are RELEASED (<a href="#Q8">Q8</a>)</li><li>It is tried again with whoever is nearest</li><li>After 2 minutes with nothing else moving, the jet is pushed by hand</li></ol></section><section><h3>Somebody walks before a tow</h3><ol><li>The tractor gives way, and the jet with it (<a href="#M6">M6</a>)</li><li>He goes on, or steps aside (<a href="#P10">P10</a>)</li><li>The tractor goes on (<a href="#M7">M7</a>)</li><li>After 15 s blocked another way is looked for</li></ol></section><section><h3>A player taxis where people work</h3><ol><li>Those at his next metres step aside (<a href="#P10">P10</a>)</li><li>Their job is PAUSED (<a href="#Q5">Q5</a>)</li><li>He is by: they go back (<a href="#P11">P11</a>), the job goes on (<a href="#Q6">Q6</a>)</li></ol></section><section><h3>A player takes a jet that is served</h3><ol><li>The jet is HANDED OVER (<a href="#J11">J11</a>)</li><li>The job is BROKEN OFF, everybody is RELEASED (<a href="#Q10">Q10</a>)</li><li>A cart is taken back first</li></ol></section><section><h3>A catapult starts LAUNCHING during a tow</h3><ol><li>Its people finish the tow</li><li>Then the launch job gathers them at their stations (<a href="#Q1">Q1</a>, <a href="#Q2">Q2</a>)</li><li>The first jet is not led there before all are AT POST</li></ol></section><section><h3>A pilot rolls without having been sent</h3><ol><li>HANDLER sees it (<a href="#A17">A17</a>)</li><li>The nearest in yellow goes before him and shows STOP (<a href="#Q1">Q1</a>)</li><li>He stands: his thumbs up no longer counts, he gives a new one (<a href="#A14">A14</a>)</li><li>He rolls on: people step aside (<a href="#P10">P10</a>), nobody can hold him</li></ol></section><section><h3>A pilot is ready but nobody is HANDLER</h3><ol><li>The system picks the catapult and sends him (<a href="#A3">A3</a>)</li><li>After he lands it picks his parking place (<a href="#A12">A12</a>)</li></ol></section><section><h3>A jet does not come to its catapult</h3><ol><li>Its clearance is taken back (<a href="#A13">A13</a>)</li><li>The jet is taken away from the crew, the six are ours again (<a href="#P9">P9</a>)</li><li>They go back to their stations and wait for the next one</li></ol></section><section><h3>DCS is restarted</h3><ol><li>The facts are read back, at most 10 s old</li><li>Everybody is put where he was</li><li>A tow goes on from where DCS has the jet</li></ol></section></div>
+<h2 id="reuse">What CRC has already</h2><p>Checked in the code, so that nothing is built twice.</p><div class="card wide"><table><thead><tr><th>Needed</th><th>Exists</th><th>Result</th></tr></thead><tbody><tr><td class=ch>The deck board</td><td>the flight store with the facts <code>deckTeams</code>, <code>deckJets</code>, <code>landingArea</code>; saved and read back after a restart</td><td>used as the board, no second store. New in it: tasks, claims, a status for each person and vehicle</td></tr><tr><td class=ch>Who looks at the board</td><td><code>deck-due.js</code> once a second, <code>flight/effects/</code> for rules between facts</td><td>kept, no message bus beside it. Today jobs set the places of people and carts themselves: that goes</td></tr><tr><td class=ch>Movement</td><td><code>foot-way.js</code>, <code>foot-grid.js</code>, <code>movers.js</code>: a way is set once and followed</td><td>kept, that is the static route. New: dynamic routes (today the place beside a tow is worked out for the whole team), statics as obstacles</td></tr><tr><td class=ch>Crewman, vehicles</td><td>fact <code>deckTeams</code>: place, way, job of each</td><td>kept, each gets a state of its own. Today only the job has one</td></tr><tr><td class=ch>Job</td><td><code>ORDERS</code> in <code>movers.js</code>: TOW, FUEL, ARM, GUIDE</td><td>each kind becomes one flow, written as data out of five actions; posts and ready reports are new, and the kinds LAUNCH and RECOVERY</td></tr><tr><td class=ch>Tow bar, chocks, hose, weapons</td><td>the steps ATTACHING, UNCHAINING, SECURING, FUELLING, LOADING of the job</td><td>become states of the things themselves; the job’s own steps and clocks go</td></tr><tr><td class=ch>Sign</td><td><code>directing.js</code> works it out from the pilot’s place</td><td>kept, it becomes a status of who shows it. New: start, over to him, cut engines</td></tr><tr><td class=ch>Cold jet</td><td>fact <code>deckJets</code></td><td>kept as it is, with its states; what it needs is new</td></tr><tr><td class=ch>Jet under its own power</td><td><code>deckUnits</code>, launch list, <code>directing.js</code></td><td>read only, nothing stored twice. New: the thumbs up, and engines, hook, wings and lights read from DCS (today only the launch bar was)</td></tr><tr><td class=ch>Taxi-out and parking with DCS’s own directors</td><td>DCS plays it after a salute at the parking place, one fixed list of people for each spot</td><td>not used: pilots do not salute there. Its messages, taxi speed limit and marker are switched off in each player’s own options, a mission cannot force it</td></tr><tr><td class=ch>Driver</td><td>none: today a tractor drives by itself</td><td>new post</td></tr><tr><td class=ch>What DCS shows</td><td><code>walks.js</code>, begun today</td><td>one order for each stretch; tractor, bar and jet move as one in the hook</td></tr><tr><td class=ch>DCS’s own launch crew</td><td>DCS plays it: <code>set_LA</code> assigns the jet, <code>set_operation_allowed</code> lets them work, <code>get_LA_ptr</code> says which jet they have. Tried on 30 December, by hand</td><td>stays DCS’s. For each jet: stations, assign, allow, hands off, back to us. New in the hook: these three</td></tr></tbody></table></div>
 <h2 id="questions">To decide</h2>
 <div class="q"><h3>1. Where is somebody while he drives?</h3><p>The people who walk cannot sit down as far as we know. <em>Proposal:</em> a second figure in his jacket rides on the vehicle, and he himself waits where he got on. To be tried in DCS. Otherwise vehicles drive without a visible driver.</p></div>
 <div class="q"><h3>3. What do chocks, hose and weapons look like?</h3><p>Their names in DCS have still to be looked up. A thing without a model works all the same, it is just not seen.</p></div>
 <div class="q"><h3>2. How many people does each job need?</h3><p><em>Proposal:</em> the number for each post is a value in the ship’s plan, so it can be changed without code. For a tow I would start with your example, one driver and two who walk, and add a director only where the tow passes close to parked jets.</p></div>
+<div class="q"><h3>4. What has still to be tried for a player’s jet?</h3><p>Whether DCS launches a jet that never saluted at its parking place; whether the server sees the exterior lights, the hook, the wings and the engines; whether players see a sign we give. Without the lights the thumbs up is taken in the radio menu. Without signs a short text stands in for each.</p></div>
 <p style="color:var(--dim);font-size:14px;margin-top:30px">Sources: N = CV NATOPS (NAVAIR 00-80T-105), H = your rulings of 30 December, B = built on the branch deck-crew, simulator only, F = the carrier’s page of 26 December, D = seen or read in DCS, own = my proposal, no source found. Times are ours.</p>
 </main></div></body></html>

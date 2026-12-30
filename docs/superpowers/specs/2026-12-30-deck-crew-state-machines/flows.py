@@ -4,7 +4,7 @@ Five actions, each a call with its blanks filled in:
   ('work', who, thing, new state, next)  he goes to the thing himself; over when the thing says that state
   ('hand', who, 'to DCS' | 'back to us', next)   DCS's own catapult crew; over when he is WITH DCS or AT POST
   ('assign', whose crew, 'the jet' | 'no jet', next)   which jet DCS's catapult crew works for; over when DCS says so, at once if it does already
-  ('signal', who, what, next)            a director and a pilot; over when his sign says NO SIGN
+  ('signal', who, what, next)            who signs to a pilot, and what; over when his sign says NO SIGN
 and between them:
   ('call', flow, with what, next)        that flow from its start to its end, then on
   ('ask', question, (whose, look), yes, no)   answered at once
@@ -18,7 +18,7 @@ THINGS = 'HCOW' # what can be worked on
 ACTIONS = [ # action, blanks, who carries it out, over when, instead of
  ('go to', 'who, where', 'M', ('M', 'THERE'), 'go to, go home, take post, pull to, carry to'),
  ('work on', 'who, thing, new state', 'P', None, 'hook on, unhook, connect, disconnect, take off, put on, pick up, plug in, unplug, put away, load'),
- ('signal', 'director, pilot, what', 'I', ('I', 'NO SIGN'), 'guide'),
+ ('signal', 'who, pilot, what', 'I', ('I', 'NO SIGN'), 'guide'),
  ('assign', 'catapult, jet or none', 'Y', None, 'which jet DCS\u2019s own crew works for'),
  ('hand over', 'who, to DCS or back', 'P', ('P', 'WITH DCS'), 'who commands DCS\u2019s own crew'),
 ]
@@ -35,7 +35,7 @@ FLOWS = [
   'pull': ('go', 'tractor', 'new place of the jet', 'secure'),
   'secure': ('call', 'SAFE', 'the jet', 'end'),
   'end': ('end',)}),
- dict(id='U', name='Fuelling', goal='304', start='pick', nodes={
+ dict(id='U', name='Fuelling', goal='304', note='Also for a jet with its engines running that is to go again. Then U4 looks at what that jet needs instead.', start='pick', nodes={
   'pick': ('work', 'hose man', 'O', 'CARRIED', 'toJet'),
   'toJet': ('go', 'hose man', 'fuel port of the jet', 'plug'),
   'plug': ('work', 'hose man', 'O', 'CONNECTED', 'isFull'),
@@ -47,15 +47,36 @@ FLOWS = [
   'load': ('work', 'both loaders', 'W', 'ON THE JET', 'home'),
   'home': ('go', 'cart', 'its place at the starboard edge', 'end'),
   'end': ('end',)}),
- dict(id='G', name='Guiding a pilot', goal='a player to catapult 1', note='One job for each pilot, however many directors he passes. Each director is a post in that job, for one stretch of the way. Two are out at a time: the one he looks at and the next. Who has been passed is RELEASED at once and may guide another pilot.', start='hasWay', nodes={
+ dict(id='G', name='Guiding a pilot', goal='a player to catapult 1', note='One job for each pilot, however many directors he passes. Each director is a post in that job, for one stretch of the way. Two are out at a time: the one he looks at and the next. Who has been passed is RELEASED at once and may guide another pilot. He begins when the plane captain hands the pilot over. It also opens for a pilot who rolls without having been sent: then the nearest in yellow stops him.', start='isSent', nodes={
+  'isSent': ('ask', 'Has he been sent somewhere?', ('A', 'LED'), 'hasWay', 'before'),
+  'before': ('go', 'this director', 'before him, where he sees him', 'stop'),
+  'stop': ('signal', 'this director', 'stop', 'end'),
   'hasWay': ('wait', 'there is a way for him from where he is', ('claim', ''), 'post'),
-  'post': ('go', 'this director and the next', 'their stretches of that way', 'guide'),
+  'post': ('go', 'this director and the next', 'their stretches of that way', 'isFree'),
+  'isFree': ('wait', 'his chocks are off', ('C', 'OFF'), 'guide'),
   'guide': ('signal', 'this director', 'the way over his stretch', 'onCat'),
   'onCat': ('ask', 'Is he on his catapult?', ('A', 'ON CATAPULT'), 'end', 'parked'),
-  'parked': ('ask', 'Does he stand on his parking place?', ('A', 'STOPPED'), 'end', 'onWay'),
+  'parked': ('ask', 'Is he at his parking place, or his clearance taken back?', ('A', 'RUNNING'), 'end', 'onWay'),
   'onWay': ('ask', 'Is he still on his way?', ('A', 'LED'), 'post', 'hasWay'),
   'end': ('end',)}),
- dict(id='S', name='Launch crew', goal='catapult 1', note='DCS launches, we do not. We bring its six people to their stations, tell DCS which jet they have, allow them to work and keep our hands off. DCS guides the pilot onto the catapult, readies him, launches him, sends its people home and lets go of the jet. So once for each jet. Tried in DCS on 30 December with an AI Hornet; for a player DCS most likely assigns his jet itself, then S4 is over at once.', start='stations', nodes={
+ dict(id='N', name='Sending a jet off', goal='a player on spot 12', note='The plane captain, in brown, has one jet and stays with it until he hands it to the first director. No salute here: the pilot gives a thumbs up. He salutes once, on the catapult.', start='nose', nodes={
+  'nose': ('go', 'plane captain', 'before the nose, where the pilot sees him', 'isCold'),
+  'isCold': ('ask', 'Are his engines still off?', ('A', 'COLD'), 'isClear', 'isSent'),
+  'isClear': ('wait', 'nobody is before the intakes or behind him', ('claim', ''), 'begin'),
+  'begin': ('signal', 'plane captain', 'start engines', 'isSent'),
+  'isSent': ('wait', 'he gave his thumbs up and is sent to a catapult', ('A', 'LED'), 'chocks'),
+  'chocks': ('work', 'chock man', 'C', 'OFF', 'pass'),
+  'pass': ('signal', 'plane captain', 'over to the director', 'end'),
+  'end': ('end',)}),
+ dict(id='V', name='Receiving a jet', goal='a player back on spot 5', note='Opens when a jet has landed, so that somebody waits at its parking place. HANDLER says whether it stays or goes again.', start='place', nodes={
+  'place': ('go', 'plane captain and chock man', 'beside his parking place', 'isThere'),
+  'isThere': ('wait', 'he stands at his parking place', ('A', 'RUNNING'), 'chocks'),
+  'chocks': ('work', 'chock man', 'C', 'ON', 'goesAgain'),
+  'goesAgain': ('ask', 'Does he go again?', ('A', 'after parking: goes again'), 'end', 'cut'),
+  'cut': ('signal', 'plane captain', 'cut engines', 'isOff'),
+  'isOff': ('wait', 'his engines are off', ('A', 'COLD'), 'end'),
+  'end': ('end',)}),
+ dict(id='S', name='Launch crew', goal='catapult 1', note='DCS launches, we do not. We bring its six people to their stations, tell DCS which jet they have, allow them to work and keep our hands off. DCS guides the pilot onto the catapult, readies him, launches him, sends its people home and lets go of the jet. So once for each jet. Tried in DCS on 30 December with an AI Hornet; for a player DCS most likely assigns his jet itself, then S4 is over at once. Not tried yet: a player who never saluted DCS at his parking place.', start='stations', nodes={
   'stations': ('go', 'all six', 'their own stations at the catapult', 'isOn'),
   'isOn': ('ask', 'Is the catapult still LAUNCHING?', ('Y', 'LAUNCHING'), 'isComing', 'end'),
   'isComing': ('ask', 'Is a jet cleared to it, and its way free?', ('A', 'LED'), 'assign', 'isOn'),

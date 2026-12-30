@@ -58,7 +58,7 @@ def flowDrawing(f):
 with ThreadPoolExecutor(6) as pool: flowed = dict(zip([f['id'] for f in FL.FLOWS], pool.map(flowDrawing, FL.FLOWS)))
 def frame():
     names, out, x, low = {f['id']: f['name'] for f in FL.FLOWS}, '', 30, 0
-    for column in (['T'], ['BAR', 'SAFE'], ['U', 'HOSE'], ['L', 'G'], ['S'], ['R']):
+    for column in (['T'], ['BAR', 'SAFE'], ['U', 'HOSE'], ['L', 'V'], ['N'], ['G'], ['S'], ['R']):
         wide, y = max(max(flowed[i][1][0] for i in column), 330), 84
         for i in column:
             d, (fw, fh) = flowed[i]; out += f'<rect x="{x}" y="{y:.0f}" width="{wide + 30:.0f}" height="{fh + 72:.0f}" rx="14" fill="#fff" stroke="{COLOR["Q"]}" stroke-width="2.5"/>' + text(x + 18, y + 42, 32, names[i], f' font-weight="700" fill="{COLOR["Q"]}"') + f'<g transform="translate({x + 15 + (wide - fw) / 2:.1f} {y + 60:.1f})">{d}</g>'; y += fh + 72 + 22
