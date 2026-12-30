@@ -10,7 +10,7 @@ BOARD = [
  ('equipmentTask', 'task', 'Equipment: put on, take off', 'TU', 'H'),
  ('jetTask', 'task', 'Cold jet: chains off, roll, chains on', 'T', 'J'),
  ('goal', 'task', 'Place to be, or what to stay beside', 'PK', 'M'),
- ('job', 'status', 'Job: kind, state, step', 'Q' + KINDS, 'PKQD' + KINDS),
+ ('job', 'status', 'Job: kind, state, step', 'Q' + KINDS, 'PKJQD' + KINDS),
  ('crewman', 'status', 'Crewman: state, post', 'P', 'QKHM' + KINDS),
  ('vehicle', 'status', 'Vehicle: state', 'K', 'PHJM' + KINDS),
  ('equipment', 'status', 'Equipment: state', 'H', 'KJTU'),
