@@ -2,6 +2,7 @@
 
 // Directors who lead a pilot over the flight deck (docs/adr/0238; CV NATOPS 7.4.4): to his catapult when he is told to taxi, to a place to park when he has landed. Pure.
 //   guideInputs(deck, use, now, going, think)   [[kind, args]] what is due: directors called, those he has passed freed, all of them when he is there. `going` [{ side, unit, places, isToCatapult }] who is led where, the best place first
+//   directorsFor(deck, use, now, { side, unit, way, type })   who goes where along that way, or null; looked for beside the server's work (thoughts.js)
 //   signalFor(deck, side, now)                  { by, signal } who shows him what now: AHEAD, LEFT, RIGHT (as he sits), STOP; null: nobody is there yet
 // Each director has one stretch of the way and stays where he is: beyond its end, where the pilot sees him, clear of the aircraft all the way. When it has passed his stretch the next one has it.
 // A pilot who goes elsewhere is let go, and led anew from there.
@@ -81,9 +82,8 @@ function guideInputs(deck, use, now, going, think) {
   }
   const next = going.find(g => !teams.jobs[g.side] && unitOf(deck, g.side) && !g.places.some(p => isAt(unitOf(deck, g.side), p))), isAny = next && Object.values(teams.people).some(m => m.role === 'DIRECTOR' && m.side === null && !use.launching.includes(m.cat));
   if (!isAny) return [];
-  const u = unitOf(deck, next.side), found = think('guide', { unit: u.unit, places: next.places, isAnyHeading: !next.isToCatapult });
-  const with_ = found?.way ? directorsFor(deck, use, now, { side: next.side, unit: u.unit, way: found.way, type: typeOf(u.type) ?? 'F14' }) : null;
-  return with_ ? [['guide', { ...with_, isToCatapult: next.isToCatapult }]] : [];
+  const asked = think('guide', { side: next.side, places: next.places, isAnyHeading: !next.isToCatapult, use, now });
+  return asked?.led ? [['guide', { ...M.fromNow(asked.led, now), isToCatapult: next.isToCatapult }]] : [];
 }
 
 function signalFor(deck, side, now) {
@@ -98,4 +98,4 @@ function signalFor(deck, side, now) {
   return show(by_ > STEERS_DEG ? 'RIGHT' : by_ < -STEERS_DEG ? 'LEFT' : 'AHEAD');
 }
 
-module.exports = { guideInputs, signalFor };
+module.exports = { guideInputs, signalFor, directorsFor };

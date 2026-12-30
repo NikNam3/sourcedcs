@@ -39,9 +39,25 @@ function joined(blocked, start) {
   return seen;
 }
 
-function openFor(deck, need, edge, more = []) {
-  const blocked = Uint8Array.from(edgesOf(deck.plan), m => (m < edge ? 1 : 0));
-  for (const o of [...standingOn(deck), ...more]) eachNear(o, o.unit ? REACH_M + 4 : REACH_M, (i) => { if (!blocked[i] && awayFrom(o, at(i)) < need) blocked[i] = 1; });
+const UNDER = new Map(), MOST = 400; // one that stands somewhere, and the room asked for, as text -> the cells it blocks: most stand for long
+function cellsUnder(o, need) {
+  const key = `${o.type} ${o.f} ${o.r} ${o.h} ${need} ${o.unit ? 1 : 0}`;
+  if (!UNDER.has(key)) {
+    const cells = [];
+    eachNear(o, o.unit ? REACH_M + 4 : REACH_M, (i) => { if (awayFrom(o, at(i)) < need) cells.push(i); });
+    if (UNDER.size >= MOST) UNDER.delete(UNDER.keys().next().value);
+    UNDER.set(key, cells);
+  }
+  return UNDER.get(key);
+}
+
+const SHORE = new WeakMap(); // plan -> room to the edge -> blocked cells
+function openFor(deck, need, edge) {
+  if (!SHORE.has(deck.plan)) SHORE.set(deck.plan, new Map());
+  const all = SHORE.get(deck.plan);
+  if (!all.has(edge)) all.set(edge, Uint8Array.from(edgesOf(deck.plan), m => (m < edge ? 1 : 0)));
+  const blocked = all.get(edge).slice();
+  for (const o of standingOn(deck)) for (const i of cellsUnder(o, need)) blocked[i] = 1;
   return blocked;
 }
 

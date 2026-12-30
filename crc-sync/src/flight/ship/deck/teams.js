@@ -84,6 +84,7 @@ function jobInputs(deck, now) {
   });
 }
 
+const TURNS = 6, turnOf = (id) => [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TURNS;
 /** Whoever stands where a tow comes by, or a pilot taxis, steps aside; free ones go to the catapult that launches, off an elevator, and to their shelter when nothing was to be done for a while. One goes with each call. */
 function walkInputs(deck, use, now) {
   const { teams, plan, jets } = deck, openings = Object.values(plan.elevators).map(e => e.opening), standing = standingOn(deck), comesBy = C.sweeper(deck, now);
@@ -105,7 +106,7 @@ function walkInputs(deck, use, now) {
     const isAside = isInWay(at, need) && !isAtWork, isOn = !isAtWork && ((!job && standing.some(o => awayFrom(o, at) < need - 0.2)) || openings.some(o => G.isInside(o, at)) || isShut(deck, use, at));
     const goal = isAtWork ? pointOf(plan.teams.stations[m.cat][Number(id.at(-1)) - 1]) : isTug ? [m.home, ...[...plan.teams.tugs, ...plan.teams.aside].map(pointOf)].find(p => !isTaken(p) && !isInWay(p, need) && !(p !== m.home && Object.entries(teams.tugs).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < HOME_M - 1))) : [m.home, ...homes].find(p => isClear(p, need) && !(p !== m.home && M.allOf(teams).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < THERE_M)));
     const isIdle = m.side === null && now - (m.way ? M.arrivesAt(m) : m.since ?? -Infinity) >= IDLE_MS;
-    if (job ? !isAside : !(isAside || isOn || isAtWork || isIdle)) continue;
+    if (job ? !isAside : !(isAside || isOn || isAtWork || (isIdle && Math.floor(now / 1000) % TURNS === turnOf(id)))) continue; // those who only go back do it a few at a time
     const isAway = goal && G.gap(goal, at) >= THERE_M, room = isAtWork ? { ...use, launching: use.launching.filter(no => no !== m.cat) } : use;
     const road = (!job && isAway && roadFor(deck, m, goal, room, now)) || ((isAside || isOn) && roadFor(deck, m, p => !isInWay(p, need) && !openings.some(o => G.isInside(o, p)), room, now)) || null;
     if (road) return [['send', { id, way: road.way, since: road.since }]];
@@ -113,7 +114,7 @@ function walkInputs(deck, use, now) {
   return [];
 }
 
-const teamInputs = (deck, use, now, going, think) => { for (const its of [() => jobInputs(deck, now), () => guideInputs(deck, use, now, going, think), () => serviceInputs(deck, use, now), () => walkInputs(deck, use, now)]) { const due = its(); if (due.length) return due; } return []; };
+const teamInputs = (deck, use, now, going, think) => { for (const its of [() => jobInputs(deck, now), () => guideInputs(deck, use, now, going, think), () => serviceInputs(deck, use, now, think), () => walkInputs(deck, use, now)]) { const due = its(); if (due.length) return due; } return []; };
 
 /** Whether that tow would run onto somebody at work beside another jet: they are done in a moment. Those who wait step aside. */
 function isOverWorkers(deck, { side, to, way }, now) {
@@ -140,8 +141,8 @@ function towsDue(deck, use, now, think) {
   if (ready.includes(side) && isOverWorkers(deck, next, now)) return none;
   if (ready.includes(side) || (to && G.gap(jets[side].at, to) < 1)) return { jets: [['start', next]], teams: [] };
   if (jets[side].queue === null) return { jets: [['park', { moves: [{ side, to }] }]], teams: [] }; // one that is parked makes way (stuck.js)
-  const team = teamFor(deck, side, use, now);
-  if (!team && !had.length && isQuiet && now - lastDone(teams) >= BY_HAND_MS) return { jets: [['start', next]], teams: [] }; // no team gets to it: it is pushed by hand, or the deck would wait for ever
+  const asked = think('team', { side, use, now }), team = asked?.team ? M.fromNow(asked.team, now) : null;
+  if (asked && !team && !had.length && isQuiet && now - lastDone(teams) >= BY_HAND_MS) return { jets: [['start', next]], teams: [] }; // no team gets to it: it is pushed by hand, or the deck would wait for ever
   return { jets: [], teams: team ? [['call', team]] : isQuiet && ready.length ? [freed(ready[0])] : [] };
 }
 
@@ -152,4 +153,4 @@ function followInput(deck, side, now) {
 
 const isSecured = ({ teams }, sides) => !teams || !sides.some(s => Object.hasOwn(teams.jobs, s));
 
-module.exports = { beginInput, teamInputs, towsDue, followInput, isLetGo, isSecured };
+module.exports = { beginInput, teamInputs, towsDue, followInput, isLetGo, isSecured, teamFor };

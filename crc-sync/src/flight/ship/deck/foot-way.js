@@ -69,9 +69,10 @@ function openCell(blocked, p, within = NEAREST * CELL_M) {
   return best?.i ?? null;
 }
 
+const COST = new Float32Array(N), FROM = new Int32Array(N), DONE = new Uint8Array(N); // one search at a time
 /** Soonest first. */
 function search({ blocked, isMet }, start, isEnd, goal, msPerM, firstMs) {
-  const cost = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), rows = [[start]], toGo = (i) => (goal ? G.gap(at(i), goal) : 0), first = toGo(start);
+  const cost = COST.fill(Infinity), from = FROM.fill(-1), done = DONE.fill(0), rows = [[start]], toGo = (i) => (goal ? G.gap(at(i), goal) : 0), first = toGo(start);
   cost[start] = 0;
   for (let k = 0; k < rows.length; k += 1) for (let n = 0; n < (rows[k]?.length ?? 0); n += 1) {
     const i = rows[k][n];

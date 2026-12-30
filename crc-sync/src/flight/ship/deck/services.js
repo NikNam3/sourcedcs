@@ -1,7 +1,8 @@
 'use strict';
 
 // What a jet that landed gets on deck before it flies again (docs/adr/0237): fuel, then weapons, by the people of the flight deck when no tow needs them. Pure.
-//   serviceInputs(deck, use, now)     [[kind, args]] what is due of it: what a jet needs, who is called, the cart that is brought and taken back, and those who are done
+//   serviceCall(deck, use, now)   who goes to the next jet, looked for beside the server's work (thoughts.js)
+//   serviceInputs(deck, use, now, think)     [[kind, args]] what is due of it: what a jet needs, who is called, the cart that is brought and taken back, and those who are done
 // First it is towed where HANDLER wants it, then it gets fuel there ("stuff"). FUEL takes two at one side of it; ARM two, who push a weapons cart to it and back. One jet gets one of them at a time, never both
 // (CV NATOPS 6.4: no loading while it is fuelled). Times are ours.
 
@@ -54,22 +55,24 @@ function handsFor(deck, use, now, goals) {
 
 const FUEL_AT = Object.freeze([{ role: 'HANDLER', m: 0, r: 0 }, { role: 'HANDLER', m: -1.6, r: 0.3 }]), CART_AT = Object.freeze([{ role: 'CART', m: 0, r: 0 }]);
 
-function callInputs(deck, use, now) {
-  const { teams, jets } = deck, isBusy = deck.isRespotDue || Object.values(jets).some(j => j.queue !== null); // the tows come first
-  if (isBusy) return [];
-  const open = Object.keys(teams.needs).filter(s => teams.needs[s].length && !teams.jobs[s] && isStill(jets[s]));
+/** Those who wait for one; none while a jet waits for a tow: that comes first. */
+const openFor = ({ teams, jets, isRespotDue }) => (isRespotDue || Object.values(jets).some(j => j.queue !== null) ? [] : Object.keys(teams.needs).filter(s => teams.needs[s].length && !teams.jobs[s] && isStill(jets[s])));
+
+/** Who goes to one of them, as `call` has it, or null: nobody gets there. It takes long. */
+function serviceCall(deck, use, now) {
+  const { teams, jets } = deck, open = openFor(deck);
   const side = open[Math.floor(now / 1000) % Math.max(1, open.length)]; // one a second: looking takes time
-  if (side === undefined) return [];
+  if (side === undefined) return null;
   const [what] = teams.needs[side];
   if (what === 'FUEL') {
     const posts = sidePosts(deck, side, now, FUEL_AT), hands = posts && handsFor(deck, use, now, posts);
-    return hands ? [['call', { kind: 'FUEL', side, tug: null, cart: null, ...hands }]] : [];
+    return hands && { kind: 'FUEL', side, tug: null, cart: null, ...hands };
   }
   const cart = Object.entries(teams.carts).filter(([, m]) => m.side === null).sort((a, b) => G.gap(a[1].at, jets[side].at) - G.gap(b[1].at, jets[side].at))[0];
-  if (!cart || !sidePosts(deck, side, now, CART_AT)) return [];
+  if (!cart || !sidePosts(deck, side, now, CART_AT)) return null;
   const at = M.placeOf(cart[1], now), goals = [[-1.9, 0.6], [-1.9, -0.6], [1.9, 0.6], [1.9, -0.6], [0.6, -1.9], [-0.6, -1.9]].map(([f, r]) => ({ f: at.f + f, r: at.r + r }));
   const hands = handsFor(deck, use, now, goals.slice(0, 2)) ?? handsFor(deck, use, now, goals.slice(4));
-  return hands ? [['call', { kind: 'ARM', side, tug: null, cart: cart[0], ...hands }]] : [];
+  return hands && { kind: 'ARM', side, tug: null, cart: cart[0], ...hands };
 }
 
 function goOn(deck, use, now, side, job) {
@@ -86,10 +89,12 @@ function goOn(deck, use, now, side, job) {
   return bring.length || now < job.since + 60_000 ? bring : over(false);
 }
 
-function serviceInputs(deck, use, now) {
+function serviceInputs(deck, use, now, think) {
   for (const [side, job] of Object.entries(deck.teams.jobs)) { const due = ['TOW', 'GUIDE'].includes(job.kind) ? [] : goOn(deck, use, now, side, job); if (due.length) return due; }
   const needs = needInputs(deck);
-  return needs.length ? needs : callInputs(deck, use, now);
+  if (needs.length || !openFor(deck).length) return needs;
+  const asked = think('service', { use, now });
+  return asked?.call ? [['call', M.fromNow(asked.call, now)]] : [];
 }
 
-module.exports = { serviceInputs };
+module.exports = { serviceInputs, serviceCall };

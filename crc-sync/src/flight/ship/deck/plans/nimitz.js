@@ -24,7 +24,7 @@
 //   helicopters    `spots`: where DCS puts a helicopter, the lowest free one first (its USS_Nimitz_RunwaysAndRoutes.lua, HelicopterSpawnTerminal); `rescueSpot`: the one for the rescue
 //                  helicopter: aft on the port side, the only one there clear of the landing area and of every catapult (docs/adr/0230). Spots 7 and 8 and elevator 4 are under it
 //   teams          where tugs and people wait (docs/adr/0237): `tugs` by the island, inboard of it, and `aside` while a tow comes by there; weapons `carts` at the starboard edge ahead of elevator 1;
-//                  `people` for each catapult there and in the shelter ahead of the island: no tow uses either (seen in four respots), and `stations` where they work at it,
+//                  `people` of the bow catapults beside them, the others in the shelter ahead of the island: nothing is parked on either, whatever the deck is set for, and no launch reaches there; and `stations` where they work at it,
 //                  a yellow shirt first, then [ahead, right] of four white and green ones. Not DCS's own places yet
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
@@ -77,9 +77,9 @@ module.exports = {
   teams: {
     tugs: [[-46.5, 20.6], [-51.5, 21.2], [-56.5, 21.8], [-61.5, 22.2], [-66.5, 23]],
     aside: [[52, 27], [57.5, 27], [63, 27.4], [68.5, 28], [74, 28.4]],
-    carts: [[50, 31.4], [53.5, 31.6]],
-    people: { 1: [[57.4, 33.2], [58.8, 34.4], [60.3, 33.3], [61.6, 34.6], [63, 33.4], [64.4, 34.7]], 2: [[57.6, 31.2], [59.2, 31.8], [60.7, 31], [62.3, 31.9], [63.9, 31.2], [65.4, 32.2]],
-      3: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 4: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37.2], [-32.4, 25.4]] },
+    carts: [[48.2, 33.3], [48.2, 36]],
+    people: { 1: [[41.6, 27.4], [43.3, 27.9], [45, 27.4], [46.7, 27.9], [41.7, 29.3], [43.4, 29.8]], 2: [[45.1, 29.3], [46.8, 29.8], [43.6, 31.5], [45.2, 31.1], [48.3, 28.9], [48.2, 30.7]],
+      3: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 4: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37], [-32.4, 25.4]] },
     stations: { 1: [[72, 25], [74, 11], [57, 26], [57, 10], [50, 24], [50, 12]], 2: [[72, 4], [74, -11], [57, 5], [57, -12], [50, 4], [50, -11]],
       3: [[-25, -13], [-23, -28], [-40, -12], [-40, -28], [-47, -13], [-47, -27]], 4: [[-44, -26], [-42, -36], [-59, -25], [-59, -36], [-66, -26], [-66, -35]] },
   },

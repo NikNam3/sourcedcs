@@ -126,6 +126,7 @@ function checkDeckTeams(v) {
 module.exports = defineFact({
   name: 'deckTeams',
   placeKinds: ['ship'],
+  isServerOnly: true,
   states: ['KNOWN'],
   initial: () => ({ state: 'KNOWN', values: { tugs: {}, carts: {}, people: {}, jobs: {}, needs: {} } }),
   transitions: { begin, call, guide, hand, need, forget, push, next, follow, release, send },

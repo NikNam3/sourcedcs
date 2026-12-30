@@ -28,11 +28,14 @@ const { codeOf } = require('../../flight/world-reads.js');
 const { partiesOf } = require('../../flight/visibility.js');
 const { sectionOf } = require('../../flight/sections.js');
 const { optionsFor } = require('../../flight/options.js');
+const { PLACE_FACTS } = require('../../flight/facts/index.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
 const { scopedItem } = require('./item-scope.js');
 const { shipPlaces, shipAircraftShown, flightsAtShips } = require('./ship-view.js');
 const { altitudeMark } = require('./altitude-mark.js');
+
+const SERVER_ONLY = Object.freeze(Object.values(PLACE_FACTS).filter(f => f.isServerOnly).map(f => f.name));
 
 const ITEMS_PER_SUBJECT = 50;
 
@@ -65,6 +68,9 @@ function hatsSeeing(world, id, hats, marks, directory, ctx) {
   const parties = partiesOf(world, id, ctx);
   return hats.filter(h => parties.includes(h) && marks[directory.facilityOf(h)]?.[id]?.dismissed !== true);
 }
+
+const withoutServerOnly = (facts) => (SERVER_ONLY.some(n => Object.hasOwn(facts, n)) ? Object.fromEntries(Object.entries(facts).filter(([n]) => !SERVER_ONLY.includes(n))) : facts);
+const sentOf = (place) => ({ ...place, facts: withoutServerOnly(place.facts) });
 
 /** flightId -> the hats that see it. */
 function seersOf(world, hats, marks, directory, ctx) {
@@ -101,7 +107,7 @@ function sessionView(q) {
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
   const shown = [...fieldIds.flatMap(f => placesOfField(world, directory, f)), ...shipPlaces(world, hats, directory, q.lookups)];
-  const places = tableOf([...new Map(shown.map(p => [p.id, p])).values()]);
+  const places = tableOf([...new Map(shown.map(p => [p.id, sentOf(p)])).values()]);
   const shipAircraft = tableOf(shipAircraftShown(world, hats, directory));
   const subjects = new Set([...records.keys(), ...places.keys(), ...shipAircraft.keys()]);
 
@@ -127,7 +133,7 @@ function sessionView(q) {
   for (const id of subjects) {
     for (const hat of hats) {
       const o = optionsFor(world, id, hat, hats, ctx);
-      if (o) (options[id] ??= {})[hat] = o;
+      if (o) (options[id] ??= {})[hat] = places.has(id) ? withoutServerOnly(o) : o;
     }
   }
   const ways = tableOf(q.listRowsOf ? q.listRowsOf(world, hats, id => records.has(id)) : []);

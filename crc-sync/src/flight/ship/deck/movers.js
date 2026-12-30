@@ -50,4 +50,7 @@ function isOverWay(m, outline, now) {
 /** Those of a tow under way go with the jet, which is counted itself. */
 const whoCrosses = ({ teams }, outline, now) => (teams ? allOf(teams).filter(([, m]) => teams.jobs[m.side]?.state !== 'TOWING' && isOverWay(m, outline, now)).map(([id]) => id) : []);
 
-module.exports = { FAST, STEP_MS, ORDERS, nextOf, membersOf, isTogether, TEAM, SPARE_TUGS, arrivesAt, isMoving, placeOf, allOf, whoCrosses };
+/** People found a moment ago, `at` then: they set out so much later. */
+const fromNow = ({ at, ways, ...rest }, now) => ({ ...rest, ways: Object.fromEntries(Object.entries(ways).map(([id, w]) => [id, { way: w.way, since: w.since + now - at }])) });
+
+module.exports = { fromNow, FAST, STEP_MS, ORDERS, nextOf, membersOf, isTogether, TEAM, SPARE_TUGS, arrivesAt, isMoving, placeOf, allOf, whoCrosses };

@@ -30,5 +30,9 @@ alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DC
 ## Consequences
 
 - A respot takes longer than with unlimited tows. The time a respot is thought to take counts the tugs.
+- No client is sent the fact (`isServerOnly`): it changes every second. What a panel shows of it comes with a view of its own, later.
+- Teams, directors and those who fuel or arm are looked for in the thinker's thread (questions `team`, `guide`, `service`): in the server's own thread a respot takes some 10 ms a second (mean), seldom over 100. It had been 57, and the server relays the radio.
+- A respot with five tugs takes about 35 to 50 minutes on the ship; with tows alone it was 7 to 8.
+- Before it goes on a server: how often the world file is written while people walk.
 - Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, a player's jet fuelled with its engines on. Directors for players are ADR 0238.
 - The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

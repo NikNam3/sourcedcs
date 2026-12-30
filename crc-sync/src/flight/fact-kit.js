@@ -6,11 +6,12 @@
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
 //     pilot?: { kind: pilot word (pilot-word.js) }, needed by a flight fact (registry), none on a place,
 //     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
-//     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean, mayStand?: (next, ctx) -> Refusal | null }
+//     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean, isServerOnly?: boolean, mayStand?: (next, ctx) -> Refusal | null }
 // `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
 // readRecord (final review 1 #7). Without it any place kind may.
 // `acrossReset: true` (a place fact only) keeps the fact as it is through a mission reset (store/places.js
 // initialPlaces); every other fact starts the new mission at its initial. The ATIS letter (ADR 0189) and a ship's own formations (ADR 0224) do.
+// `isServerOnly: true` (a place fact only): no client is sent it (wire/session-view.js); it changes every second, and what of it is shown is put into a view of its own.
 // `mayStand` says why the fact may not be in `next` as the world is now: undo asks it for each state it would bring back
 // (engine/undo.js), since what that state needs may have changed on another record. A fact whose transitions look at no
 // other record needs none.
@@ -144,6 +145,7 @@ function defineFact(spec) {
   }
   if (spec.acrossReset !== undefined && typeof spec.acrossReset !== 'boolean') throw new Error(`defineFact ${name}: acrossReset must be true or false`);
   if (spec.acrossReset === true && spec.placeKinds === undefined) throw new Error(`defineFact ${name}: acrossReset is for a place fact (name its placeKinds)`);
+  if (spec.isServerOnly !== undefined && (spec.isServerOnly !== true || spec.placeKinds === undefined)) throw new Error(`defineFact ${name}: isServerOnly is true, for a place fact, or left out`);
   if (spec.mayStand !== undefined && typeof spec.mayStand !== 'function') throw new Error(`defineFact ${name}: mayStand is not a function`);
   // An initial that needs no argument is checked now; one that needs them (rules, surface) when called.
   if (spec.initialNeeds === undefined) {
