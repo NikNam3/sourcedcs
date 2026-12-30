@@ -1,0 +1,31 @@
+# ADR 0237: Tugs and people do the tows of a flight deck
+
+Date: 2026-12-30 · Status: proposed · builds on ADR 0227 (the flight deck), 0229 (cold jets roll), 0233 and 0235 (tows)
+
+## Context
+
+Jets of the air wing rolled by themselves, as many at once as had a way. On a carrier each tow takes a tractor and a team, and both are few (CV NATOPS 7.4.3, 7.4.6). The human wants a fixed number of tugs and people who have to get to the work
+(2026-12-30): five tugs, one of them always standing by, teams formed as they are needed, everything with a state of its own. Nobody may go through anybody, or under a wing: DCS has no contact between them, a wing would go through him.
+
+## Decision
+
+1. **A ship's file may name `deckPlan.teams: { "tugs": 5 }`** (2 to what the deck plan has room for). Without it nothing changes: jets roll by themselves. No facility file names it yet.
+2. **The people are those of her catapults**: 24, six for each, two yellow shirts, two white, two green. DCS makes no more that walk. A catapult that launches keeps its six; with all four launching no jet is towed.
+3. **The fact `deckTeams`** (ship, written by the world) has each tug and person: where it is, its way and when it set out; and a job for each jet that is towed: `CALLED` → `ATTACHING` → `UNCHAINING` → `READY` → `TOWING` → `SECURING`, the order of NATOPS
+   7.4.3. The jet's own states stay as they are; it starts only when its team is `READY`.
+4. **Teams are dynamic**: the nearest tug that gets there, one yellow shirt who directs, two handlers. One tug stays free. A team is called only to a jet that has a way.
+5. **Room is measured by the aircraft's true outlines**, wings and tail: 0.6 m from a person's middle, 1.9 m from a tug's. Ways are looked for with the time in them: where a tow will be, and the others. Who is come upon by a tow all the same gets
+   another way. A tow waits for whoever is on its next metres, and does not begin over somebody at work.
+6. **The team walks with the jet** on a track worked out once for each way: at walking pace, round the jet and round what stands there, never into a pocket between parked jets it could not leave.
+7. **Who has nothing to do** waits by the last jet for 20 s, then goes to the shelter ahead of the island or behind it; tugs stand along the island.
+
+## Does this duplicate any existing or new system?
+
+Searched in `crc-sync/src`. Jets' ways (`way.js`, `way-search.js`) have headings and curves and no time in them; people need the reverse, so `foot-way.js` is separate; both share `geometry.js` and `outline.js`. Holding a tow is still `rolling.js`
+alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DCS's own crew task for a launch stays DCS's.
+
+## Consequences
+
+- A respot takes longer than with unlimited tows. The time a respot is thought to take counts the tugs.
+- Not in it yet: people on the ground in DCS (nothing is shown there), the landing area's people and foul line, pump and stuff, fuel and weapons, directors for players.
+- The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

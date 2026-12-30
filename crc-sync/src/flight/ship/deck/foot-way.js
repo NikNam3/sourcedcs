@@ -16,7 +16,7 @@ const { isInCatapultArea } = require('./catapult-area.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7;
+const EDGE_M = Object.freeze({ person: 0.5, tug: 1.9 }), MOVING_MORE_M = 0.8, SOON_S = 7, BY_START_M = 2.5;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -41,8 +41,8 @@ function roomFor(deck, mover, use, now, except) {
     for (const o of its) if (Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && (C.awayFrom(o, p) < need + MOVING_MORE_M || isAtTug(o, p, need))) return true;
     return false;
   };
-  const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.3);
-  const ends = walking.map(w => ({ p: w.of.way.at(-1), m: w.m - 0.3 })), isOpenEnd = (p) => ends.every(e => G.gap(e.p, p) >= e.m); // nobody stops where another is going to
+  const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.15);
+  const ends = [...still.map(w => ({ p: w.p, m: w.m - 0.1 })), ...walking.map(w => ({ p: w.of.way.at(-1), m: w.m - 0.4 }))], isOpenEnd = (p) => ends.every(e => G.gap(e.p, p) >= e.m); // nobody stops where another is, or is going to
   return { blocked, isMet, isFree, isOpenEnd };
 }
 
@@ -85,18 +85,31 @@ function straightened(way, { isFree, isMet }, msPerM, firstMs) {
   return out;
 }
 
+/** Whether he meets nobody on the whole of it, but for those about him at its start: sooner somewhere, he may be in another's way later. */
+function isUnmet(way, { isMet }, msPerM, firstMs) {
+  let gone = 0;
+  for (let i = 1; i < way.length; i += 1) {
+    const [p, q] = [way[i - 1], way[i]], long = G.gap(p, q), n = Math.ceil(long / 0.8);
+    for (let k = 1; k <= n; k += 1) if (gone + long * k / n > BY_START_M && isMet({ f: p.f + (q.f - p.f) * k / n, r: p.r + (q.r - p.r) * k / n }, firstMs + (gone + long * k / n) * msPerM)) return false;
+    gone += long;
+  }
+  return true;
+}
+
 function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
   const from = M.placeOf(mover, now), room = roomFor(deck, mover, use, now, except), start = openCell(room.blocked, from) ?? openCell(room.blocked, from, OUT_M), msPerM = 1000 / M.FAST[mover.role], isPoint = typeof goal !== 'function';
   const end = isPoint ? openCell(room.blocked, goal) : null;
   if (start === null || (isPoint && (end === null || G.gap(at(end), goal) > 2.5))) return null;
-  if (isPoint && !room.isOpenEnd(goal)) return null;
+  if (isPoint && !(room.isOpenEnd(goal) && room.isFree(goal))) return null;
   if (isPoint && joined(room.blocked, start)[end] !== 2) return null;
   const isEnd = isPoint ? i => i === end : i => goal(at(i)) && room.isOpenEnd(at(i));
   for (const s of LATER_S) {
     if (Array.from({ length: s }, (_, i) => i).some(i => room.isMet(from, i * 1000))) break; // he cannot wait here
     const cells = search(room, start, isEnd, isPoint ? at(end) : null, msPerM, s * 1000);
-    if (!cells) continue;
-    const way = straightened([{ f: from.f, r: from.r }, ...cells, ...(isPoint ? [{ f: goal.f, r: goal.r }] : [])], room, msPerM, s * 1000).filter((p, i, a) => i === 0 || G.gap(p, a[i - 1]) > 0.05);
+    if (!cells || (isPoint && [0, 4, 10].some(more => room.isMet(goal, (s + more) * 1000 + cells.length * CELL_M * msPerM)))) continue; // nor where a tow comes, or is held
+    const full = [{ f: from.f, r: from.r }, ...cells, ...(isPoint ? [{ f: goal.f, r: goal.r }] : [])].filter((p, i, a) => i === 0 || G.gap(p, a[i - 1]) > 0.05), short = straightened(full, room, msPerM, s * 1000);
+    const way = [short, full].find(w => isUnmet(w, room, msPerM, s * 1000));
+    if (!way) continue;
     return { way: way.length > 1 ? way : [way[0], way[0]], since: now + s * 1000, long: G.lengthOf(way) + s / msPerM * 1000 };
   }
   return null;

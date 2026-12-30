@@ -84,18 +84,20 @@ function walkInputs(deck, use, now) {
   const { teams, plan, jets } = deck, openings = Object.values(plan.elevators).map(e => e.opening), standing = standingOn(deck), comesBy = C.sweeper(deck, now);
   const isTaken = (p) => Object.values(jets).some(j => j.at && ['STANDING', 'TOWED'].includes(j.state) && G.gap(j.to ?? j.at, p) < HOME_M + 5);
   const isInWay = (p, need) => comesBy(p, need + ASIDE_M) || standing.some(o => o.unit && G.gap(o, p) < 20 && awayFrom(o, p) < PILOT_M);
+  const homes = Object.values(plan.teams.people).flat().map(pointOf), isClear = (p, need) => standing.every(o => awayFrom(o, p) >= need - 0.1) && !isInWay(p, need);
   for (const [id, m] of M.allOf(teams)) {
     const job = teams.jobs[m.side];
     if (M.isMoving(m, now) && job?.state !== 'TOWING' && isCaught(deck, m, now)) {
-      const at = M.placeOf(m, now), road = roadFor(deck, m, m.way.at(-1), use, now) ?? roadFor(deck, m, p => !isInWay(p, needOf(m)), use, now) ?? { way: [at, at], since: now };
+      const at = M.placeOf(m, now), again = roadFor(deck, m, m.way.at(-1), use, now);
+      if (!again && job) return [['release', { side: m.side }]]; // the place is taken: they are called again
+      const road = again ?? roadFor(deck, m, p => !isInWay(p, needOf(m)), use, now) ?? { way: [at, at], since: now };
       if (road.since > now || road.way.length > 2 || G.gap(road.way.at(-1), m.way.at(-1)) > 0.1) { if (!(road.way[0] === at && m.since === now)) return [['send', { id, way: road.way, since: road.since }]]; }
       continue;
     }
     if (M.isMoving(m, now) || (job && job.state !== 'READY')) continue;
     const at = M.placeOf(m, now), isTug = m.role === 'TUG', need = needOf(m), isAtWork = m.side === null && m.cat !== null && use.launching.includes(m.cat);
-    const isAside = isInWay(at, need) && !isAtWork, isOn = !isAtWork && (openings.some(o => G.isInside(o, at)) || isShut(deck, use, at));
-    const goal = isAtWork ? pointOf(plan.teams.stations[m.cat][Number(id.at(-1)) - 1]) : isTug ? [m.home, ...plan.teams.tugs.map(pointOf)].find(p => !isTaken(p) && !isInWay(p, need)) : m.home;
-    if (goal && !isTug && !isAtWork && !isAside && isInWay(goal, need)) continue; // he waits until they are by
+    const isAside = isInWay(at, need) && !isAtWork, isOn = !isAtWork && ((!job && standing.some(o => awayFrom(o, at) < need - 0.2)) || openings.some(o => G.isInside(o, at)) || isShut(deck, use, at));
+    const goal = isAtWork ? pointOf(plan.teams.stations[m.cat][Number(id.at(-1)) - 1]) : isTug ? [m.home, ...plan.teams.tugs.map(pointOf)].find(p => !isTaken(p) && !isInWay(p, need)) : [m.home, ...homes].find(p => isClear(p, need) && !(p !== m.home && M.allOf(teams).some(([x, o]) => x !== id && G.gap(o.way?.at(-1) ?? o.at, p) < THERE_M)));
     const isIdle = m.side === null && now - (m.way ? M.arrivesAt(m) : m.since ?? -Infinity) >= IDLE_MS;
     if (job ? !isAside : !(isAside || isOn || isAtWork || isIdle)) continue;
     const isAway = goal && G.gap(goal, at) >= THERE_M, room = isAtWork ? { ...use, launching: use.launching.filter(no => no !== m.cat) } : use;
@@ -110,7 +112,7 @@ const teamInputs = (deck, use, now) => { const jobs = jobInputs(deck, now); retu
 /** Whether that tow would run onto somebody at work beside another jet: they are done in a moment. Those who wait step aside. */
 function isOverWorkers(deck, { side, to, way }, now) {
   const { teams, jets } = deck, { at, type } = jets[side], legs = way ?? [[at, to]], long = Math.min(W.lengthOf(legs), WORK_M), at2 = C.placesOf(deck, now);
-  const them = M.allOf(teams).filter(([, m]) => m.side !== side && ['ATTACHING', 'UNCHAINING', 'SECURING'].includes(teams.jobs[m.side]?.state)).map(([id, m]) => ({ p: at2[id], need: needOf(m) }));
+  const them = M.allOf(teams).filter(([, m]) => m.side !== side && ['CALLED', 'ATTACHING', 'UNCHAINING', 'SECURING'].includes(teams.jobs[m.side]?.state)).map(([id, m]) => ({ p: M.isMoving(m, now) ? m.way.at(-1) : at2[id], need: needOf(m) }));
   for (let m = 0; them.length && m < long + 2; m += 2) { const o = { ...W.along(legs, Math.min(long, m)), type }; if (them.some(({ p, need }) => G.gap(o, p) < 20 && (awayFrom(o, p) < need || C.isAtTug(o, p, need)))) return true; }
   return false;
 }

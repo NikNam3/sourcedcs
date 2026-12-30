@@ -119,7 +119,10 @@ function createRolling({ clock, wallClock }) {
 
   function isBlocked(d, side, jet, way) {
     const known = d.rolling.jets.get(side), seen = hook.onDeck(known.id);
-    if (seen?.key !== wayKey(jet) || seen.isThere) { known.blockedAt = null; known.isWaiting = false; return false; }
+    if (seen?.key !== wayKey(jet) || seen.isThere) {
+      known.blockedAt = null; known.isWaiting = false;
+      return seen?.key !== wayKey(jet) && isOnSomebody(d, jet.type, W.along(way, 0), AHEAD_M.slice(0, WALKERS_NEXT).map(m => W.along(way, Math.min(W.lengthOf(way), m)))); // the first metres of a new way
+    }
     const end = W.lengthOf(way), here = W.along(way, seen.alongM), next = AHEAD_M.map(m => W.along(way, Math.min(end, seen.alongM + m)));
     /** Whether it comes nearer to that one there than it may; one that is as near already gets away from it. */
     const isInto = (q, o, ends) => isTouching({ ...q, type: jet.type }, o, ends) && gapOf({ ...q, type: jet.type }, o) < gapOf({ ...here, type: jet.type }, o) - LESS_M;
