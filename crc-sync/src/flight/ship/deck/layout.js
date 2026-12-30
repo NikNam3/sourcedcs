@@ -53,11 +53,11 @@ function liftsToWork(deck, setFor) {
 
 const known = new WeakMap(); // plan -> question -> { may, isClear, places: type -> where one may stand, the best first }
 function groundFor(deck, setFor, lifts = liftsToWork(deck, setFor)) {
-  const { plan, landers = 0 } = deck, key = `${setFor} ${landers} ${lifts}`;
+  const { plan, landers = 0 } = deck, hasTeams = Boolean(deck.teams), key = `${setFor} ${landers} ${lifts} ${hasTeams}`;
   if (!known.has(plan)) known.set(plan, new Map());
   const all = known.get(plan);
   if (!all.has(key)) {
-    const q = { plan, setFor, landers, lifts }, isClear = clearOf(q);
+    const q = { plan, setFor, landers, lifts, hasTeams }, isClear = clearOf(q);
     all.set(key, { may: roomToPark(q, isClear), isClear, places: new Map() });
   }
   return all.get(key);

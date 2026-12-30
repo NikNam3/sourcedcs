@@ -28,14 +28,13 @@ const { codeOf } = require('../../flight/world-reads.js');
 const { partiesOf } = require('../../flight/visibility.js');
 const { sectionOf } = require('../../flight/sections.js');
 const { optionsFor } = require('../../flight/options.js');
-const { PLACE_FACTS } = require('../../flight/facts/index.js');
+const { SERVER_ONLY } = require('../../flight/facts/index.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
 const { scopedItem } = require('./item-scope.js');
 const { shipPlaces, shipAircraftShown, flightsAtShips } = require('./ship-view.js');
 const { altitudeMark } = require('./altitude-mark.js');
 
-const SERVER_ONLY = Object.freeze(Object.values(PLACE_FACTS).filter(f => f.isServerOnly).map(f => f.name));
 
 const ITEMS_PER_SUBJECT = 50;
 

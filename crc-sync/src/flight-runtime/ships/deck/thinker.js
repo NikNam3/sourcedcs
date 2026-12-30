@@ -9,7 +9,7 @@
 
 const { Worker } = require('node:worker_threads');
 const path = require('node:path');
-const { answerTo, keyOf, isTimed } = require('../../../flight/ship/deck/thoughts.js');
+const { answerTo, keyOf, againMs, kindOf } = require('../../../flight/ship/deck/thoughts.js');
 
 const runHere = ({ question, deck, args }, done) => done(null, answerTo(question, deck, args));
 
@@ -18,12 +18,12 @@ function createThinker({ run = runHere, close = () => {} } = {}) {
   let known = new Map(); // ship and question -> { key, answer, isOpen, asked }
 
   function of(ship, question, deck, args = {}, { isOldGood = false } = {}) {
-    const name = `${ship} ${question}`, key = keyOf(question, deck, args), all = known;
-    if (!all.has(name)) all.set(name, { key: null, answer: null, isOpen: false });
-    const mine = all.get(name), had = mine.key === key ? mine.answer : null;
-    if (!mine.isOpen && (mine.key !== key || isTimed(question))) {
+    const name = `${ship} ${question} ${kindOf(question, args)}`, key = keyOf(question, deck, args), all = known;
+    if (!all.has(name)) all.set(name, { key: null, answer: null, isOpen: false, asked: null });
+    const mine = all.get(name), had = mine.key === key ? mine.answer : null, ms = againMs(question, deck), isOld = ms !== Infinity && !(args.now - mine.asked < ms);
+    if (!mine.isOpen && (mine.key !== key || isOld)) {
       mine.isOpen = true;
-      run({ question, deck, args }, (error, answer) => { mine.isOpen = false; if (!error) Object.assign(mine, { key, answer }); });
+      run({ question, deck, args }, (error, answer) => { mine.isOpen = false; if (!error) Object.assign(mine, { key, answer, asked: args.now ?? null }); });
     }
     return mine.key === key && !mine.isOpen ? mine.answer : had ?? (isOldGood ? mine.answer : null);
   }

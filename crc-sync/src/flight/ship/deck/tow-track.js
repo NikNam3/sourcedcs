@@ -39,8 +39,11 @@ function exitsFrom(deck, side, end) {
   return (p) => { let is = seen === null; if (!is) eachNear(p, 0.9, (i) => { is ||= seen[i] === 2; }); return is; };
 }
 
+/** The tows that are held, where they stand. */
+const heldOn = (deck) => Object.entries(deck.jets).filter(([s, j]) => j.state === 'TOWED' && deck.towed[s]?.isHeld).map(([s, j]) => ({ ...W.along(W.wayOf(j), deck.towed[s].alongM), type: j.type, side: s }));
+
 function make(deck, side, job) {
-  const jet = deck.jets[side], way = W.wayOf(jet), long = W.lengthOf(way), all = { ...deck.teams.tugs, ...deck.teams.carts, ...deck.teams.people }, others = C.standingOn(deck).filter(o => o.side !== side);
+  const jet = deck.jets[side], way = W.wayOf(jet), long = W.lengthOf(way), all = { ...deck.teams.tugs, ...deck.teams.carts, ...deck.teams.people }, others = [...C.standingOn(deck), ...heldOn(deck)].filter(o => o.side !== side);
   const about = Object.entries(all).filter(([id, m]) => m.way === null && ![job.tug, ...job.people].includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING').map(([, m]) => m);
   const end = { ...W.along(way, long), type: jet.type, side }, away = exitsFrom(deck, side, end);
   const out = [Object.fromEntries([job.tug, ...job.people].map(id => [id, all[id].at]))];

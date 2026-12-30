@@ -100,3 +100,21 @@ test('while the landing area is not closed some stand at the foul line and the L
   area('CLOSED');
   until(s, () => Object.keys(landing).every(id => { const m = s.teams().people[id]; return G.gap(teamPlaces(s.deck(), s.k.now())[id], m.home) < 2.5; }), 240);
 });
+
+test('no way of a tow leads its tug into a weapons cart', () => {
+  const s = kit(), W = require('../src/flight/ship/deck/way.js'), { beside, noseOf, BAR_M } = require('../src/flight/ship/deck/crew-near.js');
+  s.k.apply({ source: 'world', subjectId: SHIP, fact: 'deckJets', kind: 'respot', args: { setFor: 'RECOVERY' } });
+  let ways = 0;
+  until(s, () => {
+    for (const [side, j] of Object.entries(s.jets())) if (j.state === 'TOWED' && j.way) { ways += 1; for (const p of W.wayOf(j).flat().slice(8, -8)) for (const c of Object.values(s.teams().carts)) if (c.side === null) assert.ok(G.gap(beside(p, noseOf(j) + BAR_M, 0), c.way?.at(-1) ?? c.at) > 2.8, `${side} at ${p.f.toFixed(0)}/${p.r.toFixed(0)}`); }
+    return !s.k.fact(SHIP, 'deckJets').values.isRespotDue && Object.values(s.jets()).every(j => j.queue === null && !['TOWED', 'RIDING'].includes(j.state)) && !Object.keys(s.teams().jobs).length;
+  }, 3600);
+  assert.ok(ways > 0);
+});
+
+test('where the weapons carts wait no jet is parked, whatever the deck is set for', () => {
+  const { layoutFor } = require('../src/flight/ship/deck/layout.js'), s = kit({ teams: { tugs: 5 }, airWing: WING }), d = s.deck();
+  for (const setFor of ['LAUNCH', 'RECOVERY', 'BOTH']) for (const { side, to } of layoutFor(d, setFor, { isAnew: true })) {
+    if (to) for (const c of Object.values(d.teams.carts)) assert.ok(awayFrom({ ...to, type: d.jets[side].type }, c.home) >= 1, `${setFor} ${side} at ${to.f}/${to.r}`);
+  }
+});

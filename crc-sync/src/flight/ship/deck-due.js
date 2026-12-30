@@ -125,6 +125,12 @@ function goingOn(world, ship, deck) {
   return [...told, ...landed].filter(g => g.side && (g.places.length || deck.teams?.jobs[g.side]));
 }
 
+/** Pilots who sit in their jet at a place to park, led nowhere: they get fuel there. */
+const pumpedOn = (deck, going) => Object.keys(deck.jets).filter((s) => {
+  const u = deck.jets[s].state === 'OUT' && deck.teams.jobs[s]?.kind !== 'GUIDE' && !going.some(g => g.side === s && g.isToCatapult) && deck.units.find(x => x.unit === deck.jets[s].unit);
+  return u && u.isLanded && deck.plan.landing.some(p => G.gap(placeOf(p), u) < PARKED_M);
+});
+
 function crewInputs(deck, tugs, use, now, think, as, going) {
   const begin = beginInput(deck, tugs), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
   if (begin) return as('deckTeams', [begin]);
@@ -136,15 +142,16 @@ function crewInputs(deck, tugs, use, now, think, as, going) {
 
 /** @returns {object[]} Inputs, source `world`; only the first is certain to fit once another was applied */
 function deckInputs(world, ship, lookups, now) {
-  const handled = lookups.deckPlanOf(ship), deck = R.deckOf(world, ship, lookups);
-  if (!deck) return [];
+  const handled = lookups.deckPlanOf(ship), on = R.deckOf(world, ship, lookups);
+  if (!on) return [];
+  const going = on.teams ? goingOn(world, ship, on) : [], deck = on.teams ? { ...on, pumped: pumpedOn(on, going) } : on;
   const use = deckUse(world, ship, lookups), left = (unit) => lookups.deckUnits(ship).left.find(l => l.unit === unit) ?? null;
   const think = (question, args) => lookups.deckThought(ship, question, deck, args), begin = wingInputs(deck, handled, now, think);
   const lost = deck.lost.filter(s => deck.jets[s] && !['LOST', 'OUT'].includes(deck.jets[s].state)).map(side => ['lose', { side }]);
   const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, () => think('hangar', { now })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   const as = (fact, inputs) => inputs.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact, kind, args }));
-  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as, goingOn(world, ship, deck)) : [])];
+  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as, going) : [])];
 }
 
 module.exports = { deckInputs };

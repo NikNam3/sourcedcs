@@ -10,6 +10,8 @@
 //                     (persist.js; skipped when unchanged; end review R3a M2), then appends the item to
 //                     flight-history.jsonl (a kill between the two loses an audit line, never an id: mid-review R2 I1),
 //                     advances the sync log and calls onChange once. A refusal changes nothing but the id counter.
+//                     An item that changes only facts no client is sent (fact-kit.js isServerOnly: people who walk, every
+//                     second) is not kept and not in the history, and is written at most every 10 s, or with the next other change
 //   undo(hat, sessionHats, subjectId)  the item undo-pick.js picks (S7) among those that count toward the subject's
 //                     undo (retention.js undoCounts, mid-review R2 M5), NOT_UNDOABLE when none is left (a record retired
 //                     first, R3a I4, has none)
@@ -34,6 +36,7 @@ const { apply: engineApply, recheck: engineRecheck } = require('../../flight/eng
 const { enterLine } = require('../../flight/line/index.js');
 const { undo: engineUndo } = require('../../flight/engine/undo.js');
 const { emptyWorld } = require('../../flight/engine/world.js');
+const { isServerOnly } = require('../../flight/facts/index.js');
 const { hatProblem } = require('../../flight/authority.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
 const { partyLinks } = require('../../flight/visibility.js');
@@ -55,6 +58,8 @@ const { createOutbox, createPlanLinks } = require('./tables.js');
 const { statusMovesOf } = require('./status-moves.js');
 const { createEndedLog } = require('./ended-log.js');
 const { createRetirement } = require('./retirement.js');
+
+const SERVER_ONLY_SAVE_MS = 10_000;
 
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
@@ -112,9 +117,11 @@ function createFlightStore(deps) {
   const outbox = createOutbox(stored ? stored.outbox : [], { nextId: ids.next, changed: persist });
   const planLinks = createPlanLinks(stored ? stored.planLinks : {}, { changed: persist });
 
+  let savedAt = -Infinity;
   function persist() {
     const body = bodyOf({ missionId: s.missionId, next: ids.peek(), world: s.world, items: s.items, views: s.views,
       undoFloors: s.floors, outbox: outbox.stored(), planLinks: planLinks.stored() });
+    savedAt = wallClock.now();
     if (body === lastBody) return true;
     try {
       writeWorldFile(paths.world, body, wallClock.now());
@@ -150,6 +157,12 @@ function createFlightStore(deps) {
   function commit(out) {
     const before = s.world;
     s.world = out.world;
+    if (isServerOnly(out.item)) {
+      if (wallClock.now() - savedAt >= SERVER_ONLY_SAVE_MS) persist();
+      sync.advance();
+      emit({ items: [out.item], bindings: [], views: [] });
+      return out.item;
+    }
     const { views, cleared } = undismiss(before, out.item);
     s.views = pruneViews(views, s.world);
     keepItems(retain([...s.items, out.item], s.world, s.floors));

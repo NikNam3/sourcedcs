@@ -51,4 +51,8 @@ const SHIP_AIRCRAFT_FACTS = registry('shipAircraft', [
   require('./ship-aircraft/tanker.js'),
 ]);
 
-module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS };
+/** The place facts no client is sent (fact-kit.js isServerOnly), and whether an item changes only those. */
+const SERVER_ONLY = Object.freeze(Object.values(PLACE_FACTS).filter(f => f.isServerOnly).map(f => f.name));
+const isServerOnly = (item) => item.changes.length > 0 && item.changes.every(({ ref }) => ref.type === 'fact' && SERVER_ONLY.includes(ref.fact));
+
+module.exports = { FLIGHT_FACTS, PLACE_FACTS, SHIP_AIRCRAFT_FACTS, SERVER_ONLY, isServerOnly };

@@ -22,6 +22,10 @@ Jets of the air wing rolled by themselves, as many at once as had a way. On a ca
    ours. DCS arms and fuels a player's jet itself: this is what is seen on deck, and no jet waits for it.
 9. **The deck never stops for want of a team**: where nobody gets to a jet for two minutes and nothing else moves, it is pushed by hand.
 10. **While the landing area is not CLOSED** a yellow shirt and two hook runners stand outside the foul line and two LSOs on their platform. They go when it is prepared (FOUL): once it is READY nobody crosses it.
+11. **A pilot who stays in the jet** where he was led gets fuel there with the engines on ("pump"), before any other jet; weapons wait until the engines are off. When he is told to taxi, or moves away, the people let go.
+12. **The tug counts**: no way leads it into a parked jet, a tow that is held, or a weapons cart, but for the last 10 m at each end; a tow is held before its tug runs into another that is held. The ground of the carts is kept clear of parked
+    jets, where the file names teams.
+13. **No tow goes on for ever**: it is broken off after two minutes blocked, 200 s at one place, or 15 minutes to one goal however much it moves (two ways that are each blocked further on had made one go to and fro without end).
 
 ## Does this duplicate any existing or new system?
 
@@ -34,6 +38,6 @@ alone. There is no second list of tows: a job hangs on the jet of `deckJets`. DC
 - No client is sent the fact (`isServerOnly`): it changes every second. What a panel shows of it comes with a view of its own, later.
 - Teams, directors and those who fuel or arm are looked for in the thinker's thread (questions `team`, `guide`, `service`): in the server's own thread a respot takes some 10 ms a second (mean), seldom over 100. It had been 57, and the server relays the radio.
 - A respot with five tugs takes about 35 to 50 minutes on the ship; with tows alone it was 7 to 8.
-- Before it goes on a server: how often the world file is written while people walk.
-- Not in it yet: people on the ground in DCS (nothing is shown there), a player's jet fuelled with its engines on. Directors for players are ADR 0238.
+- A change of `deckTeams` alone is not kept for undo and not in the history, and is saved at most every 10 s or with the next other change: a restart may put people back by 10 s.
+- Not in it yet: people on the ground in DCS (nothing is shown there). Directors for players are ADR 0238.
 - The crew in the hangar has no limit. A tug on its bar may come nearer than 1.9 m to a parked jet for a moment in a tight turn.

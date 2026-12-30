@@ -15,7 +15,8 @@
 //     blockers { use }        { side: [{ side } or { unit }] } who is in the way of those that find none (tows.js)
 //     guide { side, places, isAnyHeading, use, now }   { led } how a pilot gets to the first of those places he can get to, and the directors along it (directing.js)
 //     team { side, use, now }   { team } who tows that jet (teams.js) · service { use, now }   { call } who fuels or arms the next (services.js); `at` in each: when it was asked
-//   keyOf(question, deck, args)   as long as it is the same an answer still holds · isTimed(question)   it may be another one a second later all the same
+//   keyOf(question, deck, args)   as long as it is the same an answer still holds · againMs(question, deck)   after so long it may be another one all the same: 0 each second, Infinity never
+//   kindOf(question, args)   two kinds of one question are asked in the same second: the answer to each is kept
 
 const R = require('./room.js');
 const T = require('./tows.js');
@@ -31,6 +32,7 @@ const { serviceCall } = require('./services.js');
 const { directorsFor } = require('./directing.js');
 
 const SETS = Object.freeze(['LAUNCH', 'RECOVERY', 'BOTH']);
+const AGAIN_MS = 10_000, ROLLED_MS = 3_000; // so long the same is not looked for again: nobody rolls, or those who do have come 6 m further (with teams: they have work until then)
 const ROUGH_M = 5; // a player who taxis changes no estimate with each metre
 
 const STANDING = Object.freeze({ state: 'STANDING', at: { f: 0, r: 0, h: 0 }, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, mark: null });
@@ -80,10 +82,12 @@ const byUse = (deck, { use }) => [...byJets(deck), byLifts(deck), Object.keys(de
 /** Who is free, and what the others are at: whoever was found is still free while it is the same. */
 const byTeams = (deck, args) => [...byUse(deck, args), Object.entries(deck.teams.jobs).map(([side, j]) => [side, j.kind, j.state, j.people]), Object.values(deck.teams.tugs).map(t => t.side), deck.teams.needs];
 
+const isAnyTowed = (deck) => Object.values(deck.jets).some(j => j.state === 'TOWED');
+
 const QUESTIONS = Object.freeze({
   wing: { answer: wing, key: (_, { airWing }) => airWing, isTimed: true },
   layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byStanding, isTimed: true },
-  start: { answer: (deck, { use, now, only, not }) => T.startDue(deck, use, now, undefined, { only, not }) ?? (only || not ? null : unstick(deck, use, now)), key: (deck, args) => [args.only, args.not, ...byUse(deck, args)], isTimed: true },
+  start: { answer: (deck, { use, now, only, not }) => T.startDue(deck, use, now, undefined, { only, not }) ?? (only || not ? null : unstick(deck, use, now)), key: (deck, args) => [args.only, args.not, ...byUse(deck, args), ...(deck.teams ? [byUnits(deck)] : [])], againMs: (deck) => (!deck.teams ? 0 : isAnyTowed(deck) ? ROLLED_MS : AGAIN_MS), kindOf: ({ only, not }) => (only ? 'only' : not ? 'not' : '') },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
   hangar: { answer: (deck, { now }) => nextRoll(deck, now), key: (deck) => [...byJets(deck), byLifts(deck), Object.values(deck.jets).map(j => [j.lift, j.since])], isTimed: true },
@@ -91,14 +95,15 @@ const QUESTIONS = Object.freeze({
   stock: { answer: (deck, { use, now, isStill }) => stockMove(deck, use, now, isStill), key: (deck, args) => [args.isStill, ...byUse(deck, args), byUnits(deck), Object.values(deck.jets).map(j => j.lift)], isTimed: true },
   minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, layoutFor(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
   series: { answer: series, key: (deck, { kinds }) => [kinds, ...byJets(deck), byUnits(deck)] },
-  guide: { answer: guide, key: (deck, args) => [args.side, args.places, ...byTeams(deck, args), byUnits(deck)], isTimed: true },
+  guide: { answer: guide, key: (deck, args) => [args.side, args.places, ...byTeams(deck, args), byUnits(deck)], againMs: () => AGAIN_MS }, // where there is no way it is a long search: not each second
   team: { answer: (deck, { side, use, now }) => ({ team: atThen(teamFor(deck, side, use, now), now) }), key: (deck, args) => [args.side, ...byTeams(deck, args), byUnits(deck)], isTimed: true },
-  service: { answer: (deck, { use, now }) => ({ call: atThen(serviceCall(deck, use, now), now) }), key: (deck, args) => [...byTeams(deck, args), byUnits(deck)], isTimed: true },
+  service: { answer: (deck, { use, now }) => ({ call: atThen(serviceCall(deck, use, now), now) }), key: (deck, args) => [deck.pumped, ...byTeams(deck, args), byUnits(deck)], isTimed: true },
   blockers: { answer: blockers, key: byUse, isTimed: true },
 });
 
 module.exports = {
   answerTo: (question, deck, args) => QUESTIONS[question].answer(deck, args),
   keyOf: (question, deck, args) => JSON.stringify(QUESTIONS[question].key(deck, args)),
-  isTimed: (question) => QUESTIONS[question].isTimed === true,
+  againMs: (question, deck) => { const { isTimed, againMs } = QUESTIONS[question]; return againMs ? againMs(deck) : isTimed ? 0 : Infinity; },
+  kindOf: (question, args) => QUESTIONS[question].kindOf?.(args) ?? '',
 };

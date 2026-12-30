@@ -28,6 +28,7 @@ const { reachFrom } = require('./way-search.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 const { findOnce, isKnownShut, whoIsIn } = require('./no-way.js');
 const M = require('./movers.js');
+const { beside, noseOf, awayFrom, hasTugRoom, BAR_M, NEED_M } = require('./crew-near.js');
 
 const STEP_M = 4;
 const AT_ONCE = 3;           // so many of those that wait a second later another one is asked first
@@ -40,7 +41,7 @@ const BEFORE_HOLE_M = 4;      // so far before any part of it comes over an elev
 const STOPS_M = 4;            // and so far ahead one is counted on to roll before it stands
 const A_RIDE = 2, RIDE_MIN = 2.5; // jets on an elevator, and how long until it can take the next: down, both rolled off, up
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 6, teamMin: 1.8 }); // of a tow not planned yet; so many are under way at once, as a rule
-const MINUTE_MS = 60_000;
+const MINUTE_MS = 60_000, TUG_TO_CART_M = 3.6, TUG_FROM_END_M = 10;
 
 /** How far along its way, from `fromM` on, a tow waits before an elevator that is not up; Infinity: there is none on it. */
 function waitsAt(deck, way, fromM, type) {
@@ -108,11 +109,14 @@ function stopAt(deck, side, now) {
   return jet.to;
 }
 
-/** What no way may cross: what is in use, and an elevator that is not up. */
+/** The weapons carts nobody pushes now: people and tugs step aside for a tow, a cart does not. */
+const cartsAt = ({ teams }) => Object.values(teams?.carts ?? {}).filter(c => c.side === null).map(c => (c.way ? c.way.at(-1) : c.at));
+
+/** What no way may cross: what is in use, an elevator that is not up, and with the tug ahead of the nose a cart. */
 function shutFor(deck, use, type, to = null) {
-  const away = L.shutLifts(deck, to), { halfWidthM } = TYPES[type];
+  const away = L.shutLifts(deck, to), carts = cartsAt(deck), { halfWidthM } = TYPES[type];
   const isAcross = (p, no) => (p.h === undefined ? G.isInside(deck.plan.elevators[no].opening, p) || G.toEdge(deck.plan.elevators[no].opening, p) < halfWidthM : P.isOver(deck, no, { ...p, type }));
-  return (p) => (use.isLandingAreaReady && G.isInLandingArea(deck.plan, p)) || use.launching.some(no => isInCatapultArea(deck.plan, p, no, type)) || away.some(no => isAcross(p, no));
+  return (p) => (use.isLandingAreaReady && G.isInLandingArea(deck.plan, p)) || use.launching.some(no => isInCatapultArea(deck.plan, p, no, type)) || away.some(no => isAcross(p, no)) || (p.h !== undefined && carts.some(c => G.gap(beside(p, noseOf({ type }) + BAR_M, 0), c) < TUG_TO_CART_M || (G.gap(p, c) < 20 && awayFrom({ ...p, type }, c) < NEED_M.cart)));
 }
 
 /** All a tow keeps clear of: what stands there or will, and those under way. One that is held somewhere stands there too: nobody knows how long. */
@@ -142,9 +146,15 @@ function liftReached(deck, side, use) {
 /** Where it goes is settled when its tow begins; one HANDLER sent somewhere goes there. */
 const isFree = (j) => j.state === 'STANDING' && j.queue !== null && !j.isBelow && !j.isByHand;
 
+/** Away from both ends of its way the tug needs room beside those that stand there. */
+function withTug(deck, isShut, type, others, ends) {
+  if (!deck.teams) return isShut;
+  return (p) => isShut(p) || (p.h !== undefined && ends.every(e => !e || G.gap(e, p) > TUG_FROM_END_M) && !hasTugRoom({ ...p, type }, others));
+}
+
 function questionFor(deck, side, use, now, goal = deck.jets[side].to) {
-  const { at, type, isBelow } = deck.jets[side], to = isBelow ? goal : null;
-  return { q: { plan: deck.plan, from: at, type, ...othersOf(deck, side, now), isShut: shutFor(deck, use, type, to), waitsAt: legs => waitsAt(deck, legs, 0, type) }, shut: [use, L.shutLifts(deck, to)] };
+  const { at, type, isBelow } = deck.jets[side], to = isBelow ? goal : null, met = othersOf(deck, side, now);
+  return { q: { plan: deck.plan, from: at, type, ...met, isShut: withTug(deck, shutFor(deck, use, type, to), type, met.others, [at, goal]), waitsAt: legs => waitsAt(deck, legs, 0, type) }, shut: [use, L.shutLifts(deck, to), cartsAt(deck)] };
 }
 
 /** One that waits on an elevator to go below: those beside it that stay. Null: none. */

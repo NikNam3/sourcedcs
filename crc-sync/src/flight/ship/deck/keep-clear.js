@@ -2,11 +2,11 @@
 
 // Where no cold jet may be parked while the deck is set for a launch, a recovery or both (docs/adr/0235). Pure, by outlines: worked out of the ship's
 // drawing (plans/*.js) and what is there, no list of places.
-//   roomToPark({ plan, setFor, landers, lifts })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
+//   roomToPark({ plan, setFor, landers, lifts, hasTeams })   (p, type) => whether a jet of that type may be parked at p { f, r, h } by itself, others left out
 //   clearOf(q)   the same without the question whether it stands wholly on the deck: for one that is there already
 //     landers   pilots who will want one of DCS's places after landing · lifts   the elevators jets go below and come up by
 // Clear are: the areas of the catapults in use (catapult-area.js); the landing area, and beside it the way from the wires to the places after landing; those places,
-// as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevators that work, and the ground before them; the rescue helicopter.
+// as many as are needed; the spots kept for players and the way out of each (way-out.js); the elevators that work, and the ground before them; the rescue helicopter; where a ship has tugs and people of her own (docs/adr/0237) the weapons carts.
 
 const G = require('./geometry.js');
 const C = require('./cells.js');
@@ -21,6 +21,7 @@ const RAMP_M = 70;               // behind that, from the area's middle, nobody 
 const LANDINGS_MORE = 2;         // places after landing kept beside one for each pilot
 const FRONT_M = 24, FRONT_HALF_M = 6.5, JET_LONG_M = 9.4, OPEN_M = 5.6;
 const HELI_M = 8;
+const CART_M = 0.7;              // its half width more or less: a weapons cart stands there whenever nobody needs it
 
 const rad = (deg) => deg * Math.PI / 180;
 
@@ -34,8 +35,8 @@ const bandOf = (a, h, from, to, left, right) => {
 };
 
 const at = ([f, r, h]) => ({ f, r, h });
-function bandsOf({ plan, setFor, landers, lifts }) {
-  const bands = [];
+function bandsOf({ plan, setFor, landers, lifts, hasTeams = false }) {
+  const bands = hasTeams ? plan.teams.carts.map(([f, r]) => (p) => G.gap(p, { f, r }) - CART_M) : [];
   const standing = (p, isLeaving) => bandOf(p, p.h, -JET_LONG_M, isLeaving ? FRONT_M : JET_LONG_M, isLeaving ? FRONT_HALF_M : OPEN_M, isLeaving ? FRONT_HALF_M : OPEN_M);
   if (setFor !== 'LAUNCH') {
     const { f, r, deg, halfWidth } = plan.landingArea, long = (AREA_UNTIL_F - f) / Math.cos(rad(deg));
