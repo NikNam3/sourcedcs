@@ -48,7 +48,7 @@ function holds(crew, now, label) {
   for (const [id, m] of [...Object.entries(crew.people), ...Object.entries(crew.tools)]) assert.ok(m.job === null || crew.jobs[m.job], `${label}: ${id} is in a job that is over`);
   for (const [id, job] of Object.entries(crew.jobs)) {
     const ids = [...Object.values(job.posts), ...Object.values(job.tools)], k = KINDS[job.kind];
-    assert.equal(ids.length, k.posts.length + k.tools.length, `${label}: ${id} has not all of its people`);
+    assert.ok(k.posts.every(p => job.posts[p.id]) && ids.length >= k.posts.length + k.tools.length, `${label}: ${id} has not all of its people`);
     assert.ok(ids.every(x => (crew.people[x] ?? crew.tools[x]).job === id), `${label}: one of ${id} is elsewhere`);
     if (k.mostMs !== null) assert.ok(now - job.since <= k.mostMs + 5 * MIN, `${label}: ${id} goes on for ever`);
   }

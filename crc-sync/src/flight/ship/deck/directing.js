@@ -1,8 +1,8 @@
 'use strict';
 
 // Directors who lead a pilot over the flight deck (docs/adr/0238; CV NATOPS 7.4.4): to his catapult when he is told to taxi, to a place to park when he has landed. Pure.
-//   guideInputs(deck, use, now, going, think)   [[kind, args]] what is due: directors called, those he has passed freed, all of them when he is there. `going` [{ side, unit, places, isToCatapult }] who is led where, the best place first
-//   directorsFor(deck, use, now, { side, unit, way, type })   who goes where along that way, or null; looked for beside the server's work (thoughts.js)
+//   leadFor(deck, use, now, { unit, way, type })   where directors stand along that way; looked for beside the server's work (thoughts.js). Who goes there is the crew's (crew/board.js)
+//   isDone(way, u)   he is at its end
 //   signalFor(deck, side, now)                  { by, signal } who shows him what now: AHEAD, LEFT, RIGHT (as he sits), STOP, on the catapult UNFOLD (wings) and BAR_DOWN (launch bar); null: nobody is there yet
 // Each director has one stretch of the way and stays where he is: beyond its end, where the pilot sees him, clear of the aircraft all the way. When it has passed his stretch the next one has it.
 // A pilot who goes elsewhere is let go, and led anew from there.
@@ -40,27 +40,13 @@ function stretches(deck, use, now, way, type, unit, most) {
   });
 }
 
-/** Who goes to which of them. */
-function directorsFor(deck, use, now, { side, unit, way, type }) {
-  const free = Object.entries(deck.teams.people).filter(([, m]) => m.role === 'DIRECTOR' && m.side === null && !use.launching.includes(m.cat));
-  if (!free.length) return null;
-  const roads = {}, posts = [], people = [], here = C.placesOf(deck, now), taken = M.allOf(deck.teams).filter(([, m]) => m.side !== null).map(([id, m]) => ({ p: M.isMoving(m, now) ? m.way.at(-1) : here[id], role: m.role }));
-  for (const { untilM, posts: may } of stretches(deck, use, now, way, type, unit, free.length)) {
-    const teams = { ...deck.teams, people: { ...deck.teams.people } };
-    for (const [x, road] of Object.entries(roads)) teams.people[x] = { ...teams.people[x], ...road };
-    let is = false;
-    for (const post of may.filter(p => taken.every(t => G.gap(t.p, p) >= apart(t.role, 'DIRECTOR'))).slice(0, MOST_TRIED)) {
-      const near = free.filter(([id]) => !roads[id]).sort((a, b) => G.gap(M.placeOf(a[1], now), post) - G.gap(M.placeOf(b[1], now), post)).slice(0, 2);
-      for (const [id, m] of near) {
-        const road = roadFor({ ...deck, teams }, m, post, use, now);
-        if (road) { roads[id] = { way: road.way, since: road.since }; people.push(id); posts.push({ untilM, ...post }); taken.push({ p: post, role: 'DIRECTOR' }); is = true; break; }
-      }
-      if (is) break;
-    }
-  }
-  if (!people.length) return null;
-  posts.at(-1).untilM = leadIn(way, way[0]).longM; // the last one brings him all the way
-  return { side, people, ways: roads, way: way.map(({ f, r, h }) => ({ f, r, h })), untilM: posts.map(p => p.untilM) };
+/** Where directors stand along that way, one for each stretch of it, or null: { way, untilM, posts }. */
+function leadFor(deck, use, now, { unit, way, type }) {
+  const taken = [], untilM = [];
+  for (const { untilM: m, posts } of stretches(deck, use, now, way, type, unit, Infinity)) { const p = posts.find(q => taken.every(t => G.gap(t, q) >= apart('DIRECTOR', 'DIRECTOR'))); if (p) { taken.push(p); untilM.push(m); } }
+  if (!taken.length) return null;
+  untilM[untilM.length - 1] = leadIn(way, way[0]).longM; // the last one brings him all the way
+  return { way: way.map(({ f, r, h }) => ({ f, r, h })), untilM, posts: taken };
 }
 
 const unitOf = (deck, side) => deck.units.find(u => u.unit === deck.jets[side]?.unit) ?? null;
@@ -69,26 +55,6 @@ function isDone(way, u) {
   const end = way.at(-1), a = end.h * Math.PI / 180, { alongM, longM } = leadIn(way, u);
   return longM - alongM < 6 && (end.f - u.f) * Math.cos(a) + (end.r - u.r) * Math.sin(a) <= STOP_M / 2;
 }
-const isAt = (u, to) => G.gap(u, to) < STOP_M + 0.5;
-
-function guideInputs(deck, use, now, going, think) {
-  const { teams } = deck;
-  for (const [side, job] of Object.entries(teams.jobs)) {
-    if (job.kind !== 'GUIDE') continue;
-    const u = unitOf(deck, side), its = going.find(g => g.side === side), over = [['release', { side, places: null, isDone: true }]];
-    if (!u || !its || (job.guide.isToCatapult !== its.isToCatapult) || (its.isToCatapult && G.gap(its.places[0], job.guide.way.at(-1)) > 3)) return over;
-    const { alongM, offM } = leadIn(job.guide.way, u);
-    if (job.state === 'STOPPED') { if (offM > OFF_M || (!its.isToCatapult && now >= job.since + STOPS_MS)) return over; continue; } // at a catapult he has him until he is launched
-    if (offM > OFF_M) return over;
-    if (isDone(job.guide.way, u) && job.people.length === 1) return [['next', { side, state: 'STOPPED', places: null }]];
-    if (job.people.length > 1 && alongM > job.guide.untilM[0] - PASSED_M) return [['hand', { side }]];
-  }
-  const next = going.find(g => !teams.jobs[g.side] && unitOf(deck, g.side) && !g.places.some(p => isAt(unitOf(deck, g.side), p))), isAny = next && Object.values(teams.people).some(m => m.role === 'DIRECTOR' && m.side === null && !use.launching.includes(m.cat));
-  if (!isAny) return [];
-  const asked = think('guide', { side: next.side, places: next.places, isAnyHeading: !next.isToCatapult, use, now });
-  return asked?.led ? [['guide', { ...M.fromNow(asked.led, now), isToCatapult: next.isToCatapult }]] : [];
-}
-
 function signalFor(deck, side, now) {
   const job = deck.teams?.jobs[side], u = unitOf(deck, side);
   if (job?.kind !== 'GUIDE' || !u) return null;
@@ -102,4 +68,4 @@ function signalFor(deck, side, now) {
   return show(by_ > STEERS_DEG ? 'RIGHT' : by_ < -STEERS_DEG ? 'LEFT' : 'AHEAD');
 }
 
-module.exports = { guideInputs, signalFor, directorsFor };
+module.exports = { signalFor, leadFor, isDone, PASSED_M, OFF_M };

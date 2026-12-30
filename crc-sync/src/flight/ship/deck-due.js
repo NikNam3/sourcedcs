@@ -26,11 +26,11 @@ const { windowsOf, runningWindow } = require('./reads.js');
 const { isAhead } = require('./windows.js');
 const { MINUTE_MS } = require('./limits.js');
 const { deckUse, catapultNo } = require('./deck-use.js');
-const { beginInput, teamInputs, towsDue, followInput, isLetGo, isSecured } = require('./deck/teams.js');
+const { crewDue, followDue, isLetGo, isSecured } = require('./deck/crew/drive.js');
 const { deckWants } = require('./deck-wants.js');
 const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
-const PARKED_M = 3;
+const PARKED_M = 3, AT_CATAPULT_M = 3.5;
 const placeOf = ([f, r, h]) => ({ f, r, h });
 const MOST_USED = 'FA18';
 const QUIET_MS = 8 * MINUTE_MS; // so long before a window no jet is taken up or down any more: a ride with both tows takes some five
@@ -88,7 +88,7 @@ function towInputs(deck, use, now, think) {
   const isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED'), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
   const round = isRolling ? think('reroute', { use, now }) : null, next = round || !isWaiting || deck.teams ? null : think('start', { use, now });
   const stuck = Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED' && deck.towed[s]?.isStuck && s !== round?.side && isLetGo(deck, s)).slice(0, 1).map(side => ['halt', { side }]);
-  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round && !followInput(deck, round.side, now) ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
+  return [...stuck, ...over.map(([side, at]) => ['arrive', { side, at }]), ...(round && !followDue(deck, round.side, now) ? [['reroute', round]] : []), ...(next ? [next.moves ? ['park', next] : ['start', next]] : [])];
 }
 
 const RIDE_MS = Object.freeze({ GOING_DOWN: L.DOWN_MS, AT_HANGAR: 0, GOING_UP: L.UP_MS });
@@ -116,13 +116,13 @@ function autoInputs(world, ship, deck, use, now, think) {
   return move ? [move] : [];
 }
 
-/** Tugs and people, where her file has them: the tows wait for them (docs/adr/0237). */
 /** The pilots who are led: to the catapult they were told, and from the wires to a place to park. */
 function goingOn(world, ship, deck) {
   const sideOf = (unit) => Object.keys(deck.jets).find(s => deck.jets[s].state === 'OUT' && deck.jets[s].unit === unit) ?? null, spare = R.landingRoom(deck);
-  const told = shipAircraftOf(world, ship).filter(a => a.facts.launch.values.told).map(a => ({ unit: a.unit, side: sideOf(a.unit), places: [placeOf(deck.plan.catapults[catapultNo(a.facts.launch.values.catapult)])], isToCatapult: true }));
+  const told = shipAircraftOf(world, ship).filter(a => a.facts.launch.values.told).map(a => ({ unit: a.unit, side: sideOf(a.unit), no: catapultNo(a.facts.launch.values.catapult), places: [placeOf(deck.plan.catapults[catapultNo(a.facts.launch.values.catapult)])], isToCatapult: true }));
   const landed = deck.units.filter(u => u.isLanded && !told.some(t => t.unit === u.unit) && (deck.teams?.jobs[sideOf(u.unit)]?.kind === 'GUIDE' || !deck.plan.landing.some(p => G.gap(placeOf(p), u) < PARKED_M))).map((u, i) => ({ unit: u.unit, side: sideOf(u.unit), places: spare.slice(i), isToCatapult: false }));
-  return [...told, ...landed].filter(g => g.side && (g.places.length || deck.teams?.jobs[g.side]));
+  const isThere = (g) => { const u = deck.units.find(x => x.unit === g.unit); return Boolean(u) && g.places.some(p => G.gap(p, u) < (g.isToCatapult ? AT_CATAPULT_M : 2)); };
+  return [...told, ...landed].filter(g => g.side && (g.places.length || deck.teams?.jobs[g.side])).map(g => ({ ...g, isThere: isThere(g) }));
 }
 
 /** Pilots who sit in their jet at a place to park, led nowhere: they get fuel there. */
@@ -131,13 +131,16 @@ const pumpedOn = (deck, going) => Object.keys(deck.jets).filter((s) => {
   return u && u.isLanded && deck.plan.landing.some(p => G.gap(placeOf(p), u) < PARKED_M);
 });
 
-function crewInputs(deck, tugs, use, now, think, as, going) {
-  const begin = beginInput(deck, tugs), isWaiting = !deck.isRespotDue && Object.values(deck.jets).some(j => j.queue !== null);
-  if (begin) return as('deckTeams', [begin]);
-  const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followInput(deck, round.side, now) : null;
+/** How long nothing flies or lands yet. */
+function quietMs(world, ship, use, now) {
+  const next = windowsOf(world, ship).filter(isAhead).map(w => w.startAt - now).sort((a, b) => a - b)[0] ?? Infinity;
+  return runningWindow(world, ship) || !use.isLandingAreaClosed || use.launching.length ? 0 : next;
+}
+function crewInputs(world, ship, deck, tugs, use, now, think, as, going) {
+  const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followDue(deck, round.side, now) : null;
   if (follow) return as('deckTeams', [follow]);
-  const own = teamInputs(deck, use, now, going, think), tows = own.length || !isWaiting ? { jets: [], teams: [] } : towsDue(deck, use, now, think);
-  return [...as('deckTeams', [...own, ...tows.teams]), ...as('deckJets', tows.jets)];
+  const windows = windowsOf(world, ship).filter(isAhead).sort((a, b) => a.startAt - b.startAt), due = crewDue(deck, { tugs, use, going, windows, now, think, quietMs: quietMs(world, ship, use, now) });
+  return [...as('deckTeams', due.crew), ...as('deckJets', due.jets)];
 }
 
 /** @returns {object[]} Inputs, source `world`; only the first is certain to fit once another was applied */
@@ -151,7 +154,7 @@ function deckInputs(world, ship, lookups, now) {
   const due = begin ?? [...lost, ...repaired(deck, now).map(side => ['mark', { side, mark: null }]), ...playerInputs(world, ship, deck, left, lookups), ...hangarInputs(deck, now, () => think('hangar', { now })), ...liftInputs(deck, use, now), ...respotInputs(deck, think), ...towInputs(deck, use, now, think),
     ...(world.places[ship].facts.deckCrew.state === 'AUTO' ? autoInputs(world, ship, deck, use, now, think) : [])];
   const as = (fact, inputs) => inputs.map(([kind, args]) => ({ source: 'world', subjectId: ship, fact, kind, args }));
-  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(deck, handled.teams.tugs, use, now, think, as, going) : [])];
+  return [...as('deckJets', due), ...(deck.teams && !begin ? crewInputs(world, ship, deck, handled.teams.tugs, use, now, think, as, going) : [])];
 }
 
 module.exports = { deckInputs };

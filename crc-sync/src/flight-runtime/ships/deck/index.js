@@ -13,6 +13,7 @@
 //   takesUnit(unit)   a unit of DCS's stream is one of these jets: no track, and no pilot's
 // Nothing is remembered but what DCS has: a refused or unanswered order is due again because DCS still lacks it.
 
+const { viewOf } = require('../../../flight/ship/deck/crew/state.js');
 const lua = require('./dcs-deck-lua.js');
 const { createRolling } = require('./rolling.js');
 const { TYPES, typeOf } = require('../../../flight/ship/deck/types.js');
@@ -106,7 +107,7 @@ function createDecks({ directory, store, ships, trackStore, orders, clock, wallC
   const lookAgainMs = (d) => (rolling.isSettled(d) ? (d.isMoreToCome ? SOON_MS : LOOK_MS) : UNSETTLED_MS);
 
   function tickOne(d) {
-    const her = ships.unitNameOf(d.ship), now = wallClock.now(), { facts } = store.world().places[d.ship], { jets, lifts } = facts.deckJets.values, teams = d.teams ? facts.deckTeams.values : null;
+    const her = ships.unitNameOf(d.ship), now = wallClock.now(), { facts } = store.world().places[d.ship], { jets, lifts } = facts.deckJets.values, teams = d.teams ? viewOf(facts.deckTeams.values, jets) : null;
     const manned = [...ships.jetsOf(d.ship).filter(j => j.phase === 'DECK').map(j => ({ unit: j.unit, type: j.type, f: j.place.aheadM, r: j.place.rightM, h: j.h ?? 0 })), ...helicoptersOn(d.ship)];
     if (her !== null && ships.isFresh(d.ship)) rolling.work(d, { jets, lifts, teams }, manned.map(u => ({ ...u, type: typeOf(u.type) })));
     if (d.isOpen || her === null || !ships.isFresh(d.ship) || Object.keys(jets).length === 0 || !orders.canAsk(PATIENT)) return;

@@ -4,7 +4,7 @@
 //   Deck { plan, setFor, jets, lifts, units, towed, lost, landers }   the plan (plans/*.js), the fact deckJets' values, and what DCS shows standing there:
 //   units: [{ unit, type, f, r, h }]            players and crc-sync's own tanker, `type` as DCS has it
 //   towed: { side: { alongM, isThere, isHeld, isBlocked, isStuck } }   the tows DCS shows, `isHeld`: it stands on its way for somebody, `isBlocked`: long enough to look for another way, `isStuck`: for minutes; of one that is missing only the time says how far it is
-//   teams                             the fact deckTeams' values, or null: jets roll by themselves (movers.js)
+//   crew, teams                       the fact deckTeams' values, and the picture of them all ways are found by (crew/state.js, movers.js); null: jets roll by themselves
 //   landers                           how many pilots there are: each will want a place after landing
 //   lost: [side]                      cold jets DCS had and has no more: destroyed
 //   deckOf(world, ship, lookups)      that, or null: nobody works her deck here, or DCS shows none of it (`orders`)
@@ -22,6 +22,7 @@ const W = require('./way.js');
 const { TYPES, typeOf } = require('./types.js');
 const { shipAircraftOf } = require('../../ship-aircraft/reads.js');
 const { isTouching } = require('./way-room.js');
+const { viewOf } = require('./crew/state.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 
 const APART_M = 9.5;        // two jets side by side, wings folded
@@ -33,9 +34,10 @@ const isCold = (jet) => ['STANDING', 'TOWED', 'RIDING'].includes(jet.state);
 const goalOf = (jet) => (isCold(jet) ? jet.to ?? jet.at : null);
 const at = ([f, r, h]) => ({ f, r, h });
 
+const crewOf = (crew, jets) => (crew ? { crew, teams: viewOf(crew, jets) } : { crew: null, teams: null });
 function deckOf(world, ship, lookups) {
   const handled = lookups.deckPlanOf(ship), fact = world.places[ship]?.facts.deckJets;
-  return handled?.orders && fact ? { plan: handled.plan, planName: handled.name, ...fact.values, teams: handled.teams ? world.places[ship].facts.deckTeams.values : null, landers: shipAircraftOf(world, ship).length, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
+  return handled?.orders && fact ? { plan: handled.plan, planName: handled.name, ...fact.values, ...crewOf(handled.teams ? world.places[ship].facts.deckTeams.values : null, fact.values.jets), landers: shipAircraftOf(world, ship).length, units: lookups.deckUnits(ship).here, towed: lookups.deckUnits(ship).towed ?? {}, lost: lookups.deckUnits(ship).lost ?? [] } : null;
 }
 
 function standing({ jets, units }, except = null) {

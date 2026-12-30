@@ -27,7 +27,7 @@ test('what stands in the way is as urgent as what waits for it', () => {
 });
 
 test('a whole team or nobody; one tractor stays', () => {
-  assert.deepEqual(begun({ people: crew({ YELLOW: 2, GREEN: 5 }), tools: things({ TRACTOR: 5 }), needs: [need('a', 'T'), need('b', 'T')] }), ['a']);
+  assert.deepEqual(begun({ people: crew({ YELLOW: 2, GREEN: 3 }), tools: things({ TRACTOR: 5 }), needs: [need('a', 'T'), need('b', 'T')] }), ['a']);
   assert.deepEqual(begun({ people: crew(FULL), tools: things({ TRACTOR: 1 }), needs: [need('a', 'T')] }), []);
   const standby = things({ TRACTOR: 2 }); Object.assign(standby[0], { until: Infinity, isStandby: true });
   assert.deepEqual(begun({ people: crew(FULL), tools: standby, needs: [need('a', 'T')] }), ['a'], 'the one on standby is the spare');
@@ -70,7 +70,7 @@ function day(seed, hours) {
     const { begin } = schedule({ needs: [...waiting.values()], people, tools }, () => 0, now);
     for (const b of begin) {
       const n = waiting.get(b.need), k = KINDS[n.kind], ids = [...Object.values(b.posts), ...Object.values(b.tools)], who = ids.map(id => all.find(m => m.id === id));
-      assert.equal(new Set(ids).size, k.posts.length + k.tools.length, 'everybody, each once');
+      assert.ok(new Set(ids).size === ids.length && k.posts.every(p => b.posts[p.id]) && ids.length >= k.posts.length + k.tools.length, 'everybody, each once');
       assert.ok(who.every(m => m.until === null), 'all were free');
       for (const m of who) Object.assign(m, { until: now + k.workMs, lane: k.lane });
       running.push({ who, endsAt: now + k.workMs * (0.8 + rnd() * 0.7) }); waiting.delete(b.need); over.begun += 1;

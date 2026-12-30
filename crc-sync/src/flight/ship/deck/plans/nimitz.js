@@ -25,6 +25,7 @@
 //                  helicopter: aft on the port side, the only one there clear of the landing area and of every catapult (docs/adr/0230). Spots 7 and 8 and elevator 4 are under it
 //   teams          where tugs and people wait (docs/adr/0237): `tugs` by the island, inboard of it, and `aside` while a tow comes by there; weapons `carts` at the starboard edge ahead of elevator 1;
 //                  `people` of the bow catapults beside them, the others in the shelter ahead of the island: nothing is parked on either, whatever the deck is set for, and no launch reaches there;
+//                  `others` where those of no catapult are at the beginning, along the island; `groups` where those with nothing to do stand; `yard` the ground before the tugs: nobody stands about there; `rack` the tow bars
 //                  `stations` where they work at a catapult, a yellow shirt first, then [ahead, right] of four white and green ones; `landing` who stands where while jets land: a yellow shirt and
 //                  two hook runners outside the foul line, two LSOs on their platform (CV NATOPS 6.3). Not DCS's own places yet
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
@@ -81,6 +82,14 @@ module.exports = {
     carts: [[48.2, 33.3], [48.2, 36]],
     people: { 1: [[41.6, 27.4], [43.3, 27.9], [45, 27.4], [46.7, 27.9], [41.7, 29.3], [43.4, 29.8]], 2: [[45.1, 29.3], [46.8, 29.8], [43.6, 31.5], [45.2, 31.1], [48.3, 28.9], [48.2, 30.7]],
       3: [[-33.6, 26.6], [-32, 27.6], [-33.7, 28.7], [-32.1, 29.7], [-33.6, 30.8], [-32, 31.9]], 4: [[-33.7, 33], [-32.1, 34], [-33.6, 35.1], [-32, 36.2], [-33.7, 37], [-32.4, 25.4]] },
+    others: {
+      YELLOW: [[-41.5, 10.5], [-39.5, 10.5], [-37.5, 10.5], [-35.5, 10.5], [-33.5, 10.5], [-41, 12.5]],
+      BROWN: [[-39, 12.5], [-37, 12.5], [-35, 12.5], [-33, 12.5], [-41.5, 14.5], [-39.5, 14.5], [-37.5, 14.5], [-35.5, 14.5], [-33.5, 14.5], [-41, 16.5], [-39, 16.5], [-37, 16.5]],
+      WHITE: [[-35, 16.5], [-33, 16.5], [-83, 13], [-81, 13]], GREEN: [[-79, 13], [-82.5, 15], [-80.5, 15], [-78.5, 15]],
+    },
+    groups: { directors: [-37, 14], captains: [-34, 17], safety: [-76, 16], gear: [-78, 18], catapult1: [44, 27], catapult2: [46, 29], catapult3: [-33, 28], catapult4: [-33, 34] },
+    yard: [[-70, 11], [-43, 11], [-43, 25], [-70, 25]],
+    rack: [-57, 17],
     landing: { P41: [-88, 14.5], P45: [-84, 13.8], P46: [-80, 13.2], P43: [-119.6, -17.5], P44: [-121.4, -16.6] },
     stations: { 1: [[72, 25], [74, 11], [57, 26], [57, 10], [50, 24], [50, 12]], 2: [[72, 4], [74, -11], [57, 5], [57, -12], [50, 4], [50, -11]],
       3: [[-25, -13], [-23, -28], [-40, -12], [-40, -28], [-47, -13], [-47, -27]], 4: [[-44, -26], [-42, -36], [-59, -25], [-59, -36], [-66, -26], [-66, -35]] },

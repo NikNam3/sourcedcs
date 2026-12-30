@@ -4,6 +4,7 @@
 //   towsAhead(deck, now, forMs)      [{ side, at }] where each tow is each second from now, held ones where they stand, `crew` its team
 //   isAtTug(o, p, need)              p is too near to the tug and people of a tow that is there · sweeper(deck, now, but, ahead)   (p, need) => a tow comes by there on the next metres of its way
 //   postsAt(deck, jet, job, now)     { id: { f, r } } the tug before the nose, the director ahead of it where the driver sees him, a handler at each wing tip, or where there is room instead
+//                                    `isReached(p)`: somebody gets there on foot
 //   placesOf(deck, now)              { id: { f, r, h? } } where each is, those of a tow under way with it
 
 const G = require('./geometry.js');
@@ -49,11 +50,11 @@ function handlerPosts(jet, s) {
 }
 const directorPosts = (jet) => [[4, 4], [4, -4], [6, 2.5], [6, -2.5], [7, 0], [2, 5], [2, -5], [9, 4], [9, -4], [0, 4], [0, -4]].map(([m, r]) => beside(jet, noseOf(jet) + BAR_M + m, r));
 
-function postsAt(deck, jet, job, now) {
+function postsAt(deck, jet, job, now, isReached = () => true) {
   const { plan } = deck, others = [...standingOn(deck).filter(o => o.side !== jet.side), ...towedOn(deck).filter(s => s !== jet.side).map(s => ({ ...T.underWay(deck, s, now), type: deck.jets[s].type }))].filter(o => G.gap(o, jet) < NEAR_M * 1.5);
   const comesBy = sweeper(deck, now, jet.side), here = placesOf(deck, now), own = [job.tug, ...job.people];
   const taken = M.allOf(deck.teams).filter(([id, m]) => !own.includes(id) && m.side !== null && m.side !== jet.side).map(([id, m]) => ({ p: M.isMoving(m, now) ? m.way.at(-1) : here[id], role: m.role })); // where those at other jets are, or will be
-  const isOpen = (p, need) => G.isOnDeck(plan, p) && Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) >= (need < 1 ? 0.5 : need) && [...others, jet].every(o => awayFrom(o, p) >= need);
+  const isOpen = (p, need) => G.isOnDeck(plan, p) && (need > 1 || isReached(p)) && Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) >= (need < 1 ? 0.5 : need) && [...others, jet].every(o => awayFrom(o, p) >= need);
   const pick = (list, need, role) => {
     const free = list.filter(p => isOpen(p, need) && taken.every(t => G.gap(t.p, p) >= apart(t.role, role))), p = free.find(q => !comesBy(q, need)) ?? free[0] ?? null;
     if (p) taken.push({ p, role });
