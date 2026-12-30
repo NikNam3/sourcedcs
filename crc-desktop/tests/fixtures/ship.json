@@ -194,6 +194,7 @@
   ],
   "aiCase": null,
   "marshalDme": {},
+  "toCheckIn": [],
   "late": {},
   "rejoin": {},
   "gaps": [],
@@ -1207,7 +1208,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0776",
+    "beacon": "2551",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1378,7 +1379,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5135",
+    "beacon": "0251",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1549,7 +1550,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5333",
+    "beacon": "3022",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1720,7 +1721,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3632",
+    "beacon": "7342",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1891,7 +1892,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7747",
+    "beacon": "0352",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2062,7 +2063,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7260",
+    "beacon": "1526",
     "bindings": {},
     "planRef": null,
     "life": {

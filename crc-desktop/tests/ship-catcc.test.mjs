@@ -61,6 +61,11 @@ test('the board: a flight somebody at her has in the air stands on it before it 
   assert.ok(!linesOf(look()).some(l => l.a.side === '406'), 'not one that stands on deck');
 });
 
+test('the board: one the server says MARSHAL has to check in stands on it, airborne or not by its strip', () => {
+  load((f) => { case3(f); Object.assign(recovery(f, '406'), { state: 'NONE' }); jetOf(f, '406').facts.launch.state = 'LAUNCHED'; f.picture.toCheckIn = [jetOf(f, '406').id]; });
+  assert.ok(linesOf(look()).some(l => l.a.side === '406'));
+});
+
 test('a visitor nobody gave a side number is called by its callsign in short', () => {
   load((f) => { case3(f); jetOf(f, '406').side = null; });
   const { callsign } = look().aircraft.find(a => a.side === null).flight, short = callsign.slice(0, 2) + callsign.match(/\d+$/)[0];

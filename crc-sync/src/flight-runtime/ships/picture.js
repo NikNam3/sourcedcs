@@ -2,7 +2,7 @@
 
 // A ship as she is this second, for the panels of her Positions (docs/adr/0226): what DCS shows of her (index.js), nothing of it stored
 // and nothing decided. What is on the records (windows, Case, catapults, her aircraft) and her planned way go with her place on the flight wire.
-//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, aiCase, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, late, rejoin, gaps, diverts, proposed, canLaunch, deck }
+//   pictureOf(ship) -> { id, at, motion, wind, overDeck, ordered, windows, intoWind, aiCase, maxCrossKt, deckDeg, sunsetAt, weather, formation, escorts, jets, cameBack, marshalDme, toCheckIn, late, rejoin, gaps, diverts, proposed, canLaunch, deck }
 //     at        { lat, lon, headingDeg, courseDeg, kt, magneticDeg } or null: she is not seen
 //     motion    { state, isWindAlarm } or null
 //     wind      { fromDeg, kt, gustKt } at her deck, true
@@ -37,7 +37,7 @@ const { deckWind, isWindRight, coursesIntoWind } = require('../../ship/wind-cour
 const { marshalDegOf } = require('../../flight/ship/numbers.js');
 const { lateMin, gapsOf, rejoinNm } = require('../../ship/measured/on-way.js');
 const { bearingDeg: trueBearing, haversineM } = require('../../geo.js');
-const { approachTimes, marshalDmes, popeyeLevels, catapultsToLaunch } = require('../../flight/ship/proposals.js');
+const { approachTimes, marshalDmes, toCheckIn, popeyeLevels, catapultsToLaunch } = require('../../flight/ship/proposals.js');
 const { nextOut } = require('../../flight/suggest/ship-next.js');
 const { nextIn } = require('../../flight/suggest/ship-next-in.js');
 const { angelsFor, approachesFor } = require('../../flight/ship/marshal-stack.js');
@@ -162,7 +162,7 @@ function createShipPicture({ ships, store, directory, toMagnetic, windNow, order
         formation: { axisDeg: compassDeg(formation.axisDeg, 0), fairwayNm: SHIP.fairwayNm, fairwayHalfNm: SHIP.fairwayHalfNm }, escorts: escortsOf(ship, her, formation),
         jets,
         cameBack: cameBackTo(ship), aiCase: dcsCaseOf(ship, caseOf(world, ship)),
-        marshalDme: marshalDmes(store.world(), ship), late: lateOf(ship, her, jets), rejoin, gaps: gapsOn(ship, jets, rejoin), diverts: her ? divertsOf(ship, her) : [],
+        marshalDme: marshalDmes(store.world(), ship), toCheckIn: toCheckIn(world, ship, ctx.lookups), late: lateOf(ship, her, jets), rejoin, gaps: gapsOn(ship, jets, rejoin), diverts: her ? divertsOf(ship, her) : [],
         proposed: { approachAt, angels: angelsFor(world, ship), approach: approachesFor(world, ship, approachAt), level: popeyeLevels(world, ship), next: { ...nextOut(world, ship, ctx), ...nextIn(world, ship, ctx) } }, canLaunch: catapultsToLaunch(world, ship, ctx),
         deck: deckView(world, ship, ctx.lookups, ctx.now),
       };

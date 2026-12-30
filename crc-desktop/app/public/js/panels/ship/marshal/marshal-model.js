@@ -27,10 +27,10 @@ function remarkOf(a) {
 }
 
 export function linesOf(look) {
-  const isByEye = recoveryCase(look) === 1, { marshalDme, proposed } = look.picture;
+  const isByEye = recoveryCase(look) === 1, { marshalDme, toCheckIn, proposed } = look.picture;
   const key = (a) => [RANK[a.facts.recovery.state], isByEye ? 0 : a.facts.recovery.values.approachAt ?? proposed.approachAt[a.id] ?? Infinity, levelOf(a) ?? Infinity];
   const before = (p, q) => { const [x, y] = [key(p), key(q)], i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? String(p.side).localeCompare(String(q.side)) : x[i] - y[i]; };
-  return [...look.aircraft, ...look.visitors].filter(comesBack).sort(before).map((a) => {
+  return [...look.aircraft, ...look.visitors].filter(a => comesBack(a) || toCheckIn.includes(a.id)).sort(before).map((a) => {
     const { state, values } = a.facts.recovery, isDown = state === 'COMMENCED', [remark, tone] = remarkOf(a);
     return { a, isDown, isGone: a.holder !== null && !a.isMine && !a.offer, dme: marshalDme[a.id] ?? null, level: levelOf(a), approachAt: isByEye ? null : values.approachAt,
       proposedAt: isDown || isByEye ? null : proposed.approachAt[a.id] ?? null, isTimeOff: a.mark === 'TIME_OFF', isWaiting: ['CHECKED_IN', 'ESTABLISHED'].includes(state), remark: a.offer?.request ? `FROM ${receiverName(a.holder ?? '')}` : remark, tone,
