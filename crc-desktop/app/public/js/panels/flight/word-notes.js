@@ -42,7 +42,7 @@ const NOTES = {
   'X TDZE': 'TDZE from the file', 'X TCH': 'TCH from the file', 'X DH': 'DH from the file', 'X GPA': 'GPA from the file',
   WIN: 'new launch or recovery window', CHG: 'move or resize the window', CLOSE: 'close the window early', 'X WIN': 'take the window out',
   TOW: 'jet towed to a place', TOWSTOP: 'its tow is over', TURN: 'jet turned on the spot', LOWER: 'jet below', RAISE: 'jet up from the hangar', AWAY: 'jet off the deck at once',
-  SPARE: 'a spare jet', DOWN: 'a broken jet', 'X SPARE': 'no spare any more', 'X DOWN': 'not broken any more', RESPOT: 'set the deck for a launch or a recovery', DECK: 'who moves the jets: AUTO or HAND',
+  SPARE: 'a spare jet', DOWN: 'a broken jet', 'X SPARE': 'no spare any more', 'X DOWN': 'not broken any more', RESPOT: 'set the deck for a launch or a recovery', DECK: 'who moves the jets: AUTO or HAND', LIGHTS: 'deck lights, by themselves or by hand',
   PREP: 'prepare the landing area', RDY: 'landing area ready', FOUL: 'landing area foul, minutes', MINWIND: 'least wind down the landing area',
   CASE: 'Case of the recovery', LCASE: 'Case of the launch', DELTA: 'everybody waits longer, minutes', LCH: 'catapult launches', SEC: 'catapult secured',
   LINK: 'flies as that flight', 'X LINK': 'flies as no flight', SIDE: 'side number', CS: 'callsign', LIST: 'on the launch list',
