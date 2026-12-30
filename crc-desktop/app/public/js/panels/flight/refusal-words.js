@@ -85,6 +85,7 @@ const WORDS = {
   STATION_TOO_NEAR: (r) => r.detail ?? 'too near another ship',
   SHIP_AIRCRAFT_EXISTS: naming('already at the ship'),
   CATAPULT_NOT_CLEAR: always('that catapult crosses the landing area'),
+  CATAPULT_BLOCKED: naming('in the way of the catapult'),
   DECK_NOT_WORKED: always('nobody works that deck here'),
   NO_ROOM_ON_DECK: (r) => (r.detail === 'off the deck' ? 'that is off the deck' : `no room there${r.detail ? `, ${r.detail} is too near` : ''}`),
   NO_ELEVATOR: naming('no elevator is free'),

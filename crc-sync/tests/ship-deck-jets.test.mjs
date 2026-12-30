@@ -372,3 +372,17 @@ test('a full deck clears for a recovery and packs again for a launch: nobody shu
     apart(k);
   }
 });
+
+test('a catapult does not open while something stands in its way, and says what; one that launches stays open', () => {
+  const k = deck({ hand: true });
+  ok(k.say('TOW 405 BS1')); // at the end of catapult 1's track
+  k.run(5, () => k.jet('405').state === 'STANDING' && k.jet('405').queue === null);
+  ok(k.as(BRIDGE, SHIP, 'airPlan', 'add', { kind: 'LAUNCH', startAt: k.now(), minutes: 30, event: 1 }));
+  k.pass();
+  const out = k.as(PRIFLY, cat(1), 'catapult', 'launch');
+  assert.deepEqual([out.refusal, out.detail], ['CATAPULT_BLOCKED', '405']);
+  ok(k.as(PRIFLY, cat(3), 'catapult', 'launch'));
+  k.units = { here: [{ unit: 9, type: 'FA-18C_hornet', f: 20, r: -26, h: -5 }], left: [] }; // a pilot taxis to catapult 3
+  k.pass();
+  assert.equal(k.fact(cat(3), 'catapult').state, 'LAUNCHING');
+});

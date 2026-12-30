@@ -46,7 +46,7 @@ const CODES = [
   // one record for each aircraft at a ship (ship-aircraft/change.js; ADR 0220)
   'SHIP_AIRCRAFT_EXISTS',
   // its launch and its way back (CV NATOPS 6.2, 6.4, 6.5; facts/ship-aircraft/)
-  'CATAPULT_NOT_CLEAR', 'NO_MARSHAL_ALTITUDE', 'NO_APPROACH_TIME', 'RECOVERY_CLOSING',
+  'CATAPULT_NOT_CLEAR', 'CATAPULT_BLOCKED', 'NO_MARSHAL_ALTITUDE', 'NO_APPROACH_TIME', 'RECOVERY_CLOSING',
   // its recovery tanker (CV NATOPS 6.10; relations/tanking.js)
   'TANKER_NOT_SWEET', 'TANKER_EMPTY', 'TANKER_GOING_HOME', 'HAWK_TOO_LATE',
   // its cold jets on deck (facts/place/deck-jets.js; ADR 0227)
