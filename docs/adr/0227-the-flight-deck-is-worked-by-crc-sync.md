@@ -50,3 +50,10 @@ A fresh review (2026-12-27) found these; each has a test (`tests/ship-deck-revie
 
 Left as they are: with `orders` turned off again the jets stored before stay on the panel until the mission restarts; a side number typed for a pilot that a cold jet has too leaves both; a changed type of a side number in the file is not seen
 until the mission restarts; within 8 m of a place the wheel's turn is replaced by the place's heading.
+
+## Amendment 2026-12-30 (live event)
+
+- Handing the deck to AUTO releases what HANDLER held by hand (`deckJets` `release`, effect row 41). Under AUTO his later tows stay, as before. At the event AUTO moved one jet of a deck full of hand-placed ones.
+- The landing area is what lies inside the painted foul lines, wingtips counted (wings folded), with 1.5 m for the tracing of the lines. Before it was the white edge lines, and LA read clear with a jet inside the foul lines.
+- A catapult does not open while something stands in its area (`CATAPULT_BLOCKED`), asked when it is opened only: pilots taxi into it afterwards.
+- The RESPOT key is lit only when, for a recovery, the landing area is clear too.

@@ -38,3 +38,7 @@ which knows airfield towers only; reading the status is now one function for bot
 ## Not known
 
 An S-3's engines take 171 s in DCS until the tower has it at 6. Launches seen on 2026-12-29: catapults 1 to 4, with the hook's `deckTaxi`. Not tried: a spot other than 5 to 8.
+
+## Amendment 2026-12-30 (live event)
+
+The tanker drove into a player sitting on its catapult: a unit on the catapult's start was not counted. It is not started now while another pilot sits there, or stands within 11 m of the way the plan says DCS drives it from its spot. Once started nobody stops it, so a pilot who moves into the way afterwards is still not seen.
