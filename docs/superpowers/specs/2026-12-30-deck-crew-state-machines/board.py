@@ -6,10 +6,11 @@ BOARD = [
  ('orders', 'order', 'tow, taxi, raise, launch, recover', 'X', 'QJDYBEF'),
  ('goTo', 'task', 'Go to: who, where', 'Q', 'M'),
  ('workOn', 'task', 'Work on: who, thing, new state', 'Q', 'P'),
+ ('handOver', 'task', 'Hand over: who, to DCS or back', 'Q', 'P'),
  ('signal', 'task', 'Signal: director, pilot, what', 'Q', 'I'),
  ('goOwn', 'task', 'Go to, on his own: step aside, go home', 'PK', 'M'),
  ('job', 'status', 'Job: kind, state, step of its flows', 'Q', 'PKHCOWJADFM'),
- ('crewman', 'status', 'Crewman: state, post, what he carries', 'P', 'QKHCOWMI'),
+ ('crewman', 'status', 'Crewman: state, post, what he carries', 'P', 'QKHCOWMIA'),
  ('vehicle', 'status', 'Vehicle: state, who is with it', 'K', 'QPHWM'),
  ('towBar', 'status', 'Tow bar: which ends are connected', 'H', 'QPKCM'),
  ('chocks', 'status', 'Cold jet: its chocks, on or off', 'C', 'QPKHOWJM'),
@@ -43,4 +44,4 @@ def check(machines):
     for e in BOARD: assert e[1] != 'status' or len(e[3]) == 1, ('two write one status', e)
     lost = [x for x in needs(machines) if not between(x[1], x[2])]; assert not lost, ('not on the board', lost)
 def named(machines, letters):
-    by = {**{m['id']: m['name'] for m in machines}, **NAMES}; return 'all but ' + ', '.join(n for k, n in by.items() if k not in letters and k not in 'XBYE') if len(letters) > 9 else ', '.join(by[c] for c in letters)
+    by = {**{m['id']: m['name'] for m in machines}, **NAMES}; return 'all but ' + ', '.join(n for k, n in by.items() if k not in letters and k not in 'XBYE') if len(letters) > 8 else ', '.join(by[c] for c in letters)
