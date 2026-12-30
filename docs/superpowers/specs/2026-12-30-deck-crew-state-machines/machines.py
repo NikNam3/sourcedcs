@@ -39,20 +39,20 @@ MACHINES = [
   ('P14', 'RELEASED', 'OFF', 'S', 'nobody has called him for 20 s', '', 'he walks back to the shelter, a few at a time', '', 'B'),
   ]),
  dict(id='Q', name='Job', sub='one for each piece of work, the same for every kind', kind='stored', owner='HANDLER, PRIFLY or the system', where='<code>deckTeams</code>, jobs', new=False,
-  about='It gets people, lets them work down the to-do list of its kind, and lets them go. It holds the number of the line it is on and nothing about the things themselves: those it asks.',
-  states=['OPEN', 'GATHERING', 'READY', 'WORKING', 'PAUSED', 'DONE', 'BROKEN OFF'], start='OPEN', end=['DONE', 'BROKEN OFF'], values='kind, for what, posts and who has each, vehicle, line of the list',
+  about='It gets people, goes through the flow of its kind while it is WORKING, and lets them go. It holds the step it is at and nothing about the things themselves: those it asks.',
+  states=['OPEN', 'GATHERING', 'READY', 'WORKING', 'PAUSED', 'DONE', 'BROKEN OFF'], start='OPEN', end=['DONE', 'BROKEN OFF'], values='kind, for what, posts and who has each, vehicle, step of the flow',
   rows=[
   ('Q1', '', 'OPEN', 'S', 'a need stands on the board: a respot, HANDLER, a jet that landed, a launch, a recovery', 'what its kind asks for is true (table of kinds); 60 s since it was last broken off', 'it waits for people', '', 'H, B'),
   ('Q2', 'OPEN', 'GATHERING', 'S', 'there are people and vehicles for all its posts', 'one tractor stays free', 'each is CALLED (P2) and walks by himself', '', 'B, H'),
   ('Q3', 'GATHERING', 'READY', 'S', 'the last one has reported AT POST (P3)', '', '', '', 'H'),
-  ('Q4', 'READY', 'WORKING', 'S', 'nothing in the rules below holds it', 'what its kind asks for is still true', 'line 1 of its list: its tasks go on the board', '', 'H, B'),
-  ('Q12', 'WORKING', 'WORKING', 'S', 'the board says what the line waits for', '', 'the next line: its tasks go on the board (P4, K3, K6). A line that is true already is passed over', '', 'H'),
-  ('Q5', 'WORKING', 'PAUSED', 'S', 'a man had to step aside, something is in the way, or a vehicle finds no way (M4)', '', 'it stays on its line', '', 'own'),
-  ('Q6', 'PAUSED', 'WORKING', 'S', 'everybody is back at his post and it is clear', '', 'it goes on with the same line', '', 'own'),
-  ('Q7', 'WORKING', 'DONE', 'S', 'the last line is done', '', 'everybody is RELEASED (P12); the need is struck off (J3)', '', 'B'),
+  ('Q4', 'READY', 'WORKING', 'S', 'nothing in the rules below holds it', 'what its kind asks for is still true', 'the first step of its flow', '', 'H, B'),
+  ('Q12', 'WORKING', 'WORKING', 'S', 'the board says what the step waits for, or answers its question', '', 'along the arrow to the next step; a task goes on the board (P4, K3, K6)', '', 'H'),
+  ('Q5', 'WORKING', 'PAUSED', 'S', 'a man had to step aside, something is in the way, or a vehicle finds no way (M4)', '', 'it stays at its step', '', 'own'),
+  ('Q6', 'PAUSED', 'WORKING', 'S', 'everybody is back at his post and it is clear', '', 'it goes on at the same step', '', 'own'),
+  ('Q7', 'WORKING', 'DONE', 'S', 'the flow has come to its end', '', 'everybody is RELEASED (P12); the need is struck off (J3)', '', 'B'),
   ('Q8', 'GATHERING', 'OPEN', 'S', 'one of them finds no way (M4)', '', 'the others are RELEASED, it is tried again', '', 'B'),
   ('Q9', 'READY', 'BROKEN OFF', 'P', 'HANDLER takes it back, or what its kind asks for is no longer true', '', 'everybody is RELEASED (P12); the need stays, so it opens again later (Q1)', '', 'B, own'),
-  ('Q10', 'WORKING', 'BROKEN OFF', 'P', 'HANDLER takes it back, or a player takes the jet', 'only between two lines; chocks that are OFF go on first, a cart and a hose are taken back', 'everybody is RELEASED (P12); the need stays (Q1), unless a player has the jet (J11)', '', 'own'),
+  ('Q10', 'WORKING', 'BROKEN OFF', 'P', 'HANDLER takes it back, or a player takes the jet', 'only between two steps; chocks that are OFF go on first, a cart and a hose are taken back', 'everybody is RELEASED (P12); the need stays (Q1), unless a player has the jet (J11)', '', 'own'),
   ('Q11', 'PAUSED', 'BROKEN OFF', 'S', 'it has waited longer than its kind allows (table of kinds)', '', 'made safe as in Q10; a cart goes home, or to the nearest free place if that way is shut; the need stays (Q1)', '', 'own'),
   ]),
  dict(id='K', name='Vehicle', sub='one for each: tractor, weapons cart, and any other later', kind='stored', owner='the job that has it', where='<code>deckTeams</code>, tugs and carts', new=False,
@@ -148,7 +148,7 @@ MACHINES = [
   ('A3', 'RUNNING', 'LED', 'P', 'HANDLER: TAXI to a catapult', '', 'a guide job is opened (Q1)', '', 'B'),
   ('A4', 'LED', 'STOPPED', 'A', 'he stops: the director shows it, or he does so himself', '', '', '', 'B'),
   ('A5', 'STOPPED', 'LED', 'A', 'he rolls again', '', '', '', 'B'),
-  ('A6', 'LED', 'ON CATAPULT', 'S', 'he stands on it', '', 'the launch list goes on (Q12)', '', 'B'),
+  ('A6', 'LED', 'ON CATAPULT', 'S', 'he stands on it', '', 'the launch flow goes on (Q12)', '', 'B'),
   ('A7', 'ON CATAPULT', 'AIRBORNE', 'S', 'he is launched', '', '', '', 'D'),
   ('A8', 'AIRBORNE', 'IN THE WIRES', 'S', 'he has landed and caught a wire', '', '', '', 'D'),
   ('A12', 'IN THE WIRES', 'LED', 'S', 'he is out of the wires and past the foul line', '', 'a guide job to a parking place (Q1)', '', 'B'),
@@ -169,7 +169,7 @@ MACHINES = [
   ('I7', 'RIGHT', 'AHEAD', 'S', 'he points along his way again', '', '', '', 'B'),
   ('I8', 'AHEAD', 'STOP', 'S', 'a tow or a person is ahead, he is at his place, or he left his way and there is no new one from where he is', '', '', 'gesture: brakes', 'B, own'),
   ('I9', 'AHEAD', 'NO SIGN', 'S', 'the pilot has passed this stretch', '', 'the next director has him', '', 'B, N 7.4.4'),
-  ('I10', 'STOP', 'NO SIGN', 'S', 'the pilot stands at his place (A4, A6)', '', '', '', 'B'),
+  ('I10', 'STOP', 'NO SIGN', 'S', 'the pilot stands at his place (A4, A6), or stands off his way: the flow looks for a new one (Q12)', '', '', '', 'B'),
   ('I11', 'NO SIGN', 'WINGS', 'S', 'his task: make him ready on the catapult (P4)', 'he is ON CATAPULT (A6)', '', 'gesture: unfold', 'B, D'),
   ('I12', 'WINGS', 'LAUNCH BAR', 'S', 'the wings are out', '', '', 'gesture: bar down', 'B, D'),
   ('I13', 'LAUNCH BAR', 'NO SIGN', 'S', 'the bar is down', '', 'DCS\u2019s own crew has him', '', 'D'),
@@ -180,58 +180,23 @@ MACHINES = [
   rows=[
   ('F1', '', 'DOWN', 'S', 'mission start', '', '', '', 'D'),
   ('F2', 'DOWN', 'GOING UP', 'S', 'a jet stands on the catapult (A6), or PRIFLY raises it', 'nobody and nothing stands on it', '', '', 'D, own'),
-  ('F3', 'GOING UP', 'UP', 'S', 'it is up', '', 'the launch list goes on (Q12)', '', 'D'),
+  ('F3', 'GOING UP', 'UP', 'S', 'it is up', '', 'the launch flow goes on (Q12)', '', 'D'),
   ('F4', 'UP', 'GOING DOWN', 'S', 'he is off or has left the catapult (A7, A11), or PRIFLY lowers it', 'nobody stands before it', '', '', 'D, own'),
   ('F5', 'GOING DOWN', 'DOWN', 'S', 'it is down', '', 'the next jet may roll over it', '', 'D'),
   ]),
 ]
 
-# A to-do list is not a machine: lines, and the job holds the number of the one it is on. Line: tasks [(P crewman | K vehicle, what)], what it waits for [(whose, state, what)]; 'claim' is the room on the board.
-LISTS = [
- dict(id='T', name='Tow', runs='once', goal='jet 410 to elevator 2', lines=[
-  ([('K', 'tractor: go to the tow bar for this type'), ('P', 'hook it on; a wrong one goes back first')], [('H', 'ON THE TRACTOR', 'tow bar')]),
-  ([('K', 'tractor: go to the nose of the jet'), ('P', 'walk along beside it')], [('K', 'THERE', 'tractor'), ('P', 'AT POST', 'everybody')]),
-  ([('P', 'connect the tow bar')], [('H', 'CONNECTED', 'tow bar')]),
-  ([('P', 'stand at nose and wing tips')], [('claim', '', 'the way is free')]),
-  ([('P', 'take the chocks off, carry them along')], [('C', 'OFF', 'chocks'), ('P', 'AT POST', 'everybody')]),
-  ([('K', 'tractor: pull it to its place'), ('P', 'walk along with the jet')], [('J', 'STANDING', 'jet, at its new place')]),
-  ([('P', 'put the chocks on')], [('C', 'ON', 'chocks')]),
-  ([('P', 'disconnect the tow bar')], [('H', 'ON THE TRACTOR', 'tow bar')])]),
- dict(id='U', name='Fuelling', runs='once', goal='fill up jet 304', lines=[
-  ([('P', 'carry the hose to the jet')], [('O', 'AT THE JET', 'hose')]),
-  ([('P', 'connect the hose')], [('O', 'CONNECTED', 'hose')]),
-  ([('P', 'stay at hose and jet')], [('J', 'STANDING', 'jet, full (3 min)')]),
-  ([('P', 'disconnect the hose')], [('O', 'CARRIED', 'hose')]),
-  ([('P', 'carry it back')], [('O', 'STOWED', 'hose')])]),
- dict(id='L', name='Arming', runs='once', goal='weapons on jet 304', lines=[
-  ([('K', 'cart: go to the jet'), ('P', 'push it')], [('K', 'THERE', 'cart')]),
-  ([('P', 'load the weapons')], [('W', 'ON THE JET', 'weapons')]),
-  ([('K', 'cart: go home'), ('P', 'push it')], [('K', 'PARKED', 'cart')])]),
- dict(id='G', name='Guiding a pilot', runs='line 1 once for each director along the way', goal='a player to catapult 1', lines=[
-  ([('P', 'director: take this pilot over your stretch')], [('A', 'LED', 'the pilot, past it'), ('I', 'NO SIGN', 'director')]),
-  ([('P', 'last director: bring him to his place')], [('A', 'ON CATAPULT', 'the pilot, or STOPPED on his spot'), ('I', 'NO SIGN', 'director')])]),
- dict(id='S', name='Launch crew', runs='again for each jet, until no more come; from line 1 when one leaves without a launch', goal='jets off catapult 1', lines=[
-  ([('P', 'stand at the stations')], [('A', 'ON CATAPULT', 'the pilot')]),
-  ([('P', 'director: make him ready; the others: step clear')], [('I', 'NO SIGN', 'director'), ('F', 'UP', 'deflector'), ('P', 'AT POST', 'everybody')]),
-  ([('P', 'shooter: launch him')], [('A', 'AIRBORNE', 'the pilot')]),
-  ([('P', 'stay clear')], [('F', 'DOWN', 'deflector')])]),
- dict(id='R', name='Recovery watch', runs='again for each jet, until the landing area is closed', goal='jets that land', lines=[
-  ([('P', 'stand outside the foul line')], [('A', 'IN THE WIRES', 'a pilot')]),
-  ([('P', 'hook runners: go to him once he stands')], [('A', 'LED', 'the pilot, past the foul line')]),
-  ([('P', 'hook runners: back')], [('P', 'AT POST', 'everybody')])]),
-]
-
 EVENTS = []
 
 RULES = [
- ('Nothing just happens: a line of a list gives a task to a crewman or a vehicle, and is over when the thing itself says so on the board', 'waits', 'Q, P, K, H, C, O, W, J', 'Your ruling: every thing is an object with a machine of its own.'),
- ('Each truth stands in one place. A job and a list never say how a thing is, they ask it', 'refused', 'Q, K, H, C, O, W, J, I', 'Your ruling. The same truth in two places drifts apart.'),
+ ('Nothing just happens: a step gives one task to a crewman or a vehicle, and is over when the thing itself says so on the board', 'waits', 'Q, P, K, H, C, O, W, J', 'Your ruling: every thing is an object with a machine of its own.'),
+ ('Each truth stands in one place. A job never says how a thing is, it asks it', 'refused', 'Q, K, H, C, O, W, J, I', 'Your ruling. The same truth in two places drifts apart.'),
  ('A machine reads and writes the board, never another machine. Only the one a status is about writes it', 'refused', 'M, P, Q, K, H, C, O, W, J, A, I', 'Else every new thing on deck is tied to all the others.'),
  ('A jet never moves without a tow bar that is CONNECTED, chocks that are OFF and people who are AT POST', 'waits', 'J, K, H, C', 'On the ship the jet left before its tractor was there: the two were not connected.'),
  ('Everybody finds his own way. Nobody is drawn along or put anywhere', 'automatic', 'M, P', 'Your ruling: each crewman, and each object on deck, is a thing of its own.'),
  ('Who goes along with something looks at where it is now, about a second late', 'automatic', 'M, P', 'On the ship the men knew beforehand where the loader would turn.'),
  ('A new order comes only when the last walk is over, or he has to stop', 'waits', 'M', 'An order given again on the way seemed to make players see him hop.'),
- ('A line begins only when everybody it needs has reported AT POST', 'waits', 'Q, P', 'So a job is one chain of ready reports, whatever its kind.'),
+ ('A step begins only when everybody it needs has reported AT POST', 'waits', 'Q, P', 'So a job is one chain of ready reports, whatever its kind.'),
  ('Tow bar on, then chocks off. Chocks on, then tow bar off', 'refused', 'H, C', 'CV NATOPS 7.4.3. A loose jet without a tractor rolls. On the ship there are chains too; we show chocks only.'),
  ('No one under a wing, in an intake, behind an exhaust or on another\u2019s next metres', 'waits', 'M, P, A', 'DCS has no contact between them: a wing would go through him.'),
  ('The mission\u2019s statics are obstacles', 'automatic', 'M', 'On the ship people walked through them. Not built yet.'),
@@ -257,7 +222,7 @@ REUSE = [
  ('Who looks at the board', '<code>deck-due.js</code> once a second, <code>flight/effects/</code> for rules between facts', 'kept, no message bus beside it. Today jobs set the places of people and carts themselves: that goes'),
  ('Movement', '<code>foot-way.js</code>, <code>foot-grid.js</code>, <code>movers.js</code>', 'kept. New: GOING ALONG as a movement of his own (today the place is worked out for the whole team), statics as obstacles'),
  ('Crewman, vehicles', 'fact <code>deckTeams</code>: place, way, job of each', 'kept, each gets a state of its own. Today only the job has one'),
- ('Job', '<code>ORDERS</code> in <code>movers.js</code>: TOW, FUEL, ARM, GUIDE', 'each kind becomes a list of lines in one table; posts and ready reports are new, and the kinds LAUNCH and RECOVERY'),
+ ('Job', '<code>ORDERS</code> in <code>movers.js</code>: TOW, FUEL, ARM, GUIDE', 'each kind becomes one flow, written as data; posts and ready reports are new, and the kinds LAUNCH and RECOVERY'),
  ('Tow bar, chocks, hose, weapons', 'the steps ATTACHING, UNCHAINING, SECURING, FUELLING, LOADING of the job', 'become states of the things themselves; the job\u2019s own steps and clocks go'),
  ('Director\u2019s sign', '<code>directing.js</code> works it out from the pilot\u2019s place', 'kept, it becomes a status of the director'),
  ('Cold jet', 'fact <code>deckJets</code>', 'kept as it is, with its states; what it needs is new'),
@@ -270,14 +235,14 @@ REUSE = [
 POSTS = [
  ('Yellow', 'directs', 'walks ahead of the jet in a tow, guides pilots, watches at the foul line'),
  ('White', 'safety, LSO', 'walks at a wing tip, stands on the LSO platform'),
- ('Green', 'catapult and gear, hook runner', 'walks at a wing tip, chocks and tow bar, hook runner'),
+ ('Green', 'catapult and gear, hook runner', 'walks at a wing tip, chock man, bar man, hook runner'),
  ('Any of them for now', 'drives, fuels, loads', 'blue, brown, purple and red do this on a real ship. DCS gives us 24 people who walk, in yellow, white and green only'),
 ]
 
 KINDS = [ # kind, what must be true to open and to start, where they gather, posts, vehicle, things, longest wait, its end, built
- ('Tow', 'jet needs another place, nobody fuels or arms it', 'the tractor', 'driver, walkers, director if needed', 'tractor', 'tow bar, chocks', 'no limit: it looks for another way', 'the chocks are on, the bar is off the jet', 'in part'),
- ('Fuelling', 'jet STANDING, needs fuel, nobody tows or arms it', 'hose and jet', 'hose, jet', 'none', 'hose', '60 s', 'the hose is back', 'in part'),
- ('Arming', 'jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it', 'the weapons cart', 'two who push and load', 'weapons cart', 'weapons', '60 s', 'the cart is back', 'in part'),
+ ('Tow', 'jet needs another place, nobody fuels or arms it, a tow bar of its type is free', 'the tractor', 'driver; walkers, one of them bar man, one chock man; director if needed', 'tractor', 'tow bar, chocks', 'no limit: it looks for another way', 'the chocks are on, the bar is off the jet', 'in part'),
+ ('Fuelling', 'jet STANDING, needs fuel, nobody tows or arms it', 'hose and jet', 'hose man, one at the jet', 'none', 'hose', '60 s', 'the hose is back', 'in part'),
+ ('Arming', 'jet STANDING, chocks ON, needs weapons, fuel done, engines off, nobody tows it', 'the weapons cart', 'two loaders, they push the cart too', 'weapons cart', 'weapons', '60 s', 'the cart is back', 'in part'),
  ('Guiding a pilot', 'he may taxi, or he has landed', 'along his way', 'one director for each stretch', 'none', 'none', 'no limit: he holds at STOP', 'he is on the catapult or parked', 'in part'),
  ('Launch crew', 'the catapult is LAUNCHING', 'stations at the catapult', 'shooter, director, two white, two green', 'none', 'none', 'no limit', 'no more jets come to it', 'stations only'),
  ('Recovery watch', 'the landing area is being prepared', 'foul line and LSO platform', 'yellow, two hook runners, two LSOs', 'none', 'none', 'no limit', 'the landing area is closed', 'posts only'),

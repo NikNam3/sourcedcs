@@ -1,5 +1,5 @@
 """The deck board: the only thing the machines know of each other. (id, part, what stands there, who writes it, who reads it), machines by their letter, B D Y E the carrier's own, X a person at a panel.
-check() fails when a row of one machine needs another and no entry carries it, when a status has two writers, or when a line of a to-do list asks nobody or waits for nothing that exists."""
+check() fails when a row of one machine needs another and no entry carries it, when a status has two writers; flows.py checks the jobs' flows."""
 import re
 PARTS = [('order', 'Orders', 'from the panels'), ('task', 'Tasks', 'what somebody is to do'), ('status', 'Status', 'each about itself'), ('claim', 'Claims', 'who has what')]
 BOARD = [
@@ -7,7 +7,7 @@ BOARD = [
  ('crewTask', 'task', 'Crewman: post, thing to work on, pilot to guide', 'Q', 'PI'),
  ('vehicleTask', 'task', 'Vehicle: go there, pull', 'Q', 'K'),
  ('goal', 'task', 'Place to be, or what to stay beside', 'PK', 'M'),
- ('job', 'status', 'Job: kind, state, line of its list', 'Q', 'PKHCOWJADF'),
+ ('job', 'status', 'Job: kind, state, step of its flow', 'Q', 'PKHCOWJADF'),
  ('crewman', 'status', 'Crewman: state, post, what he carries', 'P', 'QKHCOWMI'),
  ('vehicle', 'status', 'Vehicle: state, place', 'K', 'QPHWJM'),
  ('towBar', 'status', 'Tow bar: which ends are connected', 'H', 'QPKCM'),
@@ -38,13 +38,8 @@ def needs(machines):
                     if n == 'E1': continue # the flight deck's page
                     assert n in known, ('no such row', r[0], n)
                     if n[0] != m['id']: yield (r[0], m['id'], n[0]) if isAfter else (r[0], n[0], m['id'])
-def check(machines, lists):
+def check(machines):
     for e in BOARD: assert e[1] != 'status' or len(e[3]) == 1, ('two write one status', e)
-    states = {m['id']: m['states'] for m in machines}
-    for l in lists:
-        for tasks, waits in l['lines']:
-            assert tasks and waits and all(who in 'PK' and between('Q', who) for who, _ in tasks), (l['id'], tasks)
-            assert all('room' in between('M', 'Q') if w == 'claim' else st in states[w] and between(w, 'Q') for w, st, _ in waits), (l['id'], waits)
     lost = [x for x in needs(machines) if not between(x[1], x[2])]; assert not lost, ('not on the board', lost)
 def named(machines, letters):
     by = {**{m['id']: m['name'] for m in machines}, **NAMES}; return 'all but ' + ', '.join(n for k, n in by.items() if k not in letters and k not in 'XBYE') if len(letters) > 9 else ', '.join(by[c] for c in letters)
