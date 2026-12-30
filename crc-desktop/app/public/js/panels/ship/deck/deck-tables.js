@@ -70,7 +70,8 @@ const hangarRow = (pick) => (j) => html`<tr class="can ${j.key === pick ? 'live'
 function warning(look) {
   const [stuck] = stuckOf(look);
   if (stuck) return `NO WAY ${stuck.side}${stuck.by.length ? `: ${stuck.by.join(' ')}` : ''}`;
-  const { inWay } = look.picture.deck, isNear = isSoon(look, comingOf(look));
+  const { inWay, troubled } = look.picture.deck, isNear = isSoon(look, comingOf(look));
+  if (troubled.length) return `NOT DONE: ${troubled.map(t => `${t.work} ${t.side}`).join(', ')}`; // broken off again and again
   return isNear && inWay.length ? `TAXI ROUTE ${inWay.length > MANY ? `${inWay.length} JETS` : inWay.join(' ')}` : '';
 }
 

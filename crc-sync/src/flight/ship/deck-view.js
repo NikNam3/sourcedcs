@@ -13,7 +13,7 @@
 //                a name is a side number (the rescue helicopter's too); of a pilot who has none yet the id of his ship aircraft; JET: no record of it
 //     lifts      { number: { by: [name], over: [name], isShut, isKept } }   who stands on an elevator or over its opening or is towed to it, who keeps it from moving now, and what else keeps it (deck/lifts.js liftUse, tows.js keepsLift)
 //     tows       { side: [[f, r], …] } the way of each tow · moving  { side: { f, r, h, done } } where each is on it, `done` 0 to 1 · waits  [side] of the tows that do not move: not begun, or held on their way
-//     noWay      { side: [name] } of those that wait, the ones for which there is no way, and who is in it ([]: nobody alone) · proposed  { aircraft id: catapult id } (deck-launch.js)
+//     noWay      { side: [name] } of those that wait, the ones for which there is no way, and who is in it ([]: nobody alone) · troubled  [{ work: TOW|FUEL|ARM, side }] broken off again and again · proposed  { aircraft id: catapult id } (deck-launch.js)
 
 const R = require('./deck/room.js');
 const G = require('./deck/geometry.js');
@@ -30,6 +30,11 @@ const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 const NO_MINUTES = Object.freeze({ LAUNCH: null, RECOVERY: null, BOTH: null }); // not worked out yet
 const tenth = (v) => Number(v.toFixed(1));
 const rounded = ({ f, r, h }) => ({ f: tenth(f), r: tenth(r), h: Math.round(h) });
+
+/** The work at a jet that was broken off three times or more (crew/schedule.js): it is tried again, but somebody has to look. */
+function troubledIn(crew) {
+  return Object.entries(crew?.tries ?? {}).filter(([, t]) => t.isForHandler).map(([id]) => ({ id, m: /^([TUL])(.+)$/.exec(id) })).filter(x => x.m).map(({ m }) => ({ work: { T: 'TOW', U: 'FUEL', L: 'ARM' }[m[1]], side: m[2] }));
+}
 
 function deckView(world, ship, lookups, now) {
   const handled = lookups.deckPlanOf(ship);
@@ -54,7 +59,7 @@ function deckView(world, ship, lookups, now) {
     moving: Object.fromEntries(Object.keys(deck?.jets ?? {}).filter(side => deck.jets[side].state === 'TOWED').map((side) => { const at = T.underWay(deck, side, now); return [side, { ...rounded(at), done: Number(at.done.toFixed(3)) }]; })),
     waits: Object.keys(all.jets).filter(side => all.jets[side].queue !== null || all.towed?.[side]?.isHeld),
     noWay: Object.fromEntries(Object.entries((isWaiting && think('blockers', { use })) || {}).filter(([side]) => all.jets[side].queue !== null).map(([side, by]) => [side, by.map(nameOf)])),
-    proposed: proposedCatapults(world, ship, lookups),
+    proposed: proposedCatapults(world, ship, lookups), troubled: troubledIn(deck?.crew ?? null),
   };
 }
 

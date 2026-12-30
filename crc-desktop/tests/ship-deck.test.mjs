@@ -155,6 +155,8 @@ test('the tables: what is in the way of what comes next is marked, and nothing b
   assert.equal(text(tables(look(), null).alarm), 'TAXI ROUTE 302');
   load((f) => { f.picture.deck.noWay = { 316: ['302', '321'] }; });
   assert.equal(text(tables(look(), null).alarm), 'NO WAY 316: 302 321');
+  load((f) => { f.picture.deck.noWay = {}; f.picture.deck.troubled = [{ work: 'TOW', side: '316' }]; });
+  assert.equal(text(tables(look(), null).alarm), 'NOT DONE: TOW 316');
 });
 
 test('a deck without cold jets: pilots are planned by hand, the keys for cold jets are off', () => {
