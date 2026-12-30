@@ -1,0 +1,76 @@
+'use strict';
+
+// The deck chief: which job begins now, and who does it. Pure. Two queues, as in an operating system: what is urgent at once by its rank, everything else by the latest time it can still begin
+// (least slack first). That time never moves, so whatever has waited long comes to the front: nothing starves behind work that came later.
+//   schedule({ needs, people, tools }, etaOf, now)   { begin: [{ need, posts: { post: id }, tools: { what: id } }], late: [{ need, why, at }], heldFor }
+//   Need     { id, kind, openedAt, dueAt, notBefore, isFirst, frees: [need id] }   `dueAt` when it has to be done, null: as its kind says · `frees` those that cannot begin before this one is done: it is as urgent as they are, and they wait
+//   people   [{ id, jacket, until, isStandby, lane }]   `until` null: free, else about when; Infinity: nobody knows · tools [{ id, what, until, isStandby }]
+//   etaOf(person, need, post)   ms, Infinity: he does not get there
+// - A job gets everybody and everything at once or nobody: two half teams would wait for each other for ever.
+// - The first job that finds too few keeps those it will have: smaller ones may take them only when they are done before it could begin (backfilling). So a big one is never put off by many small ones.
+// - One tractor stays free or on standby for a landing (CV NATOPS 7.4.6); so many people stay out of the lane NOW while planned work waits.
+
+const { KINDS } = require('./kinds.js');
+const { match } = require('./match.js');
+
+const SPARE = Object.freeze({ TRACTOR: 1 }), KEEP = Object.freeze({ YELLOW: 1, OTHER: 3 }), MOST_RANK_FREE = 1; // a crash and the crews of launch and landing take whom they need
+
+const isNow = (need, by, seen = []) => KINDS[need.kind].lane === 'NOW' || (need.frees ?? []).some(id => by[id] && !seen.includes(id) && isNow(by[id], by, [...seen, id]));
+/** The last moment it can begin, or that of what waits for it. */
+function latestOf(need, by, seen = []) {
+  const k = KINDS[need.kind], own = (need.dueAt ?? need.openedAt + k.dueMs) - k.workMs;
+  return Math.min(own, ...(need.frees ?? []).filter(id => by[id] && !seen.includes(id)).map(id => latestOf(by[id], by, [...seen, id]) - k.workMs));
+}
+const rankOf = (need) => KINDS[need.kind].rank ?? 9;
+
+function ordered(needs) {
+  const by = Object.fromEntries(needs.map(n => [n.id, n])), all = needs.map(need => ({ need, isUrgent: isNow(need, by), latest: latestOf(need, by) }));
+  return all.sort((a, b) => b.isUrgent - a.isUrgent || (a.isUrgent ? rankOf(a.need) - rankOf(b.need) : Boolean(b.need.isFirst) - Boolean(a.need.isFirst)) || a.latest - b.latest || a.need.openedAt - b.need.openedAt || (a.need.id < b.need.id ? -1 : 1));
+}
+
+/** Everybody and everything for it out of those, or null and what is short. */
+function teamOf(need, people, tools, etaOf) {
+  const k = KINDS[need.kind], has = {};
+  for (const what of k.tools) { const t = tools.find(x => x.what === what && !Object.values(has).includes(x.id)); if (!t) return { short: what }; has[what] = t.id; }
+  const posts = match(k.posts, people, (m, p) => etaOf(m, need, p));
+  return posts ? { posts, tools: has } : { short: 'PEOPLE' };
+}
+
+const groupOf = (m) => (m.jacket === 'YELLOW' ? 'YELLOW' : 'OTHER');
+/** Whether planned work would be left without the few that are its own. */
+function takesLast(ids, people) {
+  return Object.entries(KEEP).some(([g, n]) => { const mine = people.filter(m => groupOf(m) === g); return mine.some(m => ids.has(m.id)) && mine.filter(m => !ids.has(m.id) && (m.until === null || m.lane === 'PLANNED')).length < n; });
+}
+
+/** When it will have all it needs, and whom: those at work come free one after the other. */
+function heldFor(need, people, tools, etaOf, now) {
+  const times = [...new Set([...people, ...tools].map(x => x.until).filter(t => t !== null && Number.isFinite(t)))].sort((a, b) => a - b);
+  for (const at of times) {
+    const by = (x) => x.until === null || x.until <= at, team = teamOf(need, people.filter(by), tools.filter(by), etaOf);
+    if (!team.short) return { need: need.id, at: Math.max(at, now), ids: new Set([...Object.values(team.posts), ...Object.values(team.tools)]) };
+  }
+  return null;
+}
+
+function schedule({ needs, people, tools }, etaOf, now) {
+  const begin = [], late = [], taken = new Set(), isPlannedWaiting = needs.some(n => KINDS[n.kind].lane === 'PLANNED'), blocked = new Set(needs.flatMap(n => n.frees ?? []));
+  let held = null;
+  for (const { need, isUrgent, latest } of ordered(needs).filter(({ need }) => (need.notBefore ?? 0) <= now && !blocked.has(need.id))) {
+    const k = KINDS[need.kind], isThere = (x) => !taken.has(x.id) && (x.until === null || (isUrgent && x.isStandby && !k.isStandby));
+    const mayUse = (x) => !held?.ids.has(x.id) || now + k.workMs <= held.at;
+    const free = people.filter(m => isThere(m) && mayUse(m)), spare = (what) => tools.filter(t => t.what === what && !taken.has(t.id) && (t.until === null || t.isStandby)).length;
+    const isShort = !isUrgent && k.tools.find(what => spare(what) <= (SPARE[what] ?? 0));
+    let team = isShort ? { short: isShort } : teamOf(need, free, tools.filter(t => isThere(t) && mayUse(t)), etaOf);
+    if (!team.short && isUrgent && rankOf(need) > MOST_RANK_FREE && isPlannedWaiting && takesLast(new Set(Object.values(team.posts)), people.filter(m => !taken.has(m.id)))) team = { short: 'PEOPLE' };
+    if (!team.short) { begin.push({ need: need.id, posts: team.posts, tools: team.tools }); for (const id of [...Object.values(team.posts), ...Object.values(team.tools)]) taken.add(id); continue; }
+    held ??= heldFor(need, people.filter(m => !taken.has(m.id)), tools.filter(t => !taken.has(t.id)), etaOf, now);
+    if (latest <= now) late.push({ need: need.id, why: team.short, at: held?.need === need.id ? held.at : null });
+  }
+  return { begin, late, heldFor: held && { need: held.need, at: held.at } };
+}
+
+const FIRST_MS = 60_000, MOST_MS = 10 * 60_000;
+/** A job that was broken off is tried again later each time; from the third time on HANDLER sees it. */
+const againAfter = (tries, now) => ({ notBefore: now + Math.min(MOST_MS, FIRST_MS * 2 ** Math.max(0, tries - 1)), isForHandler: tries >= 3 });
+
+module.exports = { schedule, ordered, againAfter };
