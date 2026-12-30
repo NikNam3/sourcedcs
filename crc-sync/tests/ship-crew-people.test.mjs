@@ -57,16 +57,17 @@ test('nothing to do: he stays, goes to his own, and in a long break to the islan
   assert.deepEqual([I.groupOf({ jacket: 'BROWN', cat: null }), I.groupOf({ jacket: 'GREEN', cat: '3' })], ['captains', 'catapult3']);
 });
 
-test('they stand in twos to fours who face each other, nobody on top of another', () => {
-  for (let n = 1; n <= 24; n += 1) {
-    const at = Object.values(I.standsOf({ f: 10, r: 5, along: 30 }, Array.from({ length: n }, (_, i) => `P${i}`), { seed: `s${n}` }));
-    assert.equal(at.length, n);
-    for (const a of at) {
-      const near = at.filter(b => b !== a).map(b => Math.hypot(a.f - b.f, a.r - b.r)).sort((x, y) => x - y);
-      assert.ok(near.length === 0 || (near[0] >= 0.7 && near[0] < 2.2), `${n}: ${near[0]}`);
-    }
+test('they stand about in loose groups of up to four, well apart, never in a crowd', () => {
+  const there = [];
+  for (let n = 0; n < 24; n += 1) { // each takes the first good place, as he walks up
+    const spots = []; for (let f = 0; f <= 30; f += 0.7) for (let r = 0; r <= 14; r += 0.7) if (there.every(o => Math.hypot(o.p.f - f, o.p.r - r) >= 1.4)) spots.push({ f, r });
+    const p = spots.find(q => I.standAt(q, there) === 'JOIN') ?? spots.find(q => I.standAt(q, there) === 'NEW');
+    assert.ok(p, `no place for number ${n}`);
+    there.push({ id: `P${n}`, p });
   }
-  assert.deepEqual(I.standsOf({ f: 0, r: 0 }, ['a', 'b']), I.standsOf({ f: 0, r: 0 }, ['b', 'a']));
+  const groups = []; for (const a of there) { const mine = groups.filter(g => g.some(b => Math.hypot(a.p.f - b.p.f, a.p.r - b.p.r) <= 2)); for (const g of mine) groups.splice(groups.indexOf(g), 1); groups.push([a, ...mine.flat()]); }
+  assert.ok(groups.every(g => g.length <= 4), groups.map(g => g.length).join());
+  assert.ok(groups.filter(g => g.length === 1).length <= 1, groups.map(g => g.length).join());
 });
 
 const quiet = { landingArea: 'CLOSED', recoveryInMin: null, launching: [], isTurning: false, startInMin: null, wires: null };

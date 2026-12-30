@@ -29,9 +29,10 @@ function idleRoad(deck, id, m, isGround, quietMs, now, road) {
   const p = deck.crew.people[id], kind = I.placeOfIdle({ id, idleSince: p.idleSince }, now, quietMs), at = M.placeOf(m, now), { plan } = deck;
   if (kind === 'STAY' && isGround(at)) return null;
   const anchor = plan.teams.groups[I.groupOf(p)], isThere = (q) => (kind === 'GROUP' && anchor ? G.gap(point(anchor), q) <= GROUP_M : G.toEdge(plan.island, q) <= ISLAND_M);
-  const others = M.allOf(deck.teams).filter(([x, o]) => x !== id && o.role !== 'CART').map(([, o]) => ({ p: o.way ? o.way.at(-1) : o.at, m: Math.max(IDLE_APART_M, apart(o.role, m.role)) })), isGood = (q) => isGround(q) && others.every(o => G.gap(o.p, q) >= o.m);
-  if (isThere(at) && isGround(at)) return null;
-  return road(m, q => isThere(q) && isGood(q)) ?? (isGround(at) ? null : road(m, isGood));
+  const others = M.allOf(deck.teams).filter(([x, o]) => x !== id && o.role !== 'CART').map(([x, o]) => ({ id: x, isPerson: Boolean(deck.crew.people[x]), p: o.way ? o.way.at(-1) : o.at, m: Math.max(IDLE_APART_M, apart(o.role, m.role)) })), isGood = (q) => isGround(q) && others.every(o => G.gap(o.p, q) >= o.m);
+  const people = others.filter(o => o.isPerson && G.gap(o.p, at) < 60), stands = (q, how) => isThere(q) && isGood(q) && I.standAt(q, people) === how;
+  if (isThere(at) && isGround(at) && !I.isCrowded(at, people)) return null;
+  return road(m, q => stands(q, 'JOIN')) ?? road(m, q => stands(q, 'NEW')) ?? (isThere(at) && isGround(at) ? null : road(m, q => isThere(q) && isGood(q)) ?? (isGround(at) ? null : road(m, isGood)));
 }
 
 function walkChange(deck, use, now, quietMs) {

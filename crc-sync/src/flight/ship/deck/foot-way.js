@@ -17,7 +17,7 @@ const P = require('./pilot-way.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12, UNDER_M = 18;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12, UNDER_M = 18, MOST_ENDS = 4, BAD_M = 1.2;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -128,11 +128,18 @@ function roadFor(deck, mover, goal, use, now, { except = [] } = {}) {
   if (start === null || (isPoint && (end === null || G.gap(at(end), goal) > 2.5))) return null;
   if (isPoint && !(room.isOpenEnd(goal) && room.isFree(goal))) return null;
   if (isPoint && joined(room.blocked, start)[end] !== 2) return null;
-  const isEnd = isPoint ? i => i === end : i => goal(at(i)) && room.isOpenEnd(at(i));
+  const bad = [], isEnd = isPoint ? i => i === end : i => goal(at(i)) && room.isOpenEnd(at(i)) && bad.every(p => G.gap(p, at(i)) >= BAD_M);
   for (const s of LATER_S) {
     if (Array.from({ length: s }, (_, i) => i).some(i => room.isMet(from, i * 1000))) break; // he cannot wait here
-    const cells = search(room, start, isEnd, isPoint ? at(end) : null, msPerM, s * 1000);
-    if (!cells || (isPoint && !room.isLeftAlone(goal, s * 1000 + cells.length * CELL_M * msPerM))) continue; // nor where a tow comes, or is held, or somebody has still to walk
+    let cells = null;
+    for (let n = 0; n < (isPoint ? 1 : MOST_ENDS); n += 1) { // nor where a tow comes, or is held, or somebody has still to walk
+      cells = search(room, start, isEnd, isPoint ? at(end) : null, msPerM, s * 1000);
+      const last = cells && (isPoint ? goal : cells.at(-1) ?? from);
+      if (!cells || room.isLeftAlone(last, s * 1000 + cells.length * CELL_M * msPerM)) break;
+      bad.push(last);
+      cells = null;
+    }
+    if (!cells) continue;
     const full = [{ f: from.f, r: from.r }, ...cells, ...(isPoint ? [{ f: goal.f, r: goal.r }] : [])].filter((p, i, a) => i === 0 || G.gap(p, a[i - 1]) > 0.05), short = straightened(full, room, msPerM, s * 1000);
     const way = [short, full].find(w => isUnmet(w, room, msPerM, s * 1000));
     if (!way) continue;
