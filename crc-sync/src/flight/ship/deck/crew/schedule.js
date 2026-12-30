@@ -5,7 +5,7 @@
 //   schedule({ needs, people, tools }, etaOf, now)   { begin: [{ need, posts: { post: id }, tools: { what: id } }], late: [{ need, why, at }], heldFor }
 //   Need     { id, kind, openedAt, dueAt, notBefore, isFirst, frees: [need id] }   `dueAt` when it has to be done, null: as its kind says · `frees` those that cannot begin before this one is done: it is as urgent as they are, and they wait
 //   people   [{ id, jacket, until, isStandby, lane }]   `until` null: free, else about when; Infinity: nobody knows · tools [{ id, what, until, isStandby }]
-//   etaOf(person or tool, need, post)   ms, Infinity: he does not get there
+//   etaOf(person or tool, need, post, tools)   ms; `tools` { what: id } those of the team, Infinity: he does not get there
 // - A job gets everybody and everything at once or nobody: two half teams would wait for each other for ever.
 // - The first job that finds too few keeps those it will have: smaller ones may take them only when they are done before it could begin (backfilling). So a big one is never put off by many small ones.
 // - One tractor stays free or on standby for a landing (CV NATOPS 7.4.6); so many people stay out of the lane NOW while planned work waits.
@@ -32,7 +32,7 @@ function ordered(needs) {
 function teamOf(need, people, tools, etaOf) {
   const k = KINDS[need.kind], has = {};
   for (const what of k.tools) { const t = tools.filter(x => x.what === what && !Object.values(has).includes(x.id)).map(x => ({ id: x.id, eta: etaOf(x, need, null) })).sort((a, b) => a.eta - b.eta)[0]; if (!t) return { short: what }; has[what] = t.id; }
-  const posts = match(k.posts, people, (m, p) => etaOf(m, need, p));
+  const posts = match(k.posts, people, (m, p) => etaOf(m, need, p, has));
   return posts ? { posts, tools: has } : { short: 'PEOPLE' };
 }
 
@@ -62,7 +62,7 @@ function schedule({ needs, people, tools }, etaOf, now) {
     const isShort = !isUrgent && k.tools.find(what => spare(what) <= (SPARE[what] ?? 0));
     let team = isShort ? { short: isShort } : teamOf(need, free, tools.filter(t => isThere(t) && mayUse(t)), etaOf);
     if (!team.short && isUrgent && rankOf(need) > MOST_RANK_FREE && isPlannedWaiting && takesLast(new Set(Object.values(team.posts)), people.filter(m => !taken.has(m.id)))) team = { short: 'PEOPLE' };
-    if (!team.short && k.more) { // whoever is free and not kept for another
+    if (!team.short && k.more && (k.lane === 'NOW' || need.isFirst || !needs.some(n => n.id !== need.id && !begin.some(b => b.need === n.id) && KINDS[n.kind].lane === 'PLANNED'))) { // whoever is free and not kept for another; planned work that waits needs them more
       const has = new Set(Object.values(team.posts)), others = free.filter(m => !has.has(m.id) && m.until === null && k.more.jackets.includes(m.jacket)).map(m => ({ m, eta: etaOf(m, need, k.posts[0]) })).filter(x => Number.isFinite(x.eta)).sort((a, b) => a.eta - b.eta).slice(0, k.more.most);
       others.forEach(({ m }, i) => { team.posts[`${k.more.id}${i + 2}`] = m.id; });
     }

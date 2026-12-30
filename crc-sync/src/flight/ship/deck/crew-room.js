@@ -54,7 +54,8 @@ function postsAt(deck, jet, job, now, isReached = () => true) {
   const { plan } = deck, others = [...standingOn(deck).filter(o => o.side !== jet.side), ...towedOn(deck).filter(s => s !== jet.side).map(s => ({ ...T.underWay(deck, s, now), type: deck.jets[s].type }))].filter(o => G.gap(o, jet) < NEAR_M * 1.5);
   const comesBy = sweeper(deck, now, jet.side), here = placesOf(deck, now), own = [job.tug, ...job.people];
   const taken = M.allOf(deck.teams).filter(([id, m]) => !own.includes(id) && m.side !== null && m.side !== jet.side).map(([id, m]) => ({ p: M.isMoving(m, now) ? m.way.at(-1) : here[id], role: m.role })); // where those at other jets are, or will be
-  const isOpen = (p, need) => G.isOnDeck(plan, p) && (need > 1 || isReached(p)) && Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) >= (need < 1 ? 0.5 : need) && [...others, jet].every(o => awayFrom(o, p) >= need);
+  const away = Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK').map(no => plan.elevators[no].opening);
+  const isOpen = (p, need) => G.isOnDeck(plan, p) && !away.some(o => G.isInside(o, p)) && (need > 1 || isReached(p)) && Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) >= (need < 1 ? 0.5 : need) && [...others, jet].every(o => awayFrom(o, p) >= need);
   const pick = (list, need, role) => {
     const free = list.filter(p => isOpen(p, need) && taken.every(t => G.gap(t.p, p) >= apart(t.role, role))), p = free.find(q => !comesBy(q, need)) ?? free[0] ?? null;
     if (p) taken.push({ p, role });

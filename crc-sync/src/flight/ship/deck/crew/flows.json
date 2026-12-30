@@ -1,7 +1,7 @@
 [
  {"id": "T", "name": "Tow", "goal": "410 to elevator 2", "start": "bar", "steps": {
   "bar": {"act": "call", "flow": "BAR", "with": "tractor, type of the jet", "next": "beside"},
-  "beside": {"act": "go", "who": "all walkers", "where": "beside the tractor", "next": "toJet"},
+  "beside": {"act": "go", "who": "bar man", "where": "beside the tractor", "next": "toJet"},
   "toJet": {"act": "go", "who": "tractor", "where": "nose of the jet", "next": "connect"},
   "connect": {"act": "work", "who": "bar man", "thing": "H", "state": "CONNECTED", "next": "tips"},
   "tips": {"act": "go", "who": "all walkers", "where": "nose and wing tips of the jet", "next": "way"},
@@ -83,7 +83,8 @@
   "end": {"act": "end"}}},
  {"id": "FOD", "name": "FOD walk", "goal": "the ship", "note": "Before flying begins everybody walks the deck in one line, bow to stern, and looks for loose parts (NATOPS 3.4). Only while no engine runs and the landing area is closed.", "start": "line", "steps": {
   "line": {"act": "go", "who": "everybody", "where": "their places in the line at the bow", "next": "walk"},
-  "walk": {"act": "go", "who": "everybody", "where": "their places in the line at the stern", "next": "end"},
+  "walk": {"act": "go", "who": "everybody", "where": "their places in the line, 12 m on", "next": "isStern"},
+  "isStern": {"act": "ask", "question": "Is the line at the stern?", "look": {"of": "M", "is": "AT THE STERN"}, "yes": "end", "no": "walk"},
   "end": {"act": "end"}}},
  {"id": "ELEV", "name": "Elevator crew", "goal": "elevator 2", "note": "A director and an operator at each elevator that is to move (NATOPS 7.5.2).", "start": "post", "steps": {
   "post": {"act": "go", "who": "director and operator", "where": "beside the elevator, clear of its edge", "next": "rests"},

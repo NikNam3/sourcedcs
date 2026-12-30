@@ -34,4 +34,4 @@ Two wing watchers go to the place of a towed jet that is to stand nearer than 1.
 
 ## Not built yet
 
-The crash crew comes when DCS says an aircraft on deck has crashed, and stays until DCS shows it no more; how long that is was not measured. `calls.js` is tested but connected to nothing: sound is DCS's half. HANDLER cannot remove a jet by hand yet. Nothing of it was tried in DCS.
+The crash crew comes when DCS says an aircraft on deck has crashed, and stays until DCS shows it no more; how long that is was not measured. `calls.js` is tested but connected to nothing: sound is DCS's half. Nothing of it was tried in DCS.

@@ -4,6 +4,7 @@
 //   roadFor(deck, mover, goal, use, now, { except })   { way: [{ f, r }, …], since, long } or null: no way. `goal` a point, or a function p => whether it will do. `since`: when it sets out, later where
 //                                                      somebody comes by first. `except`: the ids nobody has to keep clear of
 //   isCaught(deck, mover, now)   a tow comes upon him on his way in the next seconds: he needs another
+//   isCorner(plan, p)          one gets away from there only over an elevator
 //   isShut(deck, use, p)       nobody goes there: off the deck, a landing area that is READY, a catapult that launches, an elevator that is away
 // Everyone keeps clear of every aircraft by its true outline (crew-room.js), of a tow where it will be when he gets there, and of the others.
 
@@ -11,7 +12,7 @@ const G = require('./geometry.js');
 const M = require('./movers.js');
 const C = require('./crew-near.js');
 const { towsAhead, isAtTug } = require('./crew-room.js');
-const { CELL_M, N, N_F, N_R, STEPS, at, edgeAt, eachNear, joined, openFor } = require('./foot-grid.js');
+const { CELL_M, N, N_F, N_R, STEPS, at, edgesOf, edgeAt, eachNear, joined, openFor } = require('./foot-grid.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 const P = require('./pilot-way.js');
 
@@ -60,6 +61,19 @@ function roomFor(deck, mover, use, now, except) {
     return true;
   };
   return { blocked, isMet, isFree, isOpenEnd, isLeftAlone };
+}
+
+const CORNERS = new WeakMap(), ROOMY_M = 2.3; // plan -> the cells one gets to with room to spare and not over an elevator
+/** Whether one who stands there can leave only over an elevator, or through a gap beside one: whoever has nothing to do would be shut in when it goes down. */
+function isCorner(plan, p) {
+  if (!CORNERS.has(plan)) {
+    const openings = Object.values(plan.elevators).map(e => e.opening), [f, r] = plan.teams.rack, blocked = Uint8Array.from(edgesOf(plan), (m, i) => (m < ROOMY_M || openings.some(o => G.isInside(o, at(i)) || G.toEdge(o, at(i)) < ROOMY_M) ? 1 : 0));
+    CORNERS.set(plan, joined(blocked, openCell(blocked, { f, r })));
+  }
+  const open = CORNERS.get(plan);
+  let is = true;
+  eachNear(p, ROOMY_M * 1.2, (i) => { if (open[i] === 2) is = false; });
+  return is;
 }
 
 /** The nearest cell that is not blocked. */
@@ -165,4 +179,4 @@ function isCutOff(deck, mover, now) {
   });
 }
 
-module.exports = { roadFor, isShut, isCaught, isCutOff };
+module.exports = { roadFor, isShut, isCaught, isCutOff, isCorner };

@@ -11,14 +11,14 @@ const { needOf, awayFrom, standingOn, roomOnDeck, beside, apart, noseOf, NEED_M 
 const { at, eachNear, joined, openFor } = require('../foot-grid.js');
 const { TYPES, typeOf } = require('../types.js');
 const { stepOf, directorsOf } = require('./state.js');
-const { whoIs } = require('./kinds.js');
+const { lineAhead } = require('./sweep.js');
+const { whoOf } = require('./kinds.js');
 
 const NEAR_M = 24, FAR_M = 45, ALONG_M = Object.freeze([4, 6, 2, 0, 8, 10, -3, -8]), OUT_M = Object.freeze([0, 1.5, 3]);
 const FUEL_AT = Object.freeze([{ role: 'HANDLER', m: 0, r: 0 }, { role: 'HANDLER', m: -1.6, r: 0.3 }]), CART_AT = Object.freeze([{ role: 'CART', m: 0, r: 0 }]);
 const ROUND_TUG = Object.freeze([[0, -2.8], [-2.6, -2.4], [2.6, -2.4], [0, 2.8], [-3.4, 0], [3.4, 0], [-2.6, 2.4], [2.6, 2.4]]), ROUND_CART = Object.freeze([[-1.9, 0.6], [-1.9, -0.6], [1.9, 0.6], [1.9, -0.6], [0.6, -1.9], [-0.6, -1.9]]);
 const LANDING = Object.freeze({ watch: 'P41', hook1: 'P45', hook2: 'P46', lso1: 'P43', lso2: 'P44' });
 const RACK = Object.freeze([0, 5, -5, 10, -10]);
-const ROW = Object.freeze({ bowF: 150, sternF: -145, most: 16 });
 
 const point = ([f, r]) => ({ f, r });
 const unitOf = (deck, side) => deck.units.find(u => u.unit === deck.jets[side]?.unit) ?? null;
@@ -75,19 +75,20 @@ function edgeNear(deck, from, isOpen) {
   hull.forEach(([f, r], i) => { const [f2, r2] = hull[(i + 1) % hull.length], long = Math.hypot(f2 - f, r2 - r); for (let m = 0; m < long; m += 1.5) { const k = m / long, q = { f: (f + (f2 - f) * k) * 0.99, r: (r + (r2 - r) * k) * 0.965 }; if (roomOnDeck(deck, q) >= 0.2 && isOpen(q, 'HANDLER') && (!best || G.gap(q, from) < G.gap(best, from))) best = q; } });
   return best;
 }
-/** A line across the deck, from side to side of it at that place. */
-function lineAt(plan, f, n) {
-  const rs = []; for (let r = -44; r <= 44; r += 0.5) if (G.isOnDeck(plan, { f, r })) rs.push(r);
-  const a = Math.min(...rs) + 2, b = Math.max(...rs) - 2;
-  return Array.from({ length: n }, (_, i) => ({ f, r: a + (b - a) * i / (n - 1) }));
+const atJet = (deck, job, jet, tug, now) => C.postsAt(deck, jet, { tug, people: [job.posts.director, job.posts.bar, job.posts.chocks] }, now, reachedOn(deck));
+/** Only one goes to the tractor and with it; the others walk to the jet meanwhile, not to where the tractor stood. */
+function ahead(deck, job, jet, tug, now) {
+  if (!jet || !job.posts.director) return {};
+  const all = atJet(deck, job, jet, tug, now);
+  return Object.fromEntries([job.posts.director, job.posts.chocks].map(id => [id, all[id]]));
 }
 
 const AT = Object.freeze({
   T: ({ deck, now, job, ids, tug, jet, isOpen, step }) => {
-    if (step === 'beside') return shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(deck.teams.tugs[tug], now).f + f, r: M.placeOf(deck.teams.tugs[tug], now).r + r })), isOpen);
-    return jet ? C.postsAt(deck, jet, { tug, people: [job.posts.director, job.posts.bar, job.posts.chocks] }, now, reachedOn(deck)) : none(ids); // all go at once, as they do: the tug is not waited for to set out
+    if (step === 'beside') return { ...ahead(deck, job, jet, tug, now), ...shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(deck.teams.tugs[tug], now).f + f, r: M.placeOf(deck.teams.tugs[tug], now).r + r })), isOpen) };
+    return jet ? atJet(deck, job, jet, tug, now) : none(ids); // all go at once, as they do: the tug is not waited for to set out
   },
-  BAR: ({ deck, ids, isOpen }) => shared(ids, RACK.map(m => ({ f: deck.plan.teams.rack[0] + m, r: deck.plan.teams.rack[1] })), isOpen, 'TUG'),
+  BAR: ({ deck, ids, isOpen, job, jet, tug, now }) => ({ ...ahead(deck, job, jet, tug, now), ...shared(ids, RACK.map(m => ({ f: deck.plan.teams.rack[0] + m, r: deck.plan.teams.rack[1] })), isOpen, 'TUG') }),
   U: ({ deck, job, jet, isOpen }) => { const isReached = jet && reachedOn(deck); return named([job.posts.hose, job.posts.port], jet && sidePosts(jet, (p, role) => isReached(p) && isOpen(p, role), FUEL_AT)); },
   HOSE: ({ deck, ids, jet, now, job, isOpen }) => named(ids, [edgeNear(deck, jet ?? M.placeOf(deck.teams.people[job.posts.hose], now), isOpen)]),
   L: ({ deck, now, job, step, jet, isOpen }) => {
@@ -106,7 +107,7 @@ const AT = Object.freeze({
   R: ({ deck, job, ids, step, jet, isOpen }) => (step === 'toHook' ? shared(ids, [[-noseOf(jet ?? {}) - 4, 3], [-noseOf(jet ?? {}) - 4, -3], [-noseOf(jet ?? {}) - 6, 0]].map(([m, r]) => jet && beside(jet, m, r)).filter(Boolean), isOpen)
     : Object.fromEntries(Object.entries(job.posts).map(([p, id]) => [id, point(deck.plan.teams.landing[LANDING[p]])]))),
   HOT: ({ deck, now, tug, ids, step, isOpen }) => { const t = deck.crew.tools[tug]; return step === 'place' ? { [tug]: t.home } : shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(t, now).f + f, r: M.placeOf(t, now).r + r })), isOpen); },
-  FOD: ({ deck, ids, step }) => { const line = lineAt(deck.plan, step === 'line' ? ROW.bowF : ROW.sternF, ROW.most); return named([...ids].sort((a, b) => M.placeOf(deck.teams.people[a], 0).r - M.placeOf(deck.teams.people[b], 0).r), line); },
+  FOD: ({ deck, ids, step, isOpen, now }) => lineAhead(deck, ids, step !== 'walk', (isReached => (p, role) => isReached(p) && isOpen(p, role))(reachedOn(deck)), now),
   ELEV: ({ deck, job, ids, isOpen }) => {
     const { opening } = deck.plan.elevators[job.about], list = opening.flatMap(([f, r], i) => { const [f2, r2] = opening[(i + 1) % opening.length], long = Math.hypot(f2 - f, r2 - r), out = []; for (let m = 1; m < long; m += 2) for (const s of [1.6, -1.6, 2.6, -2.6]) out.push({ f: f + (f2 - f) * m / long + s * (r2 - r) / long, r: r + (r2 - r) * m / long - s * (f2 - f) / long }); return out; });
     return shared(ids, list.filter(p => !G.isInside(opening, p) && G.toEdge(opening, p) > 1.2), isOpen);
@@ -116,7 +117,7 @@ const AT = Object.freeze({
 });
 
 function goalsFor(deck, use, now, id, job) {
-  const f = stepOf(job), flow = f && AT[f.flow] ? f.flow : job.kind, ids = f?.who ? whoIs(job.kind, f.who)?.map(x => job.posts[x] ?? job.tools[x]) ?? [] : Object.values(job.posts), tug = job.tools.TRACTOR ?? null;
+  const f = stepOf(job), flow = f && AT[f.flow] ? f.flow : job.kind, ids = f?.who ? whoOf(job, f.who) : Object.values(job.posts), tug = job.tools.TRACTOR ?? null;
   const own = [...Object.values(job.posts), ...Object.values(job.tools)], isJet = !['S', 'R', 'HOT', 'FOD', 'ELEV'].includes(job.kind), jet = isJet ? placeOfJet(deck, job.about) : null;
   return AT[flow]({ deck, use, now, id, job, ids, tug, jet, step: f?.step ?? null, isOpen: openAt(deck, now, own) });
 }

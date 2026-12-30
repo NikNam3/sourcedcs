@@ -141,6 +141,7 @@ function crewInputs(world, ship, deck, tugs, use, now, think, as, going) {
   const round = Object.values(deck.jets).some(j => j.state === 'TOWED') ? think('reroute', { use, now }) : null, follow = round ? followDue(deck, round.side, now) : null;
   if (follow) return as('deckTeams', [follow]);
   const windows = windowsOf(world, ship).filter(isAhead).sort((a, b) => a.startAt - b.startAt), due = crewDue(deck, { tugs, use, going, windows, now, think, quietMs: quietMs(world, ship, use, now) });
+  if (due.isAgain) return as('deckFirst', [['begun', {}]]);
   return [...as('deckTeams', due.crew), ...as('deckJets', due.jets), ...(due.crew.length || due.jets.length ? [] : as('deckFirst', askedDone(deck)))];
 }
 

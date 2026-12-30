@@ -12,8 +12,8 @@ const { leadIn } = require('../pilot-way.js');
 const { isDone: isAtEnd, PASSED_M, OFF_M } = require('../directing.js');
 const { newValues, changesFrom, stepOf, keyOf, isAt, viewOf, roleOf } = require('./state.js');
 const { FLOWS } = require('./flows.js');
-const { tick } = require('./jobs.js');
-const { whoIs, KINDS } = require('./kinds.js');
+const { tick, letGoOf } = require('./jobs.js');
+const { whoOf, KINDS } = require('./kinds.js');
 const { boardOf, begun, isTowEnded } = require('./board.js');
 const { needsOf, servicesFor } = require('./needs.js');
 const { goalsFor, unitOf, placeOfJet } = require('./places.js');
@@ -76,7 +76,7 @@ function placed(deck, use, now) {
     if (f && act !== 'go' && !(job.kind === 'R' && f.step === 'isClosed')) continue;
     if (isAt(job, 'T', 'pull')) continue;
     const members = membersOf(job).filter(x => values.tools[x]?.what !== 'HOSE'), isGiven = members.some(x => (values.people[x] ?? values.tools[x]).goalOf === key), isAny = members.some(x => { const m = values.people[x] ?? values.tools[x]; return m.goalOf === key && m.goal === null; });
-    if (isGiven && !(isAny && Math.floor(now / 1000) % 5 === 0)) continue;
+    if (isGiven && !(isAny && job.kind !== 'FOD' && Math.floor(now / 1000) % 5 === 0)) continue;
     const goals = goalsFor(on(deck, values), use, now, id, f ? { ...job, at: [...job.at.slice(0, -1), { ...f, who: FLOWS[f.flow].steps[f.step].who }] } : job);
     values = withMovers(values, Object.fromEntries(Object.entries(goals).filter(([x]) => values.people[x] || values.tools[x]).map(([x, goal]) => [x, { goal, goalOf: key }])));
   }
@@ -99,7 +99,7 @@ function onceDone(values, said, before) {
   return out;
 }
 
-const idsOf = (job, who) => (who ? whoIs(job.kind, who).map(x => job.posts[x] ?? job.tools[x]).filter(Boolean) : []);
+const idsOf = (job, who) => (who ? whoOf(job, who).filter(Boolean) : []);
 
 /** The next jet to be towed that has a way, so that no team waits beside one that has none. */
 function nextTow(deck, use, now, think) {
@@ -128,6 +128,10 @@ function towInputs(deck, next, use, now, think) {
 
 function crewDue(deck, { tugs, use, going, windows, now, think, quietMs }) {
   if (Object.values(deck.crew.tools).filter(t => t.what === 'TRACTOR').length !== tugs) return { crew: [['begin', { values: newValues(deck.plan, tugs) }]], jets: [] };
+  if (deck.asked?.again.length) { // HANDLER: they let go of him first, then the chief sees anew what he needs
+    const dropped = changesFrom(deck.crew, letGoOf(deck.crew, deck.asked.again, now));
+    return { crew: dropped ? [['change', { changes: dropped }]] : [], jets: [], isAgain: !dropped };
+  }
   const before = deck.crew, next = nextTow(deck, use, now, think);
   let d = on(deck, broughtBy(deck, now));
   d = on(d, guided(d, going, use, now, think));

@@ -7,6 +7,7 @@
 //   SPARE 403 · DOWN 403 · X SPARE · X DOWN   ready for a pilot whose jet breaks; broken
 //   RESPOT LAUNCH|RECOVERY|BOTH          the deck is set for that · DECK AUTO|HAND   the system works it, or HANDLER alone
 //   FIRST 403 · X FIRST 403              its tow, fuel and weapons before all other planned work · FODWALK · X FODWALK
+//   REMOVE 304 · X REMOVE 304            a pilot's aircraft: he is warned, and a minute later it is taken off the deck · AGAIN 304   the crew begins anew with him
 
 const { grammarOf, missingWord, noMoreThan, extraWord } = require('./words.js');
 const { placeAt } = require('../ship/deck/geometry.js');
@@ -37,5 +38,6 @@ module.exports = {
   deckJets: grammarOf('deckJets', { '^TOW$': tow, '^TOWSTOP$': oneJet('stop'), '^TURN$': turn, '^LOWER$': oneJet('lower'), '^RAISE$': oneJet('raise'), '^AWAY$': oneJet('open'),
     '^SPARE$': oneJet('mark', { mark: 'SPARE' }), '^DOWN$': oneJet('mark', { mark: 'DOWN' }), '^X (SPARE|DOWN)$': oneJet('mark', { mark: null }), '^RESPOT$': respot }),
   deckCrew: grammarOf('deckCrew', { '^DECK$': crew }),
-  deckFirst: grammarOf('deckFirst', { '^FIRST$': oneJet('first'), '^X FIRST$': oneJet('later'), '^FODWALK$': alone('walk'), '^X FODWALK$': alone('noWalk') }),
+  deckFirst: grammarOf('deckFirst', { '^FIRST$': oneJet('first'), '^X FIRST$': oneJet('later'), '^FODWALK$': alone('walk'), '^X FODWALK$': alone('noWalk'),
+    '^REMOVE$': oneJet('remove'), '^X REMOVE$': oneJet('keep'), '^AGAIN$': oneJet('again') }),
 };

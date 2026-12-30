@@ -10,6 +10,7 @@ const { leadIn } = require('../pilot-way.js');
 const { isDone: isAtEnd, PASSED_M, OFF_M } = require('../directing.js');
 const { isTowOver } = require('../tows.js');
 const { onLift } = require('../lifts.js');
+const { isLineThere, isAtStern } = require('./sweep.js');
 const { inTurn, keyOf, stepOf, roleOf } = require('./state.js');
 const { unitOf, placeOfJet } = require('./places.js');
 const { isTowed } = require('./needs.js');
@@ -54,6 +55,7 @@ function lookAt(deck, { use, going, now, think }, { of, is }, job, f) {
     case 'Y LAUNCHING': return use.launching.includes(side);
     case 'Y jet of its crew': return near(side) === null;
     case 'M THERE': return Object.values(job.posts).every(id => isThere(deck, id, now));
+    case 'M AT THE STERN': return isAtStern(deck, Object.values(job.posts));
     case 'D CLOSED': return use.isLandingAreaClosed;
     case 'E AT DECK': return deck.lifts[side]?.state === 'AT_DECK' && !onLift(deck, side).sides.some(s => deck.jets[s].isBelow);
     default: throw new Error(`nobody answers ${of} ${is}`);
@@ -68,6 +70,7 @@ function isActionDone(deck, now, s, job, f, ids) {
   if (s.act === 'signal') return job.kind === 'G' && f.step === 'guide' ? isStretchOver(job, unitOf(deck, job.about), now) : s.late === undefined ? now - f.since >= SIGNAL_MS : s.what === 'stop' ? false : now - f.since >= 60 * S;
   if (s.act !== 'go') return true; // told, and it is so
   if (f.flow === 'T' && f.step === 'pull') return !isTowed(deck.jets[job.about]) || (deck.jets[job.about].state === 'TOWED' && isTowEnded(deck, job.about, now));
+  if (job.kind === 'FOD') return isLineThere(deck, ids, keyOf(job), now - f.since, f.step === 'line', now);
   const key = keyOf(job), who = job.kind === 'G' && f.step === 'post' ? inTurn(job).slice(0, 1) : ids;
   return who.every(id => moverOf(deck, id).goalOf === key && isThere(deck, id, now));
 }
@@ -78,10 +81,12 @@ function boardOf(deck, at) {
     needs: () => needs,
     isGone: (job) => (['N', 'G', 'V'].includes(job.kind) ? unitOf(deck, job.about) === null || unitOf(deck, job.about).isCrashed === true : job.kind === 'T' ? !isTowed(deck.jets[job.about]) && !['SAFE'].includes(stepOf(job)?.flow) && stepOf(job)?.step !== 'pull' : ['U', 'L'].includes(job.kind) ? stepOf(job)?.flow !== 'HOSE' && stepOf(job)?.step !== 'home' && !placeOfJet(deck, job.about) : false),
     areThere: () => true, // each flow brings its own people where they begin
-    eta: (id, need) => {
+    eta: (id, need, post, has) => {
       const tool = deck.crew.tools[id];
       if (tool?.what === 'HOSE') return 0;
-      const m = { ...moverOf(deck, id), role: roleOf(deck.crew, id) }, to = need.kind === 'S' ? null : need.kind === 'ELEV' ? deck.plan.elevators[need.about].opening[0] : null, p = to ? { f: to[0], r: to[1] } : ['T', 'U', 'L', 'G', 'N', 'V', 'WATCH', 'CRASH'].includes(need.kind) ? placeOfJet(deck, need.about) : null;
+      const m = { ...moverOf(deck, id), role: roleOf(deck.crew, id) };
+      if (post?.id === 'bar' && has?.TRACTOR) return G.gap(M.placeOf(m, now), M.placeOf(deck.teams.tugs[has.TRACTOR], now)) / M.FAST[m.role] * S; // he goes to the tractor and with it
+      const to = need.kind === 'S' ? null : need.kind === 'ELEV' ? deck.plan.elevators[need.about].opening[0] : null, p = to ? { f: to[0], r: to[1] } : ['T', 'U', 'L', 'G', 'N', 'V', 'WATCH', 'CRASH'].includes(need.kind) ? placeOfJet(deck, need.about) : null;
       return (p ? G.gap(M.placeOf(m, now), p) / M.FAST[m.role] * S : 0) + (tool?.what === 'TRACTOR' && deck.jets[need.about] && tool.state !== deck.jets[need.about].type ? OTHER_BAR_MS : 0);
     },
     look: (look, job, f) => lookAt(deck, at, look, job, f),

@@ -32,6 +32,8 @@ function act({ look, ui, a, v, order, redraw }) {
   if (a === 'walk') { order(look.facts.deckFirst.values.walkAskedAt === null ? 'FODWALK' : 'X FODWALK'); return; }
   const jet = pickedOf(look, ui.at.pick);
   if (!jet) return;
+  if (a === 'over') order(`AGAIN ${jet.a.side ?? jet.id}`);
+  if (a === 'remove') order(`${look.facts.deckFirst.values.remove[jet.a.unit] === undefined ? 'REMOVE' : 'X REMOVE'} ${jet.a.side ?? jet.id}`);
   if (a === 'first') order(`${look.facts.deckFirst.values.first.includes(jet.side) ? 'X FIRST' : 'FIRST'} ${jet.side}`);
   if (WORDS[a]) order(`${WORDS[a]} ${jet.side}`);
   if (a === 'turn') order(turned(jet, Number(v)));

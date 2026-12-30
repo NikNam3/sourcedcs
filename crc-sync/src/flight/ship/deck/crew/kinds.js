@@ -30,10 +30,12 @@ const KINDS = Object.freeze({
   WATCH: { mostMs: 10 * M, lane: 'PLANNED', posts: many('watcher', 2, WATCH), tools: [], workMs: 3 * M, dueMs: 5 * M, names: { 'both watchers': ['watcher1', 'watcher2'] } },
   U: { mostMs: 10 * M, safe: 'HOSE', lane: 'PLANNED', posts: [post('hose', HANDS), post('port', HANDS)], tools: ['HOSE'], workMs: 4 * M, dueMs: 15 * M, names: { 'hose man': ['hose'] } },
   L: { mostMs: 12 * M, lane: 'PLANNED', posts: many('loader', 2, HANDS), tools: ['CART'], workMs: 5 * M, dueMs: 20 * M, names: { cart: ['CART'], 'both loaders': ['loader1', 'loader2'] } },
-  FOD: { mostMs: 15 * M, lane: 'PLANNED', posts: [...many('line', 4, YELLOW), ...many('row', 12, HANDS)], tools: [], workMs: 7 * M, dueMs: 20 * M, names: {} },
+  FOD: { mostMs: 15 * M, lane: 'PLANNED', posts: [...many('line', 4, YELLOW), ...many('row', 12, HANDS)], more: { most: 24, jackets: HANDS, id: 'walker' }, tools: [], workMs: 7 * M, dueMs: 20 * M, names: {} },
 });
 
 /** The posts, or tools, a flow means; `everybody` all of them. */
+/** Those of a job a step names; everybody is all of them, also those who only came along. */
+const whoOf = (job, name) => (name === 'everybody' ? Object.values(job.posts) : whoIs(job.kind, name)?.map(p => job.posts[p] ?? job.tools[p]) ?? []);
 const whoIs = (kind, name) => (name === 'everybody' ? KINDS[kind].posts.map(p => p.id) : KINDS[kind].names[name] ?? null);
 
-module.exports = { KINDS, whoIs };
+module.exports = { KINDS, whoIs, whoOf };

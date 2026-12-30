@@ -39,13 +39,15 @@ const STATES = Object.freeze({
   L: (job, _, cart) => (isAt(job, 'L', 'load') ? 'LOADING' : !cart?.way ? 'CALLED' : isAt(job, 'L', 'home') ? 'RETURNING' : 'BRINGING'),
   G: (job) => (job.guide?.stoppedAt ? 'STOPPED' : 'CALLED'),
 });
+/** From when its tow bar is connected until it is off: the tug goes nowhere without the jet. */
+const isOnBar = (job) => stepOf(job) !== null && !isAt(job, 'BAR') && !['bar', 'beside', 'toJet'].some(step => isAt(job, 'T', step));
 const directorsOf = (job) => Object.keys(job.posts).sort().map(p => job.posts[p]);
 /** Who has the pilot now, then the others in the order they will have him. */
 const inTurn = (job) => { const all = directorsOf(job), i = (job.guide?.i ?? 0) % all.length; return [...all.slice(i), ...all.slice(0, i)]; };
 
 function jobView(job, jets, { tools, off }) {
   const state = STATES[job.kind]?.(job, jets[job.about], tools[job.tools.CART]) ?? 'CALLED', { posts } = job, base = { kind: AT_JET[job.kind] ?? 'OTHER', state, since: stepOf(job)?.since ?? job.since, tug: job.kind === 'T' ? job.tools.TRACTOR : null, cart: job.tools.CART ?? null };
-  if (job.kind === 'T') return { ...base, people: [posts.director, posts.bar, posts.chocks] };
+  if (job.kind === 'T') return { ...base, isOnBar: isOnBar(job), people: [posts.director, posts.bar, posts.chocks] };
   if (job.kind !== 'G') return { ...base, people: Object.values(posts) };
   const people = inTurn(job), g = job.guide;
   return g ? { ...base, since: g.stoppedAt ?? base.since, people, guide: { way: g.way, untilM: g.untilM.slice(g.i), isToCatapult: g.isToCatapult, freeAt: g.isToCatapult ? off[job.about] ?? null : 0 } } : { ...base, kind: 'OTHER', people };

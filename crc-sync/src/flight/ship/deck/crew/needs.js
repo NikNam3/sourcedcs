@@ -73,7 +73,8 @@ function needsOf(deck, { use, going, windows, next, now }) {
 /** What HANDLER asked for that is done: inputs for the fact deckFirst. */
 function askedDone(deck) {
   const { crew, jets, asked } = deck, isLeft = (s) => isTowed(jets[s]) || crew.needs[s]?.length || Object.values(crew.jobs).some(j => AT_A_JET.includes(j.kind) && j.about === s);
-  return [...asked.first.filter(s => !isLeft(s)).map(side => ['done', { side }]), ...(asked.walkAskedAt !== null && crew.walked === handWalk(asked.walkAskedAt) ? [['walked', {}]] : [])];
+  return [...asked.first.filter(s => !isLeft(s)).map(side => ['done', { side }]), ...(asked.walkAskedAt !== null && crew.walked === handWalk(asked.walkAskedAt) ? [['walked', {}]] : []),
+    ...Object.keys(asked.remove).map(Number).filter(unit => !deck.units.some(u => u.unit === unit)).map(unit => ['gone', { unit }])];
 }
 
 module.exports = { askedDone, needsOf, servicesFor, isTowed, isParked, isPumped };

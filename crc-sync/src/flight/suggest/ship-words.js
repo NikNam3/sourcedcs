@@ -10,6 +10,7 @@ const { formationsOf } = require('../ship/formations.js');
 const { WINDOW_WORDS, CONFIRM } = require('../grammar/air-plan.js');
 
 const { deckWords } = require('./deck-words.js');
+const { shipAircraftOf } = require('../ship-aircraft/reads.js');
 
 const closed = (...texts) => texts.map(text => ({ text }));
 const open = (text, sample) => ({ text, open: true, sample: `${text}${sample}` });
@@ -32,6 +33,9 @@ function steerWords({ id, facts }, world, steering) {
     open('SAVE ', 'X'), ...closed(...Object.keys(facts.ownFormations.values.saved).map(n => `X SAVE ${n}`))];
 }
 
+/** The pilots on her deck HANDLER can name. */
+const pilotsOn = (world, id, lookups) => { const here = lookups.deckUnits(id)?.here ?? []; return shipAircraftOf(world, id).filter(a => a.unit !== null && here.some(u => u.unit === a.unit)).map(a => ({ side: a.side ?? a.id, unit: a.unit })); };
+
 /** @param {object} ship the ship's place record @param {object} world @param {object} lookups @returns {object[]} Candidate[] */
 function shipWords({ id, facts }, world, lookups) {
   const { until, minWindKt } = facts.landingArea.values;
@@ -41,7 +45,7 @@ function shipWords({ id, facts }, world, lookups) {
     ...closed(...[1, 2, 3].map(n => `CASE ${n}`), ...[1, 2, 3].map(n => `LCASE ${n}`)),
     open('MRAD ', otherThan(facts.shipNumbers.values.marshalDeg, 180)), open('DRAD ', otherThan(facts.shipNumbers.values.departureDeg, 180)), ...closed('X MRAD', 'X DRAD'),
     ...closed(...facts.shipNumbers.values.divertFields.map(f => `X DIV ${f}`)),
-    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2), ...steerWords({ id, facts }, world, lookups.steeringOf(id)), ...deckWords({ facts }, lookups.deckPlanOf(id))];
+    open('DELTA ', (facts.delta.values.minutes ?? LIMITS.deltaMin.min) + 2), ...steerWords({ id, facts }, world, lookups.steeringOf(id)), ...deckWords({ facts }, lookups.deckPlanOf(id), pilotsOn(world, id, lookups))];
 }
 
 const catapultWords = () => closed('LCH', 'SEC');

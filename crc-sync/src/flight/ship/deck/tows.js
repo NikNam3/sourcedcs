@@ -28,6 +28,7 @@ const { reachFrom } = require('./way-search.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 const { findOnce, isKnownShut, whoIsIn } = require('./no-way.js');
 const M = require('./movers.js');
+const { crewAt } = require('./tow-track.js');
 const { beside, noseOf, awayFrom, hasTugRoom, BAR_M, NEED_M } = require('./crew-near.js');
 
 const STEP_M = 4;
@@ -38,6 +39,7 @@ const MET = 3;                // to so many places a tow under way was met: a mo
 const LOOK_M = 2;             // so often along its way a tow is looked at
 const BESIDE_IT_M = 25;
 const BEFORE_HOLE_M = 4;      // so far before any part of it comes over an elevator that is not up a tow waits: it rolls on for a second when it is told
+const AHEAD_M = Object.freeze([0, 5]); // the tug at the end of the bar, and the director before it: they come to an elevator before the nose does
 const STOPS_M = 4;            // and so far ahead one is counted on to roll before it stands
 const A_RIDE = 2, RIDE_MIN = 2.5; // jets on an elevator, and how long until it can take the next: down, both rolled off, up
 const ABOUT = Object.freeze({ longer: 1.1, moreM: 15, together: 6, teamMin: 1.8 }); // of a tow not planned yet; so many are under way at once, as a rule
@@ -47,8 +49,9 @@ const MINUTE_MS = 60_000, TUG_TO_CART_M = 3.6, TUG_FROM_END_M = 10;
 function waitsAt(deck, way, fromM, type) {
   if (Object.values(deck.lifts).every(l => l.state === 'AT_DECK')) return Infinity;
   const long = W.lengthOf(way), at = (m) => ({ ...W.along(way, Math.min(long, m)), type }), apart = P.isOverAny(deck, at(fromM)) ? 0 : undefined; // one that is parked beside it gets away from it
+  const isTeamOver = (p) => Boolean(deck.teams) && Object.keys(deck.lifts).some(no => deck.lifts[no].state !== 'AT_DECK' && AHEAD_M.some(a => G.isInside(deck.plan.elevators[no].opening, beside(p, noseOf(p) + BAR_M + a, 0))));
   for (let m = fromM, was = true; m < long + LOOK_M; m += LOOK_M) {
-    const is = P.isOverAny(deck, at(m), apart);
+    const p = at(m), is = P.isOverAny(deck, p, apart) || isTeamOver(p);
     if (is && !was) return Math.max(fromM, m - BEFORE_HOLE_M);
     was = is;
   }
@@ -76,7 +79,12 @@ function comesOver(deck, no, side, now, aheadM, apart) {
 const towsOf = (deck) => Object.keys(deck.jets).filter(s => deck.jets[s].state === 'TOWED');
 /** Whether a tow under way is on that elevator or has still to roll over it: lowered now it would hold it up. */
 const isCrossed = (deck, no, now) => towsOf(deck).some(side => comesOver(deck, no, side, now, Infinity)) || crewOn(deck, no, now).length > 0;
-const crewOn = (deck, no, now) => M.whoCrosses(deck, deck.plan.elevators[no].opening, now);
+/** Who walks or stands on it; those of a tow as long as it is up: it must not go with them on it. */
+const crewOn = (deck, no, now) => {
+  const { opening } = deck.plan.elevators[no], along = !deck.teams || deck.lifts[no].state !== 'AT_DECK' ? [] : towsOf(deck).filter(s => deck.teams.jobs[s]?.state === 'TOWING')
+    .flatMap(s => Object.entries(crewAt(deck, s, deck.teams.jobs[s], alongOf(deck, s, now)))).filter(([, p]) => G.isInside(opening, p)).map(([id]) => id);
+  return [...M.whoCrosses(deck, opening, now), ...along];
+};
 /** Who keeps an elevator from moving, up or down: those that stand over its opening and do not ride with it, and the tows that are over it or cannot stop before it.
  *  One that is held stands before it, perhaps for this very elevator: only what is truly over it counts, or each would wait for the other. One that only the clock moves is not held: its whole way counts while the elevator is up. */
 function keepsLift(deck, no, now) {
@@ -109,12 +117,12 @@ function stopAt(deck, side, now) {
   return jet.to;
 }
 
-/** The weapons carts nobody pushes now: people and tugs step aside for a tow, a cart does not. */
-const cartsAt = ({ teams }) => Object.values(teams?.carts ?? {}).filter(c => c.side === null).map(c => (c.way ? c.way.at(-1) : c.at));
+/** What does not step aside for a tow as people and free tugs do: the weapons carts nobody pushes now, and the tugs on the bar of another jet. */
+const fixedAt = ({ teams }, side) => (teams ? [...Object.values(teams.carts).filter(c => c.side === null), ...Object.values(teams.tugs).filter(t => t.side !== null && t.side !== side && teams.jobs[t.side]?.isOnBar && teams.jobs[t.side].state !== 'TOWING')].map(c => (c.way ? c.way.at(-1) : c.at)) : []);
 
-/** What no way may cross: what is in use, an elevator that is not up, and with the tug ahead of the nose a cart. */
-function shutFor(deck, use, type, to = null) {
-  const away = L.shutLifts(deck, to), carts = cartsAt(deck), { halfWidthM } = TYPES[type];
+/** What no way may cross: what is in use, an elevator that is not up, and with the tug ahead of the nose a cart or another tug on its bar. */
+function shutFor(deck, use, type, to = null, side = null) {
+  const away = L.shutLifts(deck, to), carts = fixedAt(deck, side), { halfWidthM } = TYPES[type];
   const isAcross = (p, no) => (p.h === undefined ? G.isInside(deck.plan.elevators[no].opening, p) || G.toEdge(deck.plan.elevators[no].opening, p) < halfWidthM : P.isOver(deck, no, { ...p, type }));
   return (p) => (use.isLandingAreaReady && G.isInLandingArea(deck.plan, p)) || use.launching.some(no => isInCatapultArea(deck.plan, p, no, type)) || away.some(no => isAcross(p, no)) || (p.h !== undefined && carts.some(c => G.gap(beside(p, noseOf({ type }) + BAR_M, 0), c) < TUG_TO_CART_M || (G.gap(p, c) < 20 && awayFrom({ ...p, type }, c) < NEED_M.cart)));
 }
@@ -154,7 +162,7 @@ function withTug(deck, isShut, type, others, ends) {
 
 function questionFor(deck, side, use, now, goal = deck.jets[side].to) {
   const { at, type, isBelow } = deck.jets[side], to = isBelow ? goal : null, met = othersOf(deck, side, now);
-  return { q: { plan: deck.plan, from: at, type, ...met, isShut: withTug(deck, shutFor(deck, use, type, to), type, met.others, [at, goal]), waitsAt: legs => waitsAt(deck, legs, 0, type) }, shut: [use, L.shutLifts(deck, to), cartsAt(deck)] };
+  return { q: { plan: deck.plan, from: at, type, ...met, isShut: withTug(deck, shutFor(deck, use, type, to, side), type, met.others, [at, goal]), waitsAt: legs => waitsAt(deck, legs, 0, type) }, shut: [use, L.shutLifts(deck, to), fixedAt(deck, side)] };
 }
 
 /** One that waits on an elevator to go below: those beside it that stay. Null: none. */

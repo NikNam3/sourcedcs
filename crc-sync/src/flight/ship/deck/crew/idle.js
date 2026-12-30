@@ -34,9 +34,18 @@ function standAt(p, others) {
   return near.every(o => group.includes(o)) && group.length < Math.min(...group.map(o => sizeOf(o.id))) ? 'JOIN' : null;
 }
 
-/** One who stands stays where he is, as long as no more than four are together. */
-const isCrowded = (p, others) => others.filter(o => gap(o.p, p) <= TALK_M).length > 3;
+/** One who stands stays where he is, as long as no more than four are together: those near him, those near them, and so on. */
+function isCrowded(p, others) {
+  const group = others.filter(o => gap(o.p, p) <= TALK_M);
+  for (const m of group) { if (group.length > 3) return true; for (const o of others) if (!group.includes(o) && gap(o.p, m.p) <= TALK_M) group.push(o); }
+  return group.length > 3;
+}
+/** Where he likes to stand about, somewhere round his group's place: no two think alike, so they spread out. */
+function ownPlace(id, anchor, within) {
+  const a = hash(id) % 360 * Math.PI / 180, m = within * Math.sqrt((hash(`${id}m`) % 100) / 100);
+  return { f: anchor.f + m * Math.cos(a), r: anchor.r + m * Math.sin(a) };
+}
 
 const leavesNow = (id, now) => Math.floor(now / 1000) % TURNS === hash(id) % TURNS;
 
-module.exports = { placeOfIdle, standAt, isCrowded, groupOf, leavesNow, STAY_MS, BREAK_MS };
+module.exports = { placeOfIdle, ownPlace, standAt, isCrowded, groupOf, leavesNow, STAY_MS, BREAK_MS };

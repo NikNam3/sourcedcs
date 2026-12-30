@@ -257,6 +257,8 @@ The cold jets on her flight deck, by their side numbers. The tow, the elevators 
 | `CVN72 DECK HAND` | only HANDLER moves jets |
 | `CVN72 FIRST 403` | its tow, fuel and weapons come before all other planned work; `X FIRST 403` |
 | `CVN72 FODWALK` | everybody walks the deck once nothing launches or lands; `X FODWALK` |
+| `CVN72 REMOVE 304` | the pilot of 304 on deck is warned, and a minute later the aircraft is taken off the deck; `X REMOVE 304` |
+| `CVN72 AGAIN 304` | the crew lets go of the pilot of 304 and begins anew from where he stands |
 
 ## Aircraft at the ship
 

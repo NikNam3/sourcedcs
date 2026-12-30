@@ -1208,7 +1208,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "0776",
+    "beacon": "1067",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1379,7 +1379,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5135",
+    "beacon": "4316",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1550,7 +1550,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "5333",
+    "beacon": "4512",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1721,7 +1721,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "3632",
+    "beacon": "5521",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -1892,7 +1892,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7747",
+    "beacon": "5471",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -2063,7 +2063,7 @@
      "equipment": null,
      "military": true
     },
-    "beacon": "7260",
+    "beacon": "7455",
     "bindings": {},
     "planRef": null,
     "life": {
@@ -4727,17 +4727,19 @@
       "values": {},
       "version": 0
      },
-     "deckLights": {
-      "state": "AUTO",
-      "values": {},
-      "version": 0
-     },
      "deckFirst": {
       "state": "KNOWN",
       "values": {
        "first": [],
-       "walkAskedAt": null
+       "walkAskedAt": null,
+       "remove": {},
+       "again": []
       },
+      "version": 0
+     },
+     "deckLights": {
+      "state": "AUTO",
+      "values": {},
       "version": 0
      }
     },
@@ -16765,6 +16767,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -16775,20 +16793,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     },
     "CV_DEP": {
      "airPlan": {
@@ -16907,6 +16912,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -16917,20 +16938,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     },
     "CV_HANDLER": {
      "airPlan": {
@@ -17048,6 +17056,21 @@
       ],
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": true,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -17058,19 +17081,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": true,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "version": 0
-     }
+     "requests": []
     },
     "CV_MARSHAL": {
      "airPlan": {
@@ -17188,6 +17199,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -17198,20 +17225,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     },
     "CV_PRIFLY": {
      "airPlan": {
@@ -17327,6 +17341,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": true,
@@ -17336,20 +17366,7 @@
       ],
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "version": 0,
-      "reason": "CV_HANDLER may"
-     }
+     "requests": []
     },
     "CV_STRIKE": {
      "airPlan": {
@@ -17469,6 +17486,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -17479,20 +17512,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     },
     "CV_APP_A": {
      "airPlan": {
@@ -17612,6 +17632,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -17622,20 +17658,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     },
     "CV_APP_B": {
      "airPlan": {
@@ -17755,6 +17778,22 @@
       "reason": "CV_HANDLER may",
       "version": 0
      },
+     "deckFirst": {
+      "fact": "deckFirst",
+      "writable": false,
+      "shape": "text",
+      "tokens": [
+       "^FIRST$",
+       "^X FIRST$",
+       "^FODWALK$",
+       "^X FODWALK$",
+       "^REMOVE$",
+       "^X REMOVE$",
+       "^AGAIN$"
+      ],
+      "reason": "CV_HANDLER may",
+      "version": 0
+     },
      "deckLights": {
       "fact": "deckLights",
       "writable": false,
@@ -17765,20 +17804,7 @@
       "reason": "CV_PRIFLY may",
       "version": 0
      },
-     "requests": [],
-     "deckFirst": {
-      "fact": "deckFirst",
-      "writable": false,
-      "shape": "text",
-      "tokens": [
-       "^FIRST$",
-       "^X FIRST$",
-       "^FODWALK$",
-       "^X FODWALK$"
-      ],
-      "reason": "CV_HANDLER may",
-      "version": 0
-     }
+     "requests": []
     }
    },
    "CVN72/CAT1": {

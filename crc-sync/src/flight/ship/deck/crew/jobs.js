@@ -10,14 +10,14 @@
 // Whatever goes wrong inside a job ends that job alone: it is said, its people are free, and the need is tried again later (again and again, later each time).
 
 const { FLOWS, ACTIONS } = require('./flows.js');
-const { KINDS, whoIs } = require('./kinds.js');
+const { KINDS, whoOf } = require('./kinds.js');
 const { begin, advance } = require('./flow-run.js');
 const { schedule, againAfter } = require('./schedule.js');
 
 const GATHER_MS = 4 * 60_000, SAFE_MS = 4 * 60_000, OVERDUE_MS = 10_000, STEP_MS = 3 * 60_000, PULL_MS = 8 * 60_000, CART_MS = 5 * 60_000; // no single thing one of ours does takes longer: he is stuck; a tow is broken off by itself where it stands too long
 
 const membersOf = (job) => Object.values(job.posts);
-const idsFor = (job, who) => whoIs(job.kind, who).map(x => job.posts[x] ?? job.tools[x]);
+const idsFor = whoOf;
 
 function freed(crew, id, now) {
   const { [id]: _, ...jobs } = crew.jobs, mine = (m) => m.job === id;
@@ -77,7 +77,7 @@ function chosen(crew, needs, board, now) {
   const busy = (m) => (m.job === null ? { until: null, isStandby: false, lane: null } : { until: freeAt(crew.jobs[m.job], now), isStandby: KINDS[crew.jobs[m.job].kind].isStandby === true, lane: KINDS[crew.jobs[m.job].kind].lane });
   const open = needs.filter(n => !crew.jobs[n.id]).map(n => ({ frees: [], isFirst: false, dueAt: null, ...n, openedAt: crew.tries[n.id].openedAt, notBefore: Math.max(n.notBefore ?? 0, n.isFirst ? 0 : crew.tries[n.id].notBefore) }));
   const isOwn = (id, need) => !KINDS[need.kind].isOwnCrew || !crew.people[id] || crew.people[id].cat === need.about;
-  const eta = (m, need, post) => (isOwn(m.id, need) ? board.eta(m.id, need, post) : Infinity);
+  const eta = (m, need, post, has) => (isOwn(m.id, need) ? board.eta(m.id, need, post, has) : Infinity);
   return schedule({ needs: open, people: Object.entries(crew.people).map(([id, m]) => ({ id, jacket: m.jacket, ...busy(m) })), tools: Object.entries(crew.tools).map(([id, t]) => ({ id, what: t.what, ...busy(t) })) }, eta, now);
 }
 
@@ -102,6 +102,13 @@ function tick(crew, board, now) {
   return { crew: next, orders, said, late: plan.late };
 }
 
+/** All that is done for him is let go of, and nothing that went wrong is held against him. */
+function letGoOf(crew, sides, now) {
+  const isHis = (id) => sides.includes(crew.jobs[id].about) && ['G', 'N', 'V'].includes(crew.jobs[id].kind);
+  const next = Object.keys(crew.jobs).filter(isHis).reduce((c, id) => freed(c, id, now), crew), names = sides.flatMap(s => ['G', 'N', 'V'].map(k => k + s));
+  return { ...next, tries: Object.fromEntries(Object.entries(next.tries).filter(([id]) => !names.includes(id))) };
+}
+
 const newCrew = (people, tools) => ({ jobs: {}, tries: {}, people: Object.fromEntries(people.map(({ id, jacket, cat = null }) => [id, { jacket, cat, job: null, post: null, idleSince: 0 }])), tools: Object.fromEntries(tools.map(({ id, what }) => [id, { what, job: null }])) });
 
-module.exports = { tick, newCrew, membersOf };
+module.exports = { tick, newCrew, letGoOf, membersOf };
