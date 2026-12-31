@@ -7,11 +7,12 @@
 // A jet goes one way about along the line; at an end that needs the other it turns round there, in a search.
 
 const G = require('./geometry.js');
-const { linesOf, course, bendOf, onward } = require('./way-line.js');
+const { TYPES } = require('./types.js');
+const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined } = require('./way-bend.js');
 
 const INSIDE_M = Object.freeze([25, 18, 13, 9, 7]), TURN_M = 7, WIDER_M = 9, PAST_M = Object.freeze([0, 3, 6, 10]), BACK_M = Object.freeze([10, 16, 24]); // turns inside; at a corner; so far past it; so far on it is back on the line
-const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TURNS = 12, TRIES = 200, PUSHED = 1.2, PER_DEG = 0.15; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
+const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TURNS = 12, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.5, PUSHED = 1.2, PER_DEG = 0.15; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
 const rad = (d) => d * Math.PI / 180, mod = (d) => ((d % 360) + 360) % 360;
 
 /** A circle beside a place that goes `h` there: s 1 turns right, -1 left. `h` null: any way. */
@@ -46,9 +47,19 @@ function round(t, row, ms, a, b, gear, notes) {
   const isOn = Math.abs(first) < SAME_DEG, isInto = Math.abs(last) < SAME_DEG;
   if (!isOn) { sets.unshift({ k: 0, bend: Math.abs(first), lists: own(from, 0, Math.sign(first)) }); if (sets[1]) sets[1].lists = circlesAt(all[0], all[1], all[2], false, ks.length === 1 && isInto); }
   if (!isInto) { sets.push({ k: row.length - 1, bend: Math.abs(last), lists: own(to, 0, Math.sign(last)) }); if (ks.length) sets[sets.length - 2].lists = circlesAt(all.at(-3), all.at(-2), all.at(-1), isOn && ks.length === 1, false); }
+  const known = notes.known[gear], sure = notes.sure[gear], ask = (key, fn) => { if (!known.has(key)) known.set(key, fn()); return known.get(key); };
   // in the middle of its turn it must have room: one look, before the whole turn is laid
-  sets.forEach((z) => { if (z.k === 0 || z.k === row.length - 1 || !z.lists[0]?.length) return; const j = ks.indexOf(z.k), a0 = course(all[j], all[j + 1]), h = a0 + bendOf(a0, course(all[j + 1], all[j + 2])) / 2; z.lists = z.lists.filter(l => l.length > 1 || t.isNearRoom(flip({ ...pointOn(l[0], h), h }))); });
-  const known = notes.known[gear], test = (key, places) => { if (!known.has(key)) { notes.tried += 1; const l = places.map(flip); known.set(key, l.every(t.isNearRoom) && t.isClear([l])); } return known.get(key); };
+  sets.forEach((z) => { if (z.k === 0 || z.k === row.length - 1 || !z.lists[0]?.length) return; const j = ks.indexOf(z.k), a0 = course(all[j], all[j + 1]), h = a0 + bendOf(a0, course(all[j + 1], all[j + 2])) / 2; z.lists = z.lists.filter(l => { if (l.length > 1) return true; const m = pointOn(l[0], h); return ask(`${m.f.toFixed(2)},${m.r.toFixed(2)} ${h.toFixed(1)}`, () => t.isNearRoom(flip({ ...m, h }))); }); });
+  const none = sets.find(z => !z.lists.length); if (none) return { stuck: none.k, isNever: true };
+  // a straight has room where the line would have (way-line.js); out of a place, where others stand nearer, place by place
+  const isBy = (p) => Math.min(G.gap(p, t.from), G.gap(p, t.to)) < 1, isExact = (p, z, h) => { const l = straight(p, z, h).map(flip); return l.every(t.isNearRoom) && t.isClear([l]); };
+  /** true, false, or 'near': free but for its ends, where its nose and its tail reach past them; those are looked at when it is the way. */
+  const lineKey = (p, z) => `${p.f.toFixed(2)},${p.r.toFixed(2)} ${z.f.toFixed(2)},${z.r.toFixed(2)}`, endsOf = (p, z) => { const far = G.gap(p, z), a = Math.min(far, isBy(p) ? OUT_M : LONG_M); return [a, Math.min(far - a, isBy(z) ? OUT_M : LONG_M), far]; };
+  const isStraight = (p, z, h) => G.gap(p, z) < 0.3 || ask(lineKey(p, z), () => {
+    if (t.scene.isFree(onward(p, h, -LONG_M), onward(z, h, LONG_M))) return true;
+    const [a, b, far] = endsOf(p, z); return (far - a - b < 0.3 || t.scene.isFree(onward(p, h, a), onward(z, h, -b))) && 'near'; });
+  const isStraightExact = (p, z, h) => { const [a, b] = endsOf(p, z); return isExact(p, onward(p, h, a), h) && (b < 0.3 || isExact(onward(z, h, -b), z, h)); };
+  const isTurn = (key, places) => ask(key, () => { notes.tried += 1; return places.every(x => t.isNearRoom(flip(x))); });
   const id = (c) => `${c.f.toFixed(2)},${c.r.toFixed(2)},${c.s * c.radius}`; let left = TRIES; // the same turn is looked at once, whatever comes before or after it
   const straight = (p, q, h) => { const n = Math.max(1, Math.ceil(G.gap(p, q) / 1.5)); return Array.from({ length: n + 1 }, (_, i) => ({ f: p.f + (q.f - p.f) * i / n, r: p.r + (q.r - p.r) * i / n, h })); };
   const arc = (c, h0, h1) => { const by = mod((h1 - h0) * c.s), n = Math.max(1, Math.ceil(rad(by) * c.radius / STEP_M)); return Array.from({ length: n + 1 }, (_, i) => { const h = h0 + c.s * by * i / n; return { ...pointOn(c, h), h }; }); };
@@ -60,10 +71,10 @@ function round(t, row, ms, a, b, gear, notes) {
       if ((left -= 1) < 0) return null; const way = []; let at = { c, h, p }, is = true;
       const on = (d, h1, q, most) => { // off the circle it is on and straight to q
         const by = at.c ? mod((h1 - at.h) * at.c.s) : 0; if (at.c ? by > most && by < 359.5 : Math.abs(bendOf(at.h, h1)) > SAME_DEG) return false;
-        const turned = at.c && by < 359.5 ? arc(at.c, at.h, h1) : [at.p], off = turned.at(-1), key = `${at.p.f.toFixed(2)},${at.p.r.toFixed(2)} ${at.c ? id(at.c) : ''} ${h1.toFixed(1)} ${q.f.toFixed(2)},${q.r.toFixed(2)}`;
+        const turned = at.c && by < 359.5 ? arc(at.c, at.h, h1) : [at.p], off = turned.at(-1), key = `${at.c ? id(at.c) : ''} ${at.h.toFixed(1)} ${h1.toFixed(1)}`;
         if (Math.cos(rad(h1)) * (q.f - off.f) + Math.sin(rad(h1)) * (q.r - off.r) < -0.05) return false;
-        const places = [...turned.map(z => ({ ...z })), ...straight(off, q, h1).slice(1)]; if (!test(key, places)) return false;
-        way.push(...places.slice(1)); at = { c: d, h: h1, p: q }; return true;
+        if (!isStraight(off, q, h1) || (turned.length > 1 && !isTurn(key, turned))) return false; const places = [...turned.slice(1), ...straight(off, q, h1).slice(1)];
+        if (turned.length > 1) way.push({ key, isExact: () => t.isClear([turned.map(flip)]) }); if (known.get(lineKey(off, q)) === 'near') way.push({ key: lineKey(off, q), isExact: () => isStraightExact(off, q, h1) }); way.push(...places); at = { c: d, h: h1, p: q }; return true;
       };
       for (const d of list) { const h1 = at.c ? tangent(at.c, d) : at.h; if (h1 === null || !on(d, h1, pointOn(d, h1), bend + MORE_DEG)) { is = false; break; } }
       if (!is) continue;
@@ -75,9 +86,12 @@ function round(t, row, ms, a, b, gear, notes) {
     }
     return null;
   }
-  const isAt = (way, p, h) => { const q = way.length ? way.at(-1) : null, z = q && way.at(-2); return !q || !z || G.gap(z, q) < 0.01 || Math.abs(bendOf(course(z, q), h)) < 4; };
-  if (!sets.length) { const l = straight(from, to, from.h); return test(`${gear} ${from.f.toFixed(2)},${from.r.toFixed(2)} ${to.f.toFixed(2)},${to.r.toFixed(2)}`, l) ? { legs: [l.map(flip)] } : { stuck: null }; }
-  if (deepest < 0) stuck = sets[0].k; const way = go(0, null, from.h, from, 0); return way ? { legs: [[from, ...way].filter((z, i, l) => !i || G.gap(z, l[i - 1]) > 0.02).map(flip)] } : { stuck };
+  const isAt = (all1, p, h) => { const way = all1.filter(z => !z.key), q = way.length ? way.at(-1) : null, z = q && way.at(-2); return !q || !z || G.gap(z, q) < 0.01 || Math.abs(bendOf(course(z, q), h)) < 4; };
+  if (!sets.length) { const l = straight(from, to, from.h); const is = isStraight(from, to, from.h); return is && (is !== 'near' || isStraightExact(from, to, from.h)) ? { legs: [l.map(flip)] } : { stuck: null }; }
+  if (deepest < 0) stuck = sets[0].k; let way = null;
+  // the turns of the way it is, looked at closely, once; one that is too near is out and the rest tried again
+  for (let n = 0; n < AGAIN; n += 1) { left = TRIES; way = go(0, null, from.h, from, 0); if (!way) break; const bad = way.filter(z => z.key && !sure.has(z.key)).filter(z => { const is = z.isExact(); if (is) sure.add(z.key); else known.set(z.key, false); return !is; }); way = way.filter(z => !z.key); if (!bad.length) break; way = null; }
+  return way ? { legs: [[from, ...way].filter((z, i, l) => !i || G.gap(z, l[i - 1]) > 0.02).map(flip)] } : { stuck };
 }
 
 /** As round, with a search where no circle goes. */
@@ -110,18 +124,22 @@ function turnsOn({ row, pts, ms, long }, out) {
 /** Out one way about and in the other, turned round where it is cheapest and has room; no search. */
 function turned(q, t, all, out, notes) {
   const a = { place: q.from, m: 0, isPlace: true }, b = { place: q.to, m: all.long, isPlace: true }; let left = TURNS;
+  let outMost = Infinity, inLeast = -Infinity; // no spot lies behind a bend of the way out that has no turn at all, or before one of the way in
   for (const z of turnsOn(all, out)) {
+    if (z.m >= outMost || z.m <= inLeast) continue;
     const place = { f: z.f, r: z.r, h: out > 0 ? z.h : z.h + 180 }; if (!t.isNearRoom(place)) continue;
     if ((left -= 1) < 0) return null; notes.spots += 1;
-    const at = { place, m: z.m }, go = (x, y, gear) => round(t, all.row, all.ms, x, y, gear, notes).legs, into = go(at, b, -out), legs = into && go(a, at, out); if (legs) return [...legs, ...into];
+    const at = { place, m: z.m }, go = (x, y, gear) => round(t, all.row, all.ms, x, y, gear, notes), into = go(at, b, -out), { ms } = all;
+    if (into.isNever && ms[into.stuck - 1] >= z.m && into.stuck > 1) inLeast = Math.max(inLeast, ms[into.stuck - 1]); if (!into.legs) continue;
+    const from = go(a, at, out); if (from.isNever && ms[from.stuck + 1] <= z.m) outMost = Math.min(outMost, ms[from.stuck + 1]); if (from.legs) return [...from.legs, ...into.legs];
   }
   return null;
 }
 
-const told = (x) => { delete x.notes.known; return x; };
+const told = (x) => { delete x.notes.known; delete x.notes.sure; return x; };
 
 function byCircles(q, t) {
-  const notes = { known: { 1: new Map(), '-1': new Map() }, spots: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; let shown = null;
+  const notes = { known: { 1: new Map(), '-1': new Map() }, sure: { 1: new Set(), '-1': new Set() }, spots: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; Object.assign(t, { from: q.from, to: q.to, scene: sceneOf(q, TYPES[q.type].halfWidthM + SPARE_M) }); let shown = null;
   for (const line of linesOf(q)) {
     if (notes.lines >= LINES) break; notes.lines += 1; shown ??= line;
     const { row } = line, pts = pointsOf(row), long = pts.at(-1).m, back = pts.map(p => ({ ...p, h: p.h + 180, m: long - p.m })).reverse(), ms = row.map((_, k) => (k ? pts.findLast(p => p.k === k).m : 0)), all = { row, pts, back, ms, long };
