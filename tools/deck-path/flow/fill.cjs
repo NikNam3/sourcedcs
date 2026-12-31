@@ -18,7 +18,8 @@ module.exports = (CRC) => {
   const isTugged = (plan, p, others) => hasTugRoom({ plan, jets: {}, teams: null }, p, others, HOOKED);
   const at = (p, [x, y]) => { const c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)); return { f: p.f + x * c - y * s, r: p.r + x * s + y * c }; };
   /** Nose to nose, with less between the tips than a tug on its bar needs (5.1 m) and half a metre (the human, 2026-12-31: always a few metres between such rows). */
-  const isNoseShut = (p, q) => { if (Math.abs(turn(p.h, q.h)) < 150) return false; const a = at(p, [LONG[p.type][0], 0]), b = at(q, [LONG[q.type][0], 0]), c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)), on = (b.f - a.f) * c + (b.r - a.r) * s, off = Math.abs((b.r - a.r) * c - (b.f - a.f) * s); return off < ACROSS_M && on < NOSES_M && on > -LONG[p.type][0]; };
+  const isNoseShut = (p, q) => isShutFrom(p, q) || isShutFrom(q, p);
+  const isShutFrom = (p, q) => { if (Math.abs(turn(p.h, q.h)) < 150) return false; const a = at(p, [LONG[p.type][0], 0]), b = at(q, [LONG[q.type][0], 0]), c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)), on = (b.f - a.f) * c + (b.r - a.r) * s, off = Math.abs((b.r - a.r) * c - (b.f - a.f) * s); return off < ACROSS_M && on < NOSES_M && on > -LONG[p.type][0]; };
   const COST = { spare: 6, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: Number(process.env.TOW ?? 9) };
 
   /** What each quarter of a square metre of the deck is, looked up from then on: 0 beside the ship, 1 nobody stands there, 2 jets may, 3 only when the rest is full; and the elevator it is on. */
