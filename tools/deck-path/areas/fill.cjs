@@ -12,11 +12,13 @@ module.exports = (CRC) => {
   const LONG = { FA18: [8.55, 8.5, 4.2], F14: [9.55, 9.5, 5.08], E2: [8.8, 8.8, 4.47], S3: [8.15, 8.1, 4.5] };
   const HALF = { E2: [[8.8, 0.5], [8, 1.2], [2.5, 1.2], [2.5, 4.47], [-1, 4.47], [-4.5, 4.47], [-6, 3.95], [-8.8, 3.95]], F14: [[9.55, 0.2], [6, 1], [2.5, 2.3], [-1.5, 3.7], [-5.5, 5.08], [-7.5, 5.08], [-9.5, 3.5]],
     S3: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [2.5, 4.5], [-2, 4.5], [-6, 4.1], [-8.1, 4.1]], FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-5.8, 3.3], [-8.5, 3.3]] };
-  const WHEELS = [[5.5, 0], [-2, 2.8], [-2, -2.8]], GAP_M = 0.8, PASS_M = 0.6, PULL_M = [2, 4, 6, 8, 11, 14], WHEEL_M = 0.6, rad = (d) => d * Math.PI / 180, turn = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
+  const WHEELS = [[5.5, 0], [-2, 2.8], [-2, -2.8]], GAP_M = 0.8, PASS_M = 0.6, PULL_M = [2, 4, 6, 8, 11, 14], WHEEL_M = 0.6, NOSES_M = 5.6, ACROSS_M = 5, rad = (d) => d * Math.PI / 180, turn = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
   const { hasTugRoom, HOOKED } = require(`${CRC}/src/flight/ship/deck/crew-near.js`);
   /** The same rule the tow itself has: a tug on the bar before the nose, straight or turned a little. */
   const isTugged = (plan, p, others) => hasTugRoom({ plan, jets: {}, teams: null }, p, others, HOOKED);
   const at = (p, [x, y]) => { const c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)); return { f: p.f + x * c - y * s, r: p.r + x * s + y * c }; };
+  /** Nose to nose, with less between the tips than a tug on its bar needs (5.1 m) and half a metre (the human, 2026-12-31: always a few metres between such rows). */
+  const isNoseShut = (p, q) => { if (Math.abs(turn(p.h, q.h)) < 150) return false; const a = at(p, [LONG[p.type][0], 0]), b = at(q, [LONG[q.type][0], 0]), c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)), on = (b.f - a.f) * c + (b.r - a.r) * s, off = Math.abs((b.r - a.r) * c - (b.f - a.f) * s); return off < ACROSS_M && on < NOSES_M && on > -LONG[p.type][0]; };
   const COST = { spare: 6, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: Number(process.env.TOW ?? 9) };
 
   /** What each quarter of a square metre of the deck is, looked up from then on: 0 beside the ship, 1 nobody stands there, 2 jets may, 3 only when the rest is full; and the elevator it is on. */
@@ -115,19 +117,21 @@ module.exports = (CRC) => {
     for (const p of grid) { p.look = lanes(p); p.shuts = Object.entries(plan.elevators).reduce((s, [no, e]) => s + (G.toEdge(e.opening, p) < 14 && p.on !== no ? COST.shutsLift[no] * 0.4 : 0), 0); }
     let best = null; const rows = {};
     for (let n = 0; n < tries && (n === 0 || performance.now() < until); n += 1) {
-      const placed = [], isFree = (p, more = []) => ![...placed, ...more].some(q => Math.hypot(p.f - q.f, p.r - q.r) < 21 && isNearer(p, q, GAP_M)), groups = Object.groupBy(wing, t => t), isOut = (p, more = []) => { const by = [...placed, ...more].filter(q => Math.hypot(p.f - q.f, p.r - q.r) < 36); return isTugged(plan, p, by) && [1, -1].some(way => PULL_M.every(m => { const o = { ...p, ...at(p, [way * m, 0]) }; return may.isOnDeck(o) && !by.some(q => Math.hypot(o.f - q.f, o.r - q.r) < 21 && isNearer(o, q, PASS_M)); })); }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
+      const placed = [], isFree = (p, more = []) => ![...placed, ...more].some(q => (Math.hypot(p.f - q.f, p.r - q.r) < 21 && isNearer(p, q, GAP_M)) || (Math.hypot(p.f - q.f, p.r - q.r) < 28 && isNoseShut(p, q))), groups = wing.reduce((o, t) => { (o[t] ??= []).push(t); return o; }, {}), isOut = (p, more = []) => { const by = [...placed, ...more].filter(q => Math.hypot(p.f - q.f, p.r - q.r) < 36); return isTugged(plan, p, by) && [1, -1].some(way => PULL_M.every(m => { const o = { ...p, ...at(p, [way * m, 0]) }; return may.isOnDeck(o) && !by.some(q => Math.hypot(o.f - q.f, o.r - q.r) < 21 && isNearer(o, q, PASS_M)); })); }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
       if (start) { const most = [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && may(p); if (m && (!m.isSpare || rnd() < 0.7) && isFree(p) && isOut(p)) { placed.push({ type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
       const order = [...stops.filter(s => !s.lift).sort(() => rnd() - 0.5)], lifted = liftNos.map(lift => ({ lift })).sort((a, b) => COST.lift[a.lift] - COST.lift[b.lift]);
       let cost = 0;
       // Beside each other in the middle all look the same way; the other way only in the row across, nose to nose. Two that look opposite ways side by side are a trouble to tow.
       const isCrossed = (row) => row.some(p => placed.some(q => { if (!q.isMiddle || Math.hypot(p.f - q.f, p.r - q.r) > 24) return false; const d = Math.abs(turn(p.h, q.h)), a = Math.abs(turn(p.h, Math.atan2(q.r - p.r, q.f - p.f) * 180 / Math.PI)); return d > 15 && !(d > 150 && a < 40); }));
+      // The middle stands nose to nose with the outer row, never sideways before its noses (the human).
+      const isSideways = (p) => placed.some(q => !q.isMiddle && q.row !== 'inner' && Math.hypot(p.f - q.f, p.r - q.r) < 28 && Math.abs(turn(q.h, Math.atan2(p.r - q.r, p.f - q.f) * 180 / Math.PI)) < 40 && Math.abs(Math.sin(rad(turn(p.h, q.h)))) > 0.5);
       const put = (s, i, isSpare) => {
         const isWanted = (p) => (isSpare || !p.isSpare) && !p.on;
         if (s.lift) { const its = names.filter(x => left[x] > 0), pairs = [...its.flatMap(a => its.filter(b => b !== a || left[a] > 1).map(b => [a, b])), ...its.map(a => [a])].sort(() => rnd() - 0.5).sort((a, b) => b.length - a.length || (a[0] === a[1] ? 0 : 1) - (b[0] === b[1] ? 0 : 1)); for (const types of pairs) { const two = onElevator(plan, s.lift, types, may); if (!two || two.some(p => p.isSpare && !isSpare) || !two.every((p, k) => isFree(p, two.slice(0, k)) && isOut(p, two.slice(0, k)))) continue; for (const p of two) { placed.push({ ...p, row: i }); left[p.type] -= 1; } return; } return; }
         let bestRow = null;
         for (const isBack of [false, true]) for (const turns of turnsOf(s)) for (const t of names.filter(x => left[x] > 0)) {
           const types = [...Array(left[t]).fill(t), ...names.filter(x => x !== t).flatMap(x => Array(left[x]).fill(x))], row = rowAlong(s, turns, isBack, types, (p, o) => isFree(p, o) && isOut(p, o), may, isWanted);
-          if (!row.length) continue; if (s.isInner && isCrossed(row, i)) continue; const filled = row.reduce((x, p) => x + LONG[p.type][2] * 2, 0), score = filled - (new Set(row.map(p => p.type)).size - 1) * 4 - (turns[0] === '0' || turns[0] === 'tip' || turns[0].endsWith('/0') ? 0 : 1.5) - (s.isInner && row.length < 2 ? 14 : 0) - (s.isInner && turns[0].startsWith('180') ? 8 : 0) + (turns[0] === 'tip' && row.length > 1 ? 4 : 0) + rnd() * 5;
+          if (!row.length) continue; if (s.isInner && (isCrossed(row, i) || row.some(isSideways))) continue; const filled = row.reduce((x, p) => x + LONG[p.type][2] * 2, 0), score = filled - (new Set(row.map(p => p.type)).size - 1) * 4 - (turns[0] === '0' || turns[0] === 'tip' || turns[0].endsWith('/0') ? 0 : 1.5) - (s.isInner && row.length < 2 ? 14 : 0) - (s.isInner && turns[0].startsWith('180') ? 8 : 0) + (turns[0] === 'tip' && row.length > 1 ? 4 : 0) + rnd() * 5;
           if (!bestRow || score > bestRow.score) bestRow = { row, score, turns };
         }
         for (const p of bestRow?.row ?? []) { placed.push({ ...p, row: i, isMiddle: s.isInner === true, isNoseToLane: s.isInner === true && bestRow.turns[0].startsWith('180') }); left[p.type] -= 1; }
@@ -143,9 +147,9 @@ module.exports = (CRC) => {
           let b = null;
           for (const p of open) { if (!left[p.type] || p.isSpare !== isSpare || (p.on !== null) !== isOnLift) continue; const c = (2 - p.look) * 5 + p.shuts + p.before * 3.5 - (p.like ? 2.5 : 0) + (p.odd ? 2.5 : 0) - Math.min(4, p.by) * 0.3 + rnd() * 0.4; if (!b || c < b.c) b = { p, c }; }
           if (!b || b.c > (isSpare ? 9 : 6)) return;
-          if (!isOut(b.p)) { open = open.filter(p => p !== b.p); continue; }
+          if (!isOut(b.p) || isSideways(b.p)) { open = open.filter(p => p !== b.p); continue; }
           const x = { ...b.p, row: 'inner' }, ahead = [12, 16, 20].map(m => at(x, [m, 0])); placed.push(x); left[x.type] -= 1;
-          open = open.filter(p => !near(p, x, 21) || !isNearer(p, x, GAP_M)); for (const p of open) { if (near(p, x, 21)) { p.by += 1; if (beside(p, x)) p.like += 1; } if (p.h !== x.h && near(p, x, 30)) p.odd = true; if (ahead.some(m => near(m, p, 7))) p.before += 1; }
+          open = open.filter(p => isFree(p)); for (const p of open) { if (near(p, x, 21)) { p.by += 1; if (beside(p, x)) p.like += 1; } if (p.h !== x.h && near(p, x, 30)) p.odd = true; if (ahead.some(m => near(m, p, 7))) p.before += 1; }
         }
       };
       const isMore = () => Object.values(left).some(Boolean);

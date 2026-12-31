@@ -28,6 +28,14 @@ function draw() {
   g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [no, o] of Object.entries(D.elevators)) { g.font = '600 12px system-ui,sans-serif'; g.fillStyle = '#d3dce2'; g.fillText(`Elevator ${no}`, X(o.reduce((s, p) => s + p[0], 0) / o.length), Y(no === '4' ? -46 : 46)); }
   for (const j of deck().places) { path(shape(j)); g.fillStyle = COL[j.type]; g.fill(); g.lineWidth = j === pick ? 3.5 : j.isWrong || j.note ? 3 : 1; g.strokeStyle = j === pick ? '#fff' : j.isWrong || j.note ? '#ff4fd0' : '#10171c'; g.stroke();
     if ($('nums').checked) { const isType = $('kinds').checked, t = isType ? NAME[j.type] : j.isMoved ? '?' : j.round === 9 ? '!' : j.round; g.beginPath(); g.arc(X(j.f), Y(j.r), Math.max(8, view.k * 2.3), 0, 7); if (!isType) { g.fillStyle = j.round === 9 && !j.isMoved ? '#f0584c' : j.round > 1 && !j.isMoved ? '#e8b53d' : '#15191d'; g.fill(); } g.font = `700 ${Math.max(11, view.k * (isType ? 2.4 : 3.2))}px system-ui,sans-serif`; g.fillStyle = isType || (j.round > 1 && !j.isMoved) ? '#15191d' : '#fff'; g.fillText(t, X(j.f), Y(j.r) + 0.5); } }
+  noses();
+}
+function noses() {
+  const tip = (j) => { const x = Math.max(...D.half[j.type].map(q => q[0])), a = j.h * Math.PI / 180; return [j.f + x * Math.cos(a), j.r + x * Math.sin(a)]; };
+  deck().places.forEach((p, i) => deck().places.slice(i + 1).forEach((q) => {
+    if (Math.abs(((p.h - q.h) % 360 + 540) % 360 - 180) < 150) return; const a = tip(p), b = tip(q), h = p.h * Math.PI / 180, on = (b[0] - a[0]) * Math.cos(h) + (b[1] - a[1]) * Math.sin(h), off = Math.abs((b[1] - a[1]) * Math.cos(h) - (b[0] - a[0]) * Math.sin(h)); if (off > 5 || on < -9 || on > 16) return;
+    const isShort = on < 5.55, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeStyle = isShort ? '#ff4d42' : '#fff'; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke(); g.setLineDash([]); g.font = '700 12px system-ui,sans-serif'; const t = `${on.toFixed(1)} m`, w = g.measureText(t).width + 8; g.fillStyle = '#15191dcc'; g.fillRect(X(m[0]) - w / 2, Y(m[1]) - 9, w, 18); g.fillStyle = isShort ? '#ff8d85' : '#fff'; g.fillText(t, X(m[0]), Y(m[1]) + 0.5);
+  }));
 }
 function side() {
   $('sets').innerHTML = Object.entries(SETS).map(([k, t]) => `<button data-set="${k}" class="${k === set ? 'on' : ''}">${t}</button>`).join(''); $('picks').innerHTML = all[set].map((_, i) => `<button data-n="${i}" class="${i === n ? 'on' : ''}">${'ABCDE'[i]}</button>`).join('');
