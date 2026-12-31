@@ -14,7 +14,7 @@ const { trueFrom, WHOLE } = require('./outline.js');
 
 const SPARE_M = 0.5, OUT_M = 75, STUB_M = 34, FARTHER_M = 3, ROUNDS = 80, PER_DEG = 0.15;   // to each side; moved out at most; its own corner at most, and so much farther at a time; corners moved at most; a degree in metres
 const TURN_M = 7, SWUNG_DEG = 45, MORE_M = 8;   // the tightest turn; turned so far nose and tail are all the way out; room for the turn at most
-const GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
+const SIDEWAYS = 2, GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
 
 const rad = (d) => d * Math.PI / 180;
 const course = (a, b) => Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI;
@@ -148,8 +148,8 @@ function lineBetween(scene, { from, to, type, others }, given = [], farther = [0
   const own = (place, n) => ({ f: place.f, r: place.r, who: `OWN${n}`, place, least: farther[n], isNew: true }), row = [from, own(from, 0), own(to, 1), to];
   const over = (x, y) => { const its = seen.get(x) ?? seen.set(x, new Map()).get(x); if (!its.has(y)) its.set(y, crossed(x, y)); return its.get(y); }; // a piece looked at before stays as it was
   const isStraightOut = (i) => row[i - 1].place && i === row.length - 1 || row[i].place && i === 1; // from a place to its own corner: looked at when that was moved
-  /** A corner goes out of the jet it belongs to (its own at an end, else the one that is hit) ahead of him, behind him or to one of his sides. */
-  const headings = new Map(others.map((o, k) => [o.id ?? k, o.h ?? 0])), waysOf = (p) => { const h0 = p.place ? p.place.h : headings.get(p.who) ?? h + 90; return (p.place && !process.env.OWN4 ? [0, 180] : [0, 180, 90, -90]).map(a => h0 + a); };
+  /** A corner goes out of the jet it belongs to (its own at an end, else the one that is hit) ahead of him, behind him or, SIDEWAYS as dear, to one of his sides. */
+  const headings = new Map(others.map((o, k) => [o.id ?? k, o.h ?? 0])), waysOf = (p) => { const h0 = p.place ? p.place.h : headings.get(p.who) ?? h + 90; return [0, 180, 90, -90].map((a, k) => ({ way: h0 + a, times: k > 1 ? SIDEWAYS : 1 })); };
   const wide = half * TYPES[type].halfWidthM / (TYPES[type].halfWidthM + SPARE_M);
   function ownMoved(p, way) {
     const least = Math.max(p.least, spanOf(jetShape({ ...p.place, type }, 'OWN'), p.place.f, p.place.r, Math.cos(rad(way)), Math.sin(rad(way)), half, STUB_M) ? t1 : 0), o = outTo(onward(p.place, way, least), way, [], STUB_M - least), m = o && least + o.m; if (!o) return null;
@@ -164,10 +164,10 @@ function lineBetween(scene, { from, to, type, others }, given = [], farther = [0
   /** The way out for somebody, his whole block with him: where the farthest move is the shortest; null: no way has room. */
   function wayOut(c, x, y) {
     const its = row.filter(p => p.isNew && nameOf(p) === nameOf(c)); let best = null, least = Infinity;
-    for (const way of waysOf(c)) { const m = its.reduce((most, p) => Math.max(most, moved(p, x, y, way)?.m ?? Infinity), 0); if (m < least) { least = m; best = way; } } return best;
+    for (const { way, times } of waysOf(c)) { const m = times * its.reduce((most, p) => Math.max(most, moved(p, x, y, way)?.m ?? Infinity), 0); if (m < least) { least = m; best = way; } } return best;
   }
   /** At an end with no room for that any way: as far out as there is. */
-  function asFar(p) { const [best] = waysOf(p).map(way => ({ way, m: roomFrom(p.place, way, wide, STUB_M) })).sort((a, b) => b.m - a.m); return best.m > SLACK_M && best.m >= p.least ? { ...p, ...onward(p.place, best.way, best.m), m: best.m } : null; }
+  function asFar(p) { const [best] = waysOf(p).map(({ way, times }) => ({ way, times, m: roomFrom(p.place, way, wide, STUB_M) })).sort((a, b) => b.m / b.times - a.m / a.times); return best.m > SLACK_M && best.m >= p.least ? { ...p, ...onward(p.place, best.way, best.m), m: best.m } : null; }
   /** Every piece again: new corners where it hits somebody. true: some, false: all free, null: no way on. */
   function hitAgain() {
     let isMore = false;
