@@ -8,7 +8,7 @@
 //   isMovable(jet)            it stands or is towed on deck and stays there
 // Taken by others, so nobody is parked there: a pilot's aircraft and the rescue helicopter where they stand, a jet HANDLER put somewhere, and a place after landing for each pilot who will want one.
 
-const G = require('../geometry.js'), { fill, groundOf } = require('./fill.js'), F = require('./finder.js'), { TYPES, typeOf } = require('../types.js'), { goalOf } = require('../room.js');
+const G = require('../geometry.js'), { fill, groundOf } = require('./fill.js'), F = require('./finder.js'), { TYPES, typeOf } = require('../types.js'), { goalOf } = require('../room.js'), L = require('../lifts.js');
 
 const TRIES = 24, FEW = 3, UNTIL_MS = 8000, BEST = 3, GEARS = 2, ROUND = 1.5, SHUT = 100, EFFORT = 400_000; // out in one go: pushed back once and off, or straight off (the human, 2026-12-31)
 const LONG_M = 9.6, AROUND_M = 1, NEAR_M = 32;
@@ -27,6 +27,9 @@ function takenBy({ plan, jets, units, landers = 0 }) {
     ...free.slice(0, landers).map(p => boxAt(p, TYPES.F14.halfWidthM))];
 }
 const isMovable = (j) => ['STANDING', 'TOWED'].includes(j.state) && !j.isBelow && !j.isByHand && j.mark !== 'DOWN' && TYPES[j.type].category !== 'Helicopters';
+
+/** The elevators that carry nobody now: the next player's spot is on it, or a player or the helicopter is. */
+const noLiftOf = (deck) => Object.keys(deck.plan.elevators).filter(no => L.isKept(deck, no) || L.besideOn(deck, no).some(o => o.unit !== undefined));
 
 function groundNow(deck, setFor) {
   const { plan } = deck;
@@ -47,10 +50,10 @@ function countRounds(plan, out, places) {
   return [...left];
 }
 
-function endOf(deck, setFor, { more = [], isSettled = false, tries = isSettled ? FEW : TRIES, untilMs = UNTIL_MS, clockMs = () => performance.now(), rnd } = {}) {
+function endOf(deck, setFor, { more = [], isSettled = false, tries = isSettled ? FEW : TRIES, untilMs = UNTIL_MS, clockMs = () => performance.now(), rnd, noLift = noLiftOf(deck) } = {}) {
   const { plan } = deck, out = place(plan.out[setFor]), here = Object.entries(deck.jets).filter(([, j]) => isMovable(j)).map(([side, j]) => ({ side, type: j.type, ...goalOf(j) }));
   if (!here.length && !more.length) return [];
-  const all = fill({ plan, areas: plan.areas[setFor], taken: takenBy(deck), isFoul: setFor === 'LAUNCH' ? () => false : p => G.isInLandingArea(plan, p), ...(here.length ? { start: here, more } : { wing: more }), isSettled, outF: out.f, keep: 2, tries, until: clockMs() + untilMs, ...(rnd ? { rnd } : {}) });
+  const all = fill({ plan, areas: plan.areas[setFor], taken: takenBy(deck), isFoul: setFor === 'LAUNCH' ? () => false : p => G.isInLandingArea(plan, p), ...(here.length ? { start: here, more } : { wing: more }), isSettled, noLift, outF: out.f, keep: 2, tries, until: clockMs() + untilMs, ...(rnd ? { rnd } : {}) });
   const best = all.slice(0, isSettled ? 1 : BEST); // who gets out when takes the longest of it
   for (const one of best) {
     // who never gets out does not stand there: one at a time gives up its place, the one that frees most of the others
@@ -63,4 +66,4 @@ function endOf(deck, setFor, { more = [], isSettled = false, tries = isSettled ?
   return best.sort((a, b) => a.cost - b.cost)[0].places;
 }
 
-module.exports = { endOf, groundNow, isMovable };
+module.exports = { endOf, groundNow, isMovable, noLiftOf };

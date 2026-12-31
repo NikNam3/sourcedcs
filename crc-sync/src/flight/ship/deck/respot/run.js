@@ -8,9 +8,9 @@
 // `noLift`: the elevators that carry nobody now, a player's spot is on them or he is.
 // One tug more than `tugs` stays free for a landing. Two on an elevator, and it is away for a ride.
 
-const W = require('../way.js'), G = require('../geometry.js'), { onElevator, isTugged } = require('./fill.js'), { road, onRoad, driven, isTugOn, posAt, tugOf, toJet, toTug, isDeck } = require('./road.js'), { hasTugRoom, tugAngle, awayFrom, SIDEWAYS } = require('../crew-near.js'), { gapOf } = require('../outline.js'), { barOf, hookDeg } = require('./bar.js'), { squaresOf } = require('../squares.js'), F = require('./finder.js');
+const W = require('../way.js'), G = require('../geometry.js'), { onElevator, isTugged } = require('./fill.js'), { road, onRoad, driven, isTugOn, posAt, tugOf, toJet, toTug, isDeck } = require('./road.js'), { hasTugRoom, tugAngle, awayFrom, SIDEWAYS } = require('../crew-near.js'), { gapOf } = require('../outline.js'), { barOf, hookDeg } = require('./bar.js'), { squaresOf } = require('../squares.js'), F = require('./finder.js'), { standsOver } = require('../opening.js'), { createKeptOpen } = require('./kept-open.js');
 const HOOK_S = 15, UNHOOK_S = 15, // the bar is on already: twice as many bars as tugs that tow, their crews are at the next jets
-   TUG_MS = 2.5, RIDE_S = 80, STEP_S = 5, NEAR_M = 42, PATIENCE_S = 60, PLACES = 4, DETOUR_S = 30, MOST_ASIDE = 5, BESIDE_M = 14, AGAIN_S = 15, APART_M = 0.4, EFFORT = 60_000, rad = (d) => d * Math.PI / 180;
+   TUG_MS = 2.5, RIDE_S = 80, STEP_S = 5, NEAR_M = 42, PATIENCE_S = 60, PLACES = 4, DETOUR_S = 30, MOST_ASIDE = 5, BESIDE_M = 14, AGAIN_S = 15, CLEARS_S = 200, /* before all others: they wait for it */ SHUTS_M = 34, MOVED_M = 5, ASIDE_M = 0.8, APART_M = 0.4, EFFORT = 60_000, rad = (d) => d * Math.PI / 180;
 const gap = (a, b) => Math.hypot(a.f - b.f, a.r - b.r), pos = ({ f, r, h }) => ({ f, r, h }), turn = (a, b) => Math.abs(((b - a) % 360 + 540) % 360 - 180);
 
 /** On its whole way the tug needs room beside those that stand there; at both ends it is ahead of the nose. */
@@ -28,8 +28,9 @@ function order(plan, places, out) {
   const all = places.map((p, no) => ({ ...p, no, after: [] }));
   const waitsFor = (a, b, seen = new Set()) => a.after.some(n => n === b.no || (!seen.has(n) && waitsFor(all[n], b, seen.add(n)))); // however many stand between
   for (const p of all) {
+    if (p.isKept) continue; // it stands there already: nobody waits for it
     const rest = all.filter(q => q !== p), by = new Set(); if (isIn(p, rest, by)) continue;
-    const near = rest.filter(q => by.has(q) || gap(q, p) < 26).filter(q => q.round <= p.round).filter(q => !waitsFor(p, q)).sort((a, b) => gap(b, p) - gap(a, p)), here = rest.filter(q => (!near.includes(q) && q.round >= p.round) || waitsFor(p, q)); // those it waits for stand there for sure
+    const near = rest.filter(q => by.has(q) || gap(q, p) < 26).filter(q => q.round <= p.round && !q.isKept).filter(q => !waitsFor(p, q)).sort((a, b) => gap(b, p) - gap(a, p)), here = rest.filter(q => (!near.includes(q) && q.round >= p.round) || q.isKept || waitsFor(p, q)); // those it waits for stand there for sure, and those that stay
     for (const q of near) if (waitsFor(q, p)) continue; else if (isIn(p, [...here, q])) here.push(q); else q.after.push(p.no);
   }
   // Filled from the back (the human, 2026-12-31): of those that stand side by side, however many, whoever gets out later is put there first.
@@ -44,7 +45,7 @@ function assign(plan, jets, places, lifts) {
   const to = {};
   for (const type of new Set(jets.map(j => j.type))) {
     const mine = jets.filter(j => j.type === type), its = places.filter(p => p.type === type), below = Array(Math.max(0, mine.length - its.length)).fill(null);
-    const cost = mine.map(j => [...its.map(p => { const m = gap(j, p); return m < 1.5 && turn(j.h, p.h) < 8 ? -60 : m + turn(j.h, p.h) * 0.08 + 25 + (isInner(plan, j) && isInner(plan, p) ? 30 : 0); }), ...below.map(() => (Object.keys(plan.elevators).some(no => isOver(plan, no, j) && G.isInside(plan.elevators[no].opening, j)) ? -120 : 25) + Math.min(...lifts.map(no => gap(j, middle(plan, no)))))]);
+    const cost = mine.map(j => [...its.map(p => { const m = gap(j, p); return m < 1.5 && turn(j.h, p.h) < 8 ? -60 : m + turn(j.h, p.h) * 0.08 + 25 + (isInner(plan, j) && isInner(plan, p) ? 30 : 0); }), ...below.map(() => (lifts.some(no => G.isInside(plan.elevators[no].opening, j)) ? -120 : 25) + Math.min(...lifts.map(no => gap(j, middle(plan, no)))))]);
     cheapest(cost).forEach((c, i) => { to[mine[i].id] = c < its.length ? its[c] : null; });
   }
   return to;
@@ -66,14 +67,15 @@ const idealOf = (q) => { const key = JSON.stringify([q.type, q.from, q.to]); if 
 const memo = new Map(); // `type and place > goal` -> the ways found, for all attempts
 function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, weight = {}, mostS = 7200, noLift = [] }) {
   const w = { near: 1, deep: 40, frees: 25, noise: 0, below: 0, liftsLast: 0, middle: 60, row: 90, chain: 90, isStrict: false, ...weight }, jets = start.map(j => ({ ...j, state: 'WAITS' })), lifts = Object.fromEntries(Object.keys(plan.elevators).map(no => [no, { awayUntil: 0, on: [] }]));
-  const isStoodOn = (no, but) => noLift.includes(no) || jets.some(j => j !== but && j.state !== 'BELOW' && !lifts[no].on.includes(j) && isOver(plan, no, (j.state === 'TOWED' || j.state === 'CALLED') && j.goal ? { ...j.goal, type: j.type } : j)), final = assign(plan, jets, places, Object.keys(lifts).filter(no => !places.some(p => p.on === no)).concat(places.every(p => p.on) ? ['2'] : []));
+  const isStoodOn = (no, but) => noLift.includes(no) || jets.some(j => j !== but && j.state !== 'BELOW' && !lifts[no].on.includes(j) && isOver(plan, no, (j.state === 'TOWED' || j.state === 'CALLED') && j.goal ? { ...j.goal, type: j.type } : j)), usable = Object.keys(lifts).filter(no => !noLift.includes(no)), final = assign(plan, jets, places, usable.length ? usable : Object.keys(lifts));
   for (const j of jets) { j.final = final[j.id]; if (j.final && gap(j, j.final) < 1.5 && turn(j.h, j.final.h) < 8) j.state = 'DONE'; }
   // who stands on an elevator and goes below rides at once, without a tug (the human, 2026-12-31)
-  for (const j of jets) if (!j.final) { const no = Object.keys(lifts).find(n => !noLift.includes(n) && G.isInside(plan.elevators[n].opening, j)); if (no) { j.state = 'ONLIFT'; j.isGoingBelow = true; j.sinceS = -60; j.goal = pos(j); lifts[no].on.push(j); } }
-  // some go below and somebody stands over every elevator that may move: those over the one with the fewest leave it for a while, also when they stay there in the end
-  const usable = Object.keys(lifts).filter(no => !noLift.includes(no)), overOf = (no) => jets.filter(j => j.final && isOver(plan, no, j)), waitsOn = usable.filter(no => lifts[no].on.length && overOf(no).length);
-  const over = waitsOn.length ? waitsOn.map(overOf) : jets.some(j => !j.final) ? usable.map(overOf) : [], clears = over.length && (waitsOn.length || over.every(o => o.length)) ? over.sort((a, b) => a.length - b.length)[0] : [];
-  for (const j of clears) j.state = 'WAITS';
+  for (const j of jets) if (!j.final) { const no = usable.find(n => G.isInside(plan.elevators[n].opening, j)); if (no) { j.state = 'ONLIFT'; j.isGoingBelow = true; j.sinceS = -60; j.goal = pos(j); lifts[no].on.push(j); } }
+  // Some go below and somebody stands on every elevator that may move: the one with the fewest is cleared first (the human, 2026-12-31). Who has his place on it stands aside meanwhile and comes back after the last ride.
+  const overs = usable.map(no => ({ no, its: jets.filter(j => j.final && isOver(plan, no, j)), m: jets.filter(j => !j.final && j.state === 'WAITS').reduce((m, j) => m + gap(j, middle(plan, no)), 0) }));
+  const waitsOn = overs.filter(o => lifts[o.no].on.length && o.its.length), isAny = jets.some(j => !j.final), best = [...overs].sort((a, b) => a.its.length - b.its.length || a.m - b.m)[0];
+  const cleared = waitsOn.length ? waitsOn : isAny && overs.length && overs.every(o => o.its.length) ? [best] : [], clears = cleared.flatMap(o => o.its), clearedAt = (p) => cleared.find(o => isOver(plan, o.no, p))?.no ?? null;
+  for (const j of clears) if (clearedAt({ ...j.final, type: j.type })) j.state = 'WAITS';
   /** An elevator is away or will go by itself; one with somebody else on it who stays does not. */
   const isLiftBusy = () => Object.entries(lifts).some(([no, l]) => l.awayUntil > now || (l.on.length && !isStoodOn(no)));
   const gang = Array.from({ length: tugs }, (_, i) => ({ no: i + 1, at: tugsAt?.[i] ?? { f: -34 + i * 5, r: 19, h: 90 }, freeS: 0, job: null })), tows = [], failed = [], moves = []; let now = 0, lastS = 0, asides = 0, idleS = 0, isLoose = false;
@@ -132,7 +134,7 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
   const waitsBar = (p) => jets.some(o => (o.state === 'WAITS' || o.state === 'CALLED') && toTug(tugOf({ ...pos(o), type: o.type }), p) < 0.5);
   // An elevator that rides is up again at a known moment (the human, 2026-12-31): the bar goes on and the tow sets off before, as long as the elevator is up when its wheels or its tug come onto it.
   /** In how many seconds one can set off on that way at the soonest, by the elevators. */
-  const liftWait = (legs, type) => { const away = Object.entries(lifts).filter(([, l]) => l.awayUntil > now); if (!away.length) return 0; let most = 0; const long = W.towedMs(legs) / 1000; for (const [no, l] of away) { const on = plan.elevators[no].opening; for (let s = 0; s <= long + 1; s += 1) { const p = { ...posAt(legs, s), type }, a = p.h * Math.PI / 180; if ([p, { f: p.f + 5.5 * Math.cos(a), r: p.r + 5.5 * Math.sin(a) }].some(x => G.isInside(on, x)) || isTugOn(on, tugOf(p))) { most = Math.max(most, l.awayUntil - now - s + 1); break; } } } return most; };
+  const liftWait = (legs, type) => { const away = Object.entries(lifts).filter(([, l]) => l.awayUntil > now); if (!away.length) return 0; let most = 0; const long = W.towedMs(legs) / 1000; for (const [no, l] of away) { const on = plan.elevators[no].opening; for (let s = 0; s <= long + 1; s += 1) { const p = { ...posAt(legs, s), type }; if (isOver(plan, no, p) || isTugOn(on, tugOf(p))) { most = Math.max(most, l.awayUntil - now - s + 1); break; } } } return most; };
   /** Round an elevator that rides if there is a way, else over it, once it is up. */
   const wayTo = (j, goal, withTows, isQuick = false, isDetour = false) => wayBy(j, goal, withTows, isQuick, isDetour) ?? (withTows === true && !isQuick ? null : Object.values(lifts).some(l => l.awayUntil > now) ? wayBy(j, goal, withTows, isQuick, isDetour, true) : null);
   const wayBy = (j, goal, withTows, isQuick, isDetour, isOver = false) => {
@@ -154,9 +156,11 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
   /** Its place, if nobody stands there and none it would shut in is still to come. */
   const goalOf = (j) => {
     if (j.final && w.isStrict && !isLoose && isInner(plan, j.final) && !isInner(plan, j) && !jets.some(o => o !== j && o.state === 'WAITS' && o.final && gap(o.final, j) < 9) && jets.some(o => o !== j && o.state === 'WAITS' && !(o.final && isInner(plan, o.final)))) return null; // the rows inside last
-    if (j.final) { const g = j.final, on = g.on; if (on && lifts[on].on.length) return null;
+    if (j.final) { const g = j.final, on = g.on ?? clearedAt({ ...g, type: j.type }); if (hasToGo(j) && isHome(j)) return null; // out of the way first
+      if (j.standsFor && ['WAITS', 'CALLED'].includes(j.standsFor.state) && gap(g, j.standsFor) < SHUTS_M && !canLeave(j.standsFor, [...ahead(j.standsFor).filter(p => gap(p, j) > 0.1), { ...pos(g), type: j.type }])) return null; // not back before that one has left
+      if (on && lifts[on].on.length) return null;
       if (jets.some(o => o !== j && o.state !== 'DONE' && o.state !== 'TOWED' && !(o.state === 'CALLED' && leavesFirst(o)) && o.final && g.after.includes(o.final.no))) return null;
-      if (g.on && jets.filter(o => o.state === 'WAITS' && !o.final).length > w.liftsLast) return null; // the elevators are for those that go below first
+      if (on && jets.filter(o => o.state === 'WAITS' && !o.final).length > w.liftsLast) return null; // the elevators are for those that go below first
       return ahead(j).some(o => gap(o, g) < 7 || (gap(o, g) < 22 && gapOf({ ...pos(g), type: j.type }, o) < APART_M)) ? null : g; } // by the true outlines: the way finder lets it come as near as its place is
     for (const no of Object.keys(lifts).sort((a, b) => (lifts[a].awayUntil > now) - (lifts[b].awayUntil > now) || gap(j, middle(plan, a)) - gap(j, middle(plan, b)))) { const l = lifts[no]; if (l.on.length >= 2 || isStoodOn(no, j)) continue; const two = onElevator(plan, no, ['F14', 'F14'], () => ({})), g = two.find(s => !l.on.some(o => o.goal && gap(o.goal, s) < 3)); if (g) return { ...g, lift: no }; }
     return null;
@@ -172,11 +176,29 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
   };
   /** The elevators that are away so long from now. */
   const holesAt = (s) => Object.entries(lifts).filter(([, l]) => l.awayUntil > now + s).map(([no]) => plan.elevators[no].opening);
-  /** Whether a tug is on that elevator, or comes over it, before it would be up again. */
-  const isDrivenOver = (no) => { const on = plan.elevators[no].opening; for (const t of gang) for (let s = 0; s <= RIDE_S; s += 1) if (isTugOn(on, tugAt(t, s))) return true; return false; };
+  /** Whether a tug or a jet on tow is on that elevator, or comes over it, before it would be up again. */
+  const isDrivenOver = (no) => { const on = plan.elevators[no].opening; for (const t of tows) for (let s = Math.max(0, t.goS - now); now + s < t.thereS && s <= RIDE_S; s += 1) if (isOver(plan, no, { ...posAt(t.legs, now + s - t.goS), type: t.type })) return true; for (const t of gang) for (let s = 0; s <= RIDE_S; s += 1) if (isTugOn(on, tugAt(t, s))) return true; return false; };
   /** Whoever stands about on it drives off. */
   const clearLift = (no) => { const on = plan.elevators[no].opening; for (const t of gang) if (isStill(t) && !t.move && isTugOn(on, t.at)) { const by = road(plan, t.at, p => !isTugOn(on, p), s => ({ jets: jetsAt(s), holes: holesAt(s), tugs: gang.filter(x => x !== t).map(x => tugAt(x, s)) }), RIDE_S); if (by) { t.move = { tug: t.no, road: by.way, callS: now, longS: by.s }; moves.push(t.move); t.freeS = now + by.s; } } };
   const jetsAt = (s) => jets.filter(j => j.state !== 'BELOW').map((j) => { const t = j.state === 'TOWED' && tows.find(x => x.id === j.id && x.thereS > now); return { type: j.type, ...(t ? posAt(t.legs, now + s - t.goS) : pos(j)) }; });
+  const { canLeave, isLost } = createKeptOpen(plan, EFFORT);
+  /** Whether somebody who still has to go could not leave any more, or not get to his place, once one stands there. */
+  const isShuttingIn = (j, g) => {
+    const mine = { ...pos(g), type: j.type }; if (g.lift) return false;
+    return jets.some((o) => { if (o === j || (o.state !== 'WAITS' && o.state !== 'CALLED')) return false; const rest = ahead(o).filter(p => gap(p, j) > 0.1); // it has gone from where it stands
+      if (gap(o, g) < SHUTS_M && isLost({ jet: { ...pos(o), type: o.type } }, rest, mine)) return true;
+      return Boolean(o.final) && gap(o.final, g) > 7 && isLost({ place: { ...pos(o.final), type: o.type } }, rest.filter(p => gap(p, o.final) > 7), mine); });
+  };
+  /** One that keeps its place shuts in one that has to leave: it gets out of its way, for a while or for good (the human, 2026-12-31). */
+  const freeOne = (some, stands) => { for (const j of some) { const all = stands(j); if (canLeave(j, all)) continue; const its = jets.filter(o => o !== j && o.state === 'DONE' && gap(o, j) < SHUTS_M).sort((a, b) => gap(a, j) - gap(b, j)).filter(o => canLeave(j, all.filter(p => gap(p, o) > 0.1))), by = its.find(o => canLeave(o, all.filter(p => gap(p, o) > 0.1).concat({ ...pos(j), type: j.type }))) ?? its[0]; /* shut in itself: then somebody goes before it, too */ if (by) { by.state = 'WAITS'; by.standsFor = j; return true; } } return false; };
+  const isHome = (j) => j.final && gap(j, j.final) < 1.5, hasToGo = (j) => !j.asides && ((clears.includes(j) && clearedAt(j)) || (j.standsFor && isHome(j) && ['WAITS', 'CALLED'].includes(j.standsFor.state)));
+  while (freeOne(jets.filter(j => j.state === 'WAITS'), j => jets.filter(o => o !== j && o.state === 'DONE').map(o => ({ ...pos(o), type: o.type }))));
+  /** The nearest spot where it is in nobody's way for a while; for one whose place is free but out of reach, the open deck every place is reached from (order). */
+  const asideOf = (j, waits) => {
+    const to = hasToGo(j) ? null : goalOf(j), isFar = (p) => gap(p, j) > MOVED_M, others = [...standing(j), ...ahead(j)], isBy = (p) => isFar(p) && !others.some(o => gap(o, p) < 22 && gapOf({ ...pos(p), type: j.type }, o) < ASIDE_M) && !isShuttingIn(j, p) && wayTo(j, p, false);
+    const onto = to && Object.values(plan.out).flatMap(([f, r, h]) => [h, h + 180].map(x => ({ f, r, h: x % 360 }))).find(p => isBy(p) && wayTo({ ...j, ...p }, to, false));
+    const g = onto || asideSpots(plan).filter(p => isFar(p) && !others.some(o => gap(o, p) < 17) && !waits.some(o => o !== j && o.final && gap(o.final, p) < 14)).sort((a, b) => gap(a, j) - gap(b, j)).slice(0, 8).find(isBy); return g ? { ...g, isAside: true } : null;
+  };
   const drive = (t, j) => gap(t.at, j) / TUG_MS * 1.2;
   for (; now < mostS && jets.some(j => j.state !== 'DONE' && j.state !== 'BELOW'); now += STEP_S) {
     for (const t of tows) if (t.thereS <= now && !t.isOver) { t.isOver = true; const j = jets.find(x => x.id === t.id); Object.assign(j, pos(t.to)); j.goal = null; if (t.lift) { j.state = 'ONLIFT'; j.sinceS = now; j.goal = t.to; } else j.state = t.isAside ? 'WAITS' : 'DONE'; }
@@ -196,21 +218,23 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
       const open = its.filter(g => { const k = g ? g.no : 'below'; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => (x === mine ? -1 : y === mine ? 1 : 0) || (x ? gap(x, j) : 40) - (y ? gap(y, j) : 40)); let n = 0;
       for (const f of open) { if (n >= (isQuick ? PLACES : 1)) break; const owner = f === mine ? null : waits.find(o => o !== j && o.type === j.type && o.final === f); if (owner) owner.final = mine; j.final = f; const g = goalOf(j), way = g && wayTo(j, g, false, isQuick); if (g) n += 1; if (owner) owner.final = f; j.final = mine; if (way && liftWait(way, j.type) <= HOOK_S + Math.min(...free.map(t => drive(t, j)))) can.push({ j, g, f, s: W.towedMs(way) / 1000 }); } } };
     pairsOf(true); if (new Set(can.map(c => c.j)).size < free.length) pairsOf(false); // by the search only where the plain curves do not do
+    can = can.filter(c => !isShuttingIn(c.j, c.g));
+    for (const j of waits) if (hasToGo(j) && !can.some(c => c.j === j)) { const g = asideOf(j, waits); if (g) can.push({ j, g, s: 60 }); }
     if (!can.length && waits.length && !gang.some(t => t.job) && !tows.some(t => t.thereS > now) && !isLoose) { isLoose = true; continue; } // no other way: one of the inner rows after all
     if (w.trace) w.trace({ now, free: free.map(t => t.no), can: can.map(c => c.j.id), why: waits.map((j) => { const g = j.final, id = (o) => o.id, row = g && isInner(plan, g);
       const taken = g && jets.filter(o => o !== j && o.state !== 'BELOW' && gap(o.state === 'TOWED' || o.state === 'CALLED' ? o.goal : o, g) < 7).map(id), later = g && jets.filter(o => o !== j && o.state === 'WAITS' && o.final && g.after.includes(o.final.no)).map(id);
       return `${j.id}: ${can.some(c => c.j === j) ? 'can' : !g ? `hangar, lifts ${Object.entries(lifts).map(([no, l]) => `${no}:${l.awayUntil > now ? 'away' : l.on.length >= 2 ? 'full' : isStoodOn(no, j) ? 'parked on' : 'free'}`).join(' ')}` : [taken.length && `place taken by ${taken}`, later.length && `behind ${later}`, row && w.isStrict && !isLoose && 'row, waits for the edge', g.on && jets.some(o => o.state === 'WAITS' && !o.final) && `on lift ${g.on}`, !isTugged(plan, j, ahead(j)) && 'no tug room'].filter(Boolean).join('; ') || 'no way'}`; }) });
-    // nobody can, and nobody is on the way: one of them stands aside for a while
+    // nobody can, and nobody is on the way: one that stays makes room, or one of them stands aside for a while
+    if (!can.length && waits.length && !gang.some(t => t.job) && !tows.some(t => t.thereS > now) && !isLiftBusy() && freeOne(waits, standing)) continue;
     if (weight.isAsked && !can.length && waits.length && !gang.some(t => t.job) && !tows.some(t => t.thereS > now) && !isLiftBusy()) return { now, tows, asked: waits.map(j => { const g = goalOf(j), f = j.final; return `${j.id} r${j.round} -> ${f ? `${Math.round(f.f)}/${Math.round(f.r)} r${f.round}` : 'below'}: ${!g ? (f && standing(j).some(o => gap(o, f) < 7) ? 'place taken' : `behind ${jets.filter(o => o !== j && o.state !== 'DONE' && o.final && (o.final.round ?? 1) > (f?.round ?? 1) && gap(o.final, f ?? j) < NEAR_M).map(o => o.id)}`) : !isTugged(plan, j, standing(j)) ? 'no tug room' : (() => { const by = new Set(), e = { left: 600000 }, x = F.find({ plan, from: pos(j), to: pos(g), type: j.type, others: standing(j), towed: [], isShut, by, effort: e }); return x ? 'way with more effort' : `no way, by ${[...by].map(o => jets.find(q => q.f === o.f && q.r === o.r)?.id ?? 'goal').join(' ')} left ${e.left}`; })()}`; }) };
     if (!can.length && waits.length && !gang.some(t => t.job) && !tows.some(t => t.thereS > now) && !isLiftBusy()) {
-      const spots = asideSpots(plan);
-      const inWay = new Map(waits.map(j => [j, waits.filter(o => o !== j && o.final && gap(o.final, j) < 9).length + (clears.includes(j) && !j.asides ? 10 : 0) - (j.asides ?? 0) * 2 + rnd() * 0.9]));
-      for (const j of [...waits].sort((a, b) => inWay.get(b) - inWay.get(a))) { const g = spots.filter(p => !standing(j).some(o => gap(o, p) < 17) && !waits.some(o => o !== j && o.final && gap(o.final, p) < 14)).sort((a, b) => gap(a, j) - gap(b, j)).slice(0, 8).find(p => wayTo(j, p, false)); if (g) { j.asides = (j.asides ?? 0) + 1; can.push({ j, g: { ...g, isAside: true }, s: 60 }); break; } }
+      const inWay = new Map(waits.map(j => [j, waits.filter(o => o !== j && o.final && gap(o.final, j) < 9).length - (j.asides ?? 0) * 2 + rnd() * 0.9]));
+      for (const j of [...waits].sort((a, b) => inWay.get(b) - inWay.get(a))) { const g = asideOf(j, waits); if (g) { can.push({ j, g, s: 60 }); break; } }
       if (!can.length || (asides += 1) > MOST_ASIDE) break; // this order leads nowhere
     }
     // for whom do others wait: those that stand near the way out
     const behind = (g) => { const deep = (no, n) => (n > 9 ? 0 : Math.max(0, ...waits.filter(o => o.final?.after?.includes(no)).map(o => 1 + deep(o.final.no, n + 1)))); return g.no === undefined ? 0 : deep(g.no, 0); }; // how many one after the other wait for that place to be filled
-    const score = ({ j, g, s }, t) => w.near * (s + drive(t, j)) - w.deep * ((g.round ?? 1) - 1) - (g.lift ? w.below : 0) - (isInner(plan, j) ? w.middle : 0) + (!g.lift && !g.isAside && isInner(plan, g) ? w.row : 0) - w.chain * behind(g) - w.frees * waits.filter(o => o !== j && (gap(o, j) < 16 || (o.final && gap(o.final, j) < 9))).length + rnd() * w.noise;
+    const score = ({ j, g, s }, t) => w.near * (s + drive(t, j)) - w.deep * ((g.round ?? 1) - 1) - (g.lift ? w.below : 0) - (isInner(plan, j) ? w.middle : 0) + (!g.lift && !g.isAside && isInner(plan, g) ? w.row : 0) - w.chain * behind(g) - (hasToGo(j) ? CLEARS_S : 0) - w.frees * waits.filter(o => o !== j && (gap(o, j) < 16 || (o.final && gap(o.final, j) < 9))).length + rnd() * w.noise;
     if (can.length) isLoose = false;
     while (free.length && can.length) {
       can = can.filter(c => free.some(t => !c.no?.has(t.no))); if (!can.length) break;
@@ -219,6 +243,7 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
       idleS = 0; const arrive = now + (by ? by.s : drive(t, c.j) * 1.5);
       if (c.f !== undefined && c.f !== c.j.final) { const owner = waits.find(o => o !== c.j && o.type === c.j.type && o.final === c.f && o.state === 'WAITS'); if (owner) owner.final = c.j.final; c.j.final = c.f; }
       t.job = { plain: hook.legs, deps: hook.deps, longS: arrive - now, id: c.j.id, type: c.j.type, jet: c.j, tug: t.no, from: { ...pos(c.j), deg: hookDeg(plan, { ...pos(c.j), type: c.j.type }, standing(c.j)) ?? 0 }, to: { ...pos(c.g), after: c.g.after }, lift: c.g.lift ?? null, isBelow: Boolean(c.g.lift), isAside: Boolean(c.g.isAside), callS: now, tugFrom: t.at, road: by?.way ?? [t.at, bar], isThrough: !by, hookS: arrive + HOOK_S };
+      if (c.g.isAside) c.j.asides = (c.j.asides ?? 0) + 1;
       c.j.state = 'CALLED'; c.j.goal = c.g.isAside ? c.g : c.j.final ?? t.job.to; c.j.isGoingBelow = Boolean(c.g.lift); if (c.g.lift) { lifts[c.g.lift].on.push(c.j); c.j.goal = t.job.to; }
       t.move = null; t.aheadOf = null; free.splice(free.indexOf(t), 1); can = can.filter(x => x.j !== c.j).filter(x => { if (x.g.isAside) return false; const kept = x.j.final, owner = x.f === kept ? null : waits.find(o => o !== x.j && o.state === 'WAITS' && o.type === x.j.type && o.final === x.f); if (x.f !== kept && !owner) return false; if (owner) owner.final = kept; x.j.final = x.f; const back = () => { if (owner) owner.final = x.f; x.j.final = kept; }; const was = isLoose; isLoose = isInner(plan, x.g); const g = goalOf(x.j); isLoose = was; if (g) x.g = g; const is = g && (wayTo(x.j, g, false, true) || wayTo(x.j, g, false)); back(); return Boolean(is); });
     }
@@ -227,6 +252,6 @@ function run({ plan, start, places, tugs = 4, tugsAt = null, rnd = Math.random, 
   const waiting = jets.filter(j => j.state !== 'DONE' && j.state !== 'BELOW').map(j => j.id);
   return { failed, moves, endS: Math.round(lastS), isDone: !waiting.length, waiting, tows: tows.map(({ jet, isOver: _, plain, deps, ...t }) => t), below: jets.filter(j => j.state === 'BELOW').map(j => ({ id: j.id, belowS: j.belowS })), kept: jets.filter(j => j.state === 'DONE' && !tows.some(t => t.id === j.id)).map(j => j.id), rides: Object.fromEntries(Object.entries(lifts).map(([no, l]) => [no, l.rides ?? []])) };
 }
-const isOver = (plan, no, p) => { const o = plan.elevators[no].opening, c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)); return [[8, 0], [4, 0], [0, 0], [-4, 0], [-8, 0], [-2, 4], [-2, -4]].some(([x, y]) => G.isInside(o, { f: p.f + x * c - y * s, r: p.r + x * s + y * c })); };
+const isOver = (plan, no, p) => standsOver({ plan }, no, p);
 
 module.exports = { run, assign, order, turned: barOf, count: F.count };

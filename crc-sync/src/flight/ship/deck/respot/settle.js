@@ -8,7 +8,7 @@
 //   placeForOne(deck, type, except, more)       one place more as the deck is now, or null; `more` others come as well
 // The order is that of a whole respot carried out in the head (run.js), the quickest of a few.
 
-const G = require('../geometry.js'), { endOf, groundNow, isMovable } = require('./ends.js'), { run, order } = require('./run.js'), { goalOf } = require('../room.js'), L = require('../lifts.js');
+const G = require('../geometry.js'), { endOf, groundNow, isMovable, noLiftOf } = require('./ends.js'), { run, order } = require('./run.js'), { goalOf } = require('../room.js');
 
 const FEW = 4, PASSES = 2, MORE = 4, TUGS = 6, STAYS_M = 1.5, STAYS_DEG = 8, WAITING_S = 5000;
 const turned = (a, b) => Math.abs((((a - b + 540) % 360) + 360) % 360 - 180);
@@ -34,7 +34,7 @@ function sharedOut(deck, sides, places) {
 function ordered(deck, setFor, sides, places) {
   const { plan, jets, teams } = deck, [f, r, h] = plan.out[setFor], goals = order(plan, places, { f, r, h }), start = sides.map(s => ({ id: s, type: jets[s].type, ...goalOf(jets[s]) }));
   const tugs = Object.values(teams?.tugs ?? {}).slice(0, TUGS).map(({ at }) => ({ f: at.f, r: at.r, h: 0 }));
-  const noLift = Object.keys(plan.elevators).filter(no => L.isKept(deck, no) || L.besideOn(deck, no).some(o => o.unit !== undefined));
+  const noLift = noLiftOf(deck);
   let best = null, next = null;
   for (let pass = 0; pass < PASSES || (best.x.waiting.length && pass < PASSES + MORE); pass += 1) { // an order that leaves some behind is none: another is tried
     const x = run({ plan, start, places: goals, tugs: TUGS, tugsAt: tugs.length === TUGS ? tugs : null, rnd: pass < PASSES ? () => 0.5 : Math.random, weight: { next }, noLift }), cost = x.endS + x.waiting.length * WAITING_S;

@@ -2,14 +2,15 @@
 // Who may stand where when the deck is set: the areas the human drew, filled with the whole air wing. Pure.
 //   fill({ plan, areas, wing, rnd, tries, until, isFoul })   { places: [{ type, f, r, h, area, row, on, order }], left: [types], cost }
 //   `taken` [outline] ground nobody may be put on now · `more` types that come to those of `start` · `isSettled`: whoever stands where he may stays there
-//   with `start` [{ type, f, r, h }], where they stand now, and `below`, how many go below: who stands on an elevator rides down first, who stands where he may stays, and every one that has to be towed costs (the human, 2026-12-31: move less)
+//   with `start` [{ type, f, r, h }], where they stand now: who stands where he may stays, and every one that has to be towed costs (the human, 2026-12-31: move less)
+//   `noLift` the elevators that carry nobody now. When some go below and no other elevator is free, whoever stays on one costs his tow off it and the one back, all of them on the one that is cleared the cheapest (the human, 2026-12-31)
 // Rows with their tails over the ship's side come first, one row for each stretch between two elevators, turned towards the way out; then rows with their noses at the lane; then whatever still fits.
 // Back to front: a jet is only put where it can be pulled straight out past all that stand there already, so the last one in gets out first and nobody is shut in for good.
 // As the human parks them (2026-12-30): straight at a straight side; two on an elevator, straight and wholly on it, nobody half on one; in the middle one row along the border of the area, all one way,
 // their noses at the outer row (they are pushed out) or at the lane; at the bow's tip two turned towards each other.
 // An elevator is stood on last, and so is what is painted "only when the rest is full". Type by type, so that alike stand together; the best of some hundred fillings is taken.
 
-const G = require('../geometry.js'), { isNearer, isOver, trueFrom } = require('../outline.js');
+const G = require('../geometry.js'), { isNearer, isOver, trueFrom } = require('../outline.js'), { standsOver } = require('../opening.js');
 const LONG = { FA18: [8.55, 8.5, 4.2], F14: [9.55, 9.5, 5.08], E2: [8.8, 8.8, 4.47], S3: [8.15, 8.1, 4.5] };
 const HALF = { E2: [[8.8, 0.5], [8, 1.2], [2.5, 1.2], [2.5, 4.47], [-1, 4.47], [-4.5, 4.47], [-6, 3.95], [-8.8, 3.95]], F14: [[9.55, 0.2], [6, 1], [2.5, 2.3], [-1.5, 3.7], [-5.5, 5.08], [-7.5, 5.08], [-9.5, 3.5]],
   S3: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [2.5, 4.5], [-2, 4.5], [-6, 4.1], [-8.1, 4.1]], FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-5.8, 3.3], [-8.5, 3.3]] };
@@ -118,8 +119,9 @@ function rowAlong(s, turns, isBack, types, isFree, may, isWanted = () => true) {
   return out;
 }
 
-function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, taken = [], start = null, more = [], isSettled = false, below = 0, outF = 0, keep = 1 }) {
-  const onLift = (p) => Object.values(plan.elevators).some(e => G.isInside(e.opening, p)), riders = (start ?? []).filter(onLift).slice(0, below), stays = (start ?? []).filter(p => !riders.includes(p)); if (start) wing = [...stays.map(p => p.type), ...more];
+function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, taken = [], start = null, more = [], isSettled = false, noLift = [], outF = 0, keep = 1 }) {
+  const usable = Object.keys(plan.elevators).filter(no => !noLift.includes(no)), overOf = (p) => usable.find(no => standsOver({ plan }, no, p)) ?? null, stays = (start ?? []).map(p => ({ ...p, over: overOf(p) })); if (start) wing = [...stays.map(p => p.type), ...more];
+  const stoodOn = usable.filter(no => stays.some(p => p.over === no)), isNoneFree = stoodOn.length > 0 && stoodOn.length === usable.length;
   const may = groundOf(plan, areas, isFoul, taken), all = stretches(plan), stops = [];
   // which stretches have room at all, and for how many of each
   for (const s of all) { const row = rowAlong(s, turnsOf(s)[0], false, Array(30).fill('FA18'), (p, o) => o.every(q => !isNearer(p, q, GAP_M)), may); if (row.length) stops.push(s); }
@@ -138,7 +140,8 @@ function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infin
   const pullsShut = (p, q) => once(shuts, two(p, q), () => WAYS.reduce((n, w, i) => (w.some(at1 => { const o = at1(p); return Math.hypot(o.f - q.f, o.r - q.r) < 21 && isNearer(o, q, PASS_M); }) ? n | (1 << i) : n), 0));
   for (let n = 0; n < tries && (n === 0 || performance.now() < until); n += 1) {
 const lean = LEANS[n % LEANS.length]; count += 1; const placed = [], isFree = (p, more = []) => { for (const q of placed) if (isShutPair(p, q)) return false; for (const q of more) if (isShutPair(p, q)) return false; return true; }, groups = wing.reduce((o, t) => { (o[t] ??= []).push(t); return o; }, {}), isOut = (p, more = []) => { let free = pullsOf(p); for (const l of [placed, more]) for (const q of l) { if (!free) return false; if (Math.hypot(p.f - q.f, p.r - q.r) < 36) free &= ~pullsShut(p, q); } return free !== 0; }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
-    if (start) { const most = isSettled ? 1 : [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && may(p); if (m && (!m.isSpare || isSettled || rnd() < 0.7) && isFree(p) && (isSettled || isOut(p))) { placed.push({ side: p.side, type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
+    const cleared = isNoneFree && !isSettled && rnd() < 0.6 ? stoodOn[Math.floor(rnd() * stoodOn.length)] : null; // nobody keeps his place on that one: they ride down or stand elsewhere
+    if (start) { const most = isSettled ? 1 : [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && (cleared === null || p.over !== cleared) && may(p); if (m && (!m.isSpare || isSettled || rnd() < 0.7) && isFree(p) && (isSettled || isOut(p))) { placed.push({ side: p.side, type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
     const order = [...stops.filter(s => !s.lift).sort(() => rnd() - 0.5)], lifted = liftNos.map(lift => ({ lift })).sort((a, b) => COST.lift[a.lift] - COST.lift[b.lift]);
     let cost = 0;
     // Beside each other in the middle all look the same way; the other way only in the row across, nose to nose. Two that look opposite ways side by side are a trouble to tow.
@@ -192,6 +195,10 @@ const lean = LEANS[n % LEANS.length]; count += 1; const placed = [], isFree = (p
     for (const p of placed) if (p.isMiddle) for (const q of placed) if (q !== p && q.row !== p.row && q.isMiddle && near(p, q, 26) && Math.abs(turn(p.h, q.h)) > 10) cost += COST.odd;
     for (const p of placed) if (p.row === 'inner' && !placed.some(q => q !== p && beside(p, q))) cost += COST.turn;
     for (const p of placed) if (!isTugged(plan, p, placed.filter(q => q !== p && Math.hypot(p.f - q.f, p.r - q.r) < 36))) cost += COST.noTug;
+    if (isNoneFree) {
+      for (const p of placed) if (!p.isKept && stays.some(q => q.over !== null && q.type === p.type && Math.hypot(q.f - p.f, q.r - p.r) < 1.5 && Math.abs(turn(q.h, p.h)) < 8)) p.isKept = true; // given back the place it stands at
+      if (isMore()) cost += Math.min(...usable.map(no => placed.filter(p => p.isKept && overOf(p) === no).length)) * 2 * COST.tow;
+    }
     if (start) cost += placed.filter(p => !p.isKept).length * COST.tow;
     cost += Object.values(left).reduce((a, b) => a + b, 0) * COST.left;
     const one = { tried: n + 1, lean, cost, places: placed.map(({ area, id, ...p }) => p), left: Object.entries(left).filter(([, x]) => x).map(([t, x]) => `${x} ${t}`) };
