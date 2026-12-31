@@ -312,9 +312,8 @@ function toldBy(log, one, rest) {
     isClear: (legs) => { by.clear(); const is = isClear(legs); if (!is) log.last = { who: by.size ? [...by][0].id : 'EDGE' }; return is; } };
 }
 
-/** By a plain curve where one fits, else along the line (way-bend.js). */
+/** Along the line (way-bend.js), always. */
 function lineWay(q) {
-  const plain = q.lines ? {} : plainWay(q); if (plain.legs) return { legs: plain.legs, raw: plain.legs, line: null, notes: { isPlain: true, fails: {} } };
   const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), found = byLine(one, q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near });
   return { ...found, raw: found.legs, legs: rounded(found.legs && shortened(one, found.legs)) };
 }
