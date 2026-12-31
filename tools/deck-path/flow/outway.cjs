@@ -1,0 +1,5 @@
+// node outway.cjs <end state> <picture data out>   the ways out of those round elevator 4
+const fs=require('fs'),V=__dirname+'/crc',W=require(V+'/src/flight/ship/deck/way.js'),{TYPES}=require(V+'/src/flight/ship/deck/types.js'),O=require(V+'/src/flight/ship/deck/outline.js'),plan=require(V+'/src/flight/ship/deck/plans/nimitz.js'),o=JSON.parse(fs.readFileSync(process.argv[2])).places,out=[];
+for(const p of o.filter(p=>p.f>-125&&p.f<-60&&p.r<-4)){const others=o.filter(q=>q!==p).map((q,i)=>({id:String(i),...q}));const ws=[0,180].map(h=>W.lineWay({plan,from:{f:p.f,r:p.r,h:p.h},to:{f:-20,r:0,h},type:p.type,others,towed:[],isShut:()=>false,effort:{left:4e5}})).filter(l=>l.legs);
+const w=ws.sort((a,b)=>a.legs.length-b.legs.length)[0];console.log(p.type,p.f.toFixed(0),p.r.toFixed(0),'h',p.h,w?w.legs.map(l=>{const m=l.slice(1).reduce((s,q,i)=>s+Math.hypot(q.f-l[i].f,q.r-l[i].r),0),a=l[0],b=l[1],back=(b.f-a.f)*Math.cos(a.h*Math.PI/180)+(b.r-a.r)*Math.sin(a.h*Math.PI/180)<0;return (back?'pushed ':'pulled ')+m.toFixed(0)+'m'}).join(', '):'no way');if(w)out.push({type:p.type,p,legs:w.legs});}
+fs.writeFileSync(process.argv[3],JSON.stringify(out));

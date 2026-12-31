@@ -1,0 +1,5 @@
+// node outs.cjs <end state …>   who gets out while all others stand, by the finder with the tug: to the middle of the deck, nose either way
+const fs=require('fs'),V=__dirname+'/crc',W=require(V+'/src/flight/ship/deck/way.js'),plan=require(V+'/src/flight/ship/deck/plans/nimitz.js'),TO={LAUNCH:[-20,0,0],RECOVERY:[40,2,180],BOTH:[-20,4,0]};
+for(const f of process.argv.slice(2)){const o=JSON.parse(fs.readFileSync(f)).places,set=f.split('/').pop().split('-')[0],[gf,gr,gh]=TO[set];let n=0;const no=[];
+for(const p of o){const others=o.filter(q=>q!==p).map((q,i)=>({id:String(i),...q})),why=[];const is=[gh,gh+180].some(h=>{const l=W.lineWay({plan,from:{f:p.f,r:p.r,h:p.h},to:{f:gf,r:gr,h},type:p.type,others,towed:[],isShut:()=>false,effort:{left:4e5}});if(!l.legs)why.push(l.notes.why||'none');return !!l.legs;});if(is)n++;if(is!==(p.round===1))no.push(`${p.on?'EL'+p.on+' ':''}${p.type} ${p.f.toFixed(0)},${p.r.toFixed(0)} h${p.h.toFixed(0)} said ${p.round}, is ${is?'free':'shut '+why.join('/')}`);}
+console.log(f.split('/').pop(),'free at once',n,'said',o.filter(p=>p.round===1).length);no.forEach(x=>console.log('   ',x));}

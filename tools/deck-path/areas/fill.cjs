@@ -8,7 +8,7 @@
 // their noses at the outer row (they are pushed out) or at the lane; at the bow's tip two turned towards each other.
 // An elevator is stood on last, and so is what is painted "only when the rest is full". Type by type, so that alike stand together; the best of some hundred fillings is taken.
 module.exports = (CRC) => {
-  const G = require(`${CRC}/src/flight/ship/deck/geometry.js`), { isNearer, isOver } = require(`${CRC}/src/flight/ship/deck/outline.js`);
+  const G = require(`${CRC}/src/flight/ship/deck/geometry.js`), { isNearer, isOver, trueFrom } = require(`${CRC}/src/flight/ship/deck/outline.js`);
   const LONG = { FA18: [8.55, 8.5, 4.2], F14: [9.55, 9.5, 5.08], E2: [8.8, 8.8, 4.47], S3: [8.15, 8.1, 4.5] };
   const HALF = { E2: [[8.8, 0.5], [8, 1.2], [2.5, 1.2], [2.5, 4.47], [-1, 4.47], [-4.5, 4.47], [-6, 3.95], [-8.8, 3.95]], F14: [[9.55, 0.2], [6, 1], [2.5, 2.3], [-1.5, 3.7], [-5.5, 5.08], [-7.5, 5.08], [-9.5, 3.5]],
     S3: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [2.5, 4.5], [-2, 4.5], [-6, 4.1], [-8.1, 4.1]], FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-5.8, 3.3], [-8.5, 3.3]] };
@@ -18,7 +18,10 @@ module.exports = (CRC) => {
   const isTugged = (plan, p, others) => hasTugRoom({ plan, jets: {}, teams: null }, p, others, HOOKED);
   const at = (p, [x, y]) => { const c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)); return { f: p.f + x * c - y * s, r: p.r + x * s + y * c }; };
   /** Nose to nose, with less between the tips than a tug on its bar needs (5.1 m) and half a metre (the human, 2026-12-31: always a few metres between such rows). */
-  const isNoseShut = (p, q) => isShutFrom(p, q) || isShutFrom(q, p);
+  // Whichever way the other looks: before every nose the bar (2 m) and the tug (3 by 1.8 m) have their room, half a metre from everybody.
+  const TUG = [[1, 0], [2.1, 0.9], [2.1, 0], [2.1, -0.9], [3.1, 0.9], [3.1, -0.9], [4.1, 0.9], [4.1, -0.9], [5.1, 0.9], [5.1, 0], [5.1, -0.9]], TUG_FREE_M = 0.5;
+  const isTugShut = (p, q) => { const l = LONG[p.type][0], m = at(p, [l + 3, 0]); return Math.hypot(m.f - q.f, m.r - q.r) < 14 && TUG.some(([x, y]) => trueFrom(q, at(p, [l + x, y]), 2) < TUG_FREE_M); };
+  const isNoseShut = (p, q) => isShutFrom(p, q) || isShutFrom(q, p) || isTugShut(p, q) || isTugShut(q, p);
   const isShutFrom = (p, q) => { if (Math.abs(turn(p.h, q.h)) < 150) return false; const a = at(p, [LONG[p.type][0], 0]), b = at(q, [LONG[q.type][0], 0]), c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)), on = (b.f - a.f) * c + (b.r - a.r) * s, off = Math.abs((b.r - a.r) * c - (b.f - a.f) * s); return off < ACROSS_M && on < NOSES_M && on > -LONG[p.type][0]; };
   const PULL_R_M = 9, SLANT = 0.15;
   /** p, `m` metres on: straight, or in a curve to one side (k = 1 / radius). */
