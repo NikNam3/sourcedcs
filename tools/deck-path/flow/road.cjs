@@ -15,7 +15,9 @@ module.exports = (CRC) => {
   const isDeckAt = (plan, p) => G.isInside(plan.hull, p) && G.toEdge(plan.hull, p) > 1.5 && !G.isInside(plan.island, p) && G.toEdge(plan.island, p) > 1.5;
   const halves = new WeakMap(), isDeck = (plan, p) => { let m = halves.get(plan); if (!m) halves.set(plan, m = new Map()); const f = Math.round(p.f * 2), r = Math.round(p.r * 2), k = f * 4096 + r; let v = m.get(k); if (v === undefined) m.set(k, v = isDeckAt(plan, { f: f / 2, r: r / 2 })); return v; }; // by half a metre
   const deckOf = (plan) => { if (!known.has(plan)) known.set(plan, Uint8Array.from({ length: W * H }, (_, n) => (isDeck(plan, at(n)) ? 1 : 0))); return known.get(plan); };
-  function onRoad(way, s) { let left = s * MS; for (let i = 1; i < way.length; i += 1) { const [a, b] = [way[i - 1], way[i]], m = gap(a, b); if (left <= m && m > 0) return { f: a.f + (b.f - a.f) * left / m, r: a.r + (b.r - a.r) * left / m, h: courseOf(a, b) }; left -= m; } return way.at(-1); }
+  function onRoad(way, s) { let left = s * MS; for (let i = 1; i < way.length; i += 1) { const [a, b] = [way[i - 1], way[i]], m = gap(a, b); left -= (a.waitS ?? 0) * MS; if (left < 0) return { ...a, h: a.h ?? courseOf(a, b) }; if (left <= m && m > 0) return { f: a.f + (b.f - a.f) * left / m, r: a.r + (b.r - a.r) * left / m, h: courseOf(a, b) }; left -= m; } return way.at(-1); }
+  /** What of it is driven after s seconds; `waitS` of a point: so long it stands there. */
+  function driven(way, s) { let left = s * MS; const out = [way[0]]; for (let i = 1; i < way.length; i += 1) { const a = way[i - 1], m = gap(a, way[i]), w = (a.waitS ?? 0) * MS; if (left < w) { out[out.length - 1] = { ...a, waitS: left / MS }; return out; } left -= w; if (left <= m) return [...out, onRoad(way, s)]; left -= m; out.push(way[i]); } return out; }
   const long = (way) => way.slice(1).reduce((s, p, i) => s + gap(way[i], p), 0) / MS;
   function road(plan, from, goal, all, clearS = 0) {
     const isAny = typeof goal === 'function'; let to = isAny ? null : goal; const ok = deckOf(plan), start = cell(from), end = isAny ? -1 : cell(to), cost = new Float64Array(W * H).fill(Infinity), back = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), open = [[0, start]], slots = new Map();
@@ -40,5 +42,5 @@ module.exports = (CRC) => {
   }
   const mix = (a, b, u) => ({ f: a.f + (b.f - a.f) * u, r: a.r + (b.r - a.r) * u, h: a.h + (((b.h - a.h) % 360 + 540) % 360 - 180) * u, deg: (a.deg ?? 0) + ((b.deg ?? 0) - (a.deg ?? 0)) * u, th: (a.th ?? 0) + ((b.th ?? 0) - (a.th ?? 0)) * u });
   function posAt(legs, s) { let left = s; for (const leg of legs) { left -= STOP_S; if (left < 0) { const { was } = leg[0]; return was ? mix({ ...leg[0], ...was }, leg[0], 1 + left / STOP_S) : leg[0]; } /* the tug drives round the nose */ for (let i = 1; i < leg.length; i += 1) { const m = gap(leg[i - 1], leg[i]) / 2; if (left < m) return mix(leg[i - 1], leg[i], left / m); left -= m; } } return legs.at(-1).at(-1); }
-  return { road, onRoad, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.th ?? p.deg ?? 0) }) };
+  return { road, onRoad, driven, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.th ?? p.deg ?? 0) }) };
 };
