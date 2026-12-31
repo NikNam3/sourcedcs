@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the deck decides</title>
+<meta name="claude:search" content="An interactive explainer of how an aircraft carrier deck simulation moves parked jets. Pick a scene and a jet, watch the search for its way grow over the deck, see why each parking place was refused, which jet is called next and which tug and people are sent. Top view of the deck in grey on a teal sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0f4a56;--foam:#eaf4f3;--yel:#ffd21f;--bg:light-dark(#fff,#0b1a1e);--ink:light-dark(#11272c,#e6f0ef);--dim:light-dark(#50666b,#9fb4b6);--line:light-dark(#cfdcdc,#28434a);--soft:light-dark(#eef5f4,#12292f);--go:light-dark(#0b6b7c,#6fd0df);--bad:light-dark(#b8321f,#ff8d78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Semi Condensed",Inter,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(30px,4.4vw,44px)}h2{font-size:26px}h3{font-size:19px}p{margin:.5em 0;max-width:68ch}
+.sea{background:var(--sea);color:var(--foam);padding:20px max(16px,calc((100vw - 1240px)/2)) 0}.in{padding:22px max(16px,calc((100vw - 1240px)/2))}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+button,select{font:500 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}select{font-size:16px;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}button:disabled{opacity:.45}
+.map{overflow-x:auto;margin-top:12px}canvas{display:block;width:100%;min-width:660px;touch-action:pan-x pan-y}
+nav{display:flex;overflow-x:auto;gap:4px;margin-top:8px}nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:#1b5c69;color:var(--foam)}nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px}@media(max-width:820px){#panel{grid-template-columns:minmax(0,1fr)}}
+.say{font-size:19px;line-height:1.4;margin:.6em 0}.bad{color:var(--bad);font-weight:600}.go{color:var(--go);font-weight:600}.dim{color:var(--dim)}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+input[type=range]{flex:1 1 160px;height:44px;accent-color:var(--go)}
+.rows{display:grid;gap:2px;margin:8px 0}.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:5px;border:0;min-height:0;text-align:left;background:none;font-weight:400;width:100%}.row i{width:10px;height:18px;border-radius:2px}button.row:hover,.row.on{background:var(--soft)}
+ol{padding-left:1.3em;margin:.4em 0}li{margin:.35em 0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--dim)}tr.on td{background:var(--soft);font-weight:600}
+.tow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 32px}.tow div{border-top:3px solid var(--sea);padding:10px 0 18px}.tow .w{border-color:#e0503a}.tow p{font-size:15px;margin:.3em 0}
+.band{background:var(--soft)}#busy{min-height:1.5em;font-size:14px;color:#bfe0df;margin:6px 0 0}
+</style></head><body>
+<header class="sea"><div class="top"><div><h1>How the deck decides</h1><p id="hint">Click a jet with a yellow edge: it waits for a tow.</p></div><select id="scene" aria-label="Scene"></select></div>
+<div class="map"><canvas id="c" role="img" aria-label="The flight deck from above"></canvas></div><p id="busy" role="status"></p>
+<nav role="tablist" id="tabs"></nav></header>
+<main class="in"><div id="panel"><section id="a"></section><section id="b"></section></div></main>
+<section class="band"><div class="in"><h2>One tow from start to end</h2><p>The red steps are waits. Time is lost there, not in the driving.</p><div class="tow" id="tow"></div></div></section>
+<section class="in"><h2>When nothing moves any more</h2><ol>
+<li>After about 20 seconds in which every team waits, the rules ask who could make room.</li>
+<li>They try, in this order: another place for a waiting jet, sending one below, clearing an elevator, moving a jet that is already parked.</li>
+<li>They only ever ask jets. Someone standing on an elevator was not seen by this, which caused your jam. The new rule sends people off an elevator that is about to go down.</li></ol>
+<p class="dim">This page runs the deck rules themselves on three frozen moments. They are the draft with planning ahead, which is not in your open simulator yet. Pilots, landings and running catapults are left out here.</p></section>
+<script type="text/plain" id="engine">%ENGINE%</script>
+<script>{
+const $ = (id) => document.getElementById(id), esc = (t) => String(t).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
+const worker = new Worker(URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }))), open = new Map(); let n = 0;
+worker.onmessage = ({ data: d }) => { const o = open.get(d.n); open.delete(d.n); if (!open.size) $('busy').textContent = ''; d.error ? o.no(new Error(d.error)) : o.yes(d.out); };
+const ask = (what, ...args) => new Promise((yes, no) => { n += 1; open.set(n, { yes, no }); if (!$('busy').textContent) $('busy').textContent = 'The rules are working it out …'; worker.postMessage({ n, ask: what, args }); });
+
+const TABS = [['way', 'The way'], ['place', 'Where to'], ['next', 'Which jet next'], ['team', 'Who does it'], ['walk', 'How they walk']];
+const COL = { FA18: '#86b7dc', F14: '#e29a72', E2: '#c3cbd8', S3: '#c9bd8a', H60: '#f3f6f7' }, SHIRT = { YELLOW: '#ffe14d', WHITE: '#fff', GREEN: '#54d06a', BROWN: '#a8743a' };
+const WHY = { taken: ['The first that will do: taken', '#4fe0c4'], 'no way': ['Free, but no way leads there', '#ff8a5c'], 'shuts others': ['Would shut others in, or the last elevator', '#ffd21f'], 'no room': ['Not allowed there now', '#c3a6ff'], 'shut in': ['Too far: it does not get out of its corner', '#ff5d6c'], elevator: ['Beside a jet that goes below there', '#7fb6ff'] };
+const POST = { director: 'Director', bar: 'Bar man', chocks: 'Chock man' };
+let B, S, i = 0, tab = 'way', side = null, id = 0, view, goal = null, own = null, P = null, W = null, T = null, calls = [], can = {}, foot = null, who = null, shown = 1, drag = null, playing = 0;
+
+const c = $('c'), g = c.getContext('2d'), X = (f) => (f + view.f0) * view.k, Y = (r) => (r + view.r0) * view.k;
+const shape = ({ f, r, h }, type) => { const a = h * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), p = B.half[type] ?? B.half.FA18; return [...p, ...[...p].reverse().map(([x, y]) => [x, -y])].map(([x, y]) => [f + x * co - y * si, r + x * si + y * co]); };
+function poly(pts, fill, line, w = 1, isOpen = false, dash = []) { if (!pts?.length) return; g.beginPath(); pts.forEach(([f, r], k) => (k ? g.lineTo(X(f), Y(r)) : g.moveTo(X(f), Y(r)))); if (!isOpen) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.setLineDash(dash); g.strokeStyle = line; g.lineWidth = w; g.stroke(); g.setLineDash([]); } }
+function text(f, r, t, col = '#fff', px = 12) { g.font = `600 ${px}px "Saira Semi Condensed",Inter,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, X(f), Y(r)); }
+const dot = (f, r, m, col, line) => { g.beginPath(); g.arc(X(f), Y(r), Math.max(2, m * view.k), 0, 7); g.fillStyle = col; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = 1.5; g.stroke(); } };
+const isIn = (o, p) => o.reduce((is, [f, r], q) => { const [x, y] = o.at(q - 1); return (r > p.r) !== (y > p.r) && p.f < (x - f) * (p.r - r) / (y - r) + f ? !is : is; }, false);
+/** Elevators loaded and ready to go down, with the people that keep them up. */
+const held = () => Object.entries(B.elevators).map(([no, o]) => ({ no, jets: S.jets.filter(j => isIn(o, j.p)), people: S.crew.filter(x => isIn(o, x.p)) })).filter(x => x.jets.length && x.jets.every(j => j.isBelow && !j.isWaiting) && x.people.length);
+const sizePx = () => Math.max(9, Math.min(15, view.k * 3.6));
+
+function draw() {
+  if (!B || !S) return;
+  const w = c.clientWidth, k = w / 346, h = 108 * k, d = devicePixelRatio || 1; c.style.height = `${h}px`;
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); } if (c.height !== Math.round(h * d)) c.height = Math.round(h * d);
+  view = { k, f0: 166, r0: 56 }; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  poly(B.hull, '#59636a', '#dfe7e6', 1.5);
+  const a = B.landingArea, m = (f) => a.r - (f - a.f) * Math.tan(a.deg * Math.PI / 180);
+  g.save(); g.beginPath(); B.hull.forEach(([f, r], q) => (q ? g.lineTo(X(f), Y(r)) : g.moveTo(X(f), Y(r)))); g.clip();
+  for (const s of [-1, 1]) poly([[-170, m(-170) + s * a.halfWidth], [a.untilF, m(a.untilF) + s * a.halfWidth]], null, '#e3b7ae', 1.2, true, [7, 5]); g.restore();
+  for (const [f, r, hh] of Object.values(B.catapults)) poly([[f, r], [f + 95, r + 95 * Math.tan(hh * Math.PI / 180)]], null, '#8b979d', 1.2, true);
+  for (const [no, o] of Object.entries(B.elevators)) { poly(o, null, '#dfe7e6', 1); const f = o.reduce((s, p) => s + p[0], 0) / o.length, r = o[0][1] > 0 || o[1][1] > 0 ? 48.5 : -47.5; text(f, r, `Elevator ${no}`, '#cfe4e3', Math.max(10, sizePx() - 2)); }
+  poly(B.island, '#2b363b', '#dfe7e6'); text(-48, 34, 'Island', '#cfe4e3', Math.max(10, sizePx() - 2));
+
+  if (tab === 'way' && W) { // the search, under the jets
+    const cells = W.cells, upTo = Math.floor(cells.length / 3 * shown) * 3;
+    if (show.search) for (let q = 0; q < upTo; q += 3) { g.fillStyle = cells[q + 2] < 0 ? 'rgba(127,182,255,.42)' : 'rgba(255,210,31,.34)'; g.fillRect(X(cells[q]) - 1, Y(cells[q + 1]) - 1, 2.6, 2.6); }
+    if (show.curves) for (const x of W.curves) poly(x.line, null, x.isRoom ? '#4fe0c4' : 'rgba(255,93,108,.42)', x.isRoom ? 2 : 1, true);
+  }
+  if (tab === 'walk' && foot) for (let q = 0; q < Math.floor(foot.cells.length / 2 * shown) * 2; q += 2) { g.fillStyle = 'rgba(255,210,31,.4)'; g.fillRect(X(foot.cells[q]) - .6 * k, Y(foot.cells[q + 1]) - .6 * k, 1.2 * k, 1.2 * k); }
+
+  for (const u of S.units) poly(shape(u.p, u.type), COL.H60, '#1c2a2f');
+  for (const j of S.jets) { const isMine = j.side === side, st = can[j.side], line = isMine ? '#fff' : tab === 'next' && st ? (st.isOpen ? '#4fe0c4' : '#ff5d6c') : j.isWaiting ? '#ffd21f' : '#1c2a2f'; poly(shape(j.p, j.type), COL[j.type], line, isMine ? 3 : j.isWaiting ? 2 : 1); text(j.p.f, j.p.r, j.side, '#10222a', sizePx()); }
+  const jet = S.jets.find(j => j.side === side), isCrew = tab === 'team' || tab === 'walk';
+  for (const x of S.crew) { g.globalAlpha = isCrew ? (x.isFree ? 1 : .35) : .55; if (x.role === 'TUG') { g.fillStyle = '#ff9f3c'; g.fillRect(X(x.p.f) - 2.1 * k, Y(x.p.r) - 1.3 * k, 4.2 * k, 2.6 * k); if (isCrew || tab === 'next') text(x.p.f, x.p.r - 3.4, x.id, '#ffcf9b', Math.max(10, sizePx() - 3)); } else if (x.role === 'CART') { g.fillStyle = '#d8483a'; g.fillRect(X(x.p.f) - k, Y(x.p.r) - .7 * k, 2 * k, 1.4 * k); } else dot(x.p.f, x.p.r, .55, SHIRT[x.jacket], '#1c2a2f'); g.globalAlpha = 1; }
+
+  for (const x of held()) for (const p of x.people) { g.beginPath(); g.arc(X(p.p.f), Y(p.p.r), 3.2 * k, 0, 7); g.strokeStyle = '#ff5d6c'; g.lineWidth = 3; g.stroke(); }
+  if (tab === 'place' && P && jet) for (const s of [...P.seen].reverse()) poly(shape(s, jet.type), null, WHY[s.why][1], s.why === 'taken' ? 3 : 1.4);
+  if (tab === 'way' && jet && goal) {
+    if (W?.legs && shown >= 1) { W.legs.forEach((leg, q) => poly(leg.map(p => [p.f, p.r]), null, q % 2 ? '#7fb6ff' : '#fff', 3, true)); for (const leg of W.legs) for (let q = 0; q < leg.length; q += 5) poly(shape(leg[q], jet.type), null, 'rgba(255,255,255,.28)', 1); }
+    poly(shape(goal, jet.type), 'rgba(79,224,196,.25)', W && !W.legs ? '#ff5d6c' : '#4fe0c4', 2.5);
+  }
+  if (tab === 'next') calls.forEach((x, q) => { const j = S.jets.find(y => y.side === x.side), t = S.crew.find(y => y.id === x.tug); poly([[t.p.f, t.p.r], [j.p.f, j.p.r]], null, '#ff9f3c', 2, true, [3, 4]); poly([[j.p.f, j.p.r], [x.to.f, x.to.r]], null, '#4fe0c4', 2, true); poly(shape(x.to, j.type), 'rgba(79,224,196,.25)', '#4fe0c4', 2); dot(j.p.f, j.p.r - 5.5, 2.8, '#fff', '#10222a'); text(j.p.f, j.p.r - 5.5, q + 1, '#10222a', Math.max(11, sizePx())); });
+  if (tab === 'team' && T && jet) { const b = T.tugs[id]; if (b) for (const x of [{ id: b.id }, ...(b.list ?? [])]) { const y = S.crew.find(z => z.id === x.id); poly([[y.p.f, y.p.r], [jet.p.f, jet.p.r]], null, '#fff', 1.6, true, [4, 4]); dot(y.p.f, y.p.r, 1.3, y.role === 'TUG' ? '#ff9f3c' : SHIRT[y.jacket], '#fff'); } }
+  if (tab === 'walk' && foot && who) { const y = S.crew.find(z => z.id === who); if (foot.way && shown >= 1) poly(foot.way, null, '#fff', 3, true); if (foot.goal) dot(foot.goal[0], foot.goal[1], 1.1, '#4fe0c4', '#fff'); dot(y.p.f, y.p.r, 1.4, y.role === 'TUG' ? '#ff9f3c' : SHIRT[y.jacket], '#fff'); }
+}
+const show = { search: true, curves: true };
+
+const words = (s) => (s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`), at = (p) => `${Math.abs(Math.round(p.f))} m ${p.f < 0 ? 'aft' : 'forward'}, ${Math.abs(Math.round(p.r))} m ${p.r < 0 ? 'to port' : 'to starboard'}`;
+const head = (t, lines) => `<h2>${t}</h2><ol>${lines.map(l => `<li>${l}</li>`).join('')}</ol>`;
+function panel() {
+  $('tabs').innerHTML = TABS.map(([t, name]) => `<button role="tab" id="t-${t}" data-tab="${t}" aria-selected="${t === tab}">${name}</button>`).join('');
+  const jet = S.jets.find(j => j.side === side); let a = '', b = '';
+  if (tab === 'way') {
+    a = head('How a jet finds its way', ['Everything that stands on deck is an obstacle, with its true outline. A towed jet keeps half a metre from it, and the wheels stay on deck.', 'First it tries what a crew would do: straight out, a curve, straight across, a curve, and in. The cheapest that has room wins.', 'Only if no such curve fits, the deck is searched: from where the jet stands, a step at a time, always onward from the most promising spot. Yellow was reached pulling, blue pushing back.', 'Pushing costs more than pulling, and each change of direction costs extra. So it takes few stops over the very shortest line.']);
+    b = !jet ? '' : `<h3>${side} ${goal ? `to ${at(goal)}` : ''}</h3>` + (!goal ? `<p class="say bad">The rules find no place for it now.</p><p>Look at “Where to” for the reason.</p>` : !W ? '' : `<p class="say">${W.isTaken ? '<span class="bad">Somebody stands there.</span> Drag the outline to another place.' : W.legs ? `<span class="go">${W.metres} m, ${words(W.sec)}, ${W.stops} ${W.stops === 1 ? 'change' : 'changes'} of direction.</span> ${W.isCurve ? 'A plain curve fits, so no search was needed.' : 'No plain curve fits. The search found this way.'}` : `<span class="bad">No way.</span>${W.by.length ? ` These are in it: ${W.by.map(esc).join(', ')}.` : ''}`}${W.isShut ? ' The rules would not park a jet there.' : ''}</p>
+      <div class="bar"><button id="play">Play the search</button><input id="scrub" type="range" min="0" max="1000" value="${Math.round(shown * 1000)}" aria-label="How far the search is"></div>
+      <div class="bar"><label><input type="checkbox" id="s-search" ${show.search ? 'checked' : ''}> Search, ${(W.cells.length / 3).toLocaleString('en')} positions</label><label><input type="checkbox" id="s-curves" ${show.curves ? 'checked' : ''}> Curves tried, ${W.tried.toLocaleString('en')}</label></div>
+      <p>Drag the green outline to try any place.</p><div class="bar"><button id="left">Turn left</button><button id="right">Turn right</button><button id="own" ${own ? '' : 'disabled'}>The rules’ own place</button></div>`);
+  } else if (tab === 'place') {
+    a = head('How it gets its place', ['Where you have drawn rows, only those places count, the deepest first.', 'Without a drawing, every free spot is measured, and the tightest packing comes first.', 'A jet that goes below looks for a free place on an elevator instead.', 'The list is walked from the top. The first place that is allowed and has a way is taken. It does not compare them all.', 'It is settled only when the tow is called. By then another jet may stand there.']);
+    if (P) { const count = {}; for (const s of P.seen) count[s.why] = (count[s.why] ?? 0) + 1; const keys = Object.keys(WHY).filter(w => count[w]);
+      b = `<h3>${side}${jet.isBelow ? ', goes below' : ''}</h3><p class="say">${P.to ? `<span class="go">Goes to ${at(P.to)}, ${P.metres} m away.</span> ${P.seen.length === 1 ? 'The first place looked at.' : `${P.seen.length} places looked at.`}` : `<span class="bad">No place now.</span> ${P.isBelow ? 'No place on an elevator is free, or no way leads to one.' : 'It waits and asks again.'}`}</p><div class="rows">${keys.map(w => `<div class="row"><i style="background:${WHY[w][1]}"></i><span>${WHY[w][0]}</span><b>${count[w]}</b></div>`).join('')}</div>${can[side] && !can[side].isOpen && can[side].by.length ? `<p>In the way: <b>${can[side].by.map(esc).join(', ')}</b></p>` : ''}`; }
+  } else if (tab === 'next') {
+    a = head('Which jet is called next', ['Of the jets that wait, those nearest to a free tug are asked first.', 'The first one that has a place and a way is called, and its tug sets off.', '<b>New:</b> the next one is chosen for the deck as it will be when the earlier ones have left. Their places count as taken.', '<b>Before:</b> each was chosen for the deck as it is now. So several tugs went out for one and the same free place.', 'One tug always stays free for a landing.']);
+    const all = Object.values(can), wants = {}; for (const x of all) if (x.isOpen) (wants[at(x.to)] ??= []).push(x.side); const same = Object.entries(wants).sort((x, y) => y[1].length - x[1].length)[0];
+    b = `<h3>Called in this order</h3>${calls.length ? `<ol>${calls.map(x => `<li><b>${x.side}</b> with ${x.tug}, ${x.metres} m away${x.nearest.length ? `. Nearer, but no way for them: ${x.nearest.join(', ')}` : ''}</li>`).join('')}</ol>` : calls.done ? '<p class="say bad">None of them can move.</p>' : ''}
+      ${same && same[1].length > 1 ? `<p class="say"><span class="bad">${same[1].length} jets want the same place:</span> ${same[1].join(', ')}. Asked one by one, each counts on the one at ${same[0]}.</p>` : ''}
+      <h3>Every jet that waits, asked alone</h3><div class="rows">${S.jets.filter(j => j.isWaiting).map(j => { const x = can[j.side]; return `<button class="row${j.side === side ? ' on' : ''}" data-jet="${j.side}"><i style="background:${x ? (x.isOpen ? '#19b59a' : '#ff5d6c') : 'var(--line)'}"></i><span><b>${j.side}</b> ${j.isBelow ? 'goes below' : 'moves on deck'}</span><span>${!x ? '…' : x.isOpen ? `can go, ${x.metres} m` : x.by.length ? `in the way: ${x.by.map(esc).join(', ')}` : 'no way now'}</span></button>`; }).join('')}</div>`;
+  } else if (tab === 'team') {
+    a = head('Who is sent', ['Urgent work first: crash, launch and landing crews, pilots who arrive or leave. Then planned work, whatever has to begin soonest. Idling is last, and whoever idles counts as free.', 'A tow needs a tug and three people: a director in yellow, a bar man and a chock man. All of them, or nobody is sent.', 'For every free tug the best team is worked out. The team whose <b>last</b> member arrives first wins.', 'A tug with the wrong tow bar has to change it at the rack first. That counts as 90 seconds more.']);
+    if (T) { const x = T.tugs[id]; b = `<h3>For ${side}, an ${T.type === 'F14' ? 'F-14' : T.type === 'FA18' ? 'F/A-18' : T.type === 'E2' ? 'E-2' : 'S-3'}</h3><table><thead><tr><th>Tug</th><th>Tow bar</th><th>Distance</th><th>All there in</th></tr></thead><tbody>${T.tugs.map((t, q) => `<tr class="${q === id ? 'on' : ''}" data-tug="${q}" style="cursor:pointer"><td>${t.id}${q === 0 ? ' <span class="go">sent</span>' : ''}</td><td>${t.fits ? 'fits' : 'to change'}</td><td>${t.metres} m</td><td>${t.ready === null ? '–' : words(t.ready)}</td></tr>`).join('')}</tbody></table>
+      <h3 style="margin-top:18px">With ${x.id}</h3><table><thead><tr><th>Post</th><th>Goes</th><th>Next nearest</th></tr></thead><tbody>${(x.list ?? []).map(l => `<tr><td>${POST[l.post]}</td><td><b>${l.id}</b>, ${l.sec} s</td><td>${l.others.map(o => `${o.id} ${o.sec} s`).join(', ')}</td></tr>`).join('')}</tbody></table><p class="dim">Seconds in a straight line. Somebody nearer may have another post in the same team.</p>`; }
+  } else {
+    a = head('How people and tugs walk and drive', ['The deck is a grid of small squares. Blocked are aircraft, the edge, people who stand, a lowered elevator, and one that is about to go down.', 'From the start the squares are searched outward, those that lead towards the goal first.', 'The time counts too: a square is refused if a tow or another person will be there at that very second.', 'Without a way now, it is tried again as if they left 8, 20 or 40 seconds later.', 'Then the corners are cut off and they take the straightened line.']);
+    const b0 = T?.tugs[0]; if (b0?.list) b = `<h3>The team for ${side}</h3><div class="bar">${[[b0.id, 'Tug'], ...b0.list.map(l => [l.id, POST[l.post]])].map(([x, p]) => `<button data-who="${x}" ${x === who ? 'style="border:2px solid var(--go)"' : ''}>${p} ${x}</button>`).join('')}</div>` + (foot ? `<p class="say">${foot.way ? `<span class="go">${foot.metres} m, ${words(foot.sec)}.</span> In a straight line it would be ${foot.straight} m.${foot.waits ? ` Waits ${foot.waits} s first, until somebody has passed.` : ''}` : `<span class="bad">No way now.</span> ${foot.cells.length ? 'Somebody is, or will be, in the way at each of the four starting times.' : 'The spot he should go to is not free, or is shut in.'} It is asked again some seconds later.`}</p><div class="bar"><button id="play">Play the search</button><input id="scrub" type="range" min="0" max="1000" value="${Math.round(shown * 1000)}" aria-label="How far the search is"></div>` : '');
+  }
+  const up = held(); if (up.length) b = up.map(x => `<p class="say"><span class="bad">Elevator ${x.no} cannot go down.</span> ${x.jets.map(j => j.side).join(' and ')} ${x.jets.length > 1 ? 'are' : 'is'} ready on it, but ${x.people.map(p => p.id).join(' and ')} ${x.people.length > 1 ? 'stand' : 'stands'} there too (red ring). The new rule sends them off.</p>`).join('') + b;
+  $('a').innerHTML = a; $('b').innerHTML = b; draw();
+}
+
+function play() { const my = ++playing; if (matchMedia('(prefers-reduced-motion:reduce)').matches) { shown = 1; draw(); return; } const t0 = performance.now(), step = (t) => { if (my !== playing) return; shown = Math.max(0, Math.min(1, (t - t0) / 3500)); if ($('scrub')) $('scrub').value = shown * 1000; draw(); if (shown < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+let turn = 0;
+async function look() { // whatever the open tab needs for that jet
+  const my = ++turn, isOld = () => my !== turn; playing += 1; shown = 1; panel();
+  if (tab === 'next') {
+    if (!calls.done && !calls.length) { const list = []; while (list.length < 4) { const x = await ask('call', i, list); if (isOld()) return; if (!x) break; list.push(x); calls = [...list]; panel(); } calls.done = true; panel(); }
+    for (const j of S.jets.filter(x => x.isWaiting)) if (!can[j.side]) { const x = await ask('can', i, j.side); can[j.side] = x; if (isOld()) return; panel(); }
+    return;
+  }
+  if (!side) return;
+  if ((tab === 'way' || tab === 'place') && !P) { const x = await ask('places', i, side); if (isOld()) return; P = x; own = x.to; goal ??= own; panel(); if (!x.to && !can[side]) { const y = await ask('can', i, side); can[side] = y; if (isOld()) return; panel(); } }
+  if (tab === 'way' && goal && !W) { const x = await ask('way', i, side, goal); if (isOld()) return; W = x; panel(); play(); }
+  if ((tab === 'team' || tab === 'walk') && !T) { const x = await ask('team', i, side); if (isOld()) return; T = x; id = 0; panel(); }
+  if (tab === 'walk' && T.tugs[0]?.list) { const b = T.tugs[0]; who ??= b.id; const x = await ask('walk', i, side, who, { tug: b.id, people: b.list.map(l => l.id) }); if (isOld()) return; foot = x; panel(); play(); }
+}
+function pick(s) { side = s; goal = own = P = W = T = foot = who = null; look(); const j = S.jets.find(x => x.side === s), m = c.parentElement; if (view && m.scrollWidth > m.clientWidth) m.scrollLeft = X(j.p.f) - m.clientWidth * .7; }
+async function load(k) { turn += 1; const x = await ask('scene', k); i = k; S = x; calls = []; can = {}; const w = x.jets.filter(j => j.isWaiting); pick((w.find(j => j.side === '204') ?? w[0]).side); }
+
+const from = (e) => { const b = c.getBoundingClientRect(); return { f: (e.clientX - b.left) / view.k - view.f0, r: (e.clientY - b.top) / view.k - view.r0 }; }, near = (p, q, m) => Math.hypot(p.f - q.f, p.r - q.r) < m;
+c.addEventListener('pointerdown', (e) => { if (!S) return; const p = from(e); if (tab === 'way' && goal && near(p, goal, 8)) { drag = { df: goal.f - p.f, dr: goal.r - p.r }; c.setPointerCapture(e.pointerId); e.preventDefault(); return; } const j = S.jets.filter(x => near(p, x.p, 8)).sort((x, y) => Math.hypot(p.f - x.p.f, p.r - x.p.r) - Math.hypot(p.f - y.p.f, p.r - y.p.r))[0]; if (j?.isWaiting) pick(j.side); else if (j) $('busy').textContent = `${j.side} stays where it is.`; });
+c.addEventListener('pointermove', (e) => { if (!drag) return; const p = from(e); goal = { ...goal, f: p.f + drag.df, r: p.r + drag.dr }; W = null; draw(); });
+c.addEventListener('pointerup', () => { if (drag) { drag = null; W = null; look(); } }); c.addEventListener('pointercancel', () => { drag = null; });
+document.addEventListener('click', (e) => { const x = e.target.closest('[data-tab],[data-jet],[data-tug],[data-who],button'); if (!x) return; if (x.dataset.tab) { tab = x.dataset.tab; look(); $(`t-${tab}`).focus(); } else if (x.dataset.jet) pick(x.dataset.jet); else if (x.dataset.tug) { id = Number(x.dataset.tug); panel(); } else if (x.dataset.who) { who = x.dataset.who; foot = null; look(); } else if (x.id === 'play') play(); else if (x.id === 'own') { goal = own; W = null; look(); } else if (x.id === 'left' || x.id === 'right') { goal = { ...goal, h: (goal.h + (x.id === 'left' ? 345 : 15)) % 360 }; W = null; look(); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'scrub') { playing += 1; shown = e.target.value / 1000; draw(); } if (e.target.id === 's-search') { show.search = e.target.checked; draw(); } if (e.target.id === 's-curves') { show.curves = e.target.checked; draw(); } });
+$('scene').addEventListener('change', (e) => load(Number(e.target.value)));
+$('tow').innerHTML = [['Called', 'The jet has a place and a way. Tug and people are taken.'], ['Tow bar', 'Right bar on the tug: it leaves at once. If not, it goes to the rack by the island first.'], ['All to the jet', 'Tug to the nose, director ahead, one at each wing tip.', 1], ['Bar on', 'The tug has to stand ahead of the nose, not beside it.'], ['Until the way is free', 'Another tow has to pass, or its place is not empty yet. Most time is lost here.', 1], ['Chocks off, pull', '2 metres a second. It stops if somebody comes in the way.'], ['Chocks on, bar off', 'The team is free again. The tug drives on or parks.'], ['Elevator', 'Goes when its jets are secured and nobody else stands on it.', 1]].map(([t, p, w]) => `<div class="${w ? 'w' : ''}"><h3>${t}</h3><p>${p}</p></div>`).join('');
+new ResizeObserver(draw).observe(c);
+ask('base').then((b) => { B = b; $('scene').innerHTML = b.scenes.map((t, k) => `<option value="${k}">${esc(t)}</option>`).join(''); return load(0); }).catch((e) => { $('busy').textContent = `Fault: ${e.message}`; });
+}</script></body></html>

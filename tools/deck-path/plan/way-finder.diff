@@ -1,0 +1,138 @@
+--- a/way.js
++++ b/way.js
+@@ -4,6 +4,7 @@
+ //   findWay({ plan, from, to, type, others, isShut, towed, isQuick })  [[{ f, r, h }, …], …]: legs, it stands still between two; null: there is none now
+ //     others    [{ f, r, h, type }] all that stands there, or will · towed  [{ legs, alongM, waitsAtM }] those on their way: it meets none of them; `waitsAtM`: they wait there, and it too, `waitsAt(legs)` · isShut(p)  its middle may not come there (a landing area in use, an elevator that is down)
+ //     isQuick   not searched: that may take half a second
++//     isTowable(legs)   asked of a whole way that has room for the jet: whether the tug gets along there too; without it nobody asks
+ //   plainWay(q)   { legs, isMet } without the search, `isMet`: it only met a tow under way · fullWay(q)   by the search alone, whatever is under way · isOpen(q, legs)   that one can still be gone
+ //   isMeeting(legs, towed) · isPassed(from, towed)   none can set off from there this moment   (what no-way.js puts together; `by` and `effort` of q are way-room.js's)
+ //   wayOf(jet) · lengthOf(legs) · towedMs(legs)  how long it takes · alongAfter(legs, ms)  how far it is by then · along(legs, metres)  { f, r, h } so far along
+@@ -103,9 +104,10 @@
+ /** Whether one that passes is so near that it would be met whatever the way: one cannot get far in so short a time. */
+ const isPassed = (from, towed) => looksOf(towed).some(its => its.some((p, i) => G.gap(p, from) + i * FAST_MS * EVERY_MS / 1000 < APART_M));
+ 
++const isTowable = (q, legs) => !q.isTowable || q.isTowable(legs);
+ /** By plain curves, or null. */
+ function crewsWay(q) {
+-  const isRoom = roomFor(q), isClear = clearBetween(q), tries = [];
++  const isRoom = roomFor(q), isBetween = clearBetween(q), isClear = (legs) => isBetween(legs) && isTowable(q, legs), tries = [];
+   let met = 0;
+   const outs = [...OUT_M.map(m => ({ m, by: 0, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, by: deg, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom)), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
+   for (const { m, by, places } of outs) for (const end of ends) for (const radius of RADII_M) {
+@@ -152,7 +154,7 @@
+ /** By the search; what is left at its end, less than a cell, is spread over the way. The tows under way are not looked at. */
+ function searchedWay(q) {
+   const isClear = clearBetween(q), steps = search(q); // to look at every half metre of all ways takes long: only where the first one comes too near
+-  const way = steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear));
++  const isWhole = (legs) => isClear(legs) && isTowable(q, legs), way = steps && (smoothed(q, steps, isWhole) ?? smoothed(q, search(q, isClear), isWhole));
+   if (steps && !way) q.isGivenUp = true; // there is one by the cells, only not a smooth one
+   return way;
+ }
+@@ -252,7 +254,7 @@
+         if (!over) continue;
+         const rest = t.isAhead ? [[p, ...over], ...(t.end.back.length ? [[over.at(-1) ?? p, ...t.end.back]] : [])] : [[p, ...over.slice(0, -1).reverse(), goal]];
+         const out = joined(grouped(stepsOf()), rest.filter(leg => leg.length > 1)), legs = isBackward ? back(out) : out;
+-        if (!legs.length || !isClear(legs)) continue;
++        if (!legs.length || !isClear(legs) || !isTowable(q, legs)) continue;
+         const price = priceOf(legs);
+         if (!best || price < best.cost) best = { cost: price, legs };
+         foundAt ||= n;
+@@ -269,7 +271,7 @@
+ function fullWay(q) {
+   if (isTaken(q)) return null;
+   const asked = { ...q, isGivenUp: false };
+-  const quick = hybridWay(q), found = quick ?? searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null), way = rounded(found && shortened({ ...q, effort: undefined }, found));
++  const quick = hybridWay(q), found = quick ?? searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null), short = found && shortened({ ...q, effort: undefined }, found), way = rounded(short && isTowable(q, short) ? short : found);
+   q.how = quick ? 'hybrid' : 'search';
+   q.isUnsure = !way && asked.isGivenUp; // nobody knows whether there is none
+   return way;
+--- a/outline.js
++++ b/outline.js
+@@ -3,6 +3,7 @@
+ // The true outline of an aircraft seen from above, wings folded, and how near two of them are (docs/adr/0233). Pure.
+ //   isOver(a, opening, m)      any part of it is over that opening in the deck, [[f, r], …], or nearer than m metres to its edge
+ //   fromOutline(a, p)          metres from it to a point, negative: the point is under it
++//   isPointNearer(a, p, m)     whether a point is, as fromOutline(a, p) < m, quicker
+ //   isNearer(a, b, m)  · gapOf(a, b)        metres between two { f, r, h, type }, from 2 m on about; negative: so deep a corner of one is in the other
+ // The circles of way-room.js are quick and somewhat too wide in the middle, too narrow at the wings' corners and the tail. They say who may be near, this says whether.
+ // Sizes as published, the corners between them drawn by eye; DCS's own shapes are not measured, nor how far its point of each is from the middle.
+@@ -55,7 +56,49 @@
+ const gapOf = (a, b) => Math.min(nearest(a, b), nearest(b, a));
+ 
+ /** Whether they are nearer than m metres, 2 at the most: quicker than gapOf. */
+-const isNearer = (a, b, m) => nearest(a, b, m) < m || nearest(b, a, m) < m;
++const isNearer = (a, b, m) => !isSurelyClear(a, b, m) && (nearest(a, b, m) < m || nearest(b, a, m) < m);
++
++// How far it is to each type's outline, once for all by half a metre in its own frame: most places are plainly clear, and nothing exact is asked there.
++const FIELD_M = 0.5, FIELD_X = 24, FIELD_Y = 20, OFF_M = FIELD_M * Math.SQRT1_2; // from a place to the middle of its square at the most
++const FIELDS = new Map(), COVERS = new Map();
++function fieldOf(type) {
++  if (!FIELDS.has(type)) {
++    const wide = FIELD_Y / FIELD_M + 1, all = new Float32Array((2 * FIELD_X / FIELD_M + 1) * wide);
++    for (let i = 0; i <= 2 * FIELD_X / FIELD_M; i += 1) for (let j = 0; j < wide; j += 1) all[i * wide + j] = trueDistance(i * FIELD_M - FIELD_X, j * FIELD_M, SIDE[type]);
++    FIELDS.set(type, all);
++  }
++  return FIELDS.get(type);
++}
++const trueDistance = (x, y, side) => toOutline(x, y, side, { fromX: -Infinity, toX: Infinity, toY: Infinity }); // never by the box
++const WIDE = FIELD_Y / FIELD_M + 1;
++/** In the frame of one of that type: metres to its outline, OFF_M wrong at the most; beyond the field so far as its edge is. */
++function about(field, x, y) {
++  const i = Math.round((x + FIELD_X) / FIELD_M), j = Math.round(Math.abs(y) / FIELD_M);
++  return field[Math.max(0, Math.min(2 * FIELD_X / FIELD_M, i)) * WIDE + Math.min(WIDE - 1, j)];
++}
++const PARTS = 6;
++/** Circles on its middle line over all of it: [ahead, reach]. */
++function coverOf(type) {
++  if (!COVERS.has(type)) {
++    const half = HALF[type], from = Math.min(...half.map(([x]) => x)), to = Math.max(...half.map(([x]) => x)), long = (to - from) / PARTS;
++    const widest = (a, b) => { let most = 0; const at = [[half[0][0], 0], ...half, [half.at(-1)[0], 0]]; for (let n = 1; n < at.length; n += 1) { const [p, q] = [at[n - 1], at[n]], lo = Math.max(a, Math.min(p[0], q[0])), hi = Math.min(b, Math.max(p[0], q[0])); if (lo > hi) continue; const y = (x) => (p[0] === q[0] ? Math.max(p[1], q[1]) : p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])); most = Math.max(most, y(lo), y(hi)); } return most; };
++    COVERS.set(type, Array.from({ length: PARTS }, (_, n) => [from + long * (n + 0.5), Math.hypot(long / 2, widest(from + long * n, from + long * (n + 1)))]));
++  }
++  return COVERS.get(type);
++}
++/** Not nearer than m, 2 at the most, for sure; false says nothing. */
++function isSurelyClear(a, b, m) {
++  const typeA = SIDE[a.type] ? a.type : 'F14', typeB = SIDE[b.type] ? b.type : 'F14', field = fieldOf(typeB), h = b.h * Math.PI / 180, c = Math.cos(h), s = Math.sin(h), df = a.f - b.f, dr = a.r - b.r, x = df * c + dr * s, y = dr * c - df * s, t = (a.h - b.h) * Math.PI / 180, cx = Math.cos(t), sx = Math.sin(t);
++  for (const [ahead, reach] of coverOf(typeA)) if (about(field, x + ahead * cx, y + ahead * sx) - OFF_M - reach < m) return false;
++  return true;
++}
++/** Whether a point is nearer to it than m, 2 at the most: as fromOutline(a, p) < m, exact only near the line. */
++function isPointNearer(a, p, m) {
++  const type = SIDE[a.type] ? a.type : 'F14', h = a.h * Math.PI / 180, c = Math.cos(h), s = Math.sin(h), f = p.f - a.f, r = p.r - a.r, x = f * c + r * s, y = Math.abs(r * c - f * s), d = about(fieldOf(type), x, y);
++  if (d - OFF_M >= m) return false;
++  if (d + OFF_M < m && Math.abs(x) < FIELD_X && y < FIELD_Y) return true;
++  return toOutline(x, y, SIDE[type], BOX[type]) < m;
++}
+ 
+ /** From an aircraft { f, r, h, type } to a point; negative: it is under it. */
+ function fromOutline(a, p) {
+@@ -73,4 +116,4 @@
+     || opening.some(([f, r]) => toOutline((f - a.f) * c + (r - a.r) * s, Math.abs((r - a.r) * c - (f - a.f) * s), SIDE[type], BOX[type]) < m);
+ }
+ 
+-module.exports = { gapOf, isNearer, isOver, fromOutline };
++module.exports = { gapOf, isNearer, isPointNearer, isOver, fromOutline };
+--- a/crew-near.js
++++ b/crew-near.js
+@@ -12,7 +12,7 @@
+ const G = require('./geometry.js');
+ const { TYPES, typeOf } = require('./types.js');
+ const { hullOf } = require('./way-room.js');
+-const { fromOutline } = require('./outline.js');
++const { fromOutline, isPointNearer } = require('./outline.js');
+ 
+ const NEED_M = Object.freeze({ person: 0.6, cart: 1.2, tug: 1.9 });
+ const APART_M = Object.freeze({ person: 0.8, mixed: 2.3, tug: 4.2 }); // middle to middle: two people, one and a tug, two tugs
+@@ -47,8 +47,8 @@
+ }
+ /** Whether the tug has room at one of those angles, ahead of the nose unless told otherwise, by those that stand there and the edge. */
+ function hasTugRoom(deck, jet, others, angles = HOOKED) {
+-  const about = others.filter(o => G.gap(o, jet) < TUG_REACH_M);
+-  return angles.some((deg) => { const p = onBar(jet, deg); return about.every(o => G.gap(o, p) > CLEAR_OF_M || tugAway(o, { ...p, h: jet.h + deg }) >= 0.4) && isTugOnDeck(deck.plan, p); });
++  const about = others.filter(o => Math.abs(o.f - jet.f) < TUG_REACH_M && G.gap(o, jet) < TUG_REACH_M);
++  return angles.some((deg) => { const p = onBar(jet, deg), a = (jet.h + deg) * Math.PI / 180, x = 0.75 * Math.cos(a), y = 0.75 * Math.sin(a); return isTugOnDeck(deck.plan, p) && about.every(o => G.gap(o, p) > CLEAR_OF_M || (isManned(o) ? tugAway(o, { ...p, h: jet.h + deg }) >= 0.4 : !isPointNearer(o, { f: p.f + x, r: p.r + y }, 1.57) && !isPointNearer(o, { f: p.f - x, r: p.r - y }, 1.57))); });
+ }
+ const ON_DECK = new WeakMap(); // plan -> by half a metre whether a tug has room to the edge: asked for every step of every way
+ function isTugOnDeck(plan, p) {

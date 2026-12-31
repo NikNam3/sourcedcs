@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module';import fs from 'node:fs';
+const R='DEV/sourcedcs-crew/crc-sync',require=createRequire(R+'/tests/x.mjs');const O=require(R+'/src/flight/ship/deck/outline.js'),T=require(R+'/src/flight/ship/deck/types.js'),{NIMITZ}=require(R+'/src/flight/ship/deck/plans/index.js');
+const { createSim } = await import('DEV/carrier-mission/deck-sim/engine-test.mjs');
+const S=6,x=f=>(f+165)*S,y=r=>(r+46)*S,P=l=>l.map(([f,r])=>x(f)+','+y(r)).join(' ');
+const shape=(j)=>{const t=T.TYPES[j.type],o=t.outline??t.shape;const a=j.h*Math.PI/180;return (o??[[8,0],[-3,t.halfWidthM],[-8,t.halfWidthM],[-8,-t.halfWidthM],[-3,-t.halfWidthM]]).map(([m,s])=>[j.f+m*Math.cos(a)-s*Math.sin(a),j.r+m*Math.sin(a)+s*Math.cos(a)])};
+console.log(Object.entries(T.TYPES).map(([k,t])=>k+' '+JSON.stringify({...t,outline:undefined,shape:undefined})).join('\n').slice(0,900));
+const OUT={};let WING;for(const w of ['LAUNCH','RECOVERY','BOTH']){const s=createSim();for(let i=0;i<5;i++)s.tick();s.order({do:'type',text:'DECK HAND'});s.tick();s.order({do:'setAtOnce',setFor:w});s.tick();
+ const jets=s.state().jets.filter(j=>j.state!=='HANGAR'&&(j.at||j.p||Number.isFinite(j.f))).map(j=>({...(j.at??j.p??{f:j.f,r:j.r,h:j.h}),type:j.type,side:j.side}));if(!jets.length)console.log(JSON.stringify(s.state().jets[0]));
+ const g=jets.map(a=>Math.min(...jets.filter(b=>b!==a).map(b=>O.gapOf(a,b)))).sort((a,b)=>a-b);
+ console.log(w,'on deck',jets.length,'gap to the next jet: least',g[0].toFixed(2),'median',g[g.length>>1].toFixed(2),'under 1.5 m:',g.filter(v=>v<1.5).length);
+OUT[w]=jets.map(({f,r,h,type,side})=>({side,type,f:+f.toFixed(1),r:+r.toFixed(1),h:+h.toFixed(0)}));WING=s.state().jets.map(j=>({side:j.side,type:j.type}));}fs.writeFileSync('DEV/carrier-mission/deck-editor/ours.json',JSON.stringify({wing:WING,layouts:OUT}));

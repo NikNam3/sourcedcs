@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flight deck simulator</title>
+<style>
+:root{--bg:#14181d;--panel:#1b2026;--line:#323a43;--text:#dfe5ea;--dim:#8d98a3;--on:#e8c65a;--bad:#ef6a5c;--ok:#7fd68a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto 1fr auto / 1fr 330px;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,sans-serif}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.g{display:flex;gap:4px;align-items:center}.g>span{color:var(--dim);margin-right:3px}
+button{background:#262d35;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+button:hover{border-color:#6a7682}button.on{background:#4a4224;border-color:var(--on);color:#fff}button:focus-visible,input:focus-visible{outline:2px solid var(--on)}
+#clock{font:600 17px ui-monospace,monospace;min-width:82px}
+main{position:relative;min-width:0;min-height:0;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
+#think{position:absolute;left:12px;bottom:10px;color:var(--on);visibility:hidden}
+aside{grid-column:2;grid-row:2/4;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:11px;letter-spacing:.06em;color:var(--dim);margin:0 0 5px;font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.row{display:flex;flex-wrap:wrap;gap:4px}
+#log{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}#log div{border-bottom:1px solid #242b32;padding:1px 0}#log i{color:var(--dim);font-style:normal;margin-right:6px}
+input[type=text]{width:100%;background:#0f1317;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 7px;font:12px ui-monospace,monospace}
+#jobs{grid-column:1;grid-row:3;height:33vh;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.5fr) minmax(170px,.6fr);background:var(--panel);border-top:1px solid var(--line)}#jobs[hidden]{display:none}
+#jobs section{overflow:auto;padding:9px 12px;min-width:0}#jobs section+section{border-left:1px solid var(--line)}
+#jobs table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#jobs td{padding:3px 8px 3px 0;vertical-align:top;border-bottom:1px solid #262d35}#jobs td:last-child{padding-right:0;text-align:right;white-space:nowrap}
+#jobs tr{cursor:pointer}#jobs tr:hover td{background:#222931}#jobs tr.on td{background:#4a4224}#jobs td:first-child{white-space:nowrap}#jobs small{color:var(--dim);font-size:12px}.now{color:var(--on)}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}
+</style></head><body>
+<header>
+ <div class="g"><div id="clock">12:00:00</div><button data-speed="0">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="30">30×</button><button data-speed="120">Fastest</button></div>
+ <div class="g"><span>Set for</span><button data-set="LAUNCH">Launch</button><button data-set="RECOVERY">Recovery</button><button data-set="BOTH">Both</button></div>
+ <div class="g"><span>Crew</span><button data-crew="AUTO">Auto</button><button data-crew="HAND">Hand</button><button data-word="FODWALK" title="Everybody walks the deck, once nothing launches or lands">FOD walk</button></div>
+ <div class="g"><span>At once</span><button data-once="LAUNCH" title="The deck as it stands once that respot is over">Launch</button><button data-once="RECOVERY" title="The deck as it stands once that respot is over">Recovery</button><button data-once="BOTH" title="The deck as it stands once that respot is over">Both</button></div>
+ <div class="g"><span>Player</span><button data-trap="FA18" title="In the wires: directors lead the pilot to a place to park">Trap Hornet</button><button data-trap="F14" title="In the wires: directors lead the pilot to a place to park">Trap Tomcat</button><button data-add="FA18" title="On the spot DCS would pick">+ Hornet</button><button data-add="F14" title="On the spot DCS would pick">+ Tomcat</button><button data-land="FA18" title="Parks where the next landed jet goes">Land one</button></div>
+ <div class="g"><button id="showjobs" class="on" title="What the deck chief has to do: what waits and why, what is under way">Jobs</button></div>
+ <div class="g"><button id="random" title="Breaks some jets, adds players, then sets the deck for something else">Random situation</button><button id="reset">Start over</button><button id="save" title="Saves what is on deck now as deck-situation.json in your downloads">Save situation</button></div>
+</header>
+<main><canvas id="c"></canvas><div id="think">Searching…</div></main>
+<div id="jobs"><section><h2 id="nwait">WAITING</h2><table id="jwait"></table></section><section><h2 id="nrun">UNDER WAY</h2><table id="jrun"></table></section><section><h2 id="nidle">NOTHING TO DO</h2><table id="jidle"></table></section></div>
+<aside>
+ <section><h2>HOW GOOD IS IT</h2><dl id="score"></dl></section>
+ <section><h2>TUGS AND TEAMS</h2><dl id="team"></dl></section>
+ <section id="pick" hidden><h2 id="pickname"></h2><div class="row" id="pickdo"></div></section>
+ <section><h2>AIR PLAN</h2><div class="row"><button data-win="LAUNCH,0">Launch now</button><button data-win="LAUNCH,30">Launch in 30</button><button data-win="RECOVERY,30">Recovery in 30</button></div><div id="wins" style="margin-top:5px"></div>
+  <div class="row" id="cats" style="margin-top:5px"></div></section>
+ <section><h2>SHOW AND TRY</h2>
+  <label title="From every player and every spot kept for one to each catapult in use"><input type="checkbox" id="ways"> Ways out for players</label>
+  <label title="Off: a dragged jet is towed there"><input type="checkbox" id="tele"> A dragged jet is there at once</label>
+  <label><input type="checkbox" id="heli" checked> Rescue helicopter on deck</label>
+  <div class="row" style="margin-top:5px"><button id="mins" title="Takes a few seconds">How long would each take?</button></div></section>
+ <section><h2>BELOW</h2><div class="row" id="below"></div></section>
+ <section><input type="text" id="cmd" placeholder="TOW 403 BS1" title="The words HANDLER types: TOW, TURN, LOWER, RAISE, DOWN, X DOWN, SPARE, RESPOT, DECK" aria-label="Typed order"></section>
+ <section style="flex:1"><h2>LOG</h2><div id="log"></div></section>
+ <div style="color:var(--dim)">Rules: deck-crew %REV%</div>
+</aside>
+<script type="text/plain" id="engine">%ENGINE%</script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id), all = (q) => document.querySelectorAll(q);
+const worker = new Worker(URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' })));
+const send = (o) => { asked = performance.now(); worker.postMessage(o); };
+const COL = { E2: '#b8c4cf', S3: '#c9b98a', F14: '#d08a6a', FA18: '#7fb0d8', H60: '#aaaaaa' };
+let plan = null, half = null, s = null, picked = null, drag = null, speed = 0, asked = 0, heard = 0, view = { x: 0, y: 0, k: 1 };
+const c = $('c'), g = c.getContext('2d');
+const hms = (ms) => new Date(ms).toISOString().slice(11, 19), esc = (t) => String(t).replace(/[&<>]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]));
+
+worker.onmessage = ({ data }) => {
+  heard = performance.now();
+  if (data.beat) return;
+  if (data.fault) { console.error(data.fault); setSpeed(0); $('log').insertAdjacentHTML('afterbegin', `<div class="bad">${esc(data.fault.split('\n')[0])}</div>`); return; }
+  if (data.plan) { plan = data.plan; half = data.half; fit(); return; }
+  s = data.state; side(); draw();
+};
+worker.onerror = (e) => { $('log').innerHTML = `<div class="bad">${esc(e.message)}</div>`; };
+setInterval(() => { $('think').style.visibility = heard > 0 && performance.now() - heard > 350 ? 'visible' : 'hidden'; }, 100);
+
+function fit() { const b = c.getBoundingClientRect(), dpr = devicePixelRatio || 1; c.width = b.width * dpr; c.height = b.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); view.k = Math.min(b.width / 356, b.height / 104); view.x = b.width / 2 - 6 * view.k; view.y = b.height / 2; if (s) draw(); }
+new ResizeObserver(() => plan && fit()).observe(c);
+const X = (f) => view.x + f * view.k, Y = (r) => view.y + r * view.k;
+const shape = ({ f, r, h }, type) => { const a = h * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), p = half[type] ?? half.FA18; return [...p, ...[...p].reverse().map(([x, y]) => [x, -y])].map(([x, y]) => [f + x * co - y * si, r + x * si + y * co]); };
+function poly(points, fill, stroke, width = 1, dash = [], isOpen = false) { g.beginPath(); points.forEach(([f, r], i) => (i ? g.lineTo(X(f), Y(r)) : g.moveTo(X(f), Y(r)))); if (!isOpen) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.setLineDash(dash); g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); g.setLineDash([]); } }
+function text(f, r, t, colour, size = 11, align = 'center') { g.fillStyle = colour; g.font = `600 ${size}px system-ui,sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, X(f), Y(r)); }
+
+function draw() {
+  const b = c.getBoundingClientRect(); g.clearRect(0, 0, b.width, b.height);
+  poly(plan.hull, '#3a4148', '#9aa4ad', 1.5);
+  const a = plan.landingArea, m = (f) => a.r - (f - a.f) * Math.tan(a.deg * Math.PI / 180), w = a.halfWidth;
+  g.save(); g.beginPath(); plan.hull.forEach(([f, r], i) => (i ? g.lineTo(X(f), Y(r)) : g.moveTo(X(f), Y(r)))); g.clip();
+  poly([[-170, m(-170) - w], [a.untilF, m(a.untilF) - w], [a.untilF, m(a.untilF) + w], [-170, m(-170) + w]], '#444d55', '#8b949c', 1, [8, 5]); g.restore();
+  for (const [no, [f, r, h]] of Object.entries(plan.catapults)) { const x = s.cats[no], on = x.state === 'LAUNCHING'; poly([[f, r], [f + 95, r + 95 * Math.tan(h * Math.PI / 180)]], null, on ? '#7fd68a' : '#aab3bb', on ? 3 : 1.5, [], true); text(f + 97, r + 95 * Math.tan(h * Math.PI / 180), no, on ? '#7fd68a' : '#aab3bb', 12); }
+  for (const [no, e] of Object.entries(plan.elevators)) { const [p, q] = e.places.map(n => plan.places[n]), f = (p[0] + q[0]) / 2, z = Math.sign(p[1]), st = s.lifts[no], down = st !== 'AT_DECK';
+    poly([[f - 12.5, z * 22], [f + 12.5, z * 22], [f + 12.5, z * 38], [f - 12.5, z * 38]], down ? '#0c0f12' : null, no === s.liftUsed ? '#e8c65a' : '#7b858e', no === s.liftUsed ? 2 : 1); text(f, z * 44, `Elevator ${no}${down ? { GOING_DOWN: ' going down', AT_HANGAR: ' down', GOING_UP: ' coming up' }[st] : ''}`, no === s.liftUsed ? '#e8c65a' : '#8d98a3', 11); }
+  poly(plan.island, '#20262c', '#9aa4ad');
+  for (const n of plan.keep[s.setFor]) { const [f, r, h] = plan.spots[n]; if (!s.units.some(u => Math.hypot(u.f - f, u.r - r) < 9)) { poly(shape({ f, r, h }, 'FA18'), null, '#e6eaee', 1, [4, 3]); text(f, r, n, '#e6eaee'); } }
+  for (const x of s.ways ?? []) if (x.way) poly(x.way, null, 'rgba(127,224,192,.8)', 1.5, [], true);
+  for (const j of s.jets) if (j.way) { poly(j.way, null, '#e8c65a', 1.5, [6, 4], true); if (j.to) poly(shape(j.to, j.type), null, '#e8c65a', 1); }
+  for (const u of s.units) one(u, u.type, '#ffffff', u.type === 'H60' ? 'HELO' : 'P', picked?.unit === u.unit);
+  for (const j of s.jets) if (j.p) one(j.p, j.type, j.mark === 'DOWN' ? '#e0483a' : j.isByHand ? '#6fd06f' : COL[j.type], j.side, picked?.side === j.side, j.isHeld || s.noWay[j.side] ? '#ef6a5c' : j.queue !== null ? '#e8c65a' : null, j.state === 'RIDING' ? 0.45 : 1);
+  for (const [side, sig] of Object.entries(s.team.signals ?? {})) { const m = sig && s.team.list.find(q => q.id === sig.by), j = s.team.jobs.find(q => q.side === side); if (j?.line) poly(j.line, null, 'rgba(90,200,250,.6)', 1, [6, 4], true); if (m) text(m.p.f, m.p.r - 2.6, { AHEAD: '\u2191 AHEAD', LEFT: 'LEFT', RIGHT: 'RIGHT', STOP: 'STOP', UNFOLD: 'WINGS', BAR_DOWN: 'BAR DOWN' }[sig.signal], sig.signal === 'STOP' ? '#ff6b5e' : '#7fe08a', 11); }
+  const shown = shownJob(), mark = (p, m) => { g.beginPath(); g.arc(X(p.f), Y(p.r), Math.max(8, m * view.k), 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); };
+  if (shown) { for (const m of s.team.list) if (shown.ids.has(m.id)) mark(m.p, 1.6); const j = s.jets.find(x => x.side === shown.side); if (j?.p) mark(j.p, 9); }
+  for (const m of s.team.list) if (m.way) poly(m.way, null, 'rgba(255,170,60,.7)', 1, [3, 4], true);
+  gear(s.gear);
+  for (const m of s.team.list) { const x = X(m.p.f), y = Y(m.p.r), k = view.k; g.beginPath(); if (m.role === 'TUG') g.rect(x - 2.1 * k, y - 1.2 * k, 4.2 * k, 2.4 * k); else if (m.role === 'CART') g.rect(x - 1.1 * k, y - .7 * k, 2.2 * k, 1.4 * k); else { const R = Math.max(2.4, .3 * k), t = m.h * Math.PI / 180; g.arc(x, y, R, 0, 7); g.moveTo(x + R * Math.cos(t), y + R * Math.sin(t)); g.lineTo(x + R * 2.1 * Math.cos(t), y + R * 2.1 * Math.sin(t)); } g.fillStyle = m.role === 'TUG' ? '#ff9f3c' : m.role === 'CART' ? '#e0483e' : { yellow: '#ffe14d', white: '#ffffff', green: '#54d06a', brown: '#a8743a' }[m.colour]; g.fill(); g.strokeStyle = m.side ? '#ff5a4d' : '#0b0d10'; g.lineWidth = m.side ? 1.6 : 1; g.stroke(); if (m.role === 'TUG') text(m.p.f, m.p.r, m.id, '#0b0d10', 9); }
+  weapons(s.gear);
+  if (drag?.isMoved) { const p = drag.p; g.globalAlpha = .65; poly(shape(p, drag.type), '#fff', '#fff'); g.globalAlpha = 1; text(p.f, p.r - 13, `${Math.round(p.f)}/${Math.round(p.r)}/${Math.round(p.h)}`, '#fff', 12); }
+  const items = [['F/A-18', COL.FA18], ['F-14', COL.F14], ['E-2', COL.E2], ['S-3', COL.S3], ['broken', '#e0483a'], ['put there by you', '#6fd06f'], ['player', '#fff'], ['tug', '#ff9f3c'], ['tow bar', '#f4f6f8'], ['fuel hose', '#b46cff'], ['weapons cart', '#e0483e'], ['chocks', '#ffd23c'], ['yellow shirt', '#ffe14d'], ['green shirt', '#54d06a'], ['white shirt', '#fff'], ['brown shirt', '#a8743a']]; let x = 14; g.font = '12px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (const [t, col] of items) { g.fillStyle = col; g.fillRect(x, 12, 11, 11); g.fillStyle = '#aab3bb'; g.fillText(t, x + 16, 18); x += g.measureText(t).width + 34; }
+}
+/** Tow bars, hoses, weapons and chocks. */
+function gear(its) {
+  if (!its) return;
+  const line = (a, b, col, w) => { g.beginPath(); g.moveTo(X(a.f), Y(a.r)); g.lineTo(X(b.f), Y(b.r)); g.strokeStyle = col; g.lineWidth = w; g.stroke(); }, k = view.k, [f, r] = its.rack;
+  for (const p of its.chocks) { g.fillStyle = '#ffd23c'; for (const s of [-1, 1]) g.fillRect(X(p.f) + s * Math.max(2, .5 * k) - 1, Y(p.r) - 1.5, 2, 3); }
+  g.strokeStyle = '#f4f6f8'; g.lineWidth = 1; g.strokeRect(X(f - 2.4), Y(r) - .8 * k, 4.8 * k, 1.6 * k); for (const m of [-.5, 0, .5]) line({ f: f - 2, r: r + m }, { f: f + 2, r: r + m }, '#f4f6f8', 1);
+  for (const h of its.hoses) { line(h.from, h.to, '#b46cff', h.isOn ? 3 : 2); g.beginPath(); g.arc(X(h.from.f), Y(h.from.r), 3, 0, 7); g.fillStyle = '#b46cff'; g.fill(); }
+  for (const b of its.bars) { line(b.from, b.to, '#f4f6f8', b.isOn ? 3 : 2); g.beginPath(); g.arc(X(b.to.f), Y(b.to.r), 2, 0, 7); g.fillStyle = '#f4f6f8'; g.fill(); }
+}
+/** The bombs on a cart: over it, so drawn last. */
+function weapons(its) { for (const w of its?.weapons ?? []) if (w.isFull) for (const m of [-.35, .35]) { g.beginPath(); const t = w.h * Math.PI / 180, x = X(w.p.f) - m * Math.sin(t) * view.k, y = Y(w.p.r) + m * Math.cos(t) * view.k, l = .95 * view.k; g.moveTo(x - l * Math.cos(t), y - l * Math.sin(t)); g.lineTo(x + l * Math.cos(t), y + l * Math.sin(t)); g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.2, .3 * view.k); g.stroke(); } }
+function one(p, type, fill, label, isPicked, ring = null, alpha = 1) { g.globalAlpha = alpha; poly(shape(p, type), fill, isPicked ? '#fff' : ring ?? '#0b0d10', isPicked || ring ? 2.5 : 1); g.globalAlpha = 1; text(p.f, p.r, label, '#0b0d10', Math.max(9, Math.min(13, view.k * 3))); }
+
+const kv = (list) => list.map(([k, v, cls = '']) => `<dt>${k}</dt><dd class="${cls}">${v}</dd>`).join('');
+let html = {};
+const put = (id, t) => { if (html[id] !== t) { html[id] = t; $(id).innerHTML = t; } };
+function side() {
+  $('clock').textContent = hms(s.now);
+  all('[data-set]').forEach(b => b.classList.toggle('on', b.dataset.set === s.setFor)); all('[data-crew]').forEach(b => b.classList.toggle('on', b.dataset.crew === s.crew));
+  const up = s.jets.filter(j => ['STANDING', 'TOWED'].includes(j.state)), wait = s.jets.filter(j => j.queue !== null), rolls = s.jets.filter(j => j.state === 'TOWED'), no = Object.entries(s.noWay), gap = (n) => (n ? `${n.m.toFixed(2)} m &nbsp;${esc(n.who)}` : '–'), cls = (n) => (!n ? '' : n.m < 0.3 ? 'bad' : '');
+  put('score', kv([['On deck / below', `${up.length} / ${s.jets.filter(j => ['HANGAR', 'RIDING'].includes(j.state)).length}`], ['Towed / waiting', `${rolls.length} / ${wait.length}`], ['Nearest two now', gap(s.near), cls(s.near)], ['Nearest so far', gap(s.least), cls(s.least)],
+    ['Setting the deck', s.job ? `${s.job.setFor}, ${((s.now - s.job.from) / 60e3).toFixed(1)} min` : s.isIdle ? 'done' : 'moving'], ['Last time', s.last ? `${s.last.setFor}, ${s.last.min.toFixed(1)} min, ${s.last.moves} moves` : '–'],
+    ['No way', no.length ? no.map(([a, by]) => `${a}${by.length ? ` (${by.map(esc).join(', ')})` : ''}`).join('<br>') : 'none', no.length ? 'bad' : ''], ...(s.ways ? [['Players shut in', [...new Set(s.ways.map(x => x.id))].filter(id => s.ways.filter(x => x.id === id).every(x => !x.way)).join(', ') || 'none']] : [])]));
+  const tugs = s.team.list.filter(m => m.role === 'TUG'), WORD = { CALLED: 'on the way', STOPPED: 'stopped there', ATTACHING: 'attaching tow bar', UNCHAINING: 'chains off', READY: 'waits for a clear way', TOWING: 'towing', SECURING: 'chaining', FUELLING: 'fuelling', BRINGING: 'bringing weapons', LOADING: 'loading', RETURNING: 'taking the cart back' };
+  put('team', kv([['Tugs free', `${tugs.filter(t => !t.side).length} of ${tugs.length}`], ['People free', `${s.team.list.filter(m => m.colour && !m.side).length} of ${s.team.list.filter(m => m.colour).length}`], ...Object.entries(s.team.needs).filter(([, w]) => w.length).map(([side, w]) => [`${side} needs`, w.map(x => ({ FUEL: 'fuel', ARM: 'weapons' })[x]).join(', ')]), ...s.team.jobs.map(j => [`${j.side} with ${j.tug ?? { FUEL: 'hose', GUIDE: 'directors' }[j.kind] ?? ''}`, `${WORD[j.state]}, ${j.sec} s`, j.state === 'READY' && j.sec > 30 ? 'bad' : ''])]));
+  jobs();
+  put('below', s.jets.filter(j => j.state === 'HANGAR').map(j => `<button data-raise="${j.side}" title="Bring it up">${j.side}${j.mark === 'DOWN' ? ' broken' : ''}</button>`).join('') || '–');
+  put('wins', s.windows.map(x => `<div>${x.kind} ${hms(x.startAt).slice(0, 5)} for ${x.minutes} min, ${x.state === 'PLANNED' || x.state === 'LOCKED' ? 'planned' : 'open'} <button data-xwin="${x.id}" data-open="${x.openedAt ? 1 : ''}">${x.openedAt ? 'Close' : 'Remove'}</button></div>`).join(''));
+  put('cats', Object.entries(s.cats).map(([n, x]) => `<button data-cat="${n}" class="${x.state === 'LAUNCHING' ? 'on' : ''}" title="${x.blocked.length ? `In its area: ${x.blocked.map(esc).join(', ')}` : 'Its area is clear'}">Catapult ${n}${x.blocked.length ? ' ✕' : ''}</button>`).join(''));
+  put('log', [...s.log].reverse().map(l => `<div class="${l.isBad ? 'bad' : ''}"><i>${hms(l.at)}</i>${esc(l.text)}</div>`).join(''));
+  const j = picked?.side && s.jets.find(x => x.side === picked.side), u = picked?.unit && s.units.find(x => x.unit === picked.unit);
+  if (picked && !j && !u) picked = null;
+  $('pick').hidden = !(j || u);
+  if (j) { put('pickname', `${j.side} &nbsp;${j.type} &nbsp;${esc(j.state.toLowerCase())}${j.p ? ` &nbsp;${Math.round(j.p.f)}/${Math.round(j.p.r)}/${Math.round(j.p.h)}` : ''}`);
+    put('pickdo', [['LOWER', 'Send below'], ['TOWSTOP', 'Stop its tow'], [j.mark === 'DOWN' ? 'X DOWN' : 'DOWN', j.mark === 'DOWN' ? 'Repair' : 'Break it'], ['AWAY', 'Off the deck at once'], ['FIRST', 'Do this one first']].map(([w, t]) => `<button data-do="${w} ${j.side}">${t}</button>`).join('')); }
+  if (u) { put('pickname', u.type === 'H60' ? 'Rescue helicopter' : `Player &nbsp;${u.type}`); put('pickdo', u.type === 'H60' ? '' : `<button data-gone="${u.unit}">Remove</button><button data-sleep="${u.unit}" class="${u.isAsleep ? 'on' : ''}" title="He ignores every sign: warned after 10 and 14 minutes, removed after 15 where he is in the way">Does nothing</button>`); }
+}
+
+const ago = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+/** What the deck chief has to do, the next first. A click shows on deck who does it, or the jet it is about. */
+function jobs() {
+  if ($('jobs').hidden) return;
+  const p = s.team.plan ?? { waiting: [], running: [], idle: [] }, row = (id, cells) => `<tr data-job="${esc(id)}" class="${id === job ? 'on' : ''}">${cells.map(x => `<td>${x}</td>`).join('')}</tr>`, name = (j) => `<span class="${j.lane === 'NOW' ? 'now' : ''}" title="${j.lane === 'NOW' ? 'Urgent' : 'Planned'}">${esc(j.name)}</span> ${esc(j.about)}`;
+  put('nwait', `WAITING ${p.waiting.length}`); put('jwait', p.waiting.map(j => row(j.id, [name(j), `<span class="${j.isBad ? 'bad' : ''}">${esc(j.why)}</span>`, ago(j.sec)])).join('') || '<tr><td>–</td></tr>');
+  put('nrun', `UNDER WAY ${p.running.length}`); put('jrun', p.running.map(j => row(j.id, [name(j), `${esc(j.step)} <small>${esc([...j.tools, ...(j.people.length > 6 ? [`${j.people.length} people`] : j.people)].join(' '))}</small>`, ago(j.sec)])).join('') || '<tr><td>–</td></tr>');
+  put('nidle', `NOTHING TO DO ${p.idle.reduce((n, x) => n + x.people.length, 0)}`); put('jidle', p.idle.map(j => row(j.id, [esc(j.name), j.people.length])).join('') || '<tr><td>–</td></tr>');
+}
+let job = null;
+/** Who and what the job somebody clicked is about. */
+function shownJob() {
+  const p = s.team.plan, j = job && p && [...p.waiting, ...p.running, ...p.idle].find(x => x.id === job);
+  return j ? { ids: new Set([...(j.people ?? []), ...(j.tools ?? [])]), side: j.about } : null;
+}
+$('jobs').onclick = (e) => { const r = e.target.closest('[data-job]'); if (!r) return; job = job === r.dataset.job ? null : r.dataset.job; jobs(); draw(); };
+
+function setSpeed(n) { speed = n; send({ do: 'speed', speed: n }); all('[data-speed]').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === n)); }
+const type = (t, subject) => send({ do: 'type', text: t, subject });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.speed) setSpeed(Number(d.speed));
+  if (d.set) type(`RESPOT ${d.set}`);
+  if (d.crew) type(`DECK ${d.crew}`);
+  if (d.add) send({ do: 'addPlayer', type: d.add });
+  if (d.land) send({ do: 'land', type: d.land });
+  if (d.trap) send({ do: 'trap', type: d.trap });
+  if (d.once) send({ do: 'setAtOnce', setFor: d.once });
+  if (d.do) type(d.do);
+  if (d.raise) type(`RAISE ${d.raise}`);
+  if (d.gone) send({ do: 'removePlayer', unit: Number(d.gone) });
+  if (d.sleep) send({ do: 'sleep', unit: Number(d.sleep) });
+  if (d.word) type(d.word);
+  if (d.win) { const [kind, inMin] = d.win.split(','); send({ do: 'window', kind, inMin: Number(inMin), minutes: 20 }); }
+  if (d.xwin) type(`${d.open ? 'CLOSE' : 'X WIN'} ${d.xwin} CFM`);
+  if (d.cat) type(s.cats[d.cat].state === 'LAUNCHING' ? 'SEC' : 'LCH', `CVN72/CAT${d.cat}`);
+  if (b.id === 'mins') send({ do: 'minutes' });
+  if (b.id === 'reset') { picked = null; send({ do: 'reset' }); $('heli').checked = true; if ($('ways').checked) send({ do: 'ways', is: true }); setSpeed(speed); }
+  if (b.id === 'showjobs') { $('jobs').hidden = !$('jobs').hidden; b.classList.toggle('on', !$('jobs').hidden); if (s) jobs(); }
+  if (b.id === 'random') random();
+  if (b.id === 'save') { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(s)])); l.download = 'deck-situation.json'; l.click(); }
+});
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+function random() {
+  const up = s.jets.filter(j => j.state === 'STANDING' && j.mark !== 'DOWN'); if (!up.length) return;
+  for (let i = 0; i < 1 + Math.random() * 2; i += 1) type(`DOWN ${any(up).side}`);
+  for (let i = 0; i < Math.random() * 3; i += 1) send({ do: Math.random() < .5 ? 'addPlayer' : 'land', type: any(['FA18', 'F14']) });
+  const j = any(up); send({ do: 'put', side: j.side, f: j.p.f, r: j.p.r, h: j.p.h + any([-25, 25, 0]) });
+  type(`RESPOT ${any(['LAUNCH', 'RECOVERY', 'BOTH'].filter(x => x !== s.setFor))}`); if (!speed) setSpeed(30);
+}
+$('ways').onchange = (e) => send({ do: 'ways', is: e.target.checked }); $('heli').onchange = (e) => send({ do: 'heli', is: e.target.checked });
+$('cmd').onkeydown = (e) => { if (e.key === 'Enter' && e.target.value.trim()) { type(e.target.value.trim().toUpperCase()); e.target.value = ''; } };
+
+const at = (e) => { const b = c.getBoundingClientRect(); return { f: (e.clientX - b.left - view.x) / view.k, r: (e.clientY - b.top - view.y) / view.k }; };
+const hit = (p) => [...s.jets.filter(j => j.p && j.state !== 'RIDING').map(j => ({ side: j.side, type: j.type, p: j.p })), ...s.units.map(u => ({ unit: u.unit, type: u.type, p: u }))].map(o => ({ ...o, m: Math.hypot(o.p.f - p.f, o.p.r - p.r) })).filter(o => o.m < 8).sort((a, b) => a.m - b.m)[0] ?? null;
+c.onpointerdown = (e) => { if (!s || e.button) return; const p = at(e), o = hit(p); picked = o && { side: o.side, unit: o.unit }; if (o && o.type !== 'H60') { c.setPointerCapture(e.pointerId); drag = { ...o, from: p, p: { f: o.p.f, r: o.p.r, h: o.p.h }, off: { f: o.p.f - p.f, r: o.p.r - p.r }, isMoved: false }; } side(); draw(); };
+c.onpointermove = (e) => { if (!s) return; const p = at(e); if (!drag) { c.style.cursor = hit(p) ? 'grab' : 'default'; return; } if (Math.hypot(p.f - drag.from.f, p.r - drag.from.r) > 1.2) drag.isMoved = true; drag.p.f = p.f + drag.off.f; drag.p.r = p.r + drag.off.r; draw(); };
+c.onpointerup = () => { const d = drag; drag = null; if (d?.isMoved) send(d.unit ? { do: 'movePlayer', unit: d.unit, ...d.p } : { do: $('tele').checked ? 'put' : 'tow', side: d.side, ...d.p }); if (s) draw(); };
+const turn = (deg) => { if (drag) { drag.isMoved = true; drag.p.h = ((drag.p.h + deg + 540) % 360) - 180; draw(); } };
+c.addEventListener('wheel', (e) => { if (drag) { e.preventDefault(); turn(e.deltaY > 0 ? 10 : -10); } }, { passive: false });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'cmd') return; if (e.key === 'q') turn(-10); if (e.key === 'e') turn(10); if (e.key === 'Escape') { drag = null; if (s) draw(); } if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : 10); } });
+c.title = 'Drag a jet to move it, turn it with Q and E or the wheel while you drag. Space pauses.';
+setSpeed(10);
+</script></body></html>

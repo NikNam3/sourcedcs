@@ -1,0 +1,95 @@
+--- old/deck-before-3/way.js	2026-12-31 01:46:46.190685590 +0100
++++ crc/src/flight/ship/deck/way.js	2026-12-31 01:49:24.708798534 +0100
+@@ -19,8 +19,8 @@
+ const RADII_M = Object.freeze([TURN_M, 11, 16]);
+ const OUT_M = Object.freeze([0, 5, 10, 16, -6, -12, -20]);   // first straight ahead, or pushed back,
+ const OUT_DEG = Object.freeze([-60, -35, 35, 60]);           // or round what stands before it
+-const BACK_M = Object.freeze([6, 11, 17]);                   // pushed straight into its place at the end
+-const BACK_DEG = Object.freeze([0, 40, -40, 75, -75]);       // and before that round a curve
++const BACK_M = Object.freeze([3, 6, 11, 17]);                 // pushed straight into its place at the end
++const BACK_DEG = Object.freeze([0, 20, -20, 40, -40, 58, -58, 75, -75]);       // and before that round a curve
+ const LANE_M = Object.freeze([15, 35, 55, 75, 95]);          // or a long way up a narrow deck, turned round where it is wide
+ const PUSHED = 1.6, LEG_M = 8, TIGHT_M = 3;                  // what counts as longer: pushed instead of pulled; a stop; the tightest curves
+ const EVERY_MS = 2000, APART_M = 22, MEETINGS = 5;          // two tows under way are looked at so often, and never nearer; so many ways are tried for that
+@@ -104,12 +104,14 @@
+ /** Whether one that passes is so near that it would be met whatever the way: one cannot get far in so short a time. */
+ const isPassed = (from, towed) => looksOf(towed).some(its => its.some((p, i) => G.gap(p, from) + i * FAST_MS * EVERY_MS / 1000 < APART_M));
+ 
++/** Straight ahead, pushed back, or round what stands before it: { m, by, places } with room. */
++const outsOf = (q, isRoom) => [...OUT_M.map(m => ({ m, by: 0, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, by: deg, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom));
+ const isTowable = (q, legs) => !q.isTowable || q.isTowable(legs);
+ /** By plain curves, or null. */
+ function crewsWay(q) {
+   const isRoom = roomFor(q), isBetween = clearBetween(q), isClear = (legs) => isBetween(legs) && isTowable(q, legs), tries = [];
+   let met = 0;
+-  const outs = [...OUT_M.map(m => ({ m, by: 0, places: straight(q.from, m) })), ...OUT_DEG.map(deg => ({ m: rad(Math.abs(deg)) * TURN_M, by: deg, places: Array.from({ length: 6 }, (_, i) => round(q.from, deg * (i + 1) / 6, TURN_M)) }))].filter(({ places }) => places.every(isRoom)), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
++  const outs = outsOf(q, isRoom), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom));
+   for (const { m, by, places } of outs) for (const end of ends) for (const radius of RADII_M) {
+     const start = places.at(-1) ?? q.from;
+     for (const c of curvesTo(start, end.at, radius)) {
+@@ -228,12 +230,40 @@
+     return leg;
+   });
+ }
++const VIA = Object.freeze({ nearM: 26, besideM: [10, 14, 19], most: 60, tries: 14, enough: 1.12 }); // who stands so near the straight line is gone round, so far from its middle; `enough`: so near the way on an empty deck nothing shorter is looked for
++const isPushedLeg = ([a, b]) => (b.f - a.f) * Math.cos(rad(a.h)) + (b.r - a.r) * Math.sin(rad(a.h)) < 0;
++/** What a whole way costs, however it was found. */
++const priceOf = (legs) => legs.reduce((sum, leg) => sum + (G.lengthOf(leg) + turnOf(leg) * PER_DEG) * (isPushedLeg(leg) ? PUSHED : 1) + LEG_M, 0);
++const curveCost = (c) => c.straight + rad(Math.abs(c.first) + Math.abs(c.last)) * c.radius + (Math.abs(c.first) + Math.abs(c.last)) * PER_DEG;
++/** With two bends in the middle: a plain curve to a place beside one that stands in the way, and another one from there. */
++function viaWay(q) {
++  const isRoom = roomFor(q), isClear = clearBetween(q), outs = outsOf(q, isRoom), ends = endsAt(q.to).filter(e => [e.at, ...e.back].every(isRoom)), long = G.gap(q.from, q.to);
++  if (!outs.length || !ends.length || long < 1) return null;
++  const u = { f: (q.to.f - q.from.f) / long, r: (q.to.r - q.from.r) / long }, h = Math.atan2(u.r, u.f) * 180 / Math.PI, vias = [];
++  for (const o of q.others) {
++    const on = (o.f - q.from.f) * u.f + (o.r - q.from.r) * u.r, off = (o.r - q.from.r) * u.f - (o.f - q.from.f) * u.r;
++    if (on < 0 || on > long || Math.abs(off) > VIA.nearM) continue;
++    for (const m of VIA.besideM) for (const side of [1, -1]) { const by = off + side * m, p = { f: q.from.f + u.f * on - u.r * by, r: q.from.r + u.r * on + u.f * by, h }; if (isRoom(p)) vias.push(p); }
++  }
++  const first = (via) => outs.flatMap(({ m, by, places }) => RADII_M.flatMap(radius => curvesTo(places.at(-1) ?? q.from, via, radius)).map(c => ({ places, m, by, c, cost: curveCost(c) + (m < 0 ? -m * PUSHED + LEG_M : m) + Math.abs(by) * PER_DEG }))).sort((a, b) => a.cost - b.cost);
++  const second = (via) => ends.flatMap(end => RADII_M.flatMap(radius => curvesTo(via, end.at, radius)).map(c => ({ end, c, cost: curveCost(c) + end.metres * PUSHED + (end.metres > 0 ? LEG_M : 0) }))).sort((a, b) => a.cost - b.cost);
++  let best = null;
++  for (const { via, a, b } of vias.map(via => ({ via, a: first(via), b: second(via) })).filter(x => x.a.length && x.b.length).sort((x, y) => x.a[0].cost + x.b[0].cost - y.a[0].cost - y.b[0].cost).slice(0, VIA.most)) {
++    if (best && a[0].cost + b[0].cost >= best.cost) break;
++    const go = (start, c) => placesOf(start, c, ROUGH_M, isRoom) && placesOf(start, c, STEP_M, isRoom), pick = (list, startOf, most) => { for (const x of list.slice(0, VIA.tries)) { if (x.cost >= most) return null; const over = go(startOf(x), x.c); if (over) return { ...x, over }; } return null; };
++    const one = pick(a, x => x.places.at(-1) ?? q.from, (best?.cost ?? Infinity) - b[0].cost); if (!one) continue;
++    const two = pick(b, () => via, (best?.cost ?? Infinity) - one.cost); if (!two) continue;
++    if (Math.abs(one.by + one.c.first + one.c.last + two.c.first + two.c.last) > MOST_ROUND_DEG) continue;
++    const pulled = [...(one.m < 0 ? [one.places.at(-1)] : [q.from, ...one.places]), ...one.over, ...two.over], legs = [...(one.m < 0 ? [[q.from, ...one.places]] : []), pulled, ...(two.end.back.length ? [[pulled.at(-1), ...two.end.back]] : [])].filter(leg => leg.length > 1);
++    if (isClear(legs) && isTowable(q, legs)) best = { cost: one.cost + two.cost, legs };
++  }
++  return best && best.legs;
++}
+ const HYBRID = Object.freeze({ most: Number(process.env.M ?? 400), after: Number(process.env.A ?? 80) }); // places looked at from one end, and so many more once there is a way, for a shorter one
+ /** Searched only out of the narrow place, from the start or from the goal, and by a plain curve from there. */
+ function hybridWay(q0) {
+   const q = { ...q0, effort: undefined }, isRoom = roomFor(q), isClear = clearBetween(q);
+   let best = null;
+-  const priceOf = (legs) => legs.reduce((sum, leg) => sum + (G.lengthOf(leg) + turnOf(leg) * PER_DEG) * (isPushedLeg(leg) ? PUSHED : 1) + LEG_M, 0);
+   const grouped = (steps) => { const legs = []; steps.forEach(({ p, way }, i) => { if (i === 0) return; if (i === 1 || way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(p); }); return legs; };
+   const joined = (a, b) => { const x = a.at(-1), y = b[0]; return x && y && isPushedLeg(x) === isPushedLeg(y) ? [...a.slice(0, -1), [...x, ...y.slice(1)], ...b.slice(1)] : [...a, ...b]; };
+   const back = (legs) => legs.map(leg => leg.slice().reverse()).reverse();
+@@ -249,7 +279,7 @@
+         for (const c of curvesTo(goal, p, radius)) tries.push({ c, isAhead: false, cost: (c.straight + rad(Math.abs(c.first) + Math.abs(c.last)) * radius + (Math.abs(c.first) + Math.abs(c.last)) * PER_DEG) * (isBackward ? 1 : PUSHED) });
+       }
+       const limit = best ? best.cost - cost : Infinity;
+-      for (const t of tries.filter(x => x.cost < limit).sort((a, b) => a.cost - b.cost).slice(0, 24)) {
++      for (const t of tries.filter(x => x.cost < limit).sort((a, b) => a.cost - b.cost).slice(0, 60)) {
+         const start = t.isAhead ? p : goal, over = placesOf(start, t.c, ROUGH_M, isRoom) && placesOf(start, t.c, STEP_M, isRoom);
+         if (!over) continue;
+         const rest = t.isAhead ? [[p, ...over], ...(t.end.back.length ? [[over.at(-1) ?? p, ...t.end.back]] : [])] : [[p, ...over.slice(0, -1).reverse(), goal]];
+@@ -267,12 +297,11 @@
+   }
+   return best && best.legs;
+ }
+-const isPushedLeg = ([a, b]) => (b.f - a.f) * Math.cos(rad(a.h)) + (b.r - a.r) * Math.sin(rad(a.h)) < 0;
+ function fullWay(q) {
+   if (isTaken(q)) return null;
+   const asked = { ...q, isGivenUp: false };
+-  const quick = hybridWay(q), found = quick ?? searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null), short = found && shortened({ ...q, effort: undefined }, found), way = rounded(short && isTowable(q, short) ? short : found);
+-  q.how = quick ? 'hybrid' : 'search';
++  const by2 = viaWay(q), free = by2 && crewsWay({ ...q, others: [], towed: [], by: undefined, isTowable: undefined, isShut: () => false }), isEnough = free && priceOf(by2) < priceOf(free) * VIA.enough, by1 = isEnough ? null : hybridWay(q), quick = by2 && (!by1 || priceOf(by2) <= priceOf(by1)) ? by2 : by1, found = quick ?? searchedWay(asked) ?? (asked.isGivenUp ? openWay(q) : null), short = found && shortened({ ...q, effort: undefined }, found), way = rounded(short && isTowable(q, short) ? short : found);
++  q.how = !quick ? 'search' : quick === by2 ? 'bends' : 'hybrid';
+   q.isUnsure = !way && asked.isGivenUp; // nobody knows whether there is none
+   return way;
+ }

@@ -1,0 +1,5 @@
+// node one.cjs <crc-sync> <plan.json> <no>   one way: how it was found, its price, and each round of the pieces (set before straightening)
+const fs=require('fs'),[,,C,F,NO]=process.argv,W=require(`${C}/src/flight/ship/deck/way.js`),plan=require(`${C}/src/flight/ship/deck/plans/nimitz.js`),{withTug}=require('./order.cjs')(C),o=JSON.parse(fs.readFileSync(F));o.tows.sort((a,b)=>a.goS-b.goS);const t=o.tows[NO-1];globalThis.DBG=1;let how;
+const others=o.start.filter(j=>j.id!==t.id&&!o.below.some(b=>b.id===j.id&&b.belowS<=t.goS)).map(j=>{let p=j;for(const x of o.tows)if(x.id===j.id&&x.goS<=t.goS)p=x.to;return{type:j.type,f:p.f,r:p.r,h:p.h}});
+const w=W.findWay({plan,from:t.from,to:t.to,type:t.type,others,towed:[],isShut:withTug(plan,t.type,others,[t.from,t.to],()=>false),effort:{left:60000},set how(v){how=v}});
+const deg=l=>l.slice(1).reduce((q,p,i)=>q+Math.abs(((p.h-l[i].h)%360+540)%360-180),0);console.log(how,w.map(l=>`${Math.round(W.lengthOf([l]))} m ${Math.round(deg(l))}° ${(l[1].f-l[0].f)*Math.cos(l[0].h*Math.PI/180)+(l[1].r-l[0].r)*Math.sin(l[0].h*Math.PI/180)<0?'pushed':'pulled'}`).join(' + '));

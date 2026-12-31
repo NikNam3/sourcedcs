@@ -1,0 +1,5 @@
+const fs=require('fs'),crc='DEV/sourcedcs-crew/crc-sync/src/flight/ship/deck/',O=require(crc+'outline.js');const d=JSON.parse(fs.readFileSync(process.argv[2])),ours=require('./ours.json');
+for(const [s,l] of Object.entries(d.layouts)){const g=l.jets.map(j=>Math.min(...l.jets.filter(o=>o!==j).map(o=>O.gapOf(j,o)))).sort((a,b)=>a-b);const t={};for(const j of l.jets)t[j.type]=(t[j.type]??0)+1;
+const same=JSON.stringify(l.jets.map(j=>[j.side,j.f,j.r]))===JSON.stringify(ours.layouts[s].map(j=>[j.side,j.f,j.r]));
+console.log('##',s,same?'UNCHANGED':'','jets',l.jets.length,JSON.stringify(t),'gap least',g[0]?.toFixed(2),'median',g[g.length>>1]?.toFixed(2),'lanes',l.lanes.map(x=>x.kind+' w'+x.wide+' '+x.points.map(p=>p.map(v=>v.toFixed(0)).join('/')).join('>')).join(' | '),'marks',l.marks.map(m=>m.kind+' '+m.f.toFixed(0)+'/'+m.r.toFixed(0)).join(' '),'keep',l.keep.join(),'note:',l.note);
+if(!same)console.log(l.jets.sort((a,b)=>a.f-b.f).map(j=>`${j.side}${j.type} ${j.f.toFixed(0)}/${j.r.toFixed(0)}/${Math.round(j.h)}`).join('  '));}

@@ -1,0 +1,136 @@
+diff --git crc-sync/src/flight/facts/place/deck-jets.js tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/facts/place/deck-jets.js
+index 1c6165b3..029c232a 100644
+--- crc-sync/src/flight/facts/place/deck-jets.js
++++ tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/facts/place/deck-jets.js
+@@ -80,7 +80,8 @@ function withdrawn(jets) {
+ /** Where each goes is found by itself (ship/deck/layout.js) and comes with `park`. */
+ const respot = worked(['setFor'], ({ v, args: { setFor }, ctx }) => {
+   if (!SETS.includes(setFor)) return badArgs(`set for ${SETS.join(', ')}`);
+-  const isSame = setFor === v.setFor, jets = isSame ? { ...v.jets } : withdrawn(v.jets);
++  const isSame = setFor === v.setFor && !isHand(ctx); // HANDLER's own word sets the deck anew, also for what it is set for already
++  const letGo = (j) => (isHand(ctx) && j.isByHand && !j.isBelow ? { ...j, isByHand: false } : j), jets = isSame ? { ...v.jets } : withdrawn(Object.fromEntries(Object.entries(v.jets).map(([side, j]) => [side, letGo(j)])));
+   const isKept = (j) => j.isBelow || (!isHand(ctx) && j.state !== 'HANGAR'); // where HANDLER put or ordered it: only his own RESPOT lets go of it
+   if (!isSame) for (const side of Object.keys(jets)) if (jets[side].isLanded || (jets[side].isByHand && !isKept(jets[side]))) jets[side] = { ...jets[side], isLanded: false, isByHand: false };
+   const wants = deckWants(ctx.world, ctx.subjectId);
+diff --git crc-sync/src/flight/ship/deck/tows.js tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/ship/deck/tows.js
+index 3592462b..0258e464 100644
+--- crc-sync/src/flight/ship/deck/tows.js
++++ tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/ship/deck/tows.js
+@@ -34,6 +34,7 @@ const UP_MS = 27_000;
+ const ON_LIFT_M = 12;
+ const STEP_M = 4;
+ const BESIDE_S = 5;           // and one on which something moves
++const FULL_S = 6;            // and any other that waits
+ const THOROUGH_S = 10;        // so often one that is stranded is searched a way for in full while others roll
+ const AT_ONCE = 3;           // so many of those that wait are asked at a time
+ const A_LOOK = 8;           // so many places are tried while others roll: they are asked again in some seconds
+@@ -117,9 +118,18 @@ function stopAt(deck, side, now) {
+   return jet.to;
+ }
+ 
++/** One that is away and comes back empty: jets may set off for it, they wait before the hole (rolling.js). */
++function isComingEmpty(deck, no, use) {
++  if (!['AT_HANGAR', 'GOING_UP'].includes(deck.lifts[no].state) || isKept(deck, no) || (deck.plan.elevators[no].isInLandingArea && !use.isLandingAreaClosed)) return false;
++  return !Object.values(deck.jets).some(j => j.lift === no && !(j.state === 'HANGAR' && j.isBelow));
++}
++const liftsToGo = (deck, use) => [...liftsOf(deck, use), ...Object.keys(deck.lifts).filter(no => isComingEmpty(deck, no, use))];
++/** Whether that point is over an elevator that is not up. */
++const isOverHole = (deck, p) => Object.keys(deck.lifts).some(no => deck.lifts[no].state !== 'AT_DECK' && G.gap(p, middleOf(deck, no)) < ON_LIFT_M);
++
+ function liftFor(deck, side, use) {
+   const { at } = deck.jets[side], isGoalOfOther = (no) => Object.entries(deck.jets).some(([s, j]) => s !== side && !j.isBelow && j.to !== null && G.gap(j.to, middleOf(deck, no)) < ON_LIFT_M);
+-  for (const no of liftsOf(deck, use).sort((a, b) => (G.gap(at, middleOf(deck, b)) < ON_LIFT_M) - (G.gap(at, middleOf(deck, a)) < ON_LIFT_M))) {
++  for (const no of liftsToGo(deck, use).sort((a, b) => (G.gap(at, middleOf(deck, b)) < ON_LIFT_M) - (G.gap(at, middleOf(deck, a)) < ON_LIFT_M))) {
+     const { sides, isPlayer } = onLift(deck, no), others = sides.filter(s => s !== side);
+     if (isPlayer || others.some(s => !deck.jets[s].isBelow) || isGoalOfOther(no)) continue;
+     if (sides.includes(side) && deck.plan.elevators[no].places.includes(G.nameAt(deck.plan, at))) return at;
+@@ -139,8 +149,8 @@ function liftToRaise(deck, use) {
+ }
+ 
+ /** What no way may cross: what is in use, and an elevator that is not up. */
+-function shutFor(deck, use, type) {
+-  const away = Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK').map(no => middleOf(deck, no));
++function shutFor(deck, use, type, to = null) {
++  const away = Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK' && !(to && G.gap(to, middleOf(deck, no)) < ON_LIFT_M)).map(no => middleOf(deck, no));
+   return (p) => (use.isLandingAreaReady && G.isInLandingArea(deck.plan, p)) || use.launching.some(no => isInCatapultArea(deck.plan, p, no, type)) || away.some(m => G.gap(m, p) < ON_LIFT_M);
+ }
+ 
+@@ -228,7 +238,7 @@ function startDue(deck, use, now) {
+   const all = Object.keys(deck.jets).filter(s => deck.jets[s].queue !== null).sort((a, b) => deck.jets[a].queue - deck.jets[b].queue);
+   const ordered = stranded.length ? stranded : all.filter(s => deck.jets[s].isByHand), isOrdered = ordered.length > 0 && ((stranded.length > 0 && towed.length > 0) || Math.floor(now / 1000) % BESIDE_S !== 0), waiting = isOrdered ? ordered : all; // a second in five for the rest, none while others roll past one that is stranded
+   if (!waiting.length || (!isOrdered && towed.some(j => now - j.since < BETWEEN_MS))) return null;
+-  const second = Math.floor(now / 1000), isStill = towed.length ? stranded.length > 0 && second % THOROUGH_S === 1 : second % 2 === 0; // nobody it could wait for, or all wait for it: ways are searched for in full
++  const second = Math.floor(now / 1000), isStill = towed.length ? second % (stranded.length > 0 ? THOROUGH_S : FULL_S) === 1 : second % 2 === 0; // nobody it could wait for, or all wait for it: ways are searched for in full
+   const first = (second * AT_ONCE) % (Math.ceil(waiting.length / AT_ONCE) * AT_ONCE);
+   if (!isOrdered && towed.length && second % BESIDE_S >= Math.ceil(waiting.length / AT_ONCE)) return null;
+   for (const side of waiting.slice(first, first + AT_ONCE)) {
+@@ -245,8 +255,9 @@ function startOf(deck, side, use, now, isStill, thorough = THOROUGH) {
+   if (isFree(jet)) return placeNow(deck, side, (to, n) => (isGoingDown(deck, to, side) || q.isShut(to) ? false : isReached(to) ? find(to, !isStill || n >= thorough) : null), isStill ? undefined : A_LOOK);
+   const to = jet.isBelow ? liftFor(deck, side, use) : jet.to;
+   if (!to) return null;
++  if (jet.isBelow && isOverHole(deck, to)) q.isShut = shutFor(deck, use, jet.type, to);
+   const way = G.gap(jet.at, to) < 1 ? [[jet.at, to]] : find(to, !isStill);
+   return way && { to, way };
+ }
+ 
+-module.exports = { underWay, liftUse, DOWN_MS, UP_MS, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, standsInWay, endsBeside, rerouteDue, liftFor, hasLift, liftReached, isKept, liftToRaise, startDue, startOf, isFree, blockersOf, placeOf };
++module.exports = { isOverHole, underWay, liftUse, DOWN_MS, UP_MS, minutesFor, isTowOver, onLift, isOnLift, isGoingDown, stopAt, standsInWay, endsBeside, rerouteDue, liftFor, hasLift, liftReached, isKept, liftToRaise, startDue, startOf, isFree, blockersOf, placeOf };
+diff --git crc-sync/src/flight/ship/deck/way.js tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/ship/deck/way.js
+index 7f5ff266..dfe3b866 100644
+--- crc-sync/src/flight/ship/deck/way.js
++++ tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight/ship/deck/way.js
+@@ -33,6 +33,9 @@ function round(p, deg, radius) {
+   return { f: p.f + by * Math.cos(way), r: p.r + by * Math.sin(way), h: p.h + deg };
+ }
+ 
++const MOST_DEG = 200, MOST_BOTH_DEG = 300; // no crew tows a jet round in a circle, not even to let another one pass
++const whole = (deg) => (deg > 359.5 ? 0 : deg);
++
+ /** The four ways from p to q by a curve, a straight and a curve: [{ first, straight, last, radius }], degrees and metres. */
+ function curvesTo(p, q, radius) {
+   return [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([a, b]) => {
+@@ -40,7 +43,9 @@ function curvesTo(p, q, radius) {
+     const [m, n] = [middle(p, a), middle(q, b)], apart = G.gap(m, n), across = a === b ? 0 : 2 * radius;
+     if (apart < across || apart < 0.01) return [];
+     const course = Math.atan2(n.r - m.r, n.f - m.f) * 180 / Math.PI + a * Math.asin(across / apart) * 180 / Math.PI;
+-    return [{ first: a * mod(a * (course - p.h)), straight: Math.sqrt(apart ** 2 - across ** 2), last: b * mod(b * (q.h - course)), radius }];
++    const first = whole(mod(a * (course - p.h))), last = whole(mod(b * (q.h - course)));
++    if (Math.max(first, last) > MOST_DEG || first + last > MOST_BOTH_DEG) return [];
++    return [{ first: a * first, straight: Math.sqrt(apart ** 2 - across ** 2), last: b * last, radius }];
+   });
+ }
+ 
+@@ -109,9 +114,9 @@ function crewsWay(q) {
+ 
+ /** By the search; what is left at its end, less than a cell, is spread over the way. */
+ function searchedWay(q) {
+-  if (q.towed.length) return null;
+   const isClear = clearBetween(q), steps = search(q);
+-  return steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear)); // to look at every half metre of all ways takes a second: only where the first one comes too near
++  const legs = steps && (smoothed(q, steps, isClear) ?? smoothed(q, search(q, isClear), isClear));
++  return legs && isMeeting(legs, q.towed) ? null : legs; // to look at every half metre of all ways takes a second: only where the first one comes too near
+ }
+ 
+ function smoothed(q, steps, isClear) {
+diff --git crc-sync/src/flight-runtime/ships/deck/rolling.js tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight-runtime/ships/deck/rolling.js
+index 491aacac..b7da30ae 100644
+--- crc-sync/src/flight-runtime/ships/deck/rolling.js
++++ tmp/claude-1000/s/946166884816/scratchpad/crcx/crc-sync/src/flight-runtime/ships/deck/rolling.js
+@@ -16,7 +16,7 @@
+ 
+ const W = require('../../../flight/ship/deck/way.js');
+ const G = require('../../../flight/ship/deck/geometry.js');
+-const { endsBeside } = require('../../../flight/ship/deck/tows.js');
++const { endsBeside, isOverHole } = require('../../../flight/ship/deck/tows.js');
+ const { isLoose } = require('../../../flight/ship/deck/room.js');
+ const { hullOf, isTouching } = require('../../../flight/ship/deck/way-room.js');
+ const { gapOf } = require('../../../flight/ship/deck/outline.js');
+@@ -113,7 +113,7 @@ function createRolling({ clock, wallClock }) {
+       .map(([s, j]) => ({ alongM: comeAlong(d, s, j), way: W.wayOf(j), type: j.type, since: j.since, side: s }))
+       .flatMap(o => (isFirst(o) ? [0, ...AHEAD_M] : [0]).map(m => ({ ...W.along(o.way, Math.min(W.lengthOf(o.way), o.alongM + m)), type: o.type }))); // where it is; of one that goes first also where it will be in the next seconds
+     const standing = Object.entries(d.jets).filter(([s, j]) => s !== side && j.state === 'STANDING').map(([, j]) => ({ ...j.at, type: j.type, isLoose: isLoose(j) }));
+-    const is = isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
++    const is = (!isOverHole(d, here) && next.some(p => isOverHole(d, p))) || isPilotInWay(d, jet.type, here, next) || before.some(isInWay) || (seen.alongM < end && next.some(p => standing.some(o => isInto(p, o, endsBeside(jet, o)))));
+     known.blockedAt = is ? known.blockedAt ?? wallClock.now() : null;
+     return is;
+   }

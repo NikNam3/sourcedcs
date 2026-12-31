@@ -1,0 +1,3 @@
+// node after.cjs <crc-sync> <end.json> <SET> <out.json>   what each place has to wait for
+const [CRC, b, set, out] = process.argv.slice(2), fs = require('fs'), plan = require(`${CRC}/src/flight/ship/deck/plans/nimitz.js`), { order } = require('./order.cjs')(CRC), from = { LAUNCH: { f: -20, r: 0, h: 0 }, RECOVERY: { f: 40, r: 2, h: 180 }, BOTH: { f: -20, r: 4, h: 0 } }[set], t = performance.now(), x = order(plan, JSON.parse(fs.readFileSync(b)).places, from);
+fs.writeFileSync(out, JSON.stringify(x)); console.log(set, Math.round(performance.now() - t), 'ms'); for (const p of x.filter(q => q.after.length)) console.log(' ', p.type, `${Math.round(p.f)}/${Math.round(p.r)}`, 'after', p.after.map(n => `${Math.round(x[n].f)}/${Math.round(x[n].r)}`).join(' '));

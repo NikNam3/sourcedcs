@@ -1,0 +1,7 @@
+const fs=require('fs'),D='DEV/sourcedcs-crew/crc-sync/src/flight/ship/deck/',P=require(D+'plans/index.js').NIMITZ,K=require(D+'keep-clear.js'),O=require(D+'outline.js'),G=require(D+'geometry.js');
+const on=JSON.parse(fs.readFileSync(__dirname+'/yours/fitted.json')),l=JSON.parse(fs.readFileSync(__dirname+'/yours/deck-layouts.json')).layouts.LAUNCH,q={plan:P,setFor:'LAUNCH',landers:0,lifts:['3'],hasTeams:true},may=K.roomToPark(q,K.clearOf(q));
+console.log('blocked by elevator 3 at work:',on.filter(j=>!may(j,j.type)).map(j=>j.side).join());
+const seg=(p,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.min(1,Math.max(0,((p.f-a)*u+(p.r-b)*v)/(u*u+v*v)));return Math.hypot(p.f-a-t*u,p.r-b-t*v)};
+const lane=p=>Math.min(...l.lanes.flatMap(x=>x.points.slice(1).map((e,i)=>seg(p,x.points[i],e))));
+for(const [type,box] of [['F14',[35,75,20,40]],['F14',[35,75,20,40]],['FA18',[35,80,18,40]],['FA18',[-75,60,-40,-15]],['FA18',[-160,-60,-20,16]],['FA18',[-160,170,-45,45]],['FA18',[-160,170,-45,45]]]){let best=null;for(let f=box[0];f<=box[1];f+=1)for(let r=box[2];r<=box[3];r+=1)for(let h=-180;h<180;h+=15){const p={f,r,h,type};if(!may(p,type)||on.some(o=>Math.hypot(o.f-f,o.r-r)<30&&O.gapOf(o,p)<1.25))continue;const m=lane(p);if(m<11)continue;const c=-Math.abs(r);if(!best||c<best.c)best={c,p,m};}
+console.log(type,box.join(),best?`${best.p.f}/${best.p.r}/${best.p.h} lane ${best.m.toFixed(0)}`:'none');if(best)on.push({...best.p,side:'+'});}
