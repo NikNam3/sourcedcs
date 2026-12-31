@@ -313,11 +313,11 @@ function toldBy(log, one, rest) {
     isClear: (legs) => { by.clear(); const is = isClear(legs); if (!is) log.last = { who: by.size ? [...by][0].id : 'EDGE' }; return is; } };
 }
 
-/** Along the line (way-bend.js), always. */
+/** Along the line (way-circles.js), always. Only what was searched is smoothed; turns and straights are smooth. */
 function lineWay(q) {
-  const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
+  const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), smooth: (legs) => shortened(one, legs), count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
   found.notes = { ...found.notes, ...count };
-  return { ...found, raw: found.legs, legs: rounded(found.legs && shortened(one, found.legs)) };
+  return { ...found, raw: found.legs, legs: rounded(found.legs && (found.isSmooth ? found.legs : shortened(one, found.legs))) };
 }
 
 module.exports = { curvesTo, placesOf, lineWay, FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };

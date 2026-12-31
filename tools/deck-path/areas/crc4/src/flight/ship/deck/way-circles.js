@@ -94,16 +94,19 @@ function round(t, row, ms, a, b, gear, notes) {
   return way ? { legs: [[from, ...way].filter((z, i, l) => !i || G.gap(z, l[i - 1]) > 0.02).map(flip)] } : { stuck };
 }
 
+/** A search (way-bend.js), what it finds marked as searched. */
+function searched(...x) { const found = follow(...x); for (const f of Object.values(found)) for (const l of f.legs) l.isSearched = true; return found; }
+
 /** As round, with a search where no circle goes. */
 function along(t, line, a, b, gear, notes, deep = 0) {
   const { row, pts, back, ms, long } = line, found = round(t, row, ms, a, b, gear, notes); if (found.legs) return found.legs; if (deep >= DEEP) return null;
   const k = found.stuck ?? row.length - 1, isLast = ms[k] >= b.m - 0.05 || !ms.some((m, i) => i > k && m < b.m - 0.05 && i < row.length - 1);
   if (isLast && b.isPlace && !(a.isPlace && !ms.some((m, i) => i < k && i && m > a.m + 0.05))) { // into its place: from there back to the line
-    const x = follow(t, back, b.place, 0, long, { isBackward: true, want: -gear, what: 'goal' })[-gear]; if (!x || long - x.m < a.m) return null;
+    const x = searched(t, back, b.place, 0, long, { isBackward: true, want: -gear, what: 'goal' })[-gear]; if (!x || long - x.m < a.m) return null;
     const on = along(t, line, a, { place: x.place, m: long - x.m }, gear, notes, deep + 1); return on && [...on, ...x.legs];
   }
   const p = pts.findLast(z => z.m <= ms[k] - BEFORE_M && z.m > a.m + 1 && !z.isCorner), from = p && k ? { place: { f: p.f, r: p.r, h: gear > 0 ? p.h : p.h + 180 }, m: p.m } : a, first = from === a ? [] : along(t, line, a, from, gear, notes, deep + 1), at = first ? from : a;
-  const x = follow(t, pts, at.place, at.m, b.m, { want: gear, what: at === a && a.isPlace ? 'start' : 'bend', past: Math.min(b.m, ms[k] + 2), end: b })[gear]; if (!x || x.m <= a.m + 0.5) return null;
+  const x = searched(t, pts, at.place, at.m, b.m, { want: gear, what: at === a && a.isPlace ? 'start' : 'bend', past: Math.min(b.m, ms[k] + 2), end: b })[gear]; if (!x || x.m <= a.m + 0.5) return null;
   if (x.m >= b.m - 0.05) return [...(first ?? []), ...x.legs];
   const rest = along(t, line, { place: x.place, m: x.m }, b, gear, notes, deep + 1); return rest && [...(first ?? []), ...x.legs, ...rest];
 }
@@ -136,6 +139,9 @@ function turned(q, t, all, out, notes) {
   return null;
 }
 
+/** The way as one: the pieces that were searched made smooth, each between its own ends. */
+const smoothed = (t, legs) => joined(legs.flatMap(l => (l.isSearched ? t.smooth([l]) : [l])));
+
 const told = (x) => { delete x.notes.known; delete x.notes.sure; return x; };
 
 function byCircles(q, t) {
@@ -144,14 +150,14 @@ function byCircles(q, t) {
     if (notes.lines >= LINES) break; notes.lines += 1; shown ??= line;
     const { row } = line, pts = pointsOf(row), long = pts.at(-1).m, back = pts.map(p => ({ ...p, h: p.h + 180, m: long - p.m })).reverse(), ms = row.map((_, k) => (k ? pts.findLast(p => p.k === k).m : 0)), all = { row, pts, back, ms, long };
     const [g0, g1] = [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1));
-    if (g0 !== g1) { const legs = turned(q, t, all, g0, notes); if (legs) { notes.turned = notes.predicted = 1; return told({ legs: joined(legs), line, notes }); } }
+    if (g0 !== g1) { const legs = turned(q, t, all, g0, notes); if (legs) { notes.turned = notes.predicted = 1; return told({ legs: smoothed(t, legs), isSmooth: true, line, notes }); } }
     const isTurned = (gear) => [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1) !== gear);
     for (const gear of [1, -1].sort((a, b) => isTurned(a).filter(Boolean).length - isTurned(b).filter(Boolean).length)) {
       const [out, into] = isTurned(gear); let a = { place: q.from, m: 0, isPlace: true, legs: [] }, b = { place: q.to, m: long, isPlace: true, legs: [] };
-      if (into) { const x = follow(t, back, q.to, 0, long, { isBackward: true, want: -gear, what: 'goalTurn' })[-gear]; if (!x) continue; b = { place: x.place, m: long - x.m, legs: x.legs }; }
-      if (out) { const x = follow(t, pts, q.from, 0, long, { want: gear, what: 'startTurn' })[gear]; if (!x) continue; a = { place: x.place, m: x.m, legs: x.legs }; }
+      if (into) { const x = searched(t, back, q.to, 0, long, { isBackward: true, want: -gear, what: 'goalTurn' })[-gear]; if (!x) continue; b = { place: x.place, m: long - x.m, legs: x.legs }; }
+      if (out) { const x = searched(t, pts, q.from, 0, long, { want: gear, what: 'startTurn' })[gear]; if (!x) continue; a = { place: x.place, m: x.m, legs: x.legs }; }
       if (a.m > b.m + 0.05) continue; const mid = along(t, all, a, b, gear, notes); if (!mid) continue;
-      notes.turned = out + into; return told({ legs: joined([...a.legs, ...mid, ...b.legs]), line, notes });
+      notes.turned = out + into; return told({ legs: smoothed(t, [...a.legs, ...mid, ...b.legs]), isSmooth: true, line, notes });
     }
   }
   const whole = byLine(q, t); return told({ ...whole, notes: { ...whole.notes, ...notes, isWhole: true } });
