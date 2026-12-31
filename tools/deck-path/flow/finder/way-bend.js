@@ -7,6 +7,7 @@
 
 const G = require('./geometry.js');
 const C = require('./cells.js');
+const { isSteady, bentIn, isSwung } = require('./way-tug.js');
 const { isBeside, onTo } = require('./way-on.js');
 const { linesOf, freeAt, course, bendOf, onward } = require('./way-line.js');
 const { moved, ARCS, TURN_M, TURN_DEG } = require('./way-search.js');
@@ -41,14 +42,14 @@ function straightsOf(pts) {
 }
 
 /** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isOn`: done where it is beside the line and along it, behind `past`, and gets on to it from there; no points ahead are aimed at. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
-function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false, onDry = null } = {}) {
+function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false, onDry = null, bent = null } = {}) {
   if (looks > 1 && t.count) { t.count.searches += 1; t.count.by[what || 'corner'] = (t.count.by[what || 'corner'] ?? 0) + 1; }
   const open = C.createHeap(), done = new Set(), best = new Map(), found = {}, dearer = (way) => ((way < 0) !== isBackward ? PUSHED : 1), window = pts.filter(p => p.m > m0 - 15 && p.m < m0 + 90);
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const onLine = (p) => { let n = 0, least = Infinity; for (let i = 0; i < window.length; i += 1) { const d = (window[i].f - p.f) ** 2 + (window[i].r - p.r) ** 2; if (d < least) { least = d; n = i; } } return { ...window[n], off: Math.sqrt(least) }; };
   const log = t.log && { what, from, seen: [], blocked: [], joins: [], isBackward, want, leftM: toM - m0, aims: 0 }; t.log?.steps.push(log); // for the page that shows it
   if (!window.length) return found; const straights = isOn ? straightsOf(pts).filter(z => z.toM > Math.max(past, m0) && z.fromM < Math.min(toM, m0 + 90)) : [];
-  open.push(0, { p: from, way: 0, steer: 0, cost: 0, before: null, on: onLine(from) });
+  open.push(0, { p: from, way: 0, steer: 0, cost: 0, before: null, on: onLine(from), bent });
   /** Between the places it came by; each such step is looked at once. */
   const isWayClear = (s) => { for (let z = s; z.before; z = z.before) { z.isClear ??= t.isClear([[z.before.p, z.p]]); if (!z.isClear) return false; } return true; };
   /** The tug where a turn begins: the place it came to before was looked at as it turned until there. */
@@ -80,15 +81,17 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
         if (x === end && c.last === 0 && !t.isTug({ ...goal, k: 0 })) continue; const all = on ? on.every(t.isRoom) && on : t.placesOf(way > 0 ? at.p : goal, c, ARC_M, t.isRoom); if (!all) { log?.joins.push({ ...t.log.last }); continue; }
         const leg = on ? [at.p, ...on] : way > 0 ? [at.p, ...all.slice(0, -1), goal] : [at.p, ...all.slice(0, -1).reverse(), goal], legs = [];
         if (!isTurned(leg) || (x !== end && !t.isTug({ ...goal, k: 0 }))) { log?.joins.push({ who: 'TUG' }); continue; }
+        { const next = bentIn(leg), still = !at.way || at.way === way ? at.bent : null; if (!isSteady([leg]) || !isSwung(still, next, 0) || (x === end && !isSwung(bentIn(leg.slice().reverse()) ?? (still && { k: still.k, m: still.m + G.lengthOf(leg) }), end.bent, 0))) { log?.joins.push({ who: 'TUG' }); continue; } }
         const steps = []; for (let s = at; s; s = s.before) steps.unshift(s); steps.forEach((s, i) => { if (!i) return; if (i === 1 || s.way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(s.p); }); if (leg.length > 1) legs.push(leg);
         if (!t.isClear([leg]) || !isWayClear(at)) { log?.joins.push({ ...t.log.last }); continue; }
         found[way] = { legs: isBackward ? legs.map(l => l.slice().reverse()).reverse() : legs, place: goal, m: x.m, way, cost }; foundAt ||= n; break;
       }
     }
     if (looks > 1) for (const arc of ARCS) {
-      const p = moved(at.p, arc, STEP); p.k = arc.steer * arc.way && rad(bendOf(at.p.h, p.h)) / (STEP * arc.way); const next = keyOf(p, arc.way); if (done.has(next)) continue;
+      const p = moved(at.p, arc, STEP); const still = !at.way || at.way === arc.way ? at.bent : null; if (arc.steer && !isSwung(still, { k: arc.steer / TURN_M, m: 0 }, 0)) continue; // the tug is still on the other side
+      p.k = arc.steer * arc.way && rad(bendOf(at.p.h, p.h)) / (STEP * arc.way); const next = keyOf(p, arc.way); if (done.has(next)) continue;
       const cost = at.cost + STEP * dearer(arc.way) * (1 + CURVE * Math.abs(arc.steer)) + (at.way && at.way !== arc.way ? STOP_M : 0) + STEER * Math.abs(arc.steer - at.steer); if ((best.get(next) ?? Infinity) <= cost) continue;
-      best.set(next, cost); const on = onLine(p), off = want ? Math.abs(bendOf(want > 0 ? p.h : p.h + 180, on.h)) : 0; open.push(cost + HASTE * (m0 + 90 - on.m + on.off + rad(off) * TURN_M * ROUND), { p, way: arc.way, steer: arc.steer, cost, before: at, on });
+      best.set(next, cost); const on = onLine(p), off = want ? Math.abs(bendOf(want > 0 ? p.h : p.h + 180, on.h)) : 0; open.push(cost + HASTE * (m0 + 90 - on.m + on.off + rad(off) * TURN_M * ROUND), { p, way: arc.way, steer: arc.steer, cost, before: at, on, bent: arc.steer ? { k: arc.steer / TURN_M, m: 0 } : still && { k: still.k, m: still.m + STEP } });
     }
   }
   if (!open.size && !foundAt) onDry?.(); // nothing left to go on from

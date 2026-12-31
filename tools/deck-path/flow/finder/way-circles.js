@@ -8,6 +8,7 @@
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
+const { isSteady, bentAt, isSwung } = require('./way-tug.js');
 const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined, isPushed } = require('./way-bend.js');
 
@@ -75,6 +76,7 @@ function round(t, row, ms, a, b, gear, notes) {
         const by = at.c ? mod((h1 - at.h) * at.c.s) : 0; if (at.c ? by > most && by < 359.5 : Math.abs(bendOf(at.h, h1)) > SAME_DEG) return false;
         const turned = at.c && by < 359.5 ? arc(at.c, at.h, h1) : [at.p], off = turned.at(-1), key = `${at.c ? id(at.c) : ''} ${at.h.toFixed(1)} ${h1.toFixed(1)}`;
         if (Math.cos(rad(h1)) * (q.f - off.f) + Math.sin(rad(h1)) * (q.r - off.r) < -0.05) return false;
+        if (!isSwung(at.c ? { k: gear * at.c.s / at.c.radius, m: 0 } : a.bent, d ? { k: gear * d.s / d.radius, m: 0 } : b.bent, G.gap(off, q))) return false; // the tug has to get to the other side
         if (!isStraight(off, q, h1) || (turned.length > 1 && !isTurn(key, turned))) return false; const places = [...turned.slice(1), ...straight(off, q, h1).slice(1)];
         if (turned.length > 1) way.push({ key, isExact: () => t.isClear([turned.map(flip)]) }); if (known.get(lineKey(off, q)) === 'near') way.push({ key: lineKey(off, q), isExact: () => isStraightExact(off, q, h1) }); way.push(...places); at = { c: d, h: h1, p: q }; return true;
       };
@@ -89,7 +91,7 @@ function round(t, row, ms, a, b, gear, notes) {
     return null;
   }
   const isAt = (all1, p, h) => { const way = all1.filter(z => !z.key), q = way.length ? way.at(-1) : null, z = q && way.at(-2); return !q || !z || G.gap(z, q) < 0.01 || Math.abs(bendOf(course(z, q), h)) < 4; };
-  if (!sets.length) { const l = straight(from, to, from.h); const is = isStraight(from, to, from.h); return is && (is !== 'near' || isStraightExact(from, to, from.h)) ? { legs: [l.map(flip)] } : { stuck: null }; }
+  if (!sets.length) { const l = straight(from, to, from.h); const is = isSwung(a.bent, b.bent, G.gap(from, to)) && isStraight(from, to, from.h); return is && (is !== 'near' || isStraightExact(from, to, from.h)) ? { legs: [l.map(flip)] } : { stuck: null }; }
   if (deepest < 0) stuck = sets[0].k; let way = null;
   // the turns of the way it is, looked at closely, once; one that is too near is out and the rest tried again
   for (let n = 0; n < AGAIN; n += 1) { left = TRIES; way = go(0, null, from.h, from, 0); if (!way) break; const bad = way.filter(z => z.key && !sure.has(z.key)).filter(z => { const is = z.isExact(); if (is) sure.add(z.key); else known.set(z.key, false); return !is; }); way = way.filter(z => !z.key); if (!bad.length) break; way = null; }
@@ -99,7 +101,7 @@ function round(t, row, ms, a, b, gear, notes) {
 const dryKey = (p, isBackward) => `${isBackward ? 'in' : 'out'} ${p.f.toFixed(2)},${p.r.toFixed(2)} ${mod(p.h).toFixed(1)}`;
 /** A search (way-bend.js), what it finds marked as searched; the same one is made once for a tow. */
 function searched(notes, ...x) {
-  const [, , p, m, to, o] = x, key = [notes.lines, o.what, p.f.toFixed(2), p.r.toFixed(2), p.h.toFixed(1), m.toFixed(2), to.toFixed(2), o.want, (o.past ?? 0).toFixed(2)].join(' ');
+  const [, , p, m, to, o] = x, key = [notes.lines, o.what, p.f.toFixed(2), p.r.toFixed(2), p.h.toFixed(1), m.toFixed(2), to.toFixed(2), o.want, (o.past ?? 0).toFixed(2), o.bent ? `${o.bent.k.toFixed(3)} ${o.bent.m.toFixed(1)}` : ''].join(' ');
   const at = dryKey(p, o.isBackward); if (notes.dry.has(at)) return {}; // from there a search gets nowhere, whatever the line
   if (!notes.made.has(key)) notes.made.set(key, search(...x.slice(0, 5), { ...o, onDry: () => notes.dry.add(at) })); return notes.made.get(key);
 }
@@ -118,24 +120,24 @@ function cutBack(legs, a, backM, pts) {
 
 /** As round, with a search where no circle goes: it begins BEFORE_M before the point where the jet gets stuck, on the way it came, and is done beside the line behind that point. */
 function along(t, line, a0, b0, gear, notes) {
-  const { row, pts, back, ms, long } = line, jet = (z) => ({ f: z.f, r: z.r, h: gear > 0 ? z.h : z.h + 180 }); let a = a0, b = b0, way = [...(a0.legs ?? [])], tail = [];
+  const { row, pts, back, ms, long } = line, jet = (z) => ({ f: z.f, r: z.r, h: gear > 0 ? z.h : z.h + 180 }); let a = a0, b = b0, way = [...(a0.legs ?? [])], tail = []; const before = (legs) => bentAt(joined([...(a0.before ?? []), ...legs])), behind = () => bentAt(joined([...tail, ...(b0.legs ?? [])]), true);
   for (let n = 0; n <= DEEP; n += 1) {
-    const found = round(t, row, ms, a, b, gear, notes); if (found.legs) return [...way, ...found.legs, ...tail]; if (n === DEEP) return null;
+    a = { ...a, bent: before(way) }; b = { ...b, bent: behind() }; const found = round(t, row, ms, a, b, gear, notes); if (found.legs) return [...way, ...found.legs, ...tail]; if (n === DEEP) return null;
     const k = found.stuck ?? row.length - 1, isLast = ms[k] >= b.m - 0.05 || !ms.some((m, i) => i > k && m < b.m - 0.05 && i < row.length - 1);
     if (isLast && b.isPlace && !(a.isPlace && !ms.some((m, i) => i < k && i && m > a.m + 0.05))) { // into its place: from there back to the line, past the last corner
-      const x = searched(notes, t, back, b.place, 0, long - a.m, { isBackward: true, want: -gear, what: 'goal', past: Math.min(long - a.m, long - ms[Math.min(k, row.length - 2)]), end: { place: a.place, m: long - a.m } })[-gear]; if (!x) return null;
+      const x = searched(notes, t, back, b.place, 0, long - a.m, { isBackward: true, want: -gear, what: 'goal', bent: b.bent, past: Math.min(long - a.m, long - ms[Math.min(k, row.length - 2)]), end: { place: a.place, m: long - a.m, bent: a.bent } })[-gear]; if (!x) return null;
       if (long - x.m <= a.m + 0.05) return [...way, ...x.legs, ...tail]; b = { place: x.place, m: long - x.m }; tail = [...x.legs, ...tail]; continue;
     }
     // where it gets stuck: at a bend, or on the straight before it
     let stuck = ms[k], c = k, from = null;
     for (;;) {
       const p = pts.findLast(z => z.m <= stuck - BEFORE_M && z.m > a.m + 1 && !z.isCorner); if (!p) break;
-      const before = round(t, row, ms, a, { place: jet(p), m: p.m }, gear, notes); if (before.legs) { from = { legs: [...way, ...before.legs], place: jet(p), m: p.m }; break; }
-      if (c !== null && before.stuck !== null && before.stuck < c) { c = before.stuck; stuck = ms[c]; continue; } // a bend before that one
+      const up = round(t, row, ms, a, { place: jet(p), m: p.m }, gear, notes); if (up.legs) { from = { legs: [...way, ...up.legs], place: jet(p), m: p.m }; break; }
+      if (c !== null && up.stuck !== null && up.stuck < c) { c = up.stuck; stuck = ms[c]; continue; } // a bend before that one
       if (c === null) break; c = null; stuck = pts.find(z => z.m > a.m && z.m <= stuck && !z.isCorner && !t.isNearRoom(jet(z)))?.m ?? a.m;
     }
     from ??= { ...cutBack(way, a, BEFORE_M - (stuck - a.m), pts), isPlace: a.isPlace };
-    const x = searched(notes, t, pts, from.place, from.m, b.m, { want: gear, what: from.isPlace ? 'start' : 'bend', past: Math.min(b.m, stuck), end: b })[gear]; if (!x) return null;
+    const x = searched(notes, t, pts, from.place, from.m, b.m, { want: gear, what: from.isPlace ? 'start' : 'bend', bent: before(from.legs), past: Math.min(b.m, stuck), end: b })[gear]; if (!x) return null;
     way = [...from.legs, ...x.legs]; if (x.m >= b.m - 0.05) return [...way, ...tail]; a = { place: x.place, m: x.m };
   }
   return null;
@@ -161,7 +163,7 @@ function turnPiece(t, { row, ms }, out) {
 }
 
 /** The way as one: the pieces that were searched made smooth, each between its own ends. */
-const smoothed = (t, legs) => joined(legs.flatMap(l => (l.isSearched ? t.smooth([l]).map(x => x.map(p => ({ ...p, made: 'search' }))) : [l]))); // `made`: for the page that shows it
+const smoothed = (t, legs) => joined(legs.reduce((all, l, i) => { if (!l.isSearched) return all; const one = [...all]; one[i] = t.smooth([l]).map(x => x.map(p => ({ ...p, made: 'search' }))); return isSteady(joined(one.flat())) ? one : all; }, legs.map(l => [l.isSearched ? l.map(p => ({ ...p, made: 'search' })) : l])).flat()); // `made`: for the page that shows it
 
 const told = (x) => { delete x.notes.known; delete x.notes.sure; delete x.notes.made; delete x.notes.dry; return x; };
 
@@ -173,7 +175,7 @@ function byCircles(q, t) {
     const [g0, g1] = [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1));
     if (g0 !== g1) {
       const turn = turnPiece(t, all, g0), start = { place: q.from, m: 0, isPlace: true }, goal = { place: q.to, m: long, isPlace: true };
-      if (turn) { notes.pieces += 1; const before = along(t, all, start, turn.a, g0, notes), after = before && along(t, all, turn.b, goal, g1, notes); if (after) { notes.turned = notes.predicted = 1; return told({ legs: smoothed(t, [...before, ...turn.legs.map(l => l.map(p => ({ ...p, made: 'turn' }))), ...after]), isSmooth: true, line, notes }); } }
+      if (turn) { notes.pieces += 1; const before = along(t, all, start, { ...turn.a, legs: turn.legs }, g0, notes), after = before && along(t, all, { ...turn.b, before: turn.legs }, goal, g1, notes); if (after) { notes.turned = notes.predicted = 1; return told({ legs: smoothed(t, [...before, ...turn.legs.map(l => l.map(p => ({ ...p, made: 'turn' }))), ...after]), isSmooth: true, line, notes }); } }
     }
     const isTurned = (gear) => [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1) !== gear);
     for (const gear of [1, -1].sort((a, b) => isTurned(a).filter(Boolean).length - isTurned(b).filter(Boolean).length)) {

@@ -10,7 +10,7 @@
 // What a crew would do is tried first, the shortest first: straight out of its place, a curve, straight over the deck, a curve, and pushed back into the
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
-const { tugRoom } = require('./way-tug.js');
+const { tugRoom, isSteady } = require('./way-tug.js');
 const { squaresOf } = require('./squares.js');
 const G = require('./geometry.js');
 const { byCircles } = require('./way-circles.js');
@@ -322,7 +322,7 @@ const isTugAlong = (isTug, legs) => legs.every(leg => leg.every((b, i) => { if (
 /** Along the line (way-circles.js), always. Only what was searched is smoothed; turns and straights are smooth. */
 function lineWay(q) {
   const squares = squaresOf(q.others), isTug = tugRoom({ ...q, squares }), one = { ...q, effort: undefined, squares, isTug }; for (const [n, e] of [q.from, q.to].entries()) if (!END_K.some(k => isTug({ ...e, k }))) return { legs: null, notes: { why: n ? 'NO_TUG_ROOM_GOAL' : 'NO_TUG_ROOM_START', searches: 0, by: {} } };
-  const near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), smooth: (legs) => { const all = shortened(one, legs); return isTugAlong(isTug, all) ? all : legs; }, isTug, count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
+  const near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), smooth: (legs) => { const all = shortened(one, legs); return isTugAlong(isTug, all) && isSteady(all) ? all : legs; }, isTug, count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
   found.notes = { ...found.notes, ...count };
   return { ...found, raw: found.legs, legs: rounded(found.legs && (found.isSmooth ? found.legs : shortened(one, found.legs))) };
 }

@@ -49,4 +49,18 @@ function turningOf(a, b) {
   return Math.max(-1 / 7, Math.min(1 / 7, rad(by) / m * ((b.f - a.f) * Math.cos(h) + (b.r - a.r) * Math.sin(h) < 0 ? -1 : 1)));
 }
 
-module.exports = { tugAt, tugRoom, turningOf };
+const SWING_M = 5, HARDEST = 1 / 7;
+/** So many metres the tug needs from one side of the nose to the other, between a turn `a` and a turn `b` (1 / radius): SWING_M from the hardest one way to the hardest the other way. */
+const swingM = (a, b) => (a * b < 0 ? SWING_M * (Math.abs(a) + Math.abs(b)) / (2 * HARDEST) : 0);
+/** Whether it has them all along each leg; where the tow stands it drives round the nose. */
+function isSteady(legs) {
+  return legs.every((leg) => { let last = 0, m = 0; for (let i = 1; i < leg.length; i += 1) { const long = G.gap(leg[i - 1], leg[i]), k = turningOf(leg[i - 1], leg[i]) ?? 0; if (Math.abs(k) < 1 / 60) { m += long; continue; } if (last && swingM(last, k) > m + 0.1) return false; last = k; m = 0; } return true; });
+}
+/** The first turn of a leg: { k, m: metres to it }, or null: it goes straight. */
+function bentIn(leg) { let m = 0; for (let i = 1; i < leg.length; i += 1) { const k = turningOf(leg[i - 1], leg[i]) ?? 0; if (Math.abs(k) >= 1 / 60) return { k, m }; m += G.gap(leg[i - 1], leg[i]); } return null; }
+/** How the tug is turned where one piece hands over to the next: the turn nearest to that place, on the way there (`legs`' end) or, isAfter, behind it (their beginning), and the metres from it. A stop frees it. */
+const bentAt = (legs, isAfter = false) => { const leg = isAfter ? legs[0] : legs.at(-1); return leg ? bentIn(isAfter ? leg : leg.slice().reverse()) : null; };
+/** Whether the metres between those two do. */
+const isSwung = (a, b, m) => !a || !b || swingM(a.k, b.k) <= a.m + m + b.m + 0.1;
+
+module.exports = { tugAt, tugRoom, turningOf, swingM, isSteady, bentIn, bentAt, isSwung };
