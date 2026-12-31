@@ -12,7 +12,7 @@ const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { trueFrom, WHOLE } = require('./outline.js');
 
-const SPARE_M = 0.5, OUT_M = 75, STUB_M = 34, FARTHER_M = 3, ROUNDS = 80, PER_DEG = 0.15;   // to each side; moved out at most; its own corner at most, and so much farther at a time; corners moved at most; a degree in metres
+const SPARE_M = 0.625, OUT_M = 75, STUB_M = 34, FARTHER_M = 3, ROUNDS = 80, PER_DEG = 0.15;   // to each side; moved out at most; its own corner at most, and so much farther at a time; corners moved at most; a degree in metres
 const TURN_M = 7, SWUNG_DEG = 45, MORE_M = 8;   // the tightest turn; turned so far nose and tail are all the way out; room for the turn at most
 const SIDEWAYS = 2, GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
 

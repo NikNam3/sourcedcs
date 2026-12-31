@@ -12,7 +12,7 @@ const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined, isPushed } = require('./way-bend.js');
 
 const INSIDE_M = Object.freeze([25, 18, 13, 9, 7]), TURN_M = 7, WIDER_M = 9, PAST_M = Object.freeze([0, 3, 6, 10]), BACK_M = Object.freeze([10, 16, 24]); // turns inside; at a corner; so far past it; so far on it is back on the line
-const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.5; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
+const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.625; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
 const rad = (d) => d * Math.PI / 180, mod = (d) => ((d % 360) + 360) % 360;
 
 /** A circle beside a place that goes `h` there: s 1 turns right, -1 left. `h` null: any way. */
