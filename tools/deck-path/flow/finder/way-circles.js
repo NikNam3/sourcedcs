@@ -12,7 +12,7 @@ const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined, isPushed } = require('./way-bend.js');
 
 const INSIDE_M = Object.freeze([25, 18, 13, 9, 7]), TURN_M = 7, WIDER_M = 9, PAST_M = Object.freeze([0, 3, 6, 10]), BACK_M = Object.freeze([10, 16, 24]); // turns inside; at a corner; so far past it; so far on it is back on the line
-const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.625; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
+const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.625, AHEAD_M = 5.1; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
 const rad = (d) => d * Math.PI / 180, mod = (d) => ((d % 360) + 360) % 360;
 
 /** A circle beside a place that goes `h` there: s 1 turns right, -1 left. `h` null: any way. */
@@ -55,7 +55,9 @@ function round(t, row, ms, a, b, gear, notes) {
   const isBy = (p) => Math.min(G.gap(p, t.from), G.gap(p, t.to)) < 1, isExact = (p, z, h) => { const l = straight(p, z, h).map(flip); return l.every(t.isNearRoom) && t.isClear([l]); };
   /** true, false, or 'near': free but for its ends, where its nose and its tail reach past them; those are looked at when it is the way. */
   const lineKey = (p, z) => `${p.f.toFixed(2)},${p.r.toFixed(2)} ${z.f.toFixed(2)},${z.r.toFixed(2)}`, endsOf = (p, z) => { const far = G.gap(p, z), a = Math.min(far, isBy(p) ? OUT_M : LONG_M); return [a, Math.min(far - a, isBy(z) ? OUT_M : LONG_M), far]; };
-  const isStraight = (p, z, h) => G.gap(p, z) < 0.3 || ([p, z].every(e => t.isTug(flip({ f: e.f, r: e.r, h, k: 0 }))) && ask(lineKey(p, z), () => {
+  /** The tug on the straight's first and last metres: so far ahead of the nose it goes where the jet, that turns off, never comes by. */
+  const isTugBy = (p, z, h) => { const far = G.gap(p, z), is = (m) => t.isTug(flip({ ...onward(p, h, m), h, k: 0 })); for (let m = 0; m < Math.min(far, AHEAD_M); m += STEP_M * 2) if (!is(m) || !is(far - m)) return false; return is(far); };
+  const isStraight = (p, z, h) => G.gap(p, z) < 0.3 || (isTugBy(p, z, h) && ask(lineKey(p, z), () => {
     if (t.scene.isFree(onward(p, h, -LONG_M), onward(z, h, LONG_M))) return true;
     const [a, b, far] = endsOf(p, z); return (far - a - b < 0.3 || t.scene.isFree(onward(p, h, a), onward(z, h, -b))) && 'near'; }));
   const isStraightExact = (p, z, h) => { const [a, b] = endsOf(p, z); return isExact(p, onward(p, h, a), h) && (b < 0.3 || isExact(onward(z, h, -b), z, h)) && t.isClear([straight(p, z, h).map(flip)]); }; // behind its ends its nose and tail still reach into them
