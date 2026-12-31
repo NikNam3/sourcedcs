@@ -12,7 +12,7 @@ const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined } = require('./way-bend.js');
 
 const INSIDE_M = Object.freeze([25, 18, 13, 9, 7]), TURN_M = 7, WIDER_M = 9, PAST_M = Object.freeze([0, 3, 6, 10]), BACK_M = Object.freeze([10, 16, 24]); // turns inside; at a corner; so far past it; so far on it is back on the line
-const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TURNS = 12, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.5, PUSHED = 1.2, PER_DEG = 0.15; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
+const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.5; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
 const rad = (d) => d * Math.PI / 180, mod = (d) => ((d % 360) + 360) % 360;
 
 /** A circle beside a place that goes `h` there: s 1 turns right, -1 left. `h` null: any way. */
@@ -111,30 +111,21 @@ function along(t, line, a, b, gear, notes, deep = 0) {
   const rest = along(t, line, { place: x.place, m: x.m }, b, gear, notes, deep + 1); return rest && [...(first ?? []), ...x.legs, ...rest];
 }
 
-/** Where it may turn round between going out one way about (`out`) and in the other, the cheapest first: { m, h (which way it goes there as it comes), f, r, cost }. Past a corner, or a quarter turn beside the line. */
-function turnsOn({ row, pts, ms, long }, out) {
-  const all = [], push = (m) => (out < 0 ? m : long - m) * (PUSHED - 1), add = (p, m, h, left, extra) => all.push({ f: p.f, r: p.r, m, h, cost: push(m) + left * PER_DEG + extra });
-  for (let k = 1; k < row.length - 1; k += 1) {
-    const a = course(row[k - 1], row[k]), by = bendOf(a, course(row[k], row[k + 1])), left = 180 - Math.abs(by), cut = TURN_M * Math.tan(rad(left) / 2), s = Math.sign(by) || 1;
-    if (left < 130) for (const m of [cut, cut + 4]) add(onward(row[k], a, m), ms[k], a, left, 2 * m);
-    // turned some way already as it comes to stand: for a bend that is not sharp
-    for (const by1 of [30, 60]) for (const side of [s, -s]) { const o = beside(row[k], a, -side, TURN_M), h = a - side * by1; add(pointOn(o, h), ms[k], h, 180 - side * s * Math.abs(by), 12); }
-  }
-  for (let i = 0; i < pts.length; i += 2) for (const side of [1, -1]) { const p = pts[i]; if (!p.isCorner) add(pointOn(beside(p, p.h, side, TURN_M), p.h + 90 * side), p.m, p.h + 90 * side, 180, 2 * TURN_M); }
-  return all.sort((x, y) => x.cost - y.cost);
-}
-
-/** Out one way about and in the other, turned round where it is cheapest and has room; no search. */
-function turned(q, t, all, out, notes) {
-  const a = { place: q.from, m: 0, isPlace: true }, b = { place: q.to, m: all.long, isPlace: true }; let left = TURNS;
-  let outMost = Infinity, inLeast = -Infinity; // no spot lies behind a bend of the way out that has no turn at all, or before one of the way in
-  for (const z of turnsOn(all, out)) {
-    if (z.m >= outMost || z.m <= inLeast) continue;
-    const place = { f: z.f, r: z.r, h: out > 0 ? z.h : z.h + 180 }; if (!t.isNearRoom(place)) continue;
-    if ((left -= 1) < 0) return null; notes.spots += 1;
-    const at = { place, m: z.m }, go = (x, y, gear) => round(t, all.row, all.ms, x, y, gear, notes), into = go(at, b, -out), { ms } = all;
-    if (into.isNever && ms[into.stuck - 1] >= z.m && into.stuck > 1) inLeast = Math.max(inLeast, ms[into.stuck - 1]); if (!into.legs) continue;
-    const from = go(a, at, out); if (from.isNever && ms[from.stuck + 1] <= z.m) outMost = Math.min(outMost, ms[from.stuck + 1]); if (from.legs) return [...from.legs, ...into.legs];
+/**
+ * Where on the line it turns round, picked before any bend is solved: a straight piece with room for a quarter turn to one side, a stop and a quarter turn back on to the line, clear of the bends at both its ends.
+ * Of those the one where it is pushed least. { a, b: the places on the line { place, m } where it leaves it and is back, legs } or null: no piece has the room.
+ */
+function turnPiece(t, { row, ms }, out) {
+  const flip = (p, gear) => (gear > 0 ? p : { ...p, h: p.h + 180 }), ks = row.slice(1).map((_, i) => i + 1); if (out > 0) ks.reverse();
+  for (const k of ks) {
+    const h = course(row[k - 1], row[k]), least = BEFORE_M, most = ms[k] - ms[k - 1] - BEFORE_M - 2 * TURN_M;
+    for (let d = 0; d <= most - least; d += 2) for (const s of [1, -1]) {
+      const at = out > 0 ? most - d : least + d, p = onward(row[k - 1], h, at), e = onward(p, h, 2 * TURN_M), stop = onward(onward(p, h, TURN_M), h + 90 * s, TURN_M);
+      if (!t.scene.isFree(onward(stop, h + 90, -LONG_M), onward(stop, h + 90, LONG_M))) continue;
+      const turn = (c, h0, gear) => Array.from({ length: 11 }, (_, i) => { const g = h0 + 9 * s * i; return flip({ ...pointOn(c, g), h: g }, gear); });
+      const legs = [turn(beside(p, h, s, TURN_M), h, out), turn(beside(e, h, s, TURN_M), h - 90 * s, -out)]; if (!t.isNearRoom(legs[1][0]) || !legs.flat().every(t.isNearRoom) || !t.isClear(legs)) continue;
+      return { a: { place: legs[0][0], m: ms[k - 1] + at }, b: { place: legs[1].at(-1), m: ms[k - 1] + at + 2 * TURN_M }, legs };
+    }
   }
   return null;
 }
@@ -145,12 +136,15 @@ const smoothed = (t, legs) => joined(legs.flatMap(l => (l.isSearched ? t.smooth(
 const told = (x) => { delete x.notes.known; delete x.notes.sure; return x; };
 
 function byCircles(q, t) {
-  const notes = { known: { 1: new Map(), '-1': new Map() }, sure: { 1: new Set(), '-1': new Set() }, spots: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; Object.assign(t, { from: q.from, to: q.to, scene: sceneOf(q, TYPES[q.type].halfWidthM + SPARE_M) }); let shown = null;
+  const notes = { known: { 1: new Map(), '-1': new Map() }, sure: { 1: new Set(), '-1': new Set() }, pieces: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; Object.assign(t, { from: q.from, to: q.to, scene: sceneOf(q, TYPES[q.type].halfWidthM + SPARE_M) }); let shown = null;
   for (const line of linesOf(q)) {
     if (notes.lines >= LINES) break; notes.lines += 1; shown ??= line;
     const { row } = line, pts = pointsOf(row), long = pts.at(-1).m, back = pts.map(p => ({ ...p, h: p.h + 180, m: long - p.m })).reverse(), ms = row.map((_, k) => (k ? pts.findLast(p => p.k === k).m : 0)), all = { row, pts, back, ms, long };
     const [g0, g1] = [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1));
-    if (g0 !== g1) { const legs = turned(q, t, all, g0, notes); if (legs) { notes.turned = notes.predicted = 1; return told({ legs: smoothed(t, legs), isSmooth: true, line, notes }); } }
+    if (g0 !== g1) {
+      const turn = turnPiece(t, all, g0), start = { place: q.from, m: 0, isPlace: true }, goal = { place: q.to, m: long, isPlace: true };
+      if (turn) { notes.pieces += 1; const before = along(t, all, start, turn.a, g0, notes), after = before && along(t, all, turn.b, goal, g1, notes); if (after) { notes.turned = notes.predicted = 1; return told({ legs: smoothed(t, [...before, ...turn.legs, ...after]), isSmooth: true, line, notes }); } }
+    }
     const isTurned = (gear) => [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1) !== gear);
     for (const gear of [1, -1].sort((a, b) => isTurned(a).filter(Boolean).length - isTurned(b).filter(Boolean).length)) {
       const [out, into] = isTurned(gear); let a = { place: q.from, m: 0, isPlace: true, legs: [] }, b = { place: q.to, m: long, isPlace: true, legs: [] };
