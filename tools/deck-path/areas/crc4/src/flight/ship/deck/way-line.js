@@ -129,7 +129,9 @@ function sceneOf(q, half) {
   }
   /** Whether a jet that needs `own` to each side can go straight from its place e to p: nobody comes nearer than that, or than he is at the place already. */
   const isOutOf = (e, p, own) => { const long = G.gap(e, p), u = (p.f - e.f) / long, v = (p.r - e.r) / long; const near = along(rough, e.f, e.r, u, v, own, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, e.f, e.r, u, v, Math.min(own, farOf(s, e)) - SLACK_M, long) && t1 >= SLACK_M && t0 <= long - SLACK_M) return false; } return true; };
-  return { half, crossed, isOutOf, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
+  /** How far it can go straight from its place e that way before it is too near to somebody, by the same measure; 0: not on to the deck. */
+  const roomFrom = (e, way, own, most) => { const u = Math.cos(rad(way)), v = Math.sin(rad(way)); let m = most; const near = along(rough, e.f, e.r, u, v, own, most); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, e.f, e.r, u, v, Math.min(own, farOf(s, e)) - SLACK_M, most) && t1 >= SLACK_M && t0 < m) m = Math.max(0, t0); } return isDeck(onward(e, way, m)) ? m : 0; };
+  return { half, crossed, isOutOf, roomFrom, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
 }
 
 const swings = new Map(); // a type -> how far nose or tail swing out past its side in the tightest turn
@@ -142,15 +144,20 @@ const turnRoom = (x, c, y, type) => { const deg = Math.abs(bendOf(course(x, c), 
 
 /** One line: { row, sides }, null: none; `given`: on which side to pass which block; `farther`: its own corners at least so far out, at its place and at the other; `sides`: how it was done. */
 function lineBetween(scene, { from, to, type }, given = [], farther = [0, 0]) {
-  const { half, crossed, outTo, isOutOf, blockOf, membersOf } = scene, h = course(from, to), sides = new Map(given), seen = new Map();
+  const { half, crossed, outTo, isOutOf, roomFrom, blockOf, membersOf } = scene, h = course(from, to), sides = new Map(given), seen = new Map();
   const own = (place, n) => ({ f: place.f, r: place.r, who: `OWN${n}`, place, least: farther[n], isNew: true }), row = [from, own(from, 0), own(to, 1), to];
   const over = (x, y) => { const its = seen.get(x) ?? seen.set(x, new Map()).get(x); if (!its.has(y)) its.set(y, crossed(x, y)); return its.get(y); }; // a piece looked at before stays as it was
   const isStraightOut = (i) => row[i - 1].place && i === row.length - 1 || row[i].place && i === 1; // from a place to its own corner: looked at when that was moved
   const steep = (x, y) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : null);
   /** The jet's own corner: ahead of its place or back, out of the jet itself as any other is out of whom it passes, and there is room. */
-  function ownMoved(p, side) {
+  function ownOut(p, side) {
     const way = p.place.h + (side > 0 ? 0 : 180), least = Math.max(p.least, spanOf(jetShape({ ...p.place, type }, 'OWN'), p.place.f, p.place.r, Math.cos(rad(way)), Math.sin(rad(way)), half, STUB_M) ? t1 : 0), o = outTo(onward(p.place, way, least), way, [], STUB_M - least), m = o && least + o.m; if (!o) return null;
     if (m < SLACK_M) return { ...p, m: 0 }; const c = onward(p.place, way, m); return isOutOf(p.place, c, half * TYPES[type].halfWidthM / (TYPES[type].halfWidthM + SPARE_M)) ? { ...p, ...c, m } : null;
+  }
+  /** Where neither way has room for that (somebody stands before it, the edge is behind), as far as there is. */
+  function ownMoved(p, side) {
+    const out = ownOut(p, side); if (out || ownOut(p, -side)) return out;
+    const way = p.place.h + (side > 0 ? 0 : 180), m = roomFrom(p.place, way, half * TYPES[type].halfWidthM / (TYPES[type].halfWidthM + SPARE_M), STUB_M); return m > SLACK_M && m >= p.least ? { ...p, ...onward(p.place, way, m), m } : null;
   }
   /** Any other: square to the straight line, or to a steep piece if that is the shorter. */
   function moved(p, x, y, side) {
