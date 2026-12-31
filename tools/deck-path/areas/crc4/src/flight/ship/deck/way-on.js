@@ -1,11 +1,11 @@
 'use strict';
 
 // On to the line from beside it. Pure.
-//   isBeside(p, on, way)       near the line and along it: as near as two places a search takes for the same
+//   isBeside(p, on, way)       so near the line, and so nearly along it, that a turn towards it and one back may get it there
 //   onTo(p, on, way, radius)   { places, long, deg, onM }: one turn towards it and one back, of that radius; where it is on the line comes out of that. onM: so far past `on`. null: no such way
 // p: a jet's place. on { f, r, h }: a point of the line and which way it goes there. way: 1 ahead, -1 back.
 
-const NEAR_M = 1, NEAR_DEG = 15, ARC_M = 1.5, MOST_DEG = 90;
+const NEAR_M = 14, NEAR_DEG = 75, ARC_M = 1.5, MOST_DEG = 90;
 const rad = (d) => d * Math.PI / 180, mod = (d) => ((d % 360) + 360) % 360;
 
 /** Where it is, seen from the line: ahead, to the right, turned to the right. */
