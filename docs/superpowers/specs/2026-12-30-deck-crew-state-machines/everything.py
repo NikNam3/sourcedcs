@@ -59,12 +59,12 @@ def flowDrawing(f):
 with ThreadPoolExecutor(6) as pool: flowed = dict(zip([f['id'] for f in FL.FLOWS], pool.map(flowDrawing, FL.FLOWS)))
 def frame():
     names, out, x, low = {f['id']: f['name'] for f in FL.FLOWS}, '', 30, 0
-    for column in (['T'], ['BAR', 'SAFE'], ['U', 'HOSE'], ['L', 'V'], ['N'], ['G'], ['S'], ['R', 'HOT'], ['ELEV', 'WATCH', 'CRASH', 'FOD'], ['BREAK', 'TALK', 'BYTUG', 'VIEW'], ['LOOK', 'CHAINS', 'FETCH']):
+    for column in (['T'], ['SAFE', 'PUT', 'AWAY'], ['BAR', 'HOT'], ['U', 'HOSE'], ['L', 'V'], ['N'], ['G'], ['S'], ['R'], ['ELEV', 'WATCH', 'CRASH', 'FOD'], ['BREAK', 'TALK', 'BYTUG', 'VIEW'], ['LOOK', 'CHAINS', 'FETCH']):
         wide, y = max(max(flowed[i][1][0] for i in column), 330), 84
         for i in column:
-            d, (fw, fh) = flowed[i]; out += f'<rect x="{x}" y="{y:.0f}" width="{wide + 30:.0f}" height="{fh + 72:.0f}" rx="14" fill="#fff" stroke="{COLOR["Q"]}" stroke-width="2.5"/>' + text(x + 18, y + 42, 32, names[i], f' font-weight="700" fill="{COLOR["Q"]}"') + f'<g transform="translate({x + 15 + (wide - fw) / 2:.1f} {y + 60:.1f})">{d}</g>'; y += fh + 72 + 22
+            d, (fw, fh) = flowed[i]; out += f'<rect x="{x}" y="{y:.0f}" width="{wide + 30:.0f}" height="{fh + 72:.0f}" rx="14" fill="#fff" stroke="{COLOR["Q"]}" stroke-width="2.5"/>' + text(x + 18, y + 42, 32, names[i] + (' *' if i in FL.PLANNED else ''), f' font-weight="700" fill="{COLOR["Q"]}"') + f'<g transform="translate({x + 15 + (wide - fw) / 2:.1f} {y + 60:.1f})">{d}</g>'; y += fh + 72 + 22
         low = max(low, y); x += wide + 30 + 22
-    return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: the flow of its kind, which may call a small one', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
+    return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: the flow of its kind, which may call a small one (* agreed, not in the code yet)', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
 svgs['L'], size['L'] = frame(); COLOR['L'] = COLOR['Q']
 
 LEFT, RIGHT = ['Q', 'L', 'BYF', 'DE'], ['P', 'M', 'K', 'H', 'O', 'W', 'J', 'A', 'Z', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board

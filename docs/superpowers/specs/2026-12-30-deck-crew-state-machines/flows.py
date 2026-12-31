@@ -34,9 +34,11 @@ def read(s):
     head = ('wait', s['until'], look) if act == 'wait' else (act, *(s[k] for k in KEYS[act]))
     return (*head, s['next'], *([(s['late']['label'], s['late']['next'])] if 'late' in s else []))
 CODE = Path(__file__).resolve().parents[4] / 'crc-sync/src/flight/ship/deck/crew/flows.json'
-FLOWS = [{**f, 'nodes': {k: read(v) for k, v in f['steps'].items()}} for f in json.loads(CODE.read_text())]
+PLANNED = {f['id']: f for f in json.loads((Path(__file__).parent / 'flows-planned.json').read_text())} # agreed, not in the code yet: they stand in for the code's until they are, then this file goes
+_code = json.loads(CODE.read_text()); _all = [PLANNED.get(f['id'], f) for f in _code] + [f for k, f in PLANNED.items() if k not in {c['id'] for c in _code}]
+FLOWS = [{**f, 'isPlanned': f['id'] in PLANNED, 'nodes': {k: read(v) for k, v in f['steps'].items()}} for f in _all]
 NAME = {f['id']: f['name'] for f in FLOWS}; THING = {'H': 'tow bar', 'C': 'chocks', 'O': 'hose', 'W': 'weapons'}
-DYNAMIC = {'beside the tractor', 'nose and wing tips of the jet'} # places at a thing that moves while he is there; every other place gets a static route
+DYNAMIC = {'beside the tractor', 'nose and wing tips of the jet', 'beside the main wheels and ahead of the jet'} # places at a thing that moves while he is there; every other place gets a static route
 DOES = {'go': 'M', 'work': 'P', 'signal': 'I', 'hand': 'P', 'assign': 'Y'}
 def limit(v): return v[-1] if v[0] in ('wait', 'signal', 'go') and isinstance(v[-1], tuple) else None
 def arrows(v): return [('', v[-2]), (f'after {v[-1][0]}', v[-1][1])] if limit(v) else [] if v[0] == 'end' else [('yes', v[3]), ('no', v[4])] if v[0] == 'ask' else [('', v[-1])]
