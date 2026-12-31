@@ -102,8 +102,8 @@ function along(t, line, a, b, gear, notes, deep = 0) {
   const { row, pts, back, ms, long } = line, found = round(t, row, ms, a, b, gear, notes); if (found.legs) return found.legs; if (deep >= DEEP) return null;
   const k = found.stuck ?? row.length - 1, isLast = ms[k] >= b.m - 0.05 || !ms.some((m, i) => i > k && m < b.m - 0.05 && i < row.length - 1);
   if (isLast && b.isPlace && !(a.isPlace && !ms.some((m, i) => i < k && i && m > a.m + 0.05))) { // into its place: from there back to the line
-    const x = searched(t, back, b.place, 0, long, { isBackward: true, want: -gear, what: 'goal' })[-gear]; if (!x || long - x.m < a.m) return null;
-    const on = along(t, line, a, { place: x.place, m: long - x.m }, gear, notes, deep + 1); return on && [...on, ...x.legs];
+    const x = searched(t, back, b.place, 0, long - a.m, { isBackward: true, want: -gear, what: 'goal', end: { place: a.place, m: long - a.m } })[-gear]; if (!x) return null;
+    if (long - x.m <= a.m + 0.05) return x.legs; const on = along(t, line, a, { place: x.place, m: long - x.m }, gear, notes, deep + 1); return on && [...on, ...x.legs];
   }
   const p = pts.findLast(z => z.m <= ms[k] - BEFORE_M && z.m > a.m + 1 && !z.isCorner), from = p && k ? { place: { f: p.f, r: p.r, h: gear > 0 ? p.h : p.h + 180 }, m: p.m } : a, first = from === a ? [] : along(t, line, a, from, gear, notes, deep + 1), at = first ? from : a;
   const x = searched(t, pts, at.place, at.m, b.m, { want: gear, what: at === a && a.isPlace ? 'start' : 'bend', past: Math.min(b.m, ms[k] + 2), end: b })[gear]; if (!x || x.m <= a.m + 0.5) return null;
