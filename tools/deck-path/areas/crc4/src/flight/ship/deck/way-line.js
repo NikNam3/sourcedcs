@@ -135,8 +135,9 @@ function lineBetween({ half, crossed, outTo, blockOf, membersOf }, a, b, given) 
   const h = course(a, b), sides = new Map(given), row = [a, b], seen = new Map();
   const over = (x, y) => { const its = seen.get(x) ?? seen.set(x, new Map()).get(x); if (!its.has(y)) its.set(y, crossed(x, y)); return its.get(y); }; // a piece looked at before stays as it was
   const outOf = (x, y, side) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : h) + 90 * side; // square to the straight line, to the piece where that runs across it
+  /** Moved out square to the straight line; where its piece runs steeply across that, square to the piece if that is the shorter. */
   function moved(p, x, y, side) {
-    const to = outOf(x, y, side), o = outTo(p, to, membersOf(p.who)); if (!o) return null;
+    const tries = [h + 90 * side, ...(Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? [course(x, y) + 90 * side] : [])].map(to => ({ to, o: outTo(p, to, membersOf(p.who)) })).filter(z => z.o).sort((z, w) => z.o.m - w.o.m); if (!tries.length) return null; const [{ to, o }] = tries;
     return { ...onward(p, to, o.m), who: p.who, m: o.m };
   }
   /** The side a block is passed on: every one of it that is crossed can be moved out there, and the farthest move is the shorter. */
