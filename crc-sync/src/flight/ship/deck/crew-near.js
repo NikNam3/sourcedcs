@@ -6,7 +6,7 @@
 //   standingOn(deck)           what stands there · roomOnDeck(deck, p)  metres to spare for a person before the edge; below 0: too near, or off it
 //   beside(jet, m, side)       a point m ahead of a jet and `side` right of its middle line · onBar(jet, deg)  the tug on its bar, turned so far to the side at the nose wheel
 //   barAngle(at, type, tug) · tugAngle(deck, jet, others, has)   how the bar is turned with the tug there; the angle nearest to straight with room for it
-//   hasTugRoom(jet, others)    whether there is one
+//   hasTugRoom(deck, jet, others)   whether there is one
 //   postsOf(jet, i, from)      where each of them goes along, the best first
 
 const G = require('./geometry.js');
@@ -17,9 +17,11 @@ const { fromOutline } = require('./outline.js');
 const NEED_M = Object.freeze({ person: 0.6, cart: 1.2, tug: 1.9 });
 const APART_M = Object.freeze({ person: 0.8, mixed: 2.3, tug: 4.2 }); // middle to middle: two people, one and a tug, two tugs
 const NOSE_M = Object.freeze({ F14: 9.55, S3: 8.15, E2: 8.8, FA18: 8.55, H60: 6.3 }), BAR_M = 3.6;
-const TUG_REACH_M = 28;
+const TUG_REACH_M = 28, CLEAR_OF_M = 15; // no part of an aircraft is as far from its middle as that
+
 const WHEEL_M = 5.5;            // the nose wheel, where the bar holds it: the tug may stand to the side of it
-const SIDEWAYS = Object.freeze([0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75]);
+const SIDEWAYS = Object.freeze([0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75]); // while it rolls, round what stands there
+const HOOKED = Object.freeze([0, 15, -15, 30, -30]); // where a tow begins and ends: ahead of the nose, never beside it, from where it could only drag it round
 const noseOf = (o) => NOSE_M[typed(o)];
 const typed = (o) => (NOSE_M[o.type] ? o.type : 'FA18');
 const isManned = (o) => o.unit !== undefined && o.unit !== null;
@@ -41,10 +43,17 @@ function tugAngle(deck, jet, others, has) {
   const isOpen = (deg) => { const p = onBar(jet, deg); return roomOnDeck(deck, p) >= NEED_M.tug - NEED_M.person && others.every(o => awayFrom(o, p) >= NEED_M.tug); };
   return SIDEWAYS.filter(isOpen).sort((a, b) => Math.abs(a) - Math.abs(b) || Math.abs(a - has) - Math.abs(b - has))[0] ?? has;
 }
-/** Whether the tug has room at some angle of its bar, by those that stand there. */
-function hasTugRoom(jet, others) {
+/** Whether the tug has room at one of those angles, ahead of the nose unless told otherwise, by those that stand there and the edge. */
+function hasTugRoom(deck, jet, others, angles = HOOKED) {
   const about = others.filter(o => G.gap(o, jet) < TUG_REACH_M);
-  return !about.length || SIDEWAYS.some((deg) => { const p = onBar(jet, deg); return about.every(o => awayFrom(o, p) >= NEED_M.tug - 0.2); });
+  return angles.some((deg) => { const p = onBar(jet, deg); return about.every(o => G.gap(o, p) > CLEAR_OF_M || awayFrom(o, p) >= NEED_M.tug - 0.2) && isTugOnDeck(deck.plan, p); });
+}
+const ON_DECK = new WeakMap(); // plan -> by half a metre whether a tug has room to the edge: asked for every step of every way
+function isTugOnDeck(plan, p) {
+  if (!ON_DECK.has(plan)) ON_DECK.set(plan, new Map());
+  const f = Math.round(p.f * 2), r = Math.round(p.r * 2), key = f * 4096 + r, known = ON_DECK.get(plan);
+  if (!known.has(key)) known.set(key, roomOnDeck({ plan }, { f: f / 2, r: r / 2 }) >= NEED_M.tug - NEED_M.person);
+  return known.get(key);
 }
 const roomOnDeck = ({ plan }, p) => (G.isOnDeck(plan, p) ? Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) - 0.4 : -Math.min(G.toEdge(plan.hull, p), G.toEdge(plan.island, p)) - 0.4);
 /** Where each of them goes along, the best first: the director ahead at the side he is on, a handler at each wing tip, or ahead of the wing or behind the tail where there is no room beside it. */
@@ -55,4 +64,4 @@ function postsOf(jet, i, from) {
 }
 
 
-module.exports = { NEED_M, BAR_M, SIDEWAYS, noseOf, needOf, apart, awayFrom, standingOn, roomOnDeck, beside, onBar, barAngle, tugAngle, hasTugRoom, postsOf };
+module.exports = { NEED_M, BAR_M, SIDEWAYS, HOOKED, noseOf, needOf, apart, awayFrom, standingOn, roomOnDeck, beside, onBar, barAngle, tugAngle, hasTugRoom, postsOf };

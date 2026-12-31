@@ -1,7 +1,7 @@
 'use strict';
 
 // The deck chief: which job begins now, and who does it. Pure. Two queues, as in an operating system: what is urgent at once by its rank, everything else by the latest time it can still begin
-// (least slack first). That time never moves, so whatever has waited long comes to the front: nothing starves behind work that came later.
+// (least slack first; of those within the same three minutes the one a free tractor or man is nearest to). That time never moves, so whatever has waited long comes to the front: nothing starves behind work that came later.
 //   schedule({ needs, people, tools }, etaOf, now)   { begin: [{ need, posts: { post: id }, tools: { what: id } }], late: [{ need, why, at }], heldFor }
 //   Need     { id, kind, openedAt, dueAt, notBefore, isFirst, frees: [need id] }   `dueAt` when it has to be done, null: as its kind says · `frees` those that cannot begin before this one is done: it is as urgent as they are, and they wait
 //   people   [{ id, jacket, until, isStandby, lane }]   `until` null: free, else about when; Infinity: nobody knows · tools [{ id, what, until, isStandby }]
@@ -11,8 +11,9 @@
 // - One tractor stays free or on standby for a landing (CV NATOPS 7.4.6); so many people stay out of the lane NOW while planned work waits.
 
 const { KINDS } = require('./kinds.js');
-const { match } = require('./match.js');
+const { match, lastOf } = require('./match.js');
 
+const BAND_MS = 3 * 60_000;
 const SPARE = Object.freeze({ TRACTOR: 1 }), KEEP = Object.freeze({ YELLOW: 1, OTHER: 3 }), MOST_RANK_FREE = 1; // a crash and the crews of launch and landing take whom they need
 
 const isNow = (need, by, seen = []) => KINDS[need.kind].lane === 'NOW' || (need.frees ?? []).some(id => by[id] && !seen.includes(id) && isNow(by[id], by, [...seen, id]));
@@ -23,17 +24,24 @@ function latestOf(need, by, seen = []) {
 }
 const rankOf = (need) => KINDS[need.kind].rank ?? 9;
 
-function ordered(needs) {
+function ordered(needs, nearOf = () => 0) {
   const by = Object.fromEntries(needs.map(n => [n.id, n])), all = needs.map(need => ({ need, isUrgent: isNow(need, by), latest: latestOf(need, by) }));
-  return all.sort((a, b) => b.isUrgent - a.isUrgent || (a.isUrgent ? rankOf(a.need) - rankOf(b.need) : Boolean(b.need.isFirst) - Boolean(a.need.isFirst)) || a.latest - b.latest || a.need.openedAt - b.need.openedAt || (a.need.id < b.need.id ? -1 : 1));
+  for (const x of all) { x.band = x.isUrgent ? x.latest : Math.floor(x.latest / BAND_MS); x.near = x.isUrgent ? 0 : nearOf(x.need); }
+  return all.sort((a, b) => b.isUrgent - a.isUrgent || (a.isUrgent ? rankOf(a.need) - rankOf(b.need) : Boolean(b.need.isFirst) - Boolean(a.need.isFirst)) || a.band - b.band || a.near - b.near || a.latest - b.latest || a.need.openedAt - b.need.openedAt || (a.need.id < b.need.id ? -1 : 1));
 }
 
-/** Everybody and everything for it out of those, or null and what is short. */
+/** Everybody and everything for it out of those: the tractor and the people that are ready there first; or what is short. */
 function teamOf(need, people, tools, etaOf) {
-  const k = KINDS[need.kind], has = {};
-  for (const what of k.tools) { const t = tools.filter(x => x.what === what && !Object.values(has).includes(x.id)).map(x => ({ id: x.id, eta: etaOf(x, need, null) })).sort((a, b) => a.eta - b.eta)[0]; if (!t) return { short: what }; has[what] = t.id; }
-  const posts = match(k.posts, people, (m, p) => etaOf(m, need, p, has));
-  return posts ? { posts, tools: has } : { short: 'PEOPLE' };
+  const { tools: [what], posts } = KINDS[need.kind];
+  let best = null;
+  for (const t of what ? tools.filter(x => x.what === what).map(x => ({ id: x.id, eta: etaOf(x, need, null) })).sort((a, b) => a.eta - b.eta) : [null]) {
+    if (best && t.eta >= best.last) break;
+    const has = t ? { [what]: t.id } : {}, eta = (m, p) => etaOf(m, need, p, has), team = match(posts, people, eta);
+    if (!team) return { short: 'PEOPLE' };
+    const last = Math.max(t?.eta ?? 0, lastOf(posts, people, eta, team));
+    if (!best || last < best.last) best = { posts: team, tools: has, last };
+  }
+  return best ?? { short: what };
 }
 
 const groupOf = (m) => (m.jacket === 'YELLOW' ? 'YELLOW' : 'OTHER');
@@ -55,7 +63,8 @@ function heldFor(need, people, tools, etaOf, now) {
 function schedule({ needs, people, tools }, etaOf, now) {
   const begin = [], late = [], taken = new Set(), isPlannedWaiting = needs.some(n => KINDS[n.kind].lane === 'PLANNED'), blocked = new Set(needs.flatMap(n => n.frees ?? []));
   let held = null;
-  for (const { need, isUrgent, latest } of ordered(needs).filter(({ need }) => (need.notBefore ?? 0) <= now && !blocked.has(need.id))) {
+  const nearOf = (need) => { const [what] = KINDS[need.kind].tools; return Math.min(...(what ? tools.filter(t => t.what === what) : people).filter(x => x.until === null).map(x => etaOf(x, need, null)), Number.MAX_SAFE_INTEGER); };
+  for (const { need, isUrgent, latest } of ordered(needs, nearOf).filter(({ need }) => (need.notBefore ?? 0) <= now && !blocked.has(need.id))) {
     const k = KINDS[need.kind], isThere = (x) => !taken.has(x.id) && (x.until === null || (isUrgent && x.isStandby && !k.isStandby));
     const mayUse = (x) => !held?.ids.has(x.id) || now + k.workMs <= held.at;
     const free = people.filter(m => isThere(m) && mayUse(m)), spare = (what) => tools.filter(t => t.what === what && !taken.has(t.id) && (t.until === null || t.isStandby)).length;

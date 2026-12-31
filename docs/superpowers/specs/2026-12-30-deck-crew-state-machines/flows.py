@@ -38,7 +38,7 @@ FLOWS = [{**f, 'nodes': {k: read(v) for k, v in f['steps'].items()}} for f in js
 NAME = {f['id']: f['name'] for f in FLOWS}; THING = {'H': 'tow bar', 'C': 'chocks', 'O': 'hose', 'W': 'weapons'}
 DYNAMIC = {'beside the tractor', 'nose and wing tips of the jet'} # places at a thing that moves while he is there; every other place gets a static route
 DOES = {'go': 'M', 'work': 'P', 'signal': 'I', 'hand': 'P', 'assign': 'Y'}
-def limit(v): return v[-1] if v[0] in ('wait', 'signal') and isinstance(v[-1], tuple) else None
+def limit(v): return v[-1] if v[0] in ('wait', 'signal', 'go') and isinstance(v[-1], tuple) else None
 def arrows(v): return [('', v[-2]), (f'after {v[-1][0]}', v[-1][1])] if limit(v) else [] if v[0] == 'end' else [('yes', v[3]), ('no', v[4])] if v[0] == 'ask' else [('', v[-1])]
 def seen(v):
     """(whose, state) the step looks at, or None."""

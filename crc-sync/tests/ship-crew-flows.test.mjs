@@ -40,7 +40,7 @@ function walk(kind, says, { ms = 10_000, signMs = ms, untilMs = 60 * MIN, stands
 
 test('a tow: the bar from the rack, the way, the chocks, the pull, and made safe again', () => {
   const says = (l) => ({ 'H ON THE TRACTOR': false, 'claim ': true, 'C OFF': true, 'H CONNECTED': true })[`${l.of} ${l.is}`];
-  assert.deepEqual(walk('T', says).given, ['BAR.toRack', 'BAR.hook', 'T.beside', 'T.toJet', 'T.connect', 'T.tips', 'T.chocksOff', 'T.again', 'T.pull', 'SAFE.on', 'SAFE.barOff']);
+  assert.deepEqual(walk('T', says).given, ['BAR.toRack', 'BAR.hook', 'T.toJet', 'T.tips', 'T.connect', 'T.chocksOff', 'T.again', 'T.pull', 'SAFE.on', 'SAFE.barOff']);
 });
 
 test('the dumbest pilot does nothing at all: every job for him comes to an end', () => {

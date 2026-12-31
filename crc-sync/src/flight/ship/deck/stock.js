@@ -30,10 +30,19 @@ function firstFor(deck, side, use, now) {
   return first || lift.sides.every(s => deck.jets[s].isBelow) ? { first: first ?? side, isOnOthers: lift.sides.length > 0 } : null;
 }
 
+/** One parked jet is all that keeps it from an elevator: that one goes below first, as those on the elevator do. Null: more than one, or it is not shut in. */
+function shutterOf(deck, side, use, now) {
+  const { at } = deck.jets[side], ones = Object.keys(deck.jets).filter(s => s !== side && R.isIdle(deck.jets[s]) && !deck.jets[s].isByHand).sort((a, b) => G.gap(deck.jets[a].at, at) - G.gap(deck.jets[b].at, at));
+  const without = (s) => { const { [s]: _, ...jets } = deck.jets; return { ...deck, jets }; };
+  return ones.find(s => T.liftReached(without(s), side, use)?.sides.length === 0 && goesDown(without(s), side, use, now) && goesDown(deck, s, use, now)) ?? null;
+}
+
 /** For an elevator that is away it waits, before others are sent off the one they are parked on. */
 function lowerBroken(deck, use, now) {
   const isAway = Object.values(deck.lifts).some(l => l.state !== 'AT_DECK'), next = broken(deck).map(s => firstFor(deck, s, use, now)).find(n => n && !(n.isOnOthers && isAway));
-  return next ? ['lower', { side: next.first }] : null;
+  if (next) return ['lower', { side: next.first }];
+  for (const s of isAway ? [] : broken(deck)) { const first = shutterOf(deck, s, use, now); if (first) return ['lower', { side: first }]; }
+  return null;
 }
 
 function raiseReady(deck, use, now) {

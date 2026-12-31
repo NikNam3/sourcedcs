@@ -9,6 +9,7 @@
 
 const { FLOWS } = require('./flows.js');
 const { newCrew } = require('./jobs.js');
+const { KINDS } = require('./kinds.js');
 const M = require('../movers.js');
 
 const JACKETS = Object.freeze(['YELLOW', 'YELLOW', 'WHITE', 'WHITE', 'GREEN', 'GREEN']);
@@ -40,7 +41,7 @@ const STATES = Object.freeze({
   G: (job) => (job.guide?.stoppedAt ? 'STOPPED' : 'CALLED'),
 });
 /** From when its tow bar is connected until it is off: the tug goes nowhere without the jet. */
-const isOnBar = (job) => stepOf(job) !== null && !isAt(job, 'BAR') && !['bar', 'beside', 'toJet'].some(step => isAt(job, 'T', step));
+const isOnBar = (job) => stepOf(job) !== null && !isAt(job, 'BAR') && !['bar', 'toJet', 'tips'].some(step => isAt(job, 'T', step));
 const directorsOf = (job) => Object.keys(job.posts).sort().map(p => job.posts[p]);
 /** Who has the pilot now, then the others in the order they will have him. */
 const inTurn = (job) => { const all = directorsOf(job), i = (job.guide?.i ?? 0) % all.length; return [...all.slice(i), ...all.slice(0, i)]; };
@@ -57,10 +58,11 @@ const SEEN = new WeakMap(); // the same values and jets are asked for many times
 function viewOf(values, jets) {
   const had = SEEN.get(values);
   if (had?.jets === jets) return had.view;
-  const side = (m) => (m.job === null ? null : sideOf(m.job, values.jobs[m.job])), mover = (role, m, home, cat = null) => ({ role, home, cat, at: m.at, way: m.way, since: m.since, side: side(m) });
+  const isIdle = (id) => KINDS[values.jobs[id].kind].lane === 'IDLE'; // to everybody else he is free
+  const side = (m) => (m.job === null || isIdle(m.job) ? null : sideOf(m.job, values.jobs[m.job])), mover = (role, m, home, cat = null) => ({ role, home, cat, at: m.at, way: m.way, since: m.since, side: side(m), look: m.goal?.h ?? null });
   const tools = (what, role) => Object.fromEntries(Object.entries(values.tools).filter(([, t]) => t.what === what).map(([id, t]) => [id, mover(role, t, t.home)]));
   const view = { tugs: tools('TRACTOR', 'TUG'), carts: tools('CART', 'CART'), people: Object.fromEntries(Object.entries(values.people).map(([id, m]) => [id, mover(m.jacket === 'YELLOW' ? 'DIRECTOR' : 'HANDLER', m, m.home, m.cat)])),
-    jobs: Object.fromEntries(Object.entries(values.jobs).map(([id, job]) => [sideOf(id, job), jobView(job, jets, values)])), needs: values.needs };
+    jobs: Object.fromEntries(Object.entries(values.jobs).filter(([id]) => !isIdle(id)).map(([id, job]) => [sideOf(id, job), jobView(job, jets, values)])), needs: values.needs };
   SEEN.set(values, { jets, view });
   return view;
 }

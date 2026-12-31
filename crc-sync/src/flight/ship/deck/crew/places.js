@@ -8,7 +8,10 @@ const G = require('../geometry.js');
 const M = require('../movers.js');
 const C = require('../crew-room.js');
 const { needOf, awayFrom, standingOn, roomOnDeck, beside, apart, noseOf, NEED_M } = require('../crew-near.js');
-const { at, eachNear, joined, openFor } = require('../foot-grid.js');
+const { at, eachNear } = require('../foot-grid.js');
+const { reachedOn } = require('./reached.js');
+const { groundFor, parksFor } = require('./lee.js');
+const { pastimeGoals, isPastime } = require('./pastimes.js');
 const { TYPES, typeOf } = require('../types.js');
 const { stepOf, directorsOf } = require('./state.js');
 const { lineAhead } = require('./sweep.js');
@@ -25,15 +28,6 @@ const unitOf = (deck, side) => deck.units.find(u => u.unit === deck.jets[side]?.
 function placeOfJet(deck, side) {
   const jet = deck.jets[side], u = jet?.state === 'OUT' ? unitOf(deck, side) : null;
   return u ? { f: u.f, r: u.r, h: u.h ?? 0, type: typeOf(u.type) ?? 'F14', unit: u.unit, side } : jet?.at ? { ...jet.at, type: jet.type, side } : null;
-}
-
-/** p => one gets there from `from`, the island as nothing is said: no place shut in between parked jets. */
-function reachedOn(deck, need = NEED_M.person, from = point(deck.plan.teams.rack)) {
-  const blocked = openFor(deck, need, need === NEED_M.person ? 0.5 : need); let start = null;
-  eachNear(from, 6, (i) => { if (!blocked[i] && (start === null || G.gap(at(i), from) < G.gap(at(start), from))) start = i; });
-  if (start === null) return () => true;
-  const seen = joined(blocked, start);
-  return (p) => { let is = false; eachNear(p, 0.9, (i) => { is ||= seen[i] === 2; }); return is; };
 }
 
 /** The nearest place to the jet one of that size gets to: what he brings is carried from there, where others stand all round it. */
@@ -84,10 +78,7 @@ function ahead(deck, job, jet, tug, now) {
 }
 
 const AT = Object.freeze({
-  T: ({ deck, now, job, ids, tug, jet, isOpen, step }) => {
-    if (step === 'beside') return { ...ahead(deck, job, jet, tug, now), ...shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(deck.teams.tugs[tug], now).f + f, r: M.placeOf(deck.teams.tugs[tug], now).r + r })), isOpen) };
-    return jet ? atJet(deck, job, jet, tug, now) : none(ids); // all go at once, as they do: the tug is not waited for to set out
-  },
+  T: ({ deck, now, job, ids, tug, jet }) => (jet ? atJet(deck, job, jet, tug, now) : none(ids)), // all go at once, the tug too: nobody walks to it first
   BAR: ({ deck, ids, isOpen, job, jet, tug, now }) => ({ ...ahead(deck, job, jet, tug, now), ...shared(ids, RACK.map(m => ({ f: deck.plan.teams.rack[0] + m, r: deck.plan.teams.rack[1] })), isOpen, 'TUG') }),
   U: ({ deck, job, jet, isOpen }) => { const isReached = jet && reachedOn(deck); return named([job.posts.hose, job.posts.port], jet && sidePosts(jet, (p, role) => isReached(p) && isOpen(p, role), FUEL_AT)); },
   HOSE: ({ deck, ids, jet, now, job, isOpen }) => named(ids, [edgeNear(deck, jet ?? M.placeOf(deck.teams.people[job.posts.hose], now), isOpen)]),
@@ -106,7 +97,7 @@ const AT = Object.freeze({
   S: ({ deck, job }) => Object.fromEntries(['shooter', 'director', 'white1', 'white2', 'green1', 'green2'].map((p, i) => [job.posts[p], point(deck.plan.teams.stations[job.about][i])])),
   R: ({ deck, job, ids, step, jet, isOpen }) => (step === 'toHook' ? shared(ids, [[-noseOf(jet ?? {}) - 4, 3], [-noseOf(jet ?? {}) - 4, -3], [-noseOf(jet ?? {}) - 6, 0]].map(([m, r]) => jet && beside(jet, m, r)).filter(Boolean), isOpen)
     : Object.fromEntries(Object.entries(job.posts).map(([p, id]) => [id, point(deck.plan.teams.landing[LANDING[p]])]))),
-  HOT: ({ deck, now, tug, ids, step, isOpen }) => { const t = deck.crew.tools[tug]; return step === 'place' ? { [tug]: t.home } : shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(t, now).f + f, r: M.placeOf(t, now).r + r })), isOpen); },
+  HOT: ({ deck, use, now, tug, ids, step, isOpen }) => { const t = deck.crew.tools[tug]; return step === 'place' ? { [tug]: parksFor(deck, tug, t.home, groundFor(deck, use, C.sweeper(deck, now, null, Infinity)))[0] ?? null } : shared(ids, ROUND_TUG.map(([f, r]) => ({ f: M.placeOf(t, now).f + f, r: M.placeOf(t, now).r + r })), isOpen); },
   FOD: ({ deck, ids, step, isOpen, now }) => lineAhead(deck, ids, step !== 'walk', (isReached => (p, role) => isReached(p) && isOpen(p, role))(reachedOn(deck)), now),
   ELEV: ({ deck, job, ids, isOpen }) => {
     const { opening } = deck.plan.elevators[job.about], list = opening.flatMap(([f, r], i) => { const [f2, r2] = opening[(i + 1) % opening.length], long = Math.hypot(f2 - f, r2 - r), out = []; for (let m = 1; m < long; m += 2) for (const s of [1.6, -1.6, 2.6, -2.6]) out.push({ f: f + (f2 - f) * m / long + s * (r2 - r) / long, r: r + (r2 - r) * m / long - s * (f2 - f) / long }); return out; });
@@ -118,6 +109,7 @@ const AT = Object.freeze({
 
 function goalsFor(deck, use, now, id, job) {
   const f = stepOf(job), flow = f && AT[f.flow] ? f.flow : job.kind, ids = f?.who ? whoOf(job, f.who) : Object.values(job.posts), tug = job.tools.TRACTOR ?? null;
+  if (isPastime(job)) return pastimeGoals(deck, id, job, f.step, groundFor(deck, use, C.sweeper(deck, now, null, Infinity)), now);
   const own = [...Object.values(job.posts), ...Object.values(job.tools)], isJet = !['S', 'R', 'HOT', 'FOD', 'ELEV'].includes(job.kind), jet = isJet ? placeOfJet(deck, job.about) : null;
   return AT[flow]({ deck, use, now, id, job, ids, tug, jet, step: f?.step ?? null, isOpen: openAt(deck, now, own) });
 }

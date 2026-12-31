@@ -7,6 +7,7 @@
 //   · liftsToClear(deck, use)   [{ places, sides }] those on it have to go first
 //   onLift(deck, no)           { sides, isPlayer, isAwaited } · liftUse(deck, use, no)
 //   standsOn(deck, side, no) · isOnLift(deck, p) · isNearLift(deck, p, no) · isGoingDown(deck, p, side)   it is on an elevator another one goes below with
+//   boarded(deck, side?)       the elevators that go down next: people keep off them
 //   besideOn(deck, no)         who stands over its opening and does not go below with it (opening.js) · shutLifts(deck, to)
 // Numbers are ours.
 
@@ -24,7 +25,7 @@ const middleOf = (deck, no) => { const [a, b] = deck.plan.elevators[no].places.m
 const isNearLift = (deck, p, no) => G.gap(p, middleOf(deck, no)) < ON_LIFT_M;
 /** Whether that point is on an elevator. */
 /** One whose middle is a little further off still stands over the opening. */
-const standsOn = (deck, side, no) => isNearLift(deck, deck.jets[side].at, no) || P.standingOver(deck, no).some(o => o.side === side);
+const standsOn = (deck, side, no) => isNearLift(deck, deck.jets[side].at, no) || (deck.jets[side].state === 'STANDING' && P.isOver(deck, no, { ...deck.jets[side].at, type: deck.jets[side].type }));
 const isOnLift = (deck, p) => Object.keys(deck.plan.elevators).some(no => isNearLift(deck, p, no));
 
 /** Whether somebody waits there to go below, or is on the way there for it: one put beside him would keep the elevator up for ever. */
@@ -62,6 +63,12 @@ function onLift(deck, no) {
   const isNear = (p) => p !== null && isNearLift(deck, p, no), all = Object.entries(deck.jets);
   return { sides: all.filter(([, j]) => j.state === 'STANDING' && isNear(j.at)).map(([side]) => side), isPlayer: deck.units.some(isNear), isAwaited: all.some(([, j]) => j.state === 'TOWED' && isNear(j.to)) };
 }
+
+/** The elevators at the deck with only such on them as go below: nobody else stays on those. `side`: one of its own team works there. */
+const boarded = (deck, side) => Object.keys(deck.lifts).filter((no) => {
+  const jet = deck.jets[side], { sides } = deck.lifts[no].state === 'AT_DECK' ? onLift(deck, no) : { sides: [] };
+  return sides.length > 0 && sides.every(s => deck.jets[s].isBelow && deck.jets[s].queue === null) && ![jet?.at, jet?.to].some(p => p && isNearLift(deck, p, no));
+});
 
 /** Elevators that may go now. */
 function liftsOf(deck, use) {
@@ -123,4 +130,4 @@ function liftToRaise(deck, use, isCrossed = () => false) {
 /** Elevators that are not up, but the one that one goes below with: it waits for that. */
 const shutLifts = (deck, to) => Object.keys(deck.lifts).filter(no => deck.lifts[no].state !== 'AT_DECK' && !(to && isNearLift(deck, to, no)));
 
-module.exports = { DOWN_MS, UP_MS, ON_LIFT_M, placeOf, middleOf, isNearLift, standsOn, isOnLift, isGoingDown, isKept, hasLift, liftsToClear, onLift, besideOn, liftsOf, liftUse, liftPlaces, liftFor, liftToRaise, shutLifts };
+module.exports = { DOWN_MS, UP_MS, ON_LIFT_M, placeOf, middleOf, isNearLift, standsOn, isOnLift, isGoingDown, isKept, hasLift, liftsToClear, onLift, boarded, besideOn, liftsOf, liftUse, liftPlaces, liftFor, liftToRaise, shutLifts };

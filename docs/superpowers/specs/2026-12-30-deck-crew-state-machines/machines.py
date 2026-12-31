@@ -4,7 +4,7 @@ Sources: N CV NATOPS (NAVAIR 00-80T-105), H the human's rulings of 2026-12-30, B
 MACHINES = [
  dict(id='M', name='Movement', sub='one for each person, tractor and cart', kind='stored', owner='its own job, or nobody', where='<code>deckTeams</code>, each mover: way, since', new=False,
   about='This is what carries out <b>go to</b>. Nobody moves without a route. A <b>static route</b> leads to a place: once set it is never changed, only followed to its end or given up. A <b>dynamic route</b> leads to something that can move, such as a tractor or a jet: it is worked out anew every second, from where that is now. What hangs on him comes along: its driver, a bar, a jet, a hose, weapons.',
-  states=['THERE', 'FINDING A ROUTE', 'ON ROUTE', 'GIVING WAY', 'NO ROUTE'], start='THERE', end=[], values='AT THE STERN: yes or no, place, route, static or dynamic, when he set out, room he needs with all that hangs on him (person 0.6 m, cart 1.2 m, tractor 1.9 m, a jet its wings)',
+  states=['THERE', 'FINDING A ROUTE', 'ON ROUTE', 'GIVING WAY', 'NO ROUTE'], start='THERE', end=[], values='AT THE STERN: yes or no, LONG ENOUGH: yes or no, RESTED: yes or no, place, route, static or dynamic, when he set out, room he needs with all that hangs on him (person 0.6 m, cart 1.2 m, tractor 1.9 m, a jet its wings)',
   rows=[
   ('M1', '', 'THERE', 'S', 'the crew is put on deck', '', 'at his place of rest', '', 'B'),
   ('M2', 'THERE', 'FINDING A ROUTE', 'S', 'go to: from his job (Q12), or on his own, to step aside or go home (P10, P14, K4)', 'he is not WITH DCS (P9)', 'he looks for a route round jets, wings, statics of the mission, vehicles, people and the static routes of others. To a place it is static, to a thing that can move dynamic', '', 'B, H'),
@@ -318,11 +318,15 @@ QUEUE = [ # the scheduler's rules: rule, why
  ('Broken off: tried again after 1, 2, 4, 8 and then 10 minutes. From the third time on HANDLER sees it.', 'What cannot work does not take people again and again'),
  ('Work that has begun is not interrupted. The nearest who may do it goes.', ''),
 ]
-IDLE = [ # how long nothing is to do, what he does
- ('Up to a minute', 'Stays, steps aside if something comes'),
- ('Longer', 'Goes to his group: directors and plane captains ahead of the island, safety and gear behind it, a catapult\u2019s crew beside their catapult'),
- ('Nothing flies for 20 minutes', 'Most go to the island, one in four stays out'),
- ('Always', 'Never in the landing area, at a catapult, on an elevator, before the tractors, or where a jet is to be parked. Anybody can be called at any moment'),
+IDLE = [ # the job, of a hundred who are free, for how long
+ ('Takes a break', '24, in a long quiet 32', '2 to 6 minutes, a few steps on now and then. At the island, a parked jet or the carts'),
+ ('Talks', '32, in a long quiet 38', '1 to 4 minutes, two to four in a ring'),
+ ('Looks a jet over', '12', 'Nose, wing, tail, other wing, 6 to 16 seconds each. A plane captain his own jets'),
+ ('Checks the chains', '9', 'Both main wheels, 14 to 30 seconds each'),
+ ('Fetches something', '8', 'From the carts or the island to a jet'),
+ ('Waits by a tractor', '8', '1 to 3 minutes'),
+ ('Looks out', '7', '1 to 3 minutes at the edge of the deck'),
+ ('Always', '', 'Beside something, never on open deck. Any real job takes him at once, the others in a talk go on. Never in the landing area, before a catapult, on an elevator, where a jet is to be parked, or beside one that is about to be towed'),
 ]
 CALLS = [ # what is said, when, to whom
  ('Foul deck! Foul deck!', 'the landing area turns FOUL while it was READY', 'everybody, at once'), ('The ship is coming into a turn. Hold on to your aircraft.', 'she begins a hard turn', 'everybody, at once'),

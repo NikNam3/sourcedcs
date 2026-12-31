@@ -17,9 +17,12 @@ const { whoOf, KINDS } = require('./kinds.js');
 const { boardOf, begun, isTowEnded } = require('./board.js');
 const { needsOf, servicesFor } = require('./needs.js');
 const { goalsFor, unitOf, placeOfJet } = require('./places.js');
+const { reachedOn } = require('./reached.js');
 const { walkChange } = require('./walk.js');
+const { withPastime } = require('./pastimes.js');
+const { groundFor, firstPlaces } = require('./lee.js');
 
-const STANDS_M = 1.5, BY_HAND_TRIES = 3;
+const STANDS_M = 1.5, BY_HAND_TRIES = 3, NO_WAY_MS = 20_000;
 
 const withMovers = (values, changes) => {
   const out = { ...values, people: { ...values.people }, tools: { ...values.tools } };
@@ -101,6 +104,11 @@ function onceDone(values, said, before) {
 
 const idsOf = (job, who) => (who ? whoOf(job, who).filter(Boolean) : []);
 
+/** Every team stands at its jet and has found no way for a while: then it is asked who makes room, theirs among them (stuck.js), or all would wait for ever. */
+const isAllWaiting = (deck, use, now, think) => Object.values(deck.crew.jobs).filter(j => j.kind === 'T').every((j) => {
+  if (isAt(j, 'T', 'way')) return now - j.at.at(-1).since >= NO_WAY_MS;
+  return ['chocksOff', 'again', 'pull'].some(step => isAt(j, 'T', step)) && think('start', { use, now, only: [j.about] })?.side !== j.about; // it went on for such an answer
+});
 /** The next jet to be towed that has a way, so that no team waits beside one that has none. */
 function nextTow(deck, use, now, think) {
   if (deck.isRespotDue || !Object.values(deck.jets).some(j => j.state === 'STANDING' && j.queue !== null)) return null;
@@ -110,7 +118,7 @@ function nextTow(deck, use, now, think) {
     const its = think('start', { use, now, only: [side] });
     if (its?.side === side) return its;
   }
-  return think('start', { use, now, ...(has.length || isRolling ? { not: has } : {}) });
+  return think('start', { use, now, ...(isRolling || (has.length && !isAllWaiting(deck, use, now, think)) ? { not: has } : {}) });
 }
 
 function towInputs(deck, next, use, now, think) {
@@ -119,15 +127,20 @@ function towInputs(deck, next, use, now, think) {
   if (next?.to && G.gap(deck.jets[next.side].at, next.to) < 1) return [['start', next]];
   for (const job of Object.values(deck.crew.jobs)) {
     if (!isAt(job, 'T', 'pull') || deck.jets[job.about]?.state !== 'STANDING' || deck.jets[job.about].queue === null) continue;
-    const found = think('start', { use, now, only: [job.about] });
+    const found = next?.side === job.about ? next : think('start', { use, now, only: [job.about] });
     if (found?.side === job.about) return [['start', found]];
   }
   const tried = next && deck.crew.tries[`T${next.side}`]; // no team gets to it, and nothing else goes on: it is pushed by hand, or the deck would wait for ever
   return tried?.n >= BY_HAND_TRIES && !Object.values(deck.crew.jobs).some(j => j.kind === 'T') ? [['start', next]] : [];
 }
 
+function firstValues(deck, use, tugs, now) {
+  const values = newValues(deck.plan, tugs), d = on(deck, values), isGround = groundFor(d, use, C.sweeper(d, now, null, Infinity)), isReached = reachedOn(d);
+  return withMovers(values, Object.fromEntries(Object.entries(firstPlaces(deck, Object.keys(values.people), p => isGround(p) && isReached(p))).map(([id, at]) => [id, { at, home: at }])));
+}
+
 function crewDue(deck, { tugs, use, going, windows, now, think, quietMs }) {
-  if (Object.values(deck.crew.tools).filter(t => t.what === 'TRACTOR').length !== tugs) return { crew: [['begin', { values: newValues(deck.plan, tugs) }]], jets: [] };
+  if (Object.values(deck.crew.tools).filter(t => t.what === 'TRACTOR').length !== tugs) return { crew: [['begin', { values: firstValues(deck, use, tugs, now) }]], jets: [] };
   if (deck.asked?.again.length) { // HANDLER: they let go of him first, then the chief sees anew what he needs
     const dropped = changesFrom(deck.crew, letGoOf(deck.crew, deck.asked.again, now));
     return { crew: dropped ? [['change', { changes: dropped }]] : [], jets: [], isAgain: !dropped };
@@ -137,16 +150,18 @@ function crewDue(deck, { tugs, use, going, windows, now, think, quietMs }) {
   d = on(d, guided(d, going, use, now, think));
   d = on(d, { ...d.crew, needs: servicesFor(d), off: Object.fromEntries(Object.entries(d.crew.off).filter(([s]) => ['OUT', 'STANDING', 'TOWED'].includes(d.jets[s]?.state))) });
   const needs = needsOf(d, { use, going, windows, next: next?.side ?? null, now }), { needs: services, off, walked, ...jobs } = d.crew;
-  const out = tick(jobs, boardOf(d, { needs, use, going, now, think, idsOf }), now);
+  const out = tick(jobs, boardOf(d, { needs, use, next, going, now, think, idsOf }), now);
   let values = onceDone({ ...out.crew, needs: services, off, walked }, out.said, d.crew);
   for (const o of out.orders) values = begun(values, o, now);
   for (const [id, t] of Object.entries(values.tools)) if (t.state === 'NEXT') values = withMovers(values, { [id]: { state: deck.jets[values.jobs[t.job]?.about]?.type ?? 'FA18' } });
-  values = placed(on(d, let_go(values)), use, now);
+  values = let_go(values);
+  values = { ...values, ...withPastime(on(d, values), { isGround: groundFor(d, use, C.sweeper(d, now, null, Infinity)), quietMs, now }) };
+  values = placed(on(d, values), use, now);
   const changes = changesFrom(before, values);
   if (changes) return { crew: [['change', { changes }]], jets: [], said: out.said };
   const jets = towInputs(deck, next, use, now, think);
   if (jets.length) return { crew: [], jets };
-  const walk = walkChange(deck, use, now, quietMs);
+  const walk = walkChange(deck, use, now);
   return { crew: walk ? [['change', { changes: walk }]] : [], jets: [] };
 }
 

@@ -23,8 +23,9 @@ function stretchAt(m, now) {
 }
 
 const TALK_M = 2.2;
-/** Whom he faces when he stands: the jet of his job, else who stands beside him, else as he came. */
+/** Whom he faces when he stands: the jet of his job, else what he is there for (pastimes.js), else who stands beside him, else as he came. */
 function facing(deck, m, at, came) {
+  if (m.side === null && Number.isFinite(m.look)) return m.look;
   if (m.side === null && deck.teams) {
     const mates = Object.values(deck.teams.people).map(o => (o.way ? o.way.at(-1) : o.at)).filter(p => G.gap(p, at) > 0.05 && G.gap(p, at) <= TALK_M);
     if (mates.length) return toward(at, { f: mates.reduce((sum, p) => sum + p.f, 0) / mates.length, r: mates.reduce((sum, p) => sum + p.r, 0) / mates.length });

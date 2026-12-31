@@ -1,11 +1,10 @@
-// The pilot whatever he does, people with nothing to do, and the loudspeaker (src/flight/ship/deck/crew/{pilot,idle,calls}.js).
+// The pilot whatever he does, and the loudspeaker (src/flight/ship/deck/crew/{pilot,calls}.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const P = require('../src/flight/ship/deck/crew/pilot.js');
-const I = require('../src/flight/ship/deck/crew/idle.js');
 const C = require('../src/flight/ship/deck/crew/calls.js');
 
 const MIN = 60_000, jet = (more = {}) => ({ f: 0, r: 0, kt: 0, isAirborne: false, hasEngines: true, isInWires: false, catapult: null, ...more });
@@ -46,28 +45,6 @@ test('never removed without a word before, also when nobody watched for a while'
 test('what his jet does is measured: every state can follow every other', () => {
   const of = (more) => P.stateOf(more && jet(more));
   assert.deepEqual([of({ hasEngines: false }), of({}), of({ hasEngines: null }), of({ kt: 6 }), of({ catapult: '2' }), of({ isInWires: true }), of({ isAirborne: true }), P.stateOf(null)], ['COLD', 'RUNNING', 'RUNNING', 'ROLLING', 'ON_CATAPULT', 'IN_THE_WIRES', 'AIRBORNE', 'GONE']);
-});
-
-test('nothing to do: he stays, goes to his own, and in a long break to the island but for a few', () => {
-  const all = Array.from({ length: 40 }, (_, i) => ({ id: `P${i}`, jacket: 'GREEN', idleSince: 0, cat: null })), at = (now, quiet) => all.map(m => I.placeOfIdle(m, now, quiet));
-  assert.ok(at(30_000, Infinity).every(x => x === 'STAY'));
-  assert.ok(at(2 * MIN, 5 * MIN).every(x => x === 'GROUP'));
-  const out = at(2 * MIN, Infinity).filter(x => x === 'GROUP').length;
-  assert.ok(out >= 4 && out <= 18, `${out} of 40 stay out`);
-  assert.deepEqual([I.groupOf({ jacket: 'BROWN', cat: null }), I.groupOf({ jacket: 'GREEN', cat: '3' })], ['captains', 'catapult3']);
-});
-
-test('they stand about in loose groups of up to four, well apart, never in a crowd', () => {
-  const there = [];
-  for (let n = 0; n < 24; n += 1) { // each takes the first good place, as he walks up
-    const spots = []; for (let f = 0; f <= 30; f += 0.7) for (let r = 0; r <= 14; r += 0.7) if (there.every(o => Math.hypot(o.p.f - f, o.p.r - r) >= 1.4)) spots.push({ f, r });
-    const p = spots.find(q => I.standAt(q, there) === 'JOIN') ?? spots.find(q => I.standAt(q, there) === 'NEW');
-    assert.ok(p, `no place for number ${n}`);
-    there.push({ id: `P${n}`, p });
-  }
-  const groups = []; for (const a of there) { const mine = groups.filter(g => g.some(b => Math.hypot(a.p.f - b.p.f, a.p.r - b.p.r) <= 2)); for (const g of mine) groups.splice(groups.indexOf(g), 1); groups.push([a, ...mine.flat()]); }
-  assert.ok(groups.every(g => g.length <= 4), groups.map(g => g.length).join());
-  assert.ok(groups.filter(g => g.length === 1).length <= 1, groups.map(g => g.length).join());
 });
 
 const quiet = { landingArea: 'CLOSED', recoveryInMin: null, launching: [], isTurning: false, startInMin: null, wires: null };

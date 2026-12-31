@@ -30,7 +30,7 @@ const { shutsDeeper } = require('./rows.js');
 const { findOnce, isKnownShut, whoIsIn } = require('./no-way.js');
 const M = require('./movers.js');
 const { crewAt } = require('./tow-track.js');
-const { beside, noseOf, awayFrom, hasTugRoom, BAR_M, NEED_M } = require('./crew-near.js');
+const { beside, noseOf, awayFrom, hasTugRoom, SIDEWAYS, BAR_M, NEED_M } = require('./crew-near.js');
 
 const STEP_M = 4;
 const AT_ONCE = 3;           // so many of those that wait a second later another one is asked first
@@ -158,7 +158,7 @@ const isFree = (j) => j.state === 'STANDING' && j.queue !== null && !j.isBelow &
 /** Away from both ends of its way the tug needs room beside those that stand there. */
 function withTug(deck, isShut, type, others, ends) {
   if (!deck.teams) return isShut;
-  return (p) => isShut(p) || (p.h !== undefined && ends.every(e => !e || G.gap(e, p) > TUG_FROM_END_M) && !hasTugRoom({ ...p, type }, others));
+  return (p) => isShut(p) || (p.h !== undefined && ends.every(e => !e || G.gap(e, p) > TUG_FROM_END_M) && !hasTugRoom(deck, { ...p, type }, others, SIDEWAYS));
 }
 
 function questionFor(deck, side, use, now, goal = deck.jets[side].to) {

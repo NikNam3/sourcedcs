@@ -15,10 +15,11 @@ const { towsAhead, isAtTug } = require('./crew-room.js');
 const { CELL_M, N, N_F, N_R, STEPS, at, edgesOf, edgeAt, eachNear, joined, openFor } = require('./foot-grid.js');
 const { isInCatapultArea } = require('./catapult-area.js');
 const P = require('./pilot-way.js');
+const { boarded } = require('./lifts.js');
 
 const REACH_M = 14, AHEAD_S = 90, NEAREST = 3, OUT_M = 9;
 const LATER_S = Object.freeze([0, 8, 20, 40]); // so much later it is tried again
-const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12, UNDER_M = 18, MOST_ENDS = 4, BAD_M = 1.2;
+const EDGE_M = Object.freeze({ person: 0.5, cart: 1.2, tug: 1.9 }), MOVING_MORE_M = 0.8, LED_MORE_M = 0.7, SOON_S = 7, BY_START_M = 2.5, LEAVES_M = 9, TOW_STAYS_S = 12, CUT_OFF_S = 12, UNDER_M = 18, CLOSING_M = 0.4, MOST_ENDS = 4, BAD_M = 1.2;
 
 function isShut(deck, use, p) {
   const { plan, lifts } = deck;
@@ -32,6 +33,8 @@ function roomFor(deck, mover, use, now, except) {
   const byOne = new Uint8Array(N); // cells blocked by somebody who stands: between two others that touch at such a corner he would brush past him
   const isSpecial = use.isLandingAreaReady || use.launching.length || Object.values(deck.lifts).some(l => l.state !== 'AT_DECK');
   for (let i = 0; isSpecial && i < N; i += 1) if (!blocked[i] && isShut(deck, use, at(i))) blocked[i] = 1;
+  const closing = boarded(deck, mover.side).map(no => deck.plan.elevators[no].opening), isClosing = (p) => closing.some(o => G.isInside(o, p) || G.toEdge(o, p) < CLOSING_M), begins = M.placeOf(mover, now); // it is to go down: nobody walks over it or stops on it, one who is on it walks off
+  if (closing.length && !isClosing(begins)) for (let i = 0; i < N; i += 1) if (!blocked[i] && isClosing(at(i))) blocked[i] = 1;
   const standing = C.standingOn(deck), tows = towsAhead(deck, now, AHEAD_S * 1000), all = M.allOf(deck.teams).filter(([id, m]) => m !== mover && !except.includes(id) && deck.teams.jobs[m.side]?.state !== 'TOWING' && !(m.role !== 'CART' && M.isTogether(deck.teams.jobs[m.side])));
   const still = all.filter(([, m]) => !M.isMoving(m, now)).map(([, m]) => ({ p: M.placeOf(m, now), m: C.apart(mover.role, m.role) })), walking = all.filter(([, m]) => M.isMoving(m, now)).map(([, m]) => ({ of: m, m: C.apart(mover.role, m.role) + 0.3 }));
   for (const s of still) eachNear(s.p, s.m, (i) => { if (G.gap(at(i), s.p) < s.m) { blocked[i] = 1; byOne[i] = 1; } });
@@ -51,7 +54,7 @@ function roomFor(deck, mover, use, now, except) {
     for (const { at: its } of led) for (const o of its) if (P.mayBeAt(o.m, ms / 1000) && Math.abs(o.f - p.f) < far && Math.abs(o.r - p.r) < far && C.awayFrom(o, p) < need + MOVING_MORE_M && !isLeaving(o, p)) return true;
     return false;
   };
-  const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.15);
+  const isFree = (p) => edgeAt(deck.plan, p) >= least - 0.3 && !isShut(deck, use, p) && !isClosing(p) && standing.every(o => G.gap(o, p) > REACH_M + 4 || C.awayFrom(o, p) >= need - 0.15) && still.every(s => G.gap(s.p, p) >= s.m - 0.15);
   const ends = [...still.map(w => ({ p: w.p, m: w.m - 0.1 })), ...walking.map(w => ({ p: w.of.way.at(-1), m: w.m - 0.4 }))], isOpenEnd = (p) => ends.every(e => G.gap(e.p, p) >= e.m); // nobody stops where another is, or is going to
   const lastMs = Math.max(0, ...walking.map(w => M.arrivesAt(w.of) - now));
   /** Whether he can stand there from then on: until everybody who walks now has arrived, and no tow comes soon. */

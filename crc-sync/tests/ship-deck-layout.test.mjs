@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const plan = require('../src/flight/ship/deck/plans/nimitz.js');
 const { gap, isInLandingArea, placeAt } = require('../src/flight/ship/deck/geometry.js');
 const { gapOf } = require('../src/flight/ship/deck/outline.js');
+const { hasTugRoom } = require('../src/flight/ship/deck/crew-near.js');
 const { rowsOf, shutsDeeper } = require('../src/flight/ship/deck/rows.js');
 const { layoutFor, isInWay, liftToWork } = require('../src/flight/ship/deck/layout.js');
 const { blockersOf, startOf } = require('../src/flight/ship/deck/tows.js');
@@ -41,6 +42,12 @@ test('a launch: every jet in a drawn place of its own type, room for somebody be
   const near = all.map(a => Math.min(...all.filter(b => b !== a).map(b => gapOf(a, b))));
   assert.ok(near.every(m => m >= 1.2), `${near.map(m => m.toFixed(1))}`);
   assert.deepEqual(layoutFor(deck, 'LAUNCH'), []);
+});
+
+test('at every drawn place a tug has room ahead of the nose with all the others there: none stands nose to nose with another (human, 2026-12-30)', () => {
+  const rows = rowsOf(plan, 'LAUNCH');
+  for (const row of rows) assert.ok(hasTugRoom({ plan }, row, rows.filter(o => o !== row)), JSON.stringify(row));
+  assert.equal(hasTugRoom({ plan }, { type: 'F14', f: 63, r: 35, h: 165 }, [{ type: 'F14', f: 45, r: 35, h: 0 }]), false);
 });
 
 test('a broken jet reshuffles nothing; set for something else it goes below and the others round it', () => {

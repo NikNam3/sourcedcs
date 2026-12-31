@@ -13,9 +13,11 @@ const { FLOWS, ACTIONS } = require('./flows.js');
 const { KINDS, whoOf } = require('./kinds.js');
 const { begin, advance } = require('./flow-run.js');
 const { schedule, againAfter } = require('./schedule.js');
+const { left } = require('./leaving.js');
 
 const GATHER_MS = 4 * 60_000, SAFE_MS = 4 * 60_000, OVERDUE_MS = 10_000, STEP_MS = 3 * 60_000, PULL_MS = 8 * 60_000, CART_MS = 5 * 60_000; // no single thing one of ours does takes longer: he is stuck; a tow is broken off by itself where it stands too long
 
+const isIdle = (job) => KINDS[job.kind].lane === 'IDLE'; // nobody misses it
 const membersOf = (job) => Object.values(job.posts);
 const idsFor = whoOf;
 
@@ -26,6 +28,7 @@ function freed(crew, id, now) {
     tools: Object.fromEntries(Object.entries(crew.tools).map(([k, t]) => [k, mine(t) ? { ...t, job: null } : t])) };
 }
 function brokenOff(crew, id, now, why) {
+  if (isIdle(crew.jobs[id])) return { crew: freed(crew, id, now), said: [] };
   const tried = crew.tries[id] ?? { openedAt: now, n: 0 }, n = tried.n + 1, again = againAfter(n, now);
   return { crew: { ...freed(crew, id, now), tries: { ...crew.tries, [id]: { ...tried, n, ...again } } }, said: [{ what: 'BROKEN_OFF', job: id, why, isForHandler: again.isForHandler }] };
 }
@@ -74,15 +77,17 @@ function freeAt(job, now) {
 }
 
 function chosen(crew, needs, board, now) {
-  const busy = (m) => (m.job === null ? { until: null, isStandby: false, lane: null } : { until: freeAt(crew.jobs[m.job], now), isStandby: KINDS[crew.jobs[m.job].kind].isStandby === true, lane: KINDS[crew.jobs[m.job].kind].lane });
+  const busy = (m) => (m.job === null || isIdle(crew.jobs[m.job]) ? { until: null, isStandby: false, lane: null } : { until: freeAt(crew.jobs[m.job], now), isStandby: KINDS[crew.jobs[m.job].kind].isStandby === true, lane: KINDS[crew.jobs[m.job].kind].lane });
   const open = needs.filter(n => !crew.jobs[n.id]).map(n => ({ frees: [], isFirst: false, dueAt: null, ...n, openedAt: crew.tries[n.id].openedAt, notBefore: Math.max(n.notBefore ?? 0, n.isFirst ? 0 : crew.tries[n.id].notBefore) }));
   const isOwn = (id, need) => !KINDS[need.kind].isOwnCrew || !crew.people[id] || crew.people[id].cat === need.about;
   const eta = (m, need, post, has) => (isOwn(m.id, need) ? board.eta(m.id, need, post, has) : Infinity);
   return schedule({ needs: open, people: Object.entries(crew.people).map(([id, m]) => ({ id, jacket: m.jacket, ...busy(m) })), tools: Object.entries(crew.tools).map(([id, t]) => ({ id, what: t.what, ...busy(t) })) }, eta, now);
 }
 
-function called(crew, { need, posts, tools }, all, now) {
-  const { kind, about } = all.find(n => n.id === need), from = new Set([...Object.values(posts).map(id => crew.people[id].job), ...Object.values(tools).map(id => crew.tools[id].job)].filter(Boolean));
+function called(before, { need, posts, tools }, all, now) {
+  const { kind, about } = all.find(n => n.id === need);
+  const crew = Object.values(posts).filter(id => before.people[id].job && isIdle(before.jobs[before.people[id].job])).reduce((c, id) => left(c, id, now), before); // what he did to pass the time is over
+  const from = new Set([...Object.values(posts).map(id => crew.people[id].job), ...Object.values(tools).map(id => crew.tools[id].job)].filter(Boolean));
   let next = crew, said = [];
   for (const id of from) { const out = brokenOff(next, id, now, 'NEEDED_ELSEWHERE'); next = { ...out.crew, tries: { ...out.crew.tries, [id]: { ...out.crew.tries[id], n: 0, isForHandler: false } } }; said = [...said, ...out.said]; } // standby
   const people = { ...next.people }, things = { ...next.tools };

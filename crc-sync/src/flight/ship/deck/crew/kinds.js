@@ -1,16 +1,18 @@
 'use strict';
 
 // The kinds of jobs on a flight deck: who and what each takes, how long it is, and how soon it has to begin. Pure data; times are ours. A kind's `id` is its flow's (flows.js).
-//   lane     NOW: before everything else, by `rank` · PLANNED: by the time it has to begin at the latest (schedule.js)
+//   lane     NOW: before everything else, by `rank` · PLANNED: by the time it has to begin at the latest (schedule.js) · IDLE: what people do while nobody needs them (pastimes.js): whoever is in one counts as free
 //   posts    [{ id, jackets }]   the jackets that may stand there, the best first · tools [what]. A tractor's driver is part of it
 //   workMs   what it takes, without the way there · dueMs   so long after it was asked for it has to be done, where nothing that flies sets a time
 //   more     so many others come along where they are free, posts `id`2, `id`3 …: a pilot is led from one to the next
 //   mostMs   it is broken off after so long, null: its flow alone ends it · safe   the flow that comes first when it is broken off at work
 //   isStandby   its people wait: a job of the lane NOW may have them · isFixed   they are nobody else's until its flow ends
+//   least    so few it takes to go on when one is called away
 //   names    whom a flow means with words like `all walkers`
 
 const M = 60_000;
 const YELLOW = ['YELLOW'], BROWN = ['BROWN', 'GREEN'], HANDS = ['GREEN', 'WHITE', 'BROWN'], WATCH = ['WHITE', 'GREEN', 'BROWN'];
+const ANYBODY = ['YELLOW', 'BROWN', 'WHITE', 'GREEN'];
 const post = (id, jackets) => ({ id, jackets });
 const many = (id, n, jackets) => Array.from({ length: n }, (_, i) => post(`${id}${i + 1}`, jackets));
 
@@ -30,6 +32,7 @@ const KINDS = Object.freeze({
   WATCH: { mostMs: 10 * M, lane: 'PLANNED', posts: many('watcher', 2, WATCH), tools: [], workMs: 3 * M, dueMs: 5 * M, names: { 'both watchers': ['watcher1', 'watcher2'] } },
   U: { mostMs: 10 * M, safe: 'HOSE', lane: 'PLANNED', posts: [post('hose', HANDS), post('port', HANDS)], tools: ['HOSE'], workMs: 4 * M, dueMs: 15 * M, names: { 'hose man': ['hose'] } },
   L: { mostMs: 12 * M, lane: 'PLANNED', posts: many('loader', 2, HANDS), tools: ['CART'], workMs: 5 * M, dueMs: 20 * M, names: { cart: ['CART'], 'both loaders': ['loader1', 'loader2'] } },
+  ...Object.fromEntries(['BREAK', 'TALK', 'LOOK', 'CHAINS', 'FETCH', 'VIEW', 'BYTUG'].map(id => [id, { mostMs: 12 * M, lane: 'IDLE', least: id === 'TALK' ? 2 : 1, posts: [post('mate', ANYBODY)], tools: [], workMs: 0, dueMs: 0, names: {} }])),
   FOD: { mostMs: 15 * M, lane: 'PLANNED', posts: [...many('line', 4, YELLOW), ...many('row', 12, HANDS)], more: { most: 24, jackets: HANDS, id: 'walker' }, tools: [], workMs: 7 * M, dueMs: 20 * M, names: {} },
 });
 

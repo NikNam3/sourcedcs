@@ -12,7 +12,7 @@ const M = require('./movers.js');
 const T = require('./tows.js');
 const W = require('./way.js');
 const { TYPES } = require('./types.js');
-const { NEED_M, BAR_M, SIDEWAYS, noseOf, apart, awayFrom, standingOn, roomOnDeck, beside, onBar } = require('./crew-near.js');
+const { NEED_M, BAR_M, HOOKED, noseOf, apart, awayFrom, standingOn, roomOnDeck, beside, onBar } = require('./crew-near.js');
 const { crewAt } = require('./tow-track.js');
 const P = require('./pilot-way.js');
 
@@ -62,7 +62,7 @@ function postsAt(deck, jet, job, now, isReached = () => true) {
     return p;
   };
   const [director, left, right] = job.people, mostRoom = (list) => list.reduce((best, p) => { const m = Math.min(...[...others, jet].map(o => awayFrom(o, p))); return !best || m > best.m ? { p, m } : best; }, null).p;
-  const tugs = SIDEWAYS.map(deg => onBar(jet, deg)), tug = pick(tugs, NEED_M.tug, 'TUG') ?? pick(tugs, 1.2, 'TUG');
+  const tugs = HOOKED.map(deg => onBar(jet, deg)), tug = pick(tugs, NEED_M.tug, 'TUG') ?? pick(tugs, 1.2, 'TUG');
   return { [job.tug]: tug, [director]: pick(directorPosts(jet), NEED_M.person, 'DIRECTOR') ?? pick(handlerPosts(jet, 1).slice(3), NEED_M.person, 'DIRECTOR') ?? mostRoom(directorPosts(jet)),
     [left]: pick([...handlerPosts(jet, -1), ...handlerPosts(jet, 1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, -1)), [right]: pick([...handlerPosts(jet, 1), ...handlerPosts(jet, -1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, 1)) };
 }
