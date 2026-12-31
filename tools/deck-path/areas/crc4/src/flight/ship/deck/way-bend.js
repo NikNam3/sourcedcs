@@ -25,10 +25,10 @@ const joined = (parts) => parts.filter(l => l.length > 1).reduce((out, leg) => {
 const turnedBy = (legs) => legs.reduce((sum, leg) => sum + leg.slice(1).reduce((d, p, i) => d + Math.abs(bendOf(leg[i].h, p.h)), 0), 0);
 const priceOf = (legs) => legs.reduce((sum, leg) => sum + G.lengthOf(leg) * (isPushed(leg) ? PUSHED : 1) + STOP_M, -STOP_M) + turnedBy(legs) * PER_DEG;
 
-/** The line with a point every two metres: { f, r, h: which way it goes there, m: how far along, k: the corner behind it }. */
+/** The line with a point every two metres: { f, r, h: which way it goes there, m: how far along, k: the corner behind it, isCorner: it is that corner, where the line goes on another way }. */
 function pointsOf(row) {
   const out = []; let m = 0;
-  for (let k = 1; k < row.length; k += 1) { const h = course(row[k - 1], row[k]), long = G.gap(row[k - 1], row[k]), n = Math.max(1, Math.round(long / POINT_M)); for (let i = k === 1 ? 0 : 1; i <= n; i += 1) out.push({ ...onward(row[k - 1], h, long * i / n), h, m: m + long * i / n, k }); m += long; }
+  for (let k = 1; k < row.length; k += 1) { const h = course(row[k - 1], row[k]), long = G.gap(row[k - 1], row[k]), n = Math.max(1, Math.round(long / POINT_M)); for (let i = k === 1 ? 0 : 1; i <= n; i += 1) out.push({ ...onward(row[k - 1], h, long * i / n), h, m: m + long * i / n, k, isCorner: i === n && k < row.length - 1 }); m += long; }
   return out;
 }
 
@@ -49,7 +49,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
     if (at.on.off < BESIDE_M) for (const way of want ? [want] : [1, -1]) {
       if (Math.abs(bendOf(way > 0 ? at.p.h : at.p.h + 180, at.on.h)) > OFF_DEG) continue;
       const tries = [];
-      const aims = []; for (const ahead of AHEAD_M) { const x = window.find(p => p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
+      const aims = []; for (const ahead of AHEAD_M) { const x = window.find(p => !p.isCorner && p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
       if (end && end.m - at.on.m < END_M) aims.push({ x: end, goal: end.place });
       for (const { x, goal } of aims) { for (const radius of [7, 11, 16]) for (const c of way > 0 ? t.curvesTo(at.p, goal, radius) : t.curvesTo(goal, at.p, radius)) { const deg = Math.abs(c.first) + Math.abs(c.last); if (deg > ROUND_DEG) continue; tries.push({ c, x, goal, cost: at.cost + (c.straight + rad(deg) * radius) * dearer(way) + deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - x.m) * dearer(way) }); } }
       if (log) log.aims += tries.length;

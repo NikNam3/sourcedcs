@@ -10,6 +10,8 @@ function narrowAt(a, row, stubs) { const q = queryOf(a), bad = [], own = TYPES[a
   const n = Math.max(1, Math.ceil(Math.hypot(x.f - y.f, x.r - y.r) * 2)); for (let k = 0; k <= n; k += 1) { const p = { f: x.f + (y.f - x.f) * k / n, r: x.r + (y.r - x.r) * k / n }; if (L.freeAt(q, p, half) < half - 0.1) bad.push(p); } } return bad; }
 globalThis.vertexCore = {
   halfOf, narrowAt, lines: (a) => [...L.linesOf(queryOf(a))].map(({ row, cost, stubs }) => ({ row, cost, stubs })),
+  /** The way of the finder before the line. */
+  old: (a) => W.findWay(queryOf(a)),
   find(a, row, stubs, isTold = true) { const log = isTold ? { steps: [], last: {} } : null, t0 = performance.now(), x = W.lineWay({ ...queryOf(a), lines: [{ row, stubs, cost: 0 }], log }); return { legs: x.legs, ms: performance.now() - t0, steps: log?.steps ?? null, isNarrow: narrowAt(a, row, stubs).length > 0, m: x.legs ? W.lengthOf(x.legs) : 0 }; },
 };
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = ({ data: d }) => { const x = vertexCore.find(d.a, d.row, d.stubs, d.isTold); postMessage({ ...x, id: d.id, n: d.n }); };
