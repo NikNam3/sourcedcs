@@ -31,9 +31,13 @@ module.exports = (CRC) => {
       const near = rest.filter(q => by.has(q) || gap(q, p) < 26).filter(q => q.round <= p.round).filter(q => !waitsFor(p, q)).sort((a, b) => gap(b, p) - gap(a, p)), here = rest.filter(q => (!near.includes(q) && q.round >= p.round) || waitsFor(p, q)); // those it waits for stand there for sure
       for (const q of near) if (waitsFor(q, p)) continue; else if (isIn(p, [...here, q])) here.push(q); else q.after.push(p.no);
     }
+    // Filled from the back (the human, 2026-12-31): of those that stand side by side, however many, whoever gets out later is put there first.
+    const group = all.map((_, no) => no), rootOf = (no) => (group[no] === no ? no : rootOf(group[no]));
+    for (const p of all) for (const q of all) if (q.no > p.no && gap(p, q) < GROUP_M) group[rootOf(q.no)] = rootOf(p.no);
+    for (const p of all) for (const q of all) if (q.round > p.round && rootOf(q.no) === rootOf(p.no) && !p.after.includes(q.no)) p.after.push(q.no);
     return all;
   }
-  const TURN_S = 20, EDGE_M = 11, isInner = (plan, p) => G.toEdge(plan.hull, p) > EDGE_M;
+  const GROUP_M = 15, TURN_S = 20, EDGE_M = 11, isInner = (plan, p) => G.toEdge(plan.hull, p) > EDGE_M;
   const middle = (plan, no) => { const o = plan.elevators[no].opening; return { f: o.reduce((s, p) => s + p[0], 0) / o.length, r: o.reduce((s, p) => s + p[1], 0) / o.length }; };
   function assign(plan, jets, places, lifts) {
     const to = {};
