@@ -147,9 +147,9 @@ function lineBetween(scene, { from, to, type }, given = [], farther = [0, 0]) {
   const over = (x, y) => { const its = seen.get(x) ?? seen.set(x, new Map()).get(x); if (!its.has(y)) its.set(y, crossed(x, y)); return its.get(y); }; // a piece looked at before stays as it was
   const isStraightOut = (i) => row[i - 1].place && i === row.length - 1 || row[i].place && i === 1; // from a place to its own corner: looked at when that was moved
   const steep = (x, y) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : null);
-  /** The jet's own corner: ahead of its place or back, as soon as there is room. */
+  /** The jet's own corner: ahead of its place or back, out of the jet itself as any other is out of whom it passes, and there is room. */
   function ownMoved(p, side) {
-    const way = p.place.h + (side > 0 ? 0 : 180), o = outTo(onward(p.place, way, p.least), way, [], STUB_M - p.least), m = o && p.least + o.m; if (!o) return null;
+    const way = p.place.h + (side > 0 ? 0 : 180), least = Math.max(p.least, spanOf(jetShape({ ...p.place, type }, 'OWN'), p.place.f, p.place.r, Math.cos(rad(way)), Math.sin(rad(way)), half, STUB_M) ? t1 : 0), o = outTo(onward(p.place, way, least), way, [], STUB_M - least), m = o && least + o.m; if (!o) return null;
     if (m < SLACK_M) return { ...p, m: 0 }; const c = onward(p.place, way, m); return isOutOf(p.place, c, half * TYPES[type].halfWidthM / (TYPES[type].halfWidthM + SPARE_M)) ? { ...p, ...c, m } : null;
   }
   /** Any other: square to the straight line, or to a steep piece if that is the shorter. */
