@@ -1,0 +1,5 @@
+// node runflow.cjs <out dir> <seeds> <seconds each> [threads] [limit s] [BRL]   plans of the three respots, low priority
+const fs=require('fs'),os=require('os'),{spawn}=require('child_process');process.chdir(__dirname);const [,,d,n,s,N=14,limit=240,which='BRL']=process.argv,A={B:['approved/LAUNCH-1.json','trial/BOTH-02.json'],R:['approved/LAUNCH-1.json','trial/RECOVERY-122.json'],L:['approved/RECOVERY-2.json','ends/LAUNCH-91.json']};fs.mkdirSync(d,{recursive:true});
+const jobs=[];for(let i=1;i<=+n;i++)for(const w of which)jobs.push([w,i]);const t0=Date.now();let run=0;
+const next=()=>{const j=jobs.shift();if(!j)return;run++;const[w,i]=j,c=spawn(process.execPath,['plan-order.cjs',process.cwd()+'/crc',...A[w],String(i),s,`${d}/${w}-${i}.json`],{timeout:limit*1000});try{os.setPriority(c.pid,19);}catch{}let o='',t=Date.now();c.stdout.on('data',x=>o+=x);c.stderr.on('data',x=>o+=x);c.on('close',k=>{fs.appendFileSync(d+'/log.txt',`${w}-${i} ${k===0?'':'NOT DONE '}${((Date.now()-t)/1000).toFixed(0)}s ${o.trim().slice(0,400)}\n`);run--;next();if(!run&&!jobs.length)console.log('all',((Date.now()-t0)/1000).toFixed(0),'s');});};
+for(let i=0;i<+N;i++)next();

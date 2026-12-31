@@ -1,0 +1,6 @@
+// node rank.cjs <dir> <B|R|L>   the plans by time, with their weights, and which weights go with quick ones
+const fs=require('fs'),[d,k]=process.argv.slice(2),l=fs.readdirSync(d).filter(f=>f.startsWith(k+'-')).map(f=>({f,...JSON.parse(fs.readFileSync(`${d}/${f}`))})),ok=l.filter(x=>!x.waiting.length).sort((a,b)=>a.endS-b.endS);
+console.log(k,l.length,'plans, not whole',l.length-ok.length,'| min',ok.map(x=>(x.endS/60).toFixed(1)).join(' '));
+for(const x of ok.slice(0,3))console.log('  ',x.f,(x.endS/60).toFixed(1),'min gave up',x.failed.length,JSON.stringify(x.weight,(a,b)=>typeof b==='number'?Math.round(b*10)/10:b));
+const w=ok.filter(x=>x.weight.near!==undefined),rank=v=>{const s=[...v].sort((a,b)=>a-b);return v.map(x=>s.indexOf(x))},cor=(a,b)=>{const m=x=>x.reduce((p,q)=>p+q,0)/x.length,A=m(a),B=m(b);return a.reduce((s,x,i)=>s+(x-A)*(b[i]-B),0)/Math.sqrt(a.reduce((s,x)=>s+(x-A)**2,0)*b.reduce((s,x)=>s+(x-B)**2,0))};
+console.log('   with the time:',['near','deep','frees','noise','below','middle','row','isStrict','chain','patience'].map(n=>n+' '+cor(rank(w.map(x=>Number(x.weight[n]))),rank(w.map(x=>x.endS))).toFixed(2)).join(' '),'gave up',cor(w.map(x=>x.failed.length),w.map(x=>x.endS)).toFixed(2));
