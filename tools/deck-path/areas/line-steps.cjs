@@ -3,15 +3,14 @@ const fs=require('fs'),Module=require('module'),D=`${__dirname}/crc4/src/flight/
 const C=globalThis.COUNT={far:0,near:0,edges:0};let list=[],last=0n;globalThis.TOLD=(step)=>{const now=process.hrtime.bigint();if(TOLD.isFull)list.push({...step(),far:C.far,near:C.near,edges:C.edges});else list.push(Number(now-last));C.far=C.near=C.edges=0;last=process.hrtime.bigint();};
 r("  let n = 0;\n  for (let i = 0, k = 0; k < rough.length;","  let n = 0; COUNT.far += rough.length / 3;\n  for (let i = 0, k = 0; k < rough.length;");
 r("  t0 = Infinity; t1 = -Infinity; const mm = m * m;","  COUNT.near += 1; COUNT.edges += e.length / 5; t0 = Infinity; t1 = -Infinity; const mm = m * m;");
-r("  return { half, crossed, isOutOf,","  TOLD(() => ({ t: 'scene', half, blocks: [...members.values()].filter(x => x.length > 1).map(x => x.map(o => o.who)) }));\n  return { half, crossed, isOutOf,");
-r("    const between = (isSpare)","    TOLD(() => ({ t: 'begins', as, bs, own }));\n    const between = (isSpare)");
+r("  return { half, crossed, outTo,","  TOLD(() => ({ t: 'scene', half, blocks: [...members.values()].filter(x => x.length > 1).map(x => x.map(o => o.who)) }));\n  return { half, crossed, outTo,");
 r("  for (let n = 0; n < ROUNDS; n += 1) {\n    const first","  TOLD(() => ({ t: 'straight', row: row.map(x => ({ ...x })) }));\n  for (let n = 0; n < ROUNDS; n += 1) {\n    const first");
 r("return v < u ? -1 : 1; }","TOLD(() => ({ t: 'side', who, its: its.map(c => c.who), x, y, u, v, to: [1, -1].map(side => its.map(c => { const o = moved(c, x, y, side); return o && { from: { f: c.f, r: c.r }, f: o.f, r: o.r, m: o.m }; })), row: row.map(p => ({ ...p })) })); return v < u ? -1 : 1; }");
 r("    if (c.m > 0) sides.set(block, side); row[i] =","    const was = row[i]; if (c.m > 0) sides.set(block, side); row[i] =");
 r("side: c.m > 0 || row[i].side ? side : 0 };","side: c.m > 0 || row[i].side ? side : 0 }; TOLD(() => ({ t: 'move', i, was: { f: was.f, r: was.r }, m: c.m, who: c.who, side, row: row.map(p => ({ ...p })) }));");
 r("      if (!isMore) return { mid","      TOLD(() => ({ t: 'check', isMore, row: row.map(p => ({ ...p })) })); if (!isMore) return { mid");
-r("const x = lineBetween(scene, a, b, given); if (!x) return null; const row =","const x = lineBetween(scene, a, b, given); if (!x) { TOLD(() => ({ t: 'none' })); return null; } const row =");
-r("if (!known.has(key)) { known.add(key);","TOLD(() => ({ t: 'pulled', was: [a, ...x.mid, b].length - 2, row })); if (!known.has(key)) { known.add(key);");
+r("const x = lineBetween(scene, from, to, given); if (!x) return null; const row =","const x = lineBetween(scene, from, to, given); if (!x) { TOLD(() => ({ t: 'none' })); return null; } const row =");
+r("if (!known.has(key)) { known.add(key);","TOLD(() => ({ t: 'pulled', was: x.mid.length, row })); if (!known.has(key)) { known.add(key);");
 const m=new Module(D+'way-line.js');m.filename=D+'way-line.js';m.paths=[];m._compile(s,D+'way-line.js');const {linesOf}=m.exports,{linesOf:plain}=require(D+'way-line.js'),plan=require(D+'plans/nimitz.js'),A=JSON.parse(fs.readFileSync(__dirname+'/vertex-asks.json'));
 const q=(a)=>({plan,from:a.from,to:a.to,type:a.type,others:a.jets.map(j=>({...j}))}),run=(a)=>{const x=q(a);list=[];C.far=C.near=C.edges=0;last=process.hrtime.bigint();const l=linesOf(x).next().value;return {l,list};};
 TOLD.isFull=true;const full=A.map(a=>run(a));TOLD.isFull=false;const N=300,times=A.map(()=>[]),whole=A.map(()=>[]);for(let n=0;n<N;n++)A.forEach((a,k)=>{const x=run(a).list;if(n>=100)times[k].push(x);const y=q(a),t=process.hrtime.bigint();plain(y).next();if(n>=100)whole[k].push(Number(process.hrtime.bigint()-t));});

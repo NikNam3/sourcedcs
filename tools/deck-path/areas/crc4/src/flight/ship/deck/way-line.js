@@ -1,18 +1,18 @@
 'use strict';
 
 // The line of a way, cheaply: straight pieces as wide as the jet and a metre more, from its place to the other. A hint for the way, not the way (way-bend.js). Pure.
-//   linesOf(q)   yields { row: [{ f, r }], cost, isTight, stubs: [bool, bool] } the cheapest first, then those past somebody on his other side; stubs: the first or last piece is straight out of its place
+//   linesOf(q)   yields { row: [{ f, r }], cost, isTight } the first, then those past one block on its other side, the cheapest first
 // A corner is put on each aircraft (and the island, and the edge) the straight line crosses; then from both ends inwards each is moved out to the nearer side, square to the straight line, until there is room.
 // Those with no room for it between them are one block: all of it is passed on one side, the one where the farthest move is the shorter.
-// Where a piece crosses somebody after that he gets a corner too, on the side he is passed on already. Out of a narrow place it first goes straight on, by the nose or the tail.
+// Where a piece crosses somebody after that he gets a corner too, on the side he is passed on already. At its place somebody may be parked nearer than a line allows: on the piece from there he may be as near as that, no nearer.
 // Nothing is tried out point by point: `spanOf` says from where to where a straight line is too near an outline, for a piece and for a corner that is moved.
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { trueFrom, WHOLE } = require('./outline.js');
 
-const SPARE_M = 0.5, OUT_M = 75, STUB_M = 34, ROUNDS = 40, BEND_M = 10, MORE_M = 8, PER_DEG = 0.15; // to each side; moved out at most; straight out at most; corners put at most; room more at a sharp corner, moved at most for it; a degree in metres
-const CLEAR_M = 18, GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // so far out it is past those beside it; let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
+const SPARE_M = 0.5, OUT_M = 75, FAR_M = 91, ROUNDS = 40, PER_DEG = 0.15; // to each side; moved out at most, looked at so far; corners put at most; a degree in metres
+const GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
 
 const rad = (d) => d * Math.PI / 180;
 const course = (a, b) => Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI;
@@ -111,31 +111,23 @@ function sceneOf(q, half) {
   const isNarrowOnce = (a, b) => { let its = a.narrow.get(b); if (its?.half !== half) { its = { half, is: isNarrow(a, b) }; a.narrow.set(b, its); } return its.is; };
   for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) { const a = all[i], b = all[j], m = a.reach + b.reach + 2 * half; if ((a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m && top(i) !== top(j) && !isThrough(q.others[i], q.others[j]) && isNarrowOnce(a, b)) block[top(j)] = top(i); }
   const blocks = new Map(q.others.map((o, i) => [o.id ?? i, top(i)])), blockOf = (who) => blocks.get(who) ?? who, members = new Map(); all.forEach((s, i) => { if (i < n) members.set(top(i), [...members.get(top(i)) ?? [], s]); });
+  // at its place somebody may be nearer than a line allows: on the piece from there he may be as near as that, no nearer
+  const byPlace = [q.from, q.to].map(e => new Map(all.flatMap(s => { const m = farOf(s, e); return m < half ? [[s, m - SLACK_M]] : []; })));
   /** Everybody a piece is too near to, in the order he comes, with the middle of where it is. */
   function crossed(x, y, m = half - SLACK_M) {
     const long = G.gap(x, y), out = []; if (long < SLACK_M) return out; const u = (y.f - x.f) / long, v = (y.r - x.r) / long;
-    const near = along(rough, x.f, x.r, u, v, m, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, x.f, x.r, u, v, m, long) && t1 > SLACK_M && t0 < long - SLACK_M) { const a = Math.max(0, t0), b = Math.min(long, t1), t = (a + b) / 2; out.push({ f: x.f + u * t, r: x.r + v * t, t, who: s.who }); } }
+    const near = along(rough, x.f, x.r, u, v, m, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]], need = Math.min(m, x === q.from ? byPlace[0].get(s) ?? m : m, y === q.to ? byPlace[1].get(s) ?? m : m); if (need > 0 && spanOf(s, x.f, x.r, u, v, need, long) && t1 > SLACK_M && t0 < long - SLACK_M) { const a = Math.max(0, t0), b = Math.min(long, t1), t = (a + b) / 2; out.push({ f: x.f + u * t, r: x.r + v * t, t, who: s.who }); } }
     return out.length > 1 ? out.sort((a, b) => a.t - b.t) : out;
   }
-  /** From p so far in a direction until there is room on the deck, behind the last of `mine`: { m, next: how far there is room then }, null: nowhere. */
+  /** From p so far in a direction until there is room on the deck, behind the last of `mine`: { m, }, null: nowhere. */
   function outTo(p, h, mine, most = OUT_M) {
     const u = Math.cos(rad(h)), v = Math.sin(rad(h)), spans = []; let m = 0;
-    const near = along(rough, p.f, p.r, u, v, half, most + 2 * MORE_M); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (!spanOf(s, p.f, p.r, u, v, half, most + 2 * MORE_M) || t1 <= 0) continue; spans.push([t0, t1]); if (t1 > m && mine.includes(s)) m = t1; }
+    const near = along(rough, p.f, p.r, u, v, half, FAR_M); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (!spanOf(s, p.f, p.r, u, v, half, FAR_M) || t1 <= 0) continue; spans.push([t0, t1]); if (t1 > m && mine.includes(s)) m = t1; }
     if (spans.length > 1) spans.sort((a, b) => a[0] - b[0]);
-    for (const [from, to] of spans) { if (from > m + SLACK_M) { if (isDeck({ f: p.f + u * m, r: p.r + v * m })) return m > most ? null : { m, next: from }; } if (to > m) m = to; }
-    return m <= most && isDeck({ f: p.f + u * m, r: p.r + v * m }) ? { m, next: Infinity } : null;
+    for (const [from, to] of spans) { if (from > m + SLACK_M) { if (isDeck({ f: p.f + u * m, r: p.r + v * m })) return m > most ? null : { m }; } if (to > m) m = to; }
+    return m <= most && isDeck({ f: p.f + u * m, r: p.r + v * m }) ? { m } : null;
   }
-  /** Whether a jet that needs `own` to each side can go straight from its place e to p: nobody comes nearer than that, or than he is at the place already. */
-  const isOutOf = (e, p, own) => { const long = G.gap(e, p), u = (p.f - e.f) / long, v = (p.r - e.r) / long; const near = along(rough, e.f, e.r, u, v, own, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, e.f, e.r, u, v, Math.min(own, farOf(s, e)) - SLACK_M, long) && t1 >= SLACK_M && t0 <= long - SLACK_M) return false; } return true; };
-  return { half, crossed, isOutOf, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
-}
-
-/** Where the line can begin, for each way out of a place the points to try in turn: the place itself when there is room round it; else straight on from it, by the nose and by the tail, as soon as there is room; else farther out, past those beside it.
- *  Straight out it needs the jet's own width, and no more than it has at the place: somebody may be parked nearer beside it. */
-function beginsAt(scene, e, own) {
-  const here = scene.outTo(e, e.h, []), isOut = (p) => scene.isOutOf(e, p, own), stub = (h, m) => ({ ...onward(e, h, m), isStub: true });
-  const out = [e.h, e.h + 180].map((h) => { const x = scene.outTo(e, h, [], STUB_M), m = x && x.m + SLACK_M, all = x ? [stub(h, m)] : []; if (!x || m < CLEAR_M) { const far = scene.outTo(stub(h, CLEAR_M), h, []); if (far && far.m === 0) all.push(stub(h, CLEAR_M)); } return all.filter(isOut); }).filter(all => all.length);
-  return here && here.m === 0 ? [[e], ...out.map(all => all.slice(1)).filter(all => all.length).map(all => Object.assign(all, { isSpare: true }))] : out;
+  return { half, crossed, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
 }
 
 /** One line between two places with room: { mid: [corners], sides }, null: none; `sides`: on which side which block is passed, given or found. */
@@ -145,8 +137,7 @@ function lineBetween({ half, crossed, outTo, blockOf, membersOf }, a, b, given) 
   const outOf = (x, y, side) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : h) + 90 * side; // square to the straight line, to the piece where that runs across it
   function moved(p, x, y, side) {
     const to = outOf(x, y, side), o = outTo(p, to, membersOf(p.who)); if (!o) return null;
-    const c = onward(p, to, o.m), more = Math.min(MORE_M, BEND_M * Math.sin(rad(Math.abs(bendOf(course(x, c), course(c, y)))) / 2), (o.next - o.m) / 2); // a sharp corner somewhat farther out
-    return { ...onward(p, to, o.m + (o.m > 0 ? more : 0)), who: p.who, m: o.m };
+    return { ...onward(p, to, o.m), who: p.who, m: o.m };
   }
   /** The side a block is passed on: every one of it that is crossed can be moved out there, and the farthest move is the shorter. */
   function sideOf(who, x, y) { const its = row.filter(c => c.isNew && blockOf(c.who) === blockOf(who)), [u, v] = [1, -1].map(side => its.reduce((m, c) => Math.max(m, moved(c, x, y, side)?.m ?? Infinity), 0)); return v < u ? -1 : 1; }
@@ -184,14 +175,12 @@ function* linesOf(q) {
   };
   for (const part of NARROWER) {
     const scene = sceneOf(q, (TYPES[type].halfWidthM + SPARE_M) * part), isTight = part < 1;
-    const take = (a, b, given) => { const x = lineBetween(scene, a, b, given); if (!x) return null; const row = [...(a.isStub ? [from] : []), ...pulled(scene, [a, ...x.mid, b]), ...(b.isStub ? [to] : [])].map(({ f, r }) => ({ f, r })), key = row.map(p => `${Math.round(p.f)},${Math.round(p.r)}`).join(); if (!known.has(key)) { known.add(key); all.push({ row, key, isTight, cost: costOf(row), stubs: [!!a.isStub, !!b.isStub] }); } return x; };
-    const own = TYPES[type].halfWidthM * part, as = beginsAt(scene, from, own), bs = beginsAt(scene, to, own);
-    const between = (isSpare) => { for (const x of as) for (const y of bs) if (isSpare === !!(x.isSpare || y.isSpare)) pair: for (const a of x) for (const b of y) { const l = take(a, b, []); if (!l) continue; for (const [who, side] of l.sides) others.push([take, a, b, [[who, -side]]]); break pair; } };
-    between(false); if (!all.length) between(true);
+    const take = (given) => { const x = lineBetween(scene, from, to, given); if (!x) return null; const row = pulled(scene, [from, ...x.mid, to]).map(({ f, r }) => ({ f, r })), key = row.map(p => `${Math.round(p.f)},${Math.round(p.r)}`).join(); if (!known.has(key)) { known.add(key); all.push({ row, key, isTight, cost: costOf(row) }); } return x; };
+    const first = take([]); if (first) for (const [who, side] of first.sides) others.push([take, [[who, -side]]]);
     if (all.length) break;
   }
   yield* all.splice(0).sort((x, y) => x.cost - y.cost);
-  for (const [take, a, b, given] of others) take(a, b, given); // only when none of those did
+  for (const [take, given] of others) take(given); // only when none of those did
   yield* all.sort((x, y) => x.cost - y.cost);
 }
 
