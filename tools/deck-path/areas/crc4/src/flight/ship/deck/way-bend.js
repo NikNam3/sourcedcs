@@ -49,6 +49,8 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
   const log = t.log && { what, from, seen: [], blocked: [], joins: [], isBackward, want, leftM: toM - m0, aims: 0 }; t.log?.steps.push(log); // for the page that shows it
   if (!window.length) return found; const straights = isOn ? straightsOf(pts).filter(z => z.toM > Math.max(past, m0) && z.fromM < Math.min(toM, m0 + 90)) : [];
   open.push(0, { p: from, way: 0, steer: 0, cost: 0, before: null, on: onLine(from) });
+  /** Between the places it came by; each such step is looked at once. */
+  const isWayClear = (s) => { for (let z = s; z.before; z = z.before) { z.isClear ??= t.isClear([[z.before.p, z.p]]); if (!z.isClear) return false; } return true; };
   let foundAt = 0;
   for (let n = 1; n <= looks && open.size;) {
     const at = open.pop(), key = keyOf(at.p, at.way); if (done.has(key)) continue;
@@ -74,7 +76,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
         const all = on ? on.every(t.isRoom) && on : t.placesOf(way > 0 ? at.p : goal, c, ARC_M, t.isRoom); if (!all) { log?.joins.push({ ...t.log.last }); continue; }
         const leg = on ? [at.p, ...on] : way > 0 ? [at.p, ...all.slice(0, -1), goal] : [at.p, ...all.slice(0, -1).reverse(), goal], legs = [];
         const steps = []; for (let s = at; s; s = s.before) steps.unshift(s); steps.forEach((s, i) => { if (!i) return; if (i === 1 || s.way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(s.p); }); if (leg.length > 1) legs.push(leg);
-        if (!t.isClear(legs)) { log?.joins.push({ ...t.log.last }); continue; }
+        if (!t.isClear([leg]) || !isWayClear(at)) { log?.joins.push({ ...t.log.last }); continue; }
         found[way] = { legs: isBackward ? legs.map(l => l.slice().reverse()).reverse() : legs, place: goal, m: x.m, way, cost }; foundAt ||= n; break;
       }
     }

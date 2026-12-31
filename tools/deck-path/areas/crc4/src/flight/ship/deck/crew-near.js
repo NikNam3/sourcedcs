@@ -37,7 +37,8 @@ const beside = ({ f, r, h }, m, side) => { const a = h * Math.PI / 180; return {
 const onBar = (jet, deg) => { const w = beside(jet, WHEEL_M, 0), long = NOSE_M[typed(jet)] + BAR_M - WHEEL_M, a = (jet.h + deg) * Math.PI / 180; return { f: w.f + long * Math.cos(a), r: w.r + long * Math.sin(a) }; };
 
 /** From an aircraft to a tug { f, r, h }, 3.0 by 1.8 m: two circles over its four corners. */
-const tugAway = (o, p) => { const a = p.h * Math.PI / 180, x = 0.75 * Math.cos(a), y = 0.75 * Math.sin(a); return Math.min(awayFrom(o, { f: p.f + x, r: p.r + y }), awayFrom(o, { f: p.f - x, r: p.r - y })) - 1.17; };
+const TUG_HALF_M = 0.75, TUG_ROUND_M = 1.17, TUG_FROM_JET_M = 0.4; // a tug is two circles, so far from its middle and so wide; it keeps so far from a jet
+const tugAway = (o, p) => { const a = p.h * Math.PI / 180, x = TUG_HALF_M * Math.cos(a), y = TUG_HALF_M * Math.sin(a); return Math.min(awayFrom(o, { f: p.f + x, r: p.r + y }), awayFrom(o, { f: p.f - x, r: p.r - y })) - TUG_ROUND_M; };
 /** How the bar is turned with the tug there. */
 function barAngle(at, type, tug) { const w = beside(at, WHEEL_M, 0), deg = Math.atan2(tug.r - w.r, tug.f - w.f) * 180 / Math.PI - at.h; return Math.max(-80, Math.min(80, ((deg + 540) % 360 + 360) % 360 - 180)); }
 /** The angle nearest to straight with room for the tug, and among those as straight the nearest to the one it has. */
@@ -47,8 +48,10 @@ function tugAngle(deck, jet, others, has) {
 }
 /** Whether the tug has room at one of those angles, ahead of the nose unless told otherwise, by those that stand there and the edge. */
 function hasTugRoom(deck, jet, others, angles = HOOKED) {
-  const about = others.filter(o => G.gap(o, jet) < TUG_REACH_M);
-  return angles.some((deg) => { const p = onBar(jet, deg); return about.every(o => G.gap(o, p) > CLEAR_OF_M || tugAway(o, { ...p, h: jet.h + deg }) >= 0.4) && isTugOnDeck(deck.plan, p); });
+  let about = null; const { squares } = deck, isQuick = squares && !squares.hasPilots; // of these others (squares.js)
+  const isClearOf = (p, h) => { about ??= others.filter(o => G.gap(o, jet) < TUG_REACH_M); return about.every(o => G.gap(o, p) > CLEAR_OF_M || tugAway(o, { ...p, h }) >= TUG_FROM_JET_M); };
+  const isFar = (p, h) => { const x = TUG_HALF_M * Math.cos(h * Math.PI / 180), y = TUG_HALF_M * Math.sin(h * Math.PI / 180); return squares.isPointFar(p.f + x, p.r + y, TUG_FROM_JET_M + TUG_ROUND_M) && squares.isPointFar(p.f - x, p.r - y, TUG_FROM_JET_M + TUG_ROUND_M); };
+  return angles.some((deg) => { const p = onBar(jet, deg); return ((isQuick && isFar(p, jet.h + deg)) || isClearOf(p, jet.h + deg)) && isTugOnDeck(deck.plan, p); });
 }
 const ON_DECK = new WeakMap(); // plan -> by half a metre whether a tug has room to the edge: asked for every step of every way
 function isTugOnDeck(plan, p) {

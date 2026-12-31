@@ -7,13 +7,13 @@
 // Nothing is fixed before it can go (the human, 2026-12-31): a free tug takes the best of all pairs of a jet and a place of its type that go now; one that is stuck on the hook lets go and takes another.
 // One tug more than `tugs` stays free for a landing. Two on an elevator, and it is away for a ride.
 module.exports = (CRC) => {
-  const D = `${CRC}/src/flight/ship/deck/`, W = require(`${D}way.js`), G = require(`${D}geometry.js`), { onElevator, isTugged } = require('./fill.cjs')(CRC), { road, onRoad, posAt, tugOf, toJet, toTug, isDeck } = require('./road.cjs')(CRC), { hasTugRoom, tugAngle, awayFrom, SIDEWAYS } = require(`${D}crew-near.js`), { gapOf } = require(`${D}outline.js`);
+  const D = `${CRC}/src/flight/ship/deck/`, { squaresOf } = require(`${D}squares.js`), W = require(`${D}way.js`), G = require(`${D}geometry.js`), { onElevator, isTugged } = require('./fill.cjs')(CRC), { road, onRoad, posAt, tugOf, toJet, toTug, isDeck } = require('./road.cjs')(CRC), { hasTugRoom, tugAngle, awayFrom, SIDEWAYS } = require(`${D}crew-near.js`), { gapOf } = require(`${D}outline.js`);
   const HOOK_S = 15, UNHOOK_S = 15, // the bar is on already: twice as many bars as tugs that tow, their crews are at the next jets
      TUG_MS = 2.5, RIDE_S = 80, STEP_S = 5, NEAR_M = 42, PATIENCE_S = 25, PLACES = 4, MOST_ASIDE = 5, EFFORT = 60_000, rad = (d) => d * Math.PI / 180;
   const gap = (a, b) => Math.hypot(a.f - b.f, a.r - b.r), pos = ({ f, r, h }) => ({ f, r, h }), turn = (a, b) => Math.abs(((b - a) % 360 + 540) % 360 - 180);
 
   /** On its whole way the tug needs room beside those that stand there; at both ends it is ahead of the nose. */
-  const withTug = (plan, type, others, ends, isShut, by = null) => { const deck = { plan, jets: {}, teams: null }, tight = ends.filter(e => !hasTugRoom(deck, { ...pos(e), type }, others, SIDEWAYS)); return (p) => { if (isShut(p)) return true; if (p.h === undefined || !tight.every(e => gap(e, p) > 10) || hasTugRoom(deck, { ...p, type }, others, SIDEWAYS)) return false; if (by) { const t = tugOf({ ...p, type }); for (const x of others) if (gap(x, t) < 14 && toJet(x, t) < 3) by.add(x); } return true; }; };
+  const withTug = (plan, type, others, ends, isShut, by = null) => { const deck = { plan, jets: {}, teams: null, squares: squaresOf(others) }, tight = ends.filter(e => !hasTugRoom(deck, { ...pos(e), type }, others, SIDEWAYS)); return (p) => { if (isShut(p)) return true; if (p.h === undefined || !tight.every(e => gap(e, p) > 10) || hasTugRoom(deck, { ...p, type }, others, SIDEWAYS)) return false; if (by) { const t = tugOf({ ...p, type }); for (const x of others) if (gap(x, t) < 14 && toJet(x, t) < 3) by.add(x); } return true; }; };
   /** The way with how the bar is turned at each step. */
   const turned = (plan, type, legs, others) => { const all = legs.flatMap((leg, k) => leg.map(p => ({ p, k }))), near = (p) => others.filter(o => gap(o, p) < 28), costs = [], from = [];
     // the straightest bar that never swings through somebody: 30 degrees a step at the most, looked at for the whole way in one

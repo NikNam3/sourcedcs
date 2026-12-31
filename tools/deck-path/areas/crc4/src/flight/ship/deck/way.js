@@ -10,6 +10,7 @@
 // What a crew would do is tried first, the shortest first: straight out of its place, a curve, straight over the deck, a curve, and pushed back into the
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
+const { squaresOf } = require('./squares.js');
 const G = require('./geometry.js');
 const { byCircles } = require('./way-circles.js');
 const { byLine } = require('./way-bend.js');
@@ -315,7 +316,7 @@ function toldBy(log, one, rest) {
 
 /** Along the line (way-circles.js), always. Only what was searched is smoothed; turns and straights are smooth. */
 function lineWay(q) {
-  const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), smooth: (legs) => shortened(one, legs), count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
+  const one = { ...q, effort: undefined, squares: squaresOf(q.others) }, near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), smooth: (legs) => shortened(one, legs), count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
   found.notes = { ...found.notes, ...count };
   return { ...found, raw: found.legs, legs: rounded(found.legs && (found.isSmooth ? found.legs : shortened(one, found.legs))) };
 }

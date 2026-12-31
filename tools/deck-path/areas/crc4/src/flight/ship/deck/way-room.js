@@ -75,7 +75,7 @@ const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 const reachOf = (o) => Math.max(TOO_FAR_M, 2 * 5 + MOST_HALF_M + (isManned(o) ? MOST_SPREAD_M + FROM_PILOT_M : MOST_HALF_M + CORNER_M));
 
 /** Whether a jet may be at p. Between cold ones the true outlines count; beside what it is parked next to, at either end, it may be as near on its way. Beside a pilot's, or one left between the places (`isLoose`), only where it starts. */
-function roomFor({ plan, from, to, type, others, isShut, by, effort, apart = PLANNED_M }) {
+function roomFor({ plan, from, to, type, others, isShut, by, effort, squares, apart = PLANNED_M }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], isOn = onWheels({ plan, from, to });
   const all = others.map((o) => {
     const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], apart);
@@ -96,6 +96,7 @@ function roomFor({ plan, from, to, type, others, isShut, by, effort, apart = PLA
     if (!walls.length && !close.length) return true;
     const mine = circlesOf(p);
     if (walls.length && walls.some(w => mine.some(c => isWithin(w, c, byWall)))) return false;
+    if (squares && !squares.hasPilots && squares.isFar(p, type, apart)) return true;
     const isStart = G.gap(from, p) < BY_END_M;
     const i = close.find(n => isWithin(all[n].o, p, 2 * 5 + all[n].needed) && !isBeside(all[n], p, mine, isStart));
     if (i !== undefined) by?.add(others[i]);
@@ -104,13 +105,14 @@ function roomFor({ plan, from, to, type, others, isShut, by, effort, apart = PLA
 }
 
 /** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre. */
-function clearBetween({ plan, from, to, type, others, by, effort }) {
+function clearBetween({ plan, from, to, type, others, by, effort, squares }) {
   const isOn = onWheels({ plan, from, to });
   const all = others.map(o => (isManned(o) ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M)));
   const { of } = C.cellsOf(plan);
   const isClear = (p) => {
     if (effort) effort.left -= 1;
     if (!C.isInner(plan, of(p)) && !isOn(p)) return false;
+    if (squares?.isFar(p, type, APART_M)) return true;
     const i = C.nearOf(others, plan, of(p), reachOf).find(n => all[n] !== null && isWithin(others[n], p, TOO_FAR_M) && isNearer({ ...p, type }, others[n], all[n](p)));
     if (i !== undefined) by?.add(others[i]);
     return i === undefined;
