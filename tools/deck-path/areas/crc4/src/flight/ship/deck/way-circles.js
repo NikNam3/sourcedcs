@@ -9,7 +9,7 @@
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
-const { byLine, follow, pointsOf, joined } = require('./way-bend.js');
+const { byLine, follow, pointsOf, joined, isPushed } = require('./way-bend.js');
 
 const INSIDE_M = Object.freeze([25, 18, 13, 9, 7]), TURN_M = 7, WIDER_M = 9, PAST_M = Object.freeze([0, 3, 6, 10]), BACK_M = Object.freeze([10, 16, 24]); // turns inside; at a corner; so far past it; so far on it is back on the line
 const STEP_M = 0.75, SAME_DEG = 1, MORE_DEG = 85, LINES = 3, BEFORE_M = 16, DEEP = 6, TRIES = 200, AGAIN = 6, OUT_M = 14, LONG_M = 10, SPARE_M = 0.5; // a place every so often; no bend; turned more than the bend at most; lines tried; a search begins so far before its bend
@@ -99,27 +99,42 @@ function searched(notes, ...x) {
   const [, , p, m, to, o] = x, key = [notes.lines, o.what, p.f.toFixed(2), p.r.toFixed(2), p.h.toFixed(1), m.toFixed(2), to.toFixed(2), o.want, (o.past ?? 0).toFixed(2)].join(' ');
   if (!notes.made.has(key)) notes.made.set(key, search(...x)); return notes.made.get(key);
 }
-function search(...x) { const found = follow(...x); for (const f of Object.values(found)) for (const l of f.legs) l.isSearched = true; return found; }
+function search(...x) { const found = follow(...x.slice(0, 5), { ...x[5], isOn: true }); for (const f of Object.values(found)) for (const l of f.legs) l.isSearched = true; return found; }
 
-/** As round, with a search where no circle goes. */
-function along(t, line, a, b, gear, notes, deep = 0) {
-  const { row, pts, back, ms, long } = line, found = round(t, row, ms, a, b, gear, notes); if (found.legs) return found.legs; if (deep >= DEEP) return null;
-  const k = found.stuck ?? row.length - 1, isLast = ms[k] >= b.m - 0.05 || !ms.some((m, i) => i > k && m < b.m - 0.05 && i < row.length - 1);
-  if (isLast && b.isPlace && !(a.isPlace && !ms.some((m, i) => i < k && i && m > a.m + 0.05))) { // into its place: from there back to the line
-    const x = searched(notes, t, back, b.place, 0, long - a.m, { isBackward: true, want: -gear, what: 'goal', end: { place: a.place, m: long - a.m } })[-gear]; if (!x) return null;
-    if (long - x.m <= a.m + 0.05) return x.legs; const on = along(t, line, a, { place: x.place, m: long - x.m }, gear, notes, deep + 1); return on && [...on, ...x.legs];
+/** The way so far, `backM` shorter at its end, as far as it goes one way about: { legs, place, m } to begin a search from. */
+function cutBack(legs, a, backM, pts) {
+  const left = [...legs]; let place = a.place, by = 0;
+  while (left.length && by < backM && isPushed(left.at(-1)) === isPushed(legs.at(-1))) {
+    const leg = left.pop(); let i = leg.length - 1; while (i > 0 && by < backM) { by += G.gap(leg[i], leg[i - 1]); i -= 1; } place = leg[i];
+    if (i > 0) { const rest = leg.slice(0, i + 1); rest.isSearched = leg.isSearched; left.push(rest); }
   }
-  // up to there by circles; the search begins shortly before the bend, or where the last one ended, and is done anywhere on the line behind it
-  let n = k, from, first;
-  for (;;) {
-    const p = pts.findLast(z => z.m <= ms[n] - BEFORE_M && z.m > a.m + 1 && !z.isCorner); if (!p || !n) { from = a; first = []; break; }
-    from = { place: { f: p.f, r: p.r, h: gear > 0 ? p.h : p.h + 180 }, m: p.m }; const before = round(t, row, ms, a, from, gear, notes); if (before.legs) { first = before.legs; break; }
-    if (before.stuck === null || before.stuck >= n) { from = a; first = []; n = null; break; } n = before.stuck; // a bend before that one is in the way: that one first
+  const near = pts.filter(z => z.m <= a.m && z.m >= a.m - by - 1).reduce((n, z) => (!n || G.gap(z, place) < G.gap(n, place) ? z : n), null);
+  return { legs: left, place, m: by > 0 && near ? near.m : a.m };
+}
+
+/** As round, with a search where no circle goes: it begins BEFORE_M before the point where the jet gets stuck, on the way it came, and is done beside the line behind that point. */
+function along(t, line, a0, b0, gear, notes) {
+  const { row, pts, back, ms, long } = line, jet = (z) => ({ f: z.f, r: z.r, h: gear > 0 ? z.h : z.h + 180 }); let a = a0, b = b0, way = [...(a0.legs ?? [])], tail = [];
+  for (let n = 0; n <= DEEP; n += 1) {
+    const found = round(t, row, ms, a, b, gear, notes); if (found.legs) return [...way, ...found.legs, ...tail]; if (n === DEEP) return null;
+    const k = found.stuck ?? row.length - 1, isLast = ms[k] >= b.m - 0.05 || !ms.some((m, i) => i > k && m < b.m - 0.05 && i < row.length - 1);
+    if (isLast && b.isPlace && !(a.isPlace && !ms.some((m, i) => i < k && i && m > a.m + 0.05))) { // into its place: from there back to the line, past the last corner
+      const x = searched(notes, t, back, b.place, 0, long - a.m, { isBackward: true, want: -gear, what: 'goal', past: Math.min(long - a.m, long - ms[Math.min(k, row.length - 2)]), end: { place: a.place, m: long - a.m } })[-gear]; if (!x) return null;
+      if (long - x.m <= a.m + 0.05) return [...way, ...x.legs, ...tail]; b = { place: x.place, m: long - x.m }; tail = [...x.legs, ...tail]; continue;
+    }
+    // where it gets stuck: at a bend, or on the straight before it
+    let stuck = ms[k], c = k, from = null;
+    for (;;) {
+      const p = pts.findLast(z => z.m <= stuck - BEFORE_M && z.m > a.m + 1 && !z.isCorner); if (!p) break;
+      const before = round(t, row, ms, a, { place: jet(p), m: p.m }, gear, notes); if (before.legs) { from = { legs: [...way, ...before.legs], place: jet(p), m: p.m }; break; }
+      if (c !== null && before.stuck !== null && before.stuck < c) { c = before.stuck; stuck = ms[c]; continue; } // a bend before that one
+      if (c === null) break; c = null; stuck = pts.find(z => z.m > a.m && z.m <= stuck && !z.isCorner && !t.isNearRoom(jet(z)))?.m ?? a.m;
+    }
+    from ??= { ...cutBack(way, a, BEFORE_M - (stuck - a.m), pts), isPlace: a.isPlace };
+    const x = searched(notes, t, pts, from.place, from.m, b.m, { want: gear, what: from.isPlace ? 'start' : 'bend', past: Math.min(b.m, stuck), end: b })[gear]; if (!x) return null;
+    way = [...from.legs, ...x.legs]; if (x.m >= b.m - 0.05) return [...way, ...tail]; a = { place: x.place, m: x.m };
   }
-  const bad = n === null ? pts.findLast(z => z.m > a.m && z.m <= ms[k] && !z.isCorner && !t.isRoom({ f: z.f, r: z.r, h: gear > 0 ? z.h : z.h + 180 })) : null, behind = n === null ? bad?.m ?? a.m : ms[n]; // no bend: past the narrow place
-  const x = searched(notes, t, pts, from.place, from.m, b.m, { want: gear, what: from === a && a.isPlace ? 'start' : 'bend', past: Math.min(b.m, behind + 2), end: b })[gear]; if (!x || x.m <= a.m + 0.5) return null;
-  if (x.m >= b.m - 0.05) return [...first, ...x.legs];
-  const rest = along(t, line, { place: x.place, m: x.m }, b, gear, notes, deep + 1); return rest && [...first, ...x.legs, ...rest];
+  return null;
 }
 
 /**
@@ -162,7 +177,7 @@ function byCircles(q, t) {
       if (into) { const x = searched(notes, t, back, q.to, 0, long, { isBackward: true, want: -gear, what: 'goalTurn' })[-gear]; if (!x) continue; b = { place: x.place, m: long - x.m, legs: x.legs }; }
       if (out) { const x = searched(notes, t, pts, q.from, 0, long, { want: gear, what: 'startTurn' })[gear]; if (!x) continue; a = { place: x.place, m: x.m, legs: x.legs }; }
       if (a.m > b.m + 0.05) continue; const mid = along(t, all, a, b, gear, notes); if (!mid) continue;
-      notes.turned = out + into; return told({ legs: smoothed(t, [...a.legs, ...mid, ...b.legs]), isSmooth: true, line, notes });
+      notes.turned = out + into; return told({ legs: smoothed(t, [...mid, ...b.legs]), isSmooth: true, line, notes });
     }
   }
   const whole = byLine(q, t); return told({ ...whole, notes: { ...whole.notes, ...notes, isWhole: true } });

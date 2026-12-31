@@ -7,6 +7,7 @@
 
 const G = require('./geometry.js');
 const C = require('./cells.js');
+const { isBeside, onTo } = require('./way-on.js');
 const { linesOf, freeAt, course, bendOf, onward } = require('./way-line.js');
 const { moved, ARCS, TURN_M, TURN_DEG } = require('./way-search.js');
 
@@ -15,7 +16,7 @@ const RADII_M = Object.freeze([25, 18, 13, 9, 7]), ARC_M = 1.5, SHARP_DEG = Numb
 const LOOKS = Number(process.env.LK ?? 300), MORE = Number(process.env.MO ?? 60), AHEAD_M = Object.freeze([5, 10, 17, 26]), BESIDE_M = 14, OFF_DEG = 75, ROUND_DEG = 150; // places a search looks at; and so many more once it is on the line; on to it so far ahead; from so near it, so nearly along it, turning so much
 const BEFORES_M = (process.env.BE ?? '16').split(',').map(Number), END_M = 40; // a corner is begun so far before it, the first that does; the end is aimed at from so near
 const IS_ALL = process.env.AL === '1';
-const SHORT_M = 80, SAME_DEG = 2;
+const RADII_ON_M = Object.freeze([7, 11, 16]), SHORT_M = 80, SAME_DEG = 2;
 const ROUND = Number(process.env.RO ?? 1.5); // a jet that points the other way has that much farther to go: so many times its tightest curve
 const HASTE = 1.2, STEER = 0.4, CURVE = 0.12, IS_BOTH = process.env.BO === '1', LINES = Number(process.env.LN ?? 3), SPOTS = 5, SPOT_M = 10;                   // begun so far before a corner
 
@@ -33,14 +34,14 @@ function pointsOf(row) {
   return out;
 }
 
-/** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
-function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS } = {}) {
+/** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isOn`: done where it is beside the line and along it, behind `past`, and gets on to it from there; no points ahead are aimed at. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
+function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false } = {}) {
   if (looks > 1 && t.count) { t.count.searches += 1; t.count.by[what || 'corner'] = (t.count.by[what || 'corner'] ?? 0) + 1; }
   const open = C.createHeap(), done = new Set(), best = new Map(), found = {}, dearer = (way) => ((way < 0) !== isBackward ? PUSHED : 1), window = pts.filter(p => p.m > m0 - 15 && p.m < m0 + 90);
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const onLine = (p) => { let n = 0, least = Infinity; for (let i = 0; i < window.length; i += 1) { const d = (window[i].f - p.f) ** 2 + (window[i].r - p.r) ** 2; if (d < least) { least = d; n = i; } } return { ...window[n], off: Math.sqrt(least) }; };
   const log = t.log && { what, from, seen: [], blocked: [], joins: [], isBackward, want, leftM: toM - m0, aims: 0 }; t.log?.steps.push(log); // for the page that shows it
-  if (!window.length) return found;
+  if (!window.length) return found; const cornerOf = (on) => pts.findLast(z => z.k === on.k).m;
   open.push(0, { p: from, way: 0, steer: 0, cost: 0, before: null, on: onLine(from) });
   let foundAt = 0;
   for (let n = 1; n <= looks && open.size;) {
@@ -51,15 +52,19 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
     if (at.on.off < BESIDE_M) for (const way of want ? [want] : [1, -1]) {
       if (Math.abs(bendOf(way > 0 ? at.p.h : at.p.h + 180, at.on.h)) > OFF_DEG) continue;
       const tries = [];
-      const aims = []; for (const ahead of AHEAD_M) { const x = window.find(p => !p.isCorner && p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
+      const aims = []; if (!isOn) for (const ahead of AHEAD_M) { const x = window.find(p => !p.isCorner && p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
       if (end && end.m - at.on.m < END_M) aims.push({ x: end, goal: end.place });
       for (const { x, goal } of aims) { for (const radius of [7, 11, 16]) for (const c of way > 0 ? t.curvesTo(at.p, goal, radius) : t.curvesTo(goal, at.p, radius)) { const deg = Math.abs(c.first) + Math.abs(c.last); if (deg > ROUND_DEG) continue; tries.push({ c, x, goal, cost: at.cost + (c.straight + rad(deg) * radius) * dearer(way) + deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - x.m) * dearer(way) }); } }
+      if (isOn && isBeside(at.p, at.on, way)) for (const radius of RADII_ON_M) {
+        const on = onTo(at.p, at.on, way, radius), m = on && at.on.m + on.onM; if (!on || m <= past || m > Math.min(toM, cornerOf(at.on)) || m <= m0) continue;
+        tries.push({ on: on.places, x: { m }, goal: on.places.at(-1) ?? at.p, cost: at.cost + on.long * dearer(way) + on.deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - m) * dearer(way) });
+      }
       if (log) log.aims += tries.length;
-      for (const { c, x, goal, cost } of tries.sort((a, b) => a.cost - b.cost)) {
+      for (const { c, on, x, goal, cost } of tries.sort((a, b) => a.cost - b.cost)) {
         if (found[way] && cost >= found[way].cost) break;
-        const all = t.placesOf(way > 0 ? at.p : goal, c, ARC_M, t.isRoom); if (!all) { log?.joins.push({ ...t.log.last }); continue; }
-        const leg = way > 0 ? [at.p, ...all.slice(0, -1), goal] : [at.p, ...all.slice(0, -1).reverse(), goal], legs = [];
-        const steps = []; for (let s = at; s; s = s.before) steps.unshift(s); steps.forEach((s, i) => { if (!i) return; if (i === 1 || s.way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(s.p); }); legs.push(leg);
+        const all = on ? on.every(t.isRoom) && on : t.placesOf(way > 0 ? at.p : goal, c, ARC_M, t.isRoom); if (!all) { log?.joins.push({ ...t.log.last }); continue; }
+        const leg = on ? [at.p, ...on] : way > 0 ? [at.p, ...all.slice(0, -1), goal] : [at.p, ...all.slice(0, -1).reverse(), goal], legs = [];
+        const steps = []; for (let s = at; s; s = s.before) steps.unshift(s); steps.forEach((s, i) => { if (!i) return; if (i === 1 || s.way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(s.p); }); if (leg.length > 1) legs.push(leg);
         if (!t.isClear(legs)) { log?.joins.push({ ...t.log.last }); continue; }
         found[way] = { legs: isBackward ? legs.map(l => l.slice().reverse()).reverse() : legs, place: goal, m: x.m, way, cost }; foundAt ||= n; break;
       }
@@ -141,4 +146,4 @@ function byLine(q, t) {
   return { legs: best?.legs ?? null, line: best?.line ?? shown, notes };
 }
 
-module.exports = { byLine, follow, pointsOf, joined };
+module.exports = { byLine, follow, pointsOf, joined, isPushed };
