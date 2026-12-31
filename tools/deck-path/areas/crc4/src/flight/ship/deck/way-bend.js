@@ -54,6 +54,8 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
   let foundAt = 0;
   for (let n = 1; n <= looks && open.size;) {
     const at = open.pop(), key = keyOf(at.p, at.way); if (done.has(key)) continue;
+    // room is looked for only where it goes on from; a place without it leaves its square to the next that comes there
+    if (at.before && !t.isRoom(at.p)) { log?.blocked.push([at.p.f, at.p.r, t.log.last.who]); best.delete(key); continue; }
     done.add(key); n += 1; log?.seen.push([at.p.f, at.p.r, at.p.h, at.before ? done.size : 0, at.before?.p.f ?? at.p.f, at.before?.p.r ?? at.p.r]);
     if (foundAt && n - foundAt > MORE) break;
     // on to the line from here
@@ -81,7 +83,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
       }
     }
     if (looks > 1) for (const arc of ARCS) {
-      const p = moved(at.p, arc, STEP), next = keyOf(p, arc.way); if (done.has(next)) continue; if (!t.isRoom(p)) { log?.blocked.push([p.f, p.r, t.log.last.who]); continue; }
+      const p = moved(at.p, arc, STEP), next = keyOf(p, arc.way); if (done.has(next)) continue;
       const cost = at.cost + STEP * dearer(arc.way) * (1 + CURVE * Math.abs(arc.steer)) + (at.way && at.way !== arc.way ? STOP_M : 0) + STEER * Math.abs(arc.steer - at.steer); if ((best.get(next) ?? Infinity) <= cost) continue;
       best.set(next, cost); const on = onLine(p), off = want ? Math.abs(bendOf(want > 0 ? p.h : p.h + 180, on.h)) : 0; open.push(cost + HASTE * (m0 + 90 - on.m + on.off + rad(off) * TURN_M * ROUND), { p, way: arc.way, steer: arc.steer, cost, before: at, on });
     }
