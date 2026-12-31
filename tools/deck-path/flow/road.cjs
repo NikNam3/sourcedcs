@@ -38,7 +38,7 @@ module.exports = (CRC) => {
          cost[m] = v; back[m] = n; open.push([v + (isAny ? 0 : gap(at(m), at(end))), m]); } }
     return whole();
   }
-  const mix = (a, b, u) => ({ f: a.f + (b.f - a.f) * u, r: a.r + (b.r - a.r) * u, h: a.h + (((b.h - a.h) % 360 + 540) % 360 - 180) * u, deg: (a.deg ?? 0) + ((b.deg ?? 0) - (a.deg ?? 0)) * u });
+  const mix = (a, b, u) => ({ f: a.f + (b.f - a.f) * u, r: a.r + (b.r - a.r) * u, h: a.h + (((b.h - a.h) % 360 + 540) % 360 - 180) * u, deg: (a.deg ?? 0) + ((b.deg ?? 0) - (a.deg ?? 0)) * u, th: (a.th ?? a.deg ?? 0) + ((b.th ?? b.deg ?? 0) - (a.th ?? a.deg ?? 0)) * u });
   function posAt(legs, s) { let left = s; for (const leg of legs) { left -= STOP_S; if (left < 0) return leg[0]; for (let i = 1; i < leg.length; i += 1) { const m = gap(leg[i - 1], leg[i]) / 2; if (left < m) return mix(leg[i - 1], leg[i], left / m); left -= m; } } return legs.at(-1).at(-1); }
-  return { road, onRoad, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.deg ?? 0) }) };
+  return { road, onRoad, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.th ?? p.deg ?? 0) }) };
 };

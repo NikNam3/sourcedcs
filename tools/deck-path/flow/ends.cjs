@@ -1,0 +1,4 @@
+// node ends.cjs <end.json …>   which places leave the tug no room with a straight bar (15 degrees either way), who is before the nose, and whether some order of parking still does it
+const fs=require('fs'),V=__dirname+'/crc',{tugOf,toJet}=require('./road.cjs')(V);
+for(const f of process.argv.slice(2)){const ps=JSON.parse(fs.readFileSync(f)).places.map((p,i)=>({...p,i:i+1})),by={};for(const p of ps){const g=tugOf({...p,deg:0,th:0});by[p.i]=ps.filter(q=>q!==p&&toJet(q,g)<.5).map(q=>q.i);}
+const both=ps.filter(p=>by[p.i].some(i=>by[i].includes(p.i)));console.log(f.split('/').pop(),ps.length,'places, tug shut in with all there:',ps.filter(p=>by[p.i].length).map(p=>`${p.i} ${p.type} ${p.f.toFixed(0)},${p.r.toFixed(0)} h${p.h.toFixed(0)} by ${by[p.i]}`).join(' | ')||'none','| each other:',both.map(p=>p.i).join()||'none');}

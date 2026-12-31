@@ -13,7 +13,6 @@ module.exports = (CRC) => {
   const gap = (a, b) => Math.hypot(a.f - b.f, a.r - b.r), pos = ({ f, r, h }) => ({ f, r, h }), turn = (a, b) => Math.abs(((b - a) % 360 + 540) % 360 - 180);
 
   /** On its whole way the tug needs room beside those that stand there; at both ends it is ahead of the nose. */
-  const withTug = (plan, type, others, ends, isShut, by = null) => { const deck = { plan, jets: {}, teams: null, squares: squaresOf(others) }, tight = ends.filter(e => !hasTugRoom(deck, { ...pos(e), type }, others, SIDEWAYS)); return (p) => { if (isShut(p)) return true; if (p.h === undefined || !tight.every(e => gap(e, p) > 10) || hasTugRoom(deck, { ...p, type }, others, SIDEWAYS)) return false; if (by) { const t = tugOf({ ...p, type }); for (const x of others) if (gap(x, t) < 14 && toJet(x, t) < 3) by.add(x); } return true; }; };
   function cheapest(cost) { // Hungarian method; rows <= columns
     const n = cost.length, m = cost[0].length, u = Array(n + 1).fill(0), v = Array(m + 1).fill(0), p = Array(m + 1).fill(0), way = Array(m + 1).fill(0);
     for (let i = 1; i <= n; i += 1) { p[0] = i; let j0 = 0; const least = Array(m + 1).fill(Infinity), used = Array(m + 1).fill(false);
@@ -24,7 +23,7 @@ module.exports = (CRC) => {
   }
   /** What each place has to wait for: `after`, the numbers of the places it would shut in. Worked out once for an end state. */
   function order(plan, places, out) {
-    const goals = [{ ...out }, { ...out, h: out.h + 180 }], isIn = (p, others, by) => isTugged(plan, p, others) && goals.some(g => F.find({ plan, from: g, to: pos(p), type: p.type, others, towed: [], by, isShut: withTug(plan, p.type, others, [g, p], () => false), effort: { left: EFFORT }, isTowable: legs => barOf(plan, p.type, legs, others) !== null })); // into it, not out of it: it is pushed back in
+    const goals = [{ ...out }, { ...out, h: out.h + 180 }], isIn = (p, others, by) => goals.some(g => F.find({ plan, from: g, to: pos(p), type: p.type, others, towed: [], by, isShut: () => false, effort: { left: EFFORT } })); // into it, not out of it: it is pushed back in
     const all = places.map((p, no) => ({ ...p, no, after: [] }));
     const waitsFor = (a, b, seen = new Set()) => a.after.some(n => n === b.no || (!seen.has(n) && waitsFor(all[n], b, seen.add(n)))); // however many stand between
     for (const p of all) {
@@ -97,9 +96,9 @@ module.exports = (CRC) => {
       if (withTows === true && !isQuick) { // the way as if nobody rolled is known; only if it meets one that does another is tried
         const way = wayTo(j, goal, 'STANDING'); if (!way || !isMeeting(j, way)) return way; return null; // it waits
       }
-      const others = withTows ? standing(j) : ahead(j), under = []; if (!isTugged(plan, j, others)) return null;
-      const shut = Object.keys(lifts).filter(no => lifts[no].awayUntil > now).join(), at = (o) => `${o.type}${o.f},${o.r},${o.h}`, by = new Set(), ends = [j, goal], q = { plan, from: pos(j), to: pos(goal), type: j.type, others, towed: under, by, isShut: withTug(plan, j.type, others, ends, isShut, by), isQuick, effort: { left: EFFORT }, isTowable: legs => barOf(plan, j.type, legs, others) !== null };
-      const withBar = (way) => (way ? barOf(plan, j.type, way, others) : null);
+      const others = withTows ? standing(j) : ahead(j), under = [];
+      const shut = Object.keys(lifts).filter(no => lifts[no].awayUntil > now).join(), at = (o) => `${o.type}${o.f},${o.r},${o.h}`, by = new Set(), q = { plan, from: pos(j), to: pos(goal), type: j.type, others, towed: under, by, isShut, isQuick, effort: { left: EFFORT } };
+      const withBar = (way) => (way ? barOf(j.type, way) : null);
       if (under.length) return withBar(F.find(q));
       // a way known from before is still good while it is open and those that kept a shorter one shut are still there; none, while all of those are
       const key = `${isQuick}|${at(j)}>${at({ ...pos(goal), type: '' })}|${shut}`, list = memo.get(key) ?? memo.set(key, []).get(key), here = new Set(others.map(at)), all = [...here].sort().join(';');
@@ -141,7 +140,7 @@ module.exports = (CRC) => {
         if (way) { const s = W.towedMs(way) / 1000; j.state = 'TOWED'; j.goal = job.to; Object.assign(job, { goS: now, thereS: now + s, freeS: now + s + UNHOOK_S, legs: way }); tows.push(job); t.at = tugOf({ ...job.legs.at(-1).at(-1), type: j.type }); t.freeS = job.freeS; t.job = null; lastS = Math.max(lastS, job.freeS); }
         else { const plain = wayTo(j, job.to, 'STANDING'); if (plain) for (const x of tugsMet(j, plain, true)) makeWay(x, j, plain); }
         if (!way && process.env.WHY && (now - job.hookS) % 20 < STEP_S) { const p = wayTo(j, job.to, 'STANDING'); console.log(now, j.id, 'tug', t.no, p ? `meets tugs ${[...tugsMet(j, p)].map(x => `${x.no}${isStill(x) ? ' idle' : x.job ? ` at ${x.job.id}` : x.move ? ' moving' : ' towing'}`)}` : `no way, ${isTugged(plan, j, standing(j)) ? '' : 'no tug room'}`); }
-        if (!way && now > job.hookS + (w.patience ?? PATIENCE_S)) { const by = new Set(), others = standing(j); F.find({ plan, from: pos(j), to: pos(job.to), type: j.type, others, towed: [], by, isShut: withTug(plan, j.type, others, [j, job.to], isShut), isQuick: true, effort: { left: EFFORT } }); failed.push({ id: j.id, type: j.type, tug: t.no, from: job.from, to: job.to, callS: job.callS, hookS: job.hookS, endS: now, tugFrom: job.tugFrom, road: job.road, by: [...by].map(o => jets.find(q => q !== j && gap(q.goal && q.state !== 'WAITS' ? q.goal : q, o) < 0.5)?.id).filter(Boolean).slice(0, 4) }); if (job.lift) lifts[job.lift].on = lifts[job.lift].on.filter(x => x !== j); j.goal = null; j.isGoingBelow = false; j.notUntil = now + 60; t.at = barAt(j); t.freeS = now + 20; t.job = null; } else if (!way) { j.state = 'CALLED'; } }
+        if (!way && now > job.hookS + (w.patience ?? PATIENCE_S)) { const by = new Set(), others = standing(j); F.find({ plan, from: pos(j), to: pos(job.to), type: j.type, others, towed: [], by, isShut, isQuick: true, effort: { left: EFFORT } }); failed.push({ id: j.id, type: j.type, tug: t.no, from: job.from, to: job.to, callS: job.callS, hookS: job.hookS, endS: now, tugFrom: job.tugFrom, road: job.road, by: [...by].map(o => jets.find(q => q !== j && gap(q.goal && q.state !== 'WAITS' ? q.goal : q, o) < 0.5)?.id).filter(Boolean).slice(0, 4) }); if (job.lift) lifts[job.lift].on = lifts[job.lift].on.filter(x => x !== j); j.goal = null; j.isGoingBelow = false; j.notUntil = now + 60; t.at = barAt(j); t.freeS = now + 20; t.job = null; } else if (!way) { j.state = 'CALLED'; } }
       const free = gang.filter(isStill); if (!free.length) continue;
       const waits = jets.filter(j => j.state === 'WAITS' && !(j.notUntil > now)); let can = [];
       const pairsOf = (isQuick) => { for (const j of waits) { if (can.filter(c => c.j === j).length) continue;
@@ -181,5 +180,5 @@ module.exports = (CRC) => {
     return { failed, moves, endS: Math.round(lastS), isDone: !waiting.length, waiting, tows: tows.map(({ jet, isOver: _, plain, deps, ...t }) => t), below: jets.filter(j => j.state === 'BELOW').map(j => ({ id: j.id, belowS: j.belowS })), kept: jets.filter(j => j.state === 'DONE' && !tows.some(t => t.id === j.id)).map(j => j.id), rides: Object.fromEntries(Object.entries(lifts).map(([no, l]) => [no, l.rides ?? []])) };
   }
   const isOver = (plan, no, p) => { const o = plan.elevators[no].opening, c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)); return [[8, 0], [4, 0], [0, 0], [-4, 0], [-8, 0], [-2, 4], [-2, -4]].some(([x, y]) => G.isInside(o, { f: p.f + x * c - y * s, r: p.r + x * s + y * c })); };
-  return { run, assign, order, withTug, turned: barOf, count: F.count };
+  return { run, assign, order, turned: barOf, count: F.count };
 };
