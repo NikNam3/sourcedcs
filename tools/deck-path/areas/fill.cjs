@@ -26,7 +26,7 @@ module.exports = (CRC) => {
   const PULL_R_M = 9, SLANT = 0.15;
   /** p, `m` metres on: straight, or in a curve to one side (k = 1 / radius). */
   const pulled = (p, m, k) => (k ? { ...p, ...at(p, [Math.sin(m * k) / k, (1 - Math.cos(m * k)) / k]), h: p.h + m * k * 180 / Math.PI } : { ...p, ...at(p, [m, 0]) });
-  const COST = { spare: 6, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: Number(process.env.TOW ?? 9) };
+  const COST = { spare: 30, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: Number(process.env.TOW ?? 9) };
 
   /** What each quarter of a square metre of the deck is, looked up from then on: 0 beside the ship, 1 nobody stands there, 2 jets may, 3 only when the rest is full; and the elevator it is on. */
   function groundOf(plan, areas, isFoul) {
