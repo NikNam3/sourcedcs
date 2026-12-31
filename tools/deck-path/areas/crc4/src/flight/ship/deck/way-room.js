@@ -75,10 +75,10 @@ const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 const reachOf = (o) => Math.max(TOO_FAR_M, 2 * 5 + MOST_HALF_M + (isManned(o) ? MOST_SPREAD_M + FROM_PILOT_M : MOST_HALF_M + CORNER_M));
 
 /** Whether a jet may be at p. Between cold ones the true outlines count; beside what it is parked next to, at either end, it may be as near on its way. Beside a pilot's, or one left between the places (`isLoose`), only where it starts. */
-function roomFor({ plan, from, to, type, others, isShut, by, effort }) {
+function roomFor({ plan, from, to, type, others, isShut, by, effort, apart = PLANNED_M }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], isOn = onWheels({ plan, from, to });
   const all = others.map((o) => {
-    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], PLANNED_M);
+    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], apart);
     const circles = hull.map(c => ({ ...c, needed: half + c.reach + (isOpen ? FROM_PILOT_M : CORNER_M), atStart: isOpen ? nearest(ends[0], [c]) - 0.2 : Infinity }));
     return { o, isOpen, least, circles, needed: Math.max(...circles.map(c => c.needed)) };
   });

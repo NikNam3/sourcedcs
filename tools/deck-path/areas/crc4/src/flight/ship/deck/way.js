@@ -11,6 +11,7 @@
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
 const G = require('./geometry.js');
+const { byCircles } = require('./way-circles.js');
 const { byLine } = require('./way-bend.js');
 const { splitWay } = require('./way-split.js');
 const { roomFor, clearBetween, turn, ahead } = require('./way-room.js');
@@ -314,7 +315,8 @@ function toldBy(log, one, rest) {
 
 /** Along the line (way-bend.js), always. */
 function lineWay(q) {
-  const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), found = byLine(one, q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near });
+  const one = { ...q, effort: undefined }, near = (from, to) => hybridWay({ ...one, from, to }), count = { searches: 0, by: {} }, tools = { ...(q.log ? toldBy(q.log, one, { curvesTo, placesOf, near }) : { isRoom: roomFor(one), isClear: clearBetween(one), curvesTo, placesOf, near }), isNearRoom: roomFor({ ...one, apart: 0.55 }), count }, found = (process.env.OLD ? byLine : byCircles)(one, tools);
+  found.notes = { ...found.notes, ...count };
   return { ...found, raw: found.legs, legs: rounded(found.legs && shortened(one, found.legs)) };
 }
 
