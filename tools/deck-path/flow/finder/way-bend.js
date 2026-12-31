@@ -41,7 +41,7 @@ function straightsOf(pts) {
 }
 
 /** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isOn`: done where it is beside the line and along it, behind `past`, and gets on to it from there; no points ahead are aimed at. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
-function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false } = {}) {
+function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false, onDry = null } = {}) {
   if (looks > 1 && t.count) { t.count.searches += 1; t.count.by[what || 'corner'] = (t.count.by[what || 'corner'] ?? 0) + 1; }
   const open = C.createHeap(), done = new Set(), best = new Map(), found = {}, dearer = (way) => ((way < 0) !== isBackward ? PUSHED : 1), window = pts.filter(p => p.m > m0 - 15 && p.m < m0 + 90);
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
@@ -91,6 +91,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
       best.set(next, cost); const on = onLine(p), off = want ? Math.abs(bendOf(want > 0 ? p.h : p.h + 180, on.h)) : 0; open.push(cost + HASTE * (m0 + 90 - on.m + on.off + rad(off) * TURN_M * ROUND), { p, way: arc.way, steer: arc.steer, cost, before: at, on });
     }
   }
+  if (!open.size && !foundAt) onDry?.(); // nothing left to go on from
   if (log) { log.found = Object.values(found).map(x => ({ legs: x.legs, m: x.m, way: x.way })); log.isUsedUp = !open.size; }
   return found;
 }

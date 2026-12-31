@@ -96,10 +96,12 @@ function round(t, row, ms, a, b, gear, notes) {
   return way ? { legs: [[from, ...way].filter((z, i, l) => !i || G.gap(z, l[i - 1]) > 0.02).map(flip)] } : { stuck };
 }
 
+const dryKey = (p, isBackward) => `${isBackward ? 'in' : 'out'} ${p.f.toFixed(2)},${p.r.toFixed(2)} ${mod(p.h).toFixed(1)}`;
 /** A search (way-bend.js), what it finds marked as searched; the same one is made once for a tow. */
 function searched(notes, ...x) {
   const [, , p, m, to, o] = x, key = [notes.lines, o.what, p.f.toFixed(2), p.r.toFixed(2), p.h.toFixed(1), m.toFixed(2), to.toFixed(2), o.want, (o.past ?? 0).toFixed(2)].join(' ');
-  if (!notes.made.has(key)) notes.made.set(key, search(...x)); return notes.made.get(key);
+  const at = dryKey(p, o.isBackward); if (notes.dry.has(at)) return {}; // from there a search gets nowhere, whatever the line
+  if (!notes.made.has(key)) notes.made.set(key, search(...x.slice(0, 5), { ...o, onDry: () => notes.dry.add(at) })); return notes.made.get(key);
 }
 function search(...x) { const found = follow(...x.slice(0, 5), { ...x[5], isOn: true }); for (const f of Object.values(found)) for (const l of f.legs) l.isSearched = true; return found; }
 
@@ -161,10 +163,10 @@ function turnPiece(t, { row, ms }, out) {
 /** The way as one: the pieces that were searched made smooth, each between its own ends. */
 const smoothed = (t, legs) => joined(legs.flatMap(l => (l.isSearched ? t.smooth([l]).map(x => x.map(p => ({ ...p, made: 'search' }))) : [l]))); // `made`: for the page that shows it
 
-const told = (x) => { delete x.notes.known; delete x.notes.sure; delete x.notes.made; return x; };
+const told = (x) => { delete x.notes.known; delete x.notes.sure; delete x.notes.made; delete x.notes.dry; return x; };
 
 function byCircles(q, t) {
-  const notes = { known: { 1: new Map(), '-1': new Map() }, sure: { 1: new Set(), '-1': new Set() }, made: new Map(), pieces: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; Object.assign(t, { from: q.from, to: q.to, scene: sceneOf(q, TYPES[q.type].halfWidthM + SPARE_M) }); let shown = null;
+  const notes = { known: { 1: new Map(), '-1': new Map() }, sure: { 1: new Set(), '-1': new Set() }, made: new Map(), dry: new Set(), pieces: 0, predicted: 0, tried: 0, lines: 0, turned: 0, isWhole: false, why: '', fails: {} }; Object.assign(t, { from: q.from, to: q.to, scene: sceneOf(q, TYPES[q.type].halfWidthM + SPARE_M) }); let shown = null;
   for (const line of linesOf(q)) {
     if (notes.lines >= LINES) break; notes.lines += 1; shown ??= line;
     const { row } = line, pts = pointsOf(row), long = pts.at(-1).m, back = pts.map(p => ({ ...p, h: p.h + 180, m: long - p.m })).reverse(), ms = row.map((_, k) => (k ? pts.findLast(p => p.k === k).m : 0)), all = { row, pts, back, ms, long };
@@ -176,12 +178,13 @@ function byCircles(q, t) {
     const isTurned = (gear) => [[q.from, pts[0].h], [q.to, pts.at(-1).h]].map(([e, h]) => (Math.abs(bendOf(e.h, h)) < 90 ? 1 : -1) !== gear);
     for (const gear of [1, -1].sort((a, b) => isTurned(a).filter(Boolean).length - isTurned(b).filter(Boolean).length)) {
       const [out, into] = isTurned(gear); let a = { place: q.from, m: 0, isPlace: true, legs: [] }, b = { place: q.to, m: long, isPlace: true, legs: [] };
-      if (into) { const x = searched(notes, t, back, q.to, 0, long, { isBackward: true, want: -gear, what: 'goalTurn' })[-gear]; if (!x) continue; b = { place: x.place, m: long - x.m, legs: x.legs }; }
       if (out) { const x = searched(notes, t, pts, q.from, 0, long, { want: gear, what: 'startTurn' })[gear]; if (!x) continue; a = { place: x.place, m: x.m, legs: x.legs }; }
+      if (into) { const x = searched(notes, t, back, q.to, 0, long, { isBackward: true, want: -gear, what: 'goalTurn' })[-gear]; if (!x) continue; b = { place: x.place, m: long - x.m, legs: x.legs }; }
       if (a.m > b.m + 0.05) continue; const mid = along(t, all, a, b, gear, notes); if (!mid) continue;
       notes.turned = out + into; return told({ legs: smoothed(t, [...mid, ...b.legs]), isSmooth: true, line, notes });
     }
   }
+  if (notes.dry.has(dryKey(q.from, false)) || notes.dry.has(dryKey(q.to, true))) return told({ legs: null, line: shown, notes: { ...notes, why: notes.dry.has(dryKey(q.from, false)) ? 'SHUT_IN_AT_START' : 'SHUT_OUT_AT_GOAL' } }); // no turn got it out or in, and no search
   const whole = byLine(q, t); return told({ ...whole, notes: { ...whole.notes, ...notes, isWhole: true } });
 }
 
