@@ -1,6 +1,6 @@
 'use strict';
 // The tugs: how big one is, where it drives without a jet, and where a tow and its tug are at each second. Pure.
-//   road(plan, from, to, at)   { way: [{ f, r, h }, …], s } round all that is there; `at(seconds)` { jets: [{ type, f, r, h }], tugs: [{ f, r, h }] }; `clearS` so long the end must stay free; null: no way
+//   road(plan, from, to, at)   { way: [{ f, r, h }, …], s } round all that is there; `at(seconds)` { jets: [{ type, f, r, h }], tugs: [{ f, r, h }], holes: [opening of an elevator that is away] }; `clearS` so long the end must stay free; null: no way
 //   onRoad(way, s) · posAt(legs, s)   { f, r, h[, deg] } so long after it set off: a tow stands STOP_S before each leg, `deg` how the bar is turned
 //   tugOf(p)                   where the tug is for a jet { type, f, r, h, deg }, and which way it points
 //   toJet(jet, tug) · toTug(tug, tug)   metres between them, negative: one is in the other
@@ -11,6 +11,8 @@ module.exports = (CRC) => {
   const two = (p) => { const a = (p.h ?? 0) * Math.PI / 180, x = AXIS_M * Math.cos(a), y = AXIS_M * Math.sin(a); return [{ f: p.f + x, r: p.r + y }, { f: p.f - x, r: p.r - y }]; };
   const toJet = (jet, tug) => (gap(jet, tug) > 15 ? gap(jet, tug) - 11 : Math.min(...two(tug).map(p => awayFrom(jet, p))) - ROUND_M);
   const toTug = (a, b) => (gap(a, b) > 8 ? gap(a, b) - 4 : Math.min(...two(a).flatMap(p => two(b).map(q => gap(p, q)))) - 2 * ROUND_M);
+  /** Whether a tug there is on an elevator (its `opening`), or a corner of it. */
+  const isTugOn = (opening, p) => G.isInside(opening, p) || G.toEdge(opening, p) < 1.75;
   const courseOf = (a, b) => Math.atan2(b.r - a.r, b.f - a.f) * 180 / Math.PI;
   const isDeckAt = (plan, p) => G.isInside(plan.hull, p) && G.toEdge(plan.hull, p) > 1.5 && !G.isInside(plan.island, p) && G.toEdge(plan.island, p) > 1.5;
   const halves = new WeakMap(), isDeck = (plan, p) => { let m = halves.get(plan); if (!m) halves.set(plan, m = new Map()); const f = Math.round(p.f * 2), r = Math.round(p.r * 2), k = f * 4096 + r; let v = m.get(k); if (v === undefined) m.set(k, v = isDeckAt(plan, { f: f / 2, r: r / 2 })); return v; }; // by half a metre
@@ -24,7 +26,7 @@ module.exports = (CRC) => {
     const there = (s) => { const k = Math.round(s * 4) / 4; if (!slots.has(k)) slots.set(k, all(k)); return slots.get(k); };
     // it may set off as near as it stands
     const own = there(0), byStart = Math.min(BY_END_M, Math.max(-0.6, Math.min(...own.jets.map(j => toJet(j, from)), ...own.tugs.map(t => toTug(t, from))) - 0.05));
-    const isFree = (p, s, more = 0) => { const x = there(s), need = gap(p, from) < 3 ? byStart : to && gap(p, to) < 3 ? BY_END_M : SAFE_M + more; return x.jets.every(j => Math.abs(j.f - p.f) > 13 || Math.abs(j.r - p.r) > 13 || toJet(j, p) >= need) && x.tugs.every(t => toTug(t, p) >= need); };
+    const isFree = (p, s, more = 0) => { const x = there(s), need = gap(p, from) < 3 ? byStart : to && gap(p, to) < 3 ? BY_END_M : SAFE_M + more; return !(x.holes?.length && gap(p, from) >= 0.5 && x.holes.some(o => isTugOn(o, p))) && x.jets.every(j => Math.abs(j.f - p.f) > 13 || Math.abs(j.r - p.r) > 13 || toJet(j, p) >= need) && x.tugs.every(t => toTug(t, p) >= need); };
     cost[start] = 0; let endAt = end;
     if (to && gap(from, to) < 0.5) return { way: [from, to], s: 0 };
     const whole = () => {
@@ -42,5 +44,5 @@ module.exports = (CRC) => {
   }
   const mix = (a, b, u) => ({ f: a.f + (b.f - a.f) * u, r: a.r + (b.r - a.r) * u, h: a.h + (((b.h - a.h) % 360 + 540) % 360 - 180) * u, deg: (a.deg ?? 0) + ((b.deg ?? 0) - (a.deg ?? 0)) * u, th: (a.th ?? 0) + ((b.th ?? 0) - (a.th ?? 0)) * u });
   function posAt(legs, s) { let left = s; for (const leg of legs) { left -= STOP_S; if (left < 0) { const { was } = leg[0]; return was ? mix({ ...leg[0], ...was }, leg[0], 1 + left / STOP_S) : leg[0]; } /* the tug drives round the nose */ for (let i = 1; i < leg.length; i += 1) { const m = gap(leg[i - 1], leg[i]) / 2; if (left < m) return mix(leg[i - 1], leg[i], left / m); left -= m; } } return legs.at(-1).at(-1); }
-  return { road, onRoad, driven, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.th ?? p.deg ?? 0) }) };
+  return { road, onRoad, driven, isTugOn, posAt, toJet, toTug, isDeck, tugOf: (p) => ({ ...onBar(p, p.deg ?? 0), h: p.h + (p.th ?? p.deg ?? 0) }) };
 };
