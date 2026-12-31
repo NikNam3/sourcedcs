@@ -1,0 +1,8 @@
+// every way that came nearer than 0.65 m, again, looked at every centimetre; what stands nearer at an end of it already does not count there
+const fs=require('fs'),B=process.cwd()+'/',WHO=require(B+'who.cjs')(B+'crc4'),D=B+'crc4/src/flight/ship/deck/',W=require(D+'way.js'),{turn}=require(D+'way-room.js'),O=require(D+'outline.js'),plan=require(D+'plans/nimitz.js'),withTug=require(B+'order.cjs')(B+'crc4').withTug,[,,F,m,n]=process.argv;
+const L=fs.readFileSync(F,'utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(r=>r.least<.65).filter((_,i)=>i%n==m);let bad=0,low=9;
+for(const r of L){const[f,no]=r.k.split(' '),o=JSON.parse(fs.readFileSync(f.replace(/\\/g,'/'))),t=[...o.tows].sort((a,b)=>a.goS-b.goS)[no-1],x=WHO(o,t).filter(y=>y.id!==t.id).map(y=>({...y})),l=W.lineWay({plan,from:t.from,to:t.to,type:t.type,others:x,towed:[],isShut:withTug(plan,t.type,x,[t.from,t.to],()=>false),effort:{left:6e4}});
+let g=9,who;const at=new Map(x.map(y=>[y,Math.min(O.gapOf({...t.from,type:t.type},y),O.gapOf({...t.to,type:t.type},y))]));
+for(const leg of l.legs)for(let i=1;i<leg.length;i++){const p=leg[i-1],e=leg[i],k=Math.ceil(Math.hypot(e.f-p.f,e.r-p.r)/.02);const near=x.filter(y=>Math.hypot(y.f-e.f,y.r-e.r)<23&&at.get(y)>=.52);if(near.length)for(let s=1;s<=k;s++){const z=s/k,q={f:p.f+(e.f-p.f)*z,r:p.r+(e.r-p.r)*z,h:p.h+turn(p.h,e.h)*z,type:t.type};for(const y of near)if(O.isNearer(q,y,Math.min(g,1.5))){const v=O.gapOf(q,y);if(v<g){g=v;who=y.id;}}}}
+low=Math.min(low,g);if(g<.5){bad++;console.log(r.k,'to',who,g.toFixed(3),'counted as',r.least);}}
+console.log('part',m,'looked at',L.length,'under 0.5:',bad,'least',low.toFixed(3));

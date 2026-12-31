@@ -25,7 +25,7 @@ const PLANNED_M = 1;        // so far apart a way is planned: it is looked at ev
 const LESS_M = 0.02;        // ways are kept to the centimetre
 const BY_END_M = 10;        // so far from an end of its way what is nearer there counts
 const TOO_FAR_M = 21;       // from middle to middle, wings folded
-const BETWEEN_M = 0.5;
+const BETWEEN_M = 0.5, TURNING_M = 0.25; // looked at so often on the way; in a turn, where the tail and the wings swing farther than its middle goes, more often
 const NEAR_END_M = 2;
 const FROM_EDGE_M = 8;      // one that stands with a wheel over the edge gets away from it on so many metres
 const INBOARD_M = 5;
@@ -104,7 +104,7 @@ function roomFor({ plan, from, to, type, others, isShut, by, effort, squares, ap
   };
 }
 
-/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre. */
+/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre, in a turn every quarter. */
 function clearBetween({ plan, from, to, type, others, by, effort, squares }) {
   const isOn = onWheels({ plan, from, to });
   const all = others.map(o => (isManned(o) ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M)));
@@ -119,7 +119,7 @@ function clearBetween({ plan, from, to, type, others, by, effort, squares }) {
   };
   return (legs) => legs.every(leg => leg.every((b, i) => {
     if (i === 0) return true;
-    const a = leg[i - 1], n = Math.ceil(G.gap(a, b) / BETWEEN_M), by = turn(a.h, b.h);
+    const a = leg[i - 1], by = turn(a.h, b.h), n = Math.ceil(G.gap(a, b) / (Math.abs(by) > 0.01 ? TURNING_M : BETWEEN_M));
     return Array.from({ length: n }, (_, k) => (k + 1) / n).every(x => isClear({ f: a.f + (b.f - a.f) * x, r: a.r + (b.r - a.r) * x, h: a.h + by * x }));
   }));
 }
