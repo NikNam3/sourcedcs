@@ -23,7 +23,7 @@ module.exports = (CRC) => {
   const isTugShut = (p, q) => { const l = LONG[p.type][0], m = at(p, [l + 3, 0]); return Math.hypot(m.f - q.f, m.r - q.r) < 14 && TUG.some(([x, y]) => trueFrom(q, at(p, [l + x, y]), 2) < TUG_FREE_M); };
   const isNoseShut = (p, q) => isShutFrom(p, q) || isShutFrom(q, p) || isTugShut(p, q) || isTugShut(q, p);
   const isShutFrom = (p, q) => { if (Math.abs(turn(p.h, q.h)) < 150) return false; const a = at(p, [LONG[p.type][0], 0]), b = at(q, [LONG[q.type][0], 0]), c = Math.cos(rad(p.h)), s = Math.sin(rad(p.h)), on = (b.f - a.f) * c + (b.r - a.r) * s, off = Math.abs((b.r - a.r) * c - (b.f - a.f) * s); return off < ACROSS_M && on < NOSES_M && on > -LONG[p.type][0]; };
-  const PULL_R_M = 9, SLANT = 0.15;
+  const LEANS = [0, 15, 30, 45], FAR_M = 60, PULL_R_M = 9, SLANT = 0.15;
   /** p, `m` metres on: straight, or in a curve to one side (k = 1 / radius). */
   const pulled = (p, m, k) => (k ? { ...p, ...at(p, [Math.sin(m * k) / k, (1 - Math.cos(m * k)) / k]), h: p.h + m * k * 180 / Math.PI } : { ...p, ...at(p, [m, 0]) });
   const COST = { spare: 30, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: Number(process.env.TOW ?? 9) };
@@ -76,17 +76,18 @@ module.exports = (CRC) => {
   }
   const isTip = (s) => !s.isInner && s.points.length < 70 && Math.abs(Math.cos(rad(s.points[Math.floor(s.points.length / 2)].deg))) > 0.95; // the bow's and the stern's end
   /** How a row may be turned: [name, heading at point k of n with `deg` inwards]. */
-  function turnsOf(s) {
+  // `lean`: so many degrees at the far ends of the deck, bow or stern, turned towards the way out, which is where `outF` is
+  function turnsOf(s, lean = 0, outF = 0) {
     const five = (h) => Math.round(h / 5) * 5, mid = s.points[Math.floor(s.points.length / 2)].deg;
     if (s.isInner) return [0, 180].flatMap(way => [0, 15, -15, 30, -30, 45, -45, 60, -60].map(x => [`${way}/${x}`, () => five(mid + way + x)]));
-    const bow = (b, x) => { const to = turn(b.deg, 0); return five(b.deg + Math.sign(to) * Math.min(x, Math.abs(to))); }, isStraight = !isTip(s) && Math.abs(Math.cos(rad(mid))) < 0.1 && s.points.every(b => Math.abs(turn(b.deg, mid)) < 12), all = (isStraight ? [0] : [0, 10, 20]).map(x => [`${x}`, b => bow(b, x)]); // at a straight side they stand straight
+    const bow = (b, x) => { const isFar = Math.abs(b.f - outF) > FAR_M, to = turn(b.deg, isFar && b.f > outF ? 180 : 0); return five(b.deg + Math.sign(to) * Math.min(isFar ? lean : x, Math.abs(to))); }, isStraight = !isTip(s) && Math.abs(Math.cos(rad(mid))) < 0.1 && s.points.every(b => Math.abs(turn(b.deg, mid)) < 12), all = (isStraight ? [0] : [0, 10, 20]).map(x => [`${x}`, b => bow(b, x), `${lean}`]); // at a straight side they stand straight
     if (isTip(s)) { const [a, z] = [s.points[0], s.points.at(-1)], sign = Math.sign(turn(mid, Math.atan2(z.r - a.r, z.f - a.f) * 180 / Math.PI)); all.push(['tip', (b, k, n) => five(mid + sign * (k < n / 2 ? 28 : -28))]); }
     return all;
   }
   /** Where one of that type stands at each half metre of a stretch, its tail as far over the side as its wheels allow, or its end at the border: worked out once. */
-  function spotsOf(s, type, [name, headingOf], may) {
+  function spotsOf(s, type, [name, headingOf, leaning = ''], may) {
     s.spots ??= {};
-    return s.spots[`${type}${name}`] ??= s.points.map((b, k) => {
+    return s.spots[`${type}${name}/${leaning}`] ??= s.points.map((b, k) => {
       const h = headingOf(b, k, s.points.length), [from, to] = s.isInner ? [LONG[type][0] - 1, LONG[type][0] + 5] : [2, 9], way = s.isInner ? b.deg : h;
       for (let t = from; t < to; t += 0.5) { const p = { type, f: b.f + t * Math.cos(rad(way)), r: b.r + t * Math.sin(rad(way)), h: ((h % 360) + 360) % 360 }, m = may(p); if (m) return { ...p, ...m }; }
       return null;
@@ -112,7 +113,7 @@ module.exports = (CRC) => {
     return out;
   }
 
-  function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, start = null, below = 0 }) {
+  function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, start = null, below = 0, outF = 0, keep = 1 }) {
     const onLift = (p) => Object.values(plan.elevators).some(e => G.isInside(e.opening, p)), riders = (start ?? []).filter(onLift).slice(0, below), stays = (start ?? []).filter(p => !riders.includes(p)); if (start) wing = stays.map(p => p.type);
     const may = groundOf(plan, areas, isFoul), all = stretches(plan), stops = [];
     // which stretches have room at all, and for how many of each
@@ -122,7 +123,7 @@ module.exports = (CRC) => {
     for (const type of new Set(wing)) for (let f = fs[0]; f < fs[1]; f += 2) for (let r = -40; r < 40; r += 2) for (let h = 0; h < 360; h += 15) { const p = { type, f, r, h }; const m = may(p); if (m) grid.push({ ...p, ...m }); } // where one may stand in the open
     const lanes = (p) => { const n = at(p, [LONG[p.type][0] + 3, 0]); return [0, 1, 1, 1][may.at(n)] + (may.at(n) === 1 ? 1 : 0); }; // its nose at free deck
     for (const p of grid) { p.look = lanes(p); p.shuts = Object.entries(plan.elevators).reduce((s, [no, e]) => s + (G.toEdge(e.opening, p) < 14 && p.on !== no ? COST.shutsLift[no] * 0.4 : 0), 0); }
-    let best = null, count = 0;
+    let best = null, count = 0; const tops = [];
     // The places are always the same ones, so what two of them mean to each other is worked out once.
     const ids = new Map(), idOf = (p) => { if (p.id === undefined) { const k = `${p.type}${p.f.toFixed(3)},${p.r.toFixed(3)},${p.h}`; if (!ids.has(k)) ids.set(k, ids.size); p.id = ids.get(k); } return p.id; }, pairs = new Map(), pulls = new Map(), shuts = new Map(), once = (map, k, fn) => { let v = map.get(k); if (v === undefined) { if (map.size > 4e6) map.clear(); v = fn(); map.set(k, v); } return v; }, two = (p, q) => idOf(p) * 2 ** 24 + idOf(q);
     const isShutPair = (p, q) => { const d = Math.hypot(p.f - q.f, p.r - q.r); return d < 28 && once(pairs, two(p, q), () => (d < 21 && isNearer(p, q, GAP_M)) || isNoseShut(p, q)); };
@@ -131,7 +132,7 @@ module.exports = (CRC) => {
     const pullsOf = (p) => once(pulls, idOf(p), () => (isTugged(plan, p, []) ? WAYS.reduce((n, w, i) => (w.every(at1 => may.isOnDeck(at1(p))) ? n | (1 << i) : n), 0) : 0));
     const pullsShut = (p, q) => once(shuts, two(p, q), () => WAYS.reduce((n, w, i) => (w.some(at1 => { const o = at1(p); return Math.hypot(o.f - q.f, o.r - q.r) < 21 && isNearer(o, q, PASS_M); }) ? n | (1 << i) : n), 0));
     for (let n = 0; n < tries && (n === 0 || performance.now() < until); n += 1) {
-count += 1; const placed = [], isFree = (p, more = []) => { for (const q of placed) if (isShutPair(p, q)) return false; for (const q of more) if (isShutPair(p, q)) return false; return true; }, groups = wing.reduce((o, t) => { (o[t] ??= []).push(t); return o; }, {}), isOut = (p, more = []) => { let free = pullsOf(p); for (const l of [placed, more]) for (const q of l) { if (!free) return false; if (Math.hypot(p.f - q.f, p.r - q.r) < 36) free &= ~pullsShut(p, q); } return free !== 0; }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
+const lean = LEANS[n % LEANS.length]; count += 1; const placed = [], isFree = (p, more = []) => { for (const q of placed) if (isShutPair(p, q)) return false; for (const q of more) if (isShutPair(p, q)) return false; return true; }, groups = wing.reduce((o, t) => { (o[t] ??= []).push(t); return o; }, {}), isOut = (p, more = []) => { let free = pullsOf(p); for (const l of [placed, more]) for (const q of l) { if (!free) return false; if (Math.hypot(p.f - q.f, p.r - q.r) < 36) free &= ~pullsShut(p, q); } return free !== 0; }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
       if (start) { const most = [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && may(p); if (m && (!m.isSpare || rnd() < 0.7) && isFree(p) && isOut(p)) { placed.push({ type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
       const order = [...stops.filter(s => !s.lift).sort(() => rnd() - 0.5)], lifted = liftNos.map(lift => ({ lift })).sort((a, b) => COST.lift[a.lift] - COST.lift[b.lift]);
       let cost = 0;
@@ -145,7 +146,7 @@ count += 1; const placed = [], isFree = (p, more = []) => { for (const q of plac
         const isWanted = (p) => (isSpare || !p.isSpare) && !p.on;
         if (s.lift) { const its = names.filter(x => left[x] > 0), pairs = [...its.flatMap(a => its.filter(b => b !== a || left[a] > 1).map(b => [a, b])), ...its.map(a => [a])].sort(() => rnd() - 0.5).sort((a, b) => b.length - a.length || (a[0] === a[1] ? 0 : 1) - (b[0] === b[1] ? 0 : 1)); for (const types of pairs) { const two = onElevator(plan, s.lift, types, may); if (!two || two.some(p => p.isSpare && !isSpare) || !two.every((p, k) => isFree(p, two.slice(0, k)) && isOut(p, two.slice(0, k)))) continue; for (const p of two) { placed.push({ ...p, row: i }); left[p.type] -= 1; } return; } return; }
         let bestRow = null;
-        for (const isBack of [false, true]) for (const turns of turnsOf(s)) for (const t of names.filter(x => left[x] > 0)) {
+        for (const isBack of [false, true]) for (const turns of turnsOf(s, lean, outF)) for (const t of names.filter(x => left[x] > 0)) {
           const types = [...Array(left[t]).fill(t), ...names.filter(x => x !== t).flatMap(x => Array(left[x]).fill(x))], row = rowAlong(s, turns, isBack, types, (p, o) => isFree(p, o) && isOut(p, o), may, isWanted);
           if (!row.length) continue; if (s.isInner && (isCrossed(row, i) || isAslant(row, s.area) || row.some(isSideways))) continue; const filled = row.reduce((x, p) => x + LONG[p.type][2] * 2, 0), score = filled - (new Set(row.map(p => p.type)).size - 1) * 4 - (s.isInner ? Math.abs(Number(turns[0].split('/')[1])) * SLANT : turns[0] === '0' || turns[0] === 'tip' ? 0 : 1.5) - (s.isInner && row.length < 2 ? 14 : 0) - (s.isInner && turns[0].startsWith('180') ? 8 : 0) + (turns[0] === 'tip' && row.length > 1 ? 4 : 0) + rnd() * 5;
           if (!bestRow || score > bestRow.score) bestRow = { row, score, turns };
@@ -157,6 +158,8 @@ count += 1; const placed = [], isFree = (p, more = []) => { for (const q of plac
       let open = null; // the spots in the open nobody stands at
       const near = (p, q, m) => Math.abs(p.f - q.f) < m && Math.abs(p.r - q.r) < m && Math.hypot(p.f - q.f, p.r - q.r) < m, noses = () => placed.map(q => [12, 16, 20].map(x => at(q, [x, 0])));
       const beside = (p, q) => q.row === 'inner' && q.h === p.h && near(p, q, 14) && Math.abs((p.f - q.f) * Math.cos(rad(p.h)) + (p.r - q.r) * Math.sin(rad(p.h)) + LONG[p.type][0] - LONG[q.type][0]) < 1.6;
+      // By a row in the middle one stands in line with it, or goes below (the human).
+      const isOffRow = (p) => { const by = placed.filter(q => q.isMiddle && near(p, q, 20)); return by.length > 0 && !by.some(q => q.h === p.h && Math.abs((p.f - q.f) * Math.cos(rad(p.h)) + (p.r - q.r) * Math.sin(rad(p.h))) < 2.5); };
       const inner = (isSpare, isOnLift) => {
         open = (open ?? grid.map(p => ({ ...p, by: 0, like: 0, odd: false }))).filter(p => isFree(p));
         for (const p of open) { p.by = placed.filter(q => near(p, q, 21)).length; p.like = placed.filter(q => beside(p, q)).length; p.odd = placed.some(q => q.row === 'inner' && q.h !== p.h && near(p, q, 30)); p.before = noses().filter(m => m.some(x => near(x, p, 7))).length; }
@@ -164,7 +167,7 @@ count += 1; const placed = [], isFree = (p, more = []) => { for (const q of plac
           let b = null;
           for (const p of open) { if (!left[p.type] || p.isSpare !== isSpare || (p.on !== null) !== isOnLift) continue; const c = (2 - p.look) * 5 + p.shuts + p.before * 3.5 - (p.like ? 2.5 : 0) + (p.odd ? 2.5 : 0) - Math.min(4, p.by) * 0.3 + rnd() * 0.4; if (!b || c < b.c) b = { p, c }; }
           if (!b || b.c > (isSpare ? 9 : 6)) return;
-          if (isSideways(b.p) || isCrossed([b.p]) || !isOut(b.p)) { open = open.filter(p => p !== b.p); continue; }
+          if (isSideways(b.p) || isCrossed([b.p]) || isOffRow(b.p) || !isOut(b.p)) { open = open.filter(p => p !== b.p); continue; }
           const x = { ...b.p, row: 'inner' }, ahead = [12, 16, 20].map(m => at(x, [m, 0])); placed.push(x); left[x.type] -= 1;
           open = open.filter(p => isFree(p)); for (const p of open) { if (near(p, x, 21)) { p.by += 1; if (beside(p, x)) p.like += 1; } if (p.h !== x.h && near(p, x, 30)) p.odd = true; if (ahead.some(m => near(m, p, 7))) p.before += 1; }
         }
@@ -186,9 +189,11 @@ count += 1; const placed = [], isFree = (p, more = []) => { for (const q of plac
       for (const p of placed) if (!isTugged(plan, p, placed.filter(q => q !== p && Math.hypot(p.f - q.f, p.r - q.r) < 36))) cost += COST.noTug;
       if (start) cost += placed.filter(p => !p.isKept).length * COST.tow;
       cost += Object.values(left).reduce((a, b) => a + b, 0) * COST.left;
-      if (!best || cost < best.cost) best = { tried: n + 1, cost, places: placed.map(({ area, id, ...p }) => p), left: Object.entries(left).filter(([, x]) => x).map(([t, x]) => `${x} ${t}`) };
+      const one = { tried: n + 1, lean, cost, places: placed.map(({ area, id, ...p }) => p), left: Object.entries(left).filter(([, x]) => x).map(([t, x]) => `${x} ${t}`) };
+      if (!best || cost < best.cost) best = one;
+      if (keep > 1) { tops.push(one); const its = tops.filter(x => x.lean === lean).sort((a, b) => a.cost - b.cost); if (its.length > keep) tops.splice(tops.indexOf(its.at(-1)), 1); } // the best few of each leaning: who gets out when is counted for those
     }
-    if (best) best.tries = count; return best;
+    if (keep > 1) return tops.sort((a, b) => a.cost - b.cost).map(b => ({ ...b, tries: count })); if (best) best.tries = count; return best;
   }
   return { fill, stretches, groundOf, isTugged, onElevator };
 };
