@@ -62,7 +62,7 @@ function placesOf(p, { first, straight, last, radius }, stepM, isRoom) {
   const out = [], a = round(p, first, radius), b = ahead(a, straight);
   const go = (metres, at) => { const n = Math.ceil(metres / stepM); for (let i = 1; i <= n; i += 1) { const q = at(i / n); if (!isRoom(q)) return false; out.push(q); } return true; };
   const arc = (from, deg) => go(rad(Math.abs(deg)) * radius, k => ({ ...round(from, deg * k, radius), k: Math.sign(deg) / radius })); // k: how it turns there, for the tug (way-tug.js)
-  return arc(p, first) && go(straight, k => ahead(a, straight * k)) && arc(b, last) ? out : null;
+  return arc(p, first) && go(straight, k => ({ ...ahead(a, straight * k), k: 0 })) && arc(b, last) ? out : null;
 }
 
 const straight = (p, metres) => Array.from({ length: Math.ceil(Math.abs(metres) / STEP_M) }, (_, i, all) => ahead(p, metres * (i + 1) / Math.ceil(Math.abs(metres) / STEP_M)));

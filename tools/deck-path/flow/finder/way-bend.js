@@ -79,7 +79,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
         if (found[way] && cost >= found[way].cost) break;
         if (x === end && c.last === 0 && !t.isTug({ ...goal, k: 0 })) continue; const all = on ? on.every(t.isRoom) && on : t.placesOf(way > 0 ? at.p : goal, c, ARC_M, t.isRoom); if (!all) { log?.joins.push({ ...t.log.last }); continue; }
         const leg = on ? [at.p, ...on] : way > 0 ? [at.p, ...all.slice(0, -1), goal] : [at.p, ...all.slice(0, -1).reverse(), goal], legs = [];
-        if (!isTurned(leg)) { log?.joins.push({ who: 'TUG' }); continue; }
+        if (!isTurned(leg) || (x !== end && !t.isTug({ ...goal, k: 0 }))) { log?.joins.push({ who: 'TUG' }); continue; }
         const steps = []; for (let s = at; s; s = s.before) steps.unshift(s); steps.forEach((s, i) => { if (!i) return; if (i === 1 || s.way !== steps[i - 1].way) legs.push([steps[i - 1].p]); legs.at(-1).push(s.p); }); if (leg.length > 1) legs.push(leg);
         if (!t.isClear([leg]) || !isWayClear(at)) { log?.joins.push({ ...t.log.last }); continue; }
         found[way] = { legs: isBackward ? legs.map(l => l.slice().reverse()).reverse() : legs, place: goal, m: x.m, way, cost }; foundAt ||= n; break;
