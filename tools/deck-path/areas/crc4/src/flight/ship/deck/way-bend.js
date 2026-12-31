@@ -34,6 +34,12 @@ function pointsOf(row) {
   return out;
 }
 
+/** The line's straights: { f, r, h, m: its first point, fromM, toM: from corner to corner }. */
+function straightsOf(pts) {
+  const groups = []; for (const p of pts) if (groups.at(-1)?.[0].k === p.k) groups.at(-1).push(p); else groups.push([p]);
+  return groups.map((g, i) => ({ f: g[0].f, r: g[0].r, h: g[0].h, m: g[0].m, fromM: g[0].isCorner || !i ? g[0].m : groups[i - 1].at(-1).m, toM: g.at(-1).isCorner || i === groups.length - 1 ? g.at(-1).m : groups[i + 1][0].m }));
+}
+
 /** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isOn`: done where it is beside the line and along it, behind `past`, and gets on to it from there; no points ahead are aimed at. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
 function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null, looks = LOOKS, isOn = false } = {}) {
   if (looks > 1 && t.count) { t.count.searches += 1; t.count.by[what || 'corner'] = (t.count.by[what || 'corner'] ?? 0) + 1; }
@@ -41,7 +47,7 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const onLine = (p) => { let n = 0, least = Infinity; for (let i = 0; i < window.length; i += 1) { const d = (window[i].f - p.f) ** 2 + (window[i].r - p.r) ** 2; if (d < least) { least = d; n = i; } } return { ...window[n], off: Math.sqrt(least) }; };
   const log = t.log && { what, from, seen: [], blocked: [], joins: [], isBackward, want, leftM: toM - m0, aims: 0 }; t.log?.steps.push(log); // for the page that shows it
-  if (!window.length) return found; const cornerOf = (on) => pts.findLast(z => z.k === on.k).m;
+  if (!window.length) return found; const straights = isOn ? straightsOf(pts).filter(z => z.toM > Math.max(past, m0) && z.fromM < Math.min(toM, m0 + 90)) : [];
   open.push(0, { p: from, way: 0, steer: 0, cost: 0, before: null, on: onLine(from) });
   let foundAt = 0;
   for (let n = 1; n <= looks && open.size;) {
@@ -50,14 +56,17 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
     if (foundAt && n - foundAt > MORE) break;
     // on to the line from here
     if (at.on.off < BESIDE_M) for (const way of want ? [want] : [1, -1]) {
-      if (Math.abs(bendOf(way > 0 ? at.p.h : at.p.h + 180, at.on.h)) > OFF_DEG) continue;
+      const isAlong = Math.abs(bendOf(way > 0 ? at.p.h : at.p.h + 180, at.on.h)) <= OFF_DEG; if (!isAlong && !isOn) continue;
       const tries = [];
       const aims = []; if (!isOn) for (const ahead of AHEAD_M) { const x = window.find(p => !p.isCorner && p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
-      if (end && end.m - at.on.m < END_M) aims.push({ x: end, goal: end.place });
+      if (isAlong && end && end.m - at.on.m < END_M) aims.push({ x: end, goal: end.place });
       for (const { x, goal } of aims) { for (const radius of [7, 11, 16]) for (const c of way > 0 ? t.curvesTo(at.p, goal, radius) : t.curvesTo(goal, at.p, radius)) { const deg = Math.abs(c.first) + Math.abs(c.last); if (deg > ROUND_DEG) continue; tries.push({ c, x, goal, cost: at.cost + (c.straight + rad(deg) * radius) * dearer(way) + deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - x.m) * dearer(way) }); } }
-      if (isOn && isBeside(at.p, at.on, way)) for (const radius of RADII_ON_M) {
-        const on = onTo(at.p, at.on, way, radius), m = on && at.on.m + on.onM; if (!on || m <= past || m > Math.min(toM, cornerOf(at.on)) || m <= m0) continue;
-        tries.push({ on: on.places, x: { m }, goal: on.places.at(-1) ?? at.p, cost: at.cost + on.long * dearer(way) + on.deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - m) * dearer(way) });
+      if (isOn) for (const z of straights) { // on to any straight of the line, not only the nearest
+        if (!isBeside(at.p, z, way)) continue;
+        for (const radius of RADII_ON_M) {
+          const on = onTo(at.p, z, way, radius), m = on && z.m + on.onM; if (!on || m <= Math.max(past, m0, z.fromM) || m > Math.min(toM, z.toM)) continue;
+          tries.push({ on: on.places, x: { m }, goal: on.places.at(-1) ?? at.p, cost: at.cost + on.long * dearer(way) + on.deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - m) * dearer(way) });
+        }
       }
       if (log) log.aims += tries.length;
       for (const { c, on, x, goal, cost } of tries.sort((a, b) => a.cost - b.cost)) {
