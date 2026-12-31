@@ -10,7 +10,7 @@
 // What a crew would do is tried first, the shortest first: straight out of its place, a curve, straight over the deck, a curve, and pushed back into the
 // new place, or pulled into it. Only where nothing of that has room the deck is searched (way-search.js).
 
-const { tugRoom, isSteady } = require('./way-tug.js');
+const { tugRoom, isSteady, turningOf, isSwept } = require('./way-tug.js');
 const { squaresOf } = require('./squares.js');
 const G = require('./geometry.js');
 const { byCircles } = require('./way-circles.js');
@@ -317,7 +317,9 @@ function toldBy(log, one, rest) {
 
 const END_K = [0, 7, 9, 11, 16].flatMap(m => (m ? [1 / m, -1 / m] : [0])); // how it may turn at its start and in its place
 /** The tug all along a way that carries no `k`: from how it turns between two places. */
-const isTugAlong = (isTug, legs) => legs.every(leg => leg.every((b, i) => { if (!i) return true; const a = leg[i - 1], by = turn(a.h, b.h), m = G.gap(a, b), h = rad(a.h + by / 2); if (m < 0.05) return true; const k = Math.max(-1 / TURN_M, Math.min(1 / TURN_M, rad(by) / m * ((b.f - a.f) * Math.cos(h) + (b.r - a.r) * Math.sin(h) < 0 ? -1 : 1))); return isTug({ ...b, k }) && isTug({ ...a, k }); }));
+const isTugAlong = (isTug, legs) => { let last = null; return legs.every(leg => leg.every((b, i) => {
+  if (!i) return true; const a = leg[i - 1], k = turningOf(a, b); if (k === null) return true;
+  const is = isTug({ ...b, k }) && isTug({ ...a, k }) && (last === null || isSwept(isTug, a, last, k)); last = k; return is; })); };
 
 /** Along the line (way-circles.js), always. Only what was searched is smoothed; turns and straights are smooth. */
 function lineWay(q) {

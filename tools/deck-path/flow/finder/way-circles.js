@@ -8,7 +8,7 @@
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
-const { isSteady, bentAt, isSwung } = require('./way-tug.js');
+const { isSteady, bentAt, isSwung, isSwept } = require('./way-tug.js');
 const { linesOf, sceneOf, course, bendOf, onward } = require('./way-line.js');
 const { byLine, follow, pointsOf, joined, isPushed } = require('./way-bend.js');
 
@@ -62,7 +62,7 @@ function round(t, row, ms, a, b, gear, notes) {
     if (t.scene.isFree(onward(p, h, -LONG_M), onward(z, h, LONG_M))) return true;
     const [a, b, far] = endsOf(p, z); return (far - a - b < 0.3 || t.scene.isFree(onward(p, h, a), onward(z, h, -b))) && 'near'; }));
   const isStraightExact = (p, z, h) => { const [a, b] = endsOf(p, z); return isExact(p, onward(p, h, a), h) && (b < 0.3 || isExact(onward(z, h, -b), z, h)) && t.isClear([straight(p, z, h).map(flip)]); }; // behind its ends its nose and tail still reach into them
-  const isTurn = (key, places) => ask(key, () => { notes.tried += 1; return [places[0], places.at(-1)].every(x => isBy(x) || t.isTug(flip({ ...x, k: 0 }))) && places.every(x => t.isNearRoom(flip(x))); }); // the tug is ahead of the jet: before a turn and behind it it is still, or again, straight before the nose
+  const isTurn = (key, places) => ask(key, () => { notes.tried += 1; return [places[0], places.at(-1)].every(x => isBy(x) || (t.isTug(flip({ ...x, k: 0 })) && t.isTug(flip({ ...x, k: x.k / 2 })))) && places.every(x => t.isNearRoom(flip(x))); }); // the tug is ahead of the jet: before a turn and behind it it is still, or again, straight before the nose
   const id = (c) => `${c.f.toFixed(2)},${c.r.toFixed(2)},${c.s * c.radius}`; let left = TRIES; // the same turn is looked at once, whatever comes before or after it
   const straight = (p, q, h) => { const n = Math.max(1, Math.ceil(G.gap(p, q) / 1.5)); return Array.from({ length: n + 1 }, (_, i) => ({ f: p.f + (q.f - p.f) * i / n, r: p.r + (q.r - p.r) * i / n, h })); };
   const arc = (c, h0, h1) => { const by = mod((h1 - h0) * c.s), n = Math.max(1, Math.ceil(rad(by) * c.radius / STEP_M)); return Array.from({ length: n + 1 }, (_, i) => { const h = h0 + c.s * by * i / n; return { ...pointOn(c, h), h, k: c.s / c.radius }; }); };
@@ -155,7 +155,7 @@ function turnPiece(t, { row, ms }, out) {
       const at = out > 0 ? most - d : least + d, p = onward(row[k - 1], h, at), e = onward(p, h, 2 * TURN_M), stop = onward(onward(p, h, TURN_M), h + 90 * s, TURN_M);
       if (!t.scene.isFree(onward(stop, h + 90, -LONG_M), onward(stop, h + 90, LONG_M))) continue;
       const turn = (c, h0, gear) => Array.from({ length: 11 }, (_, i) => { const g = h0 + 9 * s * i; return flip({ ...pointOn(c, g), h: g, k: c.s / TURN_M }, gear); });
-      const legs = [turn(beside(p, h, s, TURN_M), h, out), turn(beside(e, h, s, TURN_M), h - 90 * s, -out)]; if (![legs[0][0], legs[1][0], legs[1].at(-1)].every(x => t.isTug({ ...x, k: 0 })) || !t.isNearRoom(legs[1][0]) || !legs.flat().every(t.isNearRoom) || !t.isClear(legs)) continue;
+      const legs = [turn(beside(p, h, s, TURN_M), h, out), turn(beside(e, h, s, TURN_M), h - 90 * s, -out)]; if (![legs[0][0], legs[1][0], legs[1].at(-1)].every(x => t.isTug({ ...x, k: 0 })) || ![legs[0][0], legs[1].at(-1)].every(x => isSwept(t.isTug, x, x.k, 0)) || !isSwept(t.isTug, legs[1][0], legs[0].at(-1).k, legs[1][0].k) || !t.isNearRoom(legs[1][0]) || !legs.flat().every(t.isNearRoom) || !t.isClear(legs)) continue;
       return { a: { place: legs[0][0], m: ms[k - 1] + at }, b: { place: legs[1].at(-1), m: ms[k - 1] + at + 2 * TURN_M }, legs };
     }
   }

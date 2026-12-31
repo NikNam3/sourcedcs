@@ -1,0 +1,16 @@
+// node clips.mjs   writes deck-clips.html: the moments a tug that tows is in a parked jet, zoomed in (from order.html)
+import fs from 'node:fs'; import R0 from './road.cjs';
+const here = import.meta.dirname, R = R0(`${here}/crc`), CASES = [['f14/B-2', '107', '102', 287], ['f14/B-4', '107', '102', 252], ['f14/B-4', '306', '302', 203], ['f14/B-5', '305', '304', 486], ['f14/B-7', '305', '304', 391], ['f14/R-1', '306', '104', 813], ['f15/L-4', '314', '313', 567], ['f15/L-5', '313', '314', 483]], NAME = { B: 'Launch to Both', R: 'Launch to Recovery', L: 'Recovery to Launch' };
+const html = fs.readFileSync(`${here}/deck-order.html`, 'utf8'), i = html.indexOf('const D = ') + 10, j = html.indexOf(', $ = (id)', i), D = JSON.parse(html.slice(i, j));
+D.orders = CASES.map(([f, id, at, s0], n) => { const o = JSON.parse(fs.readFileSync(`${here}/${f}.json`)), t = o.tows.find(x => x.id === id && x.goS <= s0 + 1 && x.thereS >= s0), done = o.tows.find(x => x.id === at), jet = done && done.thereS <= s0 + 1 ? { ...done.to, type: done.type } : o.start.find(x => x.id === at);
+  let from = null, till = null, least = 9, where = null; for (let s = s0 - 6; s < s0 + 10; s += 0.25) { const p = { ...R.posAt(t.legs, s - t.goS), type: t.type }, g = R.toJet(jet, R.tugOf(p)); if (g < 0) { from ??= s; till = s; } if (g < least) { least = g; where = { s, ...R.tugOf(p) }; } }
+  let left = where.s - t.goS, leg = 0, is = ''; for (const l of t.legs) { left -= 5; if (left < 0) { is = l[0].was ? 'swings round the nose at a stop' : 'stands before a leg'; break; } const m = l.slice(1).reduce((x, p, k) => x + Math.hypot(p.f - l[k].f, p.r - l[k].r), 0) / 2; if (left < m) { is = `rolls, ${left.toFixed(1)} s into leg ${leg + 1} of ${t.legs.length}, ${(m - left).toFixed(1)} s before its end`; break; } left -= m; leg += 1; }
+  const p = R.posAt(t.legs, where.s - t.goS); console.log(n + 1, f, id, 'at', at, 'from', from, 'to', till, 'deepest', least.toFixed(2), '|', is, '| bar', (p.deg ?? 0).toFixed(0), 'tug', (p.th ?? 0).toFixed(0));
+  return { ...o, name: `${n + 1}`, title: `${NAME[f.split('/')[1][0]]}, tug ${t.tug} with ${id} at ${at}`, tugs: 6, tows: o.tows.sort((a, b) => a.goS - b.goS), look: { s: where.s, f: where.f, r: where.r, id } }; });
+let out = html.slice(0, i) + JSON.stringify(D) + html.slice(j);
+const r = (a, b) => { if (out.split(a).length !== 2) throw new Error(`${out.split(a).length - 1} times: ${a}`); out = out.replace(a, () => b); };
+r('<title>Tow order</title>', '<title>Tug in a jet</title>');
+r("const s = Math.min(w / 350, h / 104); view = { k: s, f: 5 - w / s / 2, r: -h / s / 2 };", "const L = O().look, s = Math.min(w / 350, h / 104) * 4; view = { k: s, f: L.f - w / s / 2, r: L.r - h / s / 2 };");
+r("k = Number(b.k); now = 0; pick = null;", "k = Number(b.k); now = O().look.s - 8; pick = null; isOn = false; $('play').textContent = 'Play';");
+r('let k = 0, now = 0,', 'let k = 0, now = D.orders[0].look.s - 8,'); r('${o.name}</button>', '${o.name}. ${o.title}</button>'); r('data-x="10">10x', 'data-x="1" class="on">1x'); r('data-x="30" class="on">30x', 'data-x="3">3x'); r('data-x="80">80x', 'data-x="10">10x'); r('speed = 30', 'speed = 1'); r('step="1" value', 'step="0.25" value');
+fs.writeFileSync(`${here}/deck-clips.html`, out);

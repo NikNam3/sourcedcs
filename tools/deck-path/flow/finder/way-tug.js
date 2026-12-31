@@ -63,4 +63,7 @@ const bentAt = (legs, isAfter = false) => { const leg = isAfter ? legs[0] : legs
 /** Whether the metres between those two do. */
 const isSwung = (a, b, m) => !a || !b || swingM(a.k, b.k) <= a.m + m + b.m + 0.1;
 
-module.exports = { tugAt, tugRoom, turningOf, swingM, isSteady, bentIn, bentAt, isSwung };
+/** Halfway from how it is turned (`a`) to how it will be (`b`, 1 / radius both), where the jet begins or ends a turn or stands: it sweeps past who stands beside (the human, 2026-12-31: the middle is enough). */
+const isSwept = (isTug, p, a, b) => Math.abs(a - b) < 1 / 60 || isTug({ ...p, k: (a + b) / 2 });
+
+module.exports = { isSwept, tugAt, tugRoom, turningOf, swingM, isSteady, bentIn, bentAt, isSwung };

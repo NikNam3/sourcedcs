@@ -7,7 +7,7 @@
 
 const G = require('./geometry.js');
 const C = require('./cells.js');
-const { isSteady, bentIn, isSwung } = require('./way-tug.js');
+const { isSteady, bentIn, isSwung, isSwept } = require('./way-tug.js');
 const { isBeside, onTo } = require('./way-on.js');
 const { linesOf, freeAt, course, bendOf, onward } = require('./way-line.js');
 const { moved, ARCS, TURN_M, TURN_DEG } = require('./way-search.js');
@@ -53,12 +53,12 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
   /** Between the places it came by; each such step is looked at once. */
   const isWayClear = (s) => { for (let z = s; z.before; z = z.before) { z.isClear ??= t.isClear([[z.before.p, z.p]]); if (!z.isClear) return false; } return true; };
   /** The tug where a turn begins: the place it came to before was looked at as it turned until there. */
-  const isTurned = (leg) => leg.every((p, i) => { const a = leg[i - 1], b = leg[i + 1]; return (b?.k === undefined || b.k === p.k || t.isTug({ ...p, k: b.k })) && (a?.k === undefined || a.k === p.k || t.isTug({ ...p, k: a.k })); });
+  const isTurned = (leg) => leg.every((p, i) => { const a = leg[i - 1], b = leg[i + 1]; return (b?.k === undefined || b.k === p.k || (t.isTug({ ...p, k: b.k }) && (p.k === undefined || isSwept(t.isTug, p, p.k, b.k)))) && (a?.k === undefined || a.k === p.k || t.isTug({ ...p, k: a.k })); });
   let foundAt = 0;
   for (let n = 1; n <= looks && open.size;) {
     const at = open.pop(), key = keyOf(at.p, at.way); if (done.has(key)) continue;
     // room is looked for only where it goes on from; a place without it leaves its square to the next that comes there
-    if (at.before && (!t.isRoom(at.p) || !t.isTug({ ...at.before.p, k: at.p.k }))) { log?.blocked.push([at.p.f, at.p.r, t.log.last?.who]); best.delete(key); continue; }
+    if (at.before && (!t.isRoom(at.p) || !t.isTug({ ...at.before.p, k: at.p.k }) || (at.before.p.k !== undefined && at.p.k !== undefined && !isSwept(t.isTug, at.before.p, at.before.p.k, at.p.k)))) { log?.blocked.push([at.p.f, at.p.r, t.log.last?.who]); best.delete(key); continue; }
     done.add(key); n += 1; log?.seen.push([at.p.f, at.p.r, at.p.h, at.before ? done.size : 0, at.before?.p.f ?? at.p.f, at.before?.p.r ?? at.p.r]);
     if (foundAt && n - foundAt > MORE) break;
     // on to the line from here
