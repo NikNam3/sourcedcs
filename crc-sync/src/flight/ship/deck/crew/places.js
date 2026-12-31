@@ -41,8 +41,8 @@ function nearestTo(jet, isReached, isOpen, role) {
 }
 
 /** p, role => nobody at work, no aircraft and no tow is there. */
-function openAt(deck, now, own) {
-  const standing = standingOn(deck), comesBy = C.sweeper(deck, now), here = C.placesOf(deck, now), { people, tools } = deck.crew;
+function openAt(deck, now, own, isSecuring = false) {
+  const standing = standingOn(deck), comesBy = isSecuring ? C.sweeper(deck, now, null, undefined, true) : C.sweeper(deck, now), here = C.placesOf(deck, now), { people, tools } = deck.crew;
   const others = M.allOf(deck.teams).filter(([id, m]) => !own.includes(id) && m.side !== null).map(([id, m]) => ({ p: (people[id] ?? tools[id]).goal ?? (M.isMoving(m, now) ? m.way.at(-1) : here[id]), role: m.role }));
   return (p, role) => roomOnDeck(deck, p) >= (role === 'HANDLER' || role === 'DIRECTOR' ? 0 : needOf({ role }) - NEED_M.person) && standing.every(o => G.gap(o, p) > NEAR_M || awayFrom(o, p) >= needOf({ role })) && others.every(o => G.gap(o.p, p) >= apart(o.role, role)) && !comesBy(p, needOf({ role }));
 }
@@ -155,7 +155,7 @@ function goalsFor(deck, use, now, id, job) {
   const f = stepOf(job), flow = f && AT[f.flow] ? f.flow : job.kind, ids = f?.who ? whoOf(job, f.who) : Object.values(job.posts), tug = job.tools.TRACTOR ?? null;
   if (isPastime(job)) return pastimeGoals(deck, id, job, f.step, groundFor(deck, use, C.sweeper(deck, now, null, Infinity)), now);
   const own = [...Object.values(job.posts), ...Object.values(job.tools)], isJet = !['S', 'R', 'HOT', 'FOD', 'ELEV'].includes(job.kind), jet = isJet ? placeOfJet(deck, job.about) : null;
-  return AT[flow]({ deck, use, now, id, job, ids, tug, jet, flow, step: f?.step ?? null, isOpen: openAt(deck, now, own) });
+  return AT[flow]({ deck, use, now, id, job, ids, tug, jet, flow, step: f?.step ?? null, isOpen: openAt(deck, now, own, flow === 'SAFE') });
 }
 
 module.exports = { goalsFor, rackOf, unitOf, placeOfJet };

@@ -14,6 +14,7 @@
 const G = require('./geometry.js');
 const P = require('./opening.js');
 const R = require('./room.js');
+const { wheelsOf } = require('./way-room.js');
 const { TYPES } = require('./types.js');
 
 const DOWN_MS = 20_000;       // measured in DCS, from the order until it stands
@@ -23,16 +24,18 @@ const ON_LIFT_M = 12;
 const placeOf = (deck, name) => G.placeAt(deck.plan, name);
 const middleOf = (deck, no) => { const [a, b] = deck.plan.elevators[no].places.map(n => placeOf(deck, n)); return { f: (a.f + b.f) / 2, r: (a.r + b.r) / 2 }; };
 const isNearLift = (deck, p, no) => G.gap(p, middleOf(deck, no)) < ON_LIFT_M;
+/** All its wheels are on it: it rides as it stands. */
+const isWhollyOn = (deck, no, p) => wheelsOf(p).every(w => G.isInside(deck.plan.elevators[no].opening, w));
 /** Whether that point is on an elevator. */
 /** One whose middle is a little further off still stands over the opening. */
-const standsOn = (deck, side, no) => isNearLift(deck, deck.jets[side].at, no) || (deck.jets[side].state === 'STANDING' && P.isOver(deck, no, { ...deck.jets[side].at, type: deck.jets[side].type }));
+const standsOn = (deck, side, no) => isNearLift(deck, deck.jets[side].at, no) || (deck.jets[side].state === 'STANDING' && P.standsOver(deck, no, { ...deck.jets[side].at, type: deck.jets[side].type }));
 const isOnLift = (deck, p) => Object.keys(deck.plan.elevators).some(no => isNearLift(deck, p, no));
 
 /** Whether somebody waits there to go below, or is on the way there for it: one put beside him would keep the elevator up for ever. */
 function isGoingDown(deck, p, side) {
   const lift = Object.keys(deck.plan.elevators).find(no => isNearLift(deck, p, no));
   const isTo = (no) => Object.entries(deck.jets).some(([s, j]) => s !== side && j.isBelow && [j.at, j.to].some(q => q !== null && isNearLift(deck, q, no)));
-  return (lift !== undefined && isTo(lift)) || Object.keys(deck.plan.elevators).some(no => no !== lift && P.isOver(deck, no, { ...p, type: deck.jets[side]?.type }) && isTo(no));
+  return (lift !== undefined && isTo(lift)) || Object.keys(deck.plan.elevators).some(no => no !== lift && P.standsOver(deck, no, { ...p, type: deck.jets[side]?.type }) && isTo(no));
 }
 
 const FLOWN = Object.keys(TYPES).filter(type => TYPES[type].isFlown); // nobody knows what the next player takes, and a wide one gets another spot
@@ -48,7 +51,7 @@ function isKept(deck, no) {
 
 function hasLift(deck, side) {
   const isStaying = ([s, j]) => s !== side && R.isCold(j) && !j.isBelow && j.state !== 'RIDING', isNear = (p, no) => isNearLift(deck, p, no);
-  const isFree = (no) => !Object.entries(deck.jets).filter(isStaying).some(([, j]) => isNear(R.goalOf(j), no) || P.isOver(deck, no, { ...R.goalOf(j), type: j.type }));
+  const isFree = (no) => !Object.entries(deck.jets).filter(isStaying).some(([, j]) => isNear(R.goalOf(j), no) || P.standsOver(deck, no, { ...R.goalOf(j), type: j.type }));
   return Object.keys(deck.plan.elevators).some(no => !isKept(deck, no) && !P.standingOver(deck, no).some(o => o.unit !== undefined) && (standsOn(deck, side, no) || isFree(no)));
 }
 
@@ -100,12 +103,13 @@ const liftsToGo = (deck, use) => [...liftsOf(deck, use), ...Object.keys(deck.lif
 
 /** The places on elevators it goes below from now, the best first. */
 function liftPlaces(deck, side, use) {
-  const out = [], { at } = deck.jets[side], isGoalOfOther = (no) => Object.entries(deck.jets).some(([s, j]) => s !== side && !j.isBelow && j.to !== null && (j.state === 'TOWED' || j.isByHand) && (isNearLift(deck, j.to, no) || P.isOver(deck, no, { ...j.to, type: j.type })));
+  const asIs = { ...deck, jets: Object.fromEntries(Object.entries(deck.jets).map(([s, j]) => [s, j.state === 'STANDING' && j.queue !== null ? { ...j, to: null } : j])) }; // one that only waits to be put on it comes after those that go below
+  const out = [], { at } = deck.jets[side], isGoalOfOther = (no) => Object.entries(deck.jets).some(([s, j]) => s !== side && !j.isBelow && j.to !== null && (j.state === 'TOWED' || j.isByHand) && (isNearLift(deck, j.to, no) || P.standsOver(deck, no, { ...j.to, type: j.type })));
   for (const no of liftsToGo(deck, use).sort((a, b) => G.gap(at, middleOf(deck, a)) - G.gap(at, middleOf(deck, b)))) {
     const { sides } = onLift(deck, no);
     if (besideOn(deck, no).some(o => o.side !== side && deck.jets[o.side]?.isBelow !== true) || isGoalOfOther(no)) continue; // one that goes below too joins it: else each waits for the other
-    if (sides.includes(side) && deck.plan.elevators[no].places.includes(G.nameAt(deck.plan, at))) return [at];
-    const free = deck.plan.elevators[no].places.map(n => placeOf(deck, n)).find(p => R.isRoom(deck, p, side));
+    if (sides.includes(side) && isWhollyOn(deck, no, at)) return [at];
+    const free = deck.plan.elevators[no].places.map(n => placeOf(deck, n)).find(p => R.isRoom(asIs, p, side));
     if (free) out.push(free);
   }
   return out;

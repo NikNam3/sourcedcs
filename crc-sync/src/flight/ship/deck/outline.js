@@ -17,6 +17,9 @@ const HALF = Object.freeze({
   FA18: [[8.55, 0.2], [5, 1], [1.5, 1.6], [0, 4.2], [-3.5, 4.2], [-4, 1.7], [-5.8, 3.3], [-8.5, 3.3]],                         // 17.1, 8.4, tail 6.6
   S3_OPEN: [[8.15, 0.6], [7, 1.1], [2.5, 1.2], [1.5, 10.45], [-1.5, 10.45], [-2.5, 1.1], [-5.5, 1], [-6, 4.1], [-8.1, 4.1]],    // crc-sync's tanker on its way to a catapult: 20.9 with its wings open
   H60: [[6.3, 1.2], [-6.3, 1.2], [-6.3, 1.7], [-8, 1.7]],                                                                       // its rotor folded back
+  // what stands on deck for a while and does not step aside: with the room it needs round it (crew-near.js), so that a tow planned past it is not stopped by it
+  CART: [[1.6, 1.6], [-1.6, 1.6]],
+  TUG: [[2.2, 2.2], [-2.2, 2.2]],
 });
 const WHOLE = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type, [...half, ...half.map(([x, y]) => [x, -y])]]));
 /** One side of each, closed along its middle: what is on the other side is looked at as on this one. */

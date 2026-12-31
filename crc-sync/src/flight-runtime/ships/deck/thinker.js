@@ -4,7 +4,7 @@
 //   of(ship, question, deck, args, { isOldGood }) -> the answer, or null: there is none yet, or it is one for another deck than this. `isOldGood`: to be shown only, the
 //             last one will do. Asking is what starts the work: one of a kind for each ship at a time, a second later its answer is there
 //   reset()   another mission · close()  the thread ends
-// createThinker({ run })   run(job, done): done(error, answer) once. `runHere` works it out at once (tests), `createThread` in a worker thread; one that breaks is
+// createThinker({ run })   run(job, done): done(error, answer) once. `runHere` works it out at once (tests), `createThread` in two worker threads; one that breaks is
 //                          started anew with the next question.
 
 const { Worker } = require('node:worker_threads');
@@ -31,8 +31,15 @@ function createThinker({ run = runHere, close = () => {} } = {}) {
   return { of, reset() { known = new Map(); }, close };
 }
 
-/** `run` in a worker thread. @param {{ warn }} log */
+const LONG = Object.freeze(['wing', 'layout', 'end', 'stock']); // the planner's take many seconds: they have a thread of their own, so that nobody who is led or towed waits for them
+
+/** `run` in worker threads. @param {{ warn }} log */
 function createThread(log) {
+  const threads = [oneThread(log), oneThread(log)], of = (question) => threads[LONG.includes(question) ? 1 : 0];
+  return { run: (job, done) => of(job.question).run(job, done), close: () => Promise.all(threads.map(t => t.close())) };
+}
+
+function oneThread(log) {
   let worker = null, last = 0;
   const open = new Map(); // job number -> done
 

@@ -62,7 +62,7 @@ function isParkingGround(plan, setFor, p) {
   const all = parking.get(plan)[setFor] ??= new Map(), { of, middleOf } = C.cellsOf(plan), key = of(p);
   if (!all.has(key)) {
     const { f, r } = middleOf(key), { landingArea: a } = plan, aside = r - a.r + (f - a.f) * Math.tan(a.deg * Math.PI / 180), isKeptClear = setFor !== 'LAUNCH' && aside > -a.halfWidth && aside < a.halfWidth + LANE_M;
-    all.set(key, !isKeptClear && plan.packs[setFor].some(({ within }) => G.isInside(within, { f, r })) && !isLaunchArea(plan, setFor, { f, r }, 'FA18'));
+    all.set(key, !isKeptClear && plan.areas[setFor].some(({ kind, outline }) => kind !== 'CLEAR' && G.isInside(outline, { f, r })) && !isLaunchArea(plan, setFor, { f, r }, 'FA18'));
   }
   return all.get(key);
 }

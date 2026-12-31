@@ -11,15 +11,14 @@ const G = require('./geometry.js');
 const R = require('./room.js');
 const T = require('./tows.js');
 const L = require('./lifts.js');
-const { nextPlaces, FULL } = require('./layout.js');
+const { FULL } = require('./layout.js');
+const { placeForOne } = require('./respot/settle.js');
 const { TYPES } = require('./types.js');
-
-const EFFORT = 150_000; // as in tows.js
 
 const repaired = (deck, now) => Object.keys(deck.jets).filter(s => deck.jets[s].mark === 'DOWN' && Number.isFinite(deck.jets[s].fixedAt) && now >= deck.jets[s].fixedAt);
 
 /** Whether it gets below from where it stands now. */
-const goesDown = (deck, side, use, now) => T.startOf({ ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], isBelow: true, to: null, queue: 0 } } }, side, use, now, { effort: { left: EFFORT } }) !== null;
+const goesDown = (deck, side, use, now) => T.startOf({ ...deck, jets: { ...deck.jets, [side]: { ...deck.jets[side], isBelow: true, to: null, queue: 0 } } }, side, use) !== null;
 
 const broken = (deck) => Object.keys(deck.jets).filter(s => R.isIdle(deck.jets[s]) && deck.jets[s].mark === 'DOWN' && !deck.jets[s].isByHand);
 /** Who goes below first so that this one can: one of those on the elevator it gets to, or itself. Null: it is shut in and waits until others have left; nobody is sent who cannot get away himself. */
@@ -53,7 +52,7 @@ function raiseReady(deck, use, now) {
   const lift = ready.length && count < FULL ? L.liftToRaise(deck, use, no => T.isCrossed(deck, no, now)) : null;
   if (!lift) return null;
   const far = ([, j]) => (j.at ? G.gap(j.at, lift.at) : 0), [side] = ready.reduce((a, b) => (far(b) < far(a) ? b : a)); // the elevator waits below until it has rolled there
-  return nextPlaces(deck, deck.jets[side].type, coming + 1).length > coming ? ['raise', { side }] : null;
+  return placeForOne(deck, deck.jets[side].type, null, coming) ? ['raise', { side }] : null;
 }
 
 /** None comes up while a broken one can get below: it would take the place that was cleared for that. */

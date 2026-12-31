@@ -1,6 +1,7 @@
 'use strict';
 // Who may stand where when the deck is set: the areas the human drew, filled with the whole air wing. Pure.
 //   fill({ plan, areas, wing, rnd, tries, until, isFoul })   { places: [{ type, f, r, h, area, row, on, order }], left: [types], cost }
+//   `taken` [outline] ground nobody may be put on now · `more` types that come to those of `start` · `isSettled`: whoever stands where he may stays there
 //   with `start` [{ type, f, r, h }], where they stand now, and `below`, how many go below: who stands on an elevator rides down first, who stands where he may stays, and every one that has to be towed costs (the human, 2026-12-31: move less)
 // Rows with their tails over the ship's side come first, one row for each stretch between two elevators, turned towards the way out; then rows with their noses at the lane; then whatever still fits.
 // Back to front: a jet is only put where it can be pulled straight out past all that stand there already, so the last one in gets out first and nobody is shut in for good.
@@ -29,14 +30,18 @@ const pulled = (p, m, k) => (k ? { ...p, ...at(p, [Math.sin(m * k) / k, (1 - Mat
 const COST = { spare: 30, lift: { 1: 5, 2: 40, 3: 14, 4: 4 }, shutsLift: { 1: 4, 2: 40, 3: 12, 4: 3 }, left: 100, mix: 1.2, loose: 1.5, inner: 20, before: 3, turn: 3, noseToLane: 2, alone: 14, odd: 1.5, sideways: 3, noTug: 2, tow: 9 };
 
 /** What each quarter of a square metre of the deck is, looked up from then on: 0 beside the ship, 1 nobody stands there, 2 jets may, 3 only when the rest is full; and the elevator it is on. */
-function groundOf(plan, areas, isFoul) {
+// The drawn areas are looked up once for a ship; what is `taken` for now, [outline], is painted over that.
+const drawn = new WeakMap();
+function groundOf(plan, areas, isFoul, taken = []) {
   const by = (k) => areas.filter(a => a.kind === k).map(a => a.outline), park = by('PARK'), spare = by('SPARE'), no = by('CLEAR'), lifts = Object.entries(plan.elevators), CELL = 0.5, F0 = -175, R0 = -50, W = 720, H = 200, EDGE_M = 0.35;
-  const what = new Uint8Array(W * H), lift = new Uint8Array(W * H), wheels = new Uint8Array(W * H), isAt = (o, p) => G.isInside(o, p) || G.toEdge(o, p) < EDGE_M;
-  for (let i = 0; i < W; i += 1) for (let j = 0; j < H; j += 1) {
+  const known = drawn.get(areas), what = known ? known.what.slice() : new Uint8Array(W * H), lift = known?.lift ?? new Uint8Array(W * H), wheels = known?.wheels ?? new Uint8Array(W * H), isAt = (o, p) => G.isInside(o, p) || G.toEdge(o, p) < EDGE_M;
+  if (!known) for (let i = 0; i < W; i += 1) for (let j = 0; j < H; j += 1) {
     const p = { f: F0 + (i + 0.5) * CELL, r: R0 + (j + 0.5) * CELL }, n = i * H + j; if (!G.isInside(plan.hull, p)) continue;
     what[n] = G.isInside(plan.island, p) || no.some(o => G.isInside(o, p) && G.toEdge(o, p) > EDGE_M) ? 1 : park.some(o => isAt(o, p)) ? 2 : spare.some(o => isAt(o, p)) ? 3 : 1;
     wheels[n] = G.toEdge(plan.hull, p) >= WHEEL_M ? 1 : 0; lift[n] = Number(lifts.find(([, e]) => G.isInside(e.opening, p))?.[0] ?? 0);
   }
+  if (!known) drawn.set(areas, { what: what.slice(), lift, wheels });
+  for (const o of taken) { const fs = o.map(p => p[0]), rs = o.map(p => p[1]), from = (v, zero) => Math.max(0, Math.floor((v - zero) / CELL)), to = (v, zero, n) => Math.min(n - 1, Math.ceil((v - zero) / CELL)); for (let i = from(Math.min(...fs), F0); i <= to(Math.max(...fs), F0, W); i += 1) for (let j = from(Math.min(...rs), R0); j <= to(Math.max(...rs), R0, H); j += 1) if (what[i * H + j] && G.isInside(o, { f: F0 + (i + 0.5) * CELL, r: R0 + (j + 0.5) * CELL })) what[i * H + j] = 1; }
   const cell = (p) => { const i = Math.floor((p.f - F0) / CELL), j = Math.floor((p.r - R0) / CELL); return i < 0 || j < 0 || i >= W || j >= H ? 0 : i * H + j; };
   const dots = Object.fromEntries(Object.entries(HALF).map(([t, half]) => { const line = half.flatMap(([x, y], i) => { const [a, b] = half[i + 1] ?? [x, 0], n = Math.ceil(Math.hypot(a - x, b - y)); return Array.from({ length: n }, (_, k) => [x + (a - x) * k / n, y + (b - y) * k / n]); }); return [t, [[half[0][0], 0], [half.at(-1)[0], 0], ...line.flatMap(([x, y]) => [[x, y], [x, -y]])]]; }));
   /** null: it may not stand there; else { isSpare, on: elevator it stands over } */
@@ -113,9 +118,9 @@ function rowAlong(s, turns, isBack, types, isFree, may, isWanted = () => true) {
   return out;
 }
 
-function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, start = null, below = 0, outF = 0, keep = 1 }) {
-  const onLift = (p) => Object.values(plan.elevators).some(e => G.isInside(e.opening, p)), riders = (start ?? []).filter(onLift).slice(0, below), stays = (start ?? []).filter(p => !riders.includes(p)); if (start) wing = stays.map(p => p.type);
-  const may = groundOf(plan, areas, isFoul), all = stretches(plan), stops = [];
+function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infinity, isFoul = () => false, taken = [], start = null, more = [], isSettled = false, below = 0, outF = 0, keep = 1 }) {
+  const onLift = (p) => Object.values(plan.elevators).some(e => G.isInside(e.opening, p)), riders = (start ?? []).filter(onLift).slice(0, below), stays = (start ?? []).filter(p => !riders.includes(p)); if (start) wing = [...stays.map(p => p.type), ...more];
+  const may = groundOf(plan, areas, isFoul, taken), all = stretches(plan), stops = [];
   // which stretches have room at all, and for how many of each
   for (const s of all) { const row = rowAlong(s, turnsOf(s)[0], false, Array(30).fill('FA18'), (p, o) => o.every(q => !isNearer(p, q, GAP_M)), may); if (row.length) stops.push(s); }
   const middles = borders(plan, areas), liftNos = Object.keys(plan.elevators);
@@ -133,7 +138,7 @@ function fill({ plan, areas, wing, rnd = Math.random, tries = 300, until = Infin
   const pullsShut = (p, q) => once(shuts, two(p, q), () => WAYS.reduce((n, w, i) => (w.some(at1 => { const o = at1(p); return Math.hypot(o.f - q.f, o.r - q.r) < 21 && isNearer(o, q, PASS_M); }) ? n | (1 << i) : n), 0));
   for (let n = 0; n < tries && (n === 0 || performance.now() < until); n += 1) {
 const lean = LEANS[n % LEANS.length]; count += 1; const placed = [], isFree = (p, more = []) => { for (const q of placed) if (isShutPair(p, q)) return false; for (const q of more) if (isShutPair(p, q)) return false; return true; }, groups = wing.reduce((o, t) => { (o[t] ??= []).push(t); return o; }, {}), isOut = (p, more = []) => { let free = pullsOf(p); for (const l of [placed, more]) for (const q of l) { if (!free) return false; if (Math.hypot(p.f - q.f, p.r - q.r) < 36) free &= ~pullsShut(p, q); } return free !== 0; }, names = Object.keys(groups).sort(() => rnd() - 0.5), left = Object.fromEntries(names.map(t => [t, groups[t].length]));
-    if (start) { const most = [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && may(p); if (m && (!m.isSpare || rnd() < 0.7) && isFree(p) && isOut(p)) { placed.push({ type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
+    if (start) { const most = isSettled ? 1 : [1, 1, 0.85, 0.6][n % 4]; for (const p of [...stays].sort(() => rnd() - 0.5)) { const m = rnd() < most && may(p); if (m && (!m.isSpare || isSettled || rnd() < 0.7) && isFree(p) && (isSettled || isOut(p))) { placed.push({ side: p.side, type: p.type, f: p.f, r: p.r, h: p.h, ...m, row: 'kept', isKept: true, isMiddle: G.toEdge(plan.hull, p) > 11 }); left[p.type] -= 1; } } }
     const order = [...stops.filter(s => !s.lift).sort(() => rnd() - 0.5)], lifted = liftNos.map(lift => ({ lift })).sort((a, b) => COST.lift[a.lift] - COST.lift[b.lift]);
     let cost = 0;
     // Beside each other in the middle all look the same way; the other way only in the row across, nose to nose. Two that look opposite ways side by side are a trouble to tow.

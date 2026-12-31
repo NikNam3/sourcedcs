@@ -57,13 +57,14 @@ const touchedAt = ({ jets }, p, type, except = null) => Object.entries(jets).fil
 /** Those that stand there now, wherever they are to go, or so near that one parked there would touch them. */
 function standingAt(deck, p, except = null) {
   const cold = Object.entries(deck.jets).filter(([side, j]) => side !== except && ['STANDING', 'RIDING'].includes(j.state)).map(([side, j]) => ({ ...j.at, side }));
-  const near = [...cold, ...deck.units].filter(q => G.gap(p, q) < APART_M);
-  return near.length ? near : touchedAt(deck, p, deck.jets[except]?.type ?? 'FA18', except);
+  if (p.h === undefined) return [...cold, ...deck.units].filter(q => G.gap(p, q) < APART_M);
+  const type = deck.jets[except]?.type ?? 'FA18'; // by their true outlines: those in a row stand nearer than two middles may as a rule
+  return [...cold.filter(q => isTouched(p, type, { ...q, type: deck.jets[q.side].type })), ...deck.units.filter(q => G.gap(p, q) < APART_M)];
 }
 
 const isRoom = (deck, p, except = null) => G.isOnDeck(deck.plan, p) && whoIsNear(deck, p, except) === null;
 /** Who stands or will stand so near p that `except` cannot be parked there, or null. */
-const whoIsNear = (deck, p, except = null) => standing(deck, except).find(q => G.gap(p, q) < APART_M || (q.side !== undefined && deck.jets[except] && p.h !== undefined && isTouched(p, deck.jets[except].type, q))) ?? null;
+const whoIsNear = (deck, p, except = null) => standing(deck, except).find(q => (q.side !== undefined && deck.jets[except] && p.h !== undefined ? isTouched(p, deck.jets[except].type, q) : G.gap(p, q) < APART_M)) ?? null;
 
 const isIdle = (jet) => jet.state === 'STANDING' && jet.queue === null && !jet.isBelow;
 

@@ -7,6 +7,7 @@
 
 const G = require('../geometry.js');
 const M = require('../movers.js');
+const { inOrder } = require('../tows.js');
 const C = require('../crew-room.js');
 const { leadIn } = require('../pilot-way.js');
 const { isDone: isAtEnd, PASSED_M, OFF_M } = require('../directing.js');
@@ -119,29 +120,25 @@ const isAllWaiting = (deck, use, now, think) => towing(deck).length > 0 && towin
   if (isAt(j, 'T', 'way')) return now - j.at.at(-1).since >= NO_WAY_MS;
   return ['chocksOff', 'again', 'pull'].some(step => isAt(j, 'T', step)) && think('start', { use, now, only: [j.about] })?.side !== j.about; // it went on for such an answer
 });
-/** The next jet to be towed that has a way, so that no team waits beside one that has none. */
+/** The next jet of the planner's order that no team has. Which team takes it is seen when one is free (schedule.js), its way when they stand at it. */
 function nextTow(deck, use, now, think) {
   if (deck.isRespotDue || !Object.values(deck.jets).some(j => j.state === 'STANDING' && j.queue !== null)) return null;
   const has = Object.values(deck.crew.jobs).filter(j => j.kind === 'T').map(j => j.about), isRolling = Object.values(deck.jets).some(j => j.state === 'TOWED');
-  for (const side of deck.asked?.first ?? []) { // HANDLER's first, where it has a way
-    if (has.includes(side) || deck.jets[side]?.state !== 'STANDING' || deck.jets[side].queue === null) continue;
-    const its = think('start', { use, now, only: [side] });
-    if (its?.side === side) return its;
-  }
-  return think('start', { use, now, ...(isRolling || (has.length && !isAllWaiting(deck, use, now, think)) ? { not: has } : {}) });
+  const side = inOrder(deck).find(s => !has.includes(s));
+  if (!isRolling && (has.length ? isAllWaiting(deck, use, now, think) : side === undefined || think('start', { use, now, only: [side] }) === null)) return think('start', { use, now }) ?? (side ? { side } : null); // nobody gets on as it is
+  return side ? { side } : null;
 }
 
 function towInputs(deck, next, use, now, think) {
   if (next?.moves) return [['park', next]];
-  if (next && deck.jets[next.side].queue === null) return [['park', { moves: [{ side: next.side, to: next.to }] }]]; // one that is parked makes way (stuck.js)
-  if (next?.to && G.gap(deck.jets[next.side].at, next.to) < 1) return [['start', next]];
+  if (next?.way && G.gap(deck.jets[next.side].at, next.to) < 1) return [['start', next]];
   for (const job of Object.values(deck.crew.jobs)) {
     if (!isAt(job, 'T', 'pull') || deck.jets[job.about]?.state !== 'STANDING' || deck.jets[job.about].queue === null) continue;
-    const found = next?.side === job.about ? next : think('start', { use, now, only: [job.about] });
+    const found = next?.way && next.side === job.about ? next : think('start', { use, now, only: [job.about] });
     if (found?.side === job.about) return [['start', found]];
   }
   const tried = next && deck.crew.tries[`T${next.side}`]; // no team gets to it, and nothing else goes on: it is pushed by hand, or the deck would wait for ever
-  return tried?.n >= BY_HAND_TRIES && !Object.values(deck.crew.jobs).some(j => j.kind === 'T') ? [['start', next]] : [];
+  return tried?.n >= BY_HAND_TRIES && !Object.values(deck.crew.jobs).some(j => j.kind === 'T') ? [think('start', { use, now, only: [next.side] })].filter(Boolean).map(its => ['start', its]) : [];
 }
 
 function firstValues(deck, use, tugs, now) {

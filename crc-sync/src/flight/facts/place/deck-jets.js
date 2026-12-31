@@ -10,6 +10,7 @@
 //     STANDING  on deck, `at`. With `queue` (a number, lowest first) it waits for its tow to `to`, or below. `isBelow`: it goes down with the elevator it stands on
 //     TOWED     on its way from `at` to `to` since `since`, over `way` (ship/deck/way.js)
 //     RIDING    on elevator `lift`, down if `isBelow`, else up · HANGAR below, `at` its place there, with `lift` on its way to that elevator or from it · OUT  a player has it, DCS unit `unit` · LOST  destroyed: gone until the next mission
+//     then      { to, queue } it only stands aside at `to`: from there it goes on to that, in its turn (the planner's); null: `to` is where it stays
 //     mark      SPARE, DOWN (broken) or null · isLanded  it stands where DCS led it after its landing · isByHand  HANDLER put it there: AUTO leaves it, and one he
 //               sent below until the deck is set for something else; his own RESPOT lets go of both · isLeft  its tow was broken off there
 //   Lift { state, since }   AT_DECK, GOING_DOWN, AT_HANGAR, GOING_UP
@@ -37,7 +38,7 @@ const SNAP_M = 8, HERE_M = 2;
 const badArgs = (detail) => refuse('BAD_ARGS', { detail });
 const wrong = (detail) => refuse('BAD_TRANSITION', { detail });
 const compass = (deg) => ((deg % 360) + 360) % 360;
-const BELOW = Object.freeze({ state: 'HANGAR', at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false, way: null, isLeft: false });
+const BELOW = Object.freeze({ state: 'HANGAR', at: null, to: null, queue: null, isBelow: false, isLanded: false, since: null, lift: null, unit: null, isByHand: false, way: null, isLeft: false, then: null });
 const STILL = Object.freeze({ ...BELOW, state: 'STANDING' });
 
 /** `next(q)` for a ship whose deck is worked; q { v, args, ctx, deck, use, jet }, `jet` of `args.side`. It answers a refusal or the values that change. */
@@ -52,7 +53,7 @@ const worked = (required, next) => (fact, args, ctx) => {
   return out.refusal ? out : { state: fact.state, values: { ...v, ...out } };
 };
 const put = (v, side, change) => ({ jets: { ...v.jets, [side]: { ...v.jets[side], ...change } } });
-const lastInLine = (v) => Math.max(0, ...Object.values(v.jets).map(j => j.queue ?? 0)) + 1;
+const lastInLine = (v) => Math.max(0, ...Object.values(v.jets).flatMap(j => [j.queue ?? 0, j.then?.queue ?? 0])) + 1;
 const isHand = (ctx) => ctx.source === 'controller';
 const isLift = (v, no) => Object.hasOwn(v.lifts, String(no));
 const liftTo = (v, no, state, now) => ({ lifts: { ...v.lifts, [no]: { state, since: now } } });
@@ -76,7 +77,7 @@ function noRoom(deck, p, side) {
 /** What the respot before has ordered and no longer holds: who waits for it stays, and who is on the way to an elevator parks there. A broken jet, and what HANDLER ordered, still goes. */
 function withdrawn(jets) {
   const isOff = (j) => !j.isByHand && j.mark !== 'DOWN' && ((j.state === 'STANDING' && (j.queue !== null || j.isBelow)) || (j.state === 'TOWED' && j.isBelow));
-  return Object.fromEntries(Object.entries(jets).map(([side, j]) => [side, isOff(j) ? { ...j, isBelow: false, queue: null, to: j.state === 'TOWED' ? j.to : null } : j]));
+  return Object.fromEntries(Object.entries(jets).map(([side, j]) => [side, isOff(j) ? { ...j, isBelow: false, queue: null, then: null, to: j.state === 'TOWED' ? j.to : null } : j]));
 }
 
 /** No elevator for it: who stands over those that are at the deck. */
@@ -101,10 +102,13 @@ const park = worked(['moves'], ({ v, args: { moves }, ctx, deck }) => {
   if (!Array.isArray(moves) || !moves.every(m => isMove(v, m))) return badArgs('moves: [{ side, to: a place on deck or null }]');
   const jets = { ...v.jets };
   let queue = lastInLine(v);
+  const seen = new Set();
   for (const { side, to } of moves) {
     const jet = jets[side];
+    if (seen.has(side)) { jets[side] = { ...jet, then: { to, queue: queue++ } }; continue; } // it stands aside first
+    seen.add(side);
     if (!['STANDING', 'TOWED'].includes(jet.state)) return wrong(`${side} is ${jet.state}`);
-    jets[side] = { ...jet, ...(jet.state === 'TOWED' ? { state: 'STANDING', at: T.stopAt(deck, side, ctx.now), since: null, way: null, isLeft: true } : {}), to, isBelow: to === null, queue: queue++ };
+    jets[side] = { ...jet, ...(jet.state === 'TOWED' ? { state: 'STANDING', at: T.stopAt(deck, side, ctx.now), since: null, way: null, isLeft: true } : {}), to, isBelow: to === null, queue: queue++, then: null };
   }
   return { isRespotDue: false, jets };
 });
@@ -170,12 +174,11 @@ const reroute = worked(['side', 'way'], ({ v, args: { side, way }, ctx, jet }) =
   return jet.state === 'TOWED' ? put(v, side, { at: way[0][0], way, since: Math.max(ctx.now, jet.since + 1) }) : wrong(`${side} is ${jet.state}`);
 });
 
-/** Nobody is parked there as the deck is set: it was only to get out of the way. */
-const isAside = ({ plan, setFor }, at) => !plan.packs[setFor].some(({ within }) => G.isInside(within, at));
 const arrive = worked(['side', 'at'], ({ v, args: { side, at }, deck, jet }) => {
   if (at !== null && !isPlace(at)) return badArgs('a place on deck, or null');
   if (jet.state !== 'TOWED') return wrong(`${side} is ${jet.state}`);
-  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: (jet.isBelow ? !L.isOnLift(deck, at) : !jet.isByHand && isAside(deck, at)) ? lastInLine(v) : null });
+  if (at !== null && jet.then) return put(v, side, { ...STILL, at, isByHand: jet.isByHand, to: jet.then.to, isBelow: jet.then.to === null, queue: jet.then.queue });
+  return put(v, side, at === null ? BELOW : { ...STILL, at, isByHand: jet.isByHand, isBelow: jet.isBelow, queue: jet.isBelow && !L.isOnLift(deck, at) ? lastInLine(v) : null });
 });
 
 const ride = worked(['lift'], ({ v, args: { lift }, ctx, deck }) => {

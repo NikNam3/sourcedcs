@@ -51,6 +51,7 @@ function isTouching(p, o, ends = []) {
 
 const beside = (p, [m, right]) => { const at = ahead(p, m); return { f: at.f - right * Math.sin(rad(p.h)), r: at.r + right * Math.cos(rad(p.h)) }; };
 const wheelsOff = (plan, p) => WHEELS_M.filter(w => !C.isOnDeck(plan, beside(p, w))).length;
+const wheelsOf = (p) => WHEELS_M.map(w => beside(p, w));
 const areWheelsOn = (plan, p) => wheelsOff(plan, p) === 0;
 /** To the centimetre, for where one stays: on a way the cell is near enough. */
 const mayStandAt = (plan, p) => WHEELS_M.every(w => G.isOnDeck(plan, beside(p, w)));
@@ -137,4 +138,4 @@ function isPointFree({ plan, from, to, type, others, isShut }, seen = null) {
   };
 }
 
-module.exports = { circlesOf, isWithin, hullOf, isTouching, roomFor, clearBetween, onWheels, isPointFree, areWheelsOn, mayStandAt, inboard, turn, ahead };
+module.exports = { circlesOf, isWithin, hullOf, isTouching, roomFor, clearBetween, onWheels, isPointFree, areWheelsOn, wheelsOf, mayStandAt, inboard, turn, ahead };

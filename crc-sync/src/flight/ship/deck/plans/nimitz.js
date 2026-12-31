@@ -16,9 +16,8 @@
 //                  They are names for HANDLER, and draw a jet he drops near one; crc-sync looks for places itself (layout.js). A jet launched from catapult 1 with its wings open
 //                  reaches F1 and F2 (a tanker hit a Hawkeye on F1 on 2026-12-28)
 //   keep           the spots left free for players, for each thing the deck can be set for. 7 and 8 are in none for a recovery: the rescue helicopter stands there
-//   packs          how cold jets are packed for each: the parts of the deck they stand on (`within`), on which heading, and what a place costs by its metres ahead and right (`from`),
-//                  the cheapest first; `plus` puts one part after another. Or `rows`: drawn places [for this type, f, r, h, rank], the first one first; then nobody parks anywhere else, and one
-//                  of a higher rank stands before one of a lower rank that is near: it is filled later. Not tried in DCS
+//   areas          where cold jets may stand for each (nimitz-areas.js); the places in them are worked out (respot/ends.js)
+//   out            where a jet that leaves its place goes first, for each, on that heading or the other way round: one is shut in when it does not get there
 //   liftFirst      the elevator that is worked first, for each thing the deck can be set for
 //   upM            the flight deck's height in DCS's numbers · hangar  the same for its floor (level from 50 m ahead to 120 m behind her middle); where jets stand there,
 //                  their tails to the port wall, those first that leave the lane to starboard and every elevator free; `hull` where wheels may be, the elevators with it. Walls after
@@ -33,6 +32,8 @@
 //                  two hook runners outside the foul line, two LSOs on their platform (CV NATOPS 6.3). Not DCS's own places yet
 //   landing        where jets park after landing, in DCS's order (guide p. 101)
 
+const AREAS = require('./nimitz-areas.js');
+
 const SPOTS = {
   5: [-11, 34, -90], 6: [-23, 34, -90], 7: [-96, -34, 90], 8: [-108, -34, 90], 9: [-90, 34, -90], 10: [-102.5, 34, -90], 11: [35, 34, -90], 12: [23, 34, -90],
   13: [6, 32.5, -90], 14: [-118, 28, -65], 15: [-129.2, 26.2, -52], 16: [-141.2, 24.2, -35],
@@ -42,17 +43,6 @@ const HANGAR = Array.from({ length: 17 }, (_, i) => [43.5 - i * 10.05, -6.5, 90]
 const HANGAR_HULL = [[48, -13], [48, 13.5], [42.5, 13.5], [42.5, 38], [18.5, 38], [18.5, 13.5], [-4.5, 13.5], [-4.5, 38], [-29.5, 38], [-29.5, 13.5], [-85, 13.5], [-85, 38], [-110, 38], [-110, 13.5], [-119, 13.5], [-119, -13],
   [-113, -13], [-113, -38], [-90, -38], [-90, -13]];
 
-// The parts of the deck jets are packed on: the bow, the edge to starboard ahead of the island and behind it, and to port beside the landing area
-const STERN = [[-175, -45], [-45, -45], [-45, 45], [-175, 45]], BOW = [[60, -45], [175, -45], [175, 20], [60, 20]], AHEAD = [[-60, 12], [100, 12], [100, 40], [-60, 40]], AFT = [[-112, 12], [-60, 12], [-60, 40], [-112, 40]], PORT = [[-160, -45], [60, -45], [60, -20], [-160, -20]];
-
-// The deck ready for a launch as the human drew it (2026-12-30): rows round its edges, two lanes free along its middle, elevators 2 and 3 and all four catapults free. The deepest first
-const LAUNCH_ROWS = [
-  ['FA18', -156.5, -13.5, 50, 0], ['FA18', -156.5, -3, 0, 1], ['F14', -75, -34, 95, 1], ['FA18', -135.5, -15.5, 70, 2], ['FA18', -141, 23.5, -35, 2],
-  ['E2', -96.5, -4, -90, 2], ['FA18', -86, -5, -90, 2], ['FA18', -108, -34, 90, 2], ['FA18', -95.5, -34, 90, 2], ['FA18', -84.5, -34, 90, 2],
-  ['F14', 41, 34, -135, 2], ['FA18', -156, 7, 0, 3], ['FA18', -155.5, 17.5, -10, 3], ['FA18', -146, -15, 70, 3], ['FA18', -56.5, 14, -90, 3], ['FA18', -46.5, 13, -90, 3], ['FA18', -125, -16.5, 70, 3],
-  ['FA18', -129, 25.5, -50, 3], ['FA18', -118.5, 27, -60, 3], ['E2', -75, -5.5, -90, 3], ['S3', -64.5, 2, -90, 3], ['F14', 67, 34, 180, 3],
-  ['F14', 29, 35, -90, 3], ['F14', 16, 35, -90, 3], ['F14', 3, 35, -90, 3],
-];
 
 module.exports = {
   hull: [[171, -12.6], [173, 13], [150, 15.2], [113, 18.6], [95, 20.2], [70.5, 38], [-87, 38], [-111, 37], [-113, 31], [-126, 30.6], [-143, 27.8], [-149, 21], [-159, 21.4], [-161, -17], [-122.5, -19.6],
@@ -81,14 +71,11 @@ module.exports = {
   keep: { LAUNCH: [5, 6], RECOVERY: [5, 6], BOTH: [5, 6] },
   liftFirst: { LAUNCH: '3', RECOVERY: '1', BOTH: '1' },
   open: [-20, 4, 0],
-  packs: {
-    LAUNCH: [{ rows: LAUNCH_ROWS, within: STERN }, { within: AHEAD }],
-    RECOVERY: [{ h: 180, from: [-1, 0.02], plus: 170, within: BOW }, { h: -90, from: [-0.3, -1], plus: 170, within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 220, within: PORT }, { h: -90, from: [-0.3, -1], plus: 260, within: AFT }],
-    BOTH: [{ h: -90, from: [-0.3, -1], within: AHEAD }, { h: 90, from: [-0.2, 1], plus: 20, within: PORT }, { h: -90, from: [-0.3, -1], plus: 60, within: AFT }],
-  },
+  areas: AREAS,
+  out: { LAUNCH: [-20, 0, 0], RECOVERY: [40, 2, 180], BOTH: [-20, 4, 0] },
   upM: 22,
   hangar: { upM: 10.7, places: HANGAR, hull: HANGAR_HULL, island: [] },
-  helicopters: { spots: { 1: [147, -0.2], 2: [113, -10.3], 3: [55, -31.5], 4: [20.6, -28.8], 5: [-8.9, -28.8], 6: [-39.7, -28.8], 7: [-100.6, -31], 8: [-94.8, 32.2] }, rescueSpot: { LAUNCH: 8, RECOVERY: 7, BOTH: 7 } },
+  helicopters: { spots: { 1: [147, -0.2], 2: [113, -10.3], 3: [55, -31.5], 4: [20.6, -28.8], 5: [-8.9, -28.8], 6: [-39.7, -28.8], 7: [-100.6, -31], 8: [-94.8, 32.2] }, rescueSpot: { LAUNCH: 8, RECOVERY: 8, BOTH: 8 } },
   teams: {
     tugs: [[-69, 24.5], [-78, 21], [-32, 24], [-37, 20], [-31, 32], [-50, 20], [-60, 21]],
     carts: [[-79.6, 33.4], [-79.6, 36.1]],

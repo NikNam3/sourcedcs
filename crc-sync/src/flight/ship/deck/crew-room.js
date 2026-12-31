@@ -2,7 +2,7 @@
 
 // Where the tugs and people of a flight deck are and will be, and where a team stands at its jet (docs/adr/0237). Pure; how near they may come is crew-near.js's.
 //   towsAhead(deck, now, forMs)      [{ side, at }] where each tow is each second from now, held ones where they stand, `crew` its team
-//   isAtTug(o, p, need)              p is too near to the tug and people of a tow that is there · sweeper(deck, now, but, ahead)   (p, need) => a tow comes by there on the next metres of its way
+//   isAtTug(o, p, need)              p is too near to the tug and people of a tow that is there · sweeper(deck, now, but, ahead)   (p, need) => a tow comes by there on the next metres of its way; `isRollingOnly`: not one that is held
 //   postsAt(deck, jet, job, now)     { id: { f, r } } the tug before the nose, its place kept free while it is not there yet (`job.tug` null), the director ahead of it where the driver sees him, a handler at each wing tip, or where there is room instead
 //                                    `isReached(p)`: somebody gets there on foot
 //   handlerPosts(jet, s)             the places beside its main wheels on one side, `s` 1 right, -1 left, clear of the wing, the best first
@@ -38,8 +38,8 @@ function sweptBy(deck, side, now, ahead) {
   for (let m = from; m < Math.min(long, from + ahead) + SWEPT_STEP_M; m += SWEPT_STEP_M) out.push({ ...W.along(way, Math.min(long, m)), type: jet.type });
   return out;
 }
-function sweeper(deck, now, but = null, ahead = SWEPT_M) {
-  const all = towedOn(deck).filter(s => s !== but).flatMap(side => sweptBy(deck, side, now, ahead)), led = P.aheadOf(deck).filter(p => p.side !== but).flatMap(p => p.at.filter(q => q.m <= ahead)); // a pilot who is led has no tug
+function sweeper(deck, now, but = null, ahead = SWEPT_M, isRollingOnly = false) {
+  const all = towedOn(deck).filter(s => s !== but && !(isRollingOnly && deck.towed[s]?.isHeld)).flatMap(side => sweptBy(deck, side, now, ahead)), led = P.aheadOf(deck).filter(p => p.side !== but).flatMap(p => p.at.filter(q => q.m <= ahead)); // a pilot who is led has no tug
   return (p, need) => led.some(o => G.gap(o, p) < NEAR_M && awayFrom(o, p) < need) || all.some(o => G.gap(o, p) < NEAR_M && (awayFrom(o, p) < need || isAtTug(o, p, need)));
 }
 
@@ -63,7 +63,8 @@ function postsAt(deck, jet, job, now, isReached = () => true) {
     return p;
   };
   const [director, left, right] = job.people, mostRoom = (list) => list.reduce((best, p) => { const m = Math.min(...[...others, jet].map(o => awayFrom(o, p))); return !best || m > best.m ? { p, m } : best; }, null).p;
-  const tugs = HOOKED.map(deg => onBar(jet, deg)), tug = pick(tugs, NEED_M.tug, 'TUG') ?? pick(tugs, 1.2, 'TUG');
+  const comesEver = sweeper(deck, now, jet.side, Infinity), tugs = HOOKED.map(deg => onBar(jet, deg)).filter(p => !comesEver(p, NEED_M.tug)), tug = // deck traffic: a tow that is on its way there goes first, on the bar it would be in its way for long
+    pick(tugs, NEED_M.tug, 'TUG') ?? pick(tugs, 1.2, 'TUG');
   return { ...(job.tug ? { [job.tug]: tug } : {}), [director]: pick(directorPosts(jet), NEED_M.person, 'DIRECTOR') ?? pick(handlerPosts(jet, 1).slice(3), NEED_M.person, 'DIRECTOR') ?? mostRoom(directorPosts(jet)),
     [left]: pick([...handlerPosts(jet, -1), ...handlerPosts(jet, 1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, -1)), [right]: pick([...handlerPosts(jet, 1), ...handlerPosts(jet, -1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, 1)) };
 }

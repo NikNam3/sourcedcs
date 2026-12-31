@@ -21,7 +21,7 @@ const AT_PILOT = Object.freeze(['U', 'L', 'N', 'V', 'G', 'CRASH']);
 const turn = (id, now, n) => (Math.floor(now / 1000) + [...id].reduce((s, c) => s + c.charCodeAt(0), 0)) % n === 0;
 
 function walkChange(deck, use, now) {
-  const { teams, crew } = deck, all = M.allOf(teams), comesBy = C.sweeper(deck, now), comesEver = C.sweeper(deck, now, null, Infinity), standing = standingOn(deck);
+  const { teams, crew } = deck, all = M.allOf(teams), comesBy = C.sweeper(deck, now), comesEver = C.sweeper(deck, now, null, Infinity), comesNow = C.sweeper(deck, now, null, undefined, true), standing = standingOn(deck);
   if (all.filter(([, m]) => m.way && m.since >= now).length >= A_SECOND) return null;
   const line = stepOff(deck, use, now);
   if (line) return line;
@@ -29,7 +29,7 @@ function walkChange(deck, use, now) {
   for (const [id, m] of all) {
     const group = crew.people[id] ? 'people' : 'tools', its = crew[group][id], job = crew.jobs[its.job], state = teams.jobs[m.side]?.state, isTug = m.role === 'TUG', isLoose = !job || isPastime(job);
     const lifts = boarded(deck, m.side).map(no => deck.plan.elevators[no].opening), isOnLift = (p) => lifts.some(o => G.isInside(o, p) || G.toEdge(o, p) < OFF_LIFT_M); // it goes down as soon as nobody is on it
-    const his = AT_PILOT.includes(job?.kind) && its.goal ? deck.jets[job.about]?.unit ?? null : null, isInWay = (p, need) => isOnLift(p) || isNear(p, need, his, isLoose ? comesEver : comesBy); // one who has nothing to do there leaves the whole of its way at once
+    const his = AT_PILOT.includes(job?.kind) && its.goal ? deck.jets[job.about]?.unit ?? null : null, isSecuring = job?.at?.at(-1)?.flow === 'SAFE', isInWay = (p, need) => isOnLift(p) || isNear(p, need, his, isSecuring ? comesNow : isLoose ? comesEver : comesBy); /* a tow that is held waits for those who secure a jet: their tractor is what it waits for */ // one who has nothing to do there leaves the whole of its way at once
     // those who work at his jet stand by it
     if (state === 'TOWING' || (isTug && teams.jobs[m.side]?.isOnBar) || (m.role !== 'CART' && M.isTogether(teams.jobs[m.side]) && teams.jobs[m.side].cart)) continue;
     const mine = job?.kind === 'S' ? { ...use, launching: use.launching.filter(no => no !== job.about) } : job?.kind === 'R' ? { ...use, isLandingAreaReady: false } : isLoose ? { ...use, isLandingAreaReady: !use.isLandingAreaClosed } : use, except = m.role === 'CART' && job ? Object.values(job.posts) : [];

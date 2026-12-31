@@ -54,7 +54,7 @@ test('the nearest go, and change places where only one of them can do the other 
 
 test('a big job keeps those it waits for: a small one gets them only when it is done before', () => {
   const people = crew({ YELLOW: 4, GREEN: 12 }), busy = people.filter(m => m.jacket === 'GREEN').slice(0, 4);
-  const at = (until) => { for (const m of busy) Object.assign(m, { until, lane: 'PLANNED' }); return { people, tools: things(THINGS), needs: [need('walk', 'FOD', { dueAt: 8 * MIN }), need('fuel', 'U', { dueAt: 40 * MIN })] }; };
+  const at = (until) => { for (const m of busy) Object.assign(m, { until, lane: 'PLANNED' }); return { people, tools: things(THINGS), needs: [need('walk', 'FOD', { dueAt: 8 * MIN, isFirst: true }), need('fuel', 'U', { dueAt: 40 * MIN })] }; };
   assert.deepEqual(begun(at(2 * MIN)), []);
   assert.deepEqual(begun(at(10 * MIN)), ['fuel']);
 });

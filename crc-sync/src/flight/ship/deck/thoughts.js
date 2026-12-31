@@ -4,7 +4,7 @@
 // data in, plain data out, so that it is asked in another thread (flight-runtime/ships/deck/thinker.js). A Deck is room.js's.
 //   answerTo(question, deck, args)
 //     wing { airWing }        { side: { f, r, h } or null } where the jets of the file stand when a mission begins
-//     layout {}               [{ side, to }] the moves that set the deck for `setFor` (layout.js)
+//     layout {}               [{ side, to }] the moves that set the deck for `setFor`, in their order (respot/settle.js)
 //     start { use, now, only, not }   the next tow, among those sides only or without those, or { moves } where none finds a way (stuck.js), reroute { use, now } another way for one, or null (tows.js)
 //     end { side }            { side, at } where a tow whose place is taken puts the jet instead, `at` null: below
 //     hangar { now }          { side, to, way } the next that rolls below, `side` null: none now, `way` null: there is none, it is put there (hangar.js)
@@ -20,7 +20,8 @@
 const R = require('./room.js');
 const T = require('./tows.js');
 const L = require('./lifts.js');
-const { layoutFor, nextPlaces, isInWay, isOverAway } = require('./layout.js');
+const { inWay, isOverAway } = require('./layout.js');
+const { settle, goesNow, placeForOne } = require('./respot/settle.js');
 const { stockMove } = require('./stock.js');
 const { unstick } = require('./stuck.js');
 const { nextRoll } = require('./hangar.js');
@@ -35,7 +36,7 @@ const ROUGH_M = 5; // a player who taxis changes no estimate with each metre
 const STANDING = Object.freeze({ state: 'STANDING', at: { f: 0, r: 0, h: 0 }, to: null, queue: null, isBelow: false, isLanded: false, isByHand: false, mark: null });
 function wing(deck, { airWing }) {
   const jets = Object.fromEntries(airWing.map(({ side, type, downMin }) => [side, { ...STANDING, type, mark: downMin === undefined ? null : 'DOWN' }]));
-  return Object.fromEntries(layoutFor({ ...deck, jets }, 'LAUNCH', { isAnew: true }).map(({ side, to }) => [side, to]));
+  return Object.fromEntries(settle({ ...deck, jets }, 'LAUNCH', { isAnew: true }).map(({ side, to }) => [side, to]));
 }
 
 const waiting = ({ jets }) => Object.entries(jets).filter(([, j]) => j.queue !== null || j.state === 'TOWED').map(([side, j]) => ({ side, to: j.to }));
@@ -46,16 +47,19 @@ function after(deck, moves, setFor) {
   return { ...deck, jets, setFor, isRespotDue: false, towed: {} };
 }
 
+/** For a time only: who has to move, and about how far. The places themselves take seconds to work out. */
+const roughly = (deck, setFor) => { const [f, r, h] = deck.plan.open; return goesNow(deck, setFor).map(side => ({ side, to: { f, r, h } })); };
+
 function series(deck, { kinds }) {
   let then = deck;
   return kinds.map((kind) => {
-    const moves = then.setFor === kind && !then.isRespotDue ? waiting(then) : layoutFor(then, kind), minutes = moves.length ? T.minutesFor(then, moves) : 0;
+    const moves = then.setFor === kind && !then.isRespotDue ? waiting(then) : roughly(then, kind), minutes = moves.length ? T.minutesFor(then, moves) : 0;
     then = after(then, moves, kind);
     return minutes;
   });
 }
 
-const end = (deck, { side }) => ({ side, at: nextPlaces(deck, deck.jets[side].type, 12, side).find(p => !R.standingAt(deck, p, side).length && !L.isGoingDown(deck, p, side)) ?? null });
+const end = (deck, { side }) => ({ side, at: placeForOne(deck, deck.jets[side].type, side) });
 const blockers = (deck, { use }) => Object.fromEntries(Object.keys(deck.jets).map(side => [side, T.blockersOf(deck, side, use)]).filter(([, by]) => by));
 
 /** Round what stands there; jets that wait for a tow are where they are. With the directors along it. */
@@ -79,14 +83,14 @@ const isAnyTowed = (deck) => Object.values(deck.jets).some(j => j.state === 'TOW
 
 const QUESTIONS = Object.freeze({
   wing: { answer: wing, key: (_, { airWing }) => airWing, isTimed: true },
-  layout: { answer: (deck) => layoutFor(deck, deck.setFor), key: byStanding, isTimed: true },
-  start: { answer: (deck, { use, now, only, not }) => T.startDue(deck, use, now, undefined, { only, not }) ?? (only || not ? null : unstick(deck, use, now)), key: (deck, args) => [args.only, args.not, ...byUse(deck, args), ...(deck.teams ? [byUnits(deck)] : [])], againMs: (deck) => (!deck.teams ? 0 : isAnyTowed(deck) ? ROLLED_MS : AGAIN_MS), kindOf: ({ only, not }) => (only ? `only ${only}` : not ? 'not' : '') },
+  layout: { answer: (deck) => settle(deck, deck.setFor), key: byStanding },
+  start: { answer: (deck, { use, now, only, not }) => T.startDue(deck, use, now, { only, not }) ?? (only || not ? null : unstick(deck, use, now)), key: (deck, args) => [args.only, args.not, ...byUse(deck, args), ...(deck.teams ? [byUnits(deck)] : [])], againMs: (deck) => (!deck.teams ? 0 : isAnyTowed(deck) ? ROLLED_MS : AGAIN_MS), kindOf: ({ only, not }) => (only ? `only ${only}` : not ? 'not' : '') },
   reroute: { answer: (deck, { use, now }) => T.rerouteDue(deck, use, now), key: byUse, isTimed: true },
   end: { answer: end, key: (deck, { side }) => [side, ...byJets(deck)], isTimed: true },
   hangar: { answer: (deck, { now }) => nextRoll(deck, now), key: (deck) => [...byJets(deck), byLifts(deck), Object.values(deck.jets).map(j => [j.lift, j.since])], isTimed: true },
-  inWay: { answer: (deck) => Object.keys(deck.jets).filter(side => !deck.jets[side].isByHand && isInWay(deck, deck.jets[side])), key: byStanding },
+  inWay: { answer: inWay, key: byStanding },
   stock: { answer: (deck, { use, now, isStill }) => stockMove(deck, use, now, isStill), key: (deck, args) => [args.isStill, ...byUse(deck, args), byUnits(deck), Object.values(deck.jets).map(j => j.lift)], isTimed: true },
-  minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, layoutFor(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
+  minutes: { answer: (deck) => Object.fromEntries(SETS.map(s => [s, Math.ceil(T.minutesFor(deck, roughly(deck, s)))])), key: (deck) => [...byJets(deck), byUnits(deck)] },
   series: { answer: series, key: (deck, { kinds }) => [kinds, ...byJets(deck), byUnits(deck)] },
   guide: { answer: guide, key: (deck, args) => [args.side, args.places, ...byUse(deck, args), byUnits(deck)], againMs: () => AGAIN_MS, kindOf: ({ side }) => side }, // where there is no way it is a long search: not each second
   blockers: { answer: blockers, key: byUse, isTimed: true },

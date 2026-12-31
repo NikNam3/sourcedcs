@@ -25,7 +25,7 @@ const waitsBelow = (deck) => Object.keys(deck.jets).filter(s => { const j = deck
 function shutsLast(deck, side, to, use) {
   if (!waitsBelow(deck).some(s => s !== side)) return false;
   const all = without(settled(deck), [side]), jet = { ...to, type: deck.jets[side].type };
-  if (!carrying(all, use).length) return Object.keys(deck.lifts).some(no => P.isOver(deck, no, jet));
+  if (!carrying(all, use).length) return Object.keys(deck.lifts).some(no => P.standsOver(deck, no, jet));
   return !carrying({ ...all, jets: { ...all.jets, [side]: parkedAt(deck, side, to).jets[side] } }, use).length;
 }
 

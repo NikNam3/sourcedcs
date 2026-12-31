@@ -41,7 +41,7 @@ function lookAt(deck, { use, going, now, think, next }, { of, is }, job, f) {
   const near = (no) => { const [cf, r] = deck.plan.catapults[no]; return deck.units.find(x => G.gap(x, { f: cf, r }) < SOON_M && going.some(g => g.isToCatapult && g.no === no && g.unit === x.unit)) ?? null; };
   const wired = () => deck.units.find(x => x.isLanded && x.unit !== 900 && G.isInLandingArea(deck.plan, x) && !going.some(g => g.unit === x.unit && deck.crew.jobs[`G${g.side}`]?.guide?.i > 0)) ?? null;
   switch (`${of} ${is.split(':')[0]}`) {
-    case 'claim ': return job.kind === 'T' ? next?.side === side || think('start', { use, now, only: [side] })?.side === side : job.kind === 'G' ? Boolean(job.guide) : true;
+    case 'claim ': return job.kind === 'T' ? (next?.way && next.side === side) || think('start', { use, now, only: [side] })?.side === side : job.kind === 'G' ? Boolean(job.guide) : true;
     case 'H CONNECTED': return isWithBar(deck.crew, side);
     case 'H HOOKED': return barOn(deck.crew, side)?.[1].state === 'HOOKED';
     case 'C OFF': return isLoose(deck.crew, side);
