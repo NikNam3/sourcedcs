@@ -98,7 +98,7 @@ module.exports = (CRC) => {
       }
       const others = withTows ? standing(j) : ahead(j), under = [];
       const shut = Object.keys(lifts).filter(no => lifts[no].awayUntil > now).join(), at = (o) => `${o.type}${o.f},${o.r},${o.h}`, by = new Set(), q = { plan, from: pos(j), to: pos(goal), type: j.type, others, towed: under, by, isShut, isQuick, effort: { left: EFFORT } };
-      const withBar = (way) => (way ? barOf(j.type, way) : null);
+      const withBar = (way) => (way ? barOf(j.type, way, hookDeg(plan, { ...pos(j), type: j.type }, others) ?? 0) : null);
       if (under.length) return withBar(F.find(q));
       // a way known from before is still good while it is open and those that kept a shorter one shut are still there; none, while all of those are
       const key = `${isQuick}|${at(j)}>${at({ ...pos(goal), type: '' })}|${shut}`, list = memo.get(key) ?? memo.set(key, []).get(key), here = new Set(others.map(at)), all = [...here].sort().join(';');

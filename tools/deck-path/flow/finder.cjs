@@ -9,6 +9,6 @@ module.exports = (CRC) => {
     const t = performance.now(), { legs, notes } = W.lineWay({ ...q, towed: [] }), took = performance.now() - t, isGood = legs && (!q.isTowable || q.isTowable(legs)); count.asked += 1; count.ms += performance.now() - t; globalThis.ASKED?.push({ ms: took, is: !!legs, searches: notes.searches, lines: notes.lines, whole: notes.isWhole, turned: notes.turned, q: { from: q.from, to: q.to, type: q.type, others: q.others } }); if (!legs) count.none += 1; else if (!isGood) count.noBar += 1;
     if (!isGood) { for (const o of q.others) q.by?.add(o); return null; } return legs;
   }
-  function isOpen(q, legs) { const one = { ...q, by: undefined, effort: undefined, squares: squaresOf(q.others), apart: NEAR_M }, isRoom = roomFor(one); const is = legs.every(l => l.every(isRoom)) && clearBetween(one)(legs); count[is ? 'reused' : 'stale'] += 1; return is; }
+  function isOpen(q, legs) { const one = { ...q, by: undefined, effort: undefined, squares: squaresOf(q.others), apart: NEAR_M }, isRoom = roomFor(one); const is = legs.every(l => l.every(isRoom)) && clearBetween(one)(legs) && W.isTugOpen(one, legs); count[is ? 'reused' : 'stale'] += 1; return is; }
   return { find, isOpen, count };
 };

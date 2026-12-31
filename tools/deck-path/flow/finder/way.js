@@ -327,4 +327,7 @@ function lineWay(q) {
   return { ...found, raw: found.legs, legs: rounded(found.legs && (found.isSmooth ? found.legs : shortened(one, found.legs))) };
 }
 
-module.exports = { curvesTo, placesOf, lineWay, FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };
+/** Whether the tug still has its room along a way found before. */
+const isTugOpen = (q, legs) => isTugAlong(tugRoom({ ...q, squares: squaresOf(q.others) }), legs);
+
+module.exports = { curvesTo, placesOf, lineWay, isTugOpen, FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };
