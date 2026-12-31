@@ -14,6 +14,7 @@ const STEP = TURN_M * TURN_DEG * Math.PI / 180, PUSHED = 1.2, PER_DEG = 0.15, ST
 const RADII_M = Object.freeze([25, 18, 13, 9, 7]), ARC_M = 1.5, SHARP_DEG = Number(process.env.SHD ?? 100), POINT_M = 2; // arcs, the widest first; a place every so often; sharper is searched; the line's points
 const LOOKS = Number(process.env.LK ?? 300), MORE = Number(process.env.MO ?? 60), AHEAD_M = Object.freeze([5, 10, 17, 26]), BESIDE_M = 14, OFF_DEG = 75, ROUND_DEG = 150; // places a search looks at; and so many more once it is on the line; on to it so far ahead; from so near it, so nearly along it, turning so much
 const BEFORES_M = (process.env.BE ?? '16').split(',').map(Number), END_M = 40; // a corner is begun so far before it, the first that does; the end is aimed at from so near
+const IS_ALL = process.env.AL === '1';
 const SHORT_M = 80, SAME_DEG = 2;
 const ROUND = Number(process.env.RO ?? 1.5); // a jet that points the other way has that much farther to go: so many times its tightest curve
 const HASTE = 1.2, STEER = 0.4, CURVE = 0.12, IS_BOTH = process.env.BO === '1', LINES = Number(process.env.LN ?? 3), SPOTS = 5, SPOT_M = 10;                   // begun so far before a corner
@@ -113,7 +114,7 @@ function byLine(q, t) {
   const notes = { moved: 0, searched: 0, lines: 0, why: '', fails: {} }, fail = (why) => { notes.why = why; notes.fails[why] = (notes.fails[why] ?? 0) + 1; };
   let best = null, shown = null;
   for (const line of q.lines ?? linesOf(q)) {
-    if (notes.lines >= LINES || (best && line.cost >= best.cost)) break;
+    if (notes.lines >= LINES || (best && (!IS_ALL || line.cost >= best.cost))) break;
     notes.lines += 1; shown ??= line;
     const { row } = line, pts = pointsOf(row), long = pts.at(-1).m, turnedPts = pts.map(p => ({ ...p, h: p.h + 180, m: long - p.m })).reverse();
     const starts = Object.values(follow(t, pts, q.from, 0, long, { what: 'start' })), ends = Object.values(follow(t, turnedPts, q.to, 0, long, { isBackward: true, what: 'goal' })).map(x => ({ ...x, gear: -x.way, m: long - x.m }));
@@ -125,7 +126,7 @@ function byLine(q, t) {
     const other = (list, begin) => [1, -1].filter(way => !list.some(x => x.way === way)).flatMap(way => Object.values(begin(way)));
     const isDone = () => best?.line === line; goOn(pairsOf(starts, ends));
     if (!isDone() || IS_BOTH) { const more = other(ends, way => follow(t, turnedPts, q.to, 0, long, { isBackward: true, want: way, what: 'goalTurn' })).map(x => ({ ...x, gear: -x.way, m: long - x.m })), more1 = other(starts, way => follow(t, pts, q.from, 0, long, { want: way, what: 'startTurn' })); const had = best?.cost; if (!goOn(pairsOf(starts, more))) fail('turning at the goal'); if (!isDone() || IS_BOTH) goOn(pairsOf(more1, ends)); if (!isDone()) goOn(pairsOf(more1, more)); void had; }
-    if (best?.line === line) continue;
+    if (best?.line === line) { if (IS_ALL) continue; break; }
     // turned round where there is most room, nearer to the end where it is pushed
     for (const { s, e } of starts.flatMap(s0 => ends.map(e0 => ({ s: s0, e: e0 }))).filter(x => x.s.way !== x.e.gear && x.s.m <= x.e.m)) {
       const spots = pts.filter((p, i) => i % (SPOT_M / POINT_M) === 0 && p.m >= s.m && p.m <= e.m - 10).map(p => ({ ...p, cost: (s.way > 0 ? e.m - p.m : p.m - s.m) * (PUSHED - 1) - 3 * freeAt(q, p, 18) })).sort((x, y) => x.cost - y.cost).slice(0, SPOTS); let is = false;
