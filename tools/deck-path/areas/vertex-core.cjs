@@ -5,9 +5,9 @@ const made = new Map();
 function queryOf(a) { if (!made.has(a.key)) { const others = a.jets, from = a.from, to = a.to; made.set(a.key, { plan, from, to, type: a.type, others, towed: [], isShut: withTug(plan, a.type, others, [from, to], () => false), effort: { left: 1e9 } }); } return made.get(a.key); }
 const halfOf = (a) => TYPES[a.type].halfWidthM + 0.5;
 /** Where a piece is narrower than the line's own rule allows: [{ f, r }]. */
-function narrowAt(a, row) { const scene = L.sceneOf(queryOf(a), halfOf(a)), end = (p, e) => (Math.hypot(p.f - e.f, p.r - e.r) < 0.01 ? e : p); return row.slice(1).flatMap((y, i) => scene.crossed(end(row[i], a.from), end(y, a.to), halfOf(a) - 1).map(({ f, r }) => ({ f, r }))); }
+function narrowAt(a, row, stubs = [false, false]) { const scene = L.sceneOf(queryOf(a), halfOf(a)); return row.slice(1).flatMap((y, i) => ((stubs[0] && i === 0) || (stubs[1] && i === row.length - 2) ? [] : scene.crossed(row[i], y, halfOf(a) - 1).map(({ f, r }) => ({ f, r })))); } // not the pieces straight out of a place: somebody may be parked nearer there
 globalThis.vertexCore = {
-  halfOf, narrowAt, lines: (a) => [...L.linesOf(queryOf(a))].map(({ row, cost }) => ({ row, cost, stubs: [false, false] })),
+  halfOf, narrowAt, lines: (a) => [...L.linesOf(queryOf(a))].map(({ row, cost, stubs }) => ({ row, cost, stubs })),
   /** The way of the finder before the line. */
   old: (a) => W.findWay(queryOf(a)),
   find(a, row, stubs, isTold = true) { const log = isTold ? { steps: [], last: {} } : null, t0 = performance.now(), x = W.lineWay({ ...queryOf(a), lines: [{ row, stubs, cost: 0 }], log }); return { legs: x.legs, ms: performance.now() - t0, steps: log?.steps ?? null, isNarrow: narrowAt(a, row, stubs).length > 0, m: x.legs ? W.lengthOf(x.legs) : 0 }; },

@@ -1,17 +1,19 @@
 'use strict';
 
 // The line of a way, cheaply: straight pieces as wide as the jet and a metre more, from its place to the other. A hint for the way, not the way (way-bend.js). Pure.
-//   linesOf(q)   yields { row: [{ f, r }], cost, isTight } the first, then those past one block on its other side, the cheapest first
-// A corner is put on each aircraft (and the island, and the edge) the straight line crosses; then from both ends inwards each is moved out to the nearer side, square to the straight line, until there is room.
-// Those with no room for it between them are one block: all of it is passed on one side, the one where the farthest move is the shorter.
-// Where a piece crosses somebody after that he gets a corner too, on the side he is passed on already. At its place somebody may be parked nearer than a line allows: on the piece from there he may be as near as that, no nearer.
+//   linesOf(q)   yields { row: [{ f, r }], cost, isTight, stubs: [bool, bool] } the first, then those past one block on its other side, the cheapest first; stubs: the first or last piece is straight out of its place
+// A corner is put on everybody the line hits and moved out to the shorter side until there is room. The jet itself, at its place and at the other, comes first: its two sides are ahead and back.
+// Then each aircraft the line hits from there (and the island, and the edge), from both ends inwards, square to the straight line, and as much farther as nose and tail swing out in the turn.
+// Those with no room for the jet between them are one block: all of it is passed on one side. Where a piece hits somebody after that, he gets a corner too.
+// Where that comes to nothing the jet's own corners go farther out; then a narrower line.
 // Nothing is tried out point by point: `spanOf` says from where to where a straight line is too near an outline, for a piece and for a corner that is moved.
 
 const G = require('./geometry.js');
 const { TYPES } = require('./types.js');
 const { trueFrom, WHOLE } = require('./outline.js');
 
-const SPARE_M = 0.5, OUT_M = 75, FAR_M = 91, ROUNDS = 40, PER_DEG = 0.15; // to each side; moved out at most, looked at so far; corners put at most; a degree in metres
+const SPARE_M = 0.5, OUT_M = 75, STUB_M = 34, FARTHER_M = 3, ROUNDS = 80, PER_DEG = 0.15;   // to each side; moved out at most; its own corner at most, and so much farther at a time; corners moved at most; a degree in metres
+const TURN_M = 7, SWUNG_DEG = 45, MORE_M = 8;   // the tightest turn; turned so far nose and tail are all the way out; room for the turn at most
 const GRAZE_M = 1, SLOT_M = 6, STEEP_DEG = 45, NEAR_M = 6, SLACK_M = 0.05, NARROWER = Object.freeze([1, 0.8, 0.6]); // let pass; between two; across the straight line; his own corner; -; where there is no line, one for a narrower jet
 
 const rad = (d) => d * Math.PI / 180;
@@ -111,55 +113,72 @@ function sceneOf(q, half) {
   const isNarrowOnce = (a, b) => { let its = a.narrow.get(b); if (its?.half !== half) { its = { half, is: isNarrow(a, b) }; a.narrow.set(b, its); } return its.is; };
   for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) { const a = all[i], b = all[j], m = a.reach + b.reach + 2 * half; if ((a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m && top(i) !== top(j) && !isThrough(q.others[i], q.others[j]) && isNarrowOnce(a, b)) block[top(j)] = top(i); }
   const blocks = new Map(q.others.map((o, i) => [o.id ?? i, top(i)])), blockOf = (who) => blocks.get(who) ?? who, members = new Map(); all.forEach((s, i) => { if (i < n) members.set(top(i), [...members.get(top(i)) ?? [], s]); });
-  // at its place somebody may be nearer than a line allows: on the piece from there he may be as near as that, no nearer
-  const byPlace = [q.from, q.to].map(e => new Map(all.flatMap(s => { const m = farOf(s, e); return m < half ? [[s, m - SLACK_M]] : []; })));
   /** Everybody a piece is too near to, in the order he comes, with the middle of where it is. */
   function crossed(x, y, m = half - SLACK_M) {
     const long = G.gap(x, y), out = []; if (long < SLACK_M) return out; const u = (y.f - x.f) / long, v = (y.r - x.r) / long;
-    const near = along(rough, x.f, x.r, u, v, m, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]], need = Math.min(m, x === q.from ? byPlace[0].get(s) ?? m : m, y === q.to ? byPlace[1].get(s) ?? m : m); if (need > 0 && spanOf(s, x.f, x.r, u, v, need, long) && t1 > SLACK_M && t0 < long - SLACK_M) { const a = Math.max(0, t0), b = Math.min(long, t1), t = (a + b) / 2; out.push({ f: x.f + u * t, r: x.r + v * t, t, who: s.who }); } }
+    const near = along(rough, x.f, x.r, u, v, m, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, x.f, x.r, u, v, m, long) && t1 > SLACK_M && t0 < long - SLACK_M) { const a = Math.max(0, t0), b = Math.min(long, t1), t = (a + b) / 2; out.push({ f: x.f + u * t, r: x.r + v * t, t, who: s.who }); } }
     return out.length > 1 ? out.sort((a, b) => a.t - b.t) : out;
   }
-  /** From p so far in a direction until there is room on the deck, behind the last of `mine`: { m, }, null: nowhere. */
+  /** From p so far in a direction until there is room on the deck, behind the last of `mine`: { m, next: how far there is room then }, null: nowhere. */
   function outTo(p, h, mine, most = OUT_M) {
     const u = Math.cos(rad(h)), v = Math.sin(rad(h)), spans = []; let m = 0;
-    const near = along(rough, p.f, p.r, u, v, half, FAR_M); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (!spanOf(s, p.f, p.r, u, v, half, FAR_M) || t1 <= 0) continue; spans.push([t0, t1]); if (t1 > m && mine.includes(s)) m = t1; }
+    const near = along(rough, p.f, p.r, u, v, half, most + 2 * MORE_M); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (!spanOf(s, p.f, p.r, u, v, half, most + 2 * MORE_M) || t1 <= 0) continue; spans.push([t0, t1]); if (t1 > m && mine.includes(s)) m = t1; }
     if (spans.length > 1) spans.sort((a, b) => a[0] - b[0]);
-    for (const [from, to] of spans) { if (from > m + SLACK_M) { if (isDeck({ f: p.f + u * m, r: p.r + v * m })) return m > most ? null : { m }; } if (to > m) m = to; }
-    return m <= most && isDeck({ f: p.f + u * m, r: p.r + v * m }) ? { m } : null;
+    for (const [from, to] of spans) { if (from > m + SLACK_M) { if (isDeck({ f: p.f + u * m, r: p.r + v * m })) return m > most ? null : { m, next: from }; } if (to > m) m = to; }
+    return m <= most && isDeck({ f: p.f + u * m, r: p.r + v * m }) ? { m, next: Infinity } : null;
   }
-  return { half, crossed, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
+  /** Whether a jet that needs `own` to each side can go straight from its place e to p: nobody comes nearer than that, or than he is at the place already. */
+  const isOutOf = (e, p, own) => { const long = G.gap(e, p), u = (p.f - e.f) / long, v = (p.r - e.r) / long; const near = along(rough, e.f, e.r, u, v, own, long); for (let k = 0; k < near; k += 1) { const s = all[found[k]]; if (spanOf(s, e.f, e.r, u, v, Math.min(own, farOf(s, e)) - SLACK_M, long) && t1 >= SLACK_M && t0 <= long - SLACK_M) return false; } return true; };
+  return { half, crossed, isOutOf, outTo, blockOf, membersOf: (who) => members.get(blockOf(who)) ?? [], isFree: (x, y) => crossed(x, y).length === 0 };
 }
 
-/** One line between two places with room: { mid: [corners], sides }, null: none; `sides`: on which side which block is passed, given or found. */
-function lineBetween({ half, crossed, outTo, blockOf, membersOf }, a, b, given) {
-  const h = course(a, b), sides = new Map(given), row = [a, b], seen = new Map();
+const swings = new Map(); // a type -> how far nose or tail swing out past its side in the tightest turn
+function swingOf(type) {
+  if (!swings.has(type)) { const side = TURN_M + TYPES[type].halfWidthM, long = Math.max(...(WHOLE[type] ?? WHOLE.F14).map(([x]) => Math.abs(x))); swings.set(type, Math.hypot(side, long) - side); }
+  return swings.get(type);
+}
+/** Metres a corner goes farther out for the jet to turn there: what the turn cuts off, and the swing of nose and tail. */
+const turnRoom = (x, c, y, type) => { const deg = Math.abs(bendOf(course(x, c), course(c, y))); return TURN_M * (1 / Math.cos(rad(Math.min(150, deg)) / 2) - 1) + swingOf(type) * Math.min(1, deg / SWUNG_DEG); };
+
+/** One line: { row, sides }, null: none; `given`: on which side to pass which block; `farther`: its own corners at least so far out, at its place and at the other; `sides`: how it was done. */
+function lineBetween(scene, { from, to, type }, given = [], farther = [0, 0]) {
+  const { half, crossed, outTo, isOutOf, blockOf, membersOf } = scene, h = course(from, to), sides = new Map(given), seen = new Map();
+  const own = (place, n) => ({ f: place.f, r: place.r, who: `OWN${n}`, place, least: farther[n], isNew: true }), row = [from, own(from, 0), own(to, 1), to];
   const over = (x, y) => { const its = seen.get(x) ?? seen.set(x, new Map()).get(x); if (!its.has(y)) its.set(y, crossed(x, y)); return its.get(y); }; // a piece looked at before stays as it was
-  const outOf = (x, y, side) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : h) + 90 * side; // square to the straight line, to the piece where that runs across it
-  /** Moved out square to the straight line; where its piece runs steeply across that, square to the piece if that is the shorter. */
-  function moved(p, x, y, side) {
-    const tries = [h + 90 * side, ...(Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? [course(x, y) + 90 * side] : [])].map(to => ({ to, o: outTo(p, to, membersOf(p.who)) })).filter(z => z.o).sort((z, w) => z.o.m - w.o.m); if (!tries.length) return null; const [{ to, o }] = tries;
-    return { ...onward(p, to, o.m), who: p.who, m: o.m };
+  const isStraightOut = (i) => row[i - 1].place && i === row.length - 1 || row[i].place && i === 1; // from a place to its own corner: looked at when that was moved
+  const steep = (x, y) => (Math.abs(bendOf(h, course(x, y))) > STEEP_DEG ? course(x, y) : null);
+  /** The jet's own corner: ahead of its place or back, as soon as there is room. */
+  function ownMoved(p, side) {
+    const way = p.place.h + (side > 0 ? 0 : 180), o = outTo(onward(p.place, way, p.least), way, [], STUB_M - p.least), m = o && p.least + o.m; if (!o) return null;
+    if (m < SLACK_M) return { ...p, m: 0 }; const c = onward(p.place, way, m); return isOutOf(p.place, c, half * TYPES[type].halfWidthM / (TYPES[type].halfWidthM + SPARE_M)) ? { ...p, ...c, m } : null;
   }
-  /** The side a block is passed on: every one of it that is crossed can be moved out there, and the farthest move is the shorter. */
-  function sideOf(who, x, y) { const its = row.filter(c => c.isNew && blockOf(c.who) === blockOf(who)), [u, v] = [1, -1].map(side => its.reduce((m, c) => Math.max(m, moved(c, x, y, side)?.m ?? Infinity), 0)); return v < u ? -1 : 1; }
-  row.splice(1, 0, ...over(a, b).map(c => ({ ...c, isNew: true })));
+  /** Any other: square to the straight line, or to a steep piece if that is the shorter. */
+  function moved(p, x, y, side) {
+    if (p.place) return ownMoved(p, side);
+    const [best] = [h, steep(x, y)].filter(w => w !== null).map(w => ({ way: w + 90 * side, o: outTo(p, w + 90 * side, membersOf(p.who)) })).filter(z => z.o).sort((a, b) => a.o.m - b.o.m); if (!best) return null;
+    const c = onward(p, best.way, best.o.m); return { ...p, ...onward(c, best.way, Math.min(MORE_M, turnRoom(x, c, y, type), (best.o.next - best.o.m) / 2)), m: best.o.m };
+  }
+  const nameOf = (c) => (c.place ? c.who : blockOf(c.who));
+  /** The side somebody is passed on, his whole block with him: where the farthest move is the shorter. */
+  function sideOf(c, x, y) { const its = row.filter(p => p.isNew && nameOf(p) === nameOf(c)), [u, v] = [1, -1].map(side => its.reduce((m, p) => Math.max(m, moved(p, x, y, side)?.m ?? Infinity), 0)); return v < u ? -1 : 1; }
+  /** Every piece again: new corners where it hits somebody. true: some, false: all free, null: no way on. */
+  function hitAgain() {
+    let isMore = false;
+    for (let i = row.length - 1; i > 0; i -= 1) {
+      const more = isStraightOut(i) ? [] : over(row[i - 1], row[i]); if (!more.length) continue;
+      const k = [i - 1, i].find(j => row[j].side && !row[j].place && more.some(c => c.who === row[j].who && G.gap(c, row[j]) < NEAR_M));
+      if (k !== undefined) { const c = row[k]; row[k] = { ...c, ...onward(c, (steep(row[i - 1], row[i]) ?? h) + 90 * c.side, 2), isNew: true }; return true; } // too near him still: that corner farther out
+      const fresh = more.filter(c => row.every(x => G.gap(x, c) > 1)); if (fresh.length) { row.splice(i, 0, ...fresh.map(c => ({ ...c, isNew: true }))); isMore = true; } else if (crossed(row[i - 1], row[i], half - GRAZE_M).length) return null;
+    }
+    return isMore;
+  }
   for (let n = 0; n < ROUNDS; n += 1) {
     const first = row.findIndex(c => c.isNew);
-    if (first < 0) {
-      let isMore = false;
-      for (let i = row.length - 1; i > 0; i -= 1) {
-        const more = over(row[i - 1], row[i]); if (!more.length) continue;
-        const k = [i - 1, i].find(j => row[j].side && more.some(c => c.who === row[j].who && G.gap(c, row[j]) < NEAR_M));
-        if (k !== undefined) { row[k] = { ...onward(row[k], outOf(row[i - 1], row[i], row[k].side), 2), who: row[k].who, side: row[k].side, isNew: true }; isMore = true; break; } // too near him still: that corner farther out
-        const fresh = more.filter(c => row.every(x => G.gap(x, c) > 1)); if (fresh.length) { row.splice(i, 0, ...fresh.map(c => ({ ...c, isNew: true }))); isMore = true; } else if (crossed(row[i - 1], row[i], half - GRAZE_M).length) return null;
-      }
-      if (!isMore) return { mid: row.slice(1, -1), sides };
-      continue;
-    }
+    if (first < 0) { const isMore = hitAgain(); if (isMore === null) return null; if (!isMore) return { row: row.filter(c => !(c.place && c.m === 0)), sides }; continue; }
     // the next one to move: from both ends inwards
     const i = n % 2 ? row.findLastIndex(c => c.isNew) : first; let k = i - 1; while (row[k].isNew) k -= 1; let l = i + 1; while (row[l].isNew) l += 1;
-    const block = blockOf(row[i].who), side = sides.get(block) ?? sideOf(row[i].who, row[k], row[l]), c = moved(row[i], row[k], row[l], side); if (!c) return null;
-    if (c.m > 0) sides.set(block, side); row[i] = { ...c, side: c.m > 0 || row[i].side ? side : 0 };
+    const name = nameOf(row[i]), side = sides.get(name) ?? sideOf(row[i], row[k], row[l]), c = moved(row[i], row[k], row[l], side); if (!c) return null;
+    if (c.m > 0) sides.set(name, side); row[i] = { ...c, isNew: false, side: c.m > 0 || row[i].side ? side : 0 };
   }
   return null;
 }
@@ -175,13 +194,18 @@ function* linesOf(q) {
     return m + (turning + out[0] + out[1]) * PER_DEG;
   };
   for (const part of NARROWER) {
-    const scene = sceneOf(q, (TYPES[type].halfWidthM + SPARE_M) * part), isTight = part < 1;
-    const take = (given) => { const x = lineBetween(scene, from, to, given); if (!x) return null; const row = pulled(scene, [from, ...x.mid, to]).map(({ f, r }) => ({ f, r })), key = row.map(p => `${Math.round(p.f)},${Math.round(p.r)}`).join(); if (!known.has(key)) { known.add(key); all.push({ row, key, isTight, cost: costOf(row) }); } return x; };
-    const first = take([]); if (first) for (const [who, side] of first.sides) others.push([take, [[who, -side]]]);
+    const scene = sceneOf(q, (TYPES[type].halfWidthM + SPARE_M) * part);
+    const take = (given, farther) => {
+      const x = lineBetween(scene, q, given, farther); if (!x) return null;
+      const a = x.row[1].place ? 1 : 0, b = x.row.at(-2).place ? 1 : 0, row = [...x.row.slice(0, a), ...pulled(scene, x.row.slice(a, x.row.length - b)), ...x.row.slice(x.row.length - b)].map(({ f, r }) => ({ f, r })), key = row.map(p => `${Math.round(p.f)},${Math.round(p.r)}`).join();
+      if (!known.has(key)) { known.add(key); all.push({ row, isTight: part < 1, cost: costOf(row), stubs: [!!a, !!b] }); } return x;
+    };
+    let first = take(); for (let m = FARTHER_M; !first && m < STUB_M; m += FARTHER_M) first = take([], [0, m]) ?? take([], [m, 0]) ?? take([], [m, m]);
+    if (first) for (const [who, side] of first.sides) others.push(() => take([[who, -side]]));
     if (all.length) break;
   }
   yield* all.splice(0).sort((x, y) => x.cost - y.cost);
-  for (const [take, given] of others) take(given); // only when none of those did
+  for (const other of others) other(); // only when none of those did
   yield* all.sort((x, y) => x.cost - y.cost);
 }
 
