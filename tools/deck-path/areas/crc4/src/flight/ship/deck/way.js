@@ -318,4 +318,4 @@ function lineWay(q) {
   return { ...found, raw: found.legs, legs: rounded(found.legs && shortened(one, found.legs)) };
 }
 
-module.exports = { lineWay, FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };
+module.exports = { curvesTo, placesOf, lineWay, FAST_MS, findWay, plainWay, fullWay, isOpen, isMeeting, isPassed, wayOf, lengthOf, towedMs, alongAfter, along };
