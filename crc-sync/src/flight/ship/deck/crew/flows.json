@@ -1,12 +1,9 @@
 [
- {"id": "T", "name": "Tow", "goal": "410 to elevator 2", "start": "bar", "steps": {
-  "bar": {"act": "call", "flow": "BAR", "with": "tractor, type of the jet", "next": "toJet"},
-  "toJet": {"act": "go", "who": "tractor", "where": "nose of the jet", "next": "tips"},
-  "tips": {"act": "go", "who": "all walkers", "where": "nose and wing tips of the jet", "next": "connect"},
-  "connect": {"act": "work", "who": "bar man", "thing": "H", "state": "CONNECTED", "next": "way"},
+ {"id": "T", "name": "Tow", "goal": "410 to elevator 2", "note": "The team is called to the jet while the tractor still tows another one, so it waits there for the tractor. The bar is on the jet already (NATOPS 7.4.5) and stays on it.", "start": "connect", "steps": {
+  "connect": {"act": "work", "who": "first chock man", "thing": "H", "state": "HOOKED", "next": "way"},
   "way": {"act": "wait", "until": "the way is free", "look": {"of": "claim", "is": ""}, "next": "chocksOff"},
-  "chocksOff": {"act": "work", "who": "chock man", "thing": "C", "state": "OFF", "next": "again"},
-  "again": {"act": "go", "who": "all walkers", "where": "nose and wing tips of the jet", "next": "pull"},
+  "chocksOff": {"act": "work", "who": "both chock men", "thing": "C", "state": "OFF", "next": "again"},
+  "again": {"act": "go", "who": "all walkers", "where": "beside the main wheels and ahead of the jet", "next": "pull"},
   "pull": {"act": "go", "who": "tractor", "where": "new place of the jet", "next": "secure"},
   "secure": {"act": "call", "flow": "SAFE", "with": "the jet", "next": "end"},
   "end": {"act": "end"}}},
@@ -34,14 +31,21 @@
   "parked": {"act": "ask", "question": "Is he at his parking place, or his clearance taken back?", "look": {"of": "Z", "is": "NONE"}, "yes": "end", "no": "onWay"},
   "onWay": {"act": "ask", "question": "Is he still on his way?", "look": {"of": "Z", "is": "still coming: yes"}, "yes": "post", "no": "hasWay"},
   "end": {"act": "end"}}},
- {"id": "N", "name": "Sending a jet off", "goal": "a player on spot 12", "note": "The plane captain, in brown, has one jet and stays with it until he hands it to the first director. No salute here: the pilot gives a thumbs up. He salutes once, on the catapult. If he takes long the plane captain goes, and one comes again when he starts an engine or gives his thumbs up.", "start": "nose", "steps": {
-  "nose": {"act": "go", "who": "plane captain", "where": "before the nose, where the pilot sees him", "next": "isCold"},
+ {"id": "N", "name": "Sending a jet off", "goal": "a player on spot 12", "note": "Opens when a pilot gets into a jet. The bar is off and away before he gets the sign to start (NATOPS 7.4.4.2). If he starts by himself it still comes off first: no director leads him before. The plane captain, in brown, stays with him until he hands him to the first director. The pilot gives a thumbs up, he salutes only on the catapult. If he takes long the plane captain goes, and one comes again when he starts an engine or gives his thumbs up.", "start": "nose", "steps": {
+  "nose": {"act": "go", "who": "plane captain", "where": "before the nose, where the pilot sees him", "next": "hasBar"},
+  "hasBar": {"act": "ask", "question": "Is a tow bar on it?", "look": {"of": "H", "is": "CONNECTED"}, "yes": "barOff", "no": "isCold"},
+  "barOff": {"act": "work", "who": "first chock man", "thing": "H", "state": "CARRIED", "next": "barAway"},
+  "barAway": {"act": "call", "flow": "AWAY", "with": "the bar", "next": "isCold"},
   "isCold": {"act": "ask", "question": "Are his engines still off?", "look": {"of": "A", "is": "COLD"}, "yes": "isClear", "no": "isSent"},
   "isClear": {"act": "wait", "until": "nobody is before the intakes or behind him", "look": {"of": "claim", "is": ""}, "next": "begin"},
   "begin": {"act": "signal", "who": "plane captain", "what": "start engines", "next": "isSent", "late": {"min": 2, "label": "2 min", "next": "isSent"}},
   "isSent": {"act": "wait", "until": "he gave his thumbs up and is sent to a catapult", "look": {"of": "Z", "is": "SENT"}, "next": "chocks", "late": {"min": 5, "label": "5 min without a thumbs up", "next": "end"}},
-  "chocks": {"act": "work", "who": "chock man", "thing": "C", "state": "OFF", "next": "pass"},
+  "chocks": {"act": "work", "who": "both chock men", "thing": "C", "state": "OFF", "next": "pass"},
   "pass": {"act": "signal", "who": "plane captain", "what": "over to the director", "next": "end"},
+  "end": {"act": "end"}}},
+ {"id": "PUT", "name": "Bar onto a jet", "goal": "a jet back on spot 5", "note": "Opens for every cold jet on deck that has no bar: after a landing, when its engines are off and it stays. So each jet can be towed again (NATOPS 7.4.5). Those who chocked it are the nearest and do it.", "start": "fetch", "steps": {
+  "fetch": {"act": "call", "flow": "BAR", "with": "to the nose of the jet", "next": "on"},
+  "on": {"act": "work", "who": "first chock man", "thing": "H", "state": "CONNECTED", "next": "end"},
   "end": {"act": "end"}}},
  {"id": "V", "name": "Receiving a jet", "goal": "a player back on spot 5", "note": "Opens when a jet has landed, so that somebody waits at its parking place. HANDLER says whether it stays or goes again. If he stops somewhere else, that is his place now and the job opens again there. While his engines run nobody goes near him but the chock man.", "start": "place", "steps": {
   "place": {"act": "go", "who": "plane captain and chock man", "where": "beside his parking place", "next": "isThere"},
@@ -70,11 +74,14 @@
   "isPast": {"act": "wait", "until": "he rolls out of the wires", "look": {"of": "A", "is": "ROLLING"}, "next": "outside", "late": {"min": 2, "label": "2 min", "next": "outside"}},
   "outside": {"act": "go", "who": "both hook runners", "where": "outside the foul line", "next": "isClosed"},
   "end": {"act": "end"}}},
- {"id": "HOT", "name": "Landing standby", "goal": "tractor 5", "note": "A tractor with its tow bar and two people with chocks stand by the landing area while jets land (NATOPS 7.4.6). A jet that cannot leave the wires takes them at once.", "start": "bar", "steps": {
-  "bar": {"act": "call", "flow": "BAR", "with": "tractor, type of the jets that land", "next": "place"},
-  "place": {"act": "go", "who": "tractor", "where": "standby place by the landing area", "next": "people"},
+ {"id": "HOT", "name": "Landing standby", "goal": "tractor 7", "note": "A tractor with a tow bar of its own and two people with chocks stand by the landing area while jets land (NATOPS 7.4.6). A jet that cannot leave the wires takes them at once. Its bar then stays on that jet, and the next standby fetches another.", "start": "place", "steps": {
+  "place": {"act": "go", "who": "tractor", "where": "standby place by the landing area", "next": "fetch"},
+  "fetch": {"act": "call", "flow": "BAR", "with": "to the tractor", "next": "hook"},
+  "hook": {"act": "work", "who": "first chock man", "thing": "H", "state": "ON THE TRACTOR", "next": "people"},
   "people": {"act": "go", "who": "both chock men", "where": "beside the tractor", "next": "closed"},
-  "closed": {"act": "wait", "until": "the landing area is closed", "look": {"of": "D", "is": "CLOSED"}, "next": "end"},
+  "closed": {"act": "wait", "until": "the landing area is closed", "look": {"of": "D", "is": "CLOSED"}, "next": "off"},
+  "off": {"act": "work", "who": "first chock man", "thing": "H", "state": "CARRIED", "next": "away"},
+  "away": {"act": "call", "flow": "AWAY", "with": "the bar", "next": "end"},
   "end": {"act": "end"}}},
  {"id": "CRASH", "name": "Crash on deck", "goal": "304", "note": "Everybody near it steps back by himself. The crash crew stands off until the jet is gone: DCS takes it away when the player leaves or takes a new one, or HANDLER removes it.", "start": "off", "steps": {
   "off": {"act": "go", "who": "crash crew", "where": "clear of it, on the side the wind comes from", "next": "gone"},
@@ -93,19 +100,20 @@
   "tips": {"act": "go", "who": "both watchers", "where": "nose and wing tips of the jet", "next": "passed"},
   "passed": {"act": "wait", "until": "it is past the narrow place", "look": {"of": "J", "is": "STANDING"}, "next": "end"},
   "end": {"act": "end"}}},
- {"id": "BAR", "name": "Fetch bar", "goal": "tractor 2, type FA-18C", "small": "called by Tow", "start": "hasBar", "steps": {
-  "hasBar": {"act": "ask", "question": "Is a tow bar on the tractor?", "look": {"of": "H", "is": "ON THE TRACTOR"}, "yes": "isRight", "no": "toRack"},
-  "isRight": {"act": "ask", "question": "Is it for this aircraft type?", "look": {"of": "H", "is": "aircraft type: that of the jet"}, "yes": "end", "no": "withBar"},
-  "withBar": {"act": "go", "who": "tractor", "where": "bar rack by the island", "next": "unhook"},
-  "unhook": {"act": "work", "who": "bar man", "thing": "H", "state": "STOWED", "next": "toRack"},
-  "toRack": {"act": "go", "who": "tractor", "where": "bar rack by the island", "next": "hook"},
-  "hook": {"act": "work", "who": "bar man", "thing": "H", "state": "ON THE TRACTOR", "next": "end"},
+ {"id": "BAR", "name": "Fetch a bar", "goal": "to 304, type FA-18C", "small": "called by Bar onto a jet and Landing standby", "note": "Two roll it by hand, no tractor drives for it.", "start": "toRack", "steps": {
+  "toRack": {"act": "go", "who": "both chock men", "where": "nearest rack at the deck edge with a bar for this type", "next": "take"},
+  "take": {"act": "work", "who": "first chock man", "thing": "H", "state": "CARRIED", "next": "bring"},
+  "bring": {"act": "go", "who": "both chock men", "where": "where the bar is needed", "next": "end"},
+  "end": {"act": "end"}}},
+ {"id": "AWAY", "name": "Put the bar away", "goal": "from 304", "small": "called by Sending a jet off and Landing standby, and when one of them is broken off", "start": "toRack", "steps": {
+  "toRack": {"act": "go", "who": "both chock men", "where": "nearest rack at the deck edge with room", "next": "stow"},
+  "stow": {"act": "work", "who": "first chock man", "thing": "H", "state": "STOWED", "next": "end"},
   "end": {"act": "end"}}},
  {"id": "SAFE", "name": "Secure the jet", "goal": "410", "small": "called by Tow, and when a tow is broken off", "start": "isLoose", "steps": {
-  "isLoose": {"act": "ask", "question": "Are its chocks off?", "look": {"of": "C", "is": "OFF"}, "yes": "on", "no": "hasBar"},
-  "on": {"act": "work", "who": "chock man", "thing": "C", "state": "ON", "next": "hasBar"},
-  "hasBar": {"act": "ask", "question": "Is a tow bar connected?", "look": {"of": "H", "is": "CONNECTED"}, "yes": "barOff", "no": "end"},
-  "barOff": {"act": "work", "who": "bar man", "thing": "H", "state": "ON THE TRACTOR", "next": "end"},
+  "isLoose": {"act": "ask", "question": "Are its chocks off?", "look": {"of": "C", "is": "OFF"}, "yes": "on", "no": "hasTug"},
+  "on": {"act": "work", "who": "both chock men", "thing": "C", "state": "ON", "next": "hasTug"},
+  "hasTug": {"act": "ask", "question": "Is the tractor still on its bar?", "look": {"of": "H", "is": "HOOKED"}, "yes": "letGo", "no": "end"},
+  "letGo": {"act": "work", "who": "first chock man", "thing": "H", "state": "CONNECTED", "next": "end"},
   "end": {"act": "end"}}},
  {"id": "HOSE", "name": "Put the hose away", "goal": "station 1", "small": "called by Fuelling, and when a fuelling is broken off", "start": "isIn", "steps": {
   "isIn": {"act": "ask", "question": "Is it connected?", "look": {"of": "O", "is": "CONNECTED"}, "yes": "out", "no": "edge"},

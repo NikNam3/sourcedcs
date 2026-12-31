@@ -8,9 +8,9 @@ sys.path.insert(0, str(HERE))
 from board import BOARD, PARTS, between, check, named as spelled
 def load(folder, name):
     sys.path.insert(0, str(folder)); spec = importlib.util.spec_from_file_location(name, folder / 'machines.py'); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); sys.path.pop(0); return mod
-CREW = load(HERE, 'crew'); MACHINES = CREW.MACHINES; SHIP = [m for m in load(OLD, 'ship').MACHINES if m['id'] in 'BEDY']
+CREW = load(HERE, 'crew'); MACHINES = CREW.MACHINES; SHIP = [m for m in load(OLD, 'ship').MACHINES if m['id'] in 'EDY']
 check(MACHINES); assert all(between(*x) for x in ('BJ', 'JE', 'EJ', 'YQ', 'DQ', 'QD')), 'the carrier'
-COLOR = dict(zip('MPQKHCOWJAIFZBEDY', ['#1f6feb', '#8250df', '#c2410c', '#0a7ea4', '#a16207', '#92400e', '#be185d', '#4d7c0f', '#15803d', '#0f766e', '#7e22ce', '#6b7280', '#b45309'] + ['#59636e'] * 4)); WHO = {'P': 'bold', 'S': 'dashed', 'A': 'dotted'}
+COLOR = dict(zip('MPQKHCOWJAIFZBXEDY', ['#1f6feb', '#8250df', '#c2410c', '#0a7ea4', '#a16207', '#92400e', '#be185d', '#4d7c0f', '#15803d', '#0f766e', '#7e22ce', '#6b7280', '#b45309', '#7b3fa0', '#b45309'] + ['#59636e'] * 3)); WHO = {'P': 'bold', 'S': 'dashed', 'A': 'dotted'}
 q = lambda s: '"' + s.replace('"', "'") + '"'
 wrap = lambda s, n=24: '\\n'.join(textwrap.wrap(html.unescape(re.sub(r'<.*?>', '', s)).replace('"', "'"), n))
 PLAIN = lambda t: re.sub(r'\s*\((?:[A-Z]\d+(?:, )?)+\)', '', t) # the numbers of other machines' rows are on the detailed page
@@ -67,7 +67,7 @@ def frame():
     return f'<g class="cluster" data-m="L"><rect x="0" y="0" width="{x + 8:.0f}" height="{low + 8:.0f}" rx="18" fill="{COLOR["Q"]}0d" stroke="{COLOR["Q"]}" stroke-width="4" stroke-dasharray="14 8"/>' + text(30, 54, 38, 'What a job does while it is WORKING: the flow of its kind, which may call a small one (* agreed, not in the code yet)', f' font-weight="700" fill="{COLOR["Q"]}"') + '</g>' + out, (x + 8, low + 8)
 svgs['L'], size['L'] = frame(); COLOR['L'] = COLOR['Q']
 
-LEFT, RIGHT = ['Q', 'L', 'BYF', 'DE'], ['P', 'M', 'K', 'H', 'O', 'W', 'J', 'A', 'Z', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board
+LEFT, RIGHT = ['BX', 'Q', 'L', 'YF', 'DE'], ['P', 'M', 'K', 'H', 'O', 'W', 'J', 'A', 'Z', 'I']; GAP, SIDE, WIDE = 45, 230, 1420 # WIDE: the board
 rowh = lambda r: max(size[i][1] for i in r); rowwide = lambda r: sum(size[i][0] for i in r) + 90 * (len(r) - 1)
 heights = [sum(map(rowh, c)) + GAP * (len(c) - 1) for c in (LEFT, RIGHT)]; h, x, at = max(heights), 0, {}
 SCALE = min(1.7, h / heights[0]) if heights[0] < h else 1 # the left side may be drawn larger

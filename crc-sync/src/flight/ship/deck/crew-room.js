@@ -3,8 +3,9 @@
 // Where the tugs and people of a flight deck are and will be, and where a team stands at its jet (docs/adr/0237). Pure; how near they may come is crew-near.js's.
 //   towsAhead(deck, now, forMs)      [{ side, at }] where each tow is each second from now, held ones where they stand, `crew` its team
 //   isAtTug(o, p, need)              p is too near to the tug and people of a tow that is there · sweeper(deck, now, but, ahead)   (p, need) => a tow comes by there on the next metres of its way
-//   postsAt(deck, jet, job, now)     { id: { f, r } } the tug before the nose, the director ahead of it where the driver sees him, a handler at each wing tip, or where there is room instead
+//   postsAt(deck, jet, job, now)     { id: { f, r } } the tug before the nose, its place kept free while it is not there yet (`job.tug` null), the director ahead of it where the driver sees him, a handler at each wing tip, or where there is room instead
 //                                    `isReached(p)`: somebody gets there on foot
+//   handlerPosts(jet, s)             the places beside its main wheels on one side, `s` 1 right, -1 left, clear of the wing, the best first
 //   placesOf(deck, now)              { id: { f, r, h? } } where each is, those of a tow under way with it
 
 const G = require('./geometry.js');
@@ -63,7 +64,7 @@ function postsAt(deck, jet, job, now, isReached = () => true) {
   };
   const [director, left, right] = job.people, mostRoom = (list) => list.reduce((best, p) => { const m = Math.min(...[...others, jet].map(o => awayFrom(o, p))); return !best || m > best.m ? { p, m } : best; }, null).p;
   const tugs = HOOKED.map(deg => onBar(jet, deg)), tug = pick(tugs, NEED_M.tug, 'TUG') ?? pick(tugs, 1.2, 'TUG');
-  return { [job.tug]: tug, [director]: pick(directorPosts(jet), NEED_M.person, 'DIRECTOR') ?? pick(handlerPosts(jet, 1).slice(3), NEED_M.person, 'DIRECTOR') ?? mostRoom(directorPosts(jet)),
+  return { ...(job.tug ? { [job.tug]: tug } : {}), [director]: pick(directorPosts(jet), NEED_M.person, 'DIRECTOR') ?? pick(handlerPosts(jet, 1).slice(3), NEED_M.person, 'DIRECTOR') ?? mostRoom(directorPosts(jet)),
     [left]: pick([...handlerPosts(jet, -1), ...handlerPosts(jet, 1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, -1)), [right]: pick([...handlerPosts(jet, 1), ...handlerPosts(jet, -1)], NEED_M.person, 'HANDLER') ?? mostRoom(handlerPosts(jet, 1)) };
 }
 
@@ -94,4 +95,4 @@ function placesOf(deck, now) {
   return out;
 }
 
-module.exports = { towsAhead, isAtTug, sweeper, postsAt, placesOf };
+module.exports = { towsAhead, isAtTug, sweeper, handlerPosts, postsAt, placesOf };

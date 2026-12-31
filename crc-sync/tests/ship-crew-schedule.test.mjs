@@ -26,11 +26,23 @@ test('what stands in the way is as urgent as what waits for it', () => {
   assert.deepEqual(begun({ ...deck, needs: [need('other', 'T', { dueAt: 20 * MIN }), need('blocker', 'T', { dueAt: 90 * MIN, frees: ['next'] }), need('next', 'T', { dueAt: 15 * MIN })] }), ['blocker']);
 });
 
-test('a whole team or nobody; one tractor stays', () => {
+test('a whole team or nobody; a tow gets its people first, at most three teams wait, and only one that waits gets a tractor', () => {
   assert.deepEqual(begun({ people: crew({ YELLOW: 2, GREEN: 3 }), tools: things({ TRACTOR: 5 }), needs: [need('a', 'T'), need('b', 'T')] }), ['a']);
-  assert.deepEqual(begun({ people: crew(FULL), tools: things({ TRACTOR: 1 }), needs: [need('a', 'T')] }), []);
+  const five = ['a', 'b', 'c', 'd', 'e'].map(id => need(id, 'T')), given = (deck, eta = near) => schedule({ people: [], needs: [], ...deck }, eta, 0).give;
+  const all = schedule({ people: crew(FULL), tools: things({ TRACTOR: 5 }), needs: five }, near, 0);
+  assert.deepEqual(all.begin.map(b => [b.need, b.tools]), [['a', {}], ['b', {}], ['c', {}]]);
+  assert.deepEqual(all.give, [], 'no tractor without people');
+  assert.deepEqual(begun({ people: crew(FULL), tools: [], needs: five.slice(2), waiting: five.slice(0, 2) }), ['c']);
+  assert.deepEqual(given({ tools: things({ TRACTOR: 3 }), waiting: five.slice(0, 3) }).map(g => g.need), ['a', 'b'], 'one tractor stays');
   const standby = things({ TRACTOR: 2 }); Object.assign(standby[0], { until: Infinity, isStandby: true });
-  assert.deepEqual(begun({ people: crew(FULL), tools: standby, needs: [need('a', 'T')] }), ['a'], 'the one on standby is the spare');
+  assert.deepEqual(given({ tools: standby, waiting: five.slice(0, 1) }), [{ need: 'a', tools: { TRACTOR: 'TRACTOR1' } }], 'the one on standby is the spare');
+  assert.deepEqual(given({ tools: standby.slice(0, 1), waiting: five.slice(0, 1) }), []);
+  assert.deepEqual(given({ tools: standby.slice(0, 1), waiting: [{ ...five[0], isNow: true }] }).map(g => g.tools.TRACTOR), ['TRACTOR0'], 'a jet in the wires takes it');
+  assert.deepEqual(given({ tools: things({ TRACTOR: 3 }), waiting: five.slice(0, 1) }, () => Infinity), [], 'none fits');
+});
+
+test('a tow that waits for its bar makes the bar as urgent as itself', () => {
+  assert.deepEqual(begun({ people: crew({ GREEN: 2 }), tools: [], needs: [need('u', 'PUT', { dueAt: 10 * MIN }), need('p', 'PUT', { dueAt: 60 * MIN, frees: ['t'] }), need('t', 'T', { isNow: true, notBefore: Infinity })] }), ['p']);
 });
 
 test('the nearest go, and change places where only one of them can do the other post', () => {
@@ -60,20 +72,26 @@ test('tried again later each time, and HANDLER sees it from the third time on', 
 /** One day: needs come at random, jobs take up to half as long again as thought. */
 function day(seed, hours) {
   let x = seed; const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
-  const people = crew(FULL), tools = things(THINGS), all = [...people, ...tools], waiting = new Map(), running = [], over = { waits: [], begun: 0 };
+  const people = crew(FULL), tools = things(THINGS), all = [...people, ...tools], waiting = new Map(), running = [], over = { waits: [], begun: 0 }, teams = [];
   const KINDS_OFTEN = ['T', 'T', 'T', 'U', 'U', 'L', 'G', 'G', 'N', 'V', 'WATCH', 'ELEV', 'FOD'];
   let now = 0, next = 0, no = 0;
   while (now < hours * 60 * MIN || waiting.size) {
     assert.ok(now < (hours + 3) * 60 * MIN, `seed ${seed}: still waiting ${[...waiting.values()].map(n => n.kind)}`);
     if (now >= next && now < hours * 60 * MIN) { const kind = KINDS_OFTEN[Math.floor(rnd() * KINDS_OFTEN.length)]; waiting.set(++no, need(no, kind, { openedAt: now })); next = now + rnd() * 1.6 * MIN; }
     for (const j of running.filter(j => j.endsAt <= now)) { running.splice(running.indexOf(j), 1); for (const m of j.who) Object.assign(m, { until: null, lane: null }); }
-    const { begin } = schedule({ needs: [...waiting.values()], people, tools }, () => 0, now);
+    const { begin, give } = schedule({ needs: [...waiting.values()], people, tools, waiting: teams.map(j => j.need) }, () => 0, now);
+    for (const g of give) {
+      const j = teams.find(x => x.need.id === g.need), tug = tools.find(t => t.id === g.tools.TRACTOR);
+      assert.ok(j && tug.until === null, 'only a team that waits gets a free one');
+      teams.splice(teams.indexOf(j), 1); Object.assign(tug, { until: now + KINDS.T.workMs, lane: 'PLANNED' }); running.push({ who: [...j.who, tug], endsAt: now + KINDS.T.workMs * (0.8 + rnd() * 0.7) });
+    }
     for (const b of begin) {
       const n = waiting.get(b.need), k = KINDS[n.kind], ids = [...Object.values(b.posts), ...Object.values(b.tools)], who = ids.map(id => all.find(m => m.id === id));
-      assert.ok(new Set(ids).size === ids.length && k.posts.every(p => b.posts[p.id]) && ids.length >= k.posts.length + k.tools.length, 'everybody, each once');
+      assert.ok(new Set(ids).size === ids.length && k.posts.every(p => b.posts[p.id]) && ids.length >= k.posts.length + (k.later ? 0 : k.tools.length), 'everybody, each once');
       assert.ok(who.every(m => m.until === null), 'all were free');
       for (const m of who) Object.assign(m, { until: now + k.workMs, lane: k.lane });
-      running.push({ who, endsAt: now + k.workMs * (0.8 + rnd() * 0.7) }); waiting.delete(b.need); over.begun += 1;
+      if (k.later) teams.push({ who, need: { ...n, openedAt: now } }); else running.push({ who, endsAt: now + k.workMs * (0.8 + rnd() * 0.7) });
+      assert.ok(teams.length <= 3, 'three teams wait at most'); waiting.delete(b.need); over.begun += 1;
       over.waits.push({ kind: n.kind, ms: now - n.openedAt });
     }
     for (const m of all) if (m.until !== null && m.until <= now) m.until = now + 10_000; // it takes longer than thought

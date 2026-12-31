@@ -25,7 +25,7 @@ const PLANNED_M = 1;        // so far apart a way is planned: it is looked at ev
 const LESS_M = 0.02;        // ways are kept to the centimetre
 const BY_END_M = 10;        // so far from an end of its way what is nearer there counts
 const TOO_FAR_M = 21;       // from middle to middle, wings folded
-const BETWEEN_M = 0.5;
+const BETWEEN_M = 0.5, TURNING_M = 0.25; // looked at so often on the way; in a turn, where the tail and the wings swing farther than its middle goes, more often
 const NEAR_END_M = 2;
 const FROM_EDGE_M = 8;      // one that stands with a wheel over the edge gets away from it on so many metres
 const INBOARD_M = 5;
@@ -75,10 +75,10 @@ const isWithin = (a, b, m) => (a.f - b.f) ** 2 + (a.r - b.r) ** 2 < m * m;
 const reachOf = (o) => Math.max(TOO_FAR_M, 2 * 5 + MOST_HALF_M + (isManned(o) ? MOST_SPREAD_M + FROM_PILOT_M : MOST_HALF_M + CORNER_M));
 
 /** Whether a jet may be at p. Between cold ones the true outlines count; beside what it is parked next to, at either end, it may be as near on its way. Beside a pilot's, or one left between the places (`isLoose`), only where it starts. */
-function roomFor({ plan, from, to, type, others, isShut, by, effort }) {
+function roomFor({ plan, from, to, type, others, isShut, by, effort, squares, isTug = null, apart = PLANNED_M }) {
   const half = TYPES[type].halfWidthM, ends = [circlesOf(from), circlesOf(to)], near = [from, to], isOn = onWheels({ plan, from, to });
   const all = others.map((o) => {
-    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], PLANNED_M);
+    const hull = hullOf(o), isOpen = isManned(o), least = isOpen ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], apart);
     const circles = hull.map(c => ({ ...c, needed: half + c.reach + (isOpen ? FROM_PILOT_M : CORNER_M), atStart: isOpen ? nearest(ends[0], [c]) - 0.2 : Infinity }));
     return { o, isOpen, least, circles, needed: Math.max(...circles.map(c => c.needed)) };
   });
@@ -91,11 +91,13 @@ function roomFor({ plan, from, to, type, others, isShut, by, effort }) {
     const cell = of(p);
     if (effort) effort.left -= 1;
     if (cell < 0 || (!C.isInner(plan, cell) && !isOn(p))) return false;
+    if (isTug && !isTug(p)) return false;
     if (isShut(p) && !near.some(e => G.gap(e, p) < NEAR_END_M)) return false;
     const walls = C.wallsNear(plan, cell, 5 + byWall), close = C.nearOf(others, plan, cell, reachOf);
     if (!walls.length && !close.length) return true;
     const mine = circlesOf(p);
     if (walls.length && walls.some(w => mine.some(c => isWithin(w, c, byWall)))) return false;
+    if (squares && !squares.hasPilots && squares.isFar(p, type, apart)) return true;
     const isStart = G.gap(from, p) < BY_END_M;
     const i = close.find(n => isWithin(all[n].o, p, 2 * 5 + all[n].needed) && !isBeside(all[n], p, mine, isStart));
     if (i !== undefined) by?.add(others[i]);
@@ -103,21 +105,22 @@ function roomFor({ plan, from, to, type, others, isShut, by, effort }) {
   };
 }
 
-/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre. */
-function clearBetween({ plan, from, to, type, others, by, effort }) {
+/** Whether a way found every two metres keeps clear of the cold ones between them too, where a tail swings out, and on the deck: legs => looked at every half metre, in a turn every quarter. */
+function clearBetween({ plan, from, to, type, others, by, effort, squares }) {
   const isOn = onWheels({ plan, from, to });
   const all = others.map(o => (isManned(o) ? null : leastTo(o, type, o.isLoose ? [from] : [from, to], APART_M)));
   const { of } = C.cellsOf(plan);
   const isClear = (p) => {
     if (effort) effort.left -= 1;
     if (!C.isInner(plan, of(p)) && !isOn(p)) return false;
+    if (squares?.isFar(p, type, APART_M)) return true;
     const i = C.nearOf(others, plan, of(p), reachOf).find(n => all[n] !== null && isWithin(others[n], p, TOO_FAR_M) && isNearer({ ...p, type }, others[n], all[n](p)));
     if (i !== undefined) by?.add(others[i]);
     return i === undefined;
   };
   return (legs) => legs.every(leg => leg.every((b, i) => {
     if (i === 0) return true;
-    const a = leg[i - 1], n = Math.ceil(G.gap(a, b) / BETWEEN_M), by = turn(a.h, b.h);
+    const a = leg[i - 1], by = turn(a.h, b.h), n = Math.ceil(G.gap(a, b) / (Math.abs(by) > 0.01 ? TURNING_M : BETWEEN_M));
     return Array.from({ length: n }, (_, k) => (k + 1) / n).every(x => isClear({ f: a.f + (b.f - a.f) * x, r: a.r + (b.r - a.r) * x, h: a.h + by * x }));
   }));
 }

@@ -34,7 +34,7 @@ test('a file without teams: nobody is there, and a jet rolls by itself', () => {
 test('the file names two tugs or more, and no more than the ship has room for', () => {
   const plan = { orders: true, plan: 'NIMITZ', airWing: [] };
   assert.equal(checkDeckPlan('x', { ...plan, teams: { tugs: 5 } }), null);
-  for (const teams of [{ tugs: 1 }, { tugs: 6 }, { tugs: 5, people: 3 }, null]) assert.match(checkDeckPlan('x', { ...plan, teams }), /teams/);
+  for (const teams of [{ tugs: 1 }, { tugs: 8 }, { tugs: 5, people: 3 }, null]) assert.match(checkDeckPlan('x', { ...plan, teams }), /teams/);
 });
 
 test('a tow: the team comes, takes the jet, brings it, chains it and is free again', () => {
@@ -42,7 +42,7 @@ test('a tow: the team comes, takes the jet, brings it, chains it and is free aga
   assert.equal(Object.keys(s.teams().tugs).length, 5); assert.equal(Object.keys(s.teams().people).length, 50);
   assert.equal(s.k.type('CV_HANDLER', SHIP, `TOW ${side} -20/5/0`).refusal, undefined);
   until(s, () => { const j = s.teams().jobs[side]; if (j && seen.at(-1) !== j.state) { seen.push(j.state); if (['ATTACHING', 'UNCHAINING', 'READY'].includes(j.state)) assert.equal(s.jets()[side].state, 'STANDING'); } return seen.length && !j; });
-  assert.deepEqual(seen.filter(x => x !== 'READY').filter((x, i, a) => x !== a[i - 1]), ['CALLED', 'ATTACHING', 'CALLED', 'UNCHAINING', 'TOWING', 'SECURING']); // the walkers go to the wing tips when the bar is on
+  assert.deepEqual(seen.filter(x => x !== 'READY').filter((x, i, a) => x !== a[i - 1]), ['CALLED', 'ATTACHING', 'UNCHAINING', 'TOWING', 'SECURING']);
   assert.equal(free(s), 5);
 });
 
@@ -52,7 +52,8 @@ test('one tug always stands by, and no one is at two jets', () => {
   let most = 0;
   until(s, () => {
     const { jobs } = s.teams(), ids = Object.values(jobs).flatMap(j => [j.tug, ...j.people]).filter(Boolean);
-    assert.ok(free(s) >= 1); assert.equal(new Set(ids).size, ids.length); most = Math.max(most, Object.values(jobs).filter(j => j.kind === 'TOW').length);
+    assert.ok(free(s) >= 1); assert.equal(new Set(ids).size, ids.length); most = Math.max(most, Object.values(jobs).filter(j => j.kind === 'TOW' && j.tug).length);
+    assert.ok(Object.values(jobs).filter(j => j.kind === 'TOW' && !j.tug).length <= 3, 'three teams wait at most');
     for (const [side, j] of Object.entries(s.jets())) if (j.state === 'TOWED') assert.ok(jobs[side], side);
     return !s.k.fact(SHIP, 'deckJets').values.isRespotDue && Object.values(s.jets()).every(j => j.queue === null && !['TOWED', 'RIDING'].includes(j.state)) && !Object.keys(jobs).length;
   }, 3600);
@@ -101,7 +102,7 @@ test('while the landing area is not closed some stand at the foul line and the L
   area('READY');
   for (let i = 0; i < 30; i += 1) { s.second(); for (const [id, p] of Object.entries(teamPlaces(s.deck(), s.k.now()))) assert.ok(!G.isInLandingArea(s.deck().plan, p), id); }
   area('CLOSED');
-  until(s, () => !s.crew().jobs.R && !s.crew().jobs.HOT, 60);
+  until(s, () => !s.crew().jobs.R && !s.crew().jobs.HOT, 300); // its bar goes back to a rack first
 });
 
 test('no way of a tow leads its tug into a weapons cart', () => {

@@ -71,7 +71,7 @@ const CORNERS = new WeakMap(), ROOMY_M = 2.3; // plan -> the cells one gets to w
 /** Whether one who stands there can leave only over an elevator, or through a gap beside one: whoever has nothing to do would be shut in when it goes down. */
 function isCorner(plan, p) {
   if (!CORNERS.has(plan)) {
-    const openings = Object.values(plan.elevators).map(e => e.opening), [f, r] = plan.teams.rack, blocked = Uint8Array.from(edgesOf(plan), (m, i) => (m < ROOMY_M || openings.some(o => G.isInside(o, at(i)) || G.toEdge(o, at(i)) < ROOMY_M) ? 1 : 0));
+    const openings = Object.values(plan.elevators).map(e => e.opening), [f, r] = plan.open, blocked = Uint8Array.from(edgesOf(plan), (m, i) => (m < ROOMY_M || openings.some(o => G.isInside(o, at(i)) || G.toEdge(o, at(i)) < ROOMY_M) ? 1 : 0));
     CORNERS.set(plan, joined(blocked, openCell(blocked, { f, r })));
   }
   const open = CORNERS.get(plan);
@@ -90,8 +90,8 @@ function openCell(blocked, p, within = NEAREST * CELL_M) {
 /** For one an aircraft came down upon: the nearest cell from where the rest of the deck is reached. Between it, the edge and those parked beside it he would be shut in. Else null. */
 function cellOutOf(deck, mover, from, blocked) {
   if (!C.standingOn(deck).some(o => G.gap(o, from) < REACH_M + 4 && C.awayFrom(o, from) < C.needOf(mover) - 0.3)) return null;
-  const { rack } = deck.plan.teams, open = rack && openCell(blocked, { f: rack[0], r: rack[1] }, OUT_M);
-  if (open === null || open === undefined) return null;
+  const [f, r] = deck.plan.open, open = openCell(blocked, { f, r }, OUT_M);
+  if (open === null) return null;
   const seen = joined(blocked, open);
   return openCell(seen.map(x => (x === 2 ? 0 : 1)), from, UNDER_M);
 }

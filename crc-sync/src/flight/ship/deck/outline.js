@@ -25,9 +25,9 @@ const BOX = Object.fromEntries(Object.entries(HALF).map(([type, half]) => [type,
 const FAR_M = 2; // from there on the box round it is exact enough
 
 /** From a point beside an aircraft, in its own frame, to its outline; negative: in it. */
-function toOutline(x, y, side, { fromX, toX, toY }) {
+function toOutline(x, y, side, { fromX, toX, toY }, farM = FAR_M) {
   const byBox = Math.hypot(Math.max(fromX - x, 0, x - toX), Math.max(0, y - toY));
-  if (byBox > FAR_M) return byBox;
+  if (byBox > farM) return byBox;
   let least = Infinity, isIn = false;
   for (let i = 1; i < side.length; i += 1) {
     const [a, b] = side[i - 1], [c, d] = side[i], u = c - a, v = d - b, t = Math.min(1, Math.max(0, ((x - a) * u + (y - b) * v) / (u * u + v * v)));
@@ -63,6 +63,15 @@ function fromOutline(a, p) {
   return toOutline(f * c + r * s, Math.abs(r * c - f * s), SIDE[type], BOX[type]);
 }
 
+/** The same by its true outline as far as `most` metres; farther than that, at least that far. */
+function trueFrom(a, p, most) {
+  const c = Math.cos(a.h * Math.PI / 180), s = Math.sin(a.h * Math.PI / 180), type = SIDE[a.type] ? a.type : 'F14', f = p.f - a.f, r = p.r - a.r;
+  return toOutline(f * c + r * s, Math.abs(r * c - f * s), SIDE[type], BOX[type], most);
+}
+
+/** Metres between two by their true outlines, as far as `most`. */
+const trueGap = (a, b, most) => Math.min(...[[a, b], [b, a]].map(([x, y]) => { const c = Math.cos(x.h * Math.PI / 180), s = Math.sin(x.h * Math.PI / 180); return Math.min(...(WHOLE[x.type] ?? WHOLE.F14).map(([u, v]) => trueFrom(y, { f: x.f + u * c - v * s, r: x.r + u * s + v * c }, most))); }));
+
 const LONG_M = 10; // no part of any is farther from its middle
 
 function isOver(a, opening, m) {
@@ -73,4 +82,4 @@ function isOver(a, opening, m) {
     || opening.some(([f, r]) => toOutline((f - a.f) * c + (r - a.r) * s, Math.abs((r - a.r) * c - (f - a.f) * s), SIDE[type], BOX[type]) < m);
 }
 
-module.exports = { gapOf, isNearer, isOver, fromOutline };
+module.exports = { gapOf, isNearer, isOver, fromOutline, trueFrom, trueGap, WHOLE };

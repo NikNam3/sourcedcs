@@ -17,6 +17,7 @@ const COST = Object.freeze({ pushed: 1.5, change: 9, curve: 0.12, steer: 0.4 });
 const FLOOD = 2500;                   // as many places looked at take as long as one map of the deck
 const NEAR = Object.freeze({ m: 1.1, deg: 7.9 }); // it has arrived
 const HASTE = 1.6;                    // more than 1: not always the shortest, found sooner
+const EVERY = 8;                      // of so many places one is asked whether a plain curve does the rest
 const MOST = 12_000;                  // places looked at, then there is no way
 const PASSES = 250, STILL_M = 0.005;  // of pulling a leg straight, until nothing moves so much any more
 const TIGHTEST = 1.4 * TURN_DEG / STEP_M; // degrees a metre on the way to it
@@ -62,16 +63,19 @@ function moved(p, { way, steer }, stepM) {
 
 /** The steps from `from` to within a cell of `to`: [{ p, way }], or null. `isClear`: asked of each step too, [[from, to]]. For one that taxis (way-out.js) its own room,
  *  curves and nearness, what a metre costs where, and forwards only. */
-function search(q, isClear = () => true, { isRoom = roomFor(q), isFree, turnM = TURN_M, isForward = false, near = NEAR, priceOf = null } = {}) {
+function search(q, isClear = () => true, { isRoom = roomFor(q), isFree, turnM = TURN_M, isForward = false, near = NEAR, priceOf = null, shot = null, isBackward = false, most = MOST } = {}) {
   const { from, to } = q, seen = new Set(), far = farFrom(q, isFree ?? isPointFree(q, seen), priceOf), stepM = turnM * TURN_DEG * Math.PI / 180, arcs = isForward ? ARCS.filter(a => a.way > 0) : ARCS, open = C.createHeap(), done = new Set(), best = new Map();
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const left = (p) => far(p) + Math.abs(turn(p.h, to.h)) / TURN_DEG * 0.3;
   if (far(from) === Infinity) { for (const o of seen) q.by?.add(o); return null; }
   open.push(0, { cost: 0, p: from, way: 0, steer: 0, before: null });
-  while (open.size && done.size < MOST) {
+  // `shot(p, way, cost, stepsOf)`: asked now and then whether a plain curve does the rest; it says when that is enough. `isBackward`: from the goal, so ahead is pushed.
+  const stepsTo = (at) => { const steps = []; for (let n = at; n; n = n.before) steps.unshift({ p: n.p, way: n.way }); return steps; };
+  while (open.size && done.size < most) {
     const at = open.pop(), key = keyOf(at.p, at.way);
     if (done.has(key)) continue;
     done.add(key);
+    if (shot && done.size % EVERY === 1 && shot(at.p, at.way, at.cost, () => stepsTo(at), done.size)) return null;
     if (G.gap(at.p, to) < near.m && Math.abs(turn(at.p.h, to.h)) <= near.deg) {
       const steps = [];
       for (let n = at; n; n = n.before) steps.unshift({ p: n.p, way: n.way });
@@ -81,7 +85,7 @@ function search(q, isClear = () => true, { isRoom = roomFor(q), isFree, turnM = 
       const p = moved(at.p, arc, stepM);
       const next = keyOf(p, arc.way);
       if (done.has(next) || !isRoom(p) || !isClear([[at.p, p]])) continue;
-      const cost = at.cost + stepM * (priceOf ? priceOf(p) : 1) * (arc.way < 0 ? COST.pushed : 1) * (1 + COST.curve * Math.abs(arc.steer)) + (at.way !== 0 && at.way !== arc.way ? COST.change : 0) + COST.steer * Math.abs(arc.steer - at.steer);
+      const cost = at.cost + stepM * (priceOf ? priceOf(p) : 1) * ((arc.way < 0) !== isBackward ? COST.pushed : 1) * (1 + COST.curve * Math.abs(arc.steer)) + (at.way !== 0 && at.way !== arc.way ? COST.change : 0) + COST.steer * Math.abs(arc.steer - at.steer);
       const rank = cost + HASTE * left(p);
       if (rank === Infinity || (best.get(next) ?? Infinity) <= rank) continue;
       best.set(next, rank);
@@ -116,4 +120,4 @@ function reachFrom(q) {
   return (to) => { far ??= farFrom({ ...q, to: q.from }); return near.some(d => far({ f: to.f + d.f, r: to.r + d.r }) < Infinity); };
 }
 
-module.exports = { reachFrom, TURN_M, search, straighten };
+module.exports = { reachFrom, TURN_M, TURN_DEG, ARCS, moved, farFrom, search, straighten };

@@ -14,9 +14,11 @@ const { newValues, changesFrom, stepOf, keyOf, isAt, viewOf, roleOf } = require(
 const { FLOWS } = require('./flows.js');
 const { tick, letGoOf } = require('./jobs.js');
 const { whoOf, KINDS } = require('./kinds.js');
-const { boardOf, begun, isTowEnded } = require('./board.js');
+const { boardOf, begun, isTowEnded, isAtWork } = require('./board.js');
+const { firstBars } = require('./bars.js');
+const { worked, settled } = require('./work.js');
 const { needsOf, servicesFor } = require('./needs.js');
-const { goalsFor, unitOf, placeOfJet } = require('./places.js');
+const { goalsFor, rackOf, unitOf, placeOfJet } = require('./places.js');
 const { reachedOn } = require('./reached.js');
 const { walkChange } = require('./walk.js');
 const { withPastime } = require('./pastimes.js');
@@ -71,16 +73,23 @@ function guided(deck, going, use, now, think) {
   return values;
 }
 
-/** Everybody at a step that goes somewhere knows his place. */
+/** The rack they go to, and the bar they take there: nobody else takes it, or fills that rack. */
+function promised(deck, values, id, job, goals) {
+  const its = rackOf(on(deck, values), id, job, goals);
+  return its?.bar ? { ...values, bars: { ...values.bars, [its.bar]: { ...values.bars[its.bar], rack: its.rack, job: id } } } : values;
+}
+
+/** Everybody at a step that goes somewhere, or at work on a bar or on chocks, knows his place. */
 function placed(deck, use, now) {
   let values = deck.crew;
   for (const [id, job] of Object.entries(values.jobs)) {
-    const f = stepOf(job), key = keyOf(job), act = f && FLOWS[f.flow].steps[f.step].act;
-    if (f && act !== 'go' && !(job.kind === 'R' && f.step === 'isClosed')) continue;
-    if (isAt(job, 'T', 'pull')) continue;
-    const members = membersOf(job).filter(x => values.tools[x]?.what !== 'HOSE'), isGiven = members.some(x => (values.people[x] ?? values.tools[x]).goalOf === key), isAny = members.some(x => { const m = values.people[x] ?? values.tools[x]; return m.goalOf === key && m.goal === null; });
+    const f = stepOf(job), key = keyOf(job), { act, thing } = f ? FLOWS[f.flow].steps[f.step] : {};
+    if (f && act !== 'go' && !['H', 'C'].includes(thing) && !(job.kind === 'R' && f.step === 'isClosed')) continue;
+    if (isAt(job, 'T', 'pull') || (thing && deck.jets[job.about]?.state === 'TOWED')) continue; // where it stands is known when it has arrived
+    const members = membersOf(job).filter(x => values.tools[x]?.what !== 'HOSE'), hasIt = (x) => (values.people[x] ?? values.tools[x]).goalOf === key, isGiven = f ? members.some(hasIt) : members.every(hasIt) /* a tug may have come to those who wait */, isAny = members.some(x => { const m = values.people[x] ?? values.tools[x]; return m.goalOf === key && m.goal === null; });
     if (isGiven && !(isAny && job.kind !== 'FOD' && Math.floor(now / 1000) % 5 === 0)) continue;
     const goals = goalsFor(on(deck, values), use, now, id, f ? { ...job, at: [...job.at.slice(0, -1), { ...f, who: FLOWS[f.flow].steps[f.step].who }] } : job);
+    values = promised(deck, values, id, job, goals);
     values = withMovers(values, Object.fromEntries(Object.entries(goals).filter(([x]) => values.people[x] || values.tools[x]).map(([x, goal]) => [x, { goal, goalOf: key }])));
   }
   return values;
@@ -104,8 +113,9 @@ function onceDone(values, said, before) {
 
 const idsOf = (job, who) => (who ? whoOf(job, who).filter(Boolean) : []);
 
-/** Every team stands at its jet and has found no way for a while: then it is asked who makes room, theirs among them (stuck.js), or all would wait for ever. */
-const isAllWaiting = (deck, use, now, think) => Object.values(deck.crew.jobs).filter(j => j.kind === 'T').every((j) => {
+const towing = ({ crew }) => Object.values(crew.jobs).filter(j => j.kind === 'T' && j.tools.TRACTOR);
+/** Every team that has its tractor stands at its jet and has found no way for a while: then it is asked who makes room, theirs among them (stuck.js), or all would wait for ever. */
+const isAllWaiting = (deck, use, now, think) => towing(deck).length > 0 && towing(deck).every((j) => {
   if (isAt(j, 'T', 'way')) return now - j.at.at(-1).since >= NO_WAY_MS;
   return ['chocksOff', 'again', 'pull'].some(step => isAt(j, 'T', step)) && think('start', { use, now, only: [j.about] })?.side !== j.about; // it went on for such an answer
 });
@@ -135,25 +145,25 @@ function towInputs(deck, next, use, now, think) {
 }
 
 function firstValues(deck, use, tugs, now) {
-  const values = newValues(deck.plan, tugs), d = on(deck, values), isGround = groundFor(d, use, C.sweeper(d, now, null, Infinity)), isReached = reachedOn(d);
+  const values = { ...newValues(deck.plan, tugs), bars: firstBars(deck, now) }, d = on(deck, values), isGround = groundFor(d, use, C.sweeper(d, now, null, Infinity)), isReached = reachedOn(d);
   return withMovers(values, Object.fromEntries(Object.entries(firstPlaces(deck, Object.keys(values.people), p => isGround(p) && isReached(p))).map(([id, at]) => [id, { at, home: at }])));
 }
 
 function crewDue(deck, { tugs, use, going, windows, now, think, quietMs }) {
-  if (Object.values(deck.crew.tools).filter(t => t.what === 'TRACTOR').length !== tugs) return { crew: [['begin', { values: firstValues(deck, use, tugs, now) }]], jets: [] };
+  if (Object.values(deck.crew.tools).filter(t => t.what === 'TRACTOR').length !== tugs || Object.values(deck.crew.bars).some(b => b.jet && !deck.jets[b.jet])) return { crew: [['begin', { values: firstValues(deck, use, tugs, now) }]], jets: [] };
   if (deck.asked?.again.length) { // HANDLER: they let go of him first, then the chief sees anew what he needs
-    const dropped = changesFrom(deck.crew, letGoOf(deck.crew, deck.asked.again, now));
+    const dropped = changesFrom(deck.crew, letGoOf(deck.crew, deck.asked.again, boardOf(deck, {}), now));
     return { crew: dropped ? [['change', { changes: dropped }]] : [], jets: [], isAgain: !dropped };
   }
   const before = deck.crew, next = nextTow(deck, use, now, think);
   let d = on(deck, broughtBy(deck, now));
   d = on(d, guided(d, going, use, now, think));
-  d = on(d, { ...d.crew, needs: servicesFor(d), off: Object.fromEntries(Object.entries(d.crew.off).filter(([s]) => ['OUT', 'STANDING', 'TOWED'].includes(d.jets[s]?.state))) });
-  const needs = needsOf(d, { use, going, windows, next: next?.side ?? null, now }), { needs: services, off, walked, ...jobs } = d.crew;
+  d = on(d, settled(d, now));
+  d = on(d, { ...worked(d, now, (ids, key) => isAtWork(d, ids, key, now)), needs: servicesFor(d) });
+  const needs = needsOf(d, { use, going, windows, next: next?.side ?? null, now }), { needs: services, bars, chocks, walked, ...jobs } = d.crew;
   const out = tick(jobs, boardOf(d, { needs, use, next, going, now, think, idsOf }), now);
-  let values = onceDone({ ...out.crew, needs: services, off, walked }, out.said, d.crew);
-  for (const o of out.orders) values = begun(values, o, now);
-  for (const [id, t] of Object.entries(values.tools)) if (t.state === 'NEXT') values = withMovers(values, { [id]: { state: deck.jets[values.jobs[t.job]?.about]?.type ?? 'FA18' } });
+  let values = onceDone({ ...out.crew, needs: services, bars, chocks, walked }, out.said, d.crew);
+  for (const o of out.orders) values = begun(values, o);
   values = let_go(values);
   values = { ...values, ...withPastime(on(d, values), { isGround: groundFor(d, use, C.sweeper(d, now, null, Infinity)), quietMs, now }) };
   values = placed(on(d, values), use, now);

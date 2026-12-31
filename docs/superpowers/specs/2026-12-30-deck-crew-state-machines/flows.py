@@ -8,7 +8,7 @@ Five actions, each a call with its blanks filled in:
 and between them:
   ('call', flow, with what, next)        that flow from its start to its end, then on
   ('ask', question, (whose, look), yes, no)   answered at once
-  ('wait', until, (whose, look), next)   whose 'claim' is the room on the board
+  ('wait', until, (whose, look), next)   whose 'claim' is the ground given on the board
   ('end',)
 Every wait for a pilot, and every signal to one, has a limit behind it: (after how long, step). That his jet is gone needs no arrow: it ends each job for him (Q13).
 'All' or 'both' in front of who: each of them the same, over when the last is done. A look is a state of that thing, or 'value: what it must be'.
@@ -58,7 +58,7 @@ def check(states, values):
         for k, v in nodes.items():
             assert all(n in nodes for _, n in arrows(v)), ('arrow to nowhere', f['id'], k)
             s = seen(v)
-            assert s is None or (s[0] == 'claim' and 'room' in between('M', 'Q')) or ((s[1] in states[s[0]] or s[1].split(':')[0] in values[s[0]]) and between(s[0], 'Q')), ('not on the board', f['id'], k, s)
+            assert s is None or (s[0] == 'claim' and 'given' in between('X', 'Q')) or ((s[1] in states[s[0]] or s[1].split(':')[0] in values[s[0]]) and between(s[0], 'Q')), ('not on the board', f['id'], k, s)
             assert actor(v) is None or (v[1] and between('Q', actor(v))), ('nobody named', f['id'], k)
             assert limit(v) or not (v[0] == 'wait' and s[0] in 'AZ' or v[0] == 'signal' and v[2] not in SHORT), ('waits for a pilot without a limit', f['id'], k)
             assert v[0] != 'work' or (v[2] in THINGS and not v[3].startswith('BEING')), ('cannot be worked on', f['id'], k)

@@ -13,9 +13,9 @@ const MIN = 60_000;
 test('every flow holds: arrows lead somewhere, all of it is reached, it ends, a pilot is never waited for without a limit', () => {
   assert.deepEqual(problemsOf(FLOWS), []);
   const bad = structuredClone(FLOWS);
-  delete bad.N.steps.isSent.late; bad.T.steps.tips.next = 'nowhere'; bad.L.steps.end = { act: 'call', flow: 'L', next: 'end' };
+  delete bad.N.steps.isSent.late; bad.T.steps.connect.next = 'nowhere'; bad.L.steps.end = { act: 'call', flow: 'L', next: 'end' };
   const said = problemsOf(bad).join('\n');
-  for (const text of ['N.isSent: waits for a pilot without a limit', 'T.tips: arrow to nowhere', 'L.toJet: never comes to an end', 'L: calls itself']) assert.ok(said.includes(text), text);
+  for (const text of ['N.isSent: waits for a pilot without a limit', 'T.connect: arrow to nowhere', 'L.toJet: never comes to an end', 'L: calls itself']) assert.ok(said.includes(text), text);
 });
 
 test('every kind has a flow, and everybody its flow and the flows that calls name has a post', () => {
@@ -38,14 +38,20 @@ function walk(kind, says, { ms = 10_000, signMs = ms, untilMs = 60 * MIN, stands
   return { given, minutes: now / MIN, isOver: at.length === 0 };
 }
 
-test('a tow: the bar from the rack, the way, the chocks, the pull, and made safe again', () => {
-  const says = (l) => ({ 'H ON THE TRACTOR': false, 'claim ': true, 'C OFF': true, 'H CONNECTED': true })[`${l.of} ${l.is}`];
-  assert.deepEqual(walk('T', says).given, ['BAR.toRack', 'BAR.hook', 'T.toJet', 'T.tips', 'T.connect', 'T.chocksOff', 'T.again', 'T.pull', 'SAFE.on', 'SAFE.barOff']);
+test('a tow: the tractor onto the bar that is on the jet, the way, the chocks, the pull; then the chocks before the tractor lets go of the bar', () => {
+  const says = (l) => ({ 'claim ': true, 'C OFF': true, 'H HOOKED': true })[`${l.of} ${l.is}`];
+  assert.deepEqual(walk('T', says).given, ['T.connect', 'T.chocksOff', 'T.again', 'T.pull', 'SAFE.on', 'SAFE.letGo']);
+});
+
+test('a pilot gets into a jet with its bar on: it is off and in a rack before he gets the sign to start, and his chocks come off last', () => {
+  const says = (l) => ['H CONNECTED', 'A COLD', 'claim ', 'Z SENT'].includes(`${l.of} ${l.is}`);
+  assert.deepEqual(walk('N', says).given, ['N.nose', 'N.barOff', 'AWAY.toRack', 'AWAY.stow', 'N.begin', 'N.chocks', 'N.pass']);
+  assert.deepEqual(walk('PUT', () => false).given, ['BAR.toRack', 'BAR.take', 'BAR.bring', 'PUT.on']);
 });
 
 test('the dumbest pilot does nothing at all: every job for him comes to an end', () => {
   for (const kind of ['N', 'V', 'G', 'CRASH']) for (const isSent of [true, false]) {
-    const says = (l) => l.of === 'claim' || (l.of === 'C' && l.is === 'OFF') || (l.of === 'Z' && l.is === 'SENT' && isSent) || (l.of === 'Z' && l.is === 'still coming: yes');
+    const says = (l) => l.of === 'claim' || l.of === 'H' || (l.of === 'C' && l.is === 'OFF') || (l.of === 'Z' && l.is === 'SENT' && isSent) || (l.of === 'Z' && l.is === 'still coming: yes');
     const got = walk(kind, says, { signMs: Infinity, standsMs: (now) => now });
     assert.ok(got.isOver && got.minutes <= 16, `${kind} ${isSent}: ${got.minutes} min`);
   }

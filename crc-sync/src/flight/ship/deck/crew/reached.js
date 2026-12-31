@@ -1,7 +1,7 @@
 'use strict';
 
 // Whether somebody on a flight deck gets to a place on foot or on wheels: not into one shut in between parked jets. Pure.
-//   reachedOn(deck, need, from)   p => he gets there from `from`, the tow bars as nothing is said
+//   reachedOn(deck, need, from)   p => he gets there from `from`, the open deck as nothing is said
 
 const G = require('../geometry.js');
 const { NEED_M, standingOn } = require('../crew-near.js');
@@ -9,7 +9,7 @@ const { at, eachNear, joined, openFor } = require('../foot-grid.js');
 
 const point = ([f, r]) => ({ f, r });
 const known = new WeakMap(); // plan -> { need: { key, isReached } }: what stands on deck stands for long, and it is asked every second
-function reachedOn(deck, need = NEED_M.person, from = point(deck.plan.teams.rack)) {
+function reachedOn(deck, need = NEED_M.person, from = point(deck.plan.open)) {
   if (!known.has(deck.plan)) known.set(deck.plan, {});
   const all = known.get(deck.plan), key = `${from.f} ${from.r} ${standingOn(deck).map(o => `${o.type} ${o.f} ${o.r} ${o.h}`).join('|')}`;
   if (all[need]?.key !== key) all[need] = { key, isReached: search(deck, need, from) };
