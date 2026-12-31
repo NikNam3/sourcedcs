@@ -13,9 +13,10 @@ const { moved, ARCS, TURN_M, TURN_DEG } = require('./way-search.js');
 const STEP = TURN_M * TURN_DEG * Math.PI / 180, PUSHED = 1.2, PER_DEG = 0.15, STOP_M = 8;             // what counts as longer, as in way.js
 const RADII_M = Object.freeze([25, 18, 13, 9, 7]), ARC_M = 1.5, SHARP_DEG = Number(process.env.SHD ?? 100), POINT_M = 2; // arcs, the widest first; a place every so often; sharper is searched; the line's points
 const LOOKS = Number(process.env.LK ?? 300), MORE = Number(process.env.MO ?? 60), AHEAD_M = Object.freeze([5, 10, 17, 26]), BESIDE_M = 14, OFF_DEG = 75, ROUND_DEG = 150; // places a search looks at; and so many more once it is on the line; on to it so far ahead; from so near it, so nearly along it, turning so much
+const BEFORES_M = (process.env.BE ?? '16').split(',').map(Number), END_M = 40; // a corner is begun so far before it, the first that does; the end is aimed at from so near
 const SHORT_M = 80, SAME_DEG = 2;
 const ROUND = Number(process.env.RO ?? 1.5); // a jet that points the other way has that much farther to go: so many times its tightest curve
-const BEFORE_M = 16, HASTE = 1.2, STEER = 0.4, CURVE = 0.12, IS_BOTH = process.env.BO === '1', LINES = Number(process.env.LN ?? 3), SPOTS = 5, SPOT_M = 10;                   // begun so far before a corner
+const HASTE = 1.2, STEER = 0.4, CURVE = 0.12, IS_BOTH = process.env.BO === '1', LINES = Number(process.env.LN ?? 3), SPOTS = 5, SPOT_M = 10;                   // begun so far before a corner
 
 const rad = (d) => d * Math.PI / 180;
 const headed = (p, h, gear) => ({ f: p.f, r: p.r, h: gear > 0 ? h : h + 180 });
@@ -31,8 +32,8 @@ function pointsOf(row) {
   return out;
 }
 
-/** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
-function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '' } = {}) {
+/** Searched from a place along the line until it can go on along it: for each way of going ('1' ahead, '-1' back) { legs, place, m, way, cost } or nothing. `past`: only on to it from there on, behind the corner; `end` { place, m }: that place itself is aimed at too, however near. `isBackward`: from the goal along the line turned about, `way` still as it is searched. */
+function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = '', past = 0, end = null } = {}) {
   const open = C.createHeap(), done = new Set(), best = new Map(), found = {}, dearer = (way) => ((way < 0) !== isBackward ? PUSHED : 1), window = pts.filter(p => p.m > m0 - 15 && p.m < m0 + 90);
   const keyOf = (p, way) => (((Math.round(p.f) + 500) * 1000 + Math.round(p.r) + 500) * 24 + ((Math.round(p.h / TURN_DEG) % 24) + 24) % 24) * 3 + way + 1;
   const onLine = (p) => { let n = 0, least = Infinity; for (let i = 0; i < window.length; i += 1) { const d = (window[i].f - p.f) ** 2 + (window[i].r - p.r) ** 2; if (d < least) { least = d; n = i; } } return { ...window[n], off: Math.sqrt(least) }; };
@@ -48,7 +49,9 @@ function follow(t, pts, from, m0, toM, { isBackward = false, want = 0, what = ''
     if (at.on.off < BESIDE_M) for (const way of want ? [want] : [1, -1]) {
       if (Math.abs(bendOf(way > 0 ? at.p.h : at.p.h + 180, at.on.h)) > OFF_DEG) continue;
       const tries = [];
-      for (const ahead of AHEAD_M) { const x = window.find(p => p.m >= at.on.m + ahead); if (!x || x.m > toM || x.m < m0) continue; const goal = headed(x, x.h, way); for (const radius of [7, 11, 16]) for (const c of way > 0 ? t.curvesTo(at.p, goal, radius) : t.curvesTo(goal, at.p, radius)) { const deg = Math.abs(c.first) + Math.abs(c.last); if (deg > ROUND_DEG) continue; tries.push({ c, x, goal, cost: at.cost + (c.straight + rad(deg) * radius) * dearer(way) + deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - x.m) * dearer(way) }); } }
+      const aims = []; for (const ahead of AHEAD_M) { const x = window.find(p => p.m >= Math.max(past, at.on.m + ahead)); if (x && x.m <= toM && x.m >= m0 && !aims.some(a => a.x === x)) aims.push({ x, goal: headed(x, x.h, way) }); }
+      if (end && end.m - at.on.m < END_M) aims.push({ x: end, goal: end.place });
+      for (const { x, goal } of aims) { for (const radius of [7, 11, 16]) for (const c of way > 0 ? t.curvesTo(at.p, goal, radius) : t.curvesTo(goal, at.p, radius)) { const deg = Math.abs(c.first) + Math.abs(c.last); if (deg > ROUND_DEG) continue; tries.push({ c, x, goal, cost: at.cost + (c.straight + rad(deg) * radius) * dearer(way) + deg * PER_DEG + (at.way && at.way !== way ? STOP_M : 0) + (toM - x.m) * dearer(way) }); } }
       if (log) log.aims += tries.length;
       for (const { c, x, goal, cost } of tries.sort((a, b) => a.cost - b.cost)) {
         if (found[way] && cost >= found[way].cost) break;
@@ -93,9 +96,14 @@ function along(t, pts, row, a, b, gear, notes) {
     }
     // from somewhat before the corner, or before where it does not fit
     const until = isEnd ? b.m : ms[k]; let free = m; for (const p of pts) if (p.m > m && p.m <= until) { if (!t.isRoom(headed(p, p.h, gear))) break; free = p.m; }
-    const p = pts.findLast(x => x.m <= Math.max(m, free - BEFORE_M)); let from = at, m1 = m;
-    if (p && p.m > m + 1) { const to = headed(p, p.h, gear), s = straight(at, { ...to, h: at.h }); if (isAlong(to) && isOk(s)) { legs.push(s); from = to; m1 = p.m; } }
-    notes.searched += 1; const x = follow(t, pts, from, m1, b.m, { want: gear, what: isEnd ? 'end' : 'atCorner' })[gear]; if (!x || x.m <= m + 0.5) return null;
+    let x = null; const begun = new Set(), past = isEnd ? 0 : Math.min(b.m, ms[k] + POINT_M);
+    for (const before of BEFORES_M) {
+      const p = pts.findLast(q => q.m <= Math.max(m, free - before)); let from = at, m1 = m, out = null;
+      if (p && p.m > m + 1) { const to = headed(p, p.h, gear), s = straight(at, { ...to, h: at.h }); if (isAlong(to) && isOk(s)) { out = s; from = to; m1 = p.m; } }
+      if (begun.has(m1)) continue; begun.add(m1);
+      notes.searched += 1; x = follow(t, pts, from, m1, b.m, { want: gear, what: isEnd ? 'end' : 'atCorner', past, end: b })[gear]; if (x && x.m > m + 0.5) { if (out) legs.push(out); break; } x = null;
+    }
+    if (!x) return null;
     legs.push(...x.legs); at = x.place; m = x.m;
   }
   return null;

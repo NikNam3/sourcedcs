@@ -28,8 +28,8 @@ function textOf(s) {
   if (s.what === 'whole') return [TITLE.whole, s.found.length ? '' : 'None found'];
   const n = `${s.seen.length} places looked at`, blocked = s.blocked.length ? ` In the way: ${most(s.blocked.map(b => b[2]))}.` : '';
   if (s.found.length) return [TITLE[s.what], `${n}, back on the line ${s.found.map(f => dir((s.isBackward ? -1 : 1) * f.way)).join(' and ')}.`];
-  const why = !s.aims ? (s.leftM < 5 ? `Impossible from the beginning: only ${Math.max(0, s.leftM).toFixed(1)} m of line are left before the goal's own piece begins, and it only aims at points 5 m ahead or more.` : 'It never got near enough to the line, and facing along it, to aim at it.') : `${s.joins.length} curves back to the line tried, all blocked, mostly by ${most(s.joins.map(j => j.who))}.`;
-  return [TITLE[s.what], `${n}${s.isUsedUp ? ', nowhere left to go' : ', then it gave up'}. ${why}${s.aims || s.leftM < 5 ? '' : blocked}`];
+  const why = !s.aims ? ('It never got near enough to the line, and facing along it, to aim at it.') : `${s.joins.length} curves back to the line tried, all blocked, mostly by ${most(s.joins.map(j => j.who))}.`;
+  return [TITLE[s.what], `${n}${s.isUsedUp ? ', nowhere left to go' : ', then it gave up'}. ${why}${s.aims ? '' : blocked}`];
 }
 function tell() {
   if (!res) return; const ok = !!res.legs; $('big').textContent = ok ? 'Way found' : 'No way found'; $('big').className = ok ? 'ok' : 'no';
