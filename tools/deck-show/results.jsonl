@@ -1,0 +1,79 @@
+{"id":"S01","at":"2027-01-01T13:02:46.375Z","verdict":"yes","note":""}
+{"id":"S02","at":"2027-01-01T13:02:46.409Z","verdict":"not judged","note":"not judgeable: argument numbers mean nothing to the watcher; needs lamp names"}
+{"id":"S03","at":"2027-01-01T13:03:28.349Z","verdict":"yes","note":""}
+{"id":"S05","at":"2027-01-01T13:04:27.052Z","verdict":"no","note":"the two green light strips on the left side stayed green; no cut or wave-off lights"}
+{"id":"S06","at":"2027-01-01T13:05:55.186Z","verdict":"no","note":"meatball did not move"}
+{"id":"S07","at":"2027-01-01T13:05:55.214Z","verdict":"no","note":"nothing at the wheels"}
+{"id":"J01","at":"2027-01-01T13:07:06.684Z","verdict":"yes","note":""}
+{"id":"J02","at":"2027-01-01T13:07:06.712Z","verdict":"yes","note":""}
+{"id":"J04","at":"2027-01-01T13:07:06.745Z","verdict":"partly","note":"seen to drop from the deck; the hangar cannot be watched from the jet (the roll there was seen in earlier trials)"}
+{"id":"T01","at":"2027-01-01T13:08:41.655Z","verdict":"yes","note":"the top of the hidden truck below shows through now and then; the turning is not smooth"}
+{"id":"T02","at":"2027-01-01T13:08:41.685Z","verdict":"no","note":"the jet moved, the tug had vanished before"}
+{"id":"T03","at":"2027-01-01T13:08:41.716Z","verdict":"no","note":"the jet moved, the tug had vanished before"}
+{"id":"T05","at":"2027-01-01T13:10:18.319Z","verdict":"no","note":"a figure is there but stands in the middle of the tug instead of sitting in the driver's seat"}
+{"id":"T02","at":"2027-01-01T13:15:03.062Z","verdict":"yes","note":"the tug drives up to the nose first; created under the nose it is not drawn"}
+{"id":"T03","at":"2027-01-01T13:15:03.091Z","verdict":"yes","note":""}
+{"id":"T04","at":"2027-01-01T13:16:29.676Z","verdict":"partly","note":"all six appeared and drove; half were created inside the island and bugged (the test's places were wrong)"}
+{"id":"T07","at":"2027-01-01T13:16:29.705Z","verdict":"no","note":"no engine heard"}
+{"id":"T04","at":"2027-01-01T13:17:19.797Z","verdict":"yes","note":"six smooth; one was created on top of the mission's objects near the island and floats 10 m up (the crew and tugs must keep clear of them)"}
+{"id":"W01","at":"2027-01-01T13:17:59.371Z","verdict":"partly","note":"the MJ-1 weapons loader drives well; no cart: the test drove a loader, not a cart"}
+{"id":"W02","at":"2027-01-01T13:18:59.952Z","verdict":"no","note":"three hidden trucks appeared with nothing on top, partly inside the mission's objects by the island"}
+{"id":"T07","at":"2027-01-01T13:18:59.985Z","verdict":"no","note":"the hidden trucks do make a sound (noticed at W02); it should be off"}
+{"id":"W01","at":"2027-01-01T13:19:53.146Z","verdict":"partly","note":"loader moves; the empty trailer is not drawn on its hidden truck; hidden trucks stand a bit too high"}
+{"id":"T07","at":"2027-01-01T13:21:11.356Z","verdict":"yes","note":"with the truck's AI switched off nothing is heard (with it on they are audible)"}
+{"id":"W02","at":"2027-01-01T13:21:11.387Z","verdict":"partly","note":"mod loads are not drawn riding on a truck; DCS's own weapon boxes (Cargo06) are; mod objects standing on deck are drawn"}
+{"id":"B01","at":"2027-01-01T13:22:32.364Z","verdict":"no","note":"found: mod objects cannot ride a hidden truck (the server never attaches them); they can only stand on the deck"}
+{"id":"B01","at":"2027-01-01T13:26:10.056Z","verdict":"partly","note":"five ways of putting the mod tow bar on a hidden truck: nothing seen; tied to the ship it shows, wherever it is put. It cannot roll; it can stand, appear and vanish"}
+{"id":"B01","at":"2027-01-01T13:28:14.609Z","verdict":"partly","note":"tow bar as its own ground unit, told with speed like the truck: does not move on the player's screen"}
+{"id":"B01","at":"2027-01-01T13:34:48.190Z","verdict":"yes","note":"CAM_TOW_Bar01 (Civil Aircraft Mod, added with add_structure) rides a hidden truck and rolls. The mod is not on the mission's required list."}
+{"id":"T02","at":"2027-01-01T13:42:57.239Z","verdict":"yes","note":"with the CAM tow bar: bar origin 5.5 m, tug 8.9 m ahead of the jet's middle, set by eye; looks good; bar and tug slightly low"}
+{"id":"T02","at":"2027-01-01T13:52:10.320Z","verdict":"yes","note":"truck created beside the island and sunk by the gained height (7.38): tug and bar on the deck, no truck seen"}
+{"id":"T02","at":"2027-01-01T14:10:49.145Z","verdict":"yes","note":"corner tow: tug, bar and jet each at their own angle; smooth with interpolated places"}
+{"id":"T03","at":"2027-01-01T14:26:42.088Z","verdict":"yes","note":"turned-around tug: rear mount 2.85 m from its middle, measured with a tyre"}
+{"id":"P01","at":"2027-01-01T14:41:02.100Z","verdict":"yes","note":"walks normally; found by a crate floating over him"}
+{"id":"P02","at":"2027-01-01T14:42:12.113Z","verdict":"partly","note":"a 1 m step with an about-turn looks like an odd loop/shuffle"}
+{"id":"P02","at":"2027-01-01T14:43:18.779Z","verdict":"no","note":"same place with a new heading: walks a metre forward and teleports back; a quarter turn went the wrong way then snapped"}
+{"id":"P02","at":"2027-01-01T14:52:09.976Z","verdict":"partly","note":"walking turns are fine; at the start of a changed direction he shows the mirror image of the turn for one frame (45, 90, 135 seen; 20 not noticeable). Straight starts are clean. Turning on the spot does not work."}
+{"id":"P07","at":"2027-01-01T15:36:51.029Z","verdict":"yes","note":"twelve abreast walk two straight legs: all good, no flash"}
+{"id":"P06","at":"2027-01-01T15:38:26.261Z","verdict":"partly","note":"ring forms and they face each other; they walk through one another on the way; after about 0.5 s they disperse again (three ended together about 6 m aft). Cause not yet known."}
+{"id":"P06","at":"2027-01-01T15:41:41.268Z","verdict":"yes","note":"with the four catapult crews off (no jet assigned, not allowed to operate) the ring stays. Walking through each other is the algorithm's job."}
+{"id":"A01","at":"2027-01-01T15:43:38.376Z","verdict":"yes","note":"heard loud and clear; voice quality is very poor: fine as a proof, not as the final calls"}
+{"id":"A03","at":"2027-01-01T15:45:31.403Z","verdict":"yes","note":"DCS's own announcement (APU start time) heard from the ship's speakers"}
+{"id":"A04","at":"2027-01-01T15:45:31.469Z","verdict":"no","note":"none of the three file names for our own words was heard from the ship's speakers"}
+{"id":"A04","at":"2027-01-01T15:53:22.220Z","verdict":"no","note":"also with sound description files carried in the mission (four places): only DCS's own APU start time was heard. Our own sounds cannot come from the ship's speakers without installing something."}
+{"id":"A04","at":"2027-01-01T15:58:17.603Z","verdict":"yes","note":"OUR OWN recording plays from the ship's loudspeakers: name ../../mission/l10n/default/sdcs_<file> (no extension), file inside the mission, nothing installed; heard by the human and confirmed by their dcs.log. Earlier 'n' results were wrong names."}
+{"id":"A05","at":"2027-01-01T16:01:58.281Z","verdict":"yes","note":"not re-run: SRS voice is already proven by the AI traffic sessions (the human)"}
+{"id":"M01","at":"2027-01-01T16:06:00.805Z","verdict":"yes","note":"text shown to the pilot"}
+{"id":"M02","at":"2027-01-01T16:06:00.873Z","verdict":"yes","note":"signal pictures visible; only a fallback for hand signals"}
+{"id":"P09","at":"2027-01-01T16:08:23.247Z","verdict":"yes","note":"REAL hand signals by our own crewman are seen by the player (sent as the walk's stop animation, l_sign in showtrial)"}
+{"id":"P09","at":"2027-01-01T16:11:42.877Z","verdict":"partly","note":"TaxiFwd_L, TaxiFwd_R, SetBrakes, UnfoldWings, LowerLaunchBar give real arm signals; Sign_TaxiFwd (come ahead) shows arms at the sides"}
+{"id":"P09","at":"2027-01-01T16:13:19.910Z","verdict":"yes","note":"all six signals visible, come ahead too with every timing variant; speed and length variants have different uses (keep them all)"}
+{"id":"P14","at":"2027-01-01T16:15:22.593Z","verdict":"partly","note":"kneeling shows (both ways), he snaps into it; CrouchU_SignOk shows as raising the sticks, not a thumb"}
+{"id":"P15","at":"2027-01-01T16:17:03.794Z","verdict":"no","note":"no running yet: the speed change did not take (server also walked at 1.75 m/s). DCS has run_speed 3.81 in GroundCrew.lua and run_from/to_catapult moves, so running exists; the way to order it is not found yet"}
+{"id":"V01","at":"2027-01-01T16:21:00.989Z","verdict":"partly","note":"fire truck visible and drives; turns wrongly (turns about its middle): needs its axle positions, as done for the tug"}
+{"id":"V01","at":"2027-01-01T16:27:03.617Z","verdict":"yes","note":"fire truck drives and turns correctly: front axle 1.34 m ahead of the middle, rear 0.97 behind, steering with the front wheels"}
+{"id":"P15","at":"2027-01-01T16:30:22.205Z","verdict":"partly","note":"running legs DO play (about 1 s per message), speed unchanged; between messages he slides"}
+{"id":"P15","at":"2027-01-01T16:45:23.259Z","verdict":"yes","note":"running works: speed 3.81 (server), run legs sent every 0.62 s from the server clock; occasional leg snap accepted by the human"}
+{"id":"V03","at":"2027-01-01T16:46:00.935Z","verdict":"yes","note":"crash crane stands correctly"}
+{"id":"V04","at":"2027-01-01T16:46:01.006Z","verdict":"yes","note":"start cart stands correctly"}
+{"id":"V05","at":"2027-01-01T16:48:34.830Z","verdict":"partly","note":"scripted effectSmokeBig does NOT stay with the deck at full speed (left behind); fine only with the ship stopped"}
+{"id":"T02","at":"2027-01-01T16:52:25.461Z","verdict":"yes","note":"corner tow (tug turned) works with the ship sailing at 8 m/s"}
+{"id":"T02","at":"2027-01-01T16:56:49.771Z","verdict":"yes","note":"spawned AI jet towed with engines off: spawn with fuel=0, then the start order (2027-01-01)"}
+{"id":"V02","at":"2027-01-01T17:10:30.998Z","verdict":"yes","note":"forklift drives correctly with rear-wheel steering: axles 0.97/0.53, wheels 0.50 sideways"}
+{"id":"P12","at":"2027-01-01T17:13:56.115Z","verdict":"yes","note":"LSO pair at -110,-30 and wire pair at -70,+-3 stand properly, at deck height"}
+{"id":"P12","at":"2027-01-01T17:14:10.942Z","verdict":"no","note":"NOT judged: the human's 'properly' was about the two cranes, not the men; redo"}
+{"id":"P12","at":"2027-01-01T17:20:14.937Z","verdict":"yes","note":"LSO pair (-110,-30) and wire pair (-70,+-3) stand properly at deck height; seen at night with an illumination bomb"}
+{"id":"S05","at":"2027-01-01T17:35:44.557Z","verdict":"no","note":"lens cut/wave-off stayed dark for the human: woShip::setOLSCutAndWaveOffLights on the server does not reach the player (lights on the server only)"}
+{"id":"S05","at":"2027-01-01T17:37:03.183Z","verdict":"no","note":"lens: one green flash seen once as recovery lights came on, not reproducible (3 mode toggles, no flash); cut/wave-off calls show nothing to the player"}
+{"id":"S05","at":"2027-01-01T17:37:22.635Z","verdict":"partly","note":"OPEN, barely tried: one green flash seen as recovery lights came on; setOLSCutAndWaveOffLights and 3 mode toggles showed nothing more. To try: repeat calls in recovery mode, ship draw arguments, glide slope call, read how clients get the lens state"}
+{"id":"S05","at":"2027-01-01T17:37:38.142Z","verdict":"partly","note":"OPEN: green lens flash when recovery lights come on (seen in the first run and in toggle FLASH 1); 2 and 3 not confirmed"}
+{"id":"S05","at":"2027-01-01T17:37:50.938Z","verdict":"yes","note":"green lens flash on demand: s.lights(1) then s.lights(2) (seen FLASH 1 and 2). Red wave-off still not seen"}
+{"id":"S05","at":"2027-01-01T17:55:48.268Z","verdict":"yes","note":"lens responds: resending recovery mode (about 5 a second) makes the green lights flash repeatedly; steady needs an inbound aircraft. Wave-off still to try"}
+{"id":"S05","at":"2027-01-01T17:57:08.370Z","verdict":"yes","note":"wave-off works: receiveCommandFromStationHQ {0,3,1} gives flashing RED to the player while the lens is held lit (showwave.dll S.f8.station). Steady lens needs an inbound aircraft"}
+{"id":"S05","at":"2027-01-01T18:03:14.393Z","verdict":"yes","note":"COMPLETE: AI jet sent straight in (deckApproach) lights the lens steady; wave-off red and cut green both show (blinking, looks intended)"}
+{"id":"P03","at":"2027-01-01T18:04:29.066Z","verdict":"partly","note":"walking jackets: yellow, white, green show; brown reads as red"}
+{"id":"P05","at":"2027-01-01T18:04:29.134Z","verdict":"yes","note":"all seven jacket colours show on standing figures"}
+{"id":"P04","at":"2027-01-01T18:04:29.201Z","verdict":"yes","note":"50 people on deck"}
+{"id":"P08","at":"2027-01-01T18:04:29.270Z","verdict":"yes","note":"wing walkers beside the driving tractor look good"}
+{"id":"M03","at":"2027-01-01T18:04:29.335Z","verdict":"yes","note":"radio menu works"}
+{"id":"C01","at":"2027-01-01T18:04:29.403Z","verdict":"yes","note":"static Hornet comes with chocks, tags and covers"}
