@@ -1,0 +1,30 @@
+// The big net: walks along the small net's plan with real routes, one move after the other. Which of a group goes to which place is its choice, it goes back on none. Steps that cannot be made yet wait; only when none can be made at all it says who is in the way of every way out.
+//   walk(D, R, steps, way, { tugs }) -> { s, isDone, at, reports: [{ act, no, movers, by }], left, never }
+import { gap } from './route.mjs';
+const NEAR = 0.5, FAR = 24, all_ = new WeakMap(), seenWay = (R, j, to, rest) => { const asked = all_.get(R) ?? all_.set(R, new Map()).get(R), k = `${j.type} ${j.at.f} ${j.at.r} ${to.key} ${rest.map(o => `${o.type} ${o.at.f} ${o.at.r}`).sort().join()}`; if (!asked.has(k)) asked.set(k, R.tow(j.type, j.at, to, rest.map(o => ({ id: o.id, ...o.at, type: o.type })))); return asked.get(k); };
+/** Whether one is on the deck: who waits below is not, though his place is kept. */
+const isUp = (k) => Boolean(k.at) && k.legs.at(-1).b === Infinity;
+/** Where one is that is not yet where the line was drawn round him: on his way, or still at a place he leaves. */
+const posAt = (k, t) => { for (const g of k.legs) if (t >= g.a && t < g.b) return g.q ? (g.b < Infinity ? g.q : null) : g.track[t - g.a]; return null; };
+export function walk(D, R, steps, way, { tugs }) {
+  let s = D.begin(way); const gapTo = (k, q, type) => (gap(k.at, q) < FAR ? R.gapOf({ ...k.at, type: k.type }, { ...q, type }) : FAR), isPlace = (x) => x.startsWith('place') || x.startsWith('elevator');
+  /** Who stands on the goal for good. */
+  const on = (j, to, rest) => rest.filter(k => !(isPlace(to.key) && isPlace(k.spot)) && gapTo(k, to, j.type) < NEAR);
+  function when(m, r, from) { const { j, to } = m, others = s.jets.filter(k => k.id !== j.id).map(k => ({ k, z: Math.max(...k.legs.map(g => (g.b < Infinity ? g.b : g.a))), near: Math.min(NEAR, k.at ? gapTo(k, to, j.type) - 0.01 : NEAR, k.legs[0].q ? R.gapOf({ ...k.legs[0].q, type: k.type }, { ...j.at, type: j.type }) - 0.01 : NEAR) })); for (let w = from; w < 3600;) { const a = D.tugAt(s, r, w, tugs); if (a > w) { w = a; continue; } let hit = null; for (const o of others) { const e = Math.max(r.tookS, o.z - w); for (let x = 0; x <= e; x += 1) { const q = posAt(o.k, w + x); if (!q) continue; const p = r.track[Math.min(x, r.tookS)], d = gap(p, q); if (d >= FAR) { x += Math.max(0, Math.floor((d - FAR) / 4.4) - 1); continue; } if (R.gapOf({ ...p, type: j.type }, { ...q, type: o.k.type }) < o.near) { hit = { k: o.k, isGood: w + x >= o.z }; break; } } if (hit) break; } if (!hit) return { w }; if (hit.isGood) return { by: hit.k }; w += 1; } return {}; }
+  /** Whether the move can be made with those standing there: there is a line. */
+  const isOpen = (j, to, rest) => !on(j, to, rest).length && Boolean(seenWay(R, j, to, rest));
+  /** Who closes the way: who stands on the goal, and whom the line does not get past. */
+  const closing = (j, to, rest) => { const at = (k) => ({ id: k.id, ...k.at, type: k.type }), here = on(j, to, rest).map(k => k.id); const by = R.inWay(j.type, j.at, to, rest.filter(k => !here.includes(k.id)).map(at)); return by && [...here, ...by]; };
+  /** A move as it is now: { r, w }; {}: it cannot be made. */
+  function look(m) { const { j, to } = m, rest = s.jets.filter(k => k.id !== j.id && isUp(k)); if (isOpen(j, to, rest)) { const r = seenWay(R, j, to, rest), t = when(m, r, D.from(s, m)); if (t.w !== undefined) return { r, w: t.w }; } return {}; }
+  const log = [], todo = [...steps], all = steps.length, turn = (d) => { const act = d.act === 'back' ? 'last' : d.act; return D.wanted(s).filter(m => m.act === act && (m.l?.no ?? null) === (d.no ?? null) && d.g.jets.has(m.j.id) && (!d.to || m.to.key === d.to) && !(d.isBack && m.j.isHome)); };
+  // the first step that can be made, any of the group to any goal, the one that is there first; one that cannot be made waits until others have been
+  for (let isNew = true; isNew && todo.length;) { isNew = false; const was = new Set(); for (let i = 0; i < todo.length; i += 1) { const d = todo[i], k = `${[...d.g.jets].join()} ${d.act} ${d.no}`; if (was.has(k)) continue; was.add(k); let b = null; for (const m of turn(d)) { const q = look(m); if (q.r && (!b || q.w + q.r.tookS < b.w + b.r.tookS)) b = { m, ...q }; } if (!b) continue; s = D.put(s, b.m, b.r, b.w); log.push(s.did); todo.splice(i, 1); isNew = true; break; } }
+  if (!todo.length) return { s, at: all, isDone: D.isOver(s), log, reports: [] };
+  // nothing at all can be made: for each step, who is in the way of every one left in the group on the way to every goal, whoever else has gone
+  const reports = [], told = new Set(), never = []; for (const d of todo) { const k = `${[...d.g.jets].join()} ${d.act} ${d.no}`; if (told.has(k)) continue; told.add(k); const its = turn(d); if (!its.length) continue; const movers = [...new Set(its.map(m => m.j.id))], rest = s.jets.filter(isUp), ways = its.map(m => ({ m, by: closing(m.j, m.to, rest.filter(x => x.id !== m.j.id)) })).filter(w => w.by); if (!ways.length) { never.push(`${d.g.type} ${movers.join('+')} ${d.act}${d.no ?? ''}`); continue; }
+    const by = rest.filter(x => ways.every(w => w.by.includes(x.id))), act = d.act === 'back' ? 'last' : d.act, no = d.no ?? null, go = by.filter(x => !log.some(o => o.id === x.id)).map(x => x.id); if (go.length) reports.push({ act, no, movers, by: go }); for (const x of by.filter(y => log.some(o => o.id === y.id))) { const o = log.findLast(y => y.id === x.id); reports.push({ act: o.act, no: o.lift ?? null, movers: [x.id], by: movers }); } }
+  return { s, at: all - todo.length, log, reports, never, left: todo.filter(d => turn(d).length).map(d => `${d.g.type} ${[...new Set(turn(d).map(m => m.j.id))].join('+')} ${d.act}${d.no ?? ''}`) };
+}
+/** The last step: the finished walk once more, the same jets to the same places in the same order, but on the ways of the whole path finder and in the seconds they take. */
+export const finish = (D, R, log, way, o) => walk(D, { ...R, tow: R.whole, inWay: R.inWayWhole }, log.map(x => ({ g: { type: x.type, jets: new Set([x.id]) }, act: x.act, no: x.lift ?? null, to: x.to })), way, o);
