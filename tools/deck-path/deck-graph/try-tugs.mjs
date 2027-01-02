@@ -1,0 +1,4 @@
+// node try-tugs.mjs <repo> <tugs> <per layer>   the whole solve with its plan checked
+import { net } from './build-search.mjs'; import { solve, LIMITS } from './search.mjs'; import { workers } from './side-by-side.mjs'; import { faults } from './faults.mjs';
+const [, , , n, perLayer] = process.argv, tugs = Array.from({ length: Number(n) }, (_, i) => ({ f: -34 + i * 5, r: 19 })), W = workers(8, net, { tugs, limits: { ...LIMITS, perLayer: Number(perLayer) } }), { plan: P, rounds } = await solve(net, { tugs, ...W }); await W.close();
+console.log(`${n} tugs, ${perLayer} kept: ${P && Math.round(P.endS)} s in ${P?.nodes.length} moves, stops ${P?.nodes.filter(x => x.isStop).map(x => `${x.id} ${x.to}`).join(', ')}, faults ${JSON.stringify(P && faults(net, P, tugs))}`); for (const r of rounds) console.log('  ', r.picked ?? 'nobody', r.endS && Math.round(r.endS), `${(r.ms / 1000).toFixed(1)} s`);

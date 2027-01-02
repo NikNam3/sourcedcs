@@ -1,0 +1,10 @@
+// The same net with kinds in place of names: things that are alike (things.mjs: swapped everywhere, the net stays the same) share their places, with a token for each. "302 on the hook" and "321 on the hook" become one place "a Hornet on the hook", and their arrows one arrow.
+//   kinds(N, goal, Q, isKind) -> { M: the machine, s0, kindOf: Map(place no -> kind), names }     Q = thingsOf(N); isKind false: every thing its own kind, for comparing
+import { machine } from './timed-net.mjs';
+export function kinds(N, goal, Q, isKind = true) {
+  const onto = new Map(), kind = new Map(), names = []; for (const g of isKind ? Q.alike.filter(g => g.every(i => i < Q.singles.length)) : []) for (const i of g) Q.singles[i].forEach((k, c) => onto.set(k, Q.singles[g[0]][c])); const f = (k) => onto.get(k) ?? k, by = new Map();
+  for (const t of N.T) { const a = { ...t, in: t.in.map(f), out: t.out.map(([k, s]) => [f(k), s]), stop: [...new Set(t.stop.map(f))] }, id = JSON.stringify([t.isAuto, [...a.in].sort(), a.out.map(([k, s]) => `${k} ${s}`).sort(), [...a.stop].sort()]); if (!by.has(id)) by.set(id, a); }
+  Q.singles.forEach((x, i) => { if (x.some(k => f(k) !== k)) return; names[i] = /^lift/.test(x[0]) ? x[0].split(' ').filter(w => w !== 'down' && w !== 'up').join(' ') : x[0].split(' ')[0]; for (const k of x) kind.set(k, i); });
+  const T = [...by.values()], places = [...new Set([...N.P.map(f), ...T.flatMap(t => [...t.in, ...t.out.map(o => o[0])])])], clocks = Q.clocks, rest = places.filter(k => !kind.has(k) && !clocks.includes(k)), M = machine({ places, T, groups: [...[...new Set(kind.values())].map(i => [Q.singles[i]]), ...rest.map(k => [[k]])], clocks, ok: new Set([...goal.ok].map(f)), atMost: [...new Map(goal.atMost.map(m => { const p = [...new Set(m.places.map(f))].sort(); return [JSON.stringify([p, m.n]), { n: m.n, places: p }]; })).values()], rests: new Set(Q.singles.flat().map(f)) });
+  return { M, f, s0: M.first(Object.entries(N.M0).flatMap(([k, c]) => Array(c).fill([f(k), 0]))), kindOf: new Map([...kind].filter(([k]) => M.id.has(k)).map(([k, i]) => [M.id.get(k), i])), names, arrows: T.length };
+}

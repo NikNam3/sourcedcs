@@ -1,0 +1,27 @@
+// The deck as a Petri net: spots and moves. Built once for a deck; whatever happens, only who stands where changes. No routes, no times yet.
+//   netOf({ jets, goals, standby, seats, below, gap })   { spots, moves, start, goal }
+//   jets [{ id, type, f, r, h }] · goals [{ type, f, r, h }] and below { type: how many } · standby [{ key, type, f, r, h }] · seats { no: [{ key, at: { type: spot } }] } where one stands on an elevator
+//   spot { key, is: START|STANDBY|SEAT|PLACE|HANGAR|LIFT, at: { type: where } }   move { key, kind: TOW|RIDE, from, to, lift: { no, state }, empty: [spot] }
+// A tow takes a jet of `from`, puts it on `to`, and needs every spot of `empty` empty. A ride only turns `up` to `down` or back: who stands on the elevator stays on his seat. Nobody else may stand over it.
+const far = (a, b) => Math.hypot(a.f - b.f, a.r - b.r), isSame = (a, b) => a.type === b.type && far(a, b) < 1.5;
+export function netOf({ jets, goals, standby, seats, below, gap, over }) {
+  const spots = [], start = {}, goal = {}, put = (s) => { spots.push(s); return s; }, seatOf = (p) => spots.find(s => s.is === 'SEAT' && s.at[p.type] && isSame(s.at[p.type], p));
+  for (const [no, its] of Object.entries(seats)) { for (const s of its) put({ key: s.key, is: 'SEAT', lift: no, at: s.at }); put({ key: `lift ${no}`, is: 'LIFT', lift: no }); start[`lift ${no}`] = 'up'; goal[`lift ${no}`] = 'up'; }
+  for (const p of goals) { const s = seatOf(p) ?? put({ key: `place ${p.no + 1}`, is: 'PLACE', at: { [p.type]: p } }); goal[s.key] = p.type; }
+  for (const j of jets) { const s = spots.find(x => x.at?.[j.type] && isSame(x.at[j.type], j)) ?? put({ key: `start ${j.id}`, is: 'START', at: { [j.type]: j } }); start[s.key] = { id: j.id, type: j.type }; }
+  for (const s of standby) put({ key: s.key, is: 'STANDBY', at: { [s.type]: s } }); put({ key: 'hangar', is: 'HANGAR' }); start.hangar = []; goal.hangar = below;
+  // what has to be empty for one of that type to stand on a spot: the spot, and all on the same ground
+  const moves = [], ground = (s, type) => spots.filter(o => o === s || (o.at && Object.values(o.at).some(q => far(q, s.at[type]) < 24 && gap(q, s.at[type]) < 0.5 && !(o.is === 'SEAT' && s.is === 'SEAT')))).map(o => o.key);
+  for (const a of spots) for (const b of spots) { if (a === b || !a.at || !b.at || b.is === 'START' || (a.is === b.is && a.is !== 'START')) continue; for (const type of Object.keys(a.at)) if (b.at[type]) moves.push({ key: `${type} ${a.key} > ${b.key}`, kind: 'TOW', type, from: a.key, to: b.key, lifts: [a, b].filter(s => s.is === 'SEAT').map(s => ({ no: s.lift, state: 'up' })), empty: ground(b, type).filter(k => k !== a.key) }); }
+  for (const s of spots.filter(x => x.is === 'SEAT')) for (const type of Object.keys(s.at)) { const lifts = [{ no: s.lift, state: 'down' }]; moves.push({ key: `${type} ${s.key} > hangar`, kind: 'TOW', type, from: s.key, to: 'hangar', lifts, empty: [] }, { key: `${type} hangar > ${s.key}`, kind: 'TOW', type, from: 'hangar', to: s.key, lifts, empty: [s.key] }); }
+  for (const no of Object.keys(seats)) { const stray = spots.filter(s => s.at && s.is !== 'SEAT' && Object.values(s.at).some(p => over(no, p))).map(s => s.key); for (const [a, b] of [['up', 'down'], ['down', 'up']]) moves.push({ key: `lift ${no} ${b}`, kind: 'RIDE', no, lifts: [{ no, state: a }], to: b, empty: stray }); }
+  return { spots, moves, start, goal };
+}
+/** Which jets a move could take now; [] = it cannot be made. A ride gives [null]. */
+export function can(m, now) { if (m.lifts.some(l => now[`lift ${l.no}`] !== l.state) || m.empty.some(k => now[k])) return []; if (m.kind === 'RIDE') return [null]; return (m.from === 'hangar' ? now.hangar : [now[m.from]]).filter(j => j?.type === m.type); }
+export function make(m, now, id = can(m, now)[0]?.id) { const next = { ...now, hangar: [...now.hangar] }; if (m.kind === 'RIDE') { next[`lift ${m.no}`] = m.to; return next; } let j; if (m.from === 'hangar') { j = next.hangar.find(x => x.id === id); next.hangar = next.hangar.filter(x => x !== j); } else { j = next[m.from]; delete next[m.from]; } if (m.to === 'hangar') next.hangar.push(j); else next[m.to] = j; return next; }
+export const isDone = (net, now) => Object.entries(net.goal).every(([k, want]) => (k === 'hangar' ? Object.entries(want).every(([t, n]) => now.hangar.filter(j => j.type === t).length === n) && now.hangar.length === Object.values(want).reduce((a, b) => a + b, 0) : k.startsWith('lift') ? now[k] === want : now[k]?.type === want));
+/** Alike jets are alike: what makes two decks the same. */
+const keyOf = (now) => Object.keys(now).filter(k => k !== 'hangar' && now[k]).sort().map(k => `${k}=${now[k].type ?? now[k]}`).join('|') + `|${now.hangar.map(j => j.type).sort()}`;
+/** The fewest moves to the end, every deck looked at once. */
+export function fewest(net, from = net.start) { const seen = new Map([[keyOf(from), null]]); let edge = [from]; if (isDone(net, from)) return { path: [], seen: 1 }; while (edge.length) { const next = []; for (const now of edge) for (const m of net.moves) { if (!can(m, now).length) continue; const to = make(m, now), k = keyOf(to); if (seen.has(k)) continue; seen.set(k, { was: keyOf(now), m: m.key }); if (isDone(net, to)) { const path = []; for (let q = k; seen.get(q); q = seen.get(q).was) path.unshift(seen.get(q).m); return { path, seen: seen.size }; } next.push(to); } edge = next; } return { path: null, seen: seen.size }; }

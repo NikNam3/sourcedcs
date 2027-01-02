@@ -1,0 +1,22 @@
+// The big plan (trips.mjs) put into the big net: an elevator makes its rides in their order, and before each ride those have moved whom the big plan wants moved there. Places and tokens only; who, which route and who waits stays open.
+//   withPlan(N, goal, lifts) -> { N, goal, slots: [{ who, due: [place] }] }     N: net-of.mjs with the tugs as a number, before fuse
+// lifts [{ no, loads: [jets on each trip], on: [{ id, way: aside|below|away|stays|'rides along' }], last: [id] }]   last: who comes onto it after the last ride
+// `lift turn 4 2`: elevator 4 has made two rides. `due 4 2 low on`: so many still have to drive onto it before the third. low: any of those that go below
+export function withPlan(N, goal, W, lifts) {
+  const P = new Set(N.P), M0 = { ...N.M0 }, slots = [], by = new Map(), turn = (l, k) => { const q = `lift turn ${l} ${k}`; P.add(q); return q; }, ends = new Map(), rides = new Map();
+  const put = (slot, l, k, act) => { const q = `due ${l} ${k} ${slot.who} ${act}`, d = `did ${l} ${k} ${slot.who} ${act}`; P.add(q); P.add(d); M0[q] = (M0[q] ?? 0) + 1; slot.due.push(q); const key = `${l} ${slot.who} ${act}`; if (!by.has(key)) by.set(key, new Set()); by.get(key).add(k); };
+  for (const { no: l, loads, on, last } of lifts) { const is = (w) => on.filter(o => o.way === w), pre = is('below').length ? 2 : 0, n = loads.length * 2 + pre; rides.set(l, n); M0[turn(l, 0)] = 1; for (let k = 1; k <= n; k += 1) turn(l, k); ends.set(turn(l, n), l);
+    for (const o of on) { const s = { who: o.id, trip: -1, due: [] }; if (o.way === 'aside' || o.way === 'away') put(s, l, 0, 'off'); if (o.way === 'aside') put(s, l, n, 'on'); if (o.way === 'below') { put(s, l, 1, 'in'); put(s, l, n - 1, 'out'); } slots.push(s); }
+    loads.forEach((c, t) => { for (let i = 0; i < c; i += 1) { const s = { who: 'low', trip: t, due: [] }; put(s, l, pre + 2 * t, 'on'); put(s, l, pre + 2 * t + 1, 'in'); slots.push(s); } }); for (const id of last) { const s = { who: id, trip: -1, due: [] }; put(s, l, n, 'on'); slots.push(s); } }
+  slots.sort((a, b) => a.trip - b.trip); const named = new Set(slots.map(s => s.who)), whoOf = (id) => (named.has(id) ? id : 'low'), lift = (s) => W.spot[s]?.lift;
+  const T = N.T.flatMap((t) => { const [what, id, x] = t.key.split(' ');
+    if (what === 'RIDE') { const to = x; return Array.from({ length: rides.get(id) ?? 0 }, (_, k) => k).filter(k => (k % 2 ? 'up' : 'down') === to).map(k => ({ ...t, key: `${t.key} #${k + 1}`, in: [...t.in, turn(id, k)], out: [...t.out, [turn(id, k + 1), 0]], stop: [...t.stop, ...[...P].filter(q => q.startsWith(`due ${id} ${k} `))] })); }
+    let l, act; if (what === 'GO') { const r = W.routes[x]; if (lift(r.to)) { l = lift(r.to); act = 'on'; } else if (lift(r.from)) { l = lift(r.from); act = 'off'; } } else if (what === 'IN' || what === 'OUT') { l = lift(t.key.split(' ').slice(2).join(' ')); act = what.toLowerCase(); } if (!l) return [t];
+    return [...(by.get(`${l} ${whoOf(id)} ${act}`) ?? [])].map(k => ({ ...t, key: `${t.key} ~${k}`, in: [...t.in, turn(l, k), `due ${l} ${k} ${whoOf(id)} ${act}`], out: [...t.out, [turn(l, k), 0], [`did ${l} ${k} ${whoOf(id)} ${act}`, 0]] })); });
+  // what no token can ever get to is not in the net
+  const at = new Set(Object.keys(M0).filter(k => M0[k])); let left = T, was; const can = []; do { was = left.length; left = left.filter(t => { if (!t.in.every(k => at.has(k))) return true; t.out.forEach(([k]) => at.add(k)); can.push(t); return false; }); } while (left.length < was);
+  const keep = new Set([...at, ...slots.flatMap(s => s.due.flatMap(k => [k, k.replace('due', 'did')]))]);
+  return { N: { ...N, P: [...P].filter(k => keep.has(k)), T: can.map(t => ({ ...t, stop: t.stop.filter(k => keep.has(k)) })), M0 }, goal: { ...goal, ok: new Set([...goal.ok, ...ends.keys()]) }, slots };
+}
+/** What the net with the plan is made of (as things.mjs says it): the things of the net without it, and how far each elevator is. N: after fuse. */
+export function thingsWith(Q, N) { const P = new Set(N.P), turns = new Map(); for (const k of P) if (k.startsWith('lift turn ')) { const l = k.split(' ')[2]; if (!turns.has(l)) turns.set(l, []); turns.get(l).push(k); } const singles = [...Q.singles.map(x => x.filter(k => P.has(k))).filter(x => x.length), ...turns.values()]; return { singles, stocks: [], clocks: N.T.filter(t => t.isAuto && !t.out.length).map(t => t.in[0]), alike: singles.map((_, i) => [i]) }; }
