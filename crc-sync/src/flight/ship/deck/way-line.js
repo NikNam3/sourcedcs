@@ -209,7 +209,7 @@ function* linesOf(q) {
     };
     let first = take(); for (let m = FARTHER_M; !first && m < STUB_M; m += FARTHER_M) first = take([], [0, m]) ?? take([], [m, 0]) ?? take([], [m, m]);
     if (first) for (const [who, way] of first.sides) others.push(() => take([[who, way + 180]]));
-    if (all.length) break;
+    if (all.length || q.isWide) break; // isWide: no narrower one, for who would not take it
   }
   yield* all.splice(0).sort((x, y) => x.cost - y.cost);
   for (const other of others) other(); // only when none of those did
