@@ -1,0 +1,7 @@
+// node auto.mjs   plays every deck with a simple hand (the real planner's goals, whoever can go now), to test the game
+import fs from 'node:fs'; import * as A from './game-test.mjs'; const decks = JSON.parse(fs.readFileSync(new URL('decks.json', import.meta.url)));
+const O = process.argv.slice(2);
+for (const d of decks.filter((_, i) => !O.length || O.includes(String(i)))) { const s = A.create(d), t0 = performance.now(); let n = 0, worst = 0; while (!A.isDone(s) && s.now < 2400) {
+  if (s.now % 5 === 0) for (const t of s.tugs.filter(x => !x.run && !x.next)) { const busy = new Set(A.jobsOf(s).map(x => x.id)); let ok = false; for (const j of s.jets.filter(x => !x.isGone && !x.isBelow && !busy.has(x.id) && !s.places.some(p => A.isAt(x, p)))) { const want = d.goals[j.id], g = A.goalsOf(s, j.id).filter(x => (want === null ? x.kind !== 'PLACE' : x.kind === 'PLACE' && x.no === want)).find(x => x.kind === 'HERE' || A.isOpen(s, j.id, x.to)); if (g) { A.give(s, t.no, j.id, g); n += 1; ok = g.kind !== 'HERE'; if (ok) break; } } if (!ok) break; }
+  const a = performance.now(); A.step(s); worst = Math.max(worst, performance.now() - a); }
+  console.log(d.name, '|', d.set, '|', A.isDone(s) ? `done ${(s.endS / 60).toFixed(1)}` : `NOT, left ${JSON.stringify(A.left(s).places.map(p => p.no))} below ${A.left(s).below}`, `| planner ${(d.plannerS / 60).toFixed(1)} | jobs ${n} | slowest second ${worst.toFixed(0)} ms, all ${((performance.now() - t0) / 1000).toFixed(0)} s`, s.tugs.filter(t => t.run?.wait).map(t => `${t.run.id}: ${t.run.wait}`).join('; ')); }
