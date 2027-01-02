@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';const H=process.env.HOME+'/dev/personal/carrier-mission/deck-graph/',L=createRequire(import.meta.url)('./way-line-told.js');const fs=(await import('node:fs')).default,{roads,gap}=await import(H+'route.mjs');const no=process.argv[2],S=JSON.parse(fs.readFileSync(H+(no?`decks/${no}/`:'')+'standby.json')),B=JSON.parse(fs.readFileSync(H+(no?`decks/${no}/`:'')+'plan-full.json')),R=roads(process.env.HOME+'/dev/personal/sourcedcs-crew',S.lifts);
+const ask=(j,to,others)=>{const q={plan:R.plan,from:j,to,type:j.type,others,towed:[],isShut:()=>false},l=L.linesOf(q).next().value;return {ok:Boolean(l&&!l.isTight),told:q.told}};
+const min=(sets)=>{const u=[...new Map(sets.map(a=>[[...new Set(a)].sort().join('+'),[...new Set(a)]])).values()].filter(a=>a.length);return u.filter(a=>!u.some(b=>b!==a&&b.length<a.length&&b.every(x=>a.includes(x))))};
+
+let lines=0;const draw=(j,to,o)=>{lines++;return ask(j,to,o)};
+const goalsOf=(j)=>[...S.ends.map((e,i)=>({...e,key:`P${i+1}`})).filter(e=>!e.over&&e.type===j.type&&!S.starts.some(k=>k.type===e.type&&gap(k,e)<1.5)),...(j.type===B.down&&!j.over?B.nos.flatMap(x=>R.seats(x,j.type).map((q,i)=>({...q,key:`E${x}${i?'r':'l'}`}))):[])];
+const ways=S.starts.flatMap(j=>goalsOf(j).map(to=>{const rest=S.starts.filter(k=>k!==j),here=to.key[0]==='E'?rest.filter(k=>gap(k,to)<24&&R.gapOf(k,to)<.5):[];return{j,to,others:rest.filter(k=>!here.includes(k))}}));
+// old
+R.count.lines=0;let t=performance.now();for(const w of ways)R.inWay(w.j.type,w.j,w.to,w.others);const oldMs=performance.now()-t,oldL=R.count.lines;
+// new: level by level
+t=performance.now();const depth={},orN={},un={};let free=0,slow=[];const show=[];
+for(const w of ways){const t1=performance.now(),l0=lines,a=draw(w.j,w.to,w.others);if(a.ok){free++;continue}let level=[{gone:[],told:a.told}],d=0,found=[],seen=new Set(),last=a.told?.kind??'LATER';while(level.length&&!found.length&&d<6&&lines-l0<400){d++;const next=[];for(const x of level)for(const set of min(x.told?.sets??[])){const gone=[...new Set([...x.gone,...set])].sort(),k=gone.join('+');if(seen.has(k))continue;seen.add(k);const b=draw(w.j,w.to,w.others.filter(o=>!gone.includes(o.id)));if(b.ok)found.push(gone);else{next.push({gone,told:b.told});last=b.told?.kind??'LATER'}}level=next}
+const f=min(found);if(!f.length){un[last]=(un[last]??0)+1}else{depth[d]=(depth[d]??0)+1;orN[f.length]=(orN[f.length]??0)+1;if(show.filter(s=>s.startsWith(w.j.id)).length<1)show.push(`${w.j.id} -> ${w.to.key}: ${f.map(x=>x.join('+')).join('  or  ')}`)}slow.push([performance.now()-t1,lines-l0,`${w.j.id} -> ${w.to.key}`])}
+const ms=performance.now()-t;slow.sort((a,b)=>b[0]-a[0]);
+console.log(no??'1','ways',ways.length,'free',free,'| OLD',oldL,'lines',oldMs.toFixed(0),'ms | NEW',lines,'lines',ms.toFixed(0),'ms | level',JSON.stringify(depth),'| how many "or"',JSON.stringify(orN),'| unresolved',JSON.stringify(un),'\n  slowest',slow.slice(0,4).map(x=>`${x[2]} ${x[1]} lines ${x[0].toFixed(0)} ms`).join(', '),'\n  '+show.join('\n  '));
