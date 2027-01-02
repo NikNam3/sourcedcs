@@ -77,3 +77,21 @@
 {"id":"P08","at":"2027-01-01T18:04:29.270Z","verdict":"yes","note":"wing walkers beside the driving tractor look good"}
 {"id":"M03","at":"2027-01-01T18:04:29.335Z","verdict":"yes","note":"radio menu works"}
 {"id":"C01","at":"2027-01-01T18:04:29.403Z","verdict":"yes","note":"static Hornet comes with chocks, tags and covers"}
+{"id":"A02","at":"2027-01-01T18:09:01.622Z","verdict":"yes","note":"whistle and shouts heard by the one player (outSoundForUnit)"}
+{"id":"A06","at":"2027-01-01T18:09:01.689Z","verdict":"yes","note":"recorded call heard on the cockpit radio 305.000 AM (radioTransmission)"}
+{"id":"P11","at":"2027-01-01T18:09:58.277Z","verdict":"partly","note":"walking crew carry wands at night but they are not lit"}
+{"id":"P11","at":"2027-01-01T18:11:36.408Z","verdict":"partly","note":"night: walking crew AND idle catapult crew wands unlit (2027-01-01). GroundCrew.lua defines coloured wand lights; night_mode is set in protected code. Untried: during a launch"}
+{"id":"W02","at":"2027-01-01T18:20:56.568Z","verdict":"partly","note":"mod weapon carts (ERO, VPC) neither ride a hidden soldier nor move as vehicles (human: they do not move, ship stopped). Only DCS ammo_cargo rides. FORD150CART is a pickup, not for the deck"}
+{"id":"P11","at":"2027-01-01T18:24:30.165Z","verdict":"partly","note":"cat 1 given a cold AI jet with permission (S.d.assign/crew): no lit wands seen"}
+{"id":"A04","at":"2027-01-01T18:28:20.057Z","verdict":"yes","note":"our recordings from the ship loudspeakers heard by BOTH players (second PC confirmed)"}
+{"id":"C02","at":"2027-01-01T18:31:42.125Z","verdict":"yes","note":"man walks to a main wheel of the parked F-14 and kneels there"}
+{"id":"H01","at":"2027-01-01T18:31:42.198Z","verdict":"yes","note":"man kneels beside the nose; the first order did not show, after a step back and a fresh walk it did"}
+{"id":"W04","at":"2027-01-01T18:38:02.893Z","verdict":"partly","note":"Sidewinders appeared on the remade Hornet. Human: never wingtip Sidewinders on folded wings (use a load that fits folded wings); the jet was starting its engine, must stay off"}
+{"id":"P11","at":"2027-01-01T18:42:06.651Z","verdict":"yes","note":"the man marshalling the AI jet at night has LIT wands (client)"}
+{"id":"P11","at":"2027-01-01T18:45:32.729Z","verdict":"partly","note":"signal sent to our walking yellow shirt at night: wands off"}
+{"id":"B01","at":"2027-01-01T18:45:32.797Z","verdict":"partly","note":"following bar (S.over, also smoothed) is not smooth; driven at constant speed it is"}
+{"id":"P11","at":"2027-01-01T18:46:02.423Z","verdict":"partly","note":"catapult 2 (crew at home) given the parked F-14 and permission: director wands not lit; jet+permission alone is not enough"}
+{"id":"B01","at":"2027-01-01T18:49:51.855Z","verdict":"partly","note":"green holdback men with posed arm look worse: they hold the holdback bar already, and the tow bar rolls on the deck, out of reach of the hand"}
+{"id":"P11","at":"2027-01-01T19:04:07.421Z","verdict":"partly","note":"server copy showed brown-2-4 lit; client showed him unlit: server state is not the client's"}
+{"id":"J08","at":"2027-01-01T19:25:29.755Z","verdict":"partly","note":"SH-60 flies and is seen/heard; DCS ignores spot choice (always forward port); crc-sync homeLua order crashes it into the sea; Land waypoint ignored; Land task comes down to deck height just astern then goes around"}
+{"id":"L","verdict":"yes","note":"arming demo following job flow L with pallets, forklift and two loaders: works for me"}

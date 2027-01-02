@@ -1,0 +1,107 @@
+[
+ {
+  "id": "L",
+  "name": "Arming",
+  "goal": "304",
+  "note": "One round for each pallet. Broken off: flow RET takes a pallet that stands at the jet back.",
+  "start": "toStore",
+  "steps": {
+   "toStore": {
+    "act": "go",
+    "who": "forklift",
+    "where": "the pallet at the bomb farm",
+    "next": "lift"
+   },
+   "lift": {
+    "act": "work",
+    "who": "forklift driver",
+    "thing": "W",
+    "state": "ON THE FORKS",
+    "next": "bring"
+   },
+   "bring": {
+    "act": "go",
+    "who": "forklift",
+    "where": "beside the jet",
+    "next": "meet"
+   },
+   "meet": {
+    "act": "go",
+    "who": "both loaders",
+    "where": "beside the jet",
+    "next": "setDown"
+   },
+   "setDown": {
+    "act": "work",
+    "who": "forklift driver",
+    "thing": "W",
+    "state": "AT THE JET",
+    "next": "load"
+   },
+   "load": {
+    "act": "work",
+    "who": "both loaders",
+    "thing": "W",
+    "state": "ON THE JET",
+    "next": "isMore"
+   },
+   "isMore": {
+    "act": "ask",
+    "question": "does the jet need another pallet?",
+    "look": {
+     "of": "J",
+     "is": "what it needs: weapons"
+    },
+    "yes": "toStore",
+    "no": "home"
+   },
+   "home": {
+    "act": "go",
+    "who": "forklift",
+    "where": "its place beside the bomb farm",
+    "next": "end"
+   },
+   "end": {
+    "act": "end"
+   }
+  }
+ },
+ {
+  "id": "RET",
+  "name": "Take a pallet back",
+  "goal": "304",
+  "note": "Only when arming is broken off and a pallet is left at the jet.",
+  "start": "toPallet",
+  "steps": {
+   "toPallet": {
+    "act": "go",
+    "who": "forklift",
+    "where": "the pallet beside the jet",
+    "next": "lift"
+   },
+   "lift": {
+    "act": "work",
+    "who": "forklift driver",
+    "thing": "W",
+    "state": "ON THE FORKS",
+    "next": "toStore"
+   },
+   "toStore": {
+    "act": "go",
+    "who": "forklift",
+    "where": "the bomb farm",
+    "next": "setDown"
+   },
+   "setDown": {
+    "act": "work",
+    "who": "forklift driver",
+    "thing": "W",
+    "state": "AT THE BOMB FARM",
+    "next": "end"
+   },
+   "end": {
+    "act": "end"
+   }
+  }
+ }
+]

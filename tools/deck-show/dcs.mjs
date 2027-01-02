@@ -1,7 +1,7 @@
 // The three ways into the running DCS, all over DCS-gRPC: the mission's Lua, the server hook's Lua, and SRS voice.
 import { createRequire } from 'node:module';
 
-const DEV = `${process.env.HOME}/dev/personal`;
+const DEV = '/home/nklx/dev/personal';
 const require = createRequire(`${DEV}/sourcedcs-sm3/crc-sync/package.json`);
 const PROTOS = `${DEV}/sourcedcs/dcs-grpc-protos`;
 const HOST = process.env.DCS_GRPC_HOST || '127.0.0.1:55061'; // ../ground-trial/tunnel.sh

@@ -45,7 +45,8 @@ local function stepDrive(m, now, dt)
   if not isEnd then m.s = m.s + m.speed * dt end
   if m.axles and m.rearSteer then -- the path is the fixed front axle's; the steering rear end swings out behind it
     local v = isEnd and 0 or m.speed
-    tell(m, f - m.axles[1] * math.cos(dir), r - m.axles[1] * math.sin(dir), dir, v * math.cos(dir), v * math.sin(dir), now)
+    local h = m.back and dir + math.pi or dir
+    tell(m, f - m.axles[1] * math.cos(h), r - m.axles[1] * math.sin(h), h, v * math.cos(dir), v * math.sin(dir), now)
     return true
   end
   if m.axles then -- the path is the front axle's; the rear axle trails it; axles = { metres ahead of the middle, metres behind it }
@@ -139,11 +140,22 @@ local function stepOver(m, now, dt)
     if i == m.man then
       local w = {} for x in entry:gmatch("%S+") do w[#w + 1] = x end
       local f, r = tonumber(w[5]), tonumber(w[7])
-      if f then
+      if f and m.smooth then -- along the deck only: his steady speed since he set off, so the thing rolls evenly; his position only corrects it slowly
+        m.f0 = m.f0 or f
+        if not m.t0 and math.abs(f - m.f0) > 0.05 then m.t0 = now - dt m.x = m.f0 + m.df end
+        local v = 0
+        if f ~= m.last then m.moved = now end
+        m.last = f
+        if m.t0 then
+          if now - m.moved < 0.4 then v = now - m.t0 > 1.5 and (f - m.f0) / (now - m.t0) or (f > m.f0 and 1.7 or -1.7) end
+          m.x = m.x + v * dt + (v == 0 and 0.08 or 0.03) * (f + m.df - m.x)
+          tell(m, m.x, r + (m.dr or 0), 0, v, 0, now)
+        end
+      elseif f then
         local vf, vr = 0, 0
         if m.at and dt > 0 then vf, vr = (f - m.at[1]) / dt, (r - m.at[2]) / dt end
         if math.abs(vf) > 4 or math.abs(vr) > 4 then vf, vr = 0, 0 end
-        tell(m, f, r, 0, vf, vr, now)
+        tell(m, f + (m.df or 0), r + (m.dr or 0), 0, vf, vr, now)
       end
     end
     i = i + 1

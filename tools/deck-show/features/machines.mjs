@@ -10,7 +10,7 @@ const BAR = { type: 'CAM_TOW_Bar01', shape: 'CAM_TOW_Bar01', category: 'ADEquipm
 const LOADS = ['VPC-NATO-AIM-9M CART', 'VPC-NATO-GBU-31 CART', 'VPC-NATO-AGM-88 CART'];
 
 // Beside the island: a truck created here carries its load about 7.4 m up and keeps it there, so it runs that deep inside the ship and nothing of it shows.
-const NEST = [-48, 26];
+const NEST = [-56, 30];
 /** A hidden vehicle with a static riding on it, at a spot of the stage. */
 export async function rig(s, name, load, at, { base = HIDDEN, deg = 0 } = {}) {
   let v;

@@ -1,0 +1,3 @@
+LIBRARY Inter.dll
+EXPORTS
+  "?globalWorldNet@@3PEAVIWorldNet@@EA" = net DATA

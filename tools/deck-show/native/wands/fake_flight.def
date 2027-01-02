@@ -1,0 +1,5 @@
+LIBRARY Flight.dll
+EXPORTS
+  "?procMsgCrewNetEvent@wAirbase@@QEAAXEEEAEBUInfo@Mail@@@Z" = event
+  "?procCrewAssignAircraft@wAirbase@@QEAAXIE_NAEBUInfo@Mail@@@Z" = assign
+  "?procOther@wAirbase@@QEAAXXZ" = other

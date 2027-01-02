@@ -100,11 +100,12 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - From: recovery, tanker
 - Test: `node show.mjs run J07`
 
-### J08 The rescue helicopter starts, flies and lands [UNTRIED]
+### J08 The rescue helicopter starts, flies and lands [UNTRIED, demo: partly]
 - You see or hear: Helicopter appears aft port, rotor turning, leaves over the port quarter, later lands.
 - How: crc-sync flies it (`orders: true` in the facility file).
 - From: plane guard (ADR 0230)
 - Test: `node show.mjs run J08`
+- Seen in the demo: SH-60 flies and is seen/heard; DCS ignores spot choice (always forward port); crc-sync homeLua order crashes it into the sea; Land waypoint ignored; Land task comes down to deck height just astern then goes around
 
 ## Tractor
 
@@ -170,7 +171,7 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - How: VPC's loaded carts (a required mod) each riding on a hidden vehicle; destroyed when "loaded".
 - From: W1-W3
 - Test: `node show.mjs run W02`
-- Seen in the demo: mod loads are not drawn riding on a truck; DCS's own weapon boxes (Cargo06) are; mod objects standing on deck are drawn
+- Seen in the demo: mod weapon carts (ERO, VPC) neither ride a hidden soldier nor move as vehicles (human: they do not move, ship stopped). Only DCS ammo_cargo rides. FORD150CART is a pickup, not for the deck
 
 ### W03 A player's jet is rearmed [SEEN]
 - You see or hear: The weapons appear on the player's own jet.
@@ -178,11 +179,12 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - From: W3
 - Test: `node show.mjs run W03`
 
-### W04 Weapons and a tank appear on one of our parked jets [UNTRIED]
+### W04 Weapons and a tank appear on one of our parked jets [UNTRIED, demo: partly]
 - You see or hear: The jet vanishes for about 2 s and stands there again with two Sidewinders and a centre tank (a Hornet).
 - How: The jet is removed and made again from its mission data with a payload, then put back. Changing it in place would be better: no script call for that is known, still to be looked for in DCS.
 - From: W3
 - Test: `node show.mjs run W04` (needs a cold jet, --jet NAME) (risky: empty server first)
+- Seen in the demo: Sidewinders appeared on the remade Hornet. Human: never wingtip Sidewinders on folded wings (use a load that fits folded wings); the jet was starting its engine, must stay off
 
 ## Vehicles
 
@@ -230,28 +232,30 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - Test: `node show.mjs run C01`
 - Seen in the demo: static Hornet comes with chocks, tags and covers
 
-### C02 Chains: a man kneels at a main wheel [UNTRIED]
+### C02 Chains: a man kneels at a main wheel [UNTRIED, demo: yes]
 - You see or hear: A man walks to a main wheel of the parked jet and kneels there. There are no chains to see.
 - How: Walk order, then the kneeling animation of P14.
 - From: flow CHAINS
 - Test: `node show.mjs run C02` (needs a cold jet, --jet NAME) (risky: empty server first)
+- Seen in the demo: man walks to a main wheel of the parked F-14 and kneels there
 
 ## Tow bar
 
-### B01 Tow bar: in the rack, rolled by two, on a jet [UNTRIED, demo: yes]
+### B01 Tow bar: in the rack, rolled by two, on a jet [UNTRIED, demo: partly]
 - You see or hear: A tow bar lies on deck; two men roll it 10 m; then it sits between the tractor and the nose of a towed jet. Does it point the right way and reach both ends?
 - How: CAM_TOW_Bar01 (Civil Aircraft Mod, added as a structure, so it rides a hidden truck; the mod is not required by the mission). The ERO bar is a ground unit and does not ride.
 - From: machine H (H1-H18)
 - Test: `node show.mjs run B01` (needs a cold jet, --jet NAME)
-- Seen in the demo: CAM_TOW_Bar01 (Civil Aircraft Mod, added with add_structure) rides a hidden truck and rolls. The mod is not on the mission's required list.
+- Seen in the demo: green holdback men with posed arm look worse: they hold the holdback bar already, and the tow bar rolls on the deck, out of reach of the hand
 
 ## Fuel
 
-### H01 Fuelling: a man kneels at the fuel port, one stands at the station [UNTRIED]
+### H01 Fuelling: a man kneels at the fuel port, one stands at the station [UNTRIED, demo: yes]
 - You see or hear: One man at the right side of the nose kneels, one stands at the deck edge. No hose.
 - How: As C02. No hose object is known.
 - From: machine O
 - Test: `node show.mjs run H01` (needs a cold jet, --jet NAME) (risky: empty server first)
+- Seen in the demo: man kneels beside the nose; the first order did not show, after a step back and a fresh walk it did
 
 ## People
 
@@ -324,11 +328,12 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - From: flow S, WITH DCS
 - Test: `node show.mjs run P10` (needs --ai NAME) (risky: empty server first)
 
-### P11 Night: wands and jacket lights [UNTRIED]
+### P11 Night: wands and jacket lights [UNTRIED, demo: partly]
 - You see or hear: At night: do the walking crew carry lit wands or lamps?
 - How: DCS's crew has light attachments it switches on for its own signals (GroundCrew.lua). Ours are only as DCS shows them; set the mission to night.
 - From: directors at night
 - Test: `node show.mjs run P11`
+- Seen in the demo: server copy showed brown-2-4 lit; client showed him unlit: server state is not the client's
 
 ### P12 LSOs on their platform, hook runners at the wires [UNTRIED, demo: yes]
 - You see or hear: Two men walk to the LSO platform (port, aft) and two to the wires. Do they stand on something, or in the air or deck?
@@ -395,11 +400,12 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - Test: `node show.mjs run A01`
 - Seen in the demo: heard loud and clear; voice quality is very poor: fine as a proof, not as the final calls
 
-### A02 Whistle, "Clear!", "Get back!" for one pilot only [UNTRIED]
+### A02 Whistle, "Clear!", "Get back!" for one pilot only [UNTRIED, demo: yes]
 - You see or hear: A whistle and two shouts that only you hear.
 - How: trigger.action.outSoundForUnit.
 - From: calls.js NEAR
 - Test: `node show.mjs run A02` (needs you in a jet)
+- Seen in the demo: whistle and shouts heard by the one player (outSoundForUnit)
 
 ### A03 The ship's own loudspeakers, from where they are [UNTRIED, demo: yes]
 - You see or hear: Stand on deck, canopy open: a DCS deck announcement from the speakers; louder near them?
@@ -413,7 +419,7 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - How: As A03 with the name of a file in the mission. Only works if a player's DCS looks there.
 - From: 5MC
 - Test: `node show.mjs run A04`
-- Seen in the demo: OUR OWN recording plays from the ship's loudspeakers: name ../../mission/l10n/default/sdcs_<file> (no extension), file inside the mission, nothing installed; heard by the human and confirmed by their dcs.log. Earlier 'n' results were wrong names.
+- Seen in the demo: our recordings from the ship loudspeakers heard by BOTH players (second PC confirmed)
 
 ### A05 A synthesised voice on a radio frequency [SERVER, demo: yes]
 - You see or hear: Tune SRS to 305.000 AM: "Four zero five, signal Charlie."
@@ -422,11 +428,12 @@ Made by `node show.mjs doc` from features/*.mjs; do not edit. 61 features.
 - Test: `node show.mjs run A05`
 - Seen in the demo: not re-run: SRS voice is already proven by the AI traffic sessions (the human)
 
-### A06 A recorded call on the in-game radio, from the ship [UNTRIED]
+### A06 A recorded call on the in-game radio, from the ship [UNTRIED, demo: yes]
 - You see or hear: Tune a cockpit radio to 305.000 AM: "Stand clear of the catapults".
 - How: trigger.action.radioTransmission with a file in the mission, from the ship's place.
 - From: radio without SRS
 - Test: `node show.mjs run A06`
+- Seen in the demo: recorded call heard on the cockpit radio 305.000 AM (radioTransmission)
 
 ### A07 DCS's own sounds and voices [SEEN]
 - You see or hear: Catapult, steam, wires, engines, the DCS LSO and ATC.
